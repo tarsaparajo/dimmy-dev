@@ -1,0 +1,320 @@
+# Schema: Spec Review (Revisao Semantica de Spec SDD)
+
+**Tipo:** Schema de saida estruturada
+**Consumidores:** spec-reviewer agent, skill /spec-review
+**Fase:** SDD (apos `delivery-cut` e/ou `slice-spec` gerados, antes de `/plan` ou `/task`)
+**Catalogo canonico de EdgeType:** `schemas/_graph/edge-schema.md` (Secao "Catalogo de Tipos") — fonte unica para todos os valores aceitos em `manual_edges[].type`.
+
+> **Convencao canonica de paths de branch (v1.7.0+):** todos os paths `branches/{slug}/`, `branches/{branch-slug}/` ou `branches/{branch_slug}/` referenciados neste schema devem ser interpretados como `branches/{NNN}-{slug}/` no filesystem real (NNN = indice cronologico zero-padded). O `branch_slug` canonico (sem prefixo) e a identidade. Path resolution via `metadata.yaml#tracks.branches[{slug}].index` ou glob `branches/*-{slug}/`. Ver `_core/BRANCH_FOLDER_NAMING.md`.
+
+---
+
+## Posicao no fluxo
+
+O `spec-reviewer` e acionado depois que uma spec SDD foi gerada (recorte de entrega + spec de comportamento da fatia). Diferente do `wave-reviewer` (que revisa onda de modelagem), o `spec-reviewer` opera sobre a fase SDD e responde:
+
+- A spec **cobre** os elementos do briefing/modelagem que ela se propoe a materializar?
+- A spec esta **internamente coerente** entre suas partes (cenarios BDD vs invariantes vs SLOs vs criterios de aceitacao)?
+- Quando track e branch: a spec **diverge** de algo no trunk canonico de forma nao reconhecida?
+- A spec **drifta** das modelagens (lentes) que ela referencia (ex: cenario BDD aponta para Lente 4 que mudou)?
+- Quando track e branch: a spec **cumpre o intent** declarado em `branch-manifest.md#intent` (purpose, scope_statement, out_of_scope)?
+- A spec respeita a **linguagem ubiqua** do projeto?
+
+Produz relatorio com **achados classificados por categoria e severidade**. Operador consultivo: bloqueia somente quando ha `critical`, com opcao de override registrado. Bloqueio incide sobre `/plan`, `/task`, `/implement` da fatia revisada.
+
+---
+
+## Estrutura (YAML)
+
+```yaml
+---
+id: "spec-review-{spec-id}-{ISO-8601-timestamp}"
+type: spec-review
+spec_id: string                     # delivery-{id} ou slice-spec-{delivery-id}
+spec_kind: delivery_cut | slice_spec
+status: completed
+created_at: "{ISO-8601}"
+project_slug: "{project-slug}"
+active_track:
+  type: trunk | branch
+  branch_slug: string | null
+
+# Frontmatter Padrao do Grafo (referenciar schemas/_graph/edge-schema.md + schemas/_graph/graph-snapshot-schema.md)
+sources:                            # spec revisada + briefing + branch-manifest + lentes ancoradas
+  - path: string
+    type: slice_spec | delivery_cut | briefing | branch_manifest | lens | gate_adr | other
+    description: string
+consumers: []                       # back-filled — geralmente vazio (review e folha)
+manual_edges: []                    # edges declaradas explicitamente
+---
+```
+
+> **Nota sobre o grafo.** Reviews sao folhas no grafo. `inputs_consulted` (corpo) detalha o equivalente de `sources` por categoria. O `brain-map` materializa edges, marcando metadata.kind=spec-review.
+
+```yaml
+inputs_consulted:
+  spec_path: string                          # path do delivery-cut ou slice-spec sob revisao
+  briefing_path: string
+  briefing_consolidated_path: string | null  # apenas se track e branch
+  branch_manifest_path: string | null        # apenas se track e branch
+  branch_intent: object | null               # snapshot de branch-manifest.md#intent (purpose, scope_statement, out_of_scope)
+  modeling_anchors:                          # lentes referenciadas pela spec
+    - lens_number: integer
+      path: string
+      anchor_section: string                 # secao especifica usada como ancora
+  trunk_modeling_reference:                  # apenas se track e branch — modelagem trunk usada como canonica
+    - lens_number: integer
+      path: string
+  gates:
+    architecture: string[]                   # ADR paths usados como ancora
+    stack: string[]                          # ADR paths (se aplicavel)
+  related_specs:                             # outras specs relevantes para nao-objetivos cruzados
+    - spec_id: string
+      path: string
+
+findings:
+  - id: string                               # finding-{seq}
+    category: coverage_gaps | internal_incoherences | canonical_divergences | modeling_drift | branch_intent_drift | ubiquitous_language_drift | partial_substrate_read | application_scope_drift | partition_violation
+    severity: critical | high | medium | low | info
+    blocking: boolean                        # default true se severity=critical
+    summary: string                          # uma frase
+    detail: string                           # explicacao
+    affected_elements:                       # elementos da spec afetados
+      - kind: anchor_ref | bdd_scenario | invariant | slo | non_goal | acceptance_criterion
+        id: string                           # id ou nome do elemento na spec
+    affected_anchors: string[]               # paths + secoes do Brain
+    evidence:
+      - source: string                       # path de onde a evidencia foi extraida
+        excerpt: string                      # trecho relevante
+    suggested_actions:
+      - action: string                       # acao sugerida
+        owner_phase: briefing | modeling | gate | dag | sdd | impl
+        ref_lens: integer | null
+    user_override: null | object             # preenchido se usuario aceitar bloqueio com justificativa
+      # at: ISO-8601
+      # rationale: string
+      # accepted_blocker: boolean
+      # expires_at: ISO-8601                  # v0.15.0+ — override expira automaticamente em 14 dias
+      # status: active | expired              # v0.15.0+ — derivado de expires_at vs agora
+
+summary:
+  totals:
+    critical: integer
+    high: integer
+    medium: integer
+    low: integer
+    info: integer
+  blocking_count: integer                    # quantos achados bloqueantes ainda nao overrided
+  overall_assessment: string                 # texto curto: "spec passa", "spec passa com ressalvas", "spec bloqueada"
+  recommended_next_step: string
+
+categories_explained:
+  coverage_gaps: "Elementos do briefing/modelagem dentro do escopo declarado da spec que nao foram referenciados nem em anchor_refs nem em non_goals."
+  internal_incoherences: "Inconsistencias internas a spec — cenario BDD que viola invariante; SLO sem NFR ancorado; criterio de aceitacao sem teste mapeado; non_goal que entra em conflito com escopo."
+  canonical_divergences: "Spec na branch propoe algo que altera trunk canonico (ADR invalidado, cenario BDD reescrito, contrato com versao incompativel) — alerta consciente."
+  modeling_drift: "Anchor_ref aponta para artefato de modelagem cuja secao mudou apos a spec ter sido gerada (ID instavel) ou para artefato inexistente."
+  branch_intent_drift: "Spec da branch contradiz seu proprio intent declarado em branch-manifest.md (toca algo listado em out_of_scope; fica fora de scope_statement; muda purpose declarado)."
+  ubiquitous_language_drift: "Termos da Lente 1 (glossario ubiquo) usados de forma divergente na spec — variantes/traducoes silenciosas."
+  broken_anchors_detected_in_freshness_gate: "Ancoras `broken` em anchor_refs[] da spec detectadas pelo `/brain-map check` ao iniciar review. v1.1.1+: nao bloqueia o review (era bloqueio em v1.1.0); cada ancora vira finding `critical` no relatorio. Razao: review e o lugar onde broken anchors sao descobertas — bloquear cria chicken-and-egg em projetos com multiplas branches paralelas. Princípio P1: humano decide via override ou correcao."
+```
+
+---
+
+## Categorias de Achados
+
+### `coverage_gaps`
+A spec declara escopo (delivery-cut.scope_statement, slice-spec elements), e o briefing/modelagem listam elementos relevantes para esse escopo que nao aparecem nem como `anchor_refs` nem como `non_goals`. Ex: spec de checkout tem cenarios BDD para `pagamento_aprovado` e `pagamento_recusado`, mas o briefing menciona `pagamento_pendente_revisao` e a spec nao trata.
+
+Severidade: `critical` se o elemento e requisito regulatorio/contratual; `high` se e explicito no briefing/lente; `medium` caso contrario.
+
+### `internal_incoherences`
+Cruzar partes da propria spec:
+- Cenario BDD (`when/then`) viola um invariante listado em `invariants[]`.
+- SLO declarado nao tem `nfr_ref` apontando para Lente 2.
+- Criterio de aceitacao do tipo `deterministic` sem `test_mapping`; ou `stochastic` mapeando para teste deterministico.
+- `non_goal` cuja descricao se sobrepoe ao `scope_statement`.
+- Cenario BDD com `behavior_ref` apontando para lente que nao consta em `anchor_refs`.
+
+Severidade: `high` por default; `critical` se invalida criterio de aceitacao.
+
+### `canonical_divergences` (apenas se track e branch)
+Spec na branch propoe algo que altera trunk canonico:
+- `adr_refs[]` apontam para ADR invalidado pela branch (consistente com `branch-manifest.md#canonical_divergences.adr_invalidations[]`).
+- Cenario BDD foi reescrito vs trunk e a divergencia nao consta em `canonical_divergences.modeling_semantic_shifts[]`.
+- Versao de contrato em `contract_refs[]` e incompativel com a versao usada em specs do trunk.
+
+Severidade: `high` se a divergencia e o **proposito** da branch (esperada e declarada); `critical` se nao e justificada pelo briefing da branch ou nao consta em `canonical_divergences`.
+
+### `modeling_drift`
+- Anchor_ref aponta para path inexistente ou secao removida.
+- Anchor_ref aponta para secao que mudou semanticamente apos a spec ter sido escrita (detectavel via comparacao de timestamps + drift textual da secao).
+
+Severidade: `critical` se a ancora quebrou (artefato/secao nao existe mais); `medium` se a secao mudou mas a referencia ainda e parcialmente valida.
+
+### `branch_intent_drift` (apenas se track e branch)
+Apenas aplicavel quando `active_track.type=branch` e `branch-manifest.md#intent` esta preenchido:
+- Spec toca artefato listado em `out_of_scope[]`.
+- Spec define escopo que nao se enquadra em `scope_statement`.
+- Spec executa acao incompativel com `purpose` declarado (ex: purpose `extend` mas spec invalida ADR canonico — isso pertence a purpose `correct_propagated`).
+
+Severidade: **`critical` por default (v1.5.0+)** — qualquer drift do intent declarado da branch e bloqueante. Razao: `branch-manifest.md#intent` e contrato (P14); spec que viola contrato declarado introduz divergencia silenciosa entre o que a branch promete e o que entrega, comprometendo rastreabilidade canonica e revisao downstream. Override exige justificativa textual explicita do operador (registrada em `reviews/branches/{slug}/spec-review/{spec_id}.md#overrides`).
+
+Excecoes documentadas que rebaixam para `high` (justificativa registrada no finding, evidence apontando a regra):
+- `scope_statement` divergente apenas por **expansao incremental aditiva** que nao toca `out_of_scope[]` nem rompe `purpose` — usuario pode ter omitido detalhe verificado em runtime. Recomendacao: expandir `scope_statement` no manifest e re-rodar review.
+- Drift em **branch i18n-*** sub-tipo `i18n_intent_drift` permanece com a graduacao propria (high/medium) declarada na proxima secao — i18n e categoria com regras especificas e severidades pre-modeladas no protocolo.
+
+Quando aplicar `critical` vs `high` em duvida: assumir `critical`. Excecoes sao explicitas e enumeradas.
+
+#### Sub-tipo `i18n_intent_drift` (v1.0.0+) — branches `i18n-*`
+Aplicavel quando `id` da branch casa com pattern `^branch-i18n-.*` e `intent.i18n_targets[]` esta populado. Detecta specs que rompem o contrato i18n da branch:
+
+- **Spec toca dominio, gates ou contratos centrais (nao-conteudo).** Branch `i18n-*` declara expansao de locale como `purpose: extend` e tem como escopo natural traducao/conteudo. Se a spec toca:
+  - Modelagem de dominio (Lente 1, 4, 11) — alteracao de bounded context, entidade ou evento.
+  - Decisoes arquiteturais (gates) — extensao ou reabertura.
+  - Contratos de integracao (Lente 12) — alteracao de superficie de API.
+  - Estrutura de dados (Lente 22) — alteracao de schema persistente.
+  
+  Severidade: **`high`**. Mensagem canonica: "Branch i18n-* nao deve alterar {dominio|gates|contratos|dados} centrais — escopo declarado e expansao de locale. Considere abrir branch separada com purpose adequado".
+
+- **Spec adiciona/altera locale fora de `intent.i18n_targets[]`.** Spec da branch produz traducao/conteudo para locale `X` mas `X` nao consta em `i18n_targets[]`. Severidade: **`high`**. Mensagem canonica: "Locale `{X}` nao declarado em branch-manifest.md#intent.i18n_targets — adicionar a lista ou remover da spec".
+
+- **Spec toca locale ja em `metadata.product_locales.supported[]` sem alterar conteudo.** Spec retoca locale ja suportado sem agregar valor (refactor de traducao existente). Severidade: `medium`. Recomendacao: "Mover para fix direto ou branch com purpose: adjust".
+
+Acao corretiva: revisar escopo da spec ou expandir `intent.i18n_targets[]` no `branch-manifest.md` com justificativa.
+
+#### Sub-tipo `malformed_intent` (v0.12.5+)
+Validacao de coerencia interna do proprio `intent` declarado em `branch-manifest.md`. Detecta intent semanticamente vazio ou incoerente que passa pelo gate de "intent preenchido" mas nao serve como contrato real:
+
+- **`purpose: replace` com `out_of_scope: []` vazio.** Replace e a operacao mais agressiva (substitui canonico do trunk); declarar zero nao-objetivos significa que a branch substitui *tudo* — se for de fato a intencao, deve ser registrado como tal com justificativa explicita; caso contrario, e intent malformado.
+- **`purpose: correct_propagated` sem ADR canonico em `canonical_divergences.adr_invalidations[]`.** Correct_propagated implica invalidacao declarada de algum ADR; sem invalidacao registrada, o purpose esta incoerente com o estado da branch.
+- **`scope_statement` curto demais.** Menor que 30 caracteres ou texto generico (ex: "various changes", "ajustes", "etc."). Intent que nao consegue declarar escopo de forma minimamente verificavel nao e contrato.
+- **`out_of_scope` listando elementos que estao em `scope_statement`.** Contradicao textual interna — branch nao pode declarar fazer e nao fazer a mesma coisa.
+- **`purpose: adjust` com `adr_invalidations[]` populado.** Adjust pressupoe ajuste sem invalidar canonico; com invalidacoes presentes, o purpose deveria ser `replace` ou `correct_propagated`.
+
+Severidade: sempre `critical` — intent malformado e bloqueante porque o `spec-reviewer` nao consegue avaliar `branch_intent_drift` semanticamente sobre intent vazio. Override exige justificativa textual explicita do usuario.
+
+Acao corretiva: corrigir `branch-manifest.md#intent` e re-rodar `/spec-review`.
+
+### `ubiquitous_language_drift`
+Termos do glossario do dominio (Lente 1) usados na spec de forma divergente:
+- Sinonimos silenciosos (`pedido` vs `order` vs `compra`).
+- Traducoes nao acordadas (`pagamento` vs `payment` vs `transacao`).
+- Termo presente na spec mas ausente do glossario.
+
+### `broken_anchors_detected_in_freshness_gate` (v1.1.1+)
+Ao iniciar o review, `/brain-map check` reportou ancoras `broken` em `anchor_refs[]` da spec alvo. **Nao bloqueia** o review (em v1.1.0 bloqueava — fix M-2 da auditoria pos-1.1.0): cada ancora quebrada vira finding `critical` no relatorio. Estrutura do finding:
+- `category: broken_anchors_detected_in_freshness_gate`
+- `severity: critical` (sempre)
+- `evidence.anchor_path: <path-ancora>`
+- `evidence.anchor_ref_consumer: <campo da spec que cita>`
+- `evidence.edge_type: <EdgeType derivado>`
+- `evidence.last_verified_at: <timestamp do snapshot>`
+- `recommendation: "Corrigir ancora (consertar path, recriar destino, ou remover referencia obsoleta) ou aceitar override com justificativa"`
+
+Override segue fluxo padrao do reviewer: `OVERRIDE: <justificativa>`. Razao do redesign: review e o lugar canonico onde broken anchors sao descobertas; bloquear forcava usuario a consertar a mao ou rodar `/brain-map rebuild` que pode mascarar evidencia ao re-classificar status (chicken-and-egg em projetos com multiplas branches paralelas). Princípio P1: humano decide.
+
+Severidade: `medium` por default; `high` se termo aparece em contrato externo (Lente 12).
+
+### `partial_substrate_read` (v1.2.0+, P19)
+
+Capacidade que produziu a spec leu fragmento de conjunto coeso (P19) sem ler o conjunto completo. Detectado comparando paths consumidos pela spec (via `consumer` edges) contra `index.yaml#cohesive_sets`: se um path consumido pertence a um conjunto coeso e os irmaos nao foram consumidos, leitura parcial.
+
+- `severity: critical` (default), `blocking: true`.
+- `evidence.fragment_read: <path-fragmento>`.
+- `evidence.cohesive_set_id: <id>`.
+- `evidence.parts_missing: [<paths>]`.
+- `recommendation: "Reler o conjunto coeso completo via /brain-query cohesive {nome-base} e revalidar a decisao."`
+
+Override possivel com justificativa explicita (ex.: leitura proposital de uma unica parte para auditoria pontual). Sem justificativa, bloqueia `/plan`, `/task`, `/implement`.
+
+### `application_scope_drift` (v1.2.0+, P18, apenas se track e branch)
+
+Spec da branch toca aplicacao **fora** das declaradas em `branch-manifest.md#intent.applications_in_scope`. Detectado comparando paths das modelagens ancoradas em `anchor_refs` (que carregam `discriminator` no frontmatter quando lentes de Grupo B/C) contra `applications_in_scope`.
+
+- `severity: critical` (default), `blocking: true`.
+- `evidence.application_touched: <discriminador>`.
+- `evidence.applications_in_scope: [<lista>]`.
+- `evidence.affected_anchors: [<paths>]`.
+- `recommendation: "Remover ancoras fora do escopo OU expandir applications_in_scope no branch-manifest com justificativa explicita (efeito: re-revisao da branch)."`
+
+Subtipo de `branch_intent_drift` mas categoria propria por especificidade — facilita filtragem em relatorios.
+
+### `partition_violation` (v1.2.0+, P18)
+
+Lente de Grupo B (per-aplicacao) ou Grupo C (per-aplicacao + per-cliente) tem mistura de eixos de fragmentacao no mesmo conjunto coeso (ex.: simultaneamente `applications/` e `clients/` no nivel raiz, sem fragmentacao recursiva), ou lente de Grupo A foi fragmentada por `applications/` (lentes cross-aplicacao nao devem particionar).
+
+- `severity: critical` (default), `blocking: true`.
+- `evidence.lens_id: <id>`.
+- `evidence.partition_group: A | B | C`.
+- `evidence.violation_kind: cross_axis_mixing | grupo_a_partitioned | wrong_axis_for_group`.
+- `recommendation: "Reverter particao para o eixo correto da lente (Grupo A: arquivo unico; Grupo B: applications/; Grupo C: applications/{app}/clients/)."`
+
+---
+
+## Severidades
+
+- `critical`: bloqueia avanco para `/plan`, `/task`, `/implement` da fatia. Ex: ancora quebrada, branch_intent_drift critico, canonical_divergence nao declarada.
+- `high`: nao bloqueia automaticamente mas exige acao consciente.
+- `medium`: deve ser endereçado antes de implementar.
+- `low`: anotacao de qualidade, pode ser deferred.
+- `info`: observacao sem acao requerida.
+
+---
+
+## Override de Bloqueio
+
+Achados `critical` (com `blocking=true`) bloqueiam avanco. Usuario pode override caso a caso:
+- O agente apresenta o bloqueio.
+- Usuario justifica em texto livre.
+- Reviewer registra `user_override.at`, `rationale`, `accepted_blocker=true`.
+- Achado fica preservado no relatorio mas nao bloqueia `/plan`/`/task`/`/implement`.
+
+Override e **registrado** no relatorio — nao apaga nem reescreve o achado.
+
+### TTL de Override (v0.15.0+)
+
+Toda entrada `user_override` recebe `expires_at = at + 14 dias` por default. Apos `expires_at`, o override e considerado **expirado**: o reviewer (ou skill `/sync` em modo `--all-tracks`) re-emite o finding com `status: re-emerged_post_override_expiry`. Severidade original preservada.
+
+**Por que existe:** overrides eternos viram dividas tecnicas invisiveis — usuario aceita bloqueador hoje "vou resolver depois" e esquece. TTL de 14 dias forca revisita: ou o usuario resolve o gap, ou re-justifica por mais 14 dias com `extends_override`.
+
+**Operacao:**
+1. Override expirado nao bloqueia automaticamente — apenas re-aparece no proximo `/spec-review` ou `/sync` da mesma spec/track como finding ativo, e bloqueia `/plan`/`/task`/`/implement` daquela fatia novamente.
+2. Renovar override: usuario pode declarar `extends_override: true` na nova justificativa — `expires_at` reseta para `<agora> + 14 dias`. Limite: maximo 3 renovacoes consecutivas para a mesma justificativa (depois disso, finding deve ser resolvido).
+3. **Lista de overrides pendentes:** agregada em `metadata.yaml#pending_overrides[]` (compartilhada com wave-review). Cada entrada inclui `finding_id`, `review_path`, `category`, `severity`, `overridden_at`, `expires_at`, `renewals_count`, `rationale_summary`.
+4. Skill `/status` ou `/sync` exibe contagem de overrides expirando em <3 dias para alertar antes da expiracao.
+
+---
+
+## Path de Gravacao
+
+Reviewer grava o relatorio em path resolvido pela `active_track`:
+- `type=trunk`: `{brain}/reviews/spec-review/{spec_id}.md`
+- `type=branch`: `{brain}/reviews/branches/{slug}/spec-review/{spec_id}.md`
+
+Quando ha re-revisoes, o arquivo recebe append-log com timestamp; nunca sobrescreve historico.
+
+Quando track e branch, o relatorio e referenciado em `branch-manifest.md#branch_specs[].spec_review_ref`.
+
+---
+
+## Diferencas em relacao ao wave-reviewer
+
+| Aspecto | wave-reviewer | spec-reviewer |
+|---|---|---|
+| Fase | Modeling (apos onda) | SDD (apos delivery-cut/slice-spec) |
+| Unidade revisada | Onda inteira (multiplas lentes) | Spec individual (delivery-cut ou slice-spec) |
+| Categorias proprias | dag_drift, dag_drift_from_canonical, canonical_adr_invalidation_check | modeling_drift, branch_intent_drift |
+| Bloqueio | Bloqueia avanco da pipeline (proxima onda) | Bloqueia `/plan`/`/task`/`/implement` da fatia |
+| Inputs principais | Briefing + ondas + DAG + gates + trunk canonico | Spec + modelagens referenciadas + branch-manifest (intent) + trunk canonico |
+| Track-aware | Sim | Sim — mais sensivel a intent da branch |
+
+---
+
+## Diferencas em relacao ao gap-radar
+
+| Aspecto | gap-radar | spec-reviewer |
+|---|---|---|
+| Natureza | Estrutural (completude de schema, ancoras presentes/ausentes) | Semantica (cobertura, coerencia, drift, intent) |
+| Quando | A qualquer momento como sondagem | Apos spec gerada, antes de avancar para `/plan` |
+| Output | Lacunas estruturais por artefato | Achados classificados por categoria semantica |
+| Bloqueio | Nao bloqueia (info) | Bloqueia em `critical` com override registrado |

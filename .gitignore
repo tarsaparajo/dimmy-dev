@@ -1,0 +1,9 @@
+.DS_Store
+.claude/
+*.local.md
+__pycache__/
+*.pyc
+
+# Caches locais de geracao (nao versionar)
+.gen-enrichment-cache.json
+.gen-rich-portal-cache.json

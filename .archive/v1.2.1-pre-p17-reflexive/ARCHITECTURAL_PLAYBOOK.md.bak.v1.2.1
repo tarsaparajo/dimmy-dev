@@ -1,0 +1,1332 @@
+# Playbook Arquitetural — Plugin Dimmy Dev
+
+**Versão:** 1.2.1
+**Tipo:** Verdade arquitetural e estratégica do plugin
+**Localização canônica:** `_core/ARCHITECTURAL_PLAYBOOK.md`
+
+---
+
+## 0. Contrato de Verdade — Playbook ↔ Briefing
+
+Este Playbook é a **verdade técnica granular** do plugin. Ele é a fonte canônica para `self-improve` e para qualquer agente que precise navegar o esqueleto operacional (nomes de skills, agentes, schemas, paths, versões, regras de migração, contratos de edge no grafo). Toda alteração estrutural no plugin deve ser refletida aqui.
+
+`_core/PLUGIN_BRIEFING.md` é o **briefing-mestre narrativo** do plugin — agnóstico à infraestrutura (não nomeia skills, agentes ou rotas técnicas), serve como contexto de sistema para todos os agentes durante operação. O briefing tem peso **zero para auto-melhoria** (não é input de `self-improve`), mas **sempre** deve ser atualizado quando a narrativa macro do plugin mudar (novas fases, novos princípios, mudanças no funcionamento das lentes, expansão de capacidades). Briefing dissonante do código produz agentes que descrevem um plugin que não é o que existe.
+
+**Regra operacional:** alterar este Playbook sem propagar para o briefing-mestre é mudança incompleta, mesmo quando a alteração é puramente técnica — a narrativa macro deve refletir as capacidades reais do plugin, ainda que sem nomeá-las.
+
+---
+
+## 1. Identidade do Plugin
+
+**Nome:** Dimmy Dev
+**Slug:** `dimmy-dev`
+**Natureza:** Plugin para Claude Code — sistema operacional de documentação, evolução arquitetural e implementação de código, operando como agente schema-driven e spec-driven. Opera como **harness completo** com: feedforward (cada fase alimenta a seguinte com artefatos estáveis), feedback (cada fase pode devolver à anterior ao detectar lacuna), separação de papéis (capacidades de captura, modelagem, decisão, especificação e implementação distintas), e autorregulação (ondas, gates e pipeline SDD se auto-verificam).
+**Entrada:** Briefing em linguagem natural
+**Saída:** Projeto modelado, especificado, implementado e evoluível — com fonte da verdade documental pareada com código executável.
+
+---
+
+## 2. Estrutura de Pastas do Plugin
+
+```
+dimmy-dev/
+├── _core/                              # Verdade fundamental do plugin (NUNCA mover para fora)
+│   ├── PLUGIN_BRIEFING.md              # Briefing canônico do plugin
+│   ├── MODELING_FRAMEWORK.md       # 31 lentes — fonte da verdade das modelagens
+│   ├── DECISION_AXES_BY_LENS.md   # Catálogo de eixos por lente (input do DAG)
+│   ├── MODELING_AND_STACK_PIPELINE.md  # 8 ondas + 2 gates
+│   ├── SDD_PIPELINE.md                 # Spec-Driven Development
+│   ├── STRATEGIC_ARCHITECTURAL_CHOICES.md  # 14 camadas de decisão
+│   ├── APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md  # Template de instruções globais
+│   ├── ACTIVE_TRACK_RESOLUTION.md      # Protocolo canônico de resolução de track ativa (v0.5.0)
+│   ├── ANCHOR_RESOLUTION_PROTOCOL.md   # Protocolo canônico de resolução de âncora + EdgeType (v0.5.0)
+│   └── ARCHITECTURAL_PLAYBOOK.md        # ESTE ARQUIVO — esqueleto estratégico
+│
+├── agents/                             # Definições de agentes (.md com frontmatter)
+│   ├── briefing/                       # Agentes da fase Briefing
+│   │   ├── briefing-ingest.md          # Ingestão incremental de briefing
+│   │   ├── briefing-foresight.md       # Foresight cirúrgico
+│   │   ├── briefing-radar.md           # Radar de cobertura
+│   │   └── briefing-resolver.md        # Resolução de ambiguidade + prevenção de contradição
+│   ├── modeling/                       # Agentes da fase Modeling (1 por lente)
+│   │   ├── wave-0/                     # Onda 0 — Enquadramento
+│   │   │   ├── lens-24-positioning.md
+│   │   │   ├── lens-02-requirements.md
+│   │   │   └── lens-15-opportunities.md
+│   │   ├── wave-1/                     # Onda 1 — Restrições externas
+│   │   │   ├── lens-20-governance.md
+│   │   │   ├── lens-28-privacy.md
+│   │   │   └── lens-16-risks.md
+│   │   ├── gate-architecture/          # Architecture Decision Gate
+│   │   │   └── architecture-gate.md
+│   │   ├── wave-2/                     # Onda 2 — Núcleo semântico
+│   │   │   ├── lens-01-domain.md
+│   │   │   ├── lens-04-behavior.md
+│   │   │   └── lens-11-events.md
+│   │   ├── wave-3/                     # Onda 3 — Estrutura
+│   │   │   ├── lens-22-systems.md
+│   │   │   ├── lens-14-coupling.md
+│   │   │   ├── lens-03-data.md
+│   │   │   └── lens-27-teams.md
+│   │   ├── wave-4/                     # Onda 4 — Abstrações e fronteiras
+│   │   │   ├── lens-10-structural.md
+│   │   │   ├── lens-12-integrations.md
+│   │   │   └── lens-09-variability.md
+│   │   ├── wave-5/                     # Onda 5 — Experiência
+│   │   │   ├── lens-05-experience.md
+│   │   │   ├── lens-31-surfaces.md
+│   │   │   ├── lens-06-ui-macro.md
+│   │   │   ├── lens-07-components.md
+│   │   │   └── lens-29-content.md
+│   │   ├── wave-6/                     # Onda 6 — Execução
+│   │   │   ├── lens-13-orchestration.md
+│   │   │   ├── lens-21-harness.md
+│   │   │   └── lens-17-observability.md
+│   │   ├── wave-7/                     # Onda 7 — Plataforma e economia
+│   │   │   ├── lens-23-platform.md
+│   │   │   ├── lens-25-release.md
+│   │   │   └── lens-19-cost.md
+│   │   ├── gate-stack/                 # Stack Decision Gate
+│   │   │   └── stack-gate.md
+│   │   ├── wave-8/                     # Onda 8 — Validação e continuidade
+│   │   │   ├── lens-08-tests.md
+│   │   │   ├── lens-18-evolution.md
+│   │   │   ├── lens-26-analytics.md
+│   │   │   └── lens-30-support.md
+│   │   └── phase-2/                    # Agentes de fase 2 (pós-Stack Gate)
+│   │       └── phase-2-orchestrator.md # Orquestra fase 2 das 14 lentes
+│   ├── sdd/                            # Agentes da fase SDD
+│   │   ├── sdd-substrate.md            # Consolidação de substrato
+│   │   ├── sdd-slice.md               # Recorte de entrega + spec de fatia
+│   │   ├── sdd-planner.md             # Plano de implementação + tasks
+│   │   └── sdd-stochastic.md          # Fronteira estocástico/determinístico
+│   ├── implementing/                   # Agentes da fase Implementing
+│   │   ├── impl-orchestrator.md        # Orquestrador de implementação
+│   │   ├── impl-frontend.md            # Contexto frontend (enrichment, não código)
+│   │   ├── impl-backend.md             # Contexto backend
+│   │   ├── impl-executor.md            # Executor de tasks (escreve código)
+│   │   └── impl-reviewer.md            # Reviewer de implementação
+│   ├── evolving/                       # Agentes da fase Evolving
+│   │   ├── evolving-router.md          # Router de reentrada na pipeline
+│   │   ├── evolving-feature.md         # Feature ripple
+│   │   └── evolving-bugfix.md          # Fix + propagação ao Brain
+│   ├── transversal/                    # Agentes transversais
+│   │   ├── brain-map.md               # Gestão do mapa de arquitetura do Brain
+│   │   ├── claude-md-generator.md     # Gerador de CLAUDE.md por subpasta
+│   │   ├── git-ops.md                 # Operações Git com human-gate
+│   │   ├── gap-radar.md               # Radar de lacunas entre fases
+│   │   ├── self-improve.md            # Auto-melhoria do plugin
+│   │   └── project-init.md            # Inicialização de projeto
+│   └── quality/                        # Agentes de qualidade
+│       ├── qa-orchestrator.md          # Orquestrador de testes
+│       ├── qa-executor.md              # Executor de testes via Playwright MCP
+│       ├── wave-reviewer.md            # Revisor semântico de onda de modelagem
+│       └── spec-reviewer.md            # Revisor semântico de spec SDD (v0.4.0)
+│
+├── skills/                             # Skills invocáveis pelo usuário (flat: skills/<name>/SKILL.md)
+│   ├── ingest/SKILL.md                # /ingest — ingere conteúdo no briefing
+│   ├── foresight/SKILL.md             # /foresight — sugestões de expansão
+│   ├── radar/SKILL.md                 # /radar — cobertura do briefing vs lentes
+│   ├── readiness/SKILL.md             # /readiness — prontidão para modelagem
+│   ├── model/SKILL.md                 # /model — avança modelagem (lente ou onda)
+│   ├── dag/SKILL.md                   # /dag — Decision Axes Gate por onda
+│   ├── wave-review/SKILL.md           # /wave-review — revisão semântica de onda
+│   ├── spec-review/SKILL.md           # /spec-review — revisão semântica de spec SDD (v0.4.0)
+│   ├── track/SKILL.md                 # /track — exibe ou muda track ativa
+│   ├── gate-arch/SKILL.md             # /gate-arch — Architecture Decision Gate
+│   ├── gate-stack/SKILL.md            # /gate-stack — Stack Decision Gate
+│   ├── phase2/SKILL.md                # /phase2 — executa fase 2 de lente
+│   ├── spec/SKILL.md                  # /spec — gera spec de fatia
+│   ├── plan/SKILL.md                  # /plan — gera plano de implementação (verifica spec-review)
+│   ├── task/SKILL.md                  # /task — decompõe fatia em tasks (verifica spec-review)
+│   ├── implement/SKILL.md             # /implement — executa task
+│   ├── review/SKILL.md                # /review — revisa implementação
+│   ├── storybook/SKILL.md             # /storybook — gera storybook de componentes
+│   ├── feature/SKILL.md               # /feature — nova feature na pipeline
+│   ├── fix/SKILL.md                   # /fix — fix com propagação ao Brain
+│   ├── evolve-briefing/SKILL.md       # /evolve-briefing — nova iteração de briefing
+│   ├── init/SKILL.md                  # /init — inicializa projeto
+│   ├── status/SKILL.md                # /status — status do projeto na pipeline
+│   ├── sync/SKILL.md                  # /sync — sincroniza Brain ↔ App
+│   ├── commit/SKILL.md                # /commit — commit com human-gate
+│   ├── push/SKILL.md                  # /push — push com human-gate
+│   ├── pr/SKILL.md                    # /pr — cria PR com human-gate
+│   ├── claude-md/SKILL.md             # /claude-md — regenera CLAUDE.md de subpasta
+│   ├── brain-map/SKILL.md             # /brain-map — regenera mapa do Brain + grafo materializado (v0.5.0)
+│   ├── brain-query/SKILL.md           # /brain-query — consulta estruturada ao grafo (v0.10.0, read-only, 15 query-types canônicos)
+│   ├── brain-graph-export/SKILL.md    # /brain-graph-export — exporta grafo para Graphviz DOT ou Mermaid (v0.11.0, read-only)
+│   ├── brain-trend/SKILL.md           # /brain-trend — análise temporal de tendência do grafo (v0.11.0, read-only)
+│   ├── self-improve/SKILL.md          # /self-improve — auto-melhoria do plugin
+│   └── plugin-status/SKILL.md         # /plugin-status — versão e estado do plugin
+│
+├── schemas/                            # Schemas de saída estruturada
+│   ├── briefing/
+│   │   └── briefing-schema.md         # Schema do briefing estruturado
+│   ├── modeling/
+│   │   ├── lens-output-schema.md      # Schema genérico de saída de lente
+│   │   └── per-lens/                  # Schema específico por lente (31 arquivos)
+│   │       ├── lens-01-schema.md
+│   │       ├── lens-02-schema.md
+│   │       ├── ...
+│   │       └── lens-31-schema.md
+│   ├── gates/
+│   │   ├── architecture-gate-schema.md  # Schema de ADR do Architecture Gate
+│   │   ├── stack-gate-schema.md       # Schema de ADR do Stack Gate
+│   │   └── decision-axes-gate-schema.md  # Schema de saída do DAG por onda
+│   ├── quality/
+│   │   ├── wave-review-schema.md      # Schema de relatório do wave-reviewer
+│   │   └── spec-review-schema.md      # Schema de relatório do spec-reviewer (v0.4.0)
+│   ├── sdd/
+│   │   ├── substrate-schema.md        # Schema de consolidação de substrato
+│   │   ├── delivery-cut-schema.md     # Schema de recorte de entrega (inclui validação: completude de âncoras + estabilidade de âncoras)
+│   │   ├── slice-spec-schema.md       # Schema de spec de fatia (inclui: 4 propriedades obrigatórias + anchor_refs[] tipados)
+│   │   ├── impl-plan-schema.md        # Schema de plano de implementação
+│   │   └── task-schema.md             # Schema de task
+│   ├── project/
+│   │   ├── metadata-schema.md         # Schema de metadados do projeto
+│   │   ├── brain-map-schema.md        # Schema do mapa de arquitetura do Brain
+│   │   ├── claude-md-schema.md        # Schema de CLAUDE.md
+│   │   ├── bug-log-schema.md          # Schema de log de bugs/fixes
+│   │   ├── operational-log-schema.md  # Schema de log operacional
+│   │   └── branch-manifest-schema.md  # Schema de manifesto de evolution branch
+│   ├── _graph/                        # Schemas do grafo materializado do Brain (v0.5.0+, expandido em v0.9.0/v0.10.0/v0.11.0)
+│   │   ├── edge-schema.md             # Schema de edge (unidade atômica). v0.9.0 R1: stale_history[]; v0.10.0 Tier 2: invariant_refs[]/slo_refs[] como tipos próprios; v0.11.0 Tier 3 R8: from_node_id/to_node_id (identidade semântica)
+│   │   └── graph-snapshot-schema.md   # Schema do snapshot completo. v0.9.0 R3: brokenness_index com bandas {valid,stale,broken}; v0.10.0 R6: edges_by_type; v0.10.0 R7: orphan_artifacts; v0.11.0 R10: trend_samples para análise temporal
+│   └── plugin/
+│       └── changelog-schema.md        # Schema de entrada de CHANGELOG
+│
+├── templates/                          # Templates de documentos
+│   ├── brain/                         # Templates para {slug}-brain
+│   │   ├── metadata.yaml              # Template de metadados do projeto
+│   │   ├── briefing.md                # Template de briefing estruturado
+│   │   ├── lens-output.md             # Template genérico de saída de lente
+│   │   ├── adr.md                     # Template de ADR
+│   │   ├── spec.md                    # Template de spec de fatia
+│   │   ├── task.md                    # Template de task
+│   │   ├── bug-log.md                 # Template de log de bug/fix
+│   │   ├── roadmap.md                 # Template de roadmap
+│   │   ├── branch-briefing.md         # Template de briefing de evolution branch
+│   │   ├── branch-manifest.md         # Template de manifesto de evolution branch
+│   │   ├── branch-gate-mode.md        # Template de _mode.md para gate em branch (v0.4.0)
+│   │   └── decision-axes.md           # Template de _dag.md (DAG por onda)
+│   └── app/                           # Templates para {slug}-app
+│       ├── claude-md-global.md        # Template de instruções globais (CLAUDE.md)
+│       ├── claude-md-specific.md      # Template de instruções específicas
+│       └── readme.md                  # Template de README por subpasta
+│
+├── hooks/                              # Hooks do plugin
+│   ├── hooks.json                      # PostToolUse em Edit|Write|MultiEdit + SessionEnd (v0.12.4)
+│   └── brain_reverse_link_hook.py      # v0.12.0 R1: injeta instrucao /brain-map reverse-link-only para artefatos do Brain. v0.12.4 G6: debounce por path (janela 30s) + agrupamento por sessao + flush consolidado em SessionEnd
+│
+├── .claude-plugin/
+│   └── plugin.json                     # Manifesto do plugin
+├── CLAUDE.md                           # Instruções do plugin para Claude Code
+├── README.md                           # Documentação pública do plugin
+├── CHANGELOG.md                        # Histórico de versões do plugin
+└── GUIDE.md                            # Guia de uso do plugin
+```
+
+---
+
+## 3. Estrutura de Pastas do Projeto (criada pelo plugin)
+
+```
+{project-slug}/
+├── {project-slug}-app/
+│   ├── frontend/
+│   │   └── {client}/                   # web, mobile, extension, desktop, etc.
+│   │       ├── CLAUDE.md               # Instruções globais + específicas + tree
+│   │       ├── README.md               # Setup local, scripts, requisitos de ambiente
+│   │       ├── {deps-file}             # Dependências conforme stack (package.json, requirements.txt, pyproject.toml, Cargo.toml, etc.)
+│   │       ├── {lock-file}             # Lock file conforme stack (package-lock.json, yarn.lock, pnpm-lock.yaml, poetry.lock, etc.)
+│   │       ├── .gitignore
+│   │       ├── Dockerfile              # Se stack inclui Docker (condicional)
+│   │       ├── docker-compose.yml      # Se stack inclui Docker (condicional)
+│   │       └── (código do projeto)
+│   └── backend/
+│       └── {service}/
+│           ├── CLAUDE.md
+│           ├── README.md
+│           ├── {deps-file}             # Dependências conforme stack
+│           ├── {lock-file}             # Lock file conforme stack
+│           ├── .gitignore
+│           ├── Dockerfile              # Se stack inclui Docker (condicional)
+│           ├── docker-compose.yml      # Se stack inclui Docker (condicional)
+│           └── (código do projeto)
+│
+└── {project-slug}-brain/
+    ├── CLAUDE.md                       # Mapa de arquitetura do Brain (árvore + descrições)
+    ├── metadata.yaml                   # Lastro: slugs, repos, git author
+    ├── briefing/
+    │   ├── briefing.md                 # Briefing estruturado do projeto (trunk)
+    │   └── branches/                   # Evolution branches (criadas pelo evolving-router)
+    │       └── {branch-slug}/          # Uma pasta por branch
+    │           ├── branch-briefing.md  # Briefing escopado da branch
+    │           └── branch-manifest.md  # Tracking: impacto, propagacao, SDD
+    ├── modeling/
+    │   ├── wave-0/                     # Enquadramento — tudo vem do briefing + posicionamento
+    │   │   ├── lens-24-positioning.md  # Posicionamento e Narrativa de Produto
+    │   │   ├── lens-02-requirements.md # Requisitos (funcionais, NFRs, SLOs, trade-offs)
+    │   │   └── lens-15-opportunities.md # Oportunidades (feature plays, platform plays, adjacent possibles)
+    │   ├── wave-1/                     # Moldura de risco e restrições externas
+    │   │   ├── lens-20-governance.md   # Governança e Compliance (LGPD, GDPR, PCI-DSS, SOC2, etc.)
+    │   │   ├── lens-28-privacy.md      # Privacy Engineering (Privacy by Design, consent, DPIA)
+    │   │   └── lens-16-risks.md        # Riscos e Guardrails (STRIDE, defense in depth, guardrails de IA)
+    │   │
+    │   │   # ═══ ARCHITECTURE DECISION GATE (entre Onda 1 e Onda 2) ═══
+    │   │   # ADRs em gates/architecture/ — congela forma: estilo arquitetural, topologia,
+    │   │   # mapa de superfícies, tenancy, AI/agentic, organização de código
+    │   │
+    │   ├── wave-2/                     # Núcleo semântico do produto
+    │   │   ├── lens-01-domain.md       # Domínio (DDD, bounded contexts, Event Storming, linguagem ubíqua)
+    │   │   ├── lens-04-behavior.md     # Comportamento (BDD, cenários, máquinas de estado, policies)
+    │   │   └── lens-11-events.md       # Eventos e Causalidade (event-driven, sagas, CQRS, outbox)
+    │   ├── wave-3/                     # Estrutura do sistema e dos dados
+    │   │   ├── lens-22-systems.md      # Sistemas / Arquitetura de Referência (topologia, fronteiras, fluxos críticos)
+    │   │   ├── lens-14-coupling.md     # Acoplamento (tipos, blast radius, Composable/MACH, desacoplamento)
+    │   │   ├── lens-03-data.md         # Dados (persistência, schemas, CQRS, CDC, lineage, vector stores)
+    │   │   └── lens-27-teams.md        # Times e Topologia Organizacional (Team Topologies, ownership, Conway)
+    │   ├── wave-4/                     # Abstrações estruturais e fronteiras externas
+    │   │   ├── lens-10-structural.md   # Estrutural e Semântica / MDA (CIM/PIM/PSM, M2M/M2T/T2M, DSLs)
+    │   │   ├── lens-12-integrations.md # Integrações (contract-first, OpenAPI, AsyncAPI, sandbox parity)
+    │   │   └── lens-09-variability.md  # Variabilidade e Configuração (entitlements, feature flags, policies, tiering)
+    │   ├── wave-5/                     # Experiência e projeção para o usuário
+    │   │   ├── lens-05-experience.md   # Experiência (personas operacionais, jornadas, acessibilidade, i18n)
+    │   │   ├── lens-31-surfaces.md     # Superfícies de Cliente, Distribuição e Ciclo de Vida (mapa de superfícies, decisões transversais, catálogo por superfície)
+    │   │   ├── lens-06-ui-macro.md     # UI Macro — Fase 1 (wireframes, rotas, renderização, headless, deep linking)
+    │   │   ├── lens-07-components.md   # Componentes — Fase 2 / Componentização Extrema (primitivos → páginas, design tokens, Storybook)
+    │   │   └── lens-29-content.md      # Knowledge Management e Conteúdo (content modeling, CMS, taxonomia, RAG content)
+    │   ├── wave-6/                     # Execução, orquestração e harness
+    │   │   ├── lens-13-orchestration.md # Orquestração (workers, workflows duráveis, sagas, human-in-the-loop)
+    │   │   ├── lens-21-harness.md      # Harness Engineering / AI+Agentic (system prompts, RAG, evals, tool use, memória, context engineering)
+    │   │   └── lens-17-observability.md # Observabilidade (SLIs/SLOs, OpenTelemetry, error budgets, observabilidade de IA)
+    │   ├── wave-7/                     # Plataforma, entrega e economia
+    │   │   ├── lens-23-platform.md     # Plataforma e Infraestrutura de Execução (cloud, IaC, rede, multi-região, segurança)
+    │   │   ├── lens-25-release.md      # Release Engineering e Entrega Contínua (branching, progressive delivery, DORA, pipelines por superfície)
+    │   │   └── lens-19-cost.md         # Custo e Unit Economics (FinOps, custo por request/tenant/token, margem)
+    │   │
+    │   │   # ═══ STACK DECISION GATE (entre Onda 7 e Onda 8) ═══
+    │   │   # ADRs em gates/stack/ — congela matéria: provedor de cloud, frameworks,
+    │   │   # banco específico, broker, CI/CD, provedor de LLM, ferramentas concretas
+    │   │
+    │   ├── wave-8/                     # Validação, evolução e operação humana
+    │   │   ├── lens-08-tests.md        # Testes e Validação (pirâmide, gates CI, mocks como spec, SAST, device farms)
+    │   │   ├── lens-18-evolution.md    # Evolução (ADRs, deprecation policy, strangler fig, expand-contract)
+    │   │   ├── lens-26-analytics.md    # Dados de Produto e Experimentação (taxonomia eventos, warehouse, A/B, north star)
+    │   │   └── lens-30-support.md      # Suporte, Operação Humana e Success (reactive, proactive, HITL, ferramentas internas)
+    │   │
+    │   └── phase-2/                    # Fase 2 das 14 lentes pós-Stack Gate — modelo agnóstico ganha linguagem da stack
+    │       ├── lens-03-data-p2.md      # Dados P2: Postgres/MySQL/Mongo, schema real, migrações, vector store concreto, CDC tool
+    │       ├── lens-07-components-p2.md # Componentes P2: framework (React/Vue/Svelte), design tokens concreto, Storybook, reuso cross-runtime
+    │       ├── lens-08-tests-p2.md     # Testes P2: frameworks por camada (Jest/Vitest, Playwright/Cypress, k6), SAST da stack, device farm
+    │       ├── lens-10-structural-p2.md # Estrutural P2: PSMs concretos, OpenAPI generator, Protobuf, ferramentas T2M
+    │       ├── lens-11-events-p2.md    # Eventos P2: broker (Kafka/RabbitMQ/SQS), serialização (Avro/Protobuf), schema registry, outbox impl
+    │       ├── lens-12-integrations-p2.md # Integrações P2: API gateway, mock server, contract testing (Pact), HTTP client
+    │       ├── lens-13-orchestration-p2.md # Orquestração P2: workflow engine (Temporal/Step Functions), filas, retry policies concretas
+    │       ├── lens-17-observability-p2.md # Observabilidade P2: stack concreta (Datadog/Grafana/Honeycomb), OpenTelemetry collector, dashboards
+    │       ├── lens-21-harness-p2.md   # Harness P2: provedor LLM (Anthropic/OpenAI/Bedrock), framework evals (Braintrust/LangSmith), vector store concreto
+    │       ├── lens-22-systems-p2.md   # Sistemas P2: topologia em serviços concretos com nomes, repositórios, tecnologias
+    │       ├── lens-23-platform-p2.md  # Plataforma P2: AWS/GCP/Azure, Terraform/Pulumi/CDK, Kubernetes/ECS/Lambda/Cloud Run
+    │       ├── lens-25-release-p2.md   # Release P2: CI provider (GitHub Actions/GitLab CI), registry, feature flags (LaunchDarkly/Unleash), pipelines por superfície (Fastlane, web-ext, electron-builder)
+    │       ├── lens-26-analytics-p2.md # Analytics P2: ferramenta analytics (Amplitude/PostHog), warehouse (BigQuery/Snowflake), semantic layer (dbt/Cube), experimentação (Statsig/GrowthBook)
+    │       └── lens-31-surfaces-p2.md  # Superfícies P2: tecnologia por superfície (React Native/Flutter/nativo, Electron/Tauri, MV3/Plasmo, PHP/Gutenberg), push, crash reporting, code push, distribuição
+    │
+    ├── gates/
+    │   ├── architecture/               # ADRs do Architecture Decision Gate (entre Onda 1 e Onda 2)
+    │   │   └── adr-{id}.md             # Cada ADR: enunciado, opções, decisão, racional (Ondas 0-1), dependências, premissas de revisão
+    │   └── stack/                      # ADRs do Stack Decision Gate (entre Onda 7 e Onda 8)
+    │       └── adr-{id}.md             # Cada ADR: tecnologia concreta, racional (Ondas 0-7), link ao ADR arquitetural correspondente
+    │
+    ├── sdd/                            # Pipeline de Spec-Driven Development — camada de execução
+    │   ├── substrate.md                # §1 Consolidação de substrato (5 artefatos: mapa subsistemas, matriz contratos, mapa superfícies, ownership, cardápio políticas de fluxo)
+    │   ├── deliveries/                 # Recortes de entrega — ponto de entrada operacional do SDD
+    │   │   └── {delivery-id}/
+    │   │       ├── delivery-cut.md     # §2 Recorte: referências âncora aos artefatos da pipeline macro (subsistema, BCs, BDD, eventos, NFRs, contratos, ADRs, privacy, threats)
+    │   │       ├── slice-spec.md       # §3 Spec de Comportamento da Fatia (4 propriedades: rastreabilidade bidirecional, cobertura mensurável, não-objetivos explícitos, critérios testáveis)
+    │   │       ├── local-adrs/         # §4 Decisões Locais da Fatia (refinam ADRs globais, nunca contradizem)
+    │   │       │   └── adr-local-{id}.md
+    │   │       ├── stochastic-spec.md  # §5 Spec da Fronteira Estocástico/Determinístico (quando aplicável: contrato de saída, golden dataset, evals, guardrails, plano de degradação)
+    │   │       ├── impl-plan.md        # §7 Plano de Implementação (fatias internas a subsistema, sequenciamento, spikes separados de fatias, riscos)
+    │   │       ├── flow-policy.md      # §6 Política de Fluxo declarada (contract-first sequencial | contract-first paralelo com mock | expand-contract coordenado)
+    │   │       └── tasks/
+    │   │           └── task-{id}.md    # §8 Tasks (âncora na spec, critério de aceitação local, tamanho para falhar barato, adaptação para agentes IA)
+    │   ├── contracts/                  # Contratos versionados — artefatos de spec de primeira classe
+    │   │   └── {contract-id}.md        # Produtor, consumidor(es), protocolo (REST/GraphQL/gRPC/evento/webhook), versão semântica, link à spec
+    │   └── golden-datasets/            # §5+§9 Golden datasets versionados por componente estocástico
+    │       └── {component-id}/
+    │           └── dataset-v{version}.jsonl
+    │
+    ├── specs/                          # Specs executáveis (referenciadas pelas tasks)
+    │   └── {spec-id}.md
+    ├── evolution/
+    │   ├── adr-revisions/              # ADRs de reabertura de gate (evento sério, impacto retroativo)
+    │   │   └── adr-revision-{id}.md
+    │   └── bug-log.md                  # Log estruturado de bugs/fixes (id, descrição, causa-raiz, fix, testes, lente afetada, commit/PR)
+    ├── roadmap/
+    │   └── roadmap.md                  # Localização decidida na modelagem (Brain, App ou ambos) — registrado em ADR
+    └── operational/
+        └── logs/                       # Logs operacionais estruturados (schema: timestamp, fase, agente, ação, artefatos tocados, resultado)
+```
+
+---
+
+## 4. Fases do Plugin — Orquestração Macro
+
+### 4.1. Fluxo de fases
+
+```
+BRIEFING → MODELING (8 ondas + 2 gates) → SDD → IMPLEMENTING → EVOLVING
+                ↑                              ↑
+   Architecture Decision Gate          Stack Decision Gate
+   (entre Onda 1 e Onda 2)            (entre Onda 7 e Onda 8)
+```
+
+**Cada onda de modelagem segue o padrão DAG → modelagem → Wave Review:**
+
+```
+[DAG da Onda N] → modelagem das lentes da Onda N → [Wave Review da Onda N] → [DAG da Onda N+1] → ...
+```
+
+- **Decision Axes Gate (DAG)** trava as decisões dos eixos de cada lente da onda como input estruturado, antes da modelagem começar. As lentes leem `_dag.md` e modelam dentro do escopo decidido — não reabrem eixos. Eixos transversais (Architecture Gate / Stack Gate) ficam read-only no DAG. Phase 2 herda DAG da Fase 1.
+- **Wave Review** é revisão semântica consultiva pós-onda. Compara conteúdo da onda com briefing + ondas anteriores + DAG + gates + trunk canônico (quando track é branch). Sete categorias: `coverage_gaps`, `internal_incoherences`, `canonical_divergences`, `dag_drift`, `dag_drift_from_canonical` (eixo da branch reaberto silenciosamente vs. trunk), `ubiquitous_language_drift`, `canonical_adr_invalidation_check` (branch que invalida ADR canônico sem declarar `reopen` no `_mode.md`). `critical` bloqueia avanço com opção de override registrado. Read-only sobre Brain canônico, write-enabled sobre relatório em `reviews/`. Complementar (não substituto) ao `gap-radar` (estrutural).
+
+**Active Track como pré-requisito de toda operação no Brain:** todo agente que lê ou escreve no Brain resolve `metadata.yaml#active_track` antes. `type=trunk` ou `type=branch` resolve o path da pista corrente. Mudança de track somente via `/track` (humano-iniciado) ou `evolving-router` (ao criar branch nova).
+
+**Progresso da pipeline por track (v0.12.0+, completo em v0.12.1+, populado integralmente em v0.12.4+):** o estado de avanço da pipeline (current_phase, current_wave, waves_completed, dag_completed, gates_completed, phase_2_completed, sdd_progress, last_activity_at) **não é global** — vive em `metadata.yaml#tracks.<track-id>`. `tracks.trunk` cobre a track canônica. `tracks.branches[<slug>]` cobre cada evolution branch ativa, criada pelo `evolving-router` quando a branch nasce ou pelo `/track` quando o usuário ativa branch legacy sem registro. A partir de **v0.12.4**, `/init` popula o bloco completo de `tracks.trunk` no template (current_phase=briefing, current_wave=null, waves_completed=[], dag_completed=[], gates_completed={architecture: null, stack: null}, phase_2_completed=false, sdd_progress={deliveries_spec: 0, deliveries_planned: 0, deliveries_implemented: 0}, last_activity_at=now) — antes desse bump, projetos recém-criados disparavam auto-migração falso-positiva no primeiro `/status` ou `/track`. Skills que avançam pipeline (`/model`, `/dag`, `/gate-arch`, `/gate-stack`, `/phase2`, `/spec`, `/plan`, `/task`, `/implement`) escrevem em `tracks[<active>]`, não em campos globais — e respectivamente os agentes `sdd-slice`, `sdd-planner`, `impl-orchestrator` e `phase-2-orchestrator` fazem o mesmo. `/status` reporta a track corrente; `/status --all-tracks` enumera todas. Gates em branches têm estados enriquecidos: `inherited` (não tocou — herda canônico), `extend` (decidiu slot novo), `reopen` (invalidou ADR canônico). Phase 2 em branches transita de `inherited` (nunca tocou Fase 2) para `false` (em andamento) e para `true` (concluída) — nunca volta a `inherited`. Múltiplas branches em paralelo mantêm contagens independentes — `/track <branch>` alterna automaticamente o progresso exibido. Ao trocar de track no `/track switch`, **warning detectivo não-bloqueante (v0.12.4)** alerta caso haja tasks em `in_progress` ou wave/spec-review pendente na track corrente, registrando `pending_at_switch_out` em `tracks[<atual>]` se o usuário confirmar prosseguir.
+
+### 4.2. Fase de Briefing
+
+**Objetivo:** Produzir briefing estruturado, tecnicamente preciso, agnóstico de stack, em linguagem técnica não-dúbia.
+
+**Agentes envolvidos:**
+- `briefing-ingest` — Ingestão incremental. A cada turno do usuário, atualiza o documento estruturado. Preserva o que já foi capturado, integra novo conteúdo no lugar arquitetural correto. Organiza por domínios e subdomínios (vocabulário DDD: bounded contexts, subdomínios). Usa linguagem técnica concisa mas **mantendo o nível de detalhamento e contextualização do usuário integralmente** — não trunca, não resume a ponto de perder contexto. Detecta contextos nos detalhes do usuário e separa por domínios. Confirma com o usuário quando algo é ambíguo e pode ter múltiplas interpretações.
+- `briefing-foresight` — Foresight cirúrgico. Sob demanda ou proativamente em momentos estratégicos, vasculha o briefing e traz possibilidades de expansão horizontal e vertical baseadas no que já foi dito. Entrega sugestão em saída estruturada com: oportunidade, racional, riscos, vantagens, trade-offs. Usuário decide se incorpora. Se incorporado, o plugin expande horizontalmente.
+- `briefing-radar` — Radar de cobertura. Lê o briefing à luz das ondas de modelagem subsequentes e identifica brechas de produto — áreas que o briefing ainda não cobriu e que serão necessárias para que a modelagem avance sem bloqueio. Não elicita requisitos (isso é da modelagem) nem decide stack. Aponta lacunas de visão de produto e estrutura conceitual. Sugere incrementos; o que o usuário decidir, incorpora; o que não quiser, não incorpora.
+- `briefing-resolver` — Resolução de ambiguidade e prevenção de contradição. Quando o usuário fala algo que contradiz o que já foi dito, **avisa ANTES de implementar**. Mostra o que mudaria, o que já está consolidado que seria afetado, e pede confirmação. Resolve ambiguidade perguntando antes de ingestar. Também aplica linguagem técnica correta antes da ingestão (sem ambiguidade de nomenclatura).
+
+**Saída estruturada:** Briefing em formato definido pelo schema `schemas/briefing/briefing-schema.md`, organizado por domínios, com hierarquia de títulos e parágrafos.
+
+**Imutabilidade do trunk:** O trunk (`briefing.md`) congela quando a pipeline avança para Modeling. A partir desse ponto é snapshot histórico imutável. Única exceção: correção de erro factual via fix direto (Rota E).
+
+**Briefing consolidado:** `briefing-consolidated.md` é a visão acumulada: trunk + branches merged. **Criado eagerly em `/init` como cópia idêntica do trunk vazio (v0.12.0+)** — antes era criado só ao congelar o trunk, o que quebrava agentes que leem o consolidado se uma branch nascesse antes do congelamento. Atualizado quando branches fazem merge. Novas branches leem o consolidado como contexto macro. A propagação de branches altera o consolidado, nunca o trunk.
+
+**Evolution branches:** Demandas que exigem modelagem são construídas em evolution branches isoladas (`briefing/branches/{branch-slug}/`). O `briefing-ingest` opera em **modo branch** (alvo = `branch-briefing.md`) sem alterar o trunk nem o consolidado. A propagação ao consolidado é gerenciada pelo `evolving-router` com human-gate por seção. Schema do manifesto: `schemas/project/branch-manifest-schema.md`.
+
+**Critério de prontidão para modelagem:** Completude suficiente nas dimensões que alimentam Posicionamento, Requisitos e Oportunidades (Onda 0). O agente `briefing-radar` avalia e apresenta lacunas residuais com recomendação explícita de complementação. A skill `/readiness` aciona essa avaliação.
+
+**Reentrada (Evolving):** Os agentes de briefing são reutilizados na fase Evolving. Em modo branch, `briefing-ingest` opera sobre `branch-briefing.md`. O contexto macro é lido do consolidado, não do trunk.
+
+### 4.3. Fase de Modeling
+
+**Objetivo:** Modelar o sistema em 31 lentes organizadas em 8 ondas com 2 gates, produzindo artefatos documentais no Brain com saída estruturada por lente.
+
+**Princípio fundamental:** Cada lente tem um agente dedicado. O conteúdo de cada lente no `MODELING_FRAMEWORK.md` é levado **na íntegra** para o prompt do agente correspondente — incluindo a descrição completa, todos os eixos de decisão, todas as cruzadas com outras lentes, e todas as nuances. NÃO truncar, NÃO resumir o conteúdo das lentes. A razão: o agente precisa dominar todo o contexto para identificar tudo o que é pertinente ao projeto a partir do briefing e das decisões anteriores, e produzir saída estruturada que contemple toda a abrangência possível.
+
+**Reentrada na Modelagem (Evolving com branches):** Quando agentes de lente são reacionados pelo `evolving-feature` em contexto de branch, a contextualização a partir do trunk é obrigatória:
+1. **Ler modelagem existente no trunk** (read-only) como contexto macro — o agente precisa saber o que já está consolidado.
+2. **Ler o `branch-briefing.md`** como fonte da demanda da branch.
+3. **Identificar a relação branch ↔ trunk** para a lente: a branch está expandindo (conceitos novos), estendendo (ampliando existentes sem mudar semântica), ou substituindo (alterando semântica)?
+4. A saída da remodelagem deve fazer sentido no contexto macro do trunk — não pode conflitar com decisões consolidadas salvo quando a propagação `replace` for explicitamente autorizada.
+5. A responsabilidade de injetar este contexto é do **orquestrador** (`evolving-feature`), não do agente de lente individualmente — o agente de lente recebe o contexto e opera sobre ele.
+
+**Fluxo de dados como atributo transversal:** Fluxo de dados NÃO é uma lente única — é um atributo que cada lente trata no seu nível de granularidade: sistêmico (Lente 22), infraestrutura (Lente 23), aplicação (Lente 6), componente (Lente 7), evento/causalidade (Lente 11), configuração (Lente 9), analítico (Lente 26), cross-superfície (Lente 31), com recorte ortogonal por dados pessoais (Lente 28) e por propagação de código (Lente 25). Cada agente de lente deve tratar o fluxo de dados no seu nível sem duplicar o de outra lente.
+
+#### Agentes por lente — construção
+
+Para **cada uma das 31 lentes**, o agente correspondente segue a Rota 5 da seção 8.7:
+
+1. **Carregar na íntegra** o conteúdo da lente em `_core/MODELING_FRAMEWORK.md` — toda a descrição, todos os eixos de decisão, todas as cruzadas com outras lentes.
+2. **Carregar o schema de saída** de `schemas/modeling/per-lens/lens-{NN}-schema.md`.
+3. **Ler o briefing** do projeto em `{slug}-brain/briefing/briefing.md`.
+4. **Ler as modelagens anteriores** das ondas precedentes — paths concretos conforme Rota 5: `{slug}-brain/modeling/wave-{N}/lens-{NN}-*.md`.
+5. **Ler as decisões de gate** quando aplicável: `{slug}-brain/gates/architecture/adr-*.md` e/ou `gates/stack/adr-*.md`.
+6. **Avaliar quais sub-recortes da lente são pertinentes** ao projeto específico, baseado no briefing e nas decisões anteriores.
+7. **Produzir saída estruturada** seguindo o schema, contemplando tudo o que foi identificado como pertinente. Cada eixo de decisão é avaliado e posicionado.
+8. **Gravar em** `{slug}-brain/modeling/wave-{N}/lens-{NN}-{nome}.md` com frontmatter contendo `id`, `wave`, `version`, `sources[]`, `consumers[]`.
+9. **Referenciar fontes** — campo `sources[]` no frontmatter lista os artefatos que alimentaram a modelagem.
+10. **Identificar lacunas** — se a lente expõe buraco em onda anterior, devolver à onda competente (NUNCA resolver localmente).
+
+#### Agentes por lente — expansão de saída estruturada
+
+Os schemas de saída por lente (`schemas/modeling/per-lens/`) devem ser construídos para cobrir **toda a abrangência possível** descrita no framework, com:
+- Campos obrigatórios para o que todo projeto precisa endereçar naquela lente.
+- Campos opcionais para sub-recortes que só se aplicam a certos projetos.
+- Cada eixo de decisão como campo com as opções estruturadas.
+- Seção de referências cruzadas (fontes que alimentaram, projeções que consome).
+- Seção de lacunas detectadas para devolução.
+
+Nem todo projeto ativa toda a abrangência, mas o schema precisa estar pronto para o caso em que ativa.
+
+#### Architecture Decision Gate
+
+**Posição:** Entre Onda 1 e Onda 2.
+
+**Agente:** `gate-architecture/architecture-gate.md`
+
+**Instruções estratégicas:** O agente do Architecture Gate deve carregar na íntegra o conteúdo de `_core/STRATEGIC_ARCHITECTURAL_CHOICES.md` — todas as 14 camadas de decisão, todos os eixos, todas as tabelas de opções com recomendações e atenções, todas as combinações estratégicas comuns, toda a leitura estratégica. NÃO truncar, NÃO resumir. O agente precisa de toda essa abrangência para:
+- Identificar todas as lacunas de decisão arquitetural a partir das modelagens da Onda 0 e Onda 1.
+- **Apresentar combinações estratégicas como ponto de partida** quando o projeto se encaixa num padrão conhecido (SaaS simples, saúde/clinical, enterprise modular, plugin-based, commerce/marketplace, multi-superfície). As 6 combinações do ESCOLHAS servem como acelerador — o usuário pode adotar uma combinação e ajustar, em vez de decidir cada camada do zero.
+- Apresentar cada decisão com trade-offs em saída estruturada.
+- Aplicar **regras práticas**: produto multi-superfície torna Headless + BFF quase compulsório; produto agentic torna evals + idempotência + cost monitoring + audit-first compulsórios.
+- Aguardar decisão humana para cada item.
+- Produzir ADRs após aprovação.
+
+**Saída estruturada:** Schema em `schemas/gates/architecture-gate-schema.md`. Cada decisão vira ADR com: enunciado, opções consideradas, decisão tomada, racional ancorado nas modelagens, dependências com outras decisões do gate, premissas que justificam revisão futura.
+
+**Schema de saída para o usuário (antes da decisão):** Para cada slot de decisão não resolvido:
+- `decision_slot`: Camada de decisão (ex: "Estilo Macro de Arquitetura")
+- `pertinent_context`: O que das Ondas 0-1 informa esta decisão
+- `options`: Array de opções com nome, descrição, recomendação, riscos, trade-offs
+- `dependencies`: Quais outras decisões do Gate esta afeta
+- `recommendation`: Opção recomendada com racional
+- `human_decision`: Campo a ser preenchido pelo usuário
+
+#### Stack Decision Gate
+
+**Posição:** Entre Onda 7 e Onda 8.
+
+**Agente:** `gate-stack/stack-gate.md`
+
+**Instruções estratégicas:** O agente do Stack Gate deve analisar retroativamente **todas as ondas anteriores** (0-7) e as decisões do Architecture Gate para identificar **todos os slots de tecnologia concreta** que precisam ser preenchidos. Carregar na íntegra a seção "Lentes que imprescindivelmente passam por fase 2 após Stack Gate" de `_core/MODELING_AND_STACK_PIPELINE.md` — as 14 lentes que precisam de fase 2. NÃO truncar, NÃO resumir.
+
+**Saída estruturada:** Schema em `schemas/gates/stack-gate-schema.md`. Para cada slot:
+- `stack_decision_slot`: Lacuna identificada (provedor, framework, ferramenta, etc.)
+- `pertinent_lenses`: Lentes que motivam a decisão
+- `recommended_options`: Opções com trade-offs, custos estimados, maturidade, ecossistema
+- `recommendation_rationale`: Racional baseado nas modelagens anteriores
+- `human_decision`: Campo a ser preenchido pelo usuário
+
+#### Fase 2 das 14 lentes e Onda 8 — sequenciamento pós-Stack Gate
+
+Após o Stack Gate, dois fluxos ocorrem:
+
+1. **Fase 2 das 14 lentes** (3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31) — reprocessadas pelo mesmo agente da lente, agora operando em **modo Phase 2**: com as tecnologias concretas decididas no Stack Gate. Cada agente de lente deve distinguir claramente entre modo Phase 1 (agnóstico, pré-Stack Gate) e modo Phase 2 (contextualizado com stack concreta). A fronteira agnostic ↔ concrete é explícita nas instruções do agente.
+
+2. **Onda 8** (lentes 8, 18, 26, 30) — modelagem de Testes, Evolução, Analytics e Suporte, que também se beneficia das tecnologias concretas do Stack Gate.
+
+Note que as lentes 8 e 26 aparecem em ambos os fluxos — são modeladas na Onda 8 E reprocessadas na Fase 2. O `phase-2-orchestrator` coordena a sequência da Fase 2. A Onda 8 segue a sequência normal de ondas.
+
+#### Autorregulação entre ondas
+
+- Cada onda só é concluída quando suas lentes estão modeladas no nível necessário para alimentar a próxima.
+- O `gap-radar` vasculha ondas anteriores quando nova onda expõe lacuna.
+- Lacunas são devolvidas à onda competente com apontamento explícito do que falta.
+- O avanço é bloqueado enquanto houver lacuna detectável.
+
+### 4.4. Fase de SDD
+
+**Objetivo:** Traduzir modelagem consolidada em trabalho executável — specs, planos, fatias, tasks.
+
+**Referência canônica:** `_core/SDD_PIPELINE.md` — carregar na íntegra nos agentes de SDD.
+
+**Pré-condições de entrada (condição de bloqueio):** O SDD só inicia quando os seguintes 12 artefatos existem de forma estável no Brain: Posicionamento e Requisitos consolidados (Lentes 24 e 2), modelo de domínio com bounded contexts nomeados (Lente 1), cenários BDD de comportamento (Lente 4), modelo de eventos e causalidade (Lente 11), modelo de sistemas com subsistemas identificados (Lente 22), modelo de integrações com contratos (Lente 12), mapa de superfícies de cliente (Lente 31), modelo de times e ownership (Lente 27), estratégia de testes (Lente 8), estratégia de release (Lente 25), estratégia de observabilidade (Lente 17), e ADRs dos dois Gates publicados na Lente 18. O `sdd-substrate` valida existência de cada um antes de iniciar — lacuna em qualquer deles é condição de bloqueio, não problema a contornar.
+
+**Regime de regressão graciosa:** Em projetos com subsistema único, o substrato colapsa naturalmente: mapa de subsistemas com uma entrada, matriz de contratos vazia ou apenas contratos externos, política de fluxo trivial. O vocabulário é o mesmo; a complexidade é proporcional à realidade do sistema. Não há "modo simples" separado.
+
+**Agentes:**
+- `sdd-substrate` — Consolida substrato: mapa de subsistemas, matriz de contratos, mapa de superfícies operacional, modelo de ownership, cardápio de políticas de fluxo. O cardápio de políticas é fechado em 3 opções: **(1) Contract-first sequencial** — contrato alterado primeiro, produtor mergeado/deployado, depois consumidor trabalha contra contrato real (zero mock, zero risco de divergência); **(2) Contract-first paralelo com mock** — contrato alterado primeiro, produtor e consumidor em paralelo, consumidor contra mock derivado do contrato, integração real como fatia separada; **(3) Expand-contract coordenado** — produtor aceita versão antiga e nova simultaneamente, consumidores migram independentemente, cleanup após telemetria confirmar zero tráfego na versão antiga. Critério: consumidor pode esperar → sequencial; paralelismo de times → paralelo com mock; breaking change com consumidores em produção → expand-contract sem exceção. Toda mudança coordenada declara a política no plano de implementação.
+- `sdd-slice` — Produz recortes de entrega e specs de fatia com referências âncora aos artefatos do Brain. Toda referência usa o formato de âncora definido na seção 8.7 (path relativo + seção opcional). O slice-spec.md produzido contém campos `anchor_refs` tipados: `domain_refs[]`, `behavior_refs[]`, `data_refs[]`, `contract_refs[]`, `adr_refs[]`, `component_refs[]` — cada um apontando para o artefato exato no Brain. Referência a artefato inexistente é condição de bloqueio. O Recorte de Entrega tem qualidade medida por completude de âncoras (existe referência para cada decisão?) e estabilidade de âncoras (IDs ainda válidos?). A Spec de Comportamento da fatia deve atender 4 propriedades obrigatórias: **(1) rastreabilidade bidirecional** — cada elemento da spec aponta para a pipeline macro, e cada elemento da pipeline macro coberto é contável; **(2) cobertura mensurável** — cenários BDD não cobertos por nenhuma fatia são sinal acionável; **(3) não-objetivos explícitos** — a spec declara o que NÃO faz, referenciando outra fatia; **(4) critérios de aceitação testáveis** — cada elemento mapeia para teste (determinístico) ou eval (estocástico).
+- `sdd-planner` — Produz planos de implementação e decompõe fatias em tasks. Fatias internas a um subsistema. Tasks pequenas com critério de aceitação local. Distingue spike (código descartável para reduzir incerteza → termina em ADR, nunca em código mergeado) de fatia de entrega. Quando o executor é agente de IA, task sizing encolhe e contrato fica mais apertado (spec da task referenciando spec da fatia, ambiente reproduzível, critério de aceitação automatizável, política de degradação se agente não conseguir concluir). ADRs locais produzidos durante execução podem refinar ADR global (nunca contradizer — contradição é reabertura de Gate); têm escopo declarado (fatia, subsistema ou conjunto nomeado); são versionados junto com o subsistema; podem ser promovidos de local para global via protocolo de adição à Lente 18 com revisão dos Gates afetados.
+- `sdd-stochastic` — Quando fatia toca IA: contrato de saída da camada estocástica (schema), golden dataset, suite de evals, guardrails de runtime, plano de degradação.
+
+**Princípio bidirecional:** Quando SDD descobre lacuna em qualquer lente, **devolve para a onda correspondente**. NUNCA resolve localmente.
+
+**Definition of Done estendido:** DoD não é checklist genérico — é checklist derivado das lentes que a fatia ativa. Critérios universais (toda fatia): testes derivados da spec passam; spec atualizada se algo mudou; ADRs locais escritos e linkados aos globais; telemetria conforme Lente 17 com SLOs da Lente 2; plano de rollback conforme Lente 25; rastreabilidade de cenários BDD da Lente 4. Critérios condicionais: fatia que toca PII ativa Lente 28; fatia em superfície com release não-instantâneo ativa Lente 25 (janela de coexistência); fatia em componente estocástico exige evals acima do limiar, golden dataset versionado, guardrails ativos, plano de degradação testável; fatia em mudança coordenada cross-subsistema exige política de fluxo declarada e testes de contrato verdes. Referência canônica completa: `_core/SDD_PIPELINE.md` seção 12.
+
+**Hierarquia de estabilidade:** Do mais estável ao mais volátil: Pipeline Macro (Lentes + ADRs dos Gates) → Substrato Consolidado → Recorte de Entrega → Spec de Comportamento da Fatia → Decisões Locais da Fatia → Spec da Fronteira Estocástico/Determinístico → Plano de Implementação → Fatias → Tasks → Testes/Evals → Código → Commits. Cada nível referencia o de cima. Cada nível pode disparar revisão do de cima quando a realidade contradiz o escrito — mas a revisão é explícita, no nível certo. Revisão silenciosa é divergência futura. Referência canônica completa: `_core/SDD_PIPELINE.md` seção 14.
+
+**Armadilhas recorrentes (o que os agentes de SDD devem vigiar):** SDD virar plano B do domínio mal-modelado (SDD "resolve" ambiguidades do domínio localmente); ADR local revisar ADR global silenciosamente; fatia atravessando subsistemas sem contrato versionado; mudança coordenada sem política de fluxo declarada; tratar evals como testes determinísticos; golden dataset desatualizado; falta de plano de degradação para componente estocástico; fatia em superfície sem coordenação de release; tasks sem âncora na spec; pular planning "porque é simples"; plano virar Gantt; spec depois do código para "documentar"; loop bidirecional ignorado. Referência canônica completa com sintomas e correções: `_core/SDD_PIPELINE.md` seção 16.
+
+**Apontamento para Brain:** Specs e tasks referenciam ancoradamente os schemas detalhados do Brain usando o formato de âncora da seção 8.7. Tasks apontam para specs; specs apontam para artefatos do Brain via `anchor_refs[]` tipados. O Brain é a fonte da verdade técnica detalhada; specs são o contrato de execução que aponta para essa fonte. As rotas concretas de navegação (Task → Spec → Schemas → Modelagens) estão definidas na seção 8.7.
+
+### 4.5. Fase de Implementing
+
+**Objetivo:** Código executável a partir de specs, planos e tasks com âncoras ao Brain.
+
+**Agentes:**
+- `impl-orchestrator` — Coordena execução de tasks, sequência, dependências. Opera dentro do ecossistema de execução definido pelo Pipeline SDD: a separação entre pipeline macro (modelagem, julgamento estratégico, condução humana com apoio de IA) e Pipeline SDD (execução sob contratos apertados, condução por agentes de IA com supervisão humana) permite que agentes de IA sejam executores de fatias inteiras quando o substrato está bem-formado. O substrato consolidado é o ponto de transferência entre os dois regimes — tudo acima dele exige pipeline macro estável; tudo abaixo dele opera sob contratos derivados. `impl-orchestrator` é o ponto de entrada do regime de execução: recebe tasks com âncoras válidas e orquestra o ciclo gerar testes → implementar → verificar.
+- `impl-frontend` — Enriquece contexto frontend (componentização, design system, padrões). Prepara contexto, NÃO escreve código.
+- `impl-backend` — Enriquece contexto backend (domínio, dados, integrações). Prepara contexto, NÃO escreve código.
+- `impl-executor` — Executa tasks seguindo a Rota 1 da seção 8.7: abre task → lê `spec_ref` → abre slice-spec → percorre `anchor_refs[]` tipados para ler artefatos do Brain (domínio, comportamento, dados, contratos, ADRs, componentes). Sempre lê a fonte no Brain — nunca trabalha apenas com o resumo da task. Consulta Context7 antes de escrever código com bibliotecas externas (escopo restrito à funcionalidade em desenvolvimento). Para frontend: segue Rota 2 da seção 8.7 (design system → tokens → componentes → hierarquia) e respeita o sub-design-system ativo (marketing, interface, mobile) com tokens corretos. Para componentes estocásticos: respeita a fronteira estocástico/determinístico, implementa guardrails de runtime, e segue o plano de degradação declarado na spec.
+- `impl-reviewer` — Revisa implementação contra specs, contratos, qualidade, simplicity. Segue Rota 3 da seção 8.7: abre a task → localiza spec → extrai cenários BDD, invariantes, SLOs → abre contratos e ADRs referenciados → valida que o código implementa o que a spec diz (nem mais, nem menos). **Verificação multi-nível:** verifica contra Spec de Comportamento da Fatia (cenários BDD passam, invariantes preservados, SLOs respeitados), contra Decisões Locais (estrutura implementada bate com ADR local), contra Spec da Fronteira Estocástica quando aplicável (evals acima do limiar, guardrails ativos, plano de degradação testável), e contra Contratos (testes de contrato verdes para todas as versões em coexistência). Diferenças entre spec e comportamento real são bugs — de spec ou de código, ambos exigem correção. Diferença crônica indica spec desatualizada (atualizar spec, potencialmente devolver para onda competente) ou código errado (corrigir código). Detecta divergência para propagação reversa (Rota 4, seção 8.7).
+
+**Testes antes do código:** A implementação segue a regra do SDD: testes são gerados a partir da spec ANTES do código de produção. Para a camada determinística: testes unitários, integração, contrato (validando que produtor e consumidores honram o contrato versionado), e2e dentro do subsistema, property-based e fuzzing onde aplicável. Para a camada estocástica: golden dataset + suite de evals (NÃO testes determinísticos para output de LLM). Em mudança via expand-contract, testes de contrato validam simultaneamente versão antiga e nova. O `impl-orchestrator` garante esta sequência: gerar testes → implementar código → verificar contra spec.
+
+**Storybook antes de páginas:** Quando a stack contempla Storybook, implementação de frontend produz primeiro o Storybook (componentes primitivos, compostos, templates) e depois as páginas.
+
+**Local Development Tooling:** Cada cliente e serviço em `{slug}-app` requer documentação operacional gerada com base na stack: README.md (setup local, scripts, requisitos de ambiente), arquivo de dependências (package.json, requirements.txt, etc.), .gitignore, configuração de deploy. O `impl-orchestrator` instrui geração desta documentação ao criar novas subpastas. CLIs específicas da stack (Supabase CLI, AWS SAM, Docker Compose, etc.) são documentadas no README e referenciadas no CLAUDE.md local.
+
+**Múltiplos design systems coordenados:** O projeto pode contemplar mais de um design system dentro do mesmo produto, seguindo a prática de multi-brand design systems (sub-brands). Exemplos: design system de marketing (rotas públicas, pegada narrativa, layouts expressivos), design system de interface (áreas autenticadas, densidade informacional, padrões consistentes), design system mobile (quando adaptações forem necessárias). Os sub-systems conversam entre si preservando identidade visual macro e consistência de cliente — a divisão é de tom e linguagem, não de identidade. Tokens compartilhados (identidade base) + tokens específicos (tom por sub-system). O Storybook reflete a divisão com seções dedicadas por sub-system. A modelagem na lente de componentes reconhece sub-design-systems e produz esquemas próprios para cada um.
+
+**Bidirecionalidade Brain ↔ Storybook ↔ Código:** Alterações aprovadas no Storybook ou no código que impactem a geometria modelada são propagadas de volta ao Brain seguindo a Rota 4 da seção 8.7: `impl-reviewer` ou `evolving-bugfix` detecta divergência → cria proposta de atualização com artefato Brain afetado (via `anchor_refs`) → human-gate → atualização do Brain → `brain-map` atualiza mapa → `gap-radar` verifica cascata. A fonte da verdade técnica permanece no Brain, mas o ciclo é bidirecional.
+
+### 4.6. Fase de Evolving
+
+**Objetivo:** Novas features, refinamento, fixes, ajustes estratégicos — cada item reentra na pipeline na fase apropriada.
+
+**Agentes:**
+- `evolving-router` — Determina onde o item entra: briefing, modelagem, SDD, ou fix direto. Se altera briefing global → fase de briefing. Se cabe sob ADRs existentes → modelagem das lentes afetadas. Se exige nova decisão estratégica → reabertura de Gate (evento sério, ADR de revisão). Se fix isolado → SDD com reentrada limitada. Opera sobre dois loops aninhados: **loop interno SDD** (mudança de requisito → PR na spec da fatia antes de PR no código) e **loop externo SDD ↔ Pipeline Macro** (mudança que excede a fatia → PR na lente da pipeline macro antes de PR em fatia). Critério de paralisação de fatia: se evolução invalida a Spec de Comportamento ou Decisões Locais, fatia para e reabre sob regra nova; se evolução é compatível (cenário BDD novo coberto por fatia futura), fatia segue e evolução vira input do próximo Recorte.
+- `evolving-feature` — Feature ripple: propaga feature nova pelas camadas afetadas. Quando opera com evolution branch, rastreia progresso per-lens no manifesto da branch.
+- `evolving-bugfix` — Fix com propagação ao Brain. Bug registrado em log estruturado.
+
+**Reuso de agentes de briefing:** Os agentes `briefing-ingest`, `briefing-foresight`, `briefing-radar` e `briefing-resolver` são reutilizados na fase Evolving quando features novas requerem iteração no briefing. Em modo branch, `briefing-ingest` opera sobre `branch-briefing.md` (nunca altera o trunk diretamente).
+
+#### 4.6.1. Evolution Branches
+
+**Modelo trunk-based para briefing documental.** O briefing global (`briefing.md`) é o trunk. Quando uma demanda de evolução exige modelagem (Rotas A, B ou C do router), o `evolving-router` cria uma **evolution branch** — uma pasta isolada em `briefing/branches/{branch-slug}/` com:
+
+- `branch-briefing.md` — Briefing escopado à demanda, segue o mesmo schema do trunk com campos adicionais (`parent_briefing_version`, `branch_ref`, `scope`). O usuário constrói este briefing iterativamente (cada conversa = uma iteração).
+- `branch-manifest.md` — Artefato de tracking com: origem, impacto (seções do consolidado afetadas com estratégia de propagação, lentes a remodelar, gates afetados com modo extend/reopen), status de propagação ao consolidado, e rastreabilidade SDD (deliveries novas, specs afetadas, fatias paralisadas).
+
+**Ciclo de vida da branch:**
+1. `briefing` — Branch criada, usuário construindo briefing iterativamente.
+2. `routing` — Briefing pronto, router classifica e determina rota.
+3. `modeling` — Lentes afetadas sendo remodeladas (status per-lens no manifesto).
+4. `sdd` — Specs e fatias sendo criadas/atualizadas.
+5. `propagating` — Conteúdo sendo propagado ao consolidado (human-gate por seção).
+6. `merged` — Propagação completa, branch encerrada.
+7. `abandoned` — Branch cancelada pelo usuário.
+
+**Três estratégias de propagação ao consolidado:**
+- **append** — Adiciona informação nova sem contradizer existente.
+- **extend** — Expande algo existente sem alterar semântica.
+- **replace** — Altera semântica existente. Evento sério com human-gate enfático.
+
+**Critério para abrir branch vs. não abrir:**
+- **Abre branch:** Item que exige modelagem (Rotas A, B ou C).
+- **Não abre branch:** Fix isolado (Rota E) ou ajuste contido em SDD (Rota D).
+
+**Contextualização obrigatória a partir do consolidado:** Quando agentes de lente remodelam para uma branch, devem **sempre** ler a modelagem existente e o briefing consolidado como contexto macro (read-only). O agente precisa entender se a branch está expandindo, estendendo ou substituindo aspectos do estado atual — essa relação determina como a saída se integra. Sem essa contextualização, a remodelagem pode conflitar com o que já existe.
+
+**Gates imutáveis no trunk:** Os ADRs dos gates originais (Architecture Gate e Stack Gate) são imutáveis após a pipeline horizontal ter passado. Branches que precisam de decisões produzem seus próprios ADRs dentro de `gates/branches/{branch-slug}/architecture/` ou `gates/branches/{branch-slug}/stack/`. Ao merge, esses ADRs entram na visão consolidada. (Layout legado pré-0.4.0: `briefing/branches/{branch-slug}/gate-adrs/` — auto-migrado pelo `evolving-router`.)
+
+**Gates: extensão (preferido) vs. reabertura (excepcional):** A Rota C opera em dois modos. `extend` (adiciona novas decisões sem invalidar existentes — ADR complementar na branch) é o modo preferido. Exemplo: branch que adiciona superfície mobile precisa de decisões de stack para React Native sem alterar decisões da web. `reopen` (invalida ADRs existentes — severidade `critical`, human-gate em duas etapas) é excepcional e regulado por regras estritas (ver seção de Regras de Reopen).
+
+**Relação com loops do SDD:**
+- Branch que não toca SDD: novas fatias surgem no próximo Recorte.
+- Branch que invalida fatias ativas: fatias paralisam, loop externo ativado.
+- Descoberta SDD que excede pipeline macro: pode gerar nova branch (origin: `implementation_discovery`).
+
+**Regras de Reopen (gates):**
+
+O modo `reopen` invalida ADRs existentes — é um evento de severidade `critical` com impacto cascata. Deve ser usado apenas em cenários excepcionais e está sujeito a regras estritas.
+
+*Cenários válidos para reopen (lista exaustiva):*
+1. **Bug crítico intratável na stack atual.** A stack escolhida no gate original possui limitação técnica comprovada que impede a correção de um bug crítico. Todas as alternativas dentro da stack atual foram tentadas e documentadas como inviáveis.
+2. **Mudança regulatória ou legal imperativa.** Nova legislação ou regulamentação torna a decisão original não-conforme. Exemplo: lei de proteção de dados que exige residência em região não suportada pelo provider escolhido.
+3. **Pivô estratégico com aprovação explícita do stakeholder.** Mudança fundamental no produto (novo mercado, novo público, mudança de modelo de negócio) que invalida premissas do gate original. Exige justificativa formal.
+
+*Anti-patterns (quando NÃO usar reopen):*
+- Preferência pessoal por outra tecnologia — usar `extend` se possível, ou aceitar a decisão existente.
+- Performance insuficiente em cenário não-modelado — modelar o cenário primeiro, depois avaliar se é `extend` (otimização dentro da stack) ou realmente `reopen`.
+- Dependência com vulnerabilidade — atualizar versão ou buscar alternativa compatível dentro do `extend`.
+- Novo membro da equipe prefere outra stack — irrelevante para decisão arquitetural.
+- Feature nova que "funcionaria melhor" em outra tecnologia — avaliar com `extend` primeiro.
+
+*Human-gate em duas etapas:*
+- **Etapa 1 — Análise de impacto.** O sistema produz um relatório completo: quais ADRs são invalidados, quais lentes são afetadas, quais specs são invalidadas, quais fatias ficam paralisadas, quais áreas de código são impactadas, estimativa de retrabalho, e alternativas consideradas (incluindo por que `extend` não resolve). O usuário revisa o impacto antes de prosseguir.
+- **Etapa 2 — Confirmação explícita.** O usuário deve fornecer justificativa formal que é registrada no ADR de revisão. O sistema pede confirmação explícita ("Confirmo que este reopen é necessário porque [justificativa]"). Sem justificativa = sem reopen.
+
+*Severidade e registro:*
+- Todo `reopen` é registrado com severidade `critical` no manifesto da branch.
+- O ADR de revisão referencia o ADR original, lista o impacto cascata completo, e inclui a justificativa do usuário.
+- Fatias ativas invalidadas pelo reopen entram em status `paralyzed` com razão documentada no manifesto.
+
+---
+
+## 5. Agentes Transversais
+
+### 5.1. brain-map
+
+Gestão de **dois artefatos** que andam juntos:
+
+1. **Mapa textual** (`{slug}-brain/CLAUDE.md`) — árvore completa do Brain com descrição de uma linha por artefato. Atualizado dinamicamente conforme novas modelagens, schemas e documentos surgem.
+2. **Grafo materializado** (`{slug}-brain/_graph/edges.yaml` + `_graph/index.yaml`) — snapshot determinístico de toda relação entre artefatos derivada de `sources[]`, `consumers[]`, `manual_edges[]`, `anchor_refs.{kind}_refs[]`, `invariant_refs[]` e `slo_refs[]`. Indices auxiliares: `forward_index`, `reverse_index`, `brokenness_index.{valid,stale,broken}`, `edges_by_type`, `orphan_artifacts`, `canonical_divergences_index`. Snapshot anterior preservado em `_graph/history/edges-{run_id}.yaml` (até 10 históricos) — base para análise de tendência (`/brain-trend`).
+
+Brain-map é **emissor primário** de edges — implementa diretamente as Seções 2 (resolução de path com fallback esparso), 4 (status `valid`/`stale`/`broken`), 5 (normalização + hash determinístico para `edge.id`), 6 (cardinalidade), 7 (manual_edges) e 10 (casos de borda) do `_core/ANCHOR_RESOLUTION_PROTOCOL.md`. Demais agentes (`spec-reviewer`, `wave-reviewer`, `gap-radar`, `impl-executor`, `impl-reviewer`) consomem o snapshot — brain-map computa.
+
+**Identidade semântica via node_id (Tier 3, v0.11.0 R8):** todo artefato do Brain com frontmatter `id:` ganha um node_id semântico estável que segue o ciclo de vida do artefato mesmo sob renomeação ou movimentação de path. Edges no snapshot carregam `from_node_id` e `to_node_id` quando ambos os extremos têm id frontmatter; resolução por path permanece como fallback compatível. Detecção de rename (`renamed_artifacts`) compara node_id entre snapshots para identificar mudanças de path do mesmo artefato — substitui a falsa cascata "broken + new" do regime path-only por uma operação `rename` única em `/brain-trend`.
+
+**Edges de invariante e SLO (Tier 2, v0.10.0):** `invariant_refs[]` (referências a invariantes de domínio modelados em Lente 1 ou consolidados em substrate) e `slo_refs[]` (referências a SLOs declarados em Lente 17 ou Lente 2) são **tipos próprios de edge** no snapshot, não embutidos em `anchor_refs`. Isso permite consultas dedicadas (`/brain-query orphan-invariants`, `/brain-query slo-without-spec`) e detecção precoce de specs/implementações que tocam regras críticas sem rastreabilidade explícita. Schema em `schemas/_graph/edge-schema.md` com discriminator de tipo.
+
+**Stale_history e escalada de severidade (v0.9.0 R4):** edges com status `stale` carregam `stale_history[]` — append-log de quantos rebuilds consecutivos a aresta permaneceu stale. Thresholds canônicos: 3 runs → severidade `medium`, 5 runs → `high`, 8 runs → `critical`. Skills consumidoras (`/sync`, `/wave-review`, `/spec-review`, `/gap-radar`) usam o threshold para decidir bloqueio de avanço vs. warning. Stale crônico é dívida técnica documental visível, não ruído.
+
+Três modos de operação (skill `/brain-map`):
+- `rebuild` (default): varre Brain inteiro, regenera CLAUDE.md + edges.yaml + index.yaml. Idempotente.
+- `check` (dry-run): computa o que seria o snapshot novo, **não grava**, reporta diff. Recomendado em CI/pré-commit e como **freshness gate** antes de toda skill consumidora do snapshot.
+- `reverse-link-only`: apenas back-fill de `consumers[]` em frontmatters de artefatos-alvo dos edges descobertos desde o último run. Mais barato.
+
+**Skills produtoras graph-first (v0.9.0 R2):** todas as skills que produzem ou alteram artefatos no Brain (`/model`, `/dag`, `/spec`, `/plan`, `/task`, `/feature`, `/fix`, `/evolve-briefing`, `/storybook`, gates) consomem o snapshot atual antes de operar (snapshot freshness gate via `/brain-map check`) e disparam `/brain-map reverse-link-only --target <path>` após gravar. Garante que `consumers[]` reverso esteja sempre atualizado e que toda escrita parta de uma visão de grafo coerente com o estado do disco.
+
+**Hook PostToolUse para reverse-link (v0.12.0 R1, refinado v0.12.4 G6):** o plugin registra hook PostToolUse em `Edit|Write|MultiEdit` (`hooks/hooks.json` + `hooks/brain_reverse_link_hook.py`). Quando o assistente edita qualquer artefato sob `{slug}-brain/` (exceto `_graph/`, `operational/logs/`, `CLAUDE.md` raiz; aceita apenas `.md`/`.yaml`/`.yml`), o hook agrega o path e, com **debounce de janela de 30 segundos por path e agrupamento por sessão**, injeta uma única instrução consolidada ao final via `additionalContext` para invocar `/brain-map reverse-link-only` cobrindo todos os paths agregados. Hook adicional em `SessionEnd` faz **flush consolidado final** cobrindo qualquer path ainda pendente. Salvaguarda contra esquecimento operacional quando edição direta acontece fora das skills write-enabled (que já invocam `reverse-link-only` por contrato). Idempotente; respeita active_track e human-gates (apenas instrui — não executa). Estado da sessão persistido em `/tmp/dimmy-dev-hook-{session_id}.json` entre invocações do hook (cada invocação é processo Python novo).
+
+### 5.1.1. brain-query (v0.10.0)
+
+Capacidade **read-only** de consulta estruturada ao snapshot do grafo. Acionada pela skill `/brain-query`. Implementa **15 query-types canônicos** que cobrem as perguntas operacionais recorrentes durante modelagem, revisão e implementação: `forward-reach`, `reverse-reach`, `path-between`, `orphans`, `broken`, `stale`, `stale-critical` (filtrado por threshold de stale_history), `orphan-invariants`, `slo-without-spec`, `divergent-canonical`, `shadowed-in-branch`, `edges-by-type`, `artifacts-by-lens`, `consumers-of`, `sources-of`. Não muta estado. Saída estruturada (Markdown com tabelas + YAML para downstream parsing). Honra `active_track` para filtrar edges canônicos vs. branch.
+
+### 5.1.2. brain-graph-export (v0.11.0 R9)
+
+Capacidade **read-only** de exportação visual do grafo. Acionada pela skill `/brain-graph-export`. Suporta dois formatos: **Graphviz DOT** (para projetos grandes, pipelines de geração de SVG/PNG) e **Mermaid** (para embutir em Markdown e visualizar no GitHub/IDE). Filtros: por track (trunk | branch | active), por tipo de edge, por subgrafo (lente, fase, bounded context). Saída em arquivo dentro de `operational/exports/graph-{run_id}.{dot|mmd}` — fora do grafo materializado (não dispara reverse-link).
+
+### 5.1.3. brain-trend (v0.11.0 R10)
+
+Capacidade **read-only** de análise temporal do grafo. Acionada pela skill `/brain-trend`. Compara o snapshot corrente com snapshots históricos em `_graph/history/edges-{run_id}.yaml` e produz métricas evolutivas: crescimento de artefatos por fase, evolução de `brokenness_index` (saúde do grafo), edges que entraram/saíram, **detecção de renames** (mesmo node_id em paths diferentes entre snapshots — substitui falsa cascata "broken + new" do regime path-only), evolução de `orphan_artifacts`, edges crônicas em `stale` (stale_history acumulando). Janela configurável (últimos N rebuilds, último dia, últimos 7 dias). Útil para auditoria pós-onda, retrospectiva de release e decisão de quando rodar limpeza profunda.
+
+### 5.2. claude-md-generator
+
+Gerador de `CLAUDE.md` por subpasta de `{slug}-app`. Produz saída estruturada com duas camadas:
+
+**Instruções globais:** Carregar na íntegra o conteúdo de `_core/APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md` e adaptar para a realidade do plugin. Incluir:
+- Think Before Coding, Simplicity First, Surgical Changes, Goal-Driven Execution — na íntegra, sem truncar.
+- Princípios de qualidade de código: DRY, KISS, YAGNI, princípios SOLID, Object Calisthenics (quando aplicável).
+- Apontamento para specs e tasks do Brain: direcionar para `{slug}-brain/sdd/deliveries/` e `{slug}-brain/specs/`.
+- Na fase Evolving: atualizar apontamentos conforme novas specs e tasks surgem.
+
+**Instruções específicas:** Contextuais à subpasta. Padrões de pasta, convenções locais, mapa da árvore local, dependências, padrões de teste. Apontamentos estratégicos para o Brain (fonte da verdade) e Specs (contrato de execução) — sem reescrever conteúdos que já estão lá, mas contextualizando e direcionando.
+
+**Decisão estratégica:** O Brain já tem schemas e specs detalhados. O CLAUDE.md da subpasta NÃO duplica esses conteúdos. Cria schemas estratégicos e faz apontamentos importantes para o Brain e Specs, contextualizando. Na fase Evolving, atualiza também.
+
+### 5.3. git-ops
+
+Operações Git com human-gate. Consulta metadados do projeto para identificar repositórios. Autoria exclusivamente humana (lida do metadata.yaml). Toda operação sensível (push, merge, PR, operações destrutivas) com aprovação explícita, didaticamente explicada: efeito esperado, estado atual, estado pós-operação. Quando repositório remoto é null no metadata.yaml: operações que exigem remoto (push, PR) bloqueiam e solicitam configuração; operações locais (commits) prosseguem normalmente.
+
+### 5.4. gap-radar
+
+Radar de lacunas entre fases. Vasculha artefatos produzidos e identifica:
+- Lacunas de completude em ondas.
+- Lacunas de referência cruzada.
+- Desalinhamento entre Brain e código.
+- Tasks sem âncora em spec.
+- Specs sem cobertura por task.
+
+### 5.5. self-improve
+
+Auto-melhoria do plugin. O plugin se conhece — sua própria arquitetura, seus agentes, skills, schemas, templates. Quando alterações são feitas:
+1. Modifica os arquivos do plugin (agentes, skills, schemas, templates).
+2. Atualiza **sempre** os arquivos dentro de `_core/` que refletem a verdade do plugin — incluindo este PLAYBOOK.
+3. Atualiza CHANGELOG.md do plugin com SemVer.
+4. Atualiza README.md do plugin.
+5. O `_core/` contém APENAS os arquivos fundamentais originais + este PLAYBOOK. Nenhum arquivo adicional é criado dentro de `_core/`.
+
+### 5.6. project-init
+
+Inicialização de projeto. Quando o usuário abre o terminal na pasta do projeto e aciona `/init`:
+1. Cria estrutura de pastas `{slug}-app` e `{slug}-brain`.
+2. Cria `metadata.yaml` com campos preenchidos interativamente — **v0.12.4: popula `active_track` + `tracks.trunk` integral via template `templates/brain/metadata.yaml`** (não nasce ausente nem incompleto).
+3. Cria `CLAUDE.md` raiz do Brain.
+4. Cria `briefing/briefing.md` + `briefing-consolidated.md` vazios prontos para ingestão.
+5. Cria `evolution/bug-log.md` vazio.
+6. **v0.12.4: cria `branches/.gitkeep` esparsos** em todas as fases com pista paralela (`briefing/`, `modeling/`, `gates/`, `reviews/`, `sdd/`, `specs/`). Antes desse bump, essas pastas só nasciam implicitamente quando `evolving-router` criasse a primeira branch — o que rompia a promessa do Princípio 11 (pista paralela esparsa pré-existente) entre `/init` e o primeiro `/feature`.
+7. Cria `_graph/edges.yaml`, `_graph/index.yaml` (cabeçalho mínimo) e `_graph/history/.gitkeep` — contrato graph-first estável mesmo antes do primeiro rebuild.
+8. Snapshot inicial idempotente: `/brain-map check` (dry-run, valida cabeçalho conformante) seguido de `/brain-map rebuild` (substitui `run_id` literal `"init-{ISO}"` por valor concreto e popula índices vazios).
+
+**Detecção automática de contexto:** O plugin detecta em qual projeto está operando lendo `metadata.yaml` na pasta corrente ou em ancestrais. A partir do metadata, resolve slugs, repos, autor Git, e escopo do projeto. Se o plugin é acionado fora de um projeto inicializado, sugere `/init`. Se acionado dentro de subpasta de `{slug}-app` ou `{slug}-brain`, resolve o projeto-pai automaticamente. Toda operação do plugin valida o contexto antes de executar.
+
+---
+
+## 6. Skills — Mapeamento
+
+Total: **36 skills** (v1.2.0). Acompanha 31 lentes + 8 ondas + 2 gates + DAG + revisão pós-onda + revisão pós-spec + QA estruturado + capacidades transversais de grafo + verificação de coerência `_core/` ↔ briefing-mestre. **Princípios Invioláveis 15–19** (substratos do Brain como Markdown; graph-first universal; substrato divisível ≤20k tokens; partição cirúrgica por aplicação e cliente; gramática de fragmentação coesa) e **`metadata.yaml#product_locales`** (idioma do produto entregue ao usuário final como configuração de primeira classe) são contratos canônicos a partir desta versão.
+
+| Skill | Comando | Fase | O que faz |
+|---|---|---|---|
+| ingest | `/ingest` | Briefing | Ingere conteúdo do usuário no briefing estruturado |
+| foresight | `/foresight` | Briefing | Sugestões cirúrgicas de expansão |
+| radar | `/radar` | Briefing | Cobertura do briefing vs lentes |
+| readiness | `/readiness` | Briefing | Avalia prontidão para modelagem |
+| dag | `/dag` | Modeling | Decision Axes Gate por onda — trava eixos de decisão das lentes |
+| model | `/model` | Modeling | Avança modelagem (lente específica ou onda inteira) — lê `_dag.md` como input. Graph-first: snapshot freshness gate antes; reverse-link após. |
+| wave-review | `/wave-review` | Modeling | Revisão semântica consultiva pós-onda. Read-only sobre Brain canônico, write-enabled sobre relatório em `reviews/`. |
+| spec-review | `/spec-review` | SDD | Revisão semântica pós-spec SDD (delivery-cut/slice-spec) com categoria `branch_intent_drift`. Bloqueia `/plan`/`/task`/`/implement` em severidade `critical` (override registrado). |
+| gate-arch | `/gate-arch` | Modeling | Executa Architecture Decision Gate (modo trunk ou branch extend/reopen) |
+| gate-stack | `/gate-stack` | Modeling | Executa Stack Decision Gate (modo trunk ou branch extend/reopen) |
+| phase2 | `/phase2` | Modeling | Executa fase 2 de lente específica ou todas |
+| spec | `/spec` | SDD | Gera spec de fatia. Graph-first. |
+| plan | `/plan` | SDD | Gera plano de implementação. Verifica spec-review antes. |
+| task | `/task` | SDD | Decompõe fatia em tasks. Verifica spec-review antes. |
+| implement | `/implement` | Implementing | Executa task de implementação |
+| review | `/review` | Implementing | Revisa implementação contra spec |
+| qa | `/qa` | Quality | **v1.1.0.** Ciclo de QA estruturado por escopo (`feature`, `regression`, `smoke`, `task`). Aciona `qa-orchestrator` (planejamento derivado da spec) e `qa-executor` (execução com captura de evidências). Snapshot freshness gate antes; relatório em `reviews/qa/<run-id>.md` (trunk) ou `reviews/branches/{slug}/qa/<run-id>.md`. Bugs registrados em `bug-log.md`. |
+| storybook | `/storybook` | Implementing | Gera storybook de componentes. v0.12.4: snapshot freshness gate via `/brain-map check` antes; back-link como consumer da Lente 7 após. |
+| feature | `/feature` | Evolving | Nova feature na pipeline (rota Modelagem ou Gate via `evolving-router`) |
+| fix | `/fix` | Evolving | Fix com propagação ao Brain |
+| evolve-briefing | `/evolve-briefing` | Evolving | Nova iteração de briefing (em modo branch quando aplicável) |
+| init | `/init` | Transversal | Inicializa projeto. v0.12.4: popula `tracks.trunk` integral via template + cria `branches/.gitkeep` esparsos em todas as fases. Snapshot inicial idempotente via `/brain-map check`+`rebuild`. |
+| status | `/status` | Transversal | Status do projeto na pipeline (exibe track ativa). `--all-tracks` enumera trunk + cada branch ativa. |
+| track | `/track` | Transversal | Exibe ou muda track ativa (trunk ou evolution branch). v0.12.4: warning detectivo não-bloqueante quando há tasks `in_progress` ou wave/spec-review pendente no momento do switch. |
+| sync | `/sync` | Transversal | Sincroniza Brain ↔ App. v0.12.4: substancial — resolve `active_track`, freshness gate, lê `_graph/index.yaml` e `edges.yaml`, compara via `gap-radar` com contexto de track, persiste relatório em `operational/reports/sync-{run_id}.md`. Read-only sobre Brain canônico (não auto-migra metadata). Suporta `--all-tracks`. |
+| commit | `/commit` | Transversal | Commit com human-gate (autoria humana exclusiva, sem Co-Authored-By IA) |
+| push | `/push` | Transversal | Push com human-gate |
+| pr | `/pr` | Transversal | Cria PR com human-gate |
+| claude-md | `/claude-md` | Transversal | Regenera CLAUDE.md de subpasta |
+| brain-map | `/brain-map` | Transversal | Regenera mapa do Brain + grafo materializado. Modos: `rebuild` (default), `check` (dry-run), `reverse-link-only` (back-fill `consumers[]`). |
+| brain-query | `/brain-query` | Transversal | **v0.10.0.** Consulta read-only ao grafo via 15 query-types canônicos (forward-reach, reverse-reach, path-between, orphans, broken, stale-critical, orphan-invariants, slo-without-spec, divergent-canonical, shadowed-in-branch, edges-by-type, artifacts-by-lens, consumers-of, sources-of, etc.). |
+| brain-graph-export | `/brain-graph-export` | Transversal | **v0.11.0.** Exporta grafo (filtrável por track/tipo/subgrafo) para Graphviz DOT ou Mermaid. Saída em `operational/exports/`. |
+| brain-trend | `/brain-trend` | Transversal | **v0.11.0.** Análise temporal do grafo cruzando snapshots históricos: evolução de saúde, renames detectados via node_id, edges crônicas em stale. |
+| self-improve | `/self-improve` | Plugin | Auto-melhoria do plugin |
+| plugin-coherence-check | `/plugin-coherence-check` | Plugin | **v0.15.0.** Read-only diff entre `_core/` e `_core/PLUGIN_BRIEFING.md`. Classifica achados em `missing`, `divergent`, `outdated_version_marker`, `orphan_in_briefing`. Modos `--strict`, `--summary`, `--section`. |
+| plugin-status | `/plugin-status` | Plugin | Versão e estado do plugin |
+
+---
+
+## 7. Relação entre Agentes — Grafo de Orquestração
+
+```
+                    ┌─────────────────────────────────────────────────────┐
+                    │                  project-init                        │
+                    │  (cria estrutura, metadata, Brain CLAUDE.md)         │
+                    └──────────────────────┬──────────────────────────────┘
+                                           │
+                    ┌──────────────────────▼──────────────────────────────┐
+                    │              FASE: BRIEFING                          │
+                    │                                                      │
+                    │  briefing-ingest ←→ briefing-resolver                │
+                    │       ↕                    ↕                         │
+                    │  briefing-foresight   briefing-radar                 │
+                    │                                                      │
+                    │  → Produz: {slug}-brain/briefing/briefing.md         │
+                    └──────────────────────┬──────────────────────────────┘
+                                           │ readiness check
+                    ┌──────────────────────▼──────────────────────────────┐
+                    │              FASE: MODELING                          │
+                    │                                                      │
+                    │  Onda 0: lens-24 → lens-02 → lens-15                │
+                    │  Onda 1: lens-20 → lens-28 → lens-16                │
+                    │                                                      │
+                    │  ═══ ARCHITECTURE DECISION GATE ═══                  │
+                    │  architecture-gate (lê ESCOLHAS na íntegra)          │
+                    │  → Produz: {slug}-brain/gates/architecture/          │
+                    │                                                      │
+                    │  Onda 2: lens-01 → lens-04 → lens-11                │
+                    │  Onda 3: lens-22 → lens-14 → lens-03 → lens-27      │
+                    │  Onda 4: lens-10 → lens-12 → lens-09                │
+                    │  Onda 5: lens-05 → lens-31 → lens-06 → lens-07      │
+                    │          → lens-29                                    │
+                    │  Onda 6: lens-13 → lens-21 → lens-17                │
+                    │  Onda 7: lens-23 → lens-25 → lens-19                │
+                    │                                                      │
+                    │  ═══ STACK DECISION GATE ═══                         │
+                    │  stack-gate (retroanalisa Ondas 0-7)                 │
+                    │  → Produz: {slug}-brain/gates/stack/                 │
+                    │                                                      │
+                    │  Fase 2: phase-2-orchestrator (14 lentes)            │
+                    │  Onda 8: lens-08 → lens-18 → lens-26 → lens-30      │
+                    │  (lentes 8 e 26 aparecem em ambos os fluxos)         │
+                    │                                                      │
+                    │  → Produz: {slug}-brain/modeling/                    │
+                    └──────────────────────┬──────────────────────────────┘
+                                           │
+                    ┌──────────────────────▼──────────────────────────────┐
+                    │              FASE: SDD                               │
+                    │                                                      │
+                    │  sdd-substrate → sdd-slice → sdd-planner            │
+                    │       ↕               ↕            ↕                 │
+                    │  sdd-stochastic (quando toca IA)                    │
+                    │                                                      │
+                    │  → Produz: {slug}-brain/sdd/                        │
+                    └──────────────────────┬──────────────────────────────┘
+                                           │
+                    ┌──────────────────────▼──────────────────────────────┐
+                    │              FASE: IMPLEMENTING                      │
+                    │                                                      │
+                    │  impl-orchestrator                                   │
+                    │       ↓                                              │
+                    │  impl-frontend / impl-backend (enriquecimento)      │
+                    │       ↓                                              │
+                    │  impl-executor (escreve código)                     │
+                    │       ↓                                              │
+                    │  impl-reviewer                                      │
+                    │       ↓                                              │
+                    │  qa-orchestrator → qa-executor                       │
+                    │                                                      │
+                    │  → Produz: {slug}-app/                              │
+                    └──────────────────────┬──────────────────────────────┘
+                                           │
+                    ┌──────────────────────▼──────────────────────────────┐
+                    │              FASE: EVOLVING                          │
+                    │                                                      │
+                    │  evolving-router                                     │
+                    │       ├── → briefing (reusa agentes de briefing)    │
+                    │       ├── → modeling (reusa agentes de lente)       │
+                    │       ├── → sdd (reusa agentes de SDD)             │
+                    │       └── → fix direto                              │
+                    │  evolving-feature / evolving-bugfix                  │
+                    │                                                      │
+                    └─────────────────────────────────────────────────────┘
+
+        TRANSVERSAIS (atuam em qualquer fase):
+        ├── brain-map (atualiza mapa do Brain)
+        ├── claude-md-generator (gera/atualiza CLAUDE.md por subpasta)
+        ├── git-ops (commits, push, PR com human-gate)
+        ├── gap-radar (lacunas entre fases)
+        └── self-improve (auto-melhoria do plugin)
+
+        LOOPS (o fluxo NÃO é linha reta — são dois loops aninhados):
+        ├── Loop interno SDD: Recorte → Spec → Decisões Locais → Plano
+        │   → Fatias → Tasks → Testes → Código → descoberta → volta ao nível certo
+        └── Loop externo SDD ↔ Pipeline Macro: descoberta no SDD → revisão
+            de lente → atualização da pipeline macro → propagação para fatias afetadas
+```
+
+---
+
+## 8. Decisões Estratégicas de Construção
+
+### 8.1. Conteúdo na íntegra — o que vai para dentro de cada agente
+
+| Fonte (_core/) | Destino (agente/skill) | Tratamento |
+|---|---|---|
+| `MODELING_FRAMEWORK.md` — conteúdo de cada lente | Agente da lente correspondente (`agents/modeling/wave-N/lens-NN-*.md`) | **NA ÍNTEGRA.** Toda a descrição da lente, todos os eixos de decisão, todas as cruzadas. EXPANDIR a saída estruturada para cobrir toda a abrangência. NÃO truncar, NÃO resumir. |
+| `STRATEGIC_ARCHITECTURAL_CHOICES.md` — todas as 14 camadas | Agente `architecture-gate.md` | **NA ÍNTEGRA.** Todas as camadas, todos os eixos, todas as tabelas, todas as combinações comuns. O agente precisa de tudo para identificar lacunas e apresentar trade-offs. |
+| `MODELING_AND_STACK_PIPELINE.md` — seção Stack Gate e fase 2 | Agente `stack-gate.md` | **NA ÍNTEGRA.** Toda a descrição do Stack Gate, lista das 14 lentes com fase 2 e o que cada uma ganha na fase 2. |
+| `SDD_PIPELINE.md` — todo o documento | Agentes de SDD (`sdd-substrate.md`, `sdd-slice.md`, `sdd-planner.md`, `sdd-stochastic.md`) | **NA ÍNTEGRA.** Todo o Pipeline SDD distribuído entre os agentes conforme escopo. Cada agente leva as seções pertinentes sem truncar. |
+| `APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md` | Agente `claude-md-generator.md` + template `templates/app/claude-md-global.md` | **NA ÍNTEGRA.** Todo o conteúdo das instruções globais, adaptado para a realidade do plugin. Incluir princípios de qualidade (DRY, KISS, YAGNI, SOLID, Object Calisthenics). Apontar tasks para specs no Brain. |
+
+### 8.2. Schemas de saída — estratégia de expansão
+
+Cada schema de saída por lente (`schemas/modeling/per-lens/lens-NN-schema.md`) deve:
+
+1. Cobrir **toda a abrangência** da lente como descrita no framework.
+2. Ter campos obrigatórios (o que todo projeto endereça) e opcionais (o que só alguns projetos precisam).
+3. Cada eixo de decisão da lente vira campo com as opções como enum + justificativa.
+4. Seção de referências cruzadas: fontes (docs que alimentaram) e projeções (docs que consome).
+5. Seção de lacunas detectadas para devolução.
+6. Header com: lente, onda, projeto, versão, bounded contexts tocados.
+7. Footer com: hash de integridade conceitual (referências existem e são estáveis).
+
+### 8.3. Grafo de documentação
+
+Cada documento no Brain contém:
+- **Cabeçalho:** identificação, versão, escopo, lente de origem, referências às fontes.
+- **Corpo:** estruturado conforme schema do artefato.
+- **Rodapé:** referências às projeções (docs que alimenta) e fontes externas consultadas.
+
+Apontamentos cruzados como links navegáveis em Markdown. O plugin atravessa o grafo durante leitura, modelagem, decisão e implementação.
+
+### 8.4. Formato de arquivos (Princípio Inviolável 15)
+
+**Princípio canônico — substratos do Brain são Markdown.** Toda modelagem, schema, ADR, spec, plano, task, log e mapa do Brain do projeto vive em arquivo `.md`. O Markdown é o **substrato único** do plugin — escolha deliberada para garantir que nenhuma capacidade gere artefato em formato divergente por descuido, e para que o grafo de referências cruzadas opere sobre uma única camada de parsing.
+
+**Esquemas estruturados como bloco de código dentro do Markdown modelador.** OpenAPI, JSON Schema, payloads de evento, esquemas de banco, configurações de pipeline e demais conteúdos naturalmente estruturados entram como ` ```yaml `, ` ```json `, ` ```sql ` etc. **dentro do `.md` da lente ou ADR que os modela**. Nunca arquivo separado dentro do Brain do projeto.
+
+**Exceções explícitas e restritas:**
+- `metadata.yaml` (lastro do projeto).
+- `mcp.json`, `hooks.json`, `plugin.json`, `settings.json` (configuração operacional).
+- Arquivos de configuração da aplicação na pasta `{slug}-app` (gerenciadores de pacote, build, deploy) — fora do Brain.
+
+**Exemplo canônico — esquema OpenAPI dentro da lente de Integrações:**
+
+`````markdown
+# Lente 12 — Integração com Serviço de Pagamento (Stripe)
+
+## Contrato OpenAPI
+
+```yaml
+openapi: 3.0.3
+paths:
+  /charges:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, currency, customer_id]
+```
+
+## Eventos Emitidos
+
+```json
+{ "event": "charge.created", "version": "1.0" }
+```
+`````
+
+A lente vive em `lens-12-integrations.md`. O OpenAPI e o evento são conteúdo do `.md`, não arquivos separados.
+
+### 8.5. Convenções de idioma — três níveis
+
+A convenção opera em **três níveis distintos**, cada um com regra própria:
+
+**Nível 1 — Arquivos do plugin (operacional, técnico).** `_core/`, `agents/`, `skills/`, `schemas/`, `templates/`, `hooks/`, `CLAUDE.md`, `README.md`, `GUIDE.md`, `CHANGELOG.md`. Texto operacional em **português brasileiro sem acentos** (compatibilidade ASCII histórica do plugin); termos técnicos em inglês. Estável — não muda por idioma do projeto.
+
+**Nível 2 — Artefatos do Brain do projeto.** Briefing, modelagens das lentes, ADRs, specs, planos, tarefas, logs. Texto operacional em **português brasileiro com acentos preservados** quando o operador humano escreve em português; termos técnicos em inglês permanecem. A regra ASCII do Nível 1 NÃO se aplica aqui — agentes de modelagem produzem com acentuação correta.
+
+**Nível 3 — Conteúdo destinado ao produto final.** Copy de páginas, microcopy, mensagens de sistema do produto, prompts de agentes-do-produto, traduções i18n, conteúdo CMS, glossários voltados ao usuário final. Texto produzido **no idioma e ortografia corretos do locale-alvo**, com acentos, diacríticos e convenções ortográficas completas do locale.
+
+**Configuração canônica.** Idioma principal e locales suportados ficam em `metadata.yaml#product_locales` — capturados no `project-init`, propagados como pre-decided para os eixos de DAG das Lentes 5 (Experience) e 29 (Content), refletidos nos CLAUDE.md de cada cliente/serviço pelo `claude-md-generator`. Expansão de locales acontece via branches `i18n-*` reconhecidas pelo `evolving-router`, com manifesto declarando `intent.i18n_targets[]` (lista BCP-47 de locales adicionados na expansão).
+
+### 8.6. Identificadores dinâmicos
+
+Variáveis em templates usam `{delimitadores-por-chaves}`: `{project-slug}`, `{client}`, `{service}`, `{bounded-context}`, etc.
+
+### 8.7. Rotas de navegação no Brain — como os agentes encontram a verdade
+
+O Brain é a fonte da verdade. Mas "fonte da verdade" só funciona se os agentes sabem **exatamente como chegar** nos artefatos certos. Esta seção define as rotas concretas de navegação.
+
+#### Formato de âncora (anchor format)
+
+Toda referência entre artefatos do Brain usa o formato de **path relativo ao root do Brain + seção opcional**:
+
+```
+{slug}-brain/modeling/wave-2/lens-01-domain.md#bounded-context-pedidos
+{slug}-brain/gates/architecture/adr-003.md
+{slug}-brain/sdd/contracts/pedidos-pagamentos-v2.md
+{slug}-brain/modeling/wave-5/lens-07-components.md#primitivos-interface
+```
+
+O `#` aponta para heading Markdown (âncora de seção). Quando o artefato é atômico (um ADR, um contrato), o path basta. Quando o artefato tem sub-recortes (uma lente com múltiplos bounded contexts), a âncora de seção é obrigatória.
+
+Cada artefato do Brain tem um **ID estável** no cabeçalho YAML frontmatter:
+```yaml
+---
+id: lens-01-domain
+wave: 2
+version: 1.2.0
+bounded_contexts: [pedidos, pagamentos, notificacoes]
+sources: [briefing.md, lens-24-positioning.md, lens-02-requirements.md]
+consumers: [lens-04-behavior.md, lens-11-events.md, adr-003.md]
+---
+```
+
+#### Rota 1: Task → Spec → Schemas → Modelagens (rota do impl-executor)
+
+O agente `impl-executor` segue esta cadeia para obter todo o contexto necessário:
+
+```
+1. Recebe: task-{id}.md
+   └── Lê campo: spec_ref → aponta para slice-spec.md da delivery
+
+2. Abre: slice-spec.md
+   └── Lê campo: anchor_refs[] → array de referências âncora:
+       ├── domain_refs[]     → modeling/wave-2/lens-01-domain.md#seção
+       ├── behavior_refs[]   → modeling/wave-2/lens-04-behavior.md#cenario
+       ├── data_refs[]       → modeling/wave-3/lens-03-data.md#entidade
+       ├── contract_refs[]   → sdd/contracts/{id}.md
+       ├── adr_refs[]        → gates/architecture/adr-{id}.md
+       └── component_refs[]  → modeling/wave-5/lens-07-components.md#componente
+
+3. Abre cada referência e extrai o detalhamento necessário.
+   O agente NÃO resume mentalmente — lê a fonte.
+
+4. Quando a task toca biblioteca externa:
+   └── Consulta Context7 com escopo restrito à funcionalidade.
+```
+
+#### Rota 2: Task frontend → Design System → Tokens → Componentes (rota do impl-frontend + impl-executor)
+
+```
+1. impl-frontend recebe task com tag: frontend
+   └── Identifica sub-design-system ativo: marketing | interface | mobile
+
+2. Navega para o design system no Brain:
+   └── modeling/wave-5/lens-07-components.md#sub-system-{nome}
+       ├── Tokens compartilhados (identidade base)
+       ├── Tokens específicos (tom do sub-system)
+       ├── Hierarquia: primitivos → compostos → templates
+       └── Referências cruzadas com lens-06-ui-macro.md (layouts, grids, breakpoints)
+
+3. Navega para UI Macro:
+   └── modeling/wave-5/lens-06-ui-macro.md
+       ├── Layouts por superfície
+       ├── Padrões de navegação
+       └── Responsive/adaptive strategy
+
+4. Navega para superfícies:
+   └── modeling/wave-5/lens-31-surfaces.md
+       ├── Quais superfícies existem
+       └── Estratégia por superfície (web, mobile, extension, etc.)
+
+5. Entrega contexto enriquecido ao impl-executor.
+   impl-executor implementa seguindo a hierarquia: primitivos → compostos → templates → páginas.
+```
+
+#### Rota 3: Reviewer → Spec + Contratos + ADRs (rota do impl-reviewer)
+
+```
+1. impl-reviewer recebe implementação concluída
+   └── Identifica a task → abre task-{id}.md → lê spec_ref
+
+2. Abre slice-spec.md
+   └── Extrai: cenários BDD esperados, invariantes, SLOs
+
+3. Abre contratos referenciados:
+   └── sdd/contracts/{id}.md → valida que a implementação honra o contrato
+
+4. Abre ADRs relevantes:
+   ├── gates/architecture/adr-{id}.md → decisões arquiteturais respeitadas?
+   └── sdd/deliveries/{id}/impl-plan.md → decisões locais ADR respeitadas?
+
+5. Verifica:
+   ├── Código implementa o que a spec diz (nem mais, nem menos)
+   ├── Contratos respeitados na interface
+   ├── ADRs não contraditos
+   ├── Testes rastreiam para elementos da spec
+   └── Se toca design system: componentes seguem hierarquia e tokens corretos
+```
+
+#### Rota 4: Propagação reversa Code → Brain (rota bidirecional)
+
+Quando a implementação descobre divergência ou melhoria que impacta a modelagem:
+
+```
+1. impl-reviewer detecta: implementação aprovada diverge de modelagem do Brain
+   OU evolving-bugfix detecta: fix altera comportamento modelado
+
+2. Agente cria proposta de atualização:
+   └── Identifica artefato do Brain afetado (via anchor_refs da spec/task)
+   └── Descreve: o que mudou, por que, impacto em outros consumers
+
+3. Proposta segue para human-gate:
+   └── Usuário aprova ou rejeita a propagação reversa
+
+4. Se aprovado:
+   ├── Artefato do Brain é atualizado
+   ├── brain-map atualiza o mapa de arquitetura
+   ├── Consumers do artefato são notificados (campo consumers: no frontmatter)
+   └── gap-radar verifica se a mudança criou lacunas em cascata
+```
+
+#### Rota 5: Agente de lente → Briefing + Ondas anteriores + Gates (rota de modelagem)
+
+```
+1. Agente da lente N (ex: lens-03-data, Onda 3) precisa de contexto:
+
+2. Lê briefing:
+   └── {slug}-brain/briefing/briefing.md
+
+3. Lê modelagens das ondas anteriores (grafo de dependência):
+   ├── Onda 0: modeling/wave-0/lens-24-*.md, lens-02-*.md, lens-15-*.md
+   ├── Onda 1: modeling/wave-1/lens-20-*.md, lens-28-*.md, lens-16-*.md
+   ├── Architecture Gate: gates/architecture/adr-*.md
+   └── Onda 2: modeling/wave-2/lens-01-*.md, lens-04-*.md, lens-11-*.md
+
+4. Lê decisões de gate aplicáveis:
+   └── gates/architecture/adr-{id}.md (para decisões que restringem a lente)
+
+5. Produz saída estruturada seguindo schema:
+   └── schemas/modeling/per-lens/lens-03-schema.md
+
+6. Grava em:
+   └── {slug}-brain/modeling/wave-3/lens-03-data.md
+   Com frontmatter: id, wave, version, sources[], consumers[]
+```
+
+#### Princípio: toda navegação é resolvível por path
+
+Nenhum agente precisa "adivinhar" onde está um artefato. O caminho é sempre:
+1. **Task/Spec tem campo com referência explícita** (path relativo ao Brain root).
+2. **Artefato referenciado tem frontmatter** com `sources[]` e `consumers[]` para navegação em profundidade.
+3. **Brain CLAUDE.md** (atualizado pelo `brain-map`) serve como índice geral quando o agente precisa descobrir artefatos que não foram referenciados diretamente.
+
+Referência que aponta para artefato inexistente é **bug detectável**: o agente valida existência antes de navegar, e reporta âncora quebrada ao `gap-radar`.
+
+### 8.8. Contrato graph-first (v0.9.0+, Tier 2 v0.10.0, Tier 3 v0.11.0)
+
+A partir de v0.9.0, o grafo materializado deixa de ser projeção secundária e passa a ser **camada de leitura primária** das skills consumidoras (revisão, sincronização, gap-radar, query, export, trend). Toda skill que precisa de visão estrutural do Brain consulta o snapshot em vez de re-derivar via varredura artefato-por-artefato. Brain-map permanece como **único emissor**; os demais agentes consomem.
+
+**R1 — Stale_history append-log.** Cada edge stale acumula `stale_history[]` com `{run_id, timestamp}`. Permite distinguir stale episódico (uma onda em andamento) de stale crônico (modelagem abandonada). Thresholds canônicos para escalada de severidade documentados em §5.1.
+
+**R2 — Skills produtoras graph-first.** Toda skill que produz/altera artefato no Brain executa snapshot freshness gate antes de operar e dispara `reverse-link-only` após gravar. Skill consumidora (revisão, sync, query) que detecta `snapshot_stale: true` apresenta opção de rodar `rebuild` antes de prosseguir; aceitar snapshot desatualizado é decisão explícita registrada no relatório.
+
+**R3 — Brokenness_index com bandas.** `index.yaml` carrega `brokenness_index.{valid,stale,broken}` enumerando edges em cada banda. Skills consumidoras filtram por banda antes de cruzar com criticidade.
+
+**R4 — Stale thresholds.** Já documentado em §5.1.
+
+**Tier 2 (v0.10.0):**
+
+**R5 — Frontmatter coverage de invariantes e SLOs.** Artefatos de domínio (Lente 1) declaram `invariants[]` no frontmatter; artefatos de comportamento e observabilidade (Lentes 4, 17) declaram `slos[]`. Specs SDD declaram `invariant_refs[]` e `slo_refs[]` apontando para esses artefatos.
+
+**R6 — Edges_by_type no índice.** `index.yaml.edges_by_type` agrupa edges por tipo (`source`, `consumer`, `anchor_domain`, `anchor_behavior`, `anchor_data`, `anchor_contract`, `anchor_adr`, `anchor_component`, `invariant`, `slo`, `manual`). Permite consultas dedicadas sem cross-type scan.
+
+**R7 — Orphan_artifacts no índice.** `index.yaml.orphan_artifacts[]` enumera artefatos do Brain sem `consumers[]` nem `sources[]` (exceto raízes canônicas: briefing, gates do trunk). Consumido por `/brain-query orphans` e `/sync` para sinalizar trabalho perdido ou produzido fora do contrato.
+
+**Tier 3 (v0.11.0):**
+
+**R8 — Identidade semântica via node_id.** Documentado em §5.1. node_id habilita rename detection, rastreabilidade resiliente a refactor de paths, e queries semânticas (`/brain-query consumers-of <node_id>`) que sobrevivem a movimentação de pastas.
+
+**R9 — Exportação visual.** Documentado em §5.1.2.
+
+**R10 — Análise temporal.** Documentado em §5.1.3. Consumida diretamente do `_graph/history/` mantido pelo brain-map.
+
+---
+
+## 9. MCPs e Fallbacks
+
+| MCP | Prioridade | Propósito | Fallback |
+|---|---|---|---|
+| **Context7** | Alta | Docs oficiais de frameworks/SDKs/bibliotecas | `web_fetch` + `web_search` |
+| **Playwright MCP** | Média | Testes QA, validação funcional, visual, e2e | Testes manuais escritos pela IA |
+| **AWS Knowledge** | Condicional (stack AWS) | Docs AWS, Well-Architected | Context7 |
+| **AWS IaC** | Condicional (stack AWS) | CloudFormation, CDK, CFN Lint | Context7 |
+| **AWS IAM** | Condicional (stack AWS) | Policies, Roles, Simulation | Context7 |
+| **AWS Pricing** | Condicional (stack AWS) | Cálculos de custo | `web_fetch` + `web_search` |
+| **shadcn MCP** | Condicional (stack shadcn/ui) | Componentes shadcn | Context7 |
+
+### 9.1. Estratégia de Uso Geral
+
+Antes de escrever código com biblioteca externa, consultar Context7 com escopo restrito à funcionalidade específica em desenvolvimento.
+
+### 9.2. Ativação Condicional por Stack
+
+Os MCPs condicionais só são ativados quando a stack do projeto (definida no Stack Gate) inclui a tecnologia correspondente. A verificação é feita lendo os ADRs do Stack Gate em `{slug}-brain/gates/stack/`.
+
+- **Stack inclui AWS:** Ativa AWS Knowledge, AWS IaC, AWS IAM, AWS Pricing.
+- **Stack inclui shadcn/ui:** Ativa shadcn MCP.
+- **Stack não inclui nenhum dos acima:** Usa fallbacks (Context7, `web_fetch`, `web_search`).
+
+### 9.3. Orquestração por Fase e por Agente
+
+| Fase | Agente(s) | MCPs Utilizados | Estratégia |
+|------|----------|----------------|-----------|
+| **Modeling** | `lens-19-cost` | AWS Pricing (se stack AWS) | Calcular custos de infraestrutura com dados reais. Se stack não-AWS, usar `web_search` para estimativas de pricing do cloud provider definido. |
+| **Modeling** | `lens-23-platform` | AWS Knowledge (se stack AWS) | Consultar Well-Architected, docs de serviços. Se stack não-AWS, usar Context7 para docs do provider. |
+| **Modeling** | `lens-25-release` | — | Consultar estado de branches/pipelines via `git`/`gh` CLI quando necessário. Sem MCP. |
+| **SDD** | `sdd-stochastic` | Context7 | Docs de frameworks de AI/ML referenciados na spec. Escopo: apenas a funcionalidade estocástica da fatia. |
+| **Implementing** | `impl-executor` | Context7 | Docs de bibliotecas ANTES de implementar. **Eficiência:** consulta escopada à feature/task atual, não bulk. Uma query por biblioteca por task. Buscar apenas a API/método necessário, não a doc inteira. |
+| **Implementing** | `impl-frontend` | shadcn MCP (se stack shadcn/ui) | Consultar componentes, variantes, props. Se stack não-shadcn, usar Context7 para docs do design system definido. |
+| **Implementing** | `impl-frontend` | Context7 | Docs do framework frontend (React, Next.js, etc.). Mesma regra de eficiência: escopo restrito à feature. |
+| **Implementing** | `impl-backend` | Context7 | Docs do framework backend. Escopo restrito. |
+| **Implementing** | `impl-backend` | AWS IaC (se stack AWS) | CDK/CloudFormation para infraestrutura como código. |
+| **Implementing** | `impl-backend` | AWS IAM (se stack AWS) | Policies e roles para serviços. |
+| **QA** | `qa-executor` | Playwright MCP | Execução de testes e2e, validação visual. |
+| **Evolving** | `evolving-router` | — | Consultar estado de branches/PRs via `git`/`gh` CLI. Sem MCP. |
+| **Transversal** | `git-ops` | — | Operações Git com human-gate via `git`/`gh` CLI. Resolve `repositories.app` e `repositories.brain` em `metadata.yaml`. Sem MCP. |
+
+### 9.4. Eficiência de Tokens com Context7
+
+Context7 é poderoso mas pode inflacionar tokens se usado sem critério. Regras:
+
+1. **Uma query por biblioteca por task.** Não consultar todas as bibliotecas de uma vez.
+2. **Escopo restrito à funcionalidade.** Buscar a API/método específico necessário, não a documentação inteira do framework.
+3. **Cache mental:** Se a mesma biblioteca já foi consultada nesta sessão para uma funcionalidade similar, não repetir a consulta.
+4. **Fallback consciente:** Se Context7 não retornar resultado útil em uma consulta, usar `web_search` direcionado antes de tentar consultas mais amplas.
+5. **Prioridade de consulta:** Framework principal (React, Next.js, etc.) > bibliotecas de estado/data > utilitários. Não consultar docs de utilitários triviais (lodash, date-fns) — usar conhecimento do modelo.
+
+### 9.5. MCP na Pipeline de Branches
+
+Quando uma evolution branch introduz stack nova (ex: branch "app-mobile" adiciona React Native à stack que antes era apenas web), os MCPs condicionais correspondentes são ativados para aquela branch:
+
+- O Stack Gate em modo `extend` define novas decisões de stack.
+- Os ADRs complementares habilitam MCPs correspondentes.
+- Os agentes de lente em remodelagem de branch usam os MCPs da stack expandida.
+- Exemplo: Branch "app-mobile" com React Native → Context7 consultado para docs React Native durante modelagem e implementação dessa branch.
+
+---
+
+## 10. Versionamento
+
+### Plugin
+
+SemVer (MAJOR.MINOR.PATCH) obrigatório. NUNCA usar `[Unreleased]` no CHANGELOG — toda entrada recebe versão concreta com data. Bump aplicado em: `plugin.json`, `CLAUDE.md`, `ARCHITECTURAL_PLAYBOOK.md`, `README.md`. CHANGELOG.md, README.md, GUIDE.md e CLAUDE.md atualizados a cada release. Auto-melhoria via `/self-improve` dispara versionamento.
+
+### Projeto
+
+SemVer gerenciado pelo plugin. Tags Git, README, CHANGELOG, commits Conventional Commits. Autoria exclusivamente humana (sem Co-Authored-By de IA).
+
+---
+
+## 11. Auto-Melhoria do Plugin
+
+O plugin se auto-melhora via skill `/self-improve`. O ciclo:
+
+1. O plugin conhece sua própria arquitetura via este PLAYBOOK e os arquivos em `_core/`.
+2. Alterações são feitas nos arquivos do plugin (agentes, skills, schemas, templates).
+3. Os arquivos dentro de `_core/` são **SEMPRE atualizados** como reflexo das mudanças — eles são a verdade do plugin.
+4. `_core/` contém apenas os arquivos fundamentais originais + este PLAYBOOK. Nenhum arquivo adicional.
+5. **Documentação do plugin SEMPRE atualizada:** `CHANGELOG.md` (histórico com SemVer), `README.md` (visão geral, componentes, estrutura), `GUIDE.md` (guia de uso, conceitos, fluxos) e `CLAUDE.md` (instruções operacionais, estrutura de pastas, convenções, MCPs). Toda alteração que muda comportamento, componentes, estrutura ou fluxos do plugin DEVE ser refletida nestes arquivos. Não é opcional — é parte da definição de "mudança completa".
+6. SemVer é incrementado conforme tipo de mudança.
+
+**Regra operacional:** Após qualquer alteração no plugin, a checklist de completude é:
+- `_core/` atualizado (PLAYBOOK + arquivos fundamentais afetados)?
+- `CHANGELOG.md` atualizado com a mudança?
+- `README.md` atualizado se componentes, estrutura ou princípios mudaram?
+- `GUIDE.md` atualizado se fluxos, conceitos ou uso mudaram?
+- `CLAUDE.md` atualizado se estrutura de pastas, convenções ou MCPs mudaram?
+- **Princípios Invioláveis P16–P19 propagados (v1.2.0+):** mudanças que tocam graph-first (P16), limite de 20k tokens em substrato (P17), partição por aplicação/cliente (P18) ou gramática de fragmentação coesa (P19) DEVEM ser refletidas em §12 deste Playbook + `CLAUDE.md` (Princípios Invioláveis) + `PLUGIN_BRIEFING.md` (narrativa-mestre). Princípio adicionado, removido ou alterado sem propagação para os três produz auto-melhoria que regride o princípio.
+
+O `_core/` é a fonte da verdade macro do plugin. O plugin sempre olha para esses arquivos e sempre altera neles um reflexo das mudanças feitas no plugin.
+
+---
+
+## 12. Princípios Invioláveis
+
+1. **Aprovação humana como autoridade final.** Toda decisão de produto exige aprovação humana explícita. O plugin propõe, analisa, detecta lacunas e sugere alternativas com trade-offs, mas a palavra final é do usuário.
+
+2. **Fonte da verdade documental antes do código.** O Brain é a autoridade conceitual. Código é projeção da verdade modelada. Divergência tratada por propagação bidirecional explícita.
+
+3. **Não preencher lacunas de modelagem na execução.** Lacunas são devolvidas à fase competente, nunca resolvidas localmente.
+
+4. **Não reinventar nomenclatura.** Toda taxonomia segue convenções consolidadas do mercado.
+
+5. **Schema-driving.** Toda saída segue schema próprio com saída estruturada.
+
+6. **Spec-driving.** Implementação obedece specs ancoradas em modelagens.
+
+7. **Isolamento por projeto.** Pasta corrente determina escopo. Nunca cruza projetos.
+
+8. **Fluxo bidirecional.** Cada fase pode devolver à anterior. Nunca preenche lacuna alheia.
+
+9. **Operações Git sensíveis com human-gate.** Aprovação explícita e didaticamente explicada.
+
+10. **Autoria humana exclusiva em commits.** Sem Co-Authored-By de IA.
+
+11. **Active Track Gating.** Toda leitura/escrita no Brain resolve `metadata.yaml#active_track` antes de operar. Single source of truth para resolução de paths. Mudança de track somente via `/track` (humano-iniciado) ou `evolving-router` (ao criar branch nova). Agentes que encontram metadata legado sem `active_track` auto-migram para trunk e avisam — exceto agentes read-only (gap-radar, wave-reviewer, briefing-radar) que apontam como pré-requisito faltante. Nunca sobrescrever pista errada.
+
+12. **DAG por onda.** Eixos de decisão das lentes não são decididos dentro da modelagem da lente. São decididos no Decision Axes Gate (DAG) antes de cada onda. Lentes leem `_dag.md` da onda corrente como input estruturado e modelam **dentro** do escopo decidido. Eixos transversais (Architecture Gate / Stack Gate) ficam read-only no DAG. Phase 2 herda DAG da Fase 1. Mudanças em eixos já decididos viram append-log com timestamp e justificativa, nunca reescrita silenciosa.
+
+13. **Gates em branches operam em modo extend ou reopen.** Architecture Gate, Stack Gate e Decision Axes Gate suportam branches via `gates/branches/{slug}/{gate}/`. Modo `extend` (preferencial) decide sobre slot novo sem invalidar ADR canonico — human-gate normal. Modo `reopen` (excecional) invalida ADR canonico do trunk e cria revision-ADR — human-gate enfatico em **duas etapas** com justificativa registrada e severidade `critical` em `branch-manifest.md#canonical_divergences`. DAG da branch detecta eixos reabertos vs trunk; reabertura silenciosa = drift critico detectado pelo `wave-reviewer`. Mudanca de macro decisao do trunk dentro de uma branch sempre exige declaracao explicita.
+
+14. **Intent declarado da branch como contrato.** Toda branch declara em `branch-manifest.md#intent` seu `purpose` (extend | adjust | replace | correct_propagated), `scope_statement` e `out_of_scope`. Esse contrato e consumido pelo `spec-reviewer` (categoria `branch_intent_drift`) e pelo `wave-reviewer` para detectar artefatos da branch que tocam fora do escopo declarado, contradizem o purpose, ou rompem nao-objetivos. Branch sem intent preenchido bloqueia operacao do `spec-reviewer`.
+
+15. **Substratos do Brain sao Markdown.** Toda modelagem, schema, ADR, spec, plano, task, log e mapa do Brain do projeto vive em arquivo `.md`. Esquemas naturalmente estruturados (OpenAPI, JSON Schema, payloads, esquemas de banco, configuracoes de pipeline) entram como bloco de codigo dentro do `.md` modelador (` ```yaml `, ` ```json `, ` ```sql ` etc.), nunca como arquivo separado. Excecoes explicitas e restritas: `metadata.yaml`, `mcp.json`, `hooks.json`, `plugin.json`, `settings.json` (configuracao operacional) e arquivos de configuracao da aplicacao (gerenciadores de pacote, build, deploy) na pasta `{slug}-app`. Capacidades que produzem artefato em formato divergente sao corrigidas como anti-padrao operacional. Detalhe e exemplo canonico: Secao 8.4.
+
+16. **Graph-first universal (v1.2.0+).** Todo agente — Brain (briefing, modelagem, gates, SDD, quality, evolving, transversal) e App (impl-orchestrator, impl-frontend, impl-backend, impl-executor, impl-reviewer) — entra pelo **grafo materializado** (`{slug}-brain/_graph/edges.yaml` + `{slug}-brain/_graph/index.yaml`) antes de qualquer varredura de filesystem. O grafo entrega: lentes consumidoras de uma fonte (`reverse_index`), ancoras quebradas (`brokenness_index`), edges por tipo (`edges_by_type`), nodes existentes (`node_index`), conjuntos coesos por fragmentacao (P19). Varrer pastas para descobrir o que ler e anti-padrao operacional — gera leitura de arquivos irrelevantes, queima tokens, perde edges semanticos. Snapshot defasado = pausar + `/brain-map rebuild`. Cada artefato gravado declara `evidence.graph_snapshot.run_id` para auditoria. Pontos de entrada do plugin (P16 reflexivo): `_core/PLUGIN_BRIEFING.md` + `_core/ARCHITECTURAL_PLAYBOOK.md` + indice de agentes/skills/schemas funcionam como grafo conceitual do proprio plugin. Detalhe operacional: Secao 8.8 (R2: skills produtoras invocam `/brain-map check` antes do write).
+
+17. **Substrato divisivel ≤ 20k tokens (v1.2.0+).** Nenhum substrato do Brain pode estourar o limite de 25k tokens da ferramenta de leitura — limite duro operacional de **20k tokens** (margem de seguranca). Quando aproxima, o substrato e **dividido pelos eixos canonicos** declarados no schema correspondente: `clients/` (eixo cliente), `applications/` (eixo aplicacao — P18), `phases/` (eixo Fase 1 / Fase 2), `parts/` (eixo livre quando os anteriores nao se aplicam). Phase 2 das lentes vive em arquivo separado `lens-NN-{nome}.phase-2.md`, NAO em secao do mesmo arquivo. Aplicacao reflexiva: arquivos de `_core/` que estouram o limite sao divididos seguindo o mesmo principio. Substrato monolitico que estoura limite e bug — bloqueia revisores via finding `partial_substrate_read` (P19).
+
+18. **Particao cirurgica por aplicacao e cliente, em trunk e branches (v1.2.0+).** Lentes do **Grupo B** (per-aplicacao: 22, 12, 13, 17, 23, 25, 19, 8, 21, 3) e **Grupo C** (per-aplicacao + per-cliente: 5, 6, 7, 29, 31) seguem eixo hierarquico fixo `applications/{backend|frontend|services}/{services|clients}/{discriminador}.md`, em trunk e em branches. Lentes do **Grupo A** (cross-app: 1, 4, 11, 14, 24, 2, 15, 20, 28, 16, 27, 10, 9, 18, 26, 30) permanecem em arquivo unico. Branches escrevem APENAS nas aplicacoes declaradas em `branch-manifest.md#intent.applications_in_scope`; toque fora = `application_scope_drift` (subtipo de `branch_intent_drift`). Branch e UNA — `branches/{slug}/` cobre toda a evolucao, particionada internamente por aplicacao na modelagem e SDD, amarrada por um unico `branch-briefing.md` + `branch-manifest.md` + uma unica branch git em `{slug}-app/`. Mistura de eixos = `partition_violation` severidade `critical`. Razao: preserva narrativa unica de demanda sem perder cirurgia de execucao; permite branch cobrir evolucao mista (backend+frontend+i18n) com rastreabilidade total.
+
+19. **Gramatica de fragmentacao coesa (v1.2.0+).** Todo substrato dividido (P17 ou P18) obedece gramatica estrita: arquivo-indice `{nome-base}.md` + partes em `{nome-base}/{eixo}/{discriminador}.md`. Cada parte tem cabecalho frontmatter contratual: `parent` (path do indice), `split_axis`, `discriminator`, `must_read_together_with[]` (lista de paths do conjunto coeso obrigatorio), `reading_contract: fragment_of_cohesive_set`. Cada parte abre com banner visivel em texto livre alertando que e fragmento e listando o conjunto coeso. Edges materializados pelo brain-map: `derived_from` (parte → indice), `sibling_of` (parte ↔ parte do mesmo split). Skill canonica `/brain-query cohesive {nome-base}` retorna conjunto coeso completo. Finding `partial_substrate_read` (severidade `critical`, bloqueante) em revisores quando agente le fragmento sem ler conjunto coeso. Protocolo canonico: `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`.
+
+---
+
+## 13. Referência Cruzada — _core/ ↔ Plugin
+
+| Arquivo em _core/ | Quem consome | Para quê |
+|---|---|---|
+| `PLUGIN_BRIEFING.md` | Todos os agentes (como contexto do sistema) | Entender o funcionamento geral do plugin |
+| `MODELING_FRAMEWORK.md` | Agentes de lente (31 agentes) | Conteúdo NA ÍNTEGRA da lente no prompt do agente |
+| `DECISION_AXES_BY_LENS.md` | `decision-axes-gate.md` | Catálogo derivado dos eixos por lente, agrupado por onda — input do DAG |
+| `MODELING_AND_STACK_PIPELINE.md` | Agentes de gate, `phase-2-orchestrator`, `gap-radar`, `decision-axes-gate`, `wave-reviewer` | Lógica de sequenciamento, autorregulação, fase 2, DAG e Wave Review |
+| `SDD_PIPELINE.md` | Agentes de SDD (4 agentes) | Lógica de specs, fatias, tasks, contratos |
+| `STRATEGIC_ARCHITECTURAL_CHOICES.md` | `architecture-gate.md` | Conteúdo NA ÍNTEGRA — 14 camadas de decisão |
+| `APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md` | `claude-md-generator.md` | Template de instruções globais NA ÍNTEGRA |
+| `ARCHITECTURAL_PLAYBOOK.md` | `self-improve.md`, todos os agentes (como mapa) | Verdade arquitetural do plugin |
+| `ACTIVE_TRACK_RESOLUTION.md` (v0.5.0) | Todos os agentes que leem/escrevem no Brain — write-enabled, read-only, canonical mutator, canonical setter | Protocolo canônico de resolução de track ativa, comportamento por tipo de agente, regras de auto-migração |
+| `ANCHOR_RESOLUTION_PROTOCOL.md` (v0.5.0) | `spec-reviewer`, `wave-reviewer`, `gap-radar`, `impl-executor`, `impl-reviewer`, `brain-map`, `sdd-slice` + schemas slice/delivery/edge | Protocolo canônico — formato path-âncora, fallback esparso branch→trunk, status `valid`/`stale`/`broken`, EdgeType derivado, normalização para hash, casos de borda |
+| `BRAIN_ROOT_RESOLUTION.md` (v0.15.0) | Todos os agentes e skills que leem/escrevem no Brain | Protocolo canônico — caminho rápido `{slug}-brain/` + ancestor walk via `metadata.yaml#project_slug` (até 6 níveis). Tolerância sistêmica a custom Brain layouts. Ordem: brain root → active track → anchors. |
+| `COHESIVE_FRAGMENTATION_PROTOCOL.md` (v1.2.0) | Todos os agentes que produzem ou consomem substrato fragmentado (modelagem, SDD, revisores, brain-map) + schemas correspondentes | Protocolo canônico de P19 — quando fragmentar (P17/P18), eixos canônicos, estrutura de arquivos `{nome-base}/{eixo}/{discriminador}.md`, frontmatter contratual (`parent`, `split_axis`, `discriminator`, `must_read_together_with[]`, `reading_contract`), banner padrão, edges `derived_from`/`sibling_of`, finding `partial_substrate_read`. Aplicação reflexiva no plugin (`_core/` se beneficia do mesmo protocolo). |
+
+---
+
+## 14. Checklist de Construção do Plugin
+
+Este playbook é o ponto de partida para construir o plugin. A sequência de construção recomendada:
+
+1. **`.claude-plugin/plugin.json`** — Manifesto com nome, slug, versão, lista de skills e agentes.
+2. **CLAUDE.md do plugin** — Instruções para Claude Code reconhecer e operar o plugin.
+3. **Schemas** — Todos os schemas de saída estruturada (briefing, 31 lentes, gates, SDD, project, plugin).
+4. **Templates** — Templates de documentos para Brain e App.
+5. **Agentes de Briefing** — Os 4 agentes com lógica de ingestão, foresight, radar, resolver.
+6. **Agentes de Modeling** — Os 31 agentes de lente + 2 agentes de gate + phase-2-orchestrator. **Cada agente de lente traz o conteúdo da lente na íntegra do MODELING_FRAMEWORK.md.**
+7. **Agentes de SDD** — Os 4 agentes com lógica do Pipeline SDD.
+8. **Agentes de Implementing** — Os 5 agentes de implementação + 2 de QA.
+9. **Agentes de Evolving** — Os 3 agentes de evolução.
+10. **Agentes Transversais** — brain-map, claude-md-generator, git-ops, gap-radar, self-improve, project-init.
+11. **Skills** — Todas as skills com mapeamento para agentes.
+12. **README.md, CHANGELOG.md, GUIDE.md** — Documentação pública.
+13. **Testes** — Validação do plugin.
+
+---
+
+*Este playbook é a verdade arquitetural e estratégica do plugin Dimmy Dev. Toda alteração no plugin deve ser refletida aqui. Toda construção do plugin parte daqui.*

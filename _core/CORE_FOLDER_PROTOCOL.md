@@ -1,0 +1,165 @@
+# Core Folder Protocol
+
+> **Versao:** 1.3.0 — protocolo base canonico introduzido em v1.8.0 do plugin. Em v1.13.0 estendido pelo **`_core/EMPIRICAL_PROTOCOL.md`** (introduzido como `EMPIRICO_PROTOCOL.md`, renomeado em v1.15.0) com camada de facilitacao cognitiva via comandos `/empirical` + `/canonize` + 13 arquetipos canonicos. Aliases em portugues `/empirico` e `/canonizar` removidos definitivamente em v1.18.0. Este protocolo (`CORE_FOLDER_PROTOCOL.md`) continua governando lifecycle, schema do header, hook automatico, drift detection. O protocolo Empirical NAO substitui — adiciona vocabulario canonico do operador para reduzir carga cognitiva.
+
+## Proposito
+
+A pasta `core/` materializa **verdade empirica complementar** ao Brain — mockups de codigo, relatorios tecnicos, decision logs, JSONs de saida validados — produzidos pelo operador em conversa livre com o chat **antes** de virarem narrativa canonica no briefing.
+
+O briefing carrega a **narrativa canonica**; o `core/` carrega o **lastro operacional validado**. Quando uma capability tem detalhamento implementacional alem do narrativo (snippets executaveis, schemas validados, fluxos de codigo), ela vive em `core/{tema}/` e e **apontada pelo briefing** para que as lentes da modelagem (Ondas 0-8) consultem como fonte da verdade empirica.
+
+## Posicao no monorepo
+
+```
+{repo-root}/                              # raiz do projeto (acima do Brain e App)
+├── CLAUDE.md                             # mapa raiz do projeto (gerado por /init)
+├── {slug}-brain/                         # Brain — verdade documental canonica
+├── {slug}-app/                           # codigo executavel
+└── core/                                 # verdade empirica complementar (v1.8.0+)
+    ├── {tema-1}/                         # subpasta por tema (criada livremente pelo operador)
+    │   ├── README.md                     # gerado opcionalmente — qual lentes consultam
+    │   ├── _decisions-log.md             # se aplicavel
+    │   ├── {topico-a}/                   # sub-sub-pasta livre
+    │   │   └── *.md
+    │   ├── shared/                       # se aplicavel
+    │   └── *.json                        # data samples se aplicavel
+    └── {tema-2}/
+```
+
+**Estrutura livre por tema.** O operador define a hierarquia que fizer sentido para cada tema. Convencoes recomendadas (sem ser regra):
+- `_decisions-log.md` para log canonico de decisoes acumuladas (D1, D2, ...)
+- `_engine-adjustment-proposal.md` para proposta de absorcao no briefing
+- `shared/` para artefatos compartilhados entre sub-topicos
+- `0{1-N}-{nome}/` para sub-topicos numerados com ordem cronologica
+
+> **Pastas canonicas de nome fixo (v1.21.0+, estendido em v1.27.0+).** Tres temas tem pasta de nome FIXO + estrutura definida por schema + agente materializador proprio (NAO sao "tema livre"): `core/harness/` (Cognitive Harness — skill `/harness`, schema `harness-agent-schema`), `core/system-planes/` (Integration Planes — skill `/system-planes`, schema `system-plane-schema`) e `core/security/` (Security Posture — skill `/security`, schema `security-artifact-schema`, v1.27.0+). Materializadas via skills dedicadas, consumidas por lentes especificas apos `/canonize`. O hook reconhece seus headers especializados (`canonical_topic` sem `type: core_artifact`) e NAO injeta header duplicado (v1.28.0+); o `canonical_topic` da pasta `harness/`/`system-planes/` e remapeado para `harness_design`/`system_planes`. Detalhes em `_core/EMPIRICAL_PROTOCOL.md#canonical-topics-dedicados`.
+
+## Lifecycle canonico
+
+```
+1. Criacao livre (sem agente dedicado)
+   Operador conversa com chat -> chat cria arquivo em core/{tema}/*.md
+                              -> hook PostToolUse detecta novo arquivo
+                              -> hook injeta header canonico (timestamps + briefing.version + core_kind heuristico)
+                              -> arquivo fica em core/ com pointed_from_briefing: false
+
+2. Iteracao (livre, multiplas rodadas)
+   Operador edita arquivo durante validacao empirica
+                              -> hook PostToolUse atualiza last_updated_at + briefing_version_at_last_update
+
+3. Apontamento (entrada no Brain via /ingest --from-core)
+   Operador roda /ingest --from-core core/{tema}/{artefato}.md
+                              -> briefing-ingest sistematiza preview (v1.7.0 fluxo)
+                              -> operador aprova narrativa do briefing
+                              -> briefing-ingest grava no briefing + bloco "Apontamento Canonico para core/"
+                              -> hook atualiza header do core: pointed_from_briefing: true
+                                                                pointed_from_anchors: [paths das secoes]
+                              -> /brain-map rebuild materializa edge empirical_anchor (forward + reverse)
+
+4. Monitoramento de drift (via /radar)
+   Briefing evolui (v0.12.0 -> v0.13.0) -> briefing_version_at_last_update do core fica para tras
+                                        -> /radar detecta finding core_drift via edge empirical_anchor
+                                        -> severidade baseada em magnitude (info/medium/high/critical)
+                                        -> operador decide: atualizar core OU atualizar briefing OU ignorar
+```
+
+## Liberdades operacionais (politica explicita)
+
+A criacao de artefatos `core/` e **deliberadamente livre**:
+- **Sem agente dedicado obrigatorio.** Operador conversa com chat normalmente; chat cria os arquivos sob demanda. Em v1.13.0+, operador pode **opcionalmente** usar `/empirical` para criacao sistematizada por arquetipo (ver `_core/EMPIRICAL_PROTOCOL.md`) — mas continua podendo conversar livremente sem o comando.
+- **Sem template rigido.** Operador define estrutura interna do arquivo livremente. Arquetipos do `/empirical` sao **sugestoes**, nao obrigacoes.
+- **Sem schema de conteudo.** Apenas o **header canonico** (9 campos minimos + campos opcionais — ver `schemas/core/core-artifact-schema.md`) e regulado.
+- **Sem regra de tamanho fixa.** P19 (Cohesive Fragmentation Protocol) **continua aplicavel** se um artefato `core/` cruzar 50kB — operador fragmenta livremente em sub-arquivos.
+
+O que o plugin **adiciona automaticamente** sem fricao operacional:
+1. Header canonico via hook PostToolUse (mesmo quando criado por conversa livre OU por `/empirical`)
+2. Materializacao do edge `empirical_anchor` apos `/canonize` (alias historico equivalente: `/ingest --from-core`)
+3. Deteccao de drift via `/radar`
+4. **(v1.13.0+, renomeado em v1.15.0+, aliases pt removidos em v1.18.0):** Vocabulario canonico do operador (`/empirical`, `/canonize`) + deteccao de arquetipo + estrutura sugerida por arquetipo + estado pre-canonical com aviso de tempo opcional — detalhes em `_core/EMPIRICAL_PROTOCOL.md`
+
+## Doutrina canonica: briefing vs core na fase de modelagem
+
+Durante a modelagem (Ondas 0-8), as lentes podem encontrar divergencias entre briefing (narrativa) e `core/` (empirica). **Politica:**
+
+> **Divergencias entre briefing e `core/` sao resolvidas pelos artefatos do `core/` como fonte da verdade empirica.** O briefing carrega a narrativa canonica, mas o `core/` carrega o lastro operacional validado. Quando uma lente precisa de detalhamento implementacional, ela vai ate o `core/`.
+
+Esta doutrina **NAO** invalida o briefing — invalida apenas a narrativa quando ela divergiu do empirico (sinal de drift). O caminho de correcao depende de qual lado esta correto:
+- Se `core/` reflete realidade mais recente do que o briefing: rodar `/ingest --from-core` para absorver o delta no briefing
+- Se briefing reflete decisao mais recente que o `core/` precisa adotar: editar `core/` para conformar (hook atualiza timestamp automaticamente)
+
+## Apontamento canonico do briefing para o `core/`
+
+Quando o briefing aponta para um tema do `core/`, deve usar o **bloco canonico** ao final da secao correspondente:
+
+```markdown
+### Apontamento Canonico para `core/{tema}/` — Verdade Empirica para Modelagem
+
+Esta secao do briefing apresenta {tema} de forma narrativa e organizada (canonica). A verdade empirica detalhada vive em `core/{tema}/` no monorepo do projeto.
+
+**Instrucao canonica para as lentes da modelagem (Ondas 0-8):** ao modelar qualquer aspecto de {tema}, consultar obrigatoriamente os artefatos em `core/{tema}/`.
+
+| Lente afetada | Artefato canonico em `core/{tema}/` | O que olhar |
+|---|---|---|
+| Lente X Domain | `_decisions-log.md` | vocabulario ubiquo, decisoes canonicas |
+| Lente Y Data | `prospects.json` | schemas validados empiricamente |
+| ... | ... | ... |
+
+**Politica:** divergencias entre briefing e `core/{tema}/` sao resolvidas pelos artefatos do `core/` como fonte da verdade empirica.
+
+**Estrutura do `core/{tema}/`:**
+
+`{listar estrutura especifica do tema}`
+```
+
+## CLAUDE.md raiz do projeto
+
+O `{repo-root}/CLAUDE.md` (gerado por `/init`) declara `core/` na "Estrutura do Projeto" + tem secao "Pasta `core/` — Conteudo Atual" enxuta com tabela de temas registrados.
+
+Template canonico em `templates/project-root-claude-md.md`.
+
+## Hooks
+
+`hooks/brain_reverse_link_hook.py` (v1.8.0+) detecta edicoes em `{repo-root}/core/**/*.md`:
+
+| Evento | Acao |
+|--------|------|
+| Arquivo novo sem header | Injeta header canonico via `hooks/get_timestamp.py` + leitura de `{slug}-brain/briefing/briefing.md#version` |
+| Arquivo editado com header | Atualiza `last_updated_at` + `briefing_version_at_last_update` (preserva `created_at`, `briefing_version_at_creation`, `core_artifact_id`, `core_kind`, `pointed_from_*`) |
+
+## Validacao via brain-map
+
+`/brain-map rebuild` (v1.8.0+) varre `{repo-root}/core/**/*.md` **apenas quando referenciado** por path-anchor de algum artefato do Brain. Materializa:
+- Node `core:{core_artifact_id}` no `index.yaml#node_index`
+- Edges `empirical_anchor` forward + `empirical_anchor_reverse` em `edges.yaml`
+- `core_drift_index[]` em `index.yaml` com edges em drift detectado
+
+Artefatos `core/` **nao referenciados** pelo Brain ficam fora do grafo — apenas o operador conhece (caminho normal pre-`/ingest --from-core`).
+
+## Thresholds de drift (defaults canonicos)
+
+| Severidade | Condicao |
+|------------|----------|
+| `info` | 1 patch atras (v0.12.0 vs v0.12.1) |
+| `medium` | 1 minor atras OU 7+ dias sem update |
+| `high` | 2+ minor atras OU 30+ dias sem update |
+| `critical` | 1 major atras |
+
+Override por projeto via `{slug}-brain/metadata.yaml#core_drift_thresholds` (opcional — chave inteira ausente = defaults).
+
+## Referencias
+
+- `schemas/core/core-artifact-schema.md` — schema do header canonico (com 4 campos novos v1.13.0+ do EMPIRICAL_PROTOCOL)
+- `schemas/_graph/edge-schema.md` — tipo `empirical_anchor` + namespace `core:`
+- `_core/ANCHOR_RESOLUTION_PROTOCOL.md` — resolucao de path
+- `_core/TIMESTAMP_PROTOCOL.md` — geracao de timestamps canonicos
+- `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md` — P19 continua aplicavel a artefatos `core/` grandes
+- `_core/EMPIRICAL_PROTOCOL.md` — **(v1.13.0+, renomeado em v1.15.0)** Protocolo Empirical com vocabulario canonico, 13 arquetipos, renomeacao on-canonization, estado pre-canonical
+- `schemas/core/empirical-archetype-schema.md` — **(v1.13.0+)** Catalogo declarativo dos 13 arquetipos
+- `skills/empirical/SKILL.md` — **(v1.13.0+)** Comando `/empirical` para bootstrap sistematizado
+- `skills/canonize/SKILL.md` — **(v1.13.0+)** Comando `/canonize` (alias intuitivo de `/ingest --from-core`)
+- `agents/transversal/empirical-bootstrap.md` — **(v1.13.0+)** Agente executor do `/empirical`
+- `agents/briefing/briefing-ingest.md` — modo `--from-core` (reusado por `/canonize`)
+- `agents/transversal/brain-map.md` — varredura de `core/`
+- `agents/briefing/briefing-radar.md` + `agents/transversal/gap-radar.md` — deteccao de drift
+- `hooks/brain_reverse_link_hook.py` — injecao automatica de header + atualizacao de timestamps
+- `templates/project-root-claude-md.md` — template do CLAUDE.md raiz

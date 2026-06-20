@@ -1,0 +1,93 @@
+---
+parent: _core/ARCHITECTURAL_PLAYBOOK.md
+split_axis: secoes
+discriminator: secao-09-mcps-fallbacks
+reading_contract: fragment_of_cohesive_set
+cohesive_set_id: cs-architectural-playbook
+must_read_together_with:
+  - _core/ARCHITECTURAL_PLAYBOOK/secoes/secao-00-contrato-de-verdade.md
+  - _core/ARCHITECTURAL_PLAYBOOK/secoes/secao-01-identidade.md
+  - _core/ARCHITECTURAL_PLAYBOOK/secoes/secao-02-estrutura-pastas-plugin.md
+  - _core/ARCHITECTURAL_PLAYBOOK/secoes/secao-03-estrutura-pastas-projeto.md
+  - _core/ARCHITECTURAL_PLAYBOOK/secoes/secao-04-fases-do-plugin.md
+  - _core/ARCHITECTURAL_PLAYBOOK/secoes/secao-05-agentes-transversais.md
+  - _core/ARCHITECTURAL_PLAYBOOK/secoes/secao-06-skills-mapeamento.md
+  - _core/ARCHITECTURAL_PLAYBOOK/secoes/secao-07-grafo-orquestracao.md
+  - _core/ARCHITECTURAL_PLAYBOOK/secoes/secao-08-decisoes-estrategicas.md
+  - _core/ARCHITECTURAL_PLAYBOOK/secoes/secao-09-mcps-fallbacks.md
+  - _core/ARCHITECTURAL_PLAYBOOK/secoes/secao-10-versionamento.md
+  - _core/ARCHITECTURAL_PLAYBOOK/secoes/secao-11-auto-melhoria.md
+  - _core/ARCHITECTURAL_PLAYBOOK/secoes/secao-12-principios-invioloaveis.md
+  - _core/ARCHITECTURAL_PLAYBOOK/secoes/secao-13-referencia-cruzada.md
+  - _core/ARCHITECTURAL_PLAYBOOK/secoes/secao-14-checklist-construcao.md
+---
+
+> ⚠️  **FRAGMENTO DE CONJUNTO COESO (P19)** — Este arquivo é uma parte do substrato fragmentado `_core/ARCHITECTURAL_PLAYBOOK.md` (eixo `secoes`, discriminador `secao-09-mcps-fallbacks`). Ele NÃO é autossuficiente. Para entender o Playbook como verdade arquitetural completa, leia o conjunto coeso via `/brain-query cohesive ARCHITECTURAL_PLAYBOOK` ou abra o índice em `_core/ARCHITECTURAL_PLAYBOOK.md` e siga os `must_read_together_with[]` listados no frontmatter.
+>
+> **Conjunto coeso:** índice + 15 seções (§0–§14) = 16 arquivos.
+
+
+---
+
+## 9. MCPs e Fallbacks
+
+| MCP | Prioridade | Propósito | Fallback |
+|---|---|---|---|
+| **Context7** | Alta | Docs oficiais de frameworks/SDKs/bibliotecas | `web_fetch` + `web_search` |
+| **Playwright MCP** | Média | Testes QA, validação funcional, visual, e2e | Testes manuais escritos pela IA |
+| **AWS Knowledge** | Condicional (stack AWS) | Docs AWS, Well-Architected | Context7 |
+| **AWS IaC** | Condicional (stack AWS) | CloudFormation, CDK, CFN Lint | Context7 |
+| **AWS IAM** | Condicional (stack AWS) | Policies, Roles, Simulation | Context7 |
+| **AWS Pricing** | Condicional (stack AWS) | Cálculos de custo | `web_fetch` + `web_search` |
+| **shadcn MCP** | Condicional (stack shadcn/ui) | Componentes shadcn | Context7 |
+
+### 9.1. Estratégia de Uso Geral
+
+Antes de escrever código com biblioteca externa, consultar Context7 com escopo restrito à funcionalidade específica em desenvolvimento.
+
+### 9.2. Ativação Condicional por Stack
+
+Os MCPs condicionais só são ativados quando a stack do projeto (definida no Stack Gate) inclui a tecnologia correspondente. A verificação é feita lendo os ADRs do Stack Gate em `{slug}-brain/gates/stack/`.
+
+- **Stack inclui AWS:** Ativa AWS Knowledge, AWS IaC, AWS IAM, AWS Pricing.
+- **Stack inclui shadcn/ui:** Ativa shadcn MCP.
+- **Stack não inclui nenhum dos acima:** Usa fallbacks (Context7, `web_fetch`, `web_search`).
+
+### 9.3. Orquestração por Fase e por Agente
+
+| Fase | Agente(s) | MCPs Utilizados | Estratégia |
+|------|----------|----------------|-----------|
+| **Modeling** | `lens-19-cost` | AWS Pricing (se stack AWS) | Calcular custos de infraestrutura com dados reais. Se stack não-AWS, usar `web_search` para estimativas de pricing do cloud provider definido. |
+| **Modeling** | `lens-23-platform` | AWS Knowledge (se stack AWS) | Consultar Well-Architected, docs de serviços. Se stack não-AWS, usar Context7 para docs do provider. |
+| **Modeling** | `lens-25-release` | — | Consultar estado de branches/pipelines via `git`/`gh` CLI quando necessário. Sem MCP. |
+| **SDD** | `sdd-stochastic` | Context7 | Docs de frameworks de AI/ML referenciados na spec. Escopo: apenas a funcionalidade estocástica da fatia. |
+| **Implementing** | `impl-executor` | Context7 | Docs de bibliotecas ANTES de implementar. **Eficiência:** consulta escopada à feature/task atual, não bulk. Uma query por biblioteca por task. Buscar apenas a API/método necessário, não a doc inteira. |
+| **Implementing** | `impl-frontend` | shadcn MCP (se stack shadcn/ui) | Consultar componentes, variantes, props. Se stack não-shadcn, usar Context7 para docs do design system definido. |
+| **Implementing** | `impl-frontend` | Context7 | Docs do framework frontend (React, Next.js, etc.). Mesma regra de eficiência: escopo restrito à feature. |
+| **Implementing** | `impl-backend` | Context7 | Docs do framework backend. Escopo restrito. |
+| **Implementing** | `impl-backend` | AWS IaC (se stack AWS) | CDK/CloudFormation para infraestrutura como código. |
+| **Implementing** | `impl-backend` | AWS IAM (se stack AWS) | Policies e roles para serviços. |
+| **QA** | `qa-executor` | Playwright MCP | Execução de testes e2e, validação visual. |
+| **Evolving** | `evolving-router` | — | Consultar estado de branches/PRs via `git`/`gh` CLI. Sem MCP. |
+| **Transversal** | `git-ops` | — | Operações Git com human-gate via `git`/`gh` CLI. **v1.9.0+ — single-repo:** resolve `repositories.project` em `metadata.yaml` (cobre `{repo-root}/` inteiro: brain + app + core/). Antes de cada commit, sincroniza `git config user.*` local com `metadata.yaml#git_author` (committer canonico v1.9.0+). Sem MCP. |
+
+### 9.4. Eficiência de Tokens com Context7
+
+Context7 é poderoso mas pode inflacionar tokens se usado sem critério. Regras:
+
+1. **Uma query por biblioteca por task.** Não consultar todas as bibliotecas de uma vez.
+2. **Escopo restrito à funcionalidade.** Buscar a API/método específico necessário, não a documentação inteira do framework.
+3. **Cache mental:** Se a mesma biblioteca já foi consultada nesta sessão para uma funcionalidade similar, não repetir a consulta.
+4. **Fallback consciente:** Se Context7 não retornar resultado útil em uma consulta, usar `web_search` direcionado antes de tentar consultas mais amplas.
+5. **Prioridade de consulta:** Framework principal (React, Next.js, etc.) > bibliotecas de estado/data > utilitários. Não consultar docs de utilitários triviais (lodash, date-fns) — usar conhecimento do modelo.
+
+### 9.5. MCP na Pipeline de Branches
+
+Quando uma evolution branch introduz stack nova (ex: branch "app-mobile" adiciona React Native à stack que antes era apenas web), os MCPs condicionais correspondentes são ativados para aquela branch:
+
+- O Stack Gate em modo `extend` define novas decisões de stack.
+- Os ADRs complementares habilitam MCPs correspondentes.
+- Os agentes de lente em remodelagem de branch usam os MCPs da stack expandida.
+- Exemplo: Branch "app-mobile" com React Native → Context7 consultado para docs React Native durante modelagem e implementação dessa branch.
+
+---

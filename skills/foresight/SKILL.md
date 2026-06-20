@@ -1,0 +1,48 @@
+---
+description: "Sugestoes cirurgicas de expansao do briefing. Analisa o briefing existente e sugere oportunidades de expansao horizontal e vertical baseadas no que o usuario ja disse. v1.21.0+: detecta mencao de componente IA/agentic e dispara `briefing-harness` (Cognitive Harness Designer) em paralelo para foresight de Cognitive Harness — 9 Harness Dimensions + 11 mecanismos transversais. v1.27.0+: detecta superficie de risco (app web, agentes, pagamentos, dados sensiveis, code-execution) e propoe composicao com `/security` (Security Posture Designer) apos `/harness` + `/system-planes`."
+argument-hint: "[area especifica para explorar, ou vazio para analise geral]"
+non_user_invocable: false
+protocol_skill_role: public_invocable
+allowed-tools:
+  - Read
+  - Glob
+  - Grep
+---
+
+# /foresight — Foresight Cirurgico
+
+## Contexto
+
+O usuario quer explorar possibilidades de expansao do briefing ou o sistema detectou um momento estrategico para sugestoes proativas.
+
+## Instrucoes
+
+1. Resolver o contexto do projeto lendo `metadata.yaml`.
+2. Ler `metadata.yaml#active_track`. Resolver leitura via track ativa (trunk: `{brain}/briefing/briefing.md`; branch: `{brain}/briefing/branches/{slug}/branch-briefing.md` com fallback para trunk). Se ausente: auto-migrar para `{ type: trunk }` e avisar.
+3. Acionar o agente `briefing-foresight`.
+4. O agente analisa o briefing completo e identifica oportunidades de expansao:
+   - **Horizontal:** Novos dominios, atores, integracoes, superficies.
+   - **Vertical:** Aprofundamento de dominios existentes, cenarios nao cobertos, edge cases.
+5. Cada sugestao inclui: oportunidade, racional, vantagens, riscos, trade-offs, dependencias, prioridade.
+6. Apresentar sugestoes ao usuario. O usuario decide quais incorporar.
+7. Se o usuario aceitar alguma sugestao, acionar `/ingest` para incorporar.
+
+## Momentos Estrategicos para Uso Proativo
+
+- Apos primeira ingestao substancial.
+- Apos adicao de novo dominio ou bounded context.
+- Quando o usuario parece ter esgotado o que queria dizer.
+- Antes da avaliacao de readiness para modelagem.
+
+## Composicao com Harness, System Planes e Security (v1.21.0+, estendida em v1.27.0+)
+
+Quando o briefing menciona componentes **IA/agentic** (agentes, LLMs, RAG, embeddings, judges, evaluators, autonomia) OU declara **arquitetura distribuida** (multi-superficie, multi-aplicacao, integracao com servicos externos), `briefing-foresight` aciona em paralelo:
+
+- **`briefing-harness`** (`/harness`) — Cognitive Harness Designer. Materializa em `core/harness/` foresight de 9 Harness Dimensions (memoria, contexto, ferramental, observabilidade, evaluation, governanca, custodia humana, custo, modelo) + 11 mecanismos transversais (caching, fallback, retries, batching, idempotencia, etc).
+- **`briefing-system-planes`** (`/system-planes`) — System Integration Planes Designer. Materializa em `core/system-planes/` foresight de 14 Integration Planes + matriz Plane x Dimension + failure modes + anti-padroes + stack bindings (quando stack declarada).
+
+Adicionalmente (v1.27.0+), quando o briefing apresenta **superficie de risco nao-trivial** — app web / API publica, agentes IA, pagamentos, dados pessoais/sensiveis, execucao de codigo gerado/raspado, upload de arquivos, multi-locale com compliance (gatilho **mais amplo** que o agentico) — `briefing-foresight` propoe a composicao com:
+
+- **`briefing-security`** (`/security`) — Security Posture Designer. Postura **senior cybersecurity foresight analyst**. Materializa em `core/security/` os 12 Security Domains applicability-gated + threat model (STRIDE) + invariantes transversais + cobertura OWASP Web/API/LLM. Consome `core/harness/` + `core/system-planes/` como insumos — roda **apos** os dois, **antes** de `/readiness`. Aplica-se a **qualquer arquetipo de projeto**.
+
+Operador nao precisa invocar `/harness`, `/system-planes` ou `/security` manualmente — `/foresight` detecta o gatilho e propoe a composicao. A escolha de aceitar continua humana (Principio 1). A trinca transversal recomendada antes da modelagem e `/harness` -> `/system-planes` -> `/security`.

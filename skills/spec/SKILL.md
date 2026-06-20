@@ -1,0 +1,69 @@
+---
+description: "Gera spec de fatia no pipeline SDD. Aciona os agentes SDD para produzir spec de comportamento, decisoes locais, e contrato de fatia."
+argument-hint: "[nome ou id da fatia]"
+non_user_invocable: false
+protocol_skill_role: public_invocable
+allowed-tools:
+  - Read
+  - Write
+  - Edit
+  - Glob
+  - Grep
+  - Bash
+---
+
+# /spec — Geracao de Spec de Fatia
+
+## Contexto
+
+O usuario quer gerar a spec de uma fatia no pipeline SDD.
+
+## Instrucoes
+
+1. Resolver o contexto do projeto lendo `metadata.yaml`.
+2. Verificar pre-requisitos: modelagem completa (ou ao menos as ondas relevantes) e substrato consolidado.
+3. **Phase 2 gate (v1.1.0+, inherited handling refinado em v1.4.2+):** se o Stack Gate da track ativa esta fechado (`gates/stack/` populado) e a fatia consome qualquer das 14 lentes elegiveis a Phase 2 (Lentes 3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31), verificar `metadata.yaml#tracks[<active>].phase_2_completed`:
+   - **`phase_2_completed: true`** → prosseguir.
+   - **`phase_2_completed: inherited`** (apenas em branches): verificar `tracks.trunk.phase_2_completed`:
+     - Trunk tem `phase_2_completed: true`: prosseguir (branch herda Phase 2 completo do trunk legitimamente — v1.4.2+ fechamento contratual; antes da v1.4.2 esse caso bloqueava incorretamente).
+     - Trunk tem `false` ou ausente: bloquear (branch nao pode herdar de trunk que nao completou Phase 2).
+   - **`phase_2_completed: false`** ou ausente em trunk → bloquear com:
+     ```
+     BLOQUEIO — Phase 2 nao executada na track ativa.
+       Stack Gate fechado em <data>, mas as 14 lentes elegiveis ainda estao em versao agnostica.
+       Esta fatia consome <lista das lentes elegiveis tocadas pela fatia>.
+       Acao recomendada antes de /spec:
+         /phase2 all      # reprocessa todas as 14 lentes com stack concreta.
+       Pular Phase 2 produz spec sobre modelagem agnostica — anchors podem virar stale
+       quando Phase 2 rodar depois (ver _core/ANCHOR_RESOLUTION_PROTOCOL.md status
+       'stale_by_phase2_reprocessing').
+     Override possivel respondendo:
+       OVERRIDE-PHASE2: <justificativa explicita>
+     Override fica registrado no header da spec (campo override_log[]).
+     ```
+   - Se Stack Gate ainda nao foi executado: nao bloquear (a fatia e legitimamente agnostica nesta etapa). Apenas registrar warning leve.
+4. Se substrato nao existe, acionar `sdd-substrate` primeiro para consolidar.
+5. **Snapshot freshness gate (P16, ANTES do write):** invocar `/brain-map check`. Se reportar diff (`stale=true`), pausar e oferecer ao usuario: (a) `/brain-map rebuild` antes de prosseguir (recomendado), ou (b) prosseguir registrando `evidence.graph_snapshot.stale_at_read: true` (auditavel). Capturar `run_id` corrente de `_graph/index.yaml` e `consulted_at` ISO-8601 — `sdd-slice` DEVE incluir `evidence.graph_snapshot.run_id` no frontmatter de delivery-cut e slice-spec gerados.
+6. Acionar `sdd-slice` para definir o recorte da fatia.
+7. O agente produz:
+   - Spec de Comportamento (cenarios BDD, pre/pos-condicoes).
+   - Decisoes Locais (decisoes de implementacao dentro da fatia).
+   - Contrato da fatia (interface, dependencias, invariantes).
+8. **Detecao de fronteira estocastica (v1.5.0+) — disparo automatico de `sdd-stochastic`:** apos `sdd-slice` produzir o recorte, verificar se a fatia toca componente estocastico (LLMs, agentes, embeddings, classificadores aprendidos, modelos de ML). Sinais de detecao (qualquer um dispara):
+   - `slice-spec.stochastic_boundary.has_stochastic_component: true` declarado pelo `sdd-slice`.
+   - Anchor em Lente 21 (Harness AI) — `anchor_refs.nfr_refs[]` ou `manual_edges[]` apontando para `modeling/wave-6/lens-21-*.md`.
+   - Anchor em ADR de Stack Gate sobre LLM/vector store/modelo (busca via grafo `edges_by_type[depends_on]` filtrado por sources em `gates/stack/`).
+   - Termo explicito da spec: `LLM`, `agent`, `embedding`, `RAG`, `classifier`, `model inference` no `name` ou `description` do delivery-cut/slice-spec.
+
+   Em deteccao: acionar `sdd-stochastic` na sequencia, passando `slice-spec` como contexto. Output: `stochastic_boundary` populado dentro da slice-spec com 5 artefatos obrigatorios (contrato de saida, golden dataset, evals, guardrails, plano de degradacao). Quando NENHUM sinal: registrar `stochastic_boundary.has_stochastic_component: false` explicitamente — ausencia silenciosa do campo bloqueia `/plan` posteriormente.
+
+   Sem deteccao automatica + deteccao manual pelo operador: usuario pode forcar `sdd-stochastic` via flag `--stochastic` no argumento da skill (ex.: `/spec pagamentos --stochastic`).
+9. Gravar em `{slug}-brain/sdd/deliveries/` (resolvendo path via `metadata.yaml#active_track` — trunk ou branch — conforme `_core/ACTIVE_TRACK_RESOLUTION.md`), com `evidence.graph_snapshot` preenchido em delivery-cut e slice-spec (P16, v1.2.0+).
+10. **Back-link reverso automatico** (conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 13): apos `sdd-slice` gravar a spec com novos `sources[]` e `anchor_refs.{kind}_refs[]`, invocar `/brain-map reverse-link-only` para back-fillar `consumers[]` nos artefatos-alvo (lentes, ADRs, contratos referenciados). Operacao idempotente, sem human-gate.
+11. Acionar `/brain-map check` para verificar `status` das ancoras criadas — `broken` bloqueia entrega da spec; `stale` exige reabrir destino.
+12. **Atualizar progresso da track ativa em `metadata.yaml#tracks` (v0.12.0+):**
+    - `tracks[<active>].sdd_progress.deliveries_spec += 1` (incrementar pelo numero de delivery-cuts gerados nesta execucao).
+    - `tracks[<active>].current_phase: sdd` (se nao estava).
+    - `tracks[<active>].last_activity_at = <agora>`.
+    - Se `tracks` ausente em metadata legado: auto-migrar conforme regra 7 do `schemas/project/metadata-schema.md` antes de escrever. **Nao escrever** em campos globais removidos em v0.12.0.
+13. Apos pipeline completo, sugerir ao usuario rodar `/spec-review` antes de `/plan` ou `/task`.

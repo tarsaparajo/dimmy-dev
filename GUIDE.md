@@ -1,0 +1,854 @@
+# Guia de Uso — Dimmy Dev
+
+**Versao do plugin:** v1.28.0
+
+## Visao Geral
+
+Dimmy Dev e um plugin para Claude Code que muda como voce constroi software. Em vez de pular do briefing direto para o codigo, ele guia voce por cinco fases que se alimentam — cada fase produz artefatos estaveis para a proxima e pode devolver a anterior quando detecta lacuna.
+
+1. **Briefing** — voce descreve o produto em linguagem natural; o plugin estrutura, sugere expansoes, detecta lacunas.
+2. **Modelagem** — **32 lentes** em 8 ondas + 2 decision gates (Architecture, Stack) modelam o produto sob multiplas dimensoes. v1.23.0+ adiciona Lente 32 Static Code Quality (cyclomatic + cognitive complexity + module size + nesting + duplication).
+3. **SDD (Spec-Driven Development)** — o plugin recorta fatias entregaveis, escreve specs com BDD/contratos, decompoe em tasks.
+4. **Implementacao** — implementacao test-first sob contrato da spec, com revisao automatica.
+5. **Evolucao** — features, fixes e branches paralelas com propagacao controlada.
+
+A regra-mae: **voce decide, o plugin propoe**. Toda decisao de produto exige aprovacao humana explicita. O Brain (`{slug}-brain/`) e a fonte da verdade documental — codigo e projecao do Brain.
+
+## Conceitos Fundamentais
+
+### Brain e App
+
+O **Brain** (`{slug}-brain/`) contem briefing, modelagens, ADRs, specs, planos, tasks, logs, mapa do grafo. E a verdade documental — sobrevive a reescrita do codigo. O **App** (`{slug}-app/`) contem o codigo executavel (frontend, backend, services). Toda divergencia Brain ↔ App e resolvida por propagacao bidirecional explicita com human-gate.
+
+### Pipeline de Ondas
+
+As **32 lentes** de modelagem sao organizadas em 8 ondas, da mais abstrata (posicionamento) a mais concreta (suporte ao usuario). Cada onda foca um aspecto:
+
+| Onda | Foco | Lentes |
+|------|------|--------|
+| 0 | Enquadramento | Posicionamento, Requisitos, Oportunidades |
+| 1 | Risco | Governanca, Privacy, Riscos |
+| **GATE** | **Architecture Gate** — congela forma | 14 camadas (estilo, persistencia, auth, escala, etc.) |
+| 2 | Nucleo Semantico | Dominio, Comportamento, Eventos |
+| 3 | Forma Macro | Sistemas, Acoplamento, Dados, Times |
+| 4 | Limites e Conexoes | Estrutural, Integracoes, Variabilidade |
+| 5 | Superficies | Experiencia, Superficies, UI Macro, Componentes, Conteudo |
+| 6 | Motor de Execucao | Orquestracao, Harness AI, Observabilidade |
+| 7 | Infraestrutura | Plataforma, Release, Custo |
+| **GATE** | **Stack Gate** — congela materia | Tecnologias concretas |
+| Phase 2 | Reprocessamento | **15 lentes (v1.26.0+)** ganham segunda passada com stack concreta — adiciona Lens 32 (ferramenta concreta de analise estatica + plugins linguagem-especificos + gates CI/CD per provider) |
+| 8 | Ciclo de Vida | Testes, Evolucao, Dados de Produto, Suporte, **Static Code Quality** (v1.23.0+) |
+
+### Decision Axes Gate (DAG) por onda
+
+Antes de modelar qualquer onda, o **DAG** trava as decisoes dos eixos das lentes daquela onda. Cada lente tem um conjunto de eixos consolidado em `_core/DECISION_AXES_BY_LENS.md` (sincronizado bidirecionalmente com o **MODELING_PORTAL** em `_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md`), por exemplo: para Dominio — "DDD integral vs DDD-light vs CRUD-simples"; para Componentes — "Headless puros vs Compound vs Tradicional". O DAG separa o ato de **delimitar escopo** do ato de **modelar dentro do escopo**:
+
+1. Para cada eixo de cada lente da onda, o agente apresenta as opcoes, recomenda uma com base em briefing + ondas anteriores + gates fechados, e expoe trade-offs.
+2. Voce decide eixo por eixo. Pode aceitar (default), escolher outra opcao, ou pedir mais detalhe.
+3. O agente grava `_dag.md` na onda corrente da track ativa.
+4. As lentes leem `_dag.md` e modelam **dentro** do escopo decidido — nao reabrem eixos.
+
+**Eixos transversais** (decididos nos gates Architecture/Stack) ficam read-only no DAG. **Phase 2** herda DAG da Fase 1 — confirma a heranca e adiciona somente eixos que so existem com stack concreta. Mudanca em eixo ja decidido vira append-log com timestamp e justificativa, nao reescreve a entrada anterior.
+
+### Wave Review e Spec Review
+
+Apos cada onda completa, o **wave-reviewer** faz revisao **semantica consultiva** — diferente do `gap-radar` (estrutural). Compara o conteudo da onda com briefing da track, ondas anteriores, ondas correspondentes do trunk (se branch), `_dag.md` da onda e ADRs dos gates fechados.
+
+Apos `delivery-cut` ou `slice-spec`, o **spec-reviewer** valida coverage, coerencia interna, divergencia canonica, drift de modelagem e — em branches — drift de intent. Categorias de findings: `coverage_gaps`, `internal_incoherences`, `canonical_divergences`, `dag_drift`, `ubiquitous_language_drift`, `branch_intent_drift` (so em branches), `cohesive_set_drift`. Severidades: `critical`, `high`, `medium`, `low`, `info`.
+
+`critical` bloqueia avanco com opcao de override registrado. **Override expira em 14 dias**; renovacao via `extends_override: true` (max 3). `metadata.yaml#pending_overrides[]` agrega visibilidade transversal. `/status` e `/sync` alertam <3 dias antes da expiracao.
+
+### Active Track e Branches
+
+`metadata.yaml#active_track` declara em qualquer instante UMA pista corrente: `trunk` ou uma branch especifica. Toda escrita no Brain resolve `active_track` antes — single source of truth para resolucao de paths. Mudanca de track via skill `/track`.
+
+Branches sao **pistas paralelas em todas as fases**: `briefing/branches/`, `modeling/branches/`, `gates/branches/`, `reviews/branches/`, `sdd/branches/`, `specs/branches/`. Sao **esparsas** — so contem o que a branch tocou; o resto resolve por **fallback ao trunk** canonico.
+
+Toda branch declara `intent` em `branch-manifest.md`:
+- `purpose`: extend | adjust | replace | correct_propagated.
+- `scope_statement`: o que faz.
+- `out_of_scope[]`: o que nao faz.
+- `applications_in_scope[]`: aplicacoes que toca (limita escopo per-app).
+- `i18n_targets[]` (branches `i18n-*`): locales adicionados nesta branch.
+
+Spec/wave-reviewer detectam `branch_intent_drift` quando spec/modelagem toca fora do escopo declarado.
+
+### Gates em branches: extend ou reopen
+
+Architecture Gate, Stack Gate e DAG suportam branches via dois modos:
+
+| Modo | Quando usar | Severidade |
+|------|-------------|------------|
+| **extend** (preferencial) | Decide sobre slot novo sem invalidar ADR canonico (ex: stack mobile sem alterar stack web) | Normal |
+| **reopen** (excepcional) | Invalida ADR canonico do trunk — bug critico intratavel, mudanca regulatoria, pivo estrategico | Critical — human-gate em **2 etapas** |
+
+Reopen exige analise de impacto + confirmacao com justificativa formal registrada em `adr-NNN-revision-*.md` e em `branch-manifest.md#canonical_divergences[]`.
+
+### SDD (Spec-Driven Development)
+
+O SDD e o pipeline de especificacao e implementacao:
+
+1. **Substrato** — consolida modelagens em base para recorte.
+2. **Fatia (delivery-cut)** — recorta um pedaco entregavel do produto.
+3. **Spec (slice-spec)** — especifica comportamento (BDD), decisoes locais, contrato.
+4. **Plano (impl-plan)** — sequencia tasks com dependencias.
+5. **Tasks** — unidades atomicas de implementacao com ancoras para o Brain.
+6. **Implementacao** — ciclo test-first: gerar testes → implementar → verificar.
+
+### Loops aninhados
+
+O fluxo nao e linha reta — sao dois loops:
+
+- **Loop interno SDD:** descoberta durante implementacao → atualiza spec da fatia → continua.
+- **Loop externo SDD ↔ Pipeline Macro:** descoberta que excede a fatia → atualiza lente na pipeline macro → propaga para fatias.
+
+### Grafo materializado do Brain
+
+Toda relacao entre artefatos do Brain (`sources[]`, `consumers[]`, `manual_edges[]`, `anchor_refs[]`) e materializada como edge tipado em `{slug}-brain/_graph/edges.yaml`, com indices em `_graph/index.yaml`. Agentes consomem o snapshot uma unica vez para responder "quem consome lens-04?", "ancoras quebradas?", "artefatos orfaos?", "qual o sombreamento branch x trunk?" — sem reabrir todos os artefatos.
+
+`broken` (artefato/secao destino nao existe) **bloqueia** spec-reviewer/wave-reviewer/impl-executor. `stale` (destino mudou apos criacao do edge) sinaliza `modeling_drift`.
+
+## Guia Passo a Passo
+
+### 1. Inicializacao
+
+**Frase natural:** "Quero comecar um projeto novo de [nome]" — ou direto: `/init`.
+
+```
+/init
+```
+
+O plugin pergunta nome, slug, descricao, autor, locales do produto (`primary` + `supported[]`). Cria `{slug}-brain/` e `{slug}-app/` com toda a estrutura de pastas.
+
+**Caso de uso recorrente — SaaS com web + mobile:** ao iniciar, declare ambas as aplicacoes em `metadata.yaml#applications.frontend` (web, mobile). Lentes Grupo C (UI/conteudo/superficie) serao naturalmente fragmentadas por aplicacao + cliente.
+
+### 1.5. Empirical — prova rapida sem ruido (v1.13.0+, renomeado em v1.15.0)
+
+Antes (ou durante) a modelagem voce frequentemente precisa **comprovar empiricamente** alguma coisa: validar raspagem de um site, testar uma integracao MCP, validar um fluxo de auth, comprovar que um prompt de LLM funciona. Em vez de inventar uma pasta + estrutura toda vez, use o comando `/empirical`.
+
+> **Historico de renomeacao:** comandos foram renomeados de `/empirico` → `/empirical` e `/canonizar` → `/canonize` em v1.15.0 conformando com a Convencao de Idioma do Plugin (Nivel 1 — identificadores tecnicos em ingles). Aliases em portugues `/empirico` e `/canonizar` foram introduzidos em v1.15.0 como stubs de transicao e **removidos definitivamente em v1.18.0**. Use exclusivamente `/empirical` e `/canonize`.
+
+**Forma natural:** descreva narrativamente o que quer testar.
+
+```bash
+/empirical vou testar raspagem de email do linkedin com playwright
+/empirical precisamos validar essa integracao MCP do google calendar
+/empirical vou validar prompt template + RAG no Claude
+/empirical testar fluxo de magic link com Supabase Auth
+/empirical testar geracao de PDF com Puppeteer
+```
+
+**O que acontece:**
+
+1. O plugin detecta o **arquetipo** automaticamente (13 canonicos: Raspagem, Browser/Playwright, API/MCP, Processamento, UX, AI/LLM, Infra/Cloud, Pagamentos, Mensageria, Auth, Realtime, Geracao de conteudo, Freeform).
+2. Detecta o **nome canonico de engine** no seu briefing, se existir (ex: "Discovery Engine" canonical → propoe `core/discovery-engine/`).
+3. Propoe **estrutura recomendada** para aquele arquetipo (pastas + arquivos + convencoes).
+4. Voce confirma (`y` / `n` / `modify` / `dry-run`).
+5. Cria os arquivos com headers canonicos automaticos (o hook PostToolUse injeta tudo).
+
+**Estado inicial:** `pre-canonical`. Voce pode iterar livremente — editar arquivos durante validacao empirica. Sem pressao de tempo. Quando validar, rode `/canonize {tema}` para apontar no briefing (ai vira fonte canonica da verdade empirica para as lentes da modelagem consultarem).
+
+**Avisos opcionais:** apos 14 dias sem canonizar, `/empirical --status` te avisa. Voce pode silenciar permanente (`silence_canonization_alert: true` no header) ou estender prazo (`canonization_alert_extended_until: "2026-07-15"` no header).
+
+**Renomeacao on-canonization:** se depois voce canoniza uma engine no briefing com nome diferente da pasta `core/{tema}/`, o `/canonize` propoe renomear a pasta (preserva historia via `git mv` + atualiza headers + atualiza grafo).
+
+**`/empirical --status`** lista todos artefatos `core/`:
+
+```
+| Tema | Estado | Idade | Alerta |
+|------|--------|-------|--------|
+| partner-discovery | canonized em v0.12.0 | - | ✅ |
+| auth-flows | pre-canonical | 23 dias | ⚠️ |
+| ml-experiments | pre-canonical (silenciado) | 45 dias | 🔕 |
+```
+
+Detalhes em `_core/EMPIRICAL_PROTOCOL.md` + `_core/CORE_FOLDER_PROTOCOL.md`.
+
+### 1.6. Strategic Mapping — conhecimento estrategico vivo estruturado (v1.17.0+)
+
+Empirical Canonical captura **prova de execucao validada** (algo que voce testou e funcionou). Strategic Mapping (SM) captura **modelo conceitual estruturado** (algo que voce entendeu e quer organizar). Sao **capacidades paralelas em camadas distintas do repo root** (v1.20.0+):
+
+- **Empirical Canonical** vive em `{repo-root}/core/<slug>/` — carrega contrato pre-canonical -> canonical obrigatorio.
+- **Strategic Mapping** vive em `{repo-root}/_strategic/<slug-mapping>/` sibling de `core/` (v1.20.0+, materializada lazy na primeira invocacao de `/strategic-map` ou `/strategic-def`) — camada paralela transversal sem contrato pre-canonical -> canonical, removivel a qualquer momento sem afetar o substrato canonico em `{slug}-brain/`.
+
+Camadas paralelas no repo root permitem **separacao semantica completa**: voce ve imediatamente quais artefatos sao prova empirica candidata a canonizacao (em `core/`) e quais sao mapping estrategico transversal (em `_strategic/`). Em v1.19.0 SMs viviam em `core/_strategic/<slug>/`, mas o aninhamento dentro de `core/` perpetuava colisao semantica — quem via SM dentro de `core/` interpretava como candidato a canonizacao, apenas agrupado em subpasta. v1.20.0 corta a expectativa na raiz.
+
+**Quando usar Strategic Mapping:**
+
+- Voce quer mapear concorrentes (positioning landscape).
+- Voce quer estruturar personas + jobs-to-be-done (segmentation matrix).
+- Voce quer catalogar opcoes de stack com trade-offs (stack options).
+- Voce quer mapear regulacoes incidentes por jurisdicao (compliance map).
+- Voce quer catalogar canais de aquisicao com economics (acquisition matrix).
+- Voce quer estruturar narrativa de pricing por arquetipo de cliente (pricing logic map).
+
+**Forma natural:** invoque com slug do mapping.
+
+```bash
+/strategic-map competitive-landscape
+/strategic-map stack-options --topic "frontend React vs Vue vs Svelte; backend Node vs Go vs Rust"
+/strategic-map segmentation-matrix --themes "personas,jobs-to-be-done,segments-cross"
+/strategic-map compliance-map --dry-run
+```
+
+**O que acontece:**
+
+1. O plugin valida o slug (`_definitions` e `_strategic` sao **reservados** — bloqueados como argumento; max 50 chars; kebab-case).
+2. Le seu **briefing** + **glossario canonico** do plugin para contexto.
+3. Consulta 3 skills doutrinarias internas:
+   - `strategic-abstraction/` (4 invariantes da abstracao estrategica).
+   - `strategic-mapping-folder-structure/` (heuristica de densidade <8/8-20/>20kB).
+   - `strategic-abstraction-audit/` (auditor agnostico pre-criacao).
+4. **Lazy materialization de `_strategic/` sibling de `core/`** (v1.20.0+) — se a pasta agregadora ainda nao existe no repo root, e criada silenciosamente com `.gitkeep`.
+5. Propoe **estrutura tripartite canonica** dentro da pasta agregadora:
+   - `_strategic/<slug>/README.md` (mapping raiz).
+   - `_strategic/<slug>/<tema-N>/` (subpastas tematicas com decomposicao natural do dominio).
+   - `_strategic/<slug>/_definitions/` (pasta reservada, cresce sob demanda).
+6. Voce confirma (`y` / `n` / `edit`).
+7. **Auditoria interna pre-criacao** dos 4 invariantes sobre a proposta confirmada — se algum finding `high`, voce decide ajustar ou registrar override.
+8. Cria os arquivos com headers canonicos automaticos (`canonical_topic: strategic_mapping`).
+
+**Estado inicial:** `pre-canonical`. Mapping vive em `core/` sem apontamento no briefing. Voce desenvolve subpastas tematicas com analise estruturada + adiciona definicoes via `/strategic-def` ate maturidade. Quando mapping deve influenciar briefing, voce canoniza:
+
+```bash
+/canonize competitive-landscape   # (alias historico equivalente: /ingest --from-core competitive-landscape)
+```
+
+**Os 4 invariantes da abstracao estrategica (inviolaveis):**
+
+1. **Vocabulario canonico de mercado prevalece.** Quando mercado nomeia (DDD, TAM, JTBD, Strangler Fig, Three Horizons, Headless Compound, Bounded Context, Saga, etc.), SM usa. Cunhagem ad-hoc so quando dominio do projeto inventa categoria genuinamente nova.
+
+2. **Prosa densa, nao bullets soltos.** Cada secao analitica e paragrafo denso. Bullets so quando enumeram entidades discretas finitas (atores, opcoes A/B/C/D, regulacoes incidentes).
+
+3. **Trade-offs explicitos.** Toda opcao analisada expoe vantagens E desvantagens. Mapping que so lista vantagens vira pitch deck — quebra contrato analitico.
+
+4. **Ancoragem em definicoes.** Termos nao-triviais linkados em `_definitions/{termo}.md` via `/strategic-def`. Vocabulario flutuante sem definicao = drift epistemologico.
+
+**Adicionando definicoes — `/strategic-def`:**
+
+```bash
+/strategic-def competitive-landscape "Total Addressable Market"
+/strategic-def stack-options "Strangler Fig Pattern" --source "Martin Fowler"
+/strategic-def segmentation-matrix "Jobs-To-Be-Done" --aliases "JTBD,Jobs Theory"
+```
+
+Agente consulta glossario canonico do plugin + taxonomia de abstracao + briefing + outras definicoes ja capturadas no mapping. Propoe definicao densa (1-3 paragrafos com limite canonico de 5). Atualiza secao "Definicoes ancoradas" do README do mapping automaticamente. Idempotente (oferece update/skip se termo ja existe). Arquivo materializado em `_strategic/<slug-mapping>/_definitions/<termo-slug>.md` sibling de `core/` (v1.20.0+ — v1.19.0 era `core/_strategic/<slug-mapping>/_definitions/`, pre-v1.19.0 era `core/<slug-mapping>/_definitions/`).
+
+**Heuristica de densidade canonica (decomposicao em subpastas):**
+
+| Densidade | Subdivisao recomendada |
+|---|---|
+| **Trivial (<8kB)** | README.md unico, sem subpastas tematicas |
+| **Medium (8-20kB)** | README.md + 2-4 subpastas tematicas, 1-2 arquivos cada |
+| **High (>20kB)** | README.md + 4-8 subpastas tematicas, arquivos atomicos. Considerar fragmentar README via P19 se cruzar 20kB tokens. |
+
+**Coexistencia com Empirical Canonical (v1.20.0+):** `core/` e `_strategic/` vivem como **siblings no repo root**, separados semanticamente:
+
+```
+{repo-root}/
+├── core/                            # Verdade empirica candidata a canonizacao
+│   ├── linkedin-scraping/           # Empirical (canonical_topic: empirical_proof)
+│   └── partner-discovery/           # Empirical
+└── _strategic/                      # v1.20.0+: Mappings estrategicos paralelos (sibling, lazy)
+    ├── competitive-landscape/       # SM (canonical_topic: strategic_mapping)
+    └── stack-options/               # SM
+```
+
+Cada artefato continua carregando `canonical_topic` no header (`empirical_proof`, `strategic_mapping`, `freeform`) — distincao via header + path raiz distinto. Pasta `_definitions/` continua reservada apenas para SM. Slug `_strategic` reservado (bloqueado em `/strategic-map`).
+
+**Capacidade opt-in puro:** plugin funciona identicamente sem nunca chamar `/strategic-map`. Capacidade ativa apenas quando voce invoca explicitamente.
+
+**Projetos materializados em versoes anteriores:**
+
+- **Pre-v1.19.0:** SMs em `core/<slug-mapping>/` (raiz). Rode `/migrate-project` — aplica cadeia continua `v1.18.0->v1.19.0->v1.20.0` automaticamente.
+- **v1.19.0:** SMs em `core/_strategic/<slug-mapping>/` (subpasta agregadora dentro de `core/`). Rode `/migrate-project` — aplica `migrations/v1.19.0-to-v1.20.0.md` (auto_applicable=true, rollback_supported=true, complexidade moderada).
+
+O `/plugin-coherence-check --full` (Categoria Q) detecta SMs em path legado com findings `strategic_mapping_in_legacy_path` (severidade `high`, esquema pre-v1.19.0) e `strategic_mapping_in_core_aggregator_path` (severidade `high`, esquema v1.19.0).
+
+Detalhes em `_core/STRATEGIC_MAPPING_PROTOCOL.md` + skills doutrinarias `strategic-abstraction/`, `strategic-mapping-folder-structure/`, `strategic-abstraction-audit/`.
+
+### 1.7. Harness Engineering Suite — Cognitive Harness + System Planes + EDD (v1.21.0+)
+
+Capacidades transversais opt-in que materializam verdade empirica em `core/` antes da modelagem. As tres primeiras (Harness, System Planes, EDD) formam a trinca agentica — para projetos com componentes agenticos (LLMs, agentes, RAG). A quarta (`/security`, v1.27.0+) e a **Security Posture** — aplica-se a **qualquer arquetipo de projeto** e roda **apos** Harness + System Planes, **antes** de `/readiness`. Capacidades complementares:
+
+#### 1.7.1. Cognitive Harness Designer — `/harness`
+
+Materializa em `core/harness/` a estrutura canonica das **9 Harness Dimensions** (Identity, Context, Memory, Skills, Protocols, Communication, Permission, Control, Observability) em torno de cada agente IA do projeto.
+
+**Quando usar:**
+- Projeto tem ≥1 agente IA descrito no briefing (mesmo que ainda nao nomeado como "agente").
+- Antes de modelar a Lente 21 (Onda 6).
+- Quando quer documentar/sistematizar agentes existentes para auditoria.
+
+**Modos:**
+
+```bash
+/harness list                              # apenas lista o descrito no briefing — sem foresight
+/harness enrich                            # foresight cirurgico fechando lacunas das 9 dimensoes + anti-padroes possiveis
+/harness enrich --agent=mirror-protocol    # enriquecimento seletivo apenas de um agente
+/harness refresh                           # re-leitura idempotente com diff + human-gate
+```
+
+**O que materializa:**
+
+```
+core/harness/
+├── README.md                          # visao geral + diagrama Mermaid macro
+├── _agents-graph.md                   # diagrama detalhado das relacoes entre agentes
+├── _agents-inventory.md               # tabela: nome, proposito, status
+├── _9-dimensions-coverage.md          # matriz agente x dimensao
+├── _cross-cutting-mechanisms.md       # (enrich) mecanismos transversais aplicados
+├── _meta-analysis.md                  # (enrich) suposicoes implicitas + pontos cegos
+└── agents/{agent-id}/
+    ├── _harness.md                    # cognitive harness completo (9 secoes + anti-padroes possiveis)
+    └── {dimension}.md                 # quando densidade alta, dimensao em arquivo separado
+```
+
+**Postura canonica:**
+- **NUNCA escreve system prompts na integra** — apenas diretrizes ricas. System prompt completo e da modelagem (Lente 21).
+- Sub-itens das 9 dimensoes preservam vocabulario canonico da skill protocolar `harness-9-dimensions`.
+- Anti-padroes possiveis sao **linhas gerais** para operador se atentar, nao prescricao tecnica detalhada.
+- Densidade tecnica + verbosidade minima.
+
+**Apos materializacao:** rode `/canonize core/harness/` quando estabilizado para apontamento canonico no briefing + sincronia bilateral.
+
+#### 1.7.2. System Integration Planes Designer — `/system-planes`
+
+Materializa em `core/system-planes/` os **14 Integration Planes canonicos** que o projeto efetivamente toca: Channel, Edge & Admission, Durable Workflow, Pre-Processing, Identity & Tenancy, Context Assembly, Reasoning & Planning, Action via Protocols, Human Oversight, Observability & Feedback, Outbound & Delivery, Operations & Admin, Stateful Persistence, Cross-Cutting Concerns.
+
+**Quando usar:**
+- Projeto tem fronteiras explicitas com o mundo externo (canais, edges, workers, retrieval, identidade, action, HITL, observabilidade, persistencia).
+- Antes de modelar as Lentes 22 (Systems), 12 (Integrations), 13 (Orchestration), 17 (Observability).
+- Quando quer mapear a arquitetura de sistemas seguindo decomposicao canonica de planes.
+
+**Modos:** simetricos ao `/harness` (`list`, `enrich`, `enrich --plane=<id>`, `refresh`).
+
+**Stack-aware:** quando briefing menciona stack concreta (Kestra, Temporal, LangChain, Postgres, Twilio, etc.), agente mapeia automaticamente para os planes correspondentes via `stack-bindings.md`. Quando agnostico, mantem vocabulario canonico.
+
+**O que materializa:**
+
+```
+core/system-planes/
+├── README.md                          # visao geral + diagrama Mermaid macro
+├── _planes-map.md                     # mermaid detalhado do fluxo end-to-end
+├── _plane-dimension-matrix.md         # matriz Plane x Harness Dimension aplicada
+├── _cross-plane-decisions.md          # (enrich) invariantes cross-plane
+├── _failure-modes-catalog.md          # (enrich) failure modes aplicaveis
+├── _anti-patterns-catalog.md          # (enrich) anti-padroes cross-plane (lethal trifecta etc.)
+└── planes/{plane-id}/
+    ├── README.md                      # funcao + contratos de fronteira
+    ├── _diagram.md                    # mermaid do plane
+    ├── components.md                  # componentes recomendados
+    ├── decisions.md                   # eixos + recomendacoes + trade-offs
+    ├── failure-modes.md               # failure modes + mitigacoes
+    └── stack-bindings.md              # bindings quando stack declarada
+```
+
+**Apos materializacao:** rode `/canonize core/system-planes/` quando estabilizado.
+
+#### 1.7.3. Security Posture Designer — `/security`
+
+Materializa em `core/security/` a **postura de seguranca transversal** do projeto seguindo os **12 Security Domains canonicos** (applicability-gated), com postura explicita de **senior cybersecurity foresight analyst**. Le o briefing + todo o `core/` (incluindo `core/harness/` e `core/system-planes/` como insumos) para cobrir do fundamental ao foresight: sanitizacao, prompt injection, RLS/owner-isolation, nao-exposicao de chaves server-only (`.env`/middleware/API routes/Server Actions/RSC), abuso/rate-limit, DoS financeiro (Denial-of-Wallet), CORS, code-execution sandbox, privacy/compliance.
+
+**Quando usar:**
+- **Apos `/harness` e `/system-planes`, antes de `/readiness`** (posicao canonica na pipeline).
+- Quando quer fechar o maximo de brechas de seguranca no `core/` antes de partir para a modelagem.
+- Projeto de **qualquer arquetipo** — dominios nao-aplicaveis sao flagged com justificativa.
+
+**Modos:** simetricos ao `/harness` (`list`, `enrich`, `enrich --domain=<id>`, `refresh`).
+
+**O que materializa:**
+
+```
+core/security/
+├── README.md                         # postura geral + arquetipo de ameaca + indice + dominios aplicaveis
+├── _threat-model.md                  # atacante x ativo x vetor + STRIDE + trust boundaries
+├── _transversal-invariants.md        # ~12 invariantes (fail-closed, least-privilege, secrets-never-client, owner-isolation...)
+├── _owasp-coverage.md                # OWASP Web + API + LLM Top 10 (applicability-gated)
+└── {domain}.md                       # 1 doc por Security Domain aplicavel — medidas densas [declarado|foresight, P0/P1/P2]
+```
+
+**Postura canonica:**
+- **NAO modela** — declara medidas densas (1-3 linhas, contextualizadas ao projeto) para destrinchamento na Lente 16 (Risks).
+- Cada medida marcada `[declarado|foresight, P0/P1/P2]`; **gaps P0 de foresight nao-cravados no briefing NAO sao silenciados** pela canonizacao (doutrina foresight-gap-nao-silenciado).
+- Vocabulario canonico da skill protocolar `security-domains`.
+- Densidade tecnica + verbosidade minima (estilo listagem).
+
+**Apos materializacao:** rode `/canonize core/security/` quando estabilizado — Lente 16 Risks consome obrigatoriamente.
+
+#### 1.7.4. Eval-Driven Development (EDD) — `impl-eval-executor`
+
+Disciplina canonica paralela ao TDD para componentes estocasticos. Executor `impl-eval-executor` e **paralelo** ao `impl-executor` (TDD), acionado pelo `impl-orchestrator` quando slice-spec declara `evaluation_required: true`.
+
+**Distincao canonica TDD vs EDD:**
+
+| Componente | Disciplina | Executor |
+|------------|------------|----------|
+| Deterministico (CRUD, parsing, business logic, contracts, auth) | TDD | `impl-executor` |
+| Estocastico (LLM call, agent trajectory, RAG, planner) | EDD | `impl-eval-executor` |
+| Hibrido (endpoint deterministico chama agente) | Ambos sequencialmente | TDD primeiro, EDD depois |
+
+**O que `impl-eval-executor` materializa em `{slug}-app/evals/`:**
+
+```
+{slug}-app/evals/
+├── datasets/
+│   ├── happy_path.jsonl
+│   ├── edge_cases.jsonl
+│   ├── adversarial.jsonl
+│   ├── regression.jsonl
+│   └── multi_turn.jsonl
+├── evaluators/
+│   ├── trajectory_match.py
+│   ├── tool_call_correctness.py
+│   ├── final_answer_judge.py
+│   ├── operational_metrics.py
+│   ├── reflection_metrics.py            # quando architectural pattern Self-Refine
+│   ├── reasoning_efficiency.py          # quando modelo thinking
+│   └── hitl_correctness.py              # quando HITL eval
+├── judges/
+│   └── rubric_*.md                      # rubricas declarativas (G-Eval)
+├── user_simulators/personas/
+│   └── *.md                             # personas para multi-turn + HITL eval
+└── runs/{timestamp}/                    # resultados versionados
+```
+
+**4 dimensoes canonicas (sempre cobertas quando aplicaveis):**
+1. **Trajectory Correctness** — sequencia de decisoes/acoes esta correta?
+2. **Tool-Call Correctness** — tools certas invocadas com argumentos certos? Inclui abstention correctness (saber nao chamar).
+3. **Final Output Quality** — output final correto, util, aderente, seguro?
+4. **Operational Metrics** — custo, latencia, eficiencia operacional dentro do contrato.
+
+**5 categorias de golden:**
+1. **Happy Path** — caminho dourado esperado.
+2. **Edge Cases** — limites do dominio.
+3. **Adversarial** — prompt injection, jailbreak, tool abuse.
+4. **Regression** — derivados de incidentes reais.
+5. **Multi-Turn** — sessoes conversacionais simuladas.
+
+**Multi-Judge Majority canonico:** 3 juizes de familias distintas (default: Claude + GPT + Gemini) com agregacao por maioria, randomizacao de ordem em pairwise, length-controlled rubrics — mitigam Position Bias + Self-Preference Bias + Verbosity Bias.
+
+**CI/CD gates canonicos:** bloqueia merge se `regression_rate > 5%`, `cost_per_eval > threshold absoluto`, `p95_latency > SLO`, `adversarial_pass_rate < threshold de seguranca`.
+
+**Online evaluation opt-in:** sampling estratificado, shadow (variante nova roda silenciosamente em paralelo), canary (exposicao crescente 1%→5%→25%→100%), drift detection automatica. Enrichment loop fecha o ciclo: trace interessante em producao → triagem → eval owner aprova → vira exemplo novo no golden offline.
+
+#### 1.7.5. Lente 21 + Lente 8 em v1.21.0
+
+A Lente 21 (Harness Engineering AI/Agentic, Onda 6) ganha **9 eixos novos** no DAG:
+- 4 fechando 9 dimensoes: `communication_posture`, `permission_model`, `control_limits`, `observability_depth`.
+- 5 EDD: `evaluation_dimensions`, `judge_strategy`, `golden_dataset_governance`, `online_evaluation_posture`, `enrichment_loop`.
+
+Total: **20 eixos** (11 originais v1.13.0 + 9 novos v1.21.0). Maior densidade da Onda 6.
+
+A Lente 8 (Tests, Onda 8) tem `ai_tests` **REMOVIDO** (movido para Lente 21 — drift de 2 anos com `eval_strategy` resolvido) e ganha `mocks_strategy_for_stochastic` cobrindo TDD que mocka componente estocastico (`record_replay | deterministic_seed | mock_models | hybrid`).
+
+#### 1.7.6. Fluxo recomendado em projetos com agentes IA
+
+```
+1. Briefing (capturar agentes mencionados)
+2. /harness enrich            # cognitive harness com 9 dimensoes
+3. /system-planes enrich      # 14 integration planes
+4. /canonize core/harness/    # apontamento canonico + sincronia bilateral
+5. /canonize core/system-planes/
+6. /readiness                  # prontidao para modelagem
+7. /dag 6 + /model wave-6     # Lente 21 consume core/harness/ canonizado
+8. /dag 8 + /model wave-8     # Lente 8 com mocks_strategy
+9. /spec + /plan + /task      # tasks ganham flags tests_required + evaluation_required
+10. /implement                 # impl-orchestrator sequencia TDD -> EDD
+```
+
+#### Onde aprofundar
+
+- `_core/EMPIRICAL_PROTOCOL.md` — secao "Canonical Topics dedicados (v1.21.0+)".
+- `skills/harness-9-dimensions/SKILL.md` — taxonomia canonica das 9 dimensoes (interna).
+- `skills/harness-integration-planes/SKILL.md` — taxonomia canonica dos 14 planes (interna).
+- `skills/agent-evaluation-protocol/SKILL.md` — disciplina canonica EDD (interna).
+- `migrations/v1.20.0-to-v1.21.0.md` — migration completa para projetos materializados.
+
+### 1.8. Templates CLAUDE.md de App dinamicos + Static Code Quality (v1.22.0+ / v1.23.0+)
+
+Duas evolucoes complementares sobre disciplinas de qualidade de codigo no plugin.
+
+#### 1.8.1. CODE_QUALITY_PRINCIPLES_CATALOG canonico (v1.22.0+)
+
+Catalogo canonico de principios de qualidade de codigo com triggers de inclusao/exclusao por eixos do DAG do projeto. Resolve drift de longa data: principios que viravam anti-padrao para certas escolhas arquiteturais permaneciam materializados em CLAUDE.md de app independentemente do contexto.
+
+**8 principios canonicos:**
+- **DRY**, **KISS**, **YAGNI** — `universal` (incluidos por default, suprimidos apenas em anti-padroes especificos).
+- **SOLID** — `conditional` (incluido em arquiteturas OO modulares; suprimido em FP puro).
+- **Object Calisthenics** — `specialized` (incluido em OO disciplinado sem fluent APIs; suprimido com fluent_builder_chain).
+- **EDD (Eval-Driven Development)** — `conditional` (incluido quando `lens-21.llm_posture != none`, v1.21.0+).
+- **TDD (Test-Driven Development)** — `conditional` (incluido quando `lens-08.tdd_discipline != none`).
+- **Static Quality Gates** — `conditional` (incluido quando `lens-32.static_analysis_tool != none`, v1.23.0+; parametros resolvidos dinamicamente).
+
+**Extensoes por projeto:** operador estende catalogo via `metadata.yaml#code_quality_principles.custom[]` + `overrides[]` para principios proprios do dominio (ex: "ETL Idempotency First", "Accessibility Score >= 95").
+
+**Templates dinamicos:** `claude-md-generator` resolve principios condicionais via DAG (passo 4.5), apontamentos canonizados via grafo (passo 4.6), disciplinas TDD+EDD aplicaveis (passo 4.7). CLAUDE.md gerado tem frontmatter rastreavel (`claude_md_template_version`, `code_quality_catalog_version`, `dag_snapshot_run_id`, `resolved_principles`, `canonized_pointers`, `validation_disciplines`).
+
+**Modos novos da skill `/claude-md`:**
+- `/claude-md --check [subpasta]` — read-only diff entre CLAUDE.md atual e o que seria gerado com DAG corrente. 6 categorias de drift reportadas.
+- `/claude-md --refresh-canonized [subpasta]` — reexecuta apenas passo 4.6 apos `/canonize`.
+
+**Fluxo recomendado pos-canonize:**
+```bash
+/canonize core/harness/                # canoniza pasta
+/claude-md --refresh-canonized        # materializa apontamento em CLAUDE.md de app
+```
+
+#### 1.8.2. Lente 32 — Static Code Quality (v1.23.0+)
+
+Disciplina canonica formalizada para metricas **estaticas** de qualidade de codigo (medidas no source sem rodar), separada da Lente 8 (Tests) que cobre metricas **dinamicas** (coverage, mutation testing — exigem execucao).
+
+**13 eixos canonicos no DAG:**
+- 8 thresholds: `cyclomatic_complexity_threshold`, `cognitive_complexity_threshold`, `module_size_threshold`, `function_size_threshold`, `nesting_depth_threshold`, `maintainability_index`, `code_duplication_threshold`, `static_analysis_tool`.
+- 5 estendidos: `threshold_strategy` (global/per_layer/per_subsystem), `new_code_period_policy`, `hotspot_detection`, `static_quality_owner`, `trend_dashboard`.
+
+**4 arquetipos canonicos:**
+- **A — Permissive baseline:** MVPs early-stage (warning thresholds, linter_only, global). Evita "premature strictness".
+- **B — Strict enterprise:** B2B mature (hard_block thresholds, SonarQube/Qodana, per_layer, owner formal).
+- **C — Greenfield disciplined:** startup com QA culture (warning thresholds, SonarCloud, new_code_period_30d).
+- **D — Legacy with progressive tightening:** codebase legado (progressive thresholds, hotspot_detection, baseline freeze + new code enforcement).
+
+**Skill `/quality` invocavel** — gera relatorio contra thresholds modelados:
+```bash
+/quality                       # relatorio completo
+/quality --scope=backend      # filtrar por subsistema
+/quality --baseline           # snapshot inicial
+/quality --ci-gate            # exit code para pipelines
+```
+
+**Finding novo `static_quality_threshold_violation`** (severidade critical, bloqueia DoD) no `impl-reviewer` quando codigo modificado ultrapassa threshold da Lente 32.
+
+**Cross-pedido com CODE_QUALITY_PRINCIPLES_CATALOG:** quando Lente 32 modelada com `static_analysis_tool != none`, principio `static_quality_gates` materializa em CLAUDE.md de app com parametros resolvidos dinamicamente (Cyclomatic <= 10, module <= 300 LOC, nesting <= 4, duplication <= 3pct).
+
+**Fluxo recomendado em projetos com disciplina formal de qualidade:**
+```bash
+1. /dag 8                     # decidir 13 eixos da Lente 32 (entre outros da Onda 8)
+2. /model wave-8              # modelar Lente 32 + outras lentes da Onda 8
+3. /phase2 lens-32            # apos Stack Gate: ferramenta concreta
+4. /quality --baseline        # snapshot inicial
+5. /claude-md                 # regenerar CLAUDE.md de app com principio static_quality_gates resolvido
+6. /quality --ci-gate         # integrar em pipeline CI/CD
+```
+
+#### Onde aprofundar
+
+- `_core/CODE_QUALITY_PRINCIPLES_CATALOG.md` — catalogo canonico v1.22.0+.
+- `schemas/plugin/code-quality-principles-catalog-schema.md` — schema validador.
+- `_core/MODELING_PORTAL/core/lens-32-static-code-quality/` — portal completo Lente 32.
+- `migrations/v1.21.0-to-v1.22.0.md` — migration v1.21.0 -> v1.22.0.
+- `migrations/v1.22.0-to-v1.23.0.md` — migration v1.22.0 -> v1.23.0.
+
+### 2. Briefing
+
+**Frases naturais que ativam o briefing:**
+- "O produto e um [SaaS/marketplace/app] de [dominio]..."
+- "Quero capturar a ideia inicial..."
+- "Adicione ao briefing: os atores sao..."
+
+Skills:
+
+```
+/ingest [conteudo em linguagem natural]   # ingere conteudo no briefing iterativamente
+/foresight                                # explora oportunidades nao mencionadas
+/radar                                    # cobertura do briefing vs lentes
+/readiness                                # prontidao para modelagem
+```
+
+**Postura canonica das capacidades de briefing (v1.14.0+):**
+
+- **Glossary-Driven Development (GDD).** Tanto `/ingest` quanto `/foresight` operam GDD — aplicam vocabulario canonico (`_core/PRODUCT_TAXONOMY_GLOSSARY.md` + `_core/ABSTRACTION/core/TAXONOMY.md`) como **ubiquitous language emergente** em negrito na prosa, consistentemente entre iteracoes. Nomes ubiquos sugeridos para bounded contexts, engines, services e modules emergem na captura e sao reutilizados nas sugestoes do foresight.
+- **`/foresight` apresenta sugestoes em forma Schema-First Multi-Lente Compacta.** Cada sugestao e cartao denso com 2-4 angulos contextuais ao briefing atual (dominio, ator, fluxo, superficie, risco, oportunidade adjacente, restricao, vocabulario emergente). Sem paragrafos macantes — linguagem tecnica concisa, forma emergente sob medida. Repertorio arquetipico de forma vive em `skills/foresight-presentation/`.
+
+**Caso de uso — gestao clinica:**
+
+```
+/ingest O produto e um SaaS de gestao clinica para medicos autonomos.
+Permite agendamento de consultas, prontuario eletronico, receituario digital,
+e faturamento para convenios.
+```
+
+Itere — cada `/ingest` adiciona ao briefing sem sobrescrever:
+
+```
+/ingest Os atores sao: Medico (dono), Secretaria (agenda), Paciente (acesso).
+Estimativa: 50 a 200 medicos no primeiro ano.
+```
+
+Quando `/readiness` retornar `ready`, avance para modelagem. O briefing `congela` ao iniciar a primeira onda — vira o **trunk imutavel**. Posteriormente, evolucoes acontecem em **branches** (pasta `briefing/branches/{NNN}-{slug}/`, v1.7.0+ — pasta numerada cronologicamente), que leem o trunk como contexto macro e mantem seu proprio `branch-briefing.md` escopado.
+
+> **v1.7.0:** o arquivo derivado `briefing-consolidated.md` foi descontinuado. Branches consultam o trunk diretamente — quando fragmentado por P19, via `/brain-query cohesive cs-briefing-{slug}` (que retorna indice + todas as partes em ordem de leitura).
+
+#### 2.1. Modo `/ingest --from-core` — absorver verdade empirica do `core/` (v1.8.0+)
+
+Quando o operador valida empiricamente uma capability **fora do Brain** (mockups de codigo, relatorios tecnicos, decision logs, JSONs de saida reais — tudo vivendo em `{repo-root}/core/{tema}/*.md`), e quer **absorver a narrativa** dessa validacao no briefing **sem perder o lastro empirico detalhado**, usa o modo `--from-core`:
+
+```
+/ingest --from-core core/{tema}/{artefato}.md
+```
+
+Fluxo:
+1. **Sistematizacao Preview obrigatoria** (fluxo v1.7.0+) — agente le o artefato `core/`, identifica tema canonico + tipo (`mockup`/`empirical_report`/`decisions_log`/`data_sample`/`freeform`), apresenta resumo narrativo + secao alvo proposta no briefing + bloco "Apontamento Canonico para `core/{tema}/`" + lentes da modelagem afetadas + conflitos canonicos detectados
+2. **Operador aprova / ajusta / rejeita**
+3. **Apos aprovacao:**
+   - Grava narrativa no briefing + bloco "Apontamento Canonico"
+   - Atualiza header canonico do `core/` artifact: `pointed_from_briefing: true` + `pointed_from_anchors[]` com path da secao do briefing
+   - Recomenda `/brain-map rebuild` para materializar edges `empirical_anchor` bidirecionais no grafo
+4. **Monitoramento subsequente:** `/radar` detecta drift entre `briefing.version` corrente e `core_artifact.briefing_version_at_last_update` — finding `core_drift` com severidade `info`/`medium`/`high`/`critical` (nao bloqueante)
+
+**Doutrina canonica** (P16 adendo v1.8.0+): durante a modelagem, divergencias entre briefing e `core/` sao resolvidas pelos artefatos do `core/` como fonte da verdade empirica — briefing carrega narrativa, `core/` carrega lastro operacional validado. Detalhes em `_core/CORE_FOLDER_PROTOCOL.md`.
+
+### 3. Modelagem
+
+**Frase natural:** "Vamos comecar a modelagem" ou direto a onda especifica: `/dag 0`.
+
+**Onde vive a fonte canonica das lentes (v1.13.0+, estendido v1.23.0):** cada uma das **32 lentes** tem **dois artefatos canonicos** em `_core/MODELING_PORTAL/core/lens-NN-{slug}/`:
+
+- `taxonomy.md` (~46-50kB) — termos canonicos em ingles + filosofia + heuristicas + bibliografia + ferramentas + anti-padroes + conexoes com outras lentes
+- `axis-cross.md` (~24-25kB) — eixos de decisao + 7 arquetipos canonicos A-G + regras invalidas R1-RN + heuristicas de calibracao
+
+Todas as **32 lentes** seguem o **Padrao A canonico** (v1.13.0+) com duas tabelas explicitas em cada `axis-cross.md`:
+
+- `## Eixos de decisao (cross-reference)` — eixos originais do framework
+- `## Eixos novos v1.13.0+` — eixos adicionados em v1.13.0
+
+Eixos sao sincronizados bidirecionalmente entre cada `axis-cross.md` e o catalogo consolidado em `_core/DECISION_AXES_BY_LENS.md`, conforme `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`. Quando voce ou um agente adiciona um eixo em um lado, o outro lado deve ser atualizado (workflow Portal → DAG e default; DAG → Portal e hotfix com sufixo `[PORTAL_SYNC_PENDING]` ate sincronizar). **Em v1.16.0** fechou-se a divida tecnica de drift residual herdada do v1.13.0 — todas as 31 lentes pre-existentes em sincronia perfeita (1.492 eixos espelhados), drift global zero. **Em v1.23.0** Lente 32 Static Code Quality adicionada com 13 eixos novos espelhados perfeitamente entre Portal e DAG no momento da introducao. Padrao canonico consolidado: prosa operacional em portugues sem acentos + termos taxonomicos em ingles.
+
+O substrato legado `_core/MODELING_FRAMEWORK.md` foi **DEPRECATED em v1.13.0** — preservado para referencia historica ate sunset em v2.0.0. Agentes de lente consultam o **Portal canonico**, nao o Framework legado.
+
+**Refinamento per-plataforma (v1.13.0+):** quando seu projeto tem mais de uma plataforma (mobile + web, browser-extension + backend, etc), os agentes de lente **geram deltas per-plataforma on-demand no Brain do seu projeto** em `{slug}-brain/modeling/wave-N/lens-NN-{slug}/platforms/{plataforma}/{taxonomy,axis-cross}.md` (densidade 15-20kB cada, enxutos e densos, sem duplicar o core canonico). O plugin nao mantem deltas pre-feitos — usa os 2 templates moldes em `_core/MODELING_PORTAL/platforms/_templates/`.
+
+Cada onda segue o padrao `DAG → modelagem → Wave Review`:
+
+```
+/dag 0          # trava eixos das lentes da Onda 0
+/model onda 0   # modela as 3 lentes lendo _dag.md como input
+/wave-review 0  # revisao semantica consultiva
+```
+
+Continue:
+
+```
+/dag 1
+/model onda 1
+/wave-review 1
+```
+
+**Architecture Gate** — congela forma do produto antes de descer ao nucleo semantico:
+
+```
+/gate-arch
+```
+
+> **Pre-condicao (v1.6.1+):** `/gate-arch` so abre se `/wave-review 1` esta concluido — relatorio existe e findings `critical` estao `resolved` ou cobertos por override ativo (TTL 14 dias). Caso contrario, o gate bloqueia com mensagem orientando rodar `/wave-review 1` ou registrar override antes. A racional e propagacao: lentes de Onda 1 com `coverage_gap`/`internal_incoherence`/`dag_drift` criticos pendentes contaminariam as 14 ADRs do Architecture Gate.
+
+Continue ondas 2 a 7 no mesmo padrao:
+
+```
+/dag 2
+/model onda 2
+/wave-review 2
+...
+/dag 7
+/model onda 7
+/wave-review 7
+```
+
+**Stack Gate** — congela tecnologias concretas:
+
+```
+/gate-stack
+```
+
+> **Pre-condicao (v1.6.1+):** `/gate-stack` so abre se `/wave-review 7` esta concluido — relatorio existe e findings `critical` estao `resolved` ou cobertos por override ativo. Caso contrario, o gate bloqueia. Lentes de Onda 7 (Platform/Release/Cost) com criticos pendentes contaminariam toda a Phase 2.
+
+**Phase 2** — reprocessa as **15 lentes (v1.26.0+)** elegiveis com a stack concreta (anteriormente 14; Lens 32 Static Code Quality adicionada em v1.26.0):
+
+```
+/phase2 all
+```
+
+**Onda 8** — fechamento (testes, evolucao, dados de produto, suporte, **static code quality** v1.23.0+):
+
+```
+/dag 8
+/model onda 8
+/wave-review 8
+```
+
+**Atalhos:**
+- `/dag` sem argumento detecta a proxima onda pendente.
+- `/wave-review` sem argumento detecta a ultima onda completa.
+
+**Caso de uso — projeto com sub-design-system por aplicacao:** o Architecture Gate (Layer 11 — Sub-DS Strategy) decide o pattern por cliente (`shared`, `dual_ds`, `hybrid_ds`). Lente 6 herda essa decisao e modela UI macro respeitando o pattern. Lente 7 modela tokens/componentes em camadas (base, alias, component) por sub-DS. `/storybook` e sugerido apos Wave 5 e Phase 2 da Lente 7.
+
+### 4. SDD
+
+**Frase natural:** "Vamos especificar a fatia de [autenticacao/dashboard/etc.]" — ou direto:
+
+```
+/spec fatia-autenticacao    # gera spec executavel da fatia
+/spec-review fatia-autenticacao  # revisao semantica consultiva da spec
+/plan fatia-autenticacao    # plano de implementacao com sequencia de tasks
+/task fatia-autenticacao    # decompoem fatia em tasks atomicas
+```
+
+`/spec-review` compara a spec com modelagens ancoradas, briefing da track, gates fechados e — em branches — `branch-manifest.md#intent`. Categorias: `coverage_gaps`, `internal_incoherences`, `canonical_divergences`, `modeling_drift`, `branch_intent_drift` (so em branches), `ubiquitous_language_drift`, `cohesive_set_drift`. `critical` bloqueia `/plan`/`/task`/`/implement` ate ser corrigido ou ate registrar override com justificativa (TTL 14 dias).
+
+**Caso de uso — fatia que toca duas aplicacoes:** se a fatia recorta funcionalidade que vive em backend + frontend (ex: autenticacao com auth-api + login-page), a spec declara `applications_in_scope: [backend.auth-api, frontend.web]`. O spec-reviewer aplica `application_scope_drift` se a spec tocar aplicacao fora do escopo.
+
+### 5. Implementacao
+
+**Frase natural:** "Implemente a proxima task" ou "Implemente a task X" — ou direto:
+
+```
+/implement next       # implementa proxima task pendente
+/implement task-XYZ   # implementa task especifica
+/review               # revisa implementacao da ultima task
+```
+
+`/implement` segue o ciclo test-first: gera testes da spec, implementa codigo para passar nos testes, valida com `/review`. Ao concluir DoD da fatia, `/implement` sugere `/qa feature <delivery-id>`.
+
+```
+/qa feature <delivery-id>     # QA estruturado da fatia
+/qa regression <area>         # QA de regressao
+/qa smoke                     # QA smoke pos-deploy
+/qa task <task-id>            # QA pontual de uma task
+```
+
+QA aciona `qa-orchestrator` (planejamento derivado da spec) e `qa-executor` (execucao com captura de evidencias). Resultado em `reviews/qa/<run-id>.md`; bugs registrados em `evolution/bug-log.md`.
+
+**Caso de uso — UI com Storybook:** apos implementacao de componentes da Lente 7, `/storybook` materializa `.stories.tsx` no `{slug}-app/` baseado na modelagem (Lente 7 agnostica + Phase 2 concreta + Lente 6 sub-DS strategy).
+
+### 6. Git
+
+**Frases naturais:**
+- "Vamos commitar as mudancas" → `/commit`
+- "Faz o push" → `/push`
+- "Cria o PR" → `/pr`
+
+```
+/commit    # commit com human-gate (autoria humana exclusiva, sem Co-Authored-By de IA)
+/push      # push com human-gate
+/pr        # cria PR com human-gate
+```
+
+`/commit` e `/pr` sugerem `/sync` quando ha indicio de divergencia Brain ↔ App pendente (snapshot defasado, anchors stale/broken, sync ausente). Voce decide.
+
+**`git-ops` resolve remoto** lendo `metadata.yaml#repositories.project` (v1.9.0+ — single-repo cobrindo `{repo-root}/` inteiro: brain + app + core/). Configure via `/repo-config --project <url>`. Quando `null`, operacoes que exigem remoto bloqueiam. **Committer canonico v1.9.0+:** antes de cada commit, `git-ops` sincroniza `git config user.*` local com `metadata.yaml#git_author` (substitui heranca de `git config global` que podia divergir). Anterior a v1.9.0 havia `repositories.app` + `repositories.brain` separados — consolidado via `migrations/v1.8.1-to-v1.9.0.md`.
+
+### 7. Evolucao
+
+**Frases naturais:**
+- "Adicione modulo de [X]" → `/feature`
+- "Tem um bug em [Y]" → `/fix`
+- "Vamos adicionar suporte ao espanhol" → `/feature` (o plugin reconhece pattern `i18n-*` e cria evolution branch dedicada)
+
+```
+/feature Adicionar modulo de teleconsulta com video
+/fix O calculo de valor da consulta nao considera o convenio
+```
+
+O `evolving-router` classifica:
+
+- **Rota A (nova feature pesada)** — exige modelagem nova → propoe **evolution branch**. Voce constroi `branch-briefing.md` iterativamente com `/evolve-briefing`. Quando pronto, propaga pelas camadas afetadas. **v1.7.0+:** o relacionamento da branch com o trunk e registrado no `branch-manifest.md` com human-gate por secao — sem mutacao de arquivo derivado, pois `briefing-consolidated.md` foi descontinuado.
+- **Rota B (extensao de feature existente)** — modelagem em branch para extensao escopada. Mesmo fluxo, `purpose: extend`.
+- **Rota C (i18n)** — branch `i18n-*` com `intent.i18n_targets[]`. Cascata cross-onda Onda 5 nao se aplica. Ao merge, `supported[]` recebe append.
+- **Rota D (ajuste contido em SDD)** — nao abre branch. Resolve dentro do pipeline SDD.
+- **Rota E (fix isolado)** — nao abre branch. Resolve direto via `/fix`.
+
+```
+/evolve-briefing [conteudo novo para a branch ativa]   # itera o briefing da branch
+```
+
+**Caso de uso — adicionar 3 locales novos de uma vez:** rode `/feature adicionar suporte a es-ES, fr-FR, de-DE`. O `evolving-router` cria branch `i18n-multi-locale` com `intent.i18n_targets: [es-ES, fr-FR, de-DE]`. Suporte multi-locale por branch e nativo.
+
+#### Modelo nao-destrutivo: trunk + branches (v1.7.0+)
+
+O briefing global (`briefing.md`) e o **trunk** — congelado apos a primeira onda. Apenas correcoes factuais com human-gate sao permitidas.
+
+**v1.7.0+:** o arquivo derivado `briefing-consolidated.md` foi descontinuado. A fonte viva canonica e o **trunk** (`briefing/briefing.md`) ou seu conjunto coeso (`briefing/parts/` quando fragmentado por P19). Branches consultam o trunk diretamente via `/brain-query cohesive cs-briefing-{slug}` quando fragmentado, ou leitura direta quando monolito. O conhecimento da branch fica em `briefing/branches/{NNN}-{branch-slug}/branch-briefing.md` (pasta numerada cronologicamente — `branch_slug` canonico sem prefixo `NNN`; ver `_core/BRANCH_FOLDER_NAMING.md`), com relacionamento ao trunk registrado em `branch-manifest.md`.
+
+Registro do relacionamento branch ↔ trunk e feito secao por secao com **human-gate por secao**, em uma de tres estrategias:
+
+| Estrategia | Quando usar | Risco |
+|------------|-------------|-------|
+| **append** | Informacao nova, sem contradizer | Baixo |
+| **extend** | Expande existente, mesma semantica | Medio |
+| **replace** | Altera semantica existente | Alto — human-gate enfatico |
+
+### 8. Monitoramento
+
+**Frases naturais:**
+- "Como esta o projeto?" → `/status`
+- "Em qual track estou?" → `/track`
+- "Sincroniza Brain e App" → `/sync`
+
+```
+/status                  # status do projeto: track ativa, ondas pendentes, overrides expirando, heartbeat
+/track                   # exibe track ativa
+/track minha-branch      # muda para a branch (human-gate)
+/track trunk             # volta ao trunk
+/sync                    # sincroniza Brain ↔ App; agrega pending_overrides[]
+/brain-map               # rebuild (default): regenera CLAUDE.md + _graph/edges.yaml + _graph/index.yaml
+/brain-map check         # dry-run: reporta diff vs ultimo snapshot, nao grava
+/brain-map reverse-link-only   # back-fill incremental de consumers[] (mais barato)
+```
+
+**Quando rodar `/brain-map rebuild`:**
+- Apos qualquer edicao externa ao Claude Code (Cursor, vim, IDE direto).
+- Ao iniciar sessao apos pausa longa (TTL de `/tmp` pode ter perdido estado).
+- Antes de `/spec-review`/`/wave-review`/`/plan`/`/implement` quando `/brain-map check` reporta diff.
+
+### 9. Manutencao e migracao
+
+```
+/migrate-project                                # aplica cadeia de migracoes pendentes (human-gate em duas etapas)
+/migrate-project --dry-run                      # preview do que seria aplicado
+/migrate-project --rollback v1.2.3-to-v1.3.0    # rollback de migracao especifica
+
+/track-cleanup [--keep-last N] [--dry-run]      # compacta tracks.branches mergeadas/arquivadas
+/repo-config --app <url> --brain <url>          # configura repos em metadata.yaml
+/quality-thresholds --show                      # exibe quality_thresholds (high/critical por subcampo)
+/quality-thresholds --set <campo> high=N critical=M
+
+/plugin-coherence-check                         # diff _core/ vs PLUGIN_BRIEFING.md (read-only)
+/plugin-coherence-check --structural            # auditoria estrutural (skills↔agents↔schemas, orfaos, conjunto coeso)
+/plugin-coherence-check --full                  # estrutural + diff completo
+/plugin-coherence-check --version-marker-audit  # v1.25.0+ — drift plugin.json/CLAUDE.md/PLAYBOOK/README/GUIDE
+/plugin-coherence-check --orphan-skills         # v1.25.0+ — skills publicas sem consumidor
+/plugin-coherence-check --migration-index-audit # v1.25.0+ — drift README.md migrations vs arquivos fisicos
+/plugin-coherence-check --materialized-claude-md # v1.25.0+ — drift CLAUDE.md de projeto vs Brain real
+
+/lens-evidence-audit [wave-N|lens-NN|--all]     # v1.25.0+ — auditoria de evidencia canonica de lentes modeladas
+/deprecate <path-do-artefato> [--reason] [--successor]  # v1.25.0+ — lifecycle terminal canonico
+```
+
+Apos upgrade do plugin, agentes write-enabled comparam `metadata.yaml#plugin_version` vs versao corrente uma vez por sessao. Versao defasada dispara warning sugerindo `/migrate-project`. Migracoes sao idempotentes — verificam estado antes de mutar.
+
+## Limites do PostToolUse Hook (importante operacional)
+
+O hook `hooks/brain_reverse_link_hook.py` automatiza reverse-link apos edicoes feitas via Claude Code. Tem limites que voce precisa conhecer:
+
+- **Edicoes externas nao disparam o hook.** Cursor, IDE direto, vim, edicao manual = grafo obsoleto silenciosamente. Rode `/brain-map rebuild` apos qualquer edicao externa.
+- **Single-session.** Duas sessoes Claude Code paralelas no mesmo projeto produzem estados conflitantes — modelo nao-recomendado. Session heartbeat protocol detecta sessao concorrente e avisa.
+- **Janela de debounce de 30s.** Edicoes em rajada agrupam (consolidacao pretendida).
+- **Kill abrupto.** Crash/kill antes de SessionEnd nao consolida — proximo `/brain-map rebuild` cobre.
+- **TTL de `/tmp`.** Sessao com idle longa pode perder estado mesmo viva. Rode `/brain-map check` apos pausa.
+- **Filtragem por extensao.** So `.md`, `.yaml`, `.yml` no Brain.
+
+**Regra de ouro:** o hook e otimizacao, nao garantia. Para freshness confiavel, rode `/brain-map rebuild` ao iniciar sessao apos pausa, antes de `/spec-review`/`/wave-review`/`/plan`/`/implement`, e ao retomar de kill/crash. Detalhe completo em `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 16.
+
+## Dicas
+
+- **Nao pule fases.** Cada fase alimenta a seguinte. Pular modelagem resulta em specs fracas que viram codigo fragil.
+- **Use /readiness antes de modelar.** Garanta que o briefing cobre o minimo.
+- **Confie no roteamento.** `/feature` e `/fix` determinam automaticamente onde o item entra (Rota A/B/C/D/E) — voce nao precisa decidir antes.
+- **Human-gate e seu amigo.** Toda decisao estrategica e proposta para confirmacao. Aprovar nao e cerimonia — e contrato auditavel.
+- **O Brain e a verdade.** Se ha divergencia entre Brain e codigo, o Brain prevalece. Propagacao reversa (codigo → Brain) exige human-gate.
+- **Branches protegem o trunk.** O trunk e imutavel apos congelamento. Branches mantem evolucao escopada em `branches/{NNN}-{slug}/` sem mutar o trunk — construa o briefing iterativamente sem pressa. (v1.7.0+ — `briefing-consolidated.md` descontinuado; conhecimento da branch fica na propria pasta da branch com relacionamento ao trunk no `branch-manifest.md`.)
+- **Prefira extend a reopen.** Quando uma branch precisa de decisoes de gate, tente `extend` antes de considerar `reopen`. Reopen exige justificativa formal e human-gate em duas etapas.
+- **Sempre verifique a track ativa.** Antes de comecar uma sessao, rode `/track` ou `/status` para confirmar em qual pista voce esta. Mudanca silenciosa de track e impossivel.
+- **Aceite o default no DAG quando nao tiver razao para divergir.** A recomendacao e ancorada em briefing + ondas anteriores + gates. Use o DAG para divergir conscientemente quando o contexto pede.
+- **Wave Review e Spec Review sao consultivos, nao cerimoniais.** Rode apos cada onda/spec. Se vier `critical`, decida: corrigir agora ou registrar override com justificativa. Override expira em 14 dias — `/status` alerta antes.
+- **Rode `/brain-map rebuild` apos edicao externa.** O hook nao captura edicoes feitas fora do Claude Code. Grafo obsoleto compromete `/spec-review`, `/wave-review`, `/plan` e `/implement`.

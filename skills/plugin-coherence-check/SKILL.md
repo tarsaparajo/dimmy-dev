@@ -1,0 +1,530 @@
+---
+description: "Diff entre arquivos canonicos de _core/ e PLUGIN_BRIEFING.md + auditoria estrutural cruzada entre _core/, agentes, skills, schemas, templates e migrations/. Read-only — reporta dissonancias, nao altera arquivos. v1.25.0+ ganha modos: --version-marker-audit (drift entre plugin.json/CLAUDE.md/PLAYBOOK/README/GUIDE), --orphan-skills (detectar skills mortas sem consumidor), --migration-index-audit (drift README.md migrations vs arquivos fisicos), --materialized-claude-md (drift entre CLAUDE.md de projeto e Brain real)."
+argument-hint: "[--strict | --summary | --section <nome> | --structural | --full | --version-marker-audit | --orphan-skills | --migration-index-audit | --materialized-claude-md]"
+non_user_invocable: false
+protocol_skill_role: public_invocable
+allowed-tools:
+  - Read
+  - Glob
+  - Grep
+---
+
+# /plugin-coherence-check — Verificacao de Coerencia do Plugin
+
+## Contexto
+
+Por regra operacional do plugin (CLAUDE.md), toda alteracao em qualquer arquivo de `_core/` deve ser propagada para `_core/PLUGIN_BRIEFING.md` na mesma versao. Alem disso, o plugin opera schema-driven e spec-driven — agentes referenciam schemas existentes, skills invocam agentes existentes, templates seguem schemas. Esta skill detecta dois tipos de dissonancia:
+
+1. **Documental** (modo padrao): conceitos, principios, fluxos ou contratos canonicos definidos em `_core/` mas ausentes (ou divergentes) no `PLUGIN_BRIEFING.md`.
+2. **Estrutural** (modo `--structural`, NOVO em v1.3.0): referencias quebradas entre artefatos do plugin — agente referenciando schema inexistente, skill invocando agente inexistente, template orfao, schema sem consumidor, migracao sem entrada no indice, etc.
+
+Read-only. Nao altera arquivos. Apenas reporta.
+
+## Argumento
+
+- `--strict`: falha (exit code != 0) quando ha qualquer lacuna ou divergencia.
+- `--summary`: apenas contagem por arquivo de origem em `_core/`.
+- `--section <nome>`: limita verificacao a uma secao especifica do `PLUGIN_BRIEFING.md`.
+- `--structural`: roda apenas auditoria estrutural (referencias cruzadas), nao a documental.
+- `--full`: roda ambas (documental + estrutural). Recomendado antes de release.
+- `--version-marker-audit` (v1.25.0+): audita drift entre marcadores de versao em `plugin.json#version`, `CLAUDE.md#Versao`, `_core/ARCHITECTURAL_PLAYBOOK.md#Plugin atual`, `README.md` linhas de contagem com label de versao, `GUIDE.md#Versao do plugin`. Finding novo `plugin_version_marker_drift` quando qualquer um diverge. Suporta `--auto-fix` (v1.26.0+ — nao implementado em v1.25.0).
+- `--orphan-skills` (v1.25.0+): detecta skills publicas (`non_user_invocable: false`) sem consumidor em agentes, sem mencao em CLAUDE.md/PLAYBOOK, sem ser invocada por outras skills. Finding novo `orphan_skill_marker`. Exceto skills protocolares (`non_user_invocable: true` + `protocol_skill_role: internal_canonical_reference`) que sao consumo agente-side por construcao.
+- `--migration-index-audit` (v1.25.0+): detecta drift entre `migrations/README.md` indice e arquivos fisicos. Findings novos `migration_file_orphan` (arquivo `v{X}-to-v{Y}.md` sem entry no README) e `migration_index_orphan` (entry no README sem arquivo fisico). Estende Categoria G existente.
+- `--materialized-claude-md` (v1.25.0+): finding novo `materialized_claude_md_drift` — audita CLAUDE.md de projeto materializado (mantido pelo `project-structure-curator`) contra estado real do Brain (`metadata.yaml#plugin_version` vs linha "Plugin: dimmy-dev vX.Y.Z"; `briefing/briefing.md#frontmatter.version` vs linha "Briefing atual: vX.Y.Z (iteracao N)"; estrutura de pastas declarada vs real via Glob). Exige projeto materializado disponivel.
+- (vazio): relatorio documental completo, sem flag de falha.
+
+## Instrucoes
+
+1. Carregar todos os arquivos relevantes de `_core/`. **Quatro deles sao indices de conjuntos coesos fragmentados (P19) e devem ser carregados via consulta canonica ao grafo, nao por leitura direta do indice**:
+   - `ARCHITECTURAL_PLAYBOOK.md` — fragmentado (cs-architectural-playbook, 15 secoes); usar `/brain-query cohesive ARCHITECTURAL_PLAYBOOK`.
+   - `MODELING_FRAMEWORK.md` — **DEPRECATED em v1.13.0** (fragmentado cs-modeling-framework com 34 fragmentos, preservado para referencia historica). Fonte canonica passou a ser `_core/MODELING_PORTAL/core/lens-NN-{slug}/{taxonomy,axis-cross}.md` (62 arquivos) + `_core/DECISION_AXES_BY_LENS.md` (eixos consolidados). Para coherence-check de lentes, consultar Portal + DAG. Detalhes em `_core/MODELING_FRAMEWORK/DEPRECATED.md`.
+   - `STRATEGIC_ARCHITECTURAL_CHOICES.md` — fragmentado (cs-strategic-architectural-choices, 15 fragmentos); usar `/brain-query cohesive STRATEGIC_ARCHITECTURAL_CHOICES`.
+   - `DECISION_AXES_BY_LENS.md` — monolitico, ler diretamente.
+   - `MODELING_AND_STACK_PIPELINE.md` — monolitico, ler diretamente.
+   - `SDD_PIPELINE.md` — monolitico, ler diretamente.
+   - `APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md` — monolitico, ler diretamente.
+   - `ACTIVE_TRACK_RESOLUTION.md` — monolitico, ler diretamente.
+   - `ANCHOR_RESOLUTION_PROTOCOL.md` — monolitico, ler diretamente.
+   - `COHESIVE_FRAGMENTATION_PROTOCOL.md` — monolitico, ler diretamente.
+   - `BRAIN_ROOT_RESOLUTION.md` — monolitico, ler diretamente.
+   - `STRATEGIC_MAPPING_PROTOCOL.md` (v1.17.0+) — monolitico, ler diretamente. Protocolo canonico de Strategic Mapping em `_strategic/{slug-mapping}/` sibling de `core/` (v1.20.0+) — camada paralela transversal, **fora** do contrato pre-canonical -> canonical de `core/`. 14+ secoes (proposito, relacao com `core/`, anatomia tripartite obrigatoria, heuristica de densidade canonica, 4 invariantes da abstracao, fluxo operacional, schemas/templates/agentes/skills associados, relacao com Empirical Canonical, principios operacionais, lazy materialization, quando NAO usar, versionamento, referencias).
+2. Carregar `_core/PLUGIN_BRIEFING.md` via **`/brain-query cohesive PLUGIN_BRIEFING`** — fragmentado em v1.2.3 (cs-plugin-briefing, 5 partes). Leitura direta do indice retorna apenas o cabecalho operacional do conjunto coeso, nao o conteudo narrativo. Coherence-check sobre indice vazio gera falsos positivos massivos.
+3. Para cada arquivo de origem, extrair:
+   - Principios numerados (lista enumerada).
+   - Tabelas (ondas, lentes, eixos, cascatas, severidades, thresholds).
+   - Secoes nomeadas com contrato canonico (ex: "Active Track Resolution", "Override TTL").
+   - Termos especificos versionados (`v0.X.0+`).
+4. Para cada item extraido, procurar **referencia ou citacao equivalente** em `PLUGIN_BRIEFING.md`:
+   - Ocorrencia textual (literal ou near-literal).
+   - Mencao indireta com mesma semantica (validar manualmente, nao so grep).
+5. Classificar achados:
+   - **missing:** item canonico em `_core/` sem qualquer mencao em `PLUGIN_BRIEFING.md`.
+   - **divergent:** item presente em ambos mas com conteudo conflitante (ex: principio renumerado, threshold diferente, nome de fase divergente).
+   - **outdated_version_marker:** `PLUGIN_BRIEFING.md` cita versao `v0.X.0+` que nao bate com versao do arquivo `_core/` correspondente.
+   - **orphan_in_briefing:** item em `PLUGIN_BRIEFING.md` que nao tem fonte em `_core/` (potencial referencia obsoleta apos remocao em `_core/`).
+6. Estruturar relatorio:
+
+```yaml
+plugin_coherence_check:
+  ran_at: "{ISO-8601}"
+  plugin_version: "{semver}"
+  core_files_scanned: integer
+  briefing_path: "_core/PLUGIN_BRIEFING.md"
+  findings:
+    missing: []                       # array de { source_file, source_section, summary, suggested_briefing_section }
+    divergent: []                     # array de { source_file, source_section, briefing_section, divergence_summary }
+    outdated_version_marker: []       # array de { source_file, marker, briefing_marker, briefing_line }
+    orphan_in_briefing: []            # array de { briefing_section, summary, potential_source_files }
+  totals:
+    missing: integer
+    divergent: integer
+    outdated_version_marker: integer
+    orphan_in_briefing: integer
+  overall_assessment: "coerente | dissonancia_menor | dissonancia_critica"
+  recommended_actions: []
+```
+
+7. Saida humana resumida no terminal:
+   - Cabecalho com totais.
+   - Top 5 findings por categoria com path:section.
+   - Comando sugerido (ex: "atualizar PLUGIN_BRIEFING.md secao X com conteudo de _core/ANCHOR_RESOLUTION_PROTOCOL.md secao Y").
+8. Se `--strict` e ha findings != 0, retornar exit code 1.
+
+## Heuristicas de comparacao
+
+- **Numeracao de principios:** PLUGIN_BRIEFING deve listar todos os principios de CLAUDE.md (que espelham o playbook) com mesma numeracao. Renumeracao silenciosa = `divergent`.
+- **Tabelas de cascata cross-onda** (em `agents/evolving/evolving-router.md` — v1.13.0+ a referencia legada `_core/MODELING_FRAMEWORK.md` foi deprecated; agora a relacao onda-lente vive no Portal via `_core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy.md` campo `wave`): extrair gatilhos e ondas alvo, comparar.
+- **Versoes:** procurar `v0.\d+\.\d+\+` em ambos os lados, mapear por semantica.
+- **Hard rules:** linhas com "DEVE", "NUNCA", "SEMPRE", "obrigatorio" em `_core/` sao alta prioridade — ausencia em PLUGIN_BRIEFING e `missing` severidade alta.
+
+## Auditoria estrutural (`--structural` ou `--full`, v1.3.0+)
+
+Verifica integridade de referencias cruzadas entre artefatos do plugin. Cada categoria varre um eixo de relacao canonica.
+
+### A) Skills -> Agentes
+
+1. Para cada `skills/*/SKILL.md`, extrair menções a agentes (padrao `agentes/transversal/<nome>.md`, `agentes/<categoria>/<nome>.md`, ou `agente <nome>` em texto livre).
+2. Verificar que `agents/<categoria>/<nome>.md` existe.
+3. Finding `skill_references_missing_agent`: skill aponta para agente inexistente.
+
+### B) Agentes -> Schemas
+
+1. Para cada `agents/**/*.md`, extrair menções a schemas (padrao `schemas/<categoria>/<nome>-schema.md`, `schemas/<...>/<nome>.md`).
+2. Verificar que arquivo correspondente existe em `schemas/`.
+3. Finding `agent_references_missing_schema`: agente aponta para schema inexistente.
+
+### C) Agentes -> `_core/`
+
+1. Para cada agente, extrair menções a `_core/<arquivo>.md`.
+2. Verificar existencia.
+3. Finding `agent_references_missing_core`: agente aponta para arquivo de `_core/` inexistente. Severidade alta — protocolos canonicos sao verdade fundamental.
+
+### D) Templates orfaos
+
+1. Listar `templates/**/*.md`.
+2. Para cada template, grep por seu path em `agents/`, `skills/`, `_core/`.
+3. Sem hits = `template_orphan`. Possivelmente template criado mas nunca consumido.
+
+### E) Schemas orfaos
+
+1. Listar `schemas/**/*.md`.
+2. Para cada schema, grep em `agents/`, `skills/`.
+3. Sem hits = `schema_orphan`. Schema declarado mas sem consumidor.
+
+### F) Agentes orfaos (sem skill que invoca)
+
+1. Listar `agents/**/*.md`.
+2. Para cada agente, grep em `skills/**/SKILL.md` e em outros agentes (cadeia de delegacao via `whenToUse`).
+3. Sem hits = `agent_orphan`. Agente registrado mas inacessivel via skill.
+4. Excecoes esperadas (sub-agentes invocados por orquestradores): `phase-2-orchestrator`, `qa-executor` (se invocado por `qa-orchestrator`), agentes de lente (invocados por `model` skill via wave-orchestration). Excluir conhecidas via lista canonica.
+
+### G) Migracoes (v1.3.0+)
+
+1. Listar `migrations/v*-to-v*.md`.
+2. Verificar que cada migracao tem entrada na tabela em `migrations/README.md`.
+3. Finding `migration_not_indexed`: arquivo de migracao sem entrada no indice. Severidade critica — `/migrate-project` nao detecta.
+4. Verificar inverso: cada linha da tabela em `README.md` aponta para arquivo existente. Finding `index_references_missing_migration`.
+5. Verificar que `total_migrations` no frontmatter de `README.md` bate com a contagem real de arquivos.
+
+### H) `_core/` vs CLAUDE.md vs PLUGIN_BRIEFING.md (estrutural)
+
+1. Lista canonica de arquivos `_core/` esperada pelo CLAUDE.md (secao "Referencia cruzada _core/ <-> Plugin"):
+   - PLUGIN_BRIEFING.md, DECISION_AXES_BY_LENS.md, MODELING_AND_STACK_PIPELINE.md, SDD_PIPELINE.md, STRATEGIC_ARCHITECTURAL_CHOICES.md, APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md, ARCHITECTURAL_PLAYBOOK.md, COHESIVE_FRAGMENTATION_PROTOCOL.md, ACTIVE_TRACK_RESOLUTION.md, ANCHOR_RESOLUTION_PROTOCOL.md, BRAIN_ROOT_RESOLUTION.md, MODELING_PORTAL/README.md (v1.13.0+), STRATEGIC_MAPPING_PROTOCOL.md (v1.17.0+).
+   - **DEPRECATED (preservado para referencia historica):** MODELING_FRAMEWORK.md + 34 fragmentos em MODELING_FRAMEWORK/. Sunset em v2.0.0. Detalhes em `_core/MODELING_FRAMEWORK/DEPRECATED.md`.
+2. Verificar que cada um existe em `_core/`.
+3. Finding `core_file_missing`: arquivo prometido pelo CLAUDE.md ausente.
+4. Finding `core_file_unexpected`: arquivo em `_core/` que nao consta na lista canonica do CLAUDE.md (excecoes: pastas de fragmentos `*/{secoes,parts,fragmentos}/`).
+
+### J) Coerencia entre CHANGELOG.md e migrations/ (v1.3.2+)
+
+1. Para cada entrada de versao no `CHANGELOG.md` que mencione `materialized_impact` ou `migration_required: true`:
+   - Extrair `from_version` (versao anterior na cadeia) e `to_version` (versao da entrada).
+   - Verificar que existe arquivo `migrations/v{from}-to-v{to}.md` correspondente.
+2. Finding `materialized_impact_unfulfilled`: changelog declara migracao requerida mas o arquivo nao existe. Severidade `critical` em `--full` (operacional — `/migrate-project` nao detecta cadeia que deveria existir; projetos materializados ficam em estado quebrado silencioso).
+3. Verificar tambem: cada arquivo de migracao em `migrations/` tem entrada correspondente no `CHANGELOG.md` (na secao da `to_version`). Finding `migration_without_changelog_entry`: arquivo de migracao sem reflexo no historico publico de versoes. Severidade `high`.
+4. Heuristica para detectar `materialized_impact` em entrada: procurar marcadores como "materialized_impact", "migration_required", "afeta projetos materializados", "migrations/v" no corpo da entrada de versao.
+
+Esta categoria fecha a malha entre as duas etapas de geracao do `self-improve` (etapa 2 declara impacto + etapa 2.5 gera arquivo). Sem ela, operador autonomamente declara `migration_required: true` mas esquece de gerar o arquivo, e cadeia silenciosamente quebrada.
+
+### K) Continuidade da cadeia de migracoes (v1.5.0+ — fechamento de chain_continuity_bump)
+
+Cadeia de migracoes deve ser CONTINUA — qualquer hiato de versao quebra o filtro do `migrate-project` (`from_version >= current && from_version < target_version`). Versao do plugin pode pular nodes (v1.3.1 -> v1.3.2 sem schema-change), mas a cadeia de arquivos NAO pode.
+
+1. Listar todas as versoes do plugin presentes em `CHANGELOG.md` (ordem semver crescente).
+2. **Identificar limite pre-fundacional (v1.5.2+).** A "primeira versao fundacional" e a primeira versao do plugin que possui arquivo `migrations/v{N-1}-to-v{N}.md` materializado. Versoes anteriores a esse limite formam a **janela pre-fundacional** — sao bumps anteriores a existencia da cadeia de migracoes. Para a janela pre-fundacional, **nao gerar findings de continuidade**: nao havia projeto materializado para migrar.
+3. Para cada par adjacente `(v{N}, v{N+1})` **dentro ou apos a janela fundacional**:
+   - Verificar que existe `migrations/v{N}-to-v{N+1}.md`.
+   - Se ausente: finding `chain_continuity_break` (severidade `critical` em `--full`).
+   - Se presente mas frontmatter `triggers[]` nao inclui nenhum impact category: aceitar somente se inclui `chain_continuity_bump` (categoria canonica de v1.5.0+ para bumps sem impacto operacional). Caso contrario: finding `migration_without_trigger` (severidade `high`).
+4. Heuristica de identificacao de bump-only: se `CHANGELOG.md` da versao tem entrada laconica (sem secao "Affects materialized projects" ou similar) e a migracao usa `triggers: [chain_continuity_bump]`, marcar como **bump esperado** (nao gera finding).
+5. Validar que `migrations/README.md#total_migrations` bate com a contagem real de arquivos de migracao (excluindo `README.md` em si e qualquer `_template.md`).
+6. Finding `migration_count_mismatch`: contagem declarada divergente da real. Severidade `high`.
+
+Esta categoria garante que projetos materializados em qualquer versao **dentro da janela fundacional** podem alcancar a versao corrente via cadeia continua aplicada por `/migrate-project`. Sem ela, projetos travam silenciosamente em versoes intermediarias.
+
+**Excecao pre-fundacional formalizada (v1.5.2+).** Quando `metadata.yaml#plugin_version` aponta para versao na janela pre-fundacional E o `migrate-project` precisa atravessa-la, o agente registra `kind: pre_foundation_skip` em `plugin_version_history[]` e atualiza `plugin_version` direto para a primeira versao fundacional (ou alem). `plugin-coherence-check --full` reconhece essas entradas como validas — finding so aparece se `kind: pre_foundation_skip` cobrir versoes que **possuem** migracao publicada (skip indevido).
+
+### I) Conjuntos coesos (P19) — frontmatter + indice + edges
+
+1. Para cada conjunto coeso conhecido (`cs-plugin-briefing`, `cs-architectural-playbook`, `cs-modeling-framework`, `cs-strategic-architectural-choices`):
+   - Verificar que arquivo-indice existe.
+   - Verificar que pasta de partes existe e contem N arquivos esperados.
+   - Para cada parte, verificar frontmatter `parent`, `split_axis`, `discriminator`, `must_read_together_with[]`, `reading_contract: fragment_of_cohesive_set`.
+   - Verificar que `must_read_together_with[]` lista os irmaos corretos (se `cs` tem 5 partes, cada parte deve listar as outras 4).
+2. Finding `cohesive_set_frontmatter_violation`: parte com frontmatter incompleto ou inconsistente.
+3. Finding `cohesive_set_missing_sibling`: parte sem listar irmao em `must_read_together_with[]`. Severidade critica — quebra detectabilidade de leitura parcial.
+
+### L) Single Source of Truth `_core/` ↔ CLAUDE.md (v1.5.3+ — M1 + M3)
+
+`CLAUDE.md` do plugin e **espelho operacional** do `_core/`. Conteudo conceitual canonico (principios invioloaveis, arquitetura, convencoes, fases, gates) tem fonte canonica em `_core/` (Playbook + PLUGIN_BRIEFING). `--full` audita divergencias substantivas entre os dois para evitar drift acumulado.
+
+1. **Comparar secoes equivalentes:**
+   - `CLAUDE.md` "Principios Inviolaveis" ↔ `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-12-principios-invioloaveis.md`.
+   - `CLAUDE.md` "Estrutura de pastas" ↔ `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-02-estrutura-pastas-plugin.md` + `secao-03-estrutura-pastas-projeto.md`.
+   - `CLAUDE.md` "Convencao de cores nos agentes" ↔ `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-05-agentes-transversais.md` (§5.8).
+   - `CLAUDE.md` "MCPs e Fallbacks" ↔ `_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md` ("MCPs e Fallbacks").
+   - `CLAUDE.md` "Fases e fluxo macro" ↔ `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-04-fases-do-plugin.md`.
+
+2. **Detectar drift substantivo (nao reformulacao narrativa):**
+   - Numero de principios divergente (ex.: `CLAUDE.md` lista 19 principios, Playbook lista 18).
+   - Numero de fases/ondas/gates divergente.
+   - Tabela de cores com mapeamento divergente entre CLAUDE.md e Playbook §5.8.
+   - Lista de MCPs com prioridade/fallback divergente.
+   - Estrutura de pastas com paths divergentes.
+
+3. **Finding `core_claude_md_drift`:** divergencia substantiva detectada. Severidade `medium`. Mensagem orienta operador a sincronizar — fonte canonica e `_core/`, salvo justificativa explicita em changelog.
+
+4. **Heuristica de tolerancia.** Reformulacao narrativa (paragrafos com mesma intencao mas frases diferentes) NAO gera finding — drift e sobre **fatos canonicos**, nao sobre estilo de redacao.
+
+Esta categoria fecha o gap M1+M3: antes era convencao informal ("CLAUDE.md replica `_core/`"); agora e regra estrutural auditavel.
+
+### M) Artefatos descontinuados em projetos materializados (v1.7.0+)
+
+Detecta artefatos canonicos do Brain que foram **descontinuados em versao do plugin posterior** mas ainda estao presentes em projeto materializado. Indica que `/migrate-project` nao foi rodado, ou que a migracao foi parcial.
+
+1. **Catalogo de artefatos descontinuados:**
+
+   | Artefato                                             | Descontinuado em | Esperado em projeto v1.7.0+                       |
+   |------------------------------------------------------|------------------|----------------------------------------------------|
+   | `{slug}-brain/briefing/briefing-consolidated.md`     | v1.7.0           | ausente (consultar trunk diretamente via `/brain-query cohesive`) |
+   | `{slug}-brain/briefing/briefing-consolidated/`       | v1.7.0           | ausente (sub-pasta de fragmentacao se existia)     |
+
+2. **Deteccao:**
+   - Ler `metadata.yaml#plugin_version`. Se `>= 1.7.0`: aplicar regras de v1.7.0.
+   - Para cada artefato descontinuado na versao corrente do projeto: verificar existencia no filesystem.
+   - Se presente: emitir finding `deprecated_artifact_present`.
+
+3. **Finding `deprecated_artifact_present`:** artefato canonico foi descontinuado mas ainda esta presente. Severidade `warning` (nao bloqueante — o artefato em si nao quebra operacao, mas indica migracao nao rodada). Mensagem orienta operador a rodar `/migrate-project` para conformar ao layout canonico atual.
+
+4. **Para `briefing-consolidated.md` especificamente:** se presente em projeto v1.7.0+, finding adicional `deprecated_consolidated_present` com mensagem:
+   > "`briefing-consolidated.md` foi descontinuado em v1.7.0 (a fonte viva canonica e o trunk via `/brain-query cohesive cs-briefing-{slug}` quando fragmentado). Arquivo presente em projeto v1.7.0+ indica que `/migrate-project` nao rodou. Acao: rodar `/migrate-project` para deletar com backup em `.archive/`."
+
+5. **Idempotencia:** se `metadata.yaml#last_successful_migration.to_version == "1.7.0"` mas artefato ainda presente, escalar severidade para `medium` — migracao foi parcial ou rollback foi aplicado.
+
+### N) Timestamp drift em artefatos write-enabled (v1.7.0+)
+
+Detecta timestamps gravados com hora fake `00:00:00Z` ou com data muito anterior ao `metadata.yaml#last_activity_at` da track — sinal de que agente nao aplicou o `_core/TIMESTAMP_PROTOCOL.md` (helper `hooks/get_timestamp.py`).
+
+1. **Escopo:** apenas artefatos gravados **depois** de `metadata.yaml#plugin_version >= 1.7.0`. Timestamps legados pre-v1.7.0 sao tolerados (auditoria preserva historia).
+
+2. **Heuristica de deteccao:**
+   - Varrer frontmatter de artefatos em `briefing/`, `modeling/`, `gates/`, `sdd/`, `specs/`, `reviews/` buscando campos `last_updated`, `ran_at`, `last_modified_at`, `set_at`.
+   - Para cada timestamp, verificar:
+     - **Sufixo `T00:00:00Z`** em iteracao apos v1.7.0 = sinal forte de hora fake.
+     - **Drift > 24h** entre timestamp do artefato e `metadata.yaml#tracks.{trunk|branches[<slug>]}.last_activity_at` da mesma rodada operacional.
+
+3. **Finding `timestamp_protocol_drift`:** suspeita de violacao do protocolo de timestamp. Severidade `warning`. Mensagem orienta operador a rodar `python3 hooks/get_timestamp.py` para checar relogio da maquina e confirmar que helper esta acessivel.
+
+4. **Tolerancia:** este finding e probabilistico (timestamps validos podem ocasionalmente cair em `00:00:00`). Severidade fica `warning` ate evidencia stronger — operador pode acknowledgear sem alterar.
+
+### O) Sincronia bidirecional Portal ↔ DAG (v1.13.0+)
+
+Detecta drift entre os 31 arquivos `_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md` e o catalogo consolidado `_core/DECISION_AXES_BY_LENS.md`. Sincronia bidirecional formalizada em `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`.
+
+1. **Escopo:** para cada lente NN, comparar lista de eixos extraidos de:
+   - `_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md` (secoes `## Eixos de decisao (cross-reference)` + `## Eixos novos v1.13.0+`)
+   - `_core/DECISION_AXES_BY_LENS.md` (secao `### Lente NN`)
+
+2. **Finding `portal_dag_sync_drift`** com sub-categorias:
+   - **`portal_only_axis`:** eixo aparece no Portal mas nao no DAG (severidade `high`)
+   - **`dag_only_axis`:** eixo aparece no DAG mas nao no Portal (severidade `high`)
+   - **`name_mismatch`:** eixo com mesma identidade conceitual mas nomes textualmente divergentes (ex: `Estrategia de X` vs `X`). Severidade `medium`
+   - **`options_mismatch`:** eixo com mesma identidade mas listas de opcoes divergentes (severidade `medium`)
+   - **`missing_v113_marker`:** eixo novo introduzido apos v1.13.0 sem marcador `(v1.13.0+)` (severidade `low`)
+   - **`portal_sync_pending`:** sufixo `[PORTAL_SYNC_PENDING]` no DAG por mais de uma rodada (severidade `medium`)
+   - **`version_drift`:** `last_updated_at` defasado entre os dois lados em mais de 30 dias (severidade `low`)
+
+3. **Heuristica de normalizacao** para comparar nomes:
+   - Lowercase, remover `(v1.13.0+)`, remover `(cross lens-NN)`, normalizar espacos
+   - Considerar match apos normalizacao para nao gerar falsos positivos por redacao trivial
+
+4. **Override TTL 14 dias** aplicavel via `metadata.yaml#pending_overrides[]` — operador pode adiar resolucao por ate 14 dias com justificativa.
+
+5. **NAO bloqueante por default** — drift residual de redacao e divida tecnica conhecida (documentada em v1.13.0 commit follow-up). Severidade `critical` apenas se eixo inteiro ausente em um lado.
+
+### P) Empirical Canonical — coerencia EMPIRICAL_PROTOCOL (v1.13.0+, renomeado em v1.15.0)
+
+Detecta inconsistencias entre `_core/EMPIRICAL_PROTOCOL.md`, `schemas/core/empirical-archetype-schema.md`, `agents/transversal/empirical-bootstrap.md` e skills `/empirical` + `/canonize`.
+
+1. **Escopo:** verifica:
+   - Catalogo dos 13 arquetipos A-M presente em ambos `EMPIRICAL_PROTOCOL.md` e `empirical-archetype-schema.md`
+   - Skills `/empirical` e `/canonize` existem em `skills/`
+   - Agente `empirical-bootstrap` existe em `agents/transversal/`
+   - 6 campos opcionais novos (`archetype`, `silence_canonization_alert`, `silence_canonization_reason`, `canonization_alert_extended_until`, `canonization_extension_reason`, `previous_artifact_ids`) declarados em `schemas/core/core-artifact-schema.md`
+   - `metadata-schema.md` declara `empirical_custom_archetypes` (alias preservado para leitura: `empirico_custom_archetypes` campo legado v1.13.0–v1.14.0) e `canonization_alert_thresholds` como campos opcionais
+   - **(v1.18.0+):** aliases de slash command em portugues (`skills/empirico/`, `skills/canonizar/`) **NAO devem existir** — foram removidos definitivamente
+
+2. **Findings:**
+   - **`empirical_archetype_drift`:** catalogo no schema diverge do protocolo (severidade `high`)
+   - **`empirical_archetype_missing_code`:** codigo de arquetipo no header de um `core/{tema}/` nao existe no catalogo (severidade `medium`)
+   - **`empirical_schema_field_missing`:** campo opcional v1.13.0+ ausente em `core-artifact-schema.md` (severidade `high`)
+   - **`empirical_metadata_field_missing`:** campo `empirical_custom_archetypes` ou `canonization_alert_thresholds` ausente em `metadata-schema.md` (severidade `medium`)
+   - **`empirical_agent_orphan`:** agente `empirical-bootstrap` existe mas nao referenciado em nenhuma skill (severidade `high`)
+   - **`empirical_legacy_alias_present`:** diretorio `skills/empirico/` ou `skills/canonizar/` reapareceu (severidade `high`) — v1.18.0+ removeu esses aliases definitivamente, qualquer reaparicao e bug
+   - **`empirical_legacy_identifier_present`:** identificador legado (`empirico-bootstrap`, `EMPIRICO_PROTOCOL.md`, `empirico_custom_archetypes`) detectado em arquivo canonico do plugin que deveria ter migrado para forma inglesa (severidade `medium`) — v1.15.0+
+
+3. **Em projetos materializados (escopo --structural ou --full):**
+   - Para cada artefato sob `{repo-root}/core/{tema}/*.md` com campo `archetype`, validar que codigo bate com catalogo (A-M ou customizado em `metadata.yaml#empirical_custom_archetypes` ou legado `empirico_custom_archetypes`)
+   - Artefatos em estado `pre-canonical` ha mais de 30 dias sem `silence_canonization_alert: true` nem `canonization_alert_extended_until` viram finding `empirical_canonization_overdue` severidade `low`
+   - Em projetos materializados v1.13.0–v1.14.0, deteccao do campo legado `empirico_custom_archetypes` em `metadata.yaml` emite `empirical_legacy_metadata_field` severidade `info` orientando a rodar `/migrate-project`
+
+### Q) Strategic Mapping — path canonico v1.20.0+ (v1.19.0+, reescrita em v1.20.0)
+
+Detecta inconsistencias de layout de Strategic Mapping (SM) em projetos materializados em qualquer esquema legado. Path canonico v1.20.0+: `{repo-root}/_strategic/<slug>/` (sibling de `core/`). Esquemas detectados como drift:
+
+- **Esquema pre-v1.19.0:** SM em `{repo-root}/core/<slug>/` direto (lado a lado com Empirical Canonical).
+- **Esquema v1.19.0:** SM em `{repo-root}/core/_strategic/<slug>/` (subpasta agregadora dentro de `core/`).
+- **Esquema canonico v1.20.0+:** SM em `{repo-root}/_strategic/<slug>/` sibling de `core/`.
+
+Categoria reflexiva ao plugin (audita projetos materializados) + estrutural (audita arquivos do plugin).
+
+1. **Escopo (projetos materializados):**
+   - Listar SMs em todos os esquemas possiveis:
+     - `{repo-root}/core/*/README.md` com `canonical_topic: strategic_mapping` (esquema pre-v1.19.0).
+     - `{repo-root}/core/_strategic/*/README.md` com `canonical_topic: strategic_mapping` (esquema v1.19.0).
+     - `{repo-root}/_strategic/*/README.md` com `canonical_topic: strategic_mapping` (esquema v1.20.0+, canonico).
+   - Para cada SM detectado, classificar segundo o esquema do path raiz.
+
+2. **Finding `strategic_mapping_in_legacy_path`:** SM detectado em `core/<slug>/README.md` (raiz, esquema pre-v1.19.0).
+   - **Severidade:** `high` (drift de layout canonico v1.19.0+).
+   - **Mensagem orientativa:** "Strategic Mapping `<slug>` esta em path pre-v1.19.0 `core/<slug>/`. Path canonico atual: `_strategic/<slug>/` sibling de `core/`. Acao: rodar `/migrate-project` aplicando cadeia `v1.18.0->v1.19.0->v1.20.0`."
+   - **Idempotencia:** se `metadata.yaml#last_successful_migration.to_version >= "1.20.0"` mas SM ainda em path legado, escalar severidade para `critical` (migracao foi parcial ou rollback aplicado).
+
+3. **Finding `strategic_mapping_in_core_aggregator_path` (NOVO em v1.20.0):** SM detectado em `core/_strategic/<slug>/README.md` (esquema v1.19.0).
+   - **Severidade:** `high` (drift de layout canonico v1.20.0+).
+   - **Mensagem orientativa:** "Strategic Mapping `<slug>` esta em path v1.19.0 legado `core/_strategic/<slug>/`. Path canonico atual: `_strategic/<slug>/` sibling de `core/` no repo root (v1.20.0+ separa SM semanticamente de Empirical Canonical). Acao: rodar `/migrate-project` para aplicar `migrations/v1.19.0-to-v1.20.0.md`."
+   - **Idempotencia:** se `metadata.yaml#last_successful_migration.to_version >= "1.20.0"` mas SM ainda em `core/_strategic/`, escalar severidade para `critical`.
+
+4. **Escopo (arquivos do plugin — reflexivo):**
+   - Validar que `schemas/strategic-mapping/strategic-mapping-schema.md` declara `_strategic/<slug-mapping>/` (path canonico v1.20.0+) como Camada 1.
+   - Validar que `skills/strategic-map/SKILL.md` + `skills/strategic-def/SKILL.md` referenciam `_strategic/<slug-mapping>/` no path canonico atual (mencoes historicas a `core/_strategic/` ou `core/<slug>/` aceitas apenas em secao de versionamento/contexto historico).
+   - Validar que `_strategic` esta na lista de slugs reservados.
+   - Finding `strategic_mapping_schema_drift_v200` se algum desses estiver em path legado v1.19.0 (`core/_strategic/<slug-mapping>/`) ou pre-v1.19.0 (`core/<slug-mapping>/`) fora de secao historica (severidade `medium`).
+
+5. **Finding `strategic_mapping_agnose_violation` (NOVO em v1.24.0):** detectar violacoes dos 5 invariantes da agnose ao projeto (`_core/STRATEGIC_MAPPING_PROTOCOL.md` Secao 10) em projetos materializados:
+   - **Sub-finding `agnose_violation_brain_mapped`:** edges em `_graph/edges.yaml` com `from` ou `to` apontando para `_strategic/{slug}/` (esperado: zero). Severidade `high`.
+   - **Sub-finding `agnose_violation_briefing_anchored`:** apontamentos em `briefing/parts/*.md` com path `_strategic/{slug}/` em bloco "Apontamento Canonico" (esperado: zero — mencoes em prosa explicativa permitidas). Severidade `high`.
+   - **Sub-finding `agnose_violation_lens_consultation`:** modelagens em `modeling/wave-*/lens-*.md` com `sources[]` apontando para `_strategic/` (esperado: zero). Severidade `high`.
+   - **Sub-finding `agnose_violation_radar_finding`:** logs de `/radar` em `operational/logs/` contendo finding sobre `_strategic/` (esperado: zero — radar deve excluir explicitamente). Severidade `medium` (indicio de bug em agente radar).
+   - **Mensagem orientativa global:** "Strategic Mapping em `_strategic/{slug}/` violou Invariante {N} da agnose ao projeto. SM e camada paralela transversal agnostica — NUNCA mapeada/canonizada/consultada por lente/radar. Verificar agente responsavel (brain-map, briefing-radar, gap-radar, modeling agents) para correcao."
+
+6. **Finding `strategic_mapping_canonization_attempted` (NOVO em v1.24.0):** detectar tentativa de canonizar SM via `/canonize` ou `/ingest --from-core` (logs em `operational/logs/` ou apontamentos em briefing). Severidade `critical` — viola Invariante 1 da agnose. Mensagem: "Comando /canonize foi invocado contra `_strategic/{slug}/`. SM NUNCA e canonizavel — operacao deveria ter sido bloqueada no agente. Verificar `agents/transversal/empirical-bootstrap.md` Passo de validacao."
+
+### R) Version-marker drift (v1.25.0+) — `--version-marker-audit`
+
+Detecta drift entre marcadores de versao do plugin em arquivos canonicos vivos. Origem do gap: `_core/ARCHITECTURAL_PLAYBOOK.md` declarava versao defasada enquanto `plugin.json` ja bumpou (gap C1-G1/G2/C4-G6 da auditoria E2E v1.24.1).
+
+1. **Fontes a comparar:**
+   - `plugin.json#version` (canonico — fonte da verdade)
+   - `CLAUDE.md` raiz linha `**Versao:** X.Y.Z` (espelho operacional)
+   - `_core/ARCHITECTURAL_PLAYBOOK.md` linha `**Plugin atual:** X.Y.Z` (verdade tecnica)
+   - `README.md` cabecalho e tabela de contagem (label `(vX.Y.Z+)`)
+   - `GUIDE.md` linha `**Versao do plugin:** vX.Y.Z`
+
+2. **Finding `plugin_version_marker_drift`:** qualquer arquivo da lista tem versao diferente de `plugin.json#version`. Severidade `high` (drift de contrato canonico — qualquer agente que consume marker fora de plugin.json opera sobre realidade fictícia).
+
+3. **Sub-categorias:**
+   - `version_drift_claude_md`: CLAUDE.md raiz vs plugin.json.
+   - `version_drift_playbook`: ARCHITECTURAL_PLAYBOOK.md vs plugin.json.
+   - `version_drift_readme`: README.md (tabela componentes, cabecalho de fases) vs plugin.json.
+   - `version_drift_guide`: GUIDE.md vs plugin.json.
+
+4. **Heuristica:** ignorar mencoes historicas em texto livre (ex: "introduzido em v1.21.0+"). Auditar apenas marcadores de versao **vigente** (CABECALHO, frontmatter, tabela de label de versao).
+
+5. **Severidade `critical` se ALL diferem entre si (plugin.json sozinho contra todos os outros)** — sinal de release nao completo.
+
+### S) Orphan skills (v1.25.0+) — `--orphan-skills`
+
+Detecta skills declaradas mas inacessiveis ou inconsumiveis. Extensao da Categoria F (`agent_orphan`) inversa.
+
+1. **Para cada `skills/*/SKILL.md` com `non_user_invocable: false`:**
+   - Grep por nome da skill (`/<nome>`) em CLAUDE.md, _core/, README.md, GUIDE.md.
+   - Grep por nome da skill em outros SKILL.md (skill que invoca skill).
+   - Grep por nome do agente que a skill aciona — se agente nao existe, skill esta morta.
+
+2. **Finding `orphan_skill_marker`:** skill publica sem consumidor detectado. Severidade `medium`.
+
+3. **Sub-categorias:**
+   - `skill_unreferenced_in_docs`: skill sem mencao em qualquer arquivo de documentacao do plugin.
+   - `skill_invokes_missing_agent`: skill aciona agente em `agents/<categoria>/<nome>.md` que nao existe.
+   - `skill_missing_marker`: skill sem campo `non_user_invocable` no frontmatter. Severidade `low` — assumida como `false` por convencao.
+
+4. **Excecoes:** skills protocolares (`non_user_invocable: true` + `protocol_skill_role: internal_canonical_reference`) sao consumo agente-side por construcao e NUNCA aparecem como orfas (sao referenciadas em agentes via "Skill protocolar canonica").
+
+### T) Migration index drift (v1.25.0+) — `--migration-index-audit`
+
+Estensao da Categoria G existente — formaliza drift bidirecional entre `migrations/README.md` e arquivos fisicos.
+
+1. **Listar arquivos fisicos:** `migrations/v*-to-v*.md` (excluindo `README.md`).
+2. **Extrair entries da tabela em `migrations/README.md`:** linhas `| {from} | {to} | ... |`.
+3. **Findings:**
+   - `migration_file_orphan`: arquivo fisico existe sem entry correspondente no README. Severidade `high` — `/migrate-project` nao detecta.
+   - `migration_index_orphan`: entry no README aponta para arquivo que nao existe. Severidade `critical` — cadeia quebrada silenciosamente.
+   - `migration_count_mismatch` (ja existente em K): `total_migrations` frontmatter vs contagem real.
+
+### U) Materialized CLAUDE.md drift (v1.25.0+) — `--materialized-claude-md`
+
+Audita CLAUDE.md de projeto materializado contra estado real do Brain. Pre-requisito: rodar em projeto materializado (com `metadata.yaml`).
+
+1. **Comparacoes canonicas:**
+   - Linha `**Plugin:** dimmy-dev vX.Y.Z` vs `metadata.yaml#plugin_version`.
+   - Linha `**Briefing atual:** vX.Y.Z (iteracao N)` vs frontmatter de `briefing/briefing.md`.
+   - Secao "Estrutura do Projeto" vs Glob real (existencia das pastas `{slug}-app/`, `{slug}-brain/`, `core/`, `_strategic/`).
+   - Tabela "Pasta `core/`" — para cada linha listar artefato declarado e validar existencia + status no grafo.
+
+2. **Finding `materialized_claude_md_drift`:** divergencia detectada. Sub-categorias:
+   - `claude_md_plugin_version_lag`: CLAUDE.md declara versao do plugin diferente de metadata.yaml. Severidade `high`.
+   - `claude_md_briefing_version_lag`: briefing version drift. Severidade `medium`.
+   - `claude_md_structure_drift`: pasta declarada nao existe ou pasta existe e nao esta declarada. Severidade `medium`.
+   - `claude_md_core_table_drift`: artefato declarado na tabela nao existe ou status no grafo divergente do declarado. Severidade `medium`.
+
+3. **Mensagem orientativa:** "CLAUDE.md raiz do projeto e auto-curado pelo `project-structure-curator` (sub-passo do `/brain-map rebuild`). Drift indica que rebuild nao rodou apos ultima mudanca, OU agente curator tem bug. Acao: rodar `/brain-map rebuild` e revalidar."
+
+### Estrutura do relatorio estrutural
+
+```yaml
+plugin_structural_audit:
+  ran_at: "{ISO-8601}"
+  plugin_version: "{semver}"
+  artifacts_scanned:
+    skills: integer
+    agents: integer
+    schemas: integer
+    templates: integer
+    migrations: integer
+    core_files: integer
+  findings:
+    skill_references_missing_agent: []
+    agent_references_missing_schema: []
+    agent_references_missing_core: []
+    template_orphan: []
+    schema_orphan: []
+    agent_orphan: []
+    migration_not_indexed: []
+    index_references_missing_migration: []
+    core_file_missing: []
+    core_file_unexpected: []
+    cohesive_set_frontmatter_violation: []
+    cohesive_set_missing_sibling: []
+    materialized_impact_unfulfilled: []          # NOVO em v1.3.2
+    migration_without_changelog_entry: []        # NOVO em v1.3.2
+    chain_continuity_break: []                   # NOVO em v1.5.0
+    migration_without_trigger: []                # NOVO em v1.5.0
+    migration_count_mismatch: []                 # NOVO em v1.5.0
+    strategic_mapping_in_legacy_path: []         # NOVO em v1.19.0 (Categoria Q — esquema pre-v1.19.0)
+    strategic_mapping_in_core_aggregator_path: []  # NOVO em v1.20.0 (Categoria Q — esquema v1.19.0)
+    strategic_mapping_schema_drift_v200: []      # NOVO em v1.20.0 (Categoria Q reflexivo)
+    strategic_mapping_agnose_violation: []       # NOVO em v1.24.0 (Categoria Q — 5 invariantes da agnose)
+    strategic_mapping_canonization_attempted: []  # NOVO em v1.24.0 (Categoria Q — viola Invariante 1)
+    protocol_skill_contract_drift: []            # NOVO em v1.24.0 — skills com non_user_invocable: true que ganharam argument-hint ou tools de escrita
+    lens_21_missing_protocol_skills_consultation: []  # NOVO em v1.24.0 — lens-21 que nao declara consulta a harness-9-dimensions/agent-evaluation-protocol
+    plugin_version_marker_drift: []              # NOVO em v1.25.0 (Categoria R — version-marker-audit)
+    orphan_skill_marker: []                      # NOVO em v1.25.0 (Categoria S — orphan-skills)
+    migration_file_orphan: []                    # NOVO em v1.25.0 (Categoria T — migration-index-audit)
+    migration_index_orphan: []                   # NOVO em v1.25.0 (Categoria T — migration-index-audit)
+    materialized_claude_md_drift: []             # NOVO em v1.25.0 (Categoria U — materialized-claude-md)
+    tdd_edd_duplication: []                      # NOVO em v1.25.0 (Categoria B — wave-reviewer cross-lens Lens 8/Lens 21)
+  totals:
+    by_category: { ... }
+    critical: integer
+    high: integer
+    medium: integer
+  overall_assessment: "estrutura_integra | divergencias_menores | divergencias_criticas"
+  recommended_actions: []
+```
+
+## Validacoes canonicas v1.9.0+ (cravado v1.9.1+)
+
+Apos v1.9.0 introduzir mudancas estruturais (single-repo + committer canonico + curator), a skill ganhou validacoes adicionais especificas para contratos novos. Quando rodada em modo `--full`, valida tambem:
+
+1. **`metadata.yaml#repositories` no schema canonico v1.9.0+:**
+   - Validar que `schemas/project/metadata-schema.md` declara `repositories.project` (campo unico).
+   - Validar que NAO declara mais `repositories.app` ou `repositories.brain` como campos canonicos (apenas como referencia historica em comentarios).
+   - Finding `repositories_schema_drift_v190` se encontrar declaracao residual de `.app`/`.brain` como ativos.
+
+2. **Agente `project-structure-curator` presente:**
+   - Validar existencia de `agents/transversal/project-structure-curator.md`.
+   - Validar referencia no `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-05-agentes-transversais.md` (secao 5.7.5).
+   - Finding `curator_agent_missing_v190` se ausente.
+
+3. **Campo `canonical_description` em `graph-snapshot-schema.md`:**
+   - Validar que o schema declara `node_index[].canonical_description` como campo opcional v1.9.0+.
+   - Validar que o agente `brain-map.md` tem Step 4.6 ("Popular `canonical_description` no node_index").
+   - Validar que o agente tem Step 15.5 ("Invocar `project-structure-curator`").
+   - Finding `canonical_description_schema_drift_v190` se algum desses estiver ausente.
+
+4. **Templates v1.9.0+:**
+   - Validar `templates/project-root-claude-md.md` contem nota anti-esquecimento de migration (header "Manutencao canonica v1.9.0+").
+   - Validar tabela "Repositorios" com 1 linha (nao 2).
+   - Validar secao "Pasta `core/` — Apontamentos Vivos" presente.
+   - Finding `project_root_template_drift_v190` se algum ausente.
+
+5. **`git-ops` declara "Resolucao de Committer canonico":**
+   - Validar `agents/transversal/git-ops.md` tem secao com esse nome.
+   - Validar que skills `/commit`, `/push`, `/pr` tem Step 0 que invoca esse protocolo.
+   - Finding `committer_canonico_drift_v190` se algum ausente.
+
+6. **Skills que invocam `/brain-map rebuild` mencionam curator:**
+   - Para cada skill em `skills/*/SKILL.md`: se invoca `/brain-map rebuild` no fluxo, validar que menciona `project-structure-curator` ou `canonical_description` ou doutrina equivalente.
+   - Finding `skill_curator_unaware_v190` por skill nao-conformante.
+
+7. **Migracoes v1.7.x -> v1.8.x -> v1.9.x presentes:**
+   - Validar arquivos `migrations/v1.7.0-to-v1.8.0.md`, `v1.8.0-to-v1.8.1.md`, `v1.8.1-to-v1.9.0.md`.
+   - Validar entries correspondentes em `migrations/README.md`.
+   - Finding `migration_chain_broken_v190` se faltar elo.
+
+Severidade: todas estas sao `high` por default (drift de contrato canonico). Override do operador via `--severity` flag se necessario rebaixar para `medium` em hipotese de pre-release.
+
+## Quando invocar
+
+- Antes de release (parte de checklist de version-bump).
+- Apos qualquer mudanca em `_core/` que afete contratos.
+- Em CI hipotetica de coerencia documental do plugin.
+- Quando `/self-improve` propor alteracao em `_core/` (rodar antes para baseline e depois para validar propagacao).
+- **v1.9.1+:** apos qualquer auditoria E2E pos-release minor (validacoes canonicas v1.9.0+ pegam drifts em arquivos perifericos).
+
+## Fora de escopo
+
+- Nao verifica coerencia entre `_core/` e agentes/skills/schemas (esse e papel de auditoria estrutural maior).
+- Nao reescreve PLUGIN_BRIEFING.md — apenas aponta lacunas. Atualizacao e responsabilidade humana ou de `/self-improve`.
+- Nao valida CHANGELOG.md.

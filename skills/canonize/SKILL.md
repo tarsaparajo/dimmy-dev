@@ -1,0 +1,284 @@
+---
+description: "Canoniza artefato(s) core/{tema}/ no briefing — marca pointed_from_briefing: true, sistematiza preview da narrativa para o briefing, atualiza tabela viva em parts/, materializa edges empirical_anchor via brain-map. Inclui renomeacao on-canonization quando engine canonical foi declarada no briefing. Alias canonico de /ingest --from-core com vocabulario mais intuitivo."
+argument-hint: "<tema> | <tema>/<artefato.md>"
+non_user_invocable: false
+protocol_skill_role: public_invocable
+allowed-tools:
+  - Read
+  - Write
+  - Edit
+  - Glob
+  - Grep
+  - Bash
+---
+
+# /canonize — Canonizar artefato core/ no briefing
+
+> **Historico de renomeacao:** este comando se chamava `/canonizar` em v1.13.0–v1.14.0. Foi renomeado para `/canonize` em v1.15.0 para conformar com a Convencao de Idioma do Plugin (Nivel 1 — identificadores tecnicos em ingles, declarada em `_core/PLUGIN_BRIEFING/parts/01-fundacao.md`). O nome `/canonizar` foi mantido como stub de transicao em v1.15.0 e **removido definitivamente em v1.18.0**. Use apenas `/canonize`.
+
+## Contexto
+
+Operador validou empiricamente um artefato em `{repo-root}/core/{tema}/` e quer **apontar no briefing** para que vire fonte canonica da verdade empirica das lentes da modelagem.
+
+Este comando substitui semanticamente `/ingest --from-core` com vocabulario mais intuitivo (operador pensa em "canonizar" naturalmente). **Preserva** `/ingest --from-core` como alias historico funcional para nao quebrar fluxos existentes.
+
+## Argumentos
+
+### Forma 1 — Canonizar tema inteiro
+
+```bash
+/canonize partner-discovery
+/canonize discovery-engine
+/canonize pricing-experiments
+```
+
+Canoniza todos artefatos sob `core/{tema}/` em uma unica sessao. Util quando operador finalizou validacao do tema completo.
+
+### Forma 2 — Canonizar artefato especifico
+
+```bash
+/canonize partner-discovery/07-linkedin/pipeline.md
+/canonize pricing-experiments/_decisions-log.md
+```
+
+Canoniza apenas o artefato especifico. Util quando operador quer canonizacao granular.
+
+## Comportamento
+
+### Passo 1 — Resolver target
+
+Capturar argumento, distinguir entre `{tema}` (canonizar pasta inteira) e `{tema}/{artefato.md}` (canonizar artefato especifico).
+
+Verificar que target existe em `{repo-root}/core/`. Se nao existir, abortar com mensagem clara.
+
+### Passo 2 — Reusar fluxo do briefing-ingest --from-core
+
+Acionar agente `briefing-ingest` em modo `--from-core` com:
+
+- Target = `{tema}` ou `{tema}/{artefato.md}`
+- Source = `/canonize` (em vez de `/ingest --from-core`) — apenas para telemetria
+
+Fluxo internal do `briefing-ingest --from-core`:
+
+1. Le artefatos em `core/{tema}/`
+2. Sistematiza preview da narrativa para o briefing (passo 4.5 do briefing-ingest)
+3. Apresenta para operador aprovar
+4. Apos aprovacao, grava no briefing + bloco "Apontamento Canonico para `core/{tema}/`"
+5. Marca `pointed_from_briefing: true` nos headers dos artefatos (via Edit)
+6. Atualiza `pointed_from_anchors[]` com paths das secoes do briefing
+
+### Passo 3 — Renomeacao on-canonization (se aplicavel)
+
+**Detectar nome canonico de engine no briefing relevante ao tema:**
+
+```python
+# Pseudocodigo
+engine_canonical = find_canonical_engine_in_briefing(briefing, tema)
+if engine_canonical and slugify(engine_canonical) != tema:
+    propose_rename_to_operator(tema, slugify(engine_canonical))
+```
+
+**Apresentar ao operador:**
+
+```markdown
+Detectei que esse tema agora tem engine canonical "Discovery Engine" no briefing.
+
+Quer renomear:
+- core/partner-discovery/   →  core/discovery-engine/
+
+Isso vai:
+1. Rodar `git mv core/partner-discovery/ core/discovery-engine/`
+2. Atualizar `canonical_topic` em todos os headers
+3. Atualizar apontamentos no briefing parts/
+4. Re-materializar grafo via `/brain-map rebuild`
+5. Adicionar `previous_artifact_ids[]` em cada header (genealogia preservada)
+
+Confirma? (y/n/postpone)
+```
+
+**Opcoes do operador:**
+
+- `y` — executar renomeacao com human-gate em duas etapas
+- `n` — manter nome atual, registrar decisao no `_decisions-log.md` do tema
+- `postpone` — manter nome atual, agendar lembrete na proxima `/canonize` ou `/empirical --status`
+
+**Se operador escolher `y`:**
+
+1. **Preview da renomeacao:**
+
+   ```markdown
+   Vou executar:
+   - git mv core/partner-discovery/ core/discovery-engine/
+   - Atualizar headers em 23 arquivos: canonical_topic: "discovery-engine"
+   - Adicionar previous_artifact_ids[] em cada header
+   - Atualizar 3 referencias no briefing parts/04-monetization.md
+   - Rodar /brain-map rebuild para re-materializar edges
+
+   Confirma execucao? (y/n)
+   ```
+
+2. **Apos confirmacao final:**
+
+   - Executar `git mv` (preserva historia git)
+   - Atualizar `canonical_topic` em todos os headers via `Edit`
+   - Adicionar `previous_artifact_ids: [{ids antigos}]` em cada header
+   - Atualizar referencias no briefing
+   - Invocar `/brain-map rebuild`
+   - Atualizar `{repo-root}/CLAUDE.md` secao "Pasta core/" via `project-structure-curator`
+
+### Passo 4 — Confirmacao final ao operador
+
+```markdown
+✅ Tema canonizado no briefing!
+
+**Artefatos canonizados:**
+- core/{tema}/README.md
+- core/{tema}/_decisions-log.md
+- {...}
+
+**Briefing atualizado:**
+- briefing/parts/{part}.md — secao "Apontamento Canonico para `core/{tema}/`" criada
+
+**Grafo materializado:**
+- 23 edges `empirical_anchor` forward criadas
+- 23 edges `empirical_anchor_reverse` criadas
+
+**CLAUDE.md raiz atualizado:**
+- Tabela "Pasta core/ — Conteudo Atual" atualizada
+
+{Se renomeacao executada:}
+**Renomeacao on-canonization:**
+- core/partner-discovery/ → core/discovery-engine/ ✅
+- 23 arquivos com canonical_topic atualizado
+- previous_artifact_ids[] preservado em cada header
+
+**Estado:** canonizado. Drift sera monitorado por `/radar` (finding `core_drift` se aplicavel).
+```
+
+## Pre-condicoes
+
+- Projeto inicializado (`/init` rodado)
+- `{slug}-brain/briefing/briefing.md` existe (idealmente com versao recente)
+- Target em `{repo-root}/core/` existe
+- Track ativa = trunk (artefatos `core/` nao sao versionados por branch)
+
+## Instrucoes
+
+1. **Acionar agente `briefing-ingest`** em modo `--from-core` com target derivado dos argumentos.
+
+2. **Apos passo 2 do briefing-ingest concluido**, verificar se ha engine canonical no briefing relevante ao tema.
+
+3. **Se houver match**, executar fluxo de renomeacao on-canonization com human-gate em duas etapas.
+
+4. **Apos canonizacao completa**, invocar `project-structure-curator` para atualizar `{repo-root}/CLAUDE.md` + briefing parts/.
+
+5. **Retornar saida estruturada do fluxo** ao operador, incluindo confirmacao final.
+
+## Comandos equivalentes
+
+Duas formas funcionais (apos remocao do alias pt em v1.18.0):
+
+```bash
+# Duas formas equivalentes:
+/canonize partner-discovery              # nome canonico v1.15.0+ (ingles)
+/ingest --from-core partner-discovery    # alias historico (v1.8.0+)
+```
+
+Alias em portugues `/canonizar` foi introduzido em v1.15.0 como stub de transicao e **removido em v1.18.0**. Use `/canonize` ou `/ingest --from-core`.
+
+## Canonical topics suportados (v1.21.0+)
+
+A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_topic` especifico:
+
+| canonical_topic | Pasta canonica | Materializado por | Lentes consumidoras primarias |
+|-----------------|----------------|-------------------|-------------------------------|
+| `empirical_proof` / `freeform` | `core/{tema}/` | `/empirical` ou criacao manual | Variavel por tema |
+| **`harness_design` (v1.21.0+)** | **`core/harness/`** | **`/harness enrich`** | **Lente 21 (Harness Engineering AI/Agentic)** |
+| **`system_planes` (v1.21.0+)** | **`core/system-planes/`** | **`/system-planes enrich`** | **Lente 22 (Systems), Lente 12 (Integrations), Lente 13 (Orchestration), Lente 17 (Observability), Lente 23 (Platform), Lente 28 (Privacy)** |
+| **`security` (v1.27.0+)** | **`core/security/`** | **`/security enrich`** | **Lente 16 (Risks) — primaria; Lente 28 (Privacy), Lente 20 (Governance), Lente 17 (Observability), Lente 12 (Integrations), Lente 14 (Coupling), Lente 23 (Platform), Lente 21 (Harness)** |
+
+### Canonization especifica de `core/harness/` (v1.21.0+)
+
+```bash
+/canonize core/harness/                              # canoniza pasta inteira
+/canonize core/harness/agents/{agent-id}/             # canoniza apenas um agente
+/canonize core/harness/agents/{agent-id}/_harness.md  # canoniza apenas arquivo master
+```
+
+**Comportamento especial:**
+
+1. Detecta `canonical_topic: harness_design` no header dos artefatos.
+2. **Apontamento canonico no briefing** vai para secao "Sistemas Agenticos / Cognitive Harness" — se nao existe, agente cria com nome canonico.
+3. **Edges materializados** apos canonizacao:
+   - `empirical_anchor` forward: briefing/parts/{file}.md#secao -> core/harness/agents/{agent-id}/_harness.md.
+   - `empirical_anchor_reverse` back-link.
+   - `references` edges de lens-21-harness output -> core/harness/agents/{agent-id}/_harness.md (quando lente modela esse agente).
+4. **Sincronia bilateral:**
+   - Edits em `core/harness/agents/{id}/_harness.md` apos canonizacao -> hook `brain_reverse_link_hook.py` atualiza `last_updated_at` + marca briefing como `briefing_version_drift_candidate`.
+   - Edits no briefing apontando para harness atualizam `briefing_version_at_last_update` nos headers.
+5. **Status do `harness_completeness_status` muda para `canonized`** automaticamente.
+6. **Lente 21 consome obrigatoriamente** apos canonizacao — finding `harness_canonical_not_consulted` severidade `critical` se ignorar.
+
+### Canonization especifica de `core/system-planes/` (v1.21.0+)
+
+```bash
+/canonize core/system-planes/                        # canoniza pasta inteira
+/canonize core/system-planes/planes/{plane-id}/      # canoniza apenas um plane
+```
+
+**Comportamento especial:**
+
+1. Detecta `canonical_topic: system_planes` no header.
+2. **Apontamento canonico no briefing** vai para secao "Arquitetura do Sistema / Integration Planes" — agente cria se nao existe.
+3. **Edges materializados:**
+   - `empirical_anchor` forward + reverse.
+   - `references` edges de multiplas lentes (lens-22, lens-12, lens-13, lens-17, lens-23, lens-28) para os planes que cada uma consome.
+4. **Sincronia bilateral** identica a `core/harness/`.
+5. **Status do `enrichment_status` muda para `canonized`**.
+6. **Lentes consumidoras** consomem obrigatoriamente apos canonizacao — finding `system_planes_canonical_not_consulted` severidade `critical` se ignorar.
+
+### Canonization especifica de `core/security/` (v1.27.0+)
+
+```bash
+/canonize core/security/                           # canoniza pasta inteira
+/canonize core/security/secrets-key-management.md  # canoniza apenas um doc de dominio
+```
+
+**Comportamento especial:**
+
+1. Detecta `canonical_topic: security` no header dos artefatos.
+2. **Apontamento canonico no briefing** vai para secao "Postura de Seguranca / Security Posture" — se nao existe, agente cria com nome canonico (tipicamente em `parts/` de constraints/plataforma).
+3. **Edges materializados** apos canonizacao:
+   - `empirical_anchor` forward: `briefing/parts/{file}.md#secao -> core/security/{doc}.md`.
+   - `empirical_anchor_reverse` back-link via `pointed_from_anchors[]`.
+   - `references` edges de `lens-16-risks` (primaria) + lentes 28/20/17/12/14/23/21 -> `core/security/*` (quando a lente consome o dominio).
+4. **Sincronia bilateral** identica a `core/harness/` e `core/system-planes/`.
+5. **Status do `enrichment_status` muda para `canonized`** automaticamente; headers ganham `pointed_from_briefing: true`.
+6. **Lente 16 (Risks) consome obrigatoriamente** apos canonizacao — finding `security_canonical_not_consulted` severidade `critical` se ignorar.
+7. **Doutrina foresight-gap-nao-silenciado:** a canonizacao **NAO** marca como resolvidos os gaps P0 de foresight que ainda nao estao cravados no briefing — `silence_canonization_alert: false` permanece ate a modelagem (Lente 16/21/28) cobrir e propagar ao briefing. Re-stamp prematuro desses P0 e anti-padrao (analogo ao drift deliberado de `core/`).
+
+### Anti-padroes de canonization v1.21.0+
+
+- **Canonizacao prematura.** Operador roda `/canonize` antes do `enrich` estabilizar — finding `canonization_premature` severidade `medium`. Recomendacao: rodar `/harness enrich` ou `/system-planes enrich` algumas iteracoes antes de canonizar.
+- **Canonizacao parcial sem track.** Canonizar apenas um agente da harness sem registrar status global = drift potencial. Mitigacao: atualizar `_agents-inventory.md` com agente canonizado vs nao-canonizado.
+- **Edicao manual de `pointed_from_briefing: true` sem rodar `/canonize`** — finding `unauthorized_canonization` severidade `critical`.
+
+## Referencias
+
+- `_core/EMPIRICAL_PROTOCOL.md` — protocolo formal
+- `_core/CORE_FOLDER_PROTOCOL.md` — protocolo base v1.8.0
+- `agents/briefing/briefing-ingest.md` — agente executor (modo --from-core)
+- `agents/briefing/briefing-harness.md` — escritor de `core/harness/` (v1.21.0+)
+- `agents/briefing/briefing-system-planes.md` — escritor de `core/system-planes/` (v1.21.0+)
+- `agents/briefing/briefing-security.md` — escritor de `core/security/` (v1.27.0+)
+- `agents/transversal/project-structure-curator.md` — atualizacao do CLAUDE.md raiz
+- `agents/transversal/brain-map.md` — re-materializacao de edges
+- `skills/empirical/SKILL.md` — comando complementar para criar pre-canonical
+- `skills/harness/SKILL.md` — comando complementar para materializar harness (v1.21.0+)
+- `skills/system-planes/SKILL.md` — comando complementar para materializar planes (v1.21.0+)
+- `skills/ingest/SKILL.md` — comando legado preservado como alias
+- `schemas/core/harness-agent-schema.md` — schema canonico de harness artifacts (v1.21.0+)
+- `schemas/core/system-plane-schema.md` — schema canonico de system planes artifacts (v1.21.0+)
+- `schemas/core/security-artifact-schema.md` — schema canonico de security artifacts (v1.27.0+)
+- `skills/security/SKILL.md` — comando complementar para materializar postura de seguranca (v1.27.0+)
+- `skills/security-domains/SKILL.md` — skill protocolar canonica (12 Security Domains) (v1.27.0+)

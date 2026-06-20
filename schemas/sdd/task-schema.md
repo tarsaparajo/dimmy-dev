@@ -1,0 +1,172 @@
+# Schema: Task de Implementacao
+
+**Tipo:** Schema de saida estruturada
+**Consumidores:** sdd-planner agent, impl-executor, impl-reviewer, skills /task, /implement, /review
+**Fase:** SDD (secao 8 do Pipeline SDD)
+**Referencia canonica:** _core/SDD_PIPELINE.md
+**Catalogo canonico de EdgeType:** `schemas/_graph/edge-schema.md` (Secao "Catalogo de Tipos") — fonte unica para todos os valores aceitos em `manual_edges[].type`.
+
+---
+
+## Estrutura
+
+```yaml
+---
+id: "task-{sequential-id}"
+schema_version: "1.0"
+project_slug: "{project-slug}"
+delivery_ref: "delivery-{id}"
+slice_ref: "slice-{id}"           # fatia interna do plano
+spec_ref: "slice-spec-{delivery-id}"  # referencia a spec de comportamento
+impl_plan_ref: "impl-plan-{delivery-id}"  # referencia ao plano de implementacao
+date: "{ISO-8601}"
+status: pending | in_progress | review | approved | blocked
+executor_type: human | ai_agent  # quem executa
+
+# Active Track (canon: _core/ACTIVE_TRACK_RESOLUTION.md) — herdado do impl-plan
+active_track:
+  type: trunk | branch
+  branch_slug: string | null      # preenchido quando type=branch
+
+# Frontmatter Padrao do Grafo (referenciar schemas/_graph/edge-schema.md + schemas/_graph/graph-snapshot-schema.md)
+sources:                          # spec + plano que originam a task — alimenta edges derived_from
+  - path: string                  # ex: sdd/specs/{spec_id}.md
+    type: slice_spec | impl_plan | other
+    description: string
+consumers: []                     # back-filled pelo brain-map — geralmente vazio (task e folha)
+manual_edges: []                  # edges declaradas explicitamente fora de sources/brain_refs
+# Cada manual_edge:
+#   - to: string
+#     type: <EdgeType do catalogo canonico — schemas/_graph/edge-schema.md, Secao "Catalogo de Tipos">
+#     rationale: string
+#     target_section: string | null
+
+# Evidence (P16 — graph-first universal, v1.2.0+)
+# Materializa o run_id do snapshot do grafo consultado durante a producao desta task.
+# Permite ao impl-reviewer auditar leitura parcial (P19) e detectar producao sobre snapshot stale.
+evidence:
+  graph_snapshot:
+    run_id: string                # run_id de _graph/index.yaml consultado (ULID|UUID)
+    consulted_at: string          # ISO-8601 do momento da consulta
+    stale_at_read: boolean        # true se /brain-map check reportou diff e usuario optou prosseguir
+---
+```
+
+> **Nota sobre o grafo.** Entradas de `brain_refs` (Secao "Corpo da Task" abaixo) sao convertidas pelo `brain-map` em edges tipados. `sources` registra spec e plano. `manual_edges` cobre relacoes nao derivaveis. `consumers` e back-filled.
+>
+> **`spec_anchors` -> covers/tested_by (v0.10.0+).** Cada id em `spec_anchors.bdd_scenarios[]`, `spec_anchors.invariants[]` e `spec_anchors.slos[]` e materializado pelo brain-map como edge `covers` (task -> `slice-spec#{kind}-{id}`) com reverso `tested_by` (slice-spec -> task). Isso alimenta `index.yaml#edges_by_type.tested_by` para queries do tipo "qual task cobre esta invariante/SLO/cenario?". Ver `agents/transversal/brain-map.md#421-taskspec_anchorsinvariants-e-spec_anchorsslos-v0100`.
+
+## Corpo da Task
+
+```yaml
+task:
+  name: string                    # nome da task (imperativo: "Implementar...", "Criar...", "Testar...")
+  description: string             # descricao do que fazer
+  type: test | implementation | contract | spike | documentation | config
+  scope: string                   # escopo (componente, servico, entidade, etc.)
+
+  acceptance_criteria:
+    - criterion: string           # criterio de aceitacao local
+      test_mapping: string | null # teste que valida este criterio
+      automatable: boolean        # se e automatizavel
+
+  spec_anchors:                   # ancoras para a spec (o que desta spec a task cobre)
+    bdd_scenarios: string[]       # scenario_ids da slice-spec
+    invariants: string[]          # invariant_ids da slice-spec
+    slos: string[]                # slo_ids da slice-spec
+
+  brain_refs:                     # referencias diretas ao Brain (para leitura aprofundada)
+    - path: string                # path ancora para artefato do Brain
+      what: string                # o que consultar
+
+  dependencies:
+    upstream_tasks: string[]      # task-{id} que devem estar prontas antes
+    contracts_needed: string[]    # contratos que devem existir antes
+    external: string[]            # dependencias externas
+
+  ai_agent_contract:              # preenchido quando executor_type: ai_agent
+    environment: string | null    # ambiente reproduzivel
+    max_attempts: integer | null  # tentativas maximas antes de escalar
+    degradation_policy: string | null  # o que fazer se o agente nao conseguir
+    validation_command: string | null  # comando para validar resultado
+
+  design_system:                  # preenchido quando task toca frontend
+    sub_system: marketing | interface | mobile | null
+    tokens_ref: string | null     # referencia aos tokens
+    component_hierarchy_level: primitive | composed | template | page | null
+    storybook_first: boolean      # se deve criar storybook antes
+
+  stochastic_boundary:            # preenchido quando task toca IA/LLM
+    has_stochastic_component: boolean
+    stochastic_spec_ref: string | null  # referencia a stochastic-spec.md
+    eval_suite_ref: string | null # referencia a suite de evals
+    golden_dataset_ref: string | null  # referencia ao golden dataset
+    guardrails: string[]          # guardrails de runtime
+    degradation_plan: string | null  # plano de degradacao
+
+  # Flags TDD + EDD (v1.21.0+) — herdados de slice-spec, propagados pelo sdd-planner
+  tests_required: true | false    # default herdado: true se ha codigo deterministico
+  evaluation_required: true | false  # default herdado: true se task toca componente estocastico
+
+  # Quando evaluation_required: true — campos derivados do evaluation_outline da spec
+  eval_task_details:              # null quando evaluation_required: false
+    eval_dimensions:              # subset de [trajectory, tool_call, final_output, operational]
+      - string
+    golden_categories:            # subset de [happy_path, edge_cases, adversarial, regression, multi_turn]
+      - string
+    judge_strategy: single_judge | multi_judge_majority | calibrated_against_humans
+    pass_thresholds:
+      regression_rate_max: float
+      cost_per_eval_max_usd: float
+      p95_latency_max_ms: integer
+      adversarial_pass_rate_min: float
+    eval_budget_per_run_usd: float | null  # lido de metadata.yaml#quality_thresholds.eval_budget
+    architectural_pattern: react | plan_and_execute | self_refine | reflexion | multi_agent | tool_heavy | null
+
+  # Quando tests_required: true E task chama componente estocastico — herdado do mock_outline
+  mock_task_details:              # null quando nao aplicavel
+    strategy: record_replay | deterministic_seed | mock_models | hybrid
+    components_to_mock:
+      - component_id: string
+        what: string
+    coverage_min: float
+```
+
+## Definition of Done Derivado
+
+```yaml
+dod:
+  universal:                      # toda task
+    - "Testes derivados da spec passam"
+    - "Spec atualizada se algo mudou"
+    - "ADRs locais escritos e linkados aos globais"
+    - "Telemetria conforme Lente 17 com SLOs da Lente 2"
+    - "Plano de rollback conforme Lente 25"
+    - "Rastreabilidade de cenarios BDD da Lente 4"
+  conditional:                    # ativados por contexto
+    pii_touched: boolean          # ativa Lente 28
+    non_instant_release: boolean  # ativa janela de coexistencia Lente 25
+    stochastic_component: boolean # exige evals, golden dataset, guardrails, degradacao
+    cross_subsystem_change: boolean  # exige politica de fluxo e testes de contrato
+    # v1.21.0+ DoD itens condicionais
+    evaluation_required: boolean  # exige passagem da eval suite (regression_rate < threshold, cost < ceiling, p95 < SLO, adversarial_pass_rate >= seguranca)
+    tests_required: boolean       # exige testes TDD passando (cobertura + assertions)
+    hybrid_component: boolean     # exige TDD primeiro, EDD depois (sequencial via impl-orchestrator)
+```
+
+---
+
+## Regras de Validacao
+
+1. `spec_ref` e obrigatorio — task sem ancora na spec nao existe.
+2. `spec_anchors` deve referenciar ao menos um cenario BDD ou invariante.
+3. Tasks sem `acceptance_criteria` sao condicao de bloqueio.
+4. Tasks do tipo `spike` terminam em ADR, nunca em codigo mergeado.
+5. Quando `executor_type: ai_agent`, campos `ai_agent_contract` sao obrigatorios.
+6. Quando `stochastic_boundary.has_stochastic_component: true`, evals e golden dataset sao obrigatorios.
+7. Quando `design_system.storybook_first: true`, storybook deve ser criado antes do componente de pagina.
+8. Tasks devem ser pequenas o suficiente para falhar barato.
+9. **Evidence graph_snapshot obrigatorio (P16, v1.2.0+).** Toda task gravada DEVE declarar `evidence.graph_snapshot.run_id` apontando para o `run_id` de `_graph/index.yaml` consultado pela skill produtora antes do write. `consulted_at` deve refletir o momento da consulta. `stale_at_read: true` quando o usuario optou prosseguir apos `/brain-map check` reportar diff. Task sem `evidence.graph_snapshot.run_id` e bloqueada pelo impl-reviewer (categoria `graph_evidence_missing`, severidade `critical`); com `stale_at_read: true` recebe finding `produced_against_stale_snapshot` (severidade `high`, nao bloqueante — auditavel).
+10. **Flags EDD + TDD obrigatorios (v1.21.0+).** Toda task declara `tests_required` e `evaluation_required` (bool). Devem ser **subset** dos flags da slice-spec ancorada — task nao pode declarar `evaluation_required: true` se spec declarou `false` (e vice-versa). Ambos `false` simultaneamente e bloqueio (`task_without_validation_strategy`, severidade `critical`) excecao apenas para tasks `type: documentation` ou `type: config`.
+11. **`eval_task_details` obrigatorio quando `evaluation_required: true` (v1.21.0+).** Campos derivados de `slice-spec#evaluation_outline`. Ausencia = bloqueio. `impl-orchestrator` aciona `impl-eval-executor` apenas quando este campo esta preenchido.
+12. **Sequencia TDD -> EDD em tasks hibridas (v1.21.0+).** Quando ambos `tests_required: true` e `evaluation_required: true`, `impl-orchestrator` aciona `impl-executor` (TDD) primeiro, depois `impl-eval-executor` (EDD). Inversao silenciosa = finding `tdd_edd_sequence_violation` (severidade `high`).

@@ -1,0 +1,195 @@
+# Schema: Architecture Decision Gate
+
+**Tipo:** Schema de saida estruturada
+**Consumidores:** architecture-gate agent, skill /gate-arch
+**Fase:** Modeling (entre Onda 1 e Onda 2)
+**Fonte canonica:** _core/STRATEGIC_ARCHITECTURAL_CHOICES.md
+**Catalogo canonico de EdgeType:** `schemas/_graph/edge-schema.md` (Secao "Catalogo de Tipos") — fonte unica para todos os valores aceitos em `manual_edges[].type`.
+
+> **Convencao canonica de paths de branch (v1.7.0+):** todos os paths `branches/{slug}/`, `branches/{branch-slug}/` ou `branches/{branch_slug}/` referenciados neste schema devem ser interpretados como `branches/{NNN}-{slug}/` no filesystem real (NNN = indice cronologico zero-padded). O `branch_slug` canonico (sem prefixo) e a identidade. Path resolution via `metadata.yaml#tracks.branches[{slug}].index` ou glob `branches/*-{slug}/`. Ver `_core/BRANCH_FOLDER_NAMING.md`.
+
+---
+
+## Estrutura de Apresentacao ao Usuario (antes da decisao)
+
+Para cada slot de decisao nao resolvido:
+
+```yaml
+pending_decisions:
+  - decision_slot: string         # camada de decisao (ex: "Estilo Macro de Arquitetura")
+    layer_number: integer         # 1 a 14 (conforme STRATEGIC_ARCHITECTURAL_CHOICES.md)
+    pertinent_context: string     # o que das Ondas 0-1 informa esta decisao
+    options:
+      - option_name: string       # nome da opcao
+        description: string       # descricao
+        recommendation: strong | moderate | weak | neutral | discouraged
+        risks: string[]           # riscos
+        trade_offs: string[]      # trade-offs
+        attention_points: string[]  # pontos de atencao
+        when_recommended: string  # quando esta opcao e recomendada
+    dependencies: string[]        # quais outras decisoes do Gate esta afeta
+    recommendation: string        # opcao recomendada com racional
+    recommendation_rationale: string  # por que esta recomendacao
+    human_decision: null          # campo a ser preenchido pelo usuario
+```
+
+## Combinacoes Estrategicas (acelerador)
+
+```yaml
+strategic_combinations:
+  detected_pattern: string | null   # padrao identificado (SaaS simples, saude/clinical, enterprise, etc.)
+  suggested_combination:
+    name: string                    # nome da combinacao
+    description: string             # descricao
+    layers_covered:
+      - layer: integer              # camada coberta
+        suggested_option: string    # opcao sugerida pela combinacao
+        can_override: boolean       # se o usuario pode trocar
+    rationale: string               # por que esta combinacao
+    adjustments_needed: string[]    # ajustes sugeridos para o projeto especifico
+  user_accepted: null | boolean     # se o usuario aceitou a combinacao como base
+```
+
+## Estrutura de ADR (apos decisao humana)
+
+```yaml
+---
+id: "adr-{sequential-id}"
+gate: architecture
+status: accepted | superseded | deprecated
+date: "{ISO-8601}"
+project_slug: "{project-slug}"
+
+# Frontmatter Padrao do Grafo (referenciar schemas/_graph/edge-schema.md + schemas/_graph/graph-snapshot-schema.md)
+sources:                            # lentes/ondas que informaram a decisao
+  - path: string
+    type: lens | wave | briefing | other
+    description: string
+consumers: []                       # back-filled pelo brain-map — deliveries, specs, ADRs locais que dependem deste ADR
+manual_edges: []                    # edges declaradas explicitamente — supersedes (quando este ADR substitui outro), depends_on, derived_from. Tipos seguem catalogo canonico (schemas/_graph/edge-schema.md).
+# Exemplo (ADR que substitui outro):
+#   - to: "gates/architecture/adr-003-monolito-modular.md"
+#     type: supersedes
+#     rationale: "decisao revisada apos requisitos de escala isolada"
+#     target_section: null
+
+# Evidence (P16 — graph-first universal, v1.2.0+)
+# Materializa o run_id do snapshot do grafo consultado durante a producao deste ADR.
+# Permite ao wave-reviewer auditar leitura parcial (P19) e detectar producao sobre snapshot stale.
+evidence:
+  graph_snapshot:
+    run_id: string                  # run_id de _graph/index.yaml consultado (ULID|UUID)
+    consulted_at: string            # ISO-8601 do momento da consulta
+    stale_at_read: boolean          # true se /brain-map check reportou diff e usuario optou prosseguir
+---
+```
+
+> **Nota sobre o grafo.** ADRs sao nos centrais. `modeling_sources[]` (corpo) e equivalente semantico de `sources` mas tipado por "o que informou". `dependencies[]` no corpo gera edges `depends_on` no grafo. ADRs revisados em branch declaram `supersedes` via `manual_edges` (sincronizado com `branch-manifest.md#canonical_divergences.adr_invalidations`).
+
+```yaml
+adr:
+  title: string                   # titulo da decisao
+  layer: integer                  # camada de decisao (1-14)
+  layer_name: string              # nome da camada
+  context: string                 # contexto que motivou a decisao (baseado em Ondas 0-1)
+  decision: string                # a decisao tomada
+  options_considered:
+    - option: string              # opcao considerada
+      status: chosen | rejected | deferred
+      rationale: string           # por que escolhida/rejeitada
+  rationale: string               # racional completo da decisao
+  consequences:
+    positive: string[]            # consequencias positivas
+    negative: string[]            # consequencias negativas (trade-offs aceitos)
+    risks: string[]               # riscos residuais
+  dependencies:
+    - adr_id: string              # ADR que esta decisao depende ou afeta
+      relationship: depends_on | constrains | enables
+      description: string         # como se relacionam
+  modeling_sources:
+    - path: string                # path relativo ao Brain root
+      what_informed: string       # o que deste artefato informou a decisao
+  revision_premises:
+    - premise: string             # premissa que, se invalidada, justifica revisao
+      monitoring: string          # como monitorar
+  rules_applied: string[]        # regras praticas aplicadas (ex: "multi-superficie torna Headless+BFF quase compulsorio")
+```
+
+---
+
+## As 14 Camadas de Decisao
+
+| # | Camada | Exemplos de opcoes |
+|---|--------|--------------------|
+| 1 | Estilo Macro de Arquitetura | Monolito, Modular Monolith, Microservicos, Serverless, Event-Driven |
+| 2 | Topologia de Deploy | Single-region, Multi-region, Edge, Hybrid |
+| 3 | Mapa de Superficies | Web SPA, SSR, Mobile Native, Hybrid, Desktop, Extension, CLI, API |
+| 4 | Estrategia de Rendering | CSR, SSR, SSG, ISR, Streaming SSR, Hybrid |
+| 5 | Tenancy | Single-tenant, Multi-tenant (shared DB, schema-per-tenant, DB-per-tenant) |
+| 6 | AI/Agentic Posture | None, Assisted, Copilot, Autonomous, Multi-agent |
+| 7 | Organizacao de Codigo | Monorepo, Polyrepo, Monorepo parcial |
+| 8 | Estrategia de API | REST, GraphQL, gRPC, Hybrid, BFF |
+| 9 | Estrategia de Estado | Stateless, Stateful, Event-Sourced, CQRS |
+| 10 | Estrategia de Autenticacao | Session-based, Token-based (JWT), OAuth2/OIDC, API Keys, mTLS |
+| 11 | Estrategia de Autorizacao | RBAC, ABAC, ReBAC, Policy-based, ACL |
+| 12 | Estrategia de Dados | SQL, NoSQL, NewSQL, Multi-model, Polyglot persistence |
+| 13 | Estrategia de Messaging | Sync-only, Async (queues), Event streaming, Hybrid |
+| 14 | Estrategia de Observabilidade | Logs, Metrics, Traces, Full OpenTelemetry, AIOps |
+
+---
+
+## Regras de Validacao
+
+1. Toda decisao deve ter ao menos 2 opcoes consideradas.
+2. Toda decisao deve ter `rationale` nao vazio.
+3. Toda decisao deve referenciar ao menos uma fonte de modelagem das Ondas 0-1.
+4. Decisoes com `dependencies` devem ser resolvidas na ordem correta — ou em lote quando circulares.
+5. Premissas de revisao sao obrigatorias — toda decisao tem condicoes que a invalidariam.
+6. Regras praticas obrigatorias: produto multi-superficie torna Headless + BFF quase compulsorio; produto agentic torna evals + idempotencia + cost monitoring + audit-first compulsorios.
+
+---
+
+## Modo de Operacao em Branch (NOVO em v0.4.0)
+
+Quando o gate opera em branch, o ADR e gravado em `gates/branches/{branch-slug}/architecture/`. Toda execucao em branch declara explicitamente o modo via `_mode.md`:
+
+```yaml
+---
+gate: architecture
+branch_slug: string
+mode: extend | reopen
+declared_at: "{ISO-8601}"
+declared_by: string                  # user or agent that recorded the mode
+rationale: string                    # por que extend ou reopen
+human_gate_steps: 1 | 2              # extend = 1 etapa; reopen = 2 etapas
+canonical_adr_invalidated: string | null  # path do ADR canonico invalidado (so quando mode=reopen)
+revision_adr: string | null          # path do adr-NNN-revision-*.md gerado (so quando mode=reopen)
+---
+```
+
+### Modo `extend` (preferencial)
+
+- Branch decide sobre **slot novo** (camada nao decidida no ADR canonico ou nova camada introduzida pela branch).
+- **Nao invalida ADR canonico** do trunk.
+- Filename: `adr-NNN-extend-{decisao}.md`.
+- Human-gate em **uma etapa** (apresenta opcoes -> usuario decide).
+- Atualiza `branch-manifest.md#canonical_divergences.adr_extensions[]`.
+
+### Modo `reopen` (excecional)
+
+- Branch **invalida** ADR canonico do trunk.
+- Filename: `adr-NNN-revision-{decisao}.md`.
+- ADR contem campo `supersedes: <path-do-adr-canonico>` em `manual_edges[]`.
+- Human-gate em **duas etapas**:
+  1. **Etapa 1:** apresenta o ADR canonico que sera invalidado, justificativa e impacto. Usuario aprova **a invalidacao**.
+  2. **Etapa 2:** apresenta as opcoes de revisao com racional. Usuario decide a nova direcao.
+- Severidade `critical` em `branch-manifest.md#canonical_divergences.adr_invalidations[]`.
+- Bloqueia merge automatico para trunk.
+
+### Validacoes adicionais em branch
+
+7. Branch sem `_mode.md` declarado: bloquear gravacao do ADR.
+8. `mode=reopen` sem `canonical_adr_invalidated` preenchido: bloquear gravacao.
+9. `mode=reopen` sem registro em `branch-manifest.md#canonical_divergences.adr_invalidations[]`: bloquear gravacao.
+10. `mode=extend` que tente invalidar ADR canonico: rejeitar e exigir reopen.
+11. **Evidence graph_snapshot obrigatorio (P16, v1.2.0+).** Todo ADR gravado DEVE declarar `evidence.graph_snapshot.run_id` apontando para o `run_id` de `_graph/index.yaml` consultado pela skill produtora antes do write. `consulted_at` reflete o momento da consulta; `stale_at_read: true` quando o usuario optou prosseguir apos `/brain-map check` reportar diff. ADR sem `evidence.graph_snapshot.run_id` e bloqueado pelo wave-reviewer (categoria `graph_evidence_missing`, severidade `critical`).

@@ -1,0 +1,102 @@
+---
+description: "Avanca modelagem de lente especifica ou onda inteira. Aciona o agente da lente correspondente seguindo a pipeline de ondas e respeitando predecessoras + DAG da onda."
+argument-hint: "[numero da lente (ex: 1) ou numero da onda (ex: onda 0) ou 'next' para proxima]"
+non_user_invocable: false
+protocol_skill_role: public_invocable
+allowed-tools:
+  - Read
+  - Write
+  - Edit
+  - Glob
+  - Grep
+  - Bash
+---
+
+# /model — Modelagem de Lente ou Onda
+
+## Contexto
+
+O usuario quer avancar a modelagem do projeto, seja uma lente especifica ou uma onda inteira. Cada onda tem um Decision Axes Gate (DAG) como pre-requisito: `_dag.md` deve existir com `status=completed` antes que as lentes da onda sejam modeladas.
+
+## Instrucoes
+
+1. Resolver o contexto do projeto lendo `metadata.yaml`.
+2. **Active track resolution:** ler `metadata.yaml#active_track`. Se ausente: auto-migrar para `{ type: trunk, set_at: <agora>, set_by: model-skill, prior_track: null }` e avisar. Reportar a track ativa antes de prosseguir.
+3. Verificar readiness do briefing (se primeira modelagem).
+4. Interpretar o argumento:
+   - **Numero de lente (ex: `1`, `24`):** Modelar a lente especifica.
+   - **Numero de onda (ex: `onda 0`, `wave 2`):** Modelar todas as lentes da onda em sequencia.
+   - **`next`:** Identificar a proxima lente ou onda pendente e modelar.
+   - **Sem argumento:** Mostrar status da pipeline e perguntar o que modelar.
+5. Verificar predecessoras: se a lente tem predecessoras nao concluidas, alertar.
+6. **Verificar DAG da onda:** identificar a onda da lente alvo. Resolver path do `_dag.md` na track ativa:
+   - `type=trunk`: `{brain}/modeling/wave-{N}/_dag.md`
+   - `type=branch`: `{brain}/modeling/branches/{slug}/wave-{N}/_dag.md`
+   - Se `_dag.md` ausente ou `status != completed`: bloquear e sugerir `/dag {N}` antes de prosseguir.
+6.1. **Architecture Gate gate (v1.5.0+) — bloqueia Onda 2+:** se onda alvo `>= 2`, verificar que Architecture Gate esta fechado:
+   - Resolver path canonico: `{brain}/gates/architecture/`. Em branch com gate em modo `extend`/`reopen`, considerar tambem `{brain}/gates/branches/{slug}/architecture/` (precedencia branch sobre trunk).
+   - Esperado: pelo menos um `adr-NNN-*.md` com `status: approved` cobrindo as 6 dimensoes canonicas (estilo, topologia, superficies, tenancy, AI, organizacao de codigo). Verificacao read-only via `/brain-query` (ou Glob como fallback). Em branch, `_mode.md` deve declarar `mode` valido (`extend` ou `reopen`).
+   - Se ausente ou incompleto: bloquear com mensagem:
+     ```
+     BLOQUEIO — Architecture Gate nao fechado.
+       Onda {N} exige Architecture Gate fechado (forma congelada antes de modelar nucleo semantico).
+       Ondas dependentes: 2-7 + Phase 2 + Onda 8.
+       Acao: rodar `/gate-arch` apos Onda 1 completa (lens-20, lens-28, lens-16) e wave-review aprovado.
+     ```
+   - Override: usuario pode forcar com confirmacao explicita registrada em `metadata.yaml#tracks[<active>].overrides[]` (categoria `gate_arch_bypass`, severidade `critical`, justificativa obrigatoria, TTL 14 dias). Nao default.
+6.2. **Stack Gate gate (v1.5.0+) — bloqueia Phase 2 e Onda 8:** se onda alvo e `phase-2` ou `8`, verificar que Stack Gate esta fechado:
+   - Resolver path canonico: `{brain}/gates/stack/`. Em branch com gate em modo `extend`/`reopen`, considerar tambem `{brain}/gates/branches/{slug}/stack/`.
+   - Esperado: pelo menos um `adr-NNN-*.md` com `status: approved` declarando stack concreto (linguagens, frameworks, infra, IaC, ferramentas). Em branch, `_mode.md` valido.
+   - Se ausente ou incompleto: bloquear com mensagem:
+     ```
+     BLOQUEIO — Stack Gate nao fechado.
+       {Phase 2 | Onda 8} exige Stack Gate fechado (materia congelada antes de validar e implementar).
+       Ondas dependentes: Phase 2 (reprocessamento de 14 lentes com stack concreta) + Onda 8 (tests, evolution, analytics, support).
+       Acao: rodar `/gate-stack` apos Onda 7 completa (lens-23, lens-25, lens-19) e wave-review aprovado.
+     ```
+   - Override: mesma politica do Architecture Gate (`gate_stack_bypass`, severidade `critical`, justificativa obrigatoria, TTL 14 dias).
+7. Acionar o agente da lente correspondente (ex: `lens-24` para Lente 24). O agente le `_dag.md` como input estruturado e modela dentro do escopo das decisoes ja tomadas — nao reabre eixos.
+8. **Snapshot freshness gate (P16, ANTES do write):** invocar `/brain-map check`. Se reportar diff (`stale=true`), pausar e oferecer ao usuario: (a) rodar `/brain-map rebuild` antes de prosseguir (recomendado), ou (b) prosseguir registrando `evidence.graph_snapshot.stale_at_read: true` no output (auditavel). Capturar `run_id` corrente de `_graph/index.yaml` e `consulted_at` ISO-8601. O agente da lente DEVE incluir este `evidence.graph_snapshot.run_id` no frontmatter do output.
+9. O agente produz output estruturado conforme schema da lente, com `evidence.graph_snapshot` preenchido (P16, v1.2.0+).
+10. Gravar output no path resolvido pela track ativa:
+   - `type=trunk`: `{brain}/modeling/wave-{N}/lens-{NN}-{slug}.md`
+   - `type=branch`: `{brain}/modeling/branches/{branch-slug}/wave-{N}/lens-{NN}-{slug}.md`
+11. Atualizar progresso da track ativa em `metadata.yaml#tracks` (v0.12.0+):
+    - `tracks[<active>].current_phase: modeling`, `tracks[<active>].current_wave: <N>`. Atualizar `last_activity_at`.
+    - Quando a ULTIMA lente de uma onda fecha (ex.: lens-15 fechando Onda 0): adicionar `<N>` em `tracks[<active>].waves_completed[]` (sem duplicar).
+    - Se `tracks` ausente em metadata legado: auto-migrar conforme regra 7 do schema antes de escrever.
+12. **Back-link reverso automatico** (conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 13): apos cada lente gravar com novos `sources[]`/`manual_edges[]`, invocar `/brain-map reverse-link-only` para back-fillar `consumers[]` nos artefatos-alvo (ondas anteriores, gates, DAG). Quando modelar onda inteira, invocar uma unica vez ao final da onda para amortizar custo. Operacao idempotente, sem human-gate.
+13. Acionar `/brain-map` (rebuild) para atualizar o mapa do Brain + snapshot do grafo.
+14. **Apos onda completa** (todas as lentes da onda modeladas): sugerir `/wave-review {N}` para revisao semantica antes de avancar para proxima onda.
+
+## Pipeline de Ondas
+
+```
+Onda 0: DAG → lens-24 → lens-02 → lens-15 → /wave-review 0
+Onda 1: DAG → lens-20 → lens-28 → lens-16 → /wave-review 1
+  ═══ ARCHITECTURE GATE ═══
+Onda 2: DAG → lens-01 → lens-04 → lens-11 → /wave-review 2
+Onda 3: DAG → lens-22 → lens-14 → lens-03 → lens-27 → /wave-review 3
+Onda 4: DAG → lens-10 → lens-12 → lens-09 → /wave-review 4
+Onda 5: DAG → lens-05 → lens-31 → lens-06 → lens-07 → lens-29 → /wave-review 5
+Onda 6: DAG → lens-13 → lens-21 → lens-17 → /wave-review 6
+Onda 7: DAG → lens-23 → lens-25 → lens-19 → /wave-review 7
+  ═══ STACK GATE ═══
+Fase 2 + Onda 8: DAG → lens-08 → lens-18 → lens-26 → lens-30 → /wave-review 8
+```
+
+## Pre-requisitos
+
+- Projeto Dimmy iniciado (`metadata.yaml` presente).
+- Briefing global existente.
+- `active_track` resolvida.
+- `_dag.md` da onda alvo existente com `status=completed`.
+- **Architecture Gate fechado** quando onda alvo `>= 2` (v1.5.0+).
+- **Stack Gate fechado** quando onda alvo e `phase-2` ou `8` (v1.5.0+).
+
+## Notas
+
+- Se a lente tenta reabrir eixo decidido no DAG: bloquear com referencia ao append-log do `_dag.md`.
+- Em branch: leitura comparativa pode usar trunk como canonico, mas escrita sempre na track ativa.
+- DAG ausente → `/dag {N}` antes de modelar.
+- Onda completa sem `/wave-review` → recomendado, nao obrigatorio (mas wave-reviewer pode bloquear `/dag` da proxima onda se tiver `critical` sem override).

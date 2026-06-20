@@ -1,0 +1,12 @@
+# Dimmy Dev — .gitignore canonico do Brain
+# Aplicado pelo project-init em {slug}-brain/.gitignore.
+
+# Heartbeat de sessao concorrente — estado operacional volatil
+# (ver _core/SESSION_HEARTBEAT_PROTOCOL.md)
+_graph/.session-heartbeat.yaml
+
+# Snapshots historicos do grafo materializado: opcional preservar versionados;
+# por default, manter apenas o snapshot corrente (_graph/edges.yaml e
+# _graph/index.yaml sao versionados). Descomente as linhas abaixo se preferir
+# nao versionar history para evitar volume:
+# _graph/history/

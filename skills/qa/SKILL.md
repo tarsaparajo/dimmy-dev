@@ -1,0 +1,169 @@
+---
+description: "Executa ciclo de QA estruturado para uma fatia, feature, set de fatias ou release inteiro. Aciona qa-orchestrator (planejamento derivado da spec) e qa-executor (execucao com captura de evidencias). Resultados consolidados em reviews/qa/, bugs registrados em bug-log.md."
+argument-hint: "<scope>  | examples: feature <delivery-id> | regression <delivery-id-or-area> | smoke | task <task-id>"
+non_user_invocable: false
+protocol_skill_role: public_invocable
+allowed-tools:
+  - Read
+  - Write
+  - Edit
+  - Glob
+  - Grep
+  - Bash
+---
+
+# /qa — Ciclo de QA Estruturado
+
+## Contexto
+
+O usuario quer rodar QA de forma estruturada: plano derivado da spec, execucao com evidencias, resultados consolidados, bugs registrados em `bug-log.md`. Esta skill aciona `qa-orchestrator` (planejamento) e `qa-executor` (execucao) e fecha o loop bidirecional Brain ↔ App via back-link reverso no grafo.
+
+Diferente do TDD interno feito por `impl-executor` durante `/implement` (que cobre o loop verde de uma task individual), `/qa` opera em escopo mais amplo (fatia inteira, regressao cross-feature, smoke pre-release) e produz artefato auditavel no Brain.
+
+## Argumentos
+
+Sintaxe: `/qa <scope> [params]`
+
+| Scope | Params | O que executa |
+|---|---|---|
+| `feature` | `<delivery-id>` | Plano de teste derivado dos criterios de aceitacao da fatia. Cobre cenarios BDD, invariantes, SLOs. |
+| `regression` | `<delivery-id-or-area>` | Plano de teste cobrindo cenarios BDD de fatias previas marcadas afetadas pela mudanca. Util pos-fix. |
+| `smoke` | (nenhum) | Golden path de todas as features `critical` ja entregues. Pre-release. |
+| `task` | `<task-id>` | Validacao pontual de uma task — escopo reduzido, util para QA durante `/implement`. |
+
+Sem argumento: listar fatias com tasks concluidas mas sem QA report registrado e perguntar.
+
+## Pre-requisitos
+
+- `metadata.yaml` existe com `project_slug`.
+- `active_track` resolvido (auto-migra para trunk se ausente).
+- Para `feature` e `task`: spec da fatia existe e tem ancoras `valid`. Se `broken`: bloquear conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md`.
+- Snapshot do grafo fresh (invocar `/brain-map check`; se diff: oferecer rebuild antes).
+
+## Instrucoes
+
+### 1. Resolver contexto
+
+- Ler `metadata.yaml`, capturar `project_slug` e `active_track` (auto-migrar se ausente).
+- Reportar track ativa.
+
+### 2. Snapshot freshness gate
+
+Invocar `/brain-map check`. Se diff nao-vazio, oferecer:
+
+```
+Snapshot do grafo desatualizado. Opcoes:
+  [r] /brain-map rebuild antes de prosseguir (recomendado).
+  [w] Prosseguir com warning (registrar generated_against_stale_snapshot: true no relatorio).
+  [n] Cancelar.
+```
+
+Se ancoras `broken` em spec referenciada pelo escopo: bloquear e escalar para `/spec-review`.
+
+### 3. Determinar escopo e localizar artefatos
+
+- `feature <delivery-id>`: localizar `sdd/deliveries/<delivery-id>/slice-spec.md` (com fallback esparso branch->trunk se branch).
+- `regression <delivery-id-or-area>`: localizar fatias previas afetadas via `/brain-query consumers` na area mudada.
+- `smoke`: listar todas as fatias com `priority: critical` em `tracks[<active>].sdd_progress.deliveries_implemented`.
+- `task <task-id>`: localizar `sdd/tasks/<task-id>.md` e remontar contexto da spec via `spec_id`.
+
+### 4. Acionar qa-orchestrator
+
+Passar escopo, lista de specs/cenarios alvo e snapshot run_id. O agente:
+- Le criterios de aceitacao, cenarios BDD, invariantes, SLOs das specs alvo.
+- Resolve ancoras via grafo (status `valid` obrigatorio).
+- Emite `test_plan` estruturado (ver `agents/quality/qa-orchestrator.md` Secao 2).
+- Apresenta plano para aprovacao humana antes de executar.
+
+### 5. Acionar qa-executor
+
+Apos aprovacao do plano, executar test cases:
+- Automatizados via framework do projeto (Playwright, Vitest, pytest, etc. — declarado no Stack Gate).
+- Manuais quando automatizacao nao e possivel — passos explicitos para o operador.
+- Capturar evidencias (screenshots, logs, outputs) em pasta temporaria do run.
+
+### 6. Consolidar relatorio
+
+Saida estruturada conforme `schemas/quality/qa-report-schema.md` (schema canonico — catalogo completo de findings, severidades, evidencias, edges, regras de validacao). Gravar em:
+
+- `{brain}/reviews/qa/<run-id>.md` (trunk).
+- `{brain}/reviews/branches/{slug}/qa/<run-id>.md` (branch).
+
+Estrutura (resumo — schema canonico tem detalhe completo):
+
+```yaml
+qa_run:
+  run_id: <iso-timestamp-+-shortsha>
+  scope: feature | regression | smoke | task
+  scope_target: <delivery-id | task-id | area | "all-critical">
+  active_track: { type: trunk | branch, branch_slug?: string }
+  snapshot_run_id: <id>
+  generated_against_stale_snapshot: boolean
+  test_plan_ref: <inline ou path>
+  results:
+    total: integer
+    passed: integer
+    failed: integer
+    blocked: integer
+    coverage:
+      bdd_scenarios_covered: integer
+      invariants_covered: integer
+      slos_covered: integer
+  failures:
+    - test_case_id: string
+      derived_from: <scenario-id | invariant-id | slo-id>
+      severity: critical | high | medium | low
+      bug_id: <id criado em bug-log.md>
+      reproduction_steps: string
+      evidence_paths: string[]
+  bugs_registered: string[]   # ids gravados em evolution/bug-log.md
+  next_steps: string[]        # ex.: "Corrigir bug-042 via /fix antes de release"
+```
+
+### 7. Registrar bugs em bug-log.md
+
+Para cada falha com severidade `critical`/`high`, criar entrada em `{brain}/evolution/bug-log.md` com referencia ao QA run, spec ferida, e evidencia.
+
+### 8. Back-link reverso
+
+Apos gravar relatorio, invocar:
+
+```
+/brain-map reverse-link-only --target reviews/qa/<run-id>.md
+```
+
+Para que o relatorio QA apareca como `consumer` das specs/cenarios cobertos no grafo.
+
+### 9. Confirmar ao usuario
+
+```
+QA run concluido: <run-id>
+  Escopo: <scope> <target>
+  Resultados: <passed>/<total> ( <failed> falharam, <blocked> bloqueados )
+  Bugs registrados: <N>
+  Relatorio: reviews/qa/<run-id>.md
+  Track: <ativa>
+
+Proximo passo sugerido:
+  - Sem falhas: prosseguir com /commit ou release.
+  - Falhas critical/high: rodar /fix <bug-id> para cada bug antes de prosseguir.
+  - Falhas medium/low: registrar em backlog ou aceitar com override (justificativa).
+```
+
+## Override de Critical
+
+Se o run tem falhas `critical` e o usuario insiste em prosseguir sem corrigir, exigir:
+
+```
+OVERRIDE: <justificativa explicita>
+```
+
+Override e gravado em `qa_run.override_log[]` no relatorio. Nao apaga falha.
+
+## Cuidados
+
+- **Nao modificar app durante QA.** qa-executor le e executa, nunca altera codigo. Bugs viram entrada em bug-log.md, corrigidos via `/fix`.
+- **Anchors broken bloqueiam.** Antes de planejar, validar todas as ancoras da spec. broken -> escalar para `/spec-review` ou re-modelagem.
+- **Snapshot stale gera warning.** Run prossegue com `generated_against_stale_snapshot: true` registrado para auditoria.
+- **Bidirecionalidade Brain ↔ App.** Bug encontrado pelo QA que revela divergencia spec-codigo dispara propagacao reversa (`/fix` ou `/feature` rota Modelagem) — Brain e codigo permanecem pareados.
+- **Sem MCP de Git.** Operacoes Git decorrentes (commit do bug-log, PR de fix) seguem via `git-ops` agent (CLI nativo, remotos resolvidos em `metadata.yaml#repositories`).

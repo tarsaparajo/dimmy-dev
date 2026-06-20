@@ -1,0 +1,145 @@
+# Schema: Plano de Implementacao
+
+**Tipo:** Schema de saida estruturada
+**Consumidores:** sdd-planner agent, impl-orchestrator, skills /plan, /implement
+**Fase:** SDD (secao 7 do Pipeline SDD)
+**Referencia canonica:** _core/SDD_PIPELINE.md
+**Catalogo canonico de EdgeType:** `schemas/_graph/edge-schema.md` (Secao "Catalogo de Tipos") — fonte unica para todos os valores aceitos em `manual_edges[].type`.
+
+> **Convencao canonica de paths de branch (v1.7.0+):** todos os paths `branches/{slug}/`, `branches/{branch-slug}/` ou `branches/{branch_slug}/` referenciados neste schema devem ser interpretados como `branches/{NNN}-{slug}/` no filesystem real (NNN = indice cronologico zero-padded). O `branch_slug` canonico (sem prefixo) e a identidade. Path resolution via `metadata.yaml#tracks.branches[{slug}].index` ou glob `branches/*-{slug}/`. Ver `_core/BRANCH_FOLDER_NAMING.md`.
+
+---
+
+## Estrutura
+
+```yaml
+---
+id: "impl-plan-{delivery-id}"
+schema_version: "1.0"
+project_slug: "{project-slug}"
+delivery_ref: "delivery-{id}"
+slice_spec_ref: "slice-spec-{delivery-id}"
+date: "{ISO-8601}"
+status: draft | approved | in_progress | completed
+
+# Active Track (canon: _core/ACTIVE_TRACK_RESOLUTION.md) — herdado do delivery-cut/slice-spec
+active_track:
+  type: trunk | branch
+  branch_slug: string | null      # preenchido quando type=branch
+
+# Frontmatter Padrao do Grafo (referenciar schemas/_graph/edge-schema.md + schemas/_graph/graph-snapshot-schema.md)
+sources:                          # spec e recorte que originam o plano — alimenta edges derived_from
+  - path: string
+    type: slice_spec | delivery_cut | adr | other
+    description: string
+consumers: []                     # back-filled pelo brain-map — tasks geradas a partir deste plano
+manual_edges: []                  # edges declaradas explicitamente fora de sources
+# Cada manual_edge:
+#   - to: string
+#     type: <EdgeType do catalogo canonico — schemas/_graph/edge-schema.md, Secao "Catalogo de Tipos">
+#     rationale: string
+#     target_section: string | null
+
+# Evidence (P16 — graph-first universal, v1.2.0+)
+# Materializa o run_id do snapshot do grafo consultado durante a producao deste plano.
+# Permite ao impl-reviewer auditar leitura parcial (P19) e detectar producao sobre snapshot stale.
+evidence:
+  graph_snapshot:
+    run_id: string                # run_id de _graph/index.yaml consultado (ULID|UUID)
+    consulted_at: string          # ISO-8601 do momento da consulta
+    stale_at_read: boolean        # true se /brain-map check reportou diff e usuario optou prosseguir
+---
+```
+
+> **Nota sobre o grafo.** O `brain-map` deriva edges a partir de `sources`, `local_adrs[].global_adr_ref` (edges `depends_on`) e referencias a contratos. `manual_edges` cobre o que nao e derivavel. `consumers` e back-filled.
+
+## Corpo do Plano
+
+### 1. Visao Geral
+
+```yaml
+overview:
+  goal: string                    # objetivo da implementacao
+  subsystem: string               # subsistema alvo
+  flow_policy: contract_first_sequential | contract_first_parallel_mock | expand_contract_coordinated
+  flow_policy_rationale: string   # por que esta politica
+  estimated_task_count: integer   # numero estimado de tasks
+  risks:
+    - risk: string                # descricao do risco
+      mitigation: string          # mitigacao
+      probability: low | medium | high
+      impact: low | medium | high
+```
+
+### 2. Fatias Internas
+
+```yaml
+internal_slices:
+  - slice_id: string              # identificador
+    name: string                  # nome da fatia interna
+    description: string           # o que e implementado
+    dependencies: string[]        # slice_ids que devem estar prontas antes
+    subsystem_scope: string       # subsistema (fatias internas a subsistema)
+    type: delivery | spike        # spike = codigo descartavel -> termina em ADR
+    spike_adr_ref: string | null  # se spike, ADR que produz
+```
+
+### 3. Sequenciamento
+
+```yaml
+sequencing:
+  phases:
+    - phase_name: string          # nome da fase (ex: "Contratos", "Testes", "Implementacao core")
+      slices: string[]            # slice_ids nesta fase
+      can_parallelize: boolean    # se as slices podem ser feitas em paralelo
+      gate_before_next: boolean   # se precisa de aprovacao antes da proxima fase
+```
+
+### 4. Decisoes Locais (ADRs locais)
+
+```yaml
+local_adrs:
+  - adr_id: string                # identificador local (ex: "local-adr-001")
+    title: string                 # titulo
+    decision: string              # decisao
+    scope: slice | subsystem | named_set
+    scope_name: string            # nome do escopo
+    global_adr_ref: string | null # ADR global que refina (nunca contradiz) — path-ancora
+    rationale: string             # racional
+    promotable: boolean           # se pode ser promovido a ADR global
+    storage_path: string          # path-ancora onde o local-ADR e gravado, derivado da active_track:
+                                  #   trunk:  "sdd/plans/local-adrs/{adr-id}-{slug}.md"
+                                  #   branch: "sdd/branches/{branch-slug}/plans/local-adrs/{adr-id}-{slug}.md"
+                                  # Template: templates/brain/local-adr.md
+```
+
+> **Storage de local-ADRs.** Cada local-ADR e materializado em arquivo proprio em `sdd/plans/local-adrs/` (trunk) ou `sdd/branches/{slug}/plans/local-adrs/` (branch), seguindo `templates/brain/local-adr.md`. O bloco `local_adrs[]` no impl-plan registra metadado + ponteiro (`storage_path`); o conteudo completo (contexto, racional, consequencias) vive no arquivo apontado. Permite que o `brain-map` materialize edges `depends_on` para `global_adr_ref` e que o `gap-radar` valide referencias.
+
+### 5. Politica de Fluxo Declarada
+
+```yaml
+flow_policy_declaration:
+  policy: contract_first_sequential | contract_first_parallel_mock | expand_contract_coordinated
+  rationale: string               # por que esta politica para esta entrega
+  contract_changes:
+    - contract_ref: string        # referencia ao contrato
+      change_type: new | breaking | non_breaking | deprecation
+      old_version: string | null  # versao anterior (se existente)
+      new_version: string         # nova versao
+  mock_strategy: string | null    # como mocks serao derivados (se paralelo com mock)
+  coexistence_plan: string | null # plano de coexistencia (se expand-contract)
+  cleanup_trigger: string | null  # criterio de cleanup da versao antiga (se expand-contract)
+```
+
+---
+
+## Regras de Validacao
+
+1. Fatias internas devem estar dentro de um unico subsistema — cross-subsistema exige contrato versionado.
+2. Spikes terminam em ADR, nunca em codigo mergeado.
+3. ADRs locais nunca contradizem ADRs globais — contradicao e reabertura de Gate.
+4. Mudanca coordenada cross-subsistema exige politica de fluxo declarada e testes de contrato.
+5. Expand-contract exige `cleanup_trigger` definido (telemetria confirma zero trafego na versao antiga).
+6. O plano NAO e Gantt — e sequenciamento logico com dependencias explicitas.
+7. Quando executor e agente de IA: task sizing encolhe e contrato fica mais apertado.
+8. **Evidence graph_snapshot obrigatorio (P16, v1.2.0+).** Todo plano gravado DEVE declarar `evidence.graph_snapshot.run_id` apontando para o `run_id` de `_graph/index.yaml` consultado pela skill produtora antes do write. `consulted_at` deve refletir o momento da consulta. `stale_at_read: true` quando o usuario optou prosseguir apos `/brain-map check` reportar diff. Plano sem `evidence.graph_snapshot.run_id` e bloqueado pelo impl-reviewer (categoria `graph_evidence_missing`, severidade `critical`); com `stale_at_read: true` recebe finding `produced_against_stale_snapshot` (severidade `high`, nao bloqueante — auditavel).

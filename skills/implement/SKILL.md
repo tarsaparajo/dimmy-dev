@@ -1,0 +1,63 @@
+---
+description: "Executa task de implementacao seguindo o ciclo testes-codigo-verificacao. Aciona impl-orchestrator que coordena frontend/backend enrichment, executor, e reviewer."
+argument-hint: "[id da task ou 'next' para proxima task pendente]"
+non_user_invocable: false
+protocol_skill_role: public_invocable
+allowed-tools:
+  - Read
+  - Write
+  - Edit
+  - Glob
+  - Grep
+  - Bash
+---
+
+# /implement — Execucao de Task de Implementacao
+
+## Contexto
+
+O usuario quer implementar uma task especifica ou avancar para a proxima task pendente.
+
+## Instrucoes
+
+1. Resolver o contexto do projeto lendo `metadata.yaml`.
+2. **Active track resolution:** ler `metadata.yaml#active_track` para resolver paths.
+3. Interpretar o argumento:
+   - **ID da task:** Implementar esta task especifica.
+   - **`next`:** Identificar a proxima task pendente (respeitando dependencias) e implementar.
+   - **Sem argumento:** Listar tasks prontas para implementacao.
+4. **Spec-review blocking gate:** identificar a fatia (`spec_id`) da task selecionada via task-frontmatter ou plano. Verificar se existe relatorio de spec-review da fatia em `reviews/spec-review/{spec_id}.md` (trunk) ou `reviews/branches/{slug}/spec-review/{spec_id}.md` (branch).
+   - Se nao existe: avisar e sugerir `/spec-review {spec_id}` (recomendado, nao obrigatorio).
+   - Se existe e tem `critical` sem override: bloquear `/implement` e listar achados.
+   - Se existe e passou: prosseguir.
+5. **Anchor status gate** (consumir grafo materializado): consultar `{slug}-brain/_graph/edges.yaml` para validar `status` de cada `anchor_refs[].path` da task (e da spec/plano referenciados). Se snapshot ausente ou defasado, invocar `/brain-map check` antes. Se qualquer anchor_ref da task tem `status: broken`: abortar `/implement` e escalar para usuario corrigir spec/Brain conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 4. Se ha `stale`: avisar `impl-executor` para reabrir destinos antes de codar (escalar para human-gate se afeta o plano).
+6. Acionar `impl-orchestrator` com a task selecionada.
+7. O orquestrador segue o ciclo:
+   - Validar ancoras da task (task → spec → Brain) consultando `_graph/edges.yaml`.
+   - Enriquecer contexto via `impl-frontend` ou `impl-backend`.
+   - Gerar testes a partir da spec (test-first).
+   - Implementar codigo via `impl-executor`.
+   - Revisar via `impl-reviewer`.
+8. Task marcada como concluida quando DoD atendido.
+9. **Atualizar progresso da track ativa em `metadata.yaml#tracks` quando fatia completa (v0.12.0+):**
+   - Quando a ultima task de uma fatia e marcada concluida: `tracks[<active>].sdd_progress.deliveries_implemented += 1`.
+   - `tracks[<active>].current_phase: implementing` (se nao estava).
+   - `tracks[<active>].last_activity_at = <agora>`.
+   - Se `tracks` ausente em metadata legado: auto-migrar conforme regra 7 do `schemas/project/metadata-schema.md` antes de escrever. **Nao escrever** em campos globais removidos em v0.12.0.
+10. **QA gate sugerido pos-DoD (v1.1.0+):** ao concluir a ultima task de uma fatia, sugerir `/qa feature <delivery-id>` como next-step canonico. Recomendado, nao bloqueante:
+    - Se a fatia tem cenarios BDD declarados na spec (`scenarios[]` com `priority: critical | high`): sugerir QA enfaticamente.
+    - Se a fatia e somente refactor sem mudanca comportamental observavel: sugerir `/qa regression <area>` como alternativa.
+    - Mensagem canonica:
+      ```
+      Fatia <delivery-id> concluida (DoD atendido). Sugerido:
+        /qa feature <delivery-id>   # planeja e executa QA estruturado da fatia
+      Pular nao bloqueia, mas o ciclo Brain ↔ App fica sem evidencia auditavel ate /qa rodar.
+      ```
+
+## Rotas de Navegacao (SDD_PIPELINE.md)
+
+- **Rota 1:** Task → Spec → Schemas → Modelagens.
+- **Rota 2:** Frontend Design System.
+- **Rota 3:** Reviewer.
+- **Rota 4:** Reverse Propagation (descoberta → atualiza Brain).
+- **Rota 5:** Lens Agent (consulta modelagem durante implementacao).

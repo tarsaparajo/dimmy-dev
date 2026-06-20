@@ -1,0 +1,262 @@
+# Schema: Spec de Comportamento da Fatia
+
+**Tipo:** Schema de saida estruturada
+**Consumidores:** sdd-slice agent, impl-executor, impl-reviewer, skills /spec, /implement, /review
+**Fase:** SDD (secao 3 do Pipeline SDD)
+**Referencia canonica:** _core/SDD_PIPELINE.md
+**Resolucao de ancoras:** `_core/ANCHOR_RESOLUTION_PROTOCOL.md` (formato de path-ancora, fallback esparso branch->trunk, status valid/stale/broken, EdgeType derivado de cada familia `*_refs[]`)
+**Catalogo canonico de EdgeType:** `schemas/_graph/edge-schema.md` (Secao "Catalogo de Tipos") — fonte unica para todos os valores aceitos em `manual_edges[].type`.
+
+---
+
+## Estrutura
+
+```yaml
+---
+id: "slice-spec-{delivery-id}"
+schema_version: "1.0"
+project_slug: "{project-slug}"
+delivery_ref: "delivery-{id}"    # referencia ao recorte de entrega
+date: "{ISO-8601}"
+status: draft | approved | implemented | verified
+
+# Active Track (canon: _core/ACTIVE_TRACK_RESOLUTION.md) — herdado do delivery-cut
+active_track:
+  type: trunk | branch
+  branch_slug: string | null      # preenchido quando type=branch
+
+branch_ref: null | string         # DEPRECATED em favor de active_track; mantido para retrocompat. Espelha active_track.branch_slug quando type=branch.
+
+# Particao P18 (v1.2.0+) — escopo de aplicacao da fatia
+applications_in_scope:              # OBRIGATORIO em v1.2.0+. Em modo trunk: herda de metadata.applications. Em modo branch: herda estritamente de branch-manifest.intent.applications_in_scope.
+  backend: []                       # service-ids que esta fatia toca em backend (ex.: ["api-core"])
+  frontend: []                      # client-ids que esta fatia toca em frontend (ex.: ["web", "mobile"])
+  services: []                      # worker-ids que esta fatia toca em services (ex.: ["event-processor"])
+# Validacao em escrita (regras 9 e 10 abaixo, formalizadas em v1.3.2+): todos os ids devem existir em metadata.yaml#applications. Em modo branch, devem ser SUBCONJUNTO ESTRITO de branch-manifest.intent.applications_in_scope. Validacao opera no gerador (sdd-slice agent), nao apenas no spec-reviewer.
+
+# 4 propriedades obrigatorias da spec (canon: _core/SDD_PIPELINE.md secao 3)
+mandatory_properties:
+  executable: true                # spec executavel (cenarios BDD + invariantes + SLOs ativos no CI)
+  complete: true                  # cobertura mensuravel de criterios e nao-objetivos explicitos
+  decoupled: true                 # rastreabilidade bidirecional via anchor_refs tipados; sem acoplamento direto a implementacao
+  stable: true                    # ancoras estaveis (paths + ids) — quebrar ancora exige bump de versao
+# Nota: cada propriedade e ENFORCED por regra de validacao (ver Regras de Validacao no fim do schema).
+
+# Frontmatter Padrao do Grafo (referenciar schemas/_graph/edge-schema.md + schemas/_graph/graph-snapshot-schema.md)
+sources:                          # de onde a spec deriva — alimenta edges do tipo derived_from
+  - path: string                  # path relativo ao Brain root
+    type: delivery_cut | spec | adr | other
+    description: string
+consumers: []                     # back-filled pelo brain-map — quem consome esta spec (impl-plan, tasks, contratos)
+manual_edges: []                  # edges declaradas explicitamente que nao saem de sources/anchor_refs
+# Cada manual_edge:
+#   - to: string                  # path relativo ao Brain root (com #section opcional)
+#     type: <EdgeType do catalogo canonico — schemas/_graph/edge-schema.md, Secao "Catalogo de Tipos">
+#     rationale: string
+#     target_section: string | null
+
+# Evidence (P16 — graph-first universal, v1.2.0+)
+# Materializa o run_id do snapshot do grafo consultado durante a producao desta spec.
+# Permite ao spec-reviewer auditar leitura parcial (P19) e detectar producao sobre snapshot stale.
+evidence:
+  graph_snapshot:
+    run_id: string                # run_id de _graph/index.yaml consultado (ULID|UUID)
+    consulted_at: string          # ISO-8601 do momento da consulta
+    stale_at_read: boolean        # true se /brain-map check reportou diff e usuario optou prosseguir
+---
+```
+
+> **Nota sobre o grafo.** As entradas de `anchor_refs` (Secao 2 abaixo) sao convertidas pelo `brain-map` em edges tipados (`domain_ref`, `behavior_ref`, `data_ref`, `contract_ref`, `adr_ref`, `component_ref`, `event_ref`, `nfr_ref`, `privacy_ref`, `threat_ref`). `sources` alimentam `derived_from`. `manual_edges` permitem declarar relacoes que nao saem das duas fontes anteriores. `consumers` e back-filled — nao preenchido manualmente.
+
+## Corpo da Spec
+
+### 1. Rastreabilidade Bidirecional
+
+```yaml
+traceability_map:
+  spec_to_pipeline:               # cada elemento da spec aponta para a pipeline macro
+    - spec_element: string        # elemento desta spec
+      pipeline_ref: string        # path ancora para artefato do Brain
+      type: domain | behavior | data | contract | adr | component | event | nfr | privacy | threat
+  pipeline_coverage:              # elementos da pipeline macro cobertos sao contaveis
+    total_elements_referenced: integer
+    uncovered_elements: string[]  # elementos da pipeline NAO cobertos (sinal acionavel)
+```
+
+### 2. Anchor Refs Tipados
+
+> Todas as 10 familias canonicas de `*_refs[]` sao declaraveis. Cada familia mapeia 1:1 a um EdgeType do catalogo (`schemas/_graph/edge-schema.md` — Secao "Catalogo de Tipos"). Familias nao usadas pela fatia ficam vazias, nao omitidas. Paths sao **relativos ao Brain root** (sem prefixo `{slug}-brain/`).
+
+```yaml
+anchor_refs:
+  domain_refs:                    # -> EdgeType domain_ref
+    - path: string                # ex: modeling/wave-2/lens-01-domain.md#secao
+      what: string
+  behavior_refs:                  # -> EdgeType behavior_ref
+    - path: string                # ex: modeling/wave-2/lens-04-behavior.md#cenario
+      what: string
+  data_refs:                      # -> EdgeType data_ref
+    - path: string                # ex: modeling/wave-3/lens-03-data.md#entidade
+      what: string
+  event_refs:                     # -> EdgeType event_ref
+    - path: string                # ex: modeling/wave-2/lens-11-events.md#evento
+      what: string
+  nfr_refs:                       # -> EdgeType nfr_ref
+    - path: string                # ex: modeling/wave-0/lens-02-requirements.md#nfr
+      what: string
+  contract_refs:                  # -> EdgeType contract_ref
+    - path: string                # ex: sdd/contracts/{id}.md
+      what: string
+  adr_refs:                       # -> EdgeType adr_ref
+    - path: string                # ex: gates/architecture/adr-{id}.md ou sdd/deliveries/{id}/local-adrs/
+      what: string
+  component_refs:                 # -> EdgeType component_ref
+    - path: string                # ex: modeling/wave-5/lens-07-components.md#componente
+      what: string
+  privacy_refs:                   # -> EdgeType privacy_ref
+    - path: string | null         # ex: modeling/wave-1/lens-28-privacy.md#secao
+      what: string | null
+  threat_refs:                    # -> EdgeType threat_ref
+    - path: string | null         # ex: modeling/wave-1/lens-16-risks.md#threat
+      what: string | null
+  invariant_refs:                 # -> EdgeType invariant_ref (v0.10.0+)
+    - path: string                # ex: sdd/specs/{outra-spec}.md#invariant-{id} ou modeling/wave-2/lens-01-domain.md#invariante-{id}
+      what: string                # invariante consumida desta spec (cross-spec ou de modelagem)
+  slo_refs:                       # -> EdgeType slo_ref (v0.10.0+)
+    - path: string                # ex: sdd/specs/{outra-spec}.md#slo-{id} ou modeling/wave-0/lens-02-requirements.md#slo-{id}
+      what: string                # SLO consumido desta spec (cross-spec ou de modelagem)
+```
+
+> **Nota sobre `invariant_refs[]`/`slo_refs[]`.** Estas duas familias declaram referencias **a invariantes/SLOs ja existentes** (em outra slice-spec ou em modelagem) que esta fatia consome ou estende. As invariantes/SLOs **declaradas** internamente pela propria fatia continuam em Secoes 4 e 5 do corpo (`invariants[]` e `slos[]`); cada item dessas secoes e endereçavel por tasks via `task.spec_anchors.invariants[]`/`slos[]` (que se materializam como edges `covers` da task para a spec, com reverso `tested_by`).
+
+### 3. Cenarios BDD
+
+```yaml
+bdd_scenarios:
+  - scenario_id: string           # identificador
+    name: string                  # nome do cenario
+    given: string                 # pre-condicao
+    when: string                  # acao
+    then: string                  # resultado esperado
+    behavior_ref: string          # ancora para lens-04-behavior
+    test_type: deterministic | stochastic
+    priority: must | should | could
+```
+
+### 4. Invariantes
+
+```yaml
+invariants:
+  - invariant_id: string          # identificador
+    description: string           # descricao do invariante
+    domain_ref: string            # ancora para lens-01-domain
+    enforcement: compile_time | runtime | test | manual
+```
+
+### 5. SLOs da Fatia
+
+```yaml
+slos:
+  - slo_id: string               # identificador
+    metric: string                # metrica (latency_p99, availability, error_rate, etc.)
+    target: string                # alvo (ex: "< 200ms", "> 99.9%")
+    nfr_ref: string               # ancora para lens-02-requirements
+    measurement: string           # como medir
+```
+
+### 6. Nao-Objetivos
+
+```yaml
+non_goals:
+  - description: string           # o que esta spec NAO faz
+    covered_by: string | null     # referencia a outra fatia que cobre (se existir)
+    rationale: string             # por que nao esta nesta fatia
+```
+
+### 7. Criterios de Aceitacao
+
+```yaml
+acceptance_criteria:
+  - criterion_id: string          # identificador
+    description: string           # descricao
+    type: deterministic | stochastic
+    test_mapping: string          # para deterministic: nome do teste. Para stochastic: nome do eval
+    bdd_scenario_ref: string | null  # cenario BDD associado
+```
+
+### 8. Flags TDD + EDD (v1.21.0+)
+
+```yaml
+# Flags canonicos para sequencia TDD -> EDD do impl-orchestrator
+tests_required: true | false       # default: true se ha codigo deterministico
+evaluation_required: true | false  # default: true se fatia toca componente estocastico
+```
+
+### 9. Evaluation Outline (v1.21.0+, obrigatorio quando evaluation_required: true)
+
+```yaml
+evaluation_outline:
+  eval_dimensions:                   # quais das 4 dimensoes canonicas (skill agent-evaluation-protocol)
+    - trajectory                     # opcional
+    - tool_call                      # opcional
+    - final_output                   # quase sempre
+    - operational                    # quase sempre
+  golden_categories:                 # quais das 5 categorias canonicas
+    - happy_path                     # quase sempre
+    - edge_cases                     # quase sempre
+    - adversarial                    # quando lens-16 marca risco
+    - regression                     # cresce com a vida do projeto
+    - multi_turn                     # quando conversacional
+  judge_strategy: single_judge | multi_judge_majority | calibrated_against_humans
+  online_evaluation_posture: none | sampling_only | shadow | canary | shadow_plus_canary
+  enrichment_loop: none | manual_promotion | semi_automatic | fully_automated_with_human_gate
+  expected_trajectory_outline: string   # linhas gerais do caminho esperado — NAO trajectory completa
+  expected_tool_calls_outline:
+    - tool_name: string
+      what: string                      # linha geral do que espera invocar
+  pass_thresholds:
+    regression_rate_max: float           # tipicamente 0.05
+    cost_per_eval_max_usd: float
+    p95_latency_max_ms: integer
+    adversarial_pass_rate_min: float     # tipicamente 0.95
+  anchor_to:                              # ancoras canonicas EDD
+    - lens-21-harness                     # diretrizes EDD modeladas
+    - core/harness/agents/{agent-id}/_harness.md  # quando canonizado
+```
+
+### 10. Mock Outline (v1.21.0+, obrigatorio quando tests_required: true E fatia chama componente estocastico)
+
+```yaml
+mock_outline:
+  strategy: none | record_replay | deterministic_seed | mock_models | hybrid
+  components_to_mock:
+    - component_id: string
+      what: string                      # linha geral do que mockar
+  pass_thresholds:
+    coverage_min: float                 # tipicamente 0.80
+  anchor_to:                            # ancoras canonicas
+    - lens-08-tests                     # eixo mocks_strategy_for_stochastic
+```
+
+---
+
+## Regras de Validacao
+
+1. **As 4 propriedades obrigatorias canon** (`_core/SDD_PIPELINE.md` secao 3) devem estar `true` no frontmatter `mandatory_properties`:
+   - `executable`: cenarios BDD + invariantes + SLOs declarados e ligaveis a teste/eval no CI.
+   - `complete`: `acceptance_criteria` cobre todos os comportamentos da fatia E `non_goals` lista o que esta fora do escopo.
+   - `decoupled`: `anchor_refs` tipados apontam para o Brain — spec nao referencia diretamente implementacao.
+   - `stable`: paths em `anchor_refs` resolvem (`status: valid`) e ids de cenario/invariante/SLO sao versionados.
+   Qualquer propriedade `false` ou ausente e condicao de bloqueio.
+2. Todo `anchor_refs` deve apontar para artefato existente — referencia inexistente e condicao de bloqueio.
+3. Todo cenario BDD deve ter `behavior_ref` preenchido.
+4. Todo SLO deve ter `nfr_ref` preenchido.
+5. `non_goals` nunca pode estar vazio (decorrencia da propriedade `complete`).
+6. Criterios de aceitacao do tipo `stochastic` mapeiam para evals, NAO para testes deterministicos.
+7. Cenarios BDD nao cobertos por nenhuma fatia sao sinal acionavel (campo `uncovered_elements`).
+8. **Evidence graph_snapshot obrigatorio (P16, v1.2.0+).** Toda spec gravada DEVE declarar `evidence.graph_snapshot.run_id` apontando para o `run_id` de `_graph/index.yaml` consultado pela skill produtora antes do write. `consulted_at` deve refletir o momento da consulta. `stale_at_read: true` quando o usuario optou prosseguir apos `/brain-map check` reportar diff. Spec sem `evidence.graph_snapshot.run_id` e bloqueada pelo spec-reviewer (categoria `graph_evidence_missing`, severidade `critical`); spec com `stale_at_read: true` recebe finding `produced_against_stale_snapshot` (severidade `high`, nao bloqueante — auditavel).
+9. **Subset constraint de `applications_in_scope[]` (P18, v1.3.2+ — formalizada).** Todo subcampo (`backend[]`, `frontend[]`, `services[]`) de `applications_in_scope` deve ser **subconjunto estrito** do `metadata.yaml#applications` correspondente. Quando `active_track.type=branch`, deve ser **subconjunto adicional** de `branch-manifest.md#intent.applications_in_scope` correspondente. Severidade `critical` em quebra. Validacao opera no **gerador da spec (`sdd-slice` agent)** antes de gravar — nao depende de spec-reviewer detectar a posteriori. Finding `applications_in_scope_subset_violation` em quebra, citando: id violador, conjunto pai esperado (metadata ou branch-manifest), e a fonte de verdade aplicavel. Sub-categoria `application_scope_drift` continua sendo emitida pelo spec-reviewer apenas para casos em que a spec foi gerada contornando o gerador (edicao manual posterior).
+10. **Validacao de existencia em `metadata.yaml#applications`.** Cada id em `applications_in_scope.backend[]`, `.frontend[]`, `.services[]` deve estar declarado no bloco correspondente em `metadata.yaml#applications` (regra 21 do metadata-schema). Id ausente = `application_not_declared` (severidade `critical`). Validacao tambem opera no gerador.
+11. **Flags EDD + TDD obrigatorios (v1.21.0+).** Toda spec declara `tests_required` e `evaluation_required` (bool). Ambos `false` simultaneamente e bloqueio (`spec_without_validation_strategy`, severidade `critical`). Quando `evaluation_required: true`, `evaluation_outline` obrigatorio. Quando `tests_required: true` E spec contem ancoras Lente 21, `mock_outline` recomendado (warning `mock_outline_missing_for_hybrid`).
+12. **Coerencia `evaluation_outline` (v1.21.0+).** Quando declarado: `eval_dimensions[]` minimo `[final_output]`; `golden_categories[]` minimo `[happy_path]`; `pass_thresholds` obrigatorio; `anchor_to` deve incluir `lens-21-harness` (e tambem `core/harness/agents/{id}/_harness.md` quando canonizado). Quebra = finding `evaluation_outline_incomplete` (severidade `high`).
+13. **Coerencia `mock_outline` (v1.21.0+).** Quando declarado: `strategy` obrigatorio (nao `none` — se nao mocka, omitir `mock_outline` inteiro); `anchor_to` deve incluir `lens-08-tests`. Quebra = finding `mock_outline_incomplete` (severidade `medium`).

@@ -1,0 +1,57 @@
+# Schema: Lente 16 — Risks
+
+**Tipo:** Schema de saida estruturada per-lens
+**Base:** schemas/modeling/lens-output-schema.md
+**Onda:** 1
+**Agente:** agents/modeling/wave-1/lens-16-risks.md
+
+---
+
+## Heranca
+
+Este schema herda TODOS os campos de `lens-output-schema.md`. Os campos abaixo sao ADICIONAIS e especificos desta lente.
+
+## Eixos de Decisao Recebidos do DAG
+
+> Estes eixos pertencem ao DAG da onda (`modeling/wave-{N}/_dag.md`). A lente os **consome** como input read-only — nao decide valor aqui (Principio 12). O catalogo abaixo serve como referencia rapida; valores escolhidos vivem no `_dag.md` da onda.
+
+```yaml
+axes_consumed_from_dag:
+  - axis_id: threat_modeling
+    options_catalog: "none | stride_critical | stride_systematic | continuous"
+  - axis_id: defense_in_depth
+    options_catalog: "one_layer | two_layers | three_layers | complete"
+  - axis_id: irreversible_actions
+    options_catalog: "no_distinction | always_confirm | per_action_classification"
+  - axis_id: ai_guardrails
+    options_catalog: "none | cost_caps | caps_plus_allowlist | complete"
+  - axis_id: runbook_policy
+    options_catalog: "none | documentation | tested_game_days | code_with_automation"
+  - axis_id: human_approval
+    options_catalog: "manual | in_product | hitl_structured"
+  - axis_id: risk_categorization
+    options_catalog: "informal | by_severity | severity_probability | risk_matrix"
+```
+
+Para cada eixo, a lente:
+1. Le `chosen.option_label` do `_dag.md` daquela onda.
+2. Registra a escolha em `decision_axes[]` (campo do schema base) com `chosen_option` igual a escolha do DAG.
+3. Modela dentro do escopo da escolha — nao reabre eixo.
+4. Reabertura silenciosa de eixo decidido no DAG e detectada pelo `wave-reviewer` como `dag_drift`.
+
+
+## Modelagem Detalhada
+
+Riscos e Guardrails: threat modeling STRIDE, defense in depth, guardrails de IA, acoes reversiveis vs irreversiveis, kill switches, runbooks.
+
+## Referencias Cruzadas Esperadas
+
+Alimenta: Architecture Gate. Alimentada por: Lente 20 (governance), Lente 28 (privacy), briefing.
+
+---
+
+## Regras de Validacao
+
+1. Herda todas as regras de `lens-output-schema.md`.
+2. Eixos de decisao consumidos do DAG devem ser registrados em `decision_axes[]` (schema base) com `chosen_option` espelhando a escolha do `_dag.md` da onda. Reabertura local de eixo nao e permitida.
+3. Referencias cruzadas esperadas devem ser verificadas quando as lentes referenciadas existirem.

@@ -1,0 +1,62 @@
+# Schema: Lente 10 — Structural
+
+**Tipo:** Schema de saida estruturada per-lens
+**Base:** schemas/modeling/lens-output-schema.md
+**Onda:** 4
+**Agente:** agents/modeling/wave-4/lens-10-structural.md
+
+---
+
+## Heranca
+
+Este schema herda TODOS os campos de `lens-output-schema.md`. Os campos abaixo sao ADICIONAIS e especificos desta lente.
+
+## Eixos de Decisao Recebidos do DAG
+
+> Estes eixos pertencem ao DAG da onda (`modeling/wave-{N}/_dag.md`). A lente os **consome** como input read-only — nao decide valor aqui (Principio 12). O catalogo abaixo serve como referencia rapida; valores escolhidos vivem no `_dag.md` da onda.
+
+```yaml
+axes_consumed_from_dag:
+  - axis_id: mda_adoption
+    options_catalog: "none | partial | complete"
+  - axis_id: model_source_of_truth
+    options_catalog: "manual_code | schema_files | custom_dsl | mda_tool"
+  - axis_id: codegen_boundary
+    options_catalog: "none | types_validators | types_clients_servers | broad_with_partials"
+  - axis_id: dsl_position
+    options_catalog: "none | embedded | external_with_parser | external_with_tooling"
+  - axis_id: t2m_posture
+    options_catalog: "none | legacy_parsing | llm_extraction_validated"
+  - axis_id: stochastic_deterministic_boundary
+    options_catalog: "none | present"
+  - axis_id: structural_contract_versioning
+    options_catalog: "none | semver | semver_breaking_policy | semver_dual_write"
+```
+
+Para cada eixo, a lente:
+1. Le `chosen.option_label` do `_dag.md` daquela onda.
+2. Registra a escolha em `decision_axes[]` (campo do schema base) com `chosen_option` igual a escolha do DAG.
+3. Modela dentro do escopo da escolha — nao reabre eixo.
+4. Reabertura silenciosa de eixo decidido no DAG e detectada pelo `wave-reviewer` como `dag_drift`.
+
+
+## Modelagem Detalhada
+
+Modelagem Estrutural e Semantica / MDA: CIM/PIM/PSM, transformacoes M2M/M2T/T2M, DSLs, fronteira estocastico/deterministico.
+
+## Referencias Cruzadas Esperadas
+
+Alimenta: Lente 12 (integracoes). Alimentada por: Lente 1 (domain), Architecture Gate.
+
+
+## Fase 2 (pos-Stack Gate)
+
+Esta lente requer fase 2 apos Stack Decision Gate. Na fase 2, o campo `phase_2_delta` do schema base e obrigatorio, com `stack_decisions_applied` e `concrete_choices` preenchidos referenciando ADRs do Stack Gate.
+
+---
+
+## Regras de Validacao
+
+1. Herda todas as regras de `lens-output-schema.md`.
+2. Eixos de decisao consumidos do DAG devem ser registrados em `decision_axes[]` (schema base) com `chosen_option` espelhando a escolha do `_dag.md` da onda. Reabertura local de eixo nao e permitida.
+3. Referencias cruzadas esperadas devem ser verificadas quando as lentes referenciadas existirem.

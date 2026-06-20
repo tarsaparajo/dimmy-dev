@@ -1,0 +1,309 @@
+# MODELING_PORTAL — Protocolo dos Portais por Lente (v1.11.0+, reposicionado em v1.13.0+)
+
+**Tipo:** Protocolo canonico + indice dos portais de lente.
+**Consumidores primarios:** 31 agentes de lente (passo 4.6 do fluxo de operacao).
+**Consumidores secundarios:** `phase-2-orchestrator`, `evolving-feature`, `evolving-bugfix`, `decision-axes-gate` (pre-validacao axis-cross), `wave-reviewer` (categoria `lens_portal_compliance`), `spec-reviewer` (drift de praticas opcional), `portal-reviewer` (auditoria de portais).
+
+---
+
+## Filosofia
+
+Antes de v1.11.0, cada agente de lente carregava **doutrina hardcoded** no proprio arquivo do agente — texto longo descrevendo metodos canonicos, vocabulario, praticas, anti-padroes. Isso tinha tres problemas:
+
+1. **Doutrina misturada com codigo de agente.** Atualizar pratica exigia mexer no agente.
+2. **Doutrina aplicada arbitrariamente.** Cada projeto recebia toda a doutrina, mesmo quando irrelevante.
+3. **Sem rastreabilidade de quais praticas foram aplicadas.** Grafo nao tinha como auditar.
+
+O **Portal por Lente** resolve os tres: doutrina vira **dado canonico vivo** em `_core/MODELING_PORTAL/core/lens-{NN}-{slug}/`, lentes consultam o portal em runtime e **declaram** quais praticas foram aplicadas, e o grafo registra `consults_canonical` por consulta.
+
+A partir de **v1.13.0**, a estrutura ganha simetria com `_core/ABSTRACTION/`:
+- **`core/`** — doutrina agnostica de plataforma por lente (31 lentes, riqueza canonica determinista).
+- **`platforms/`** — refinamentos especificos por superficie + lente, materializados incrementalmente conforme necessidade real (vazio em v1.13.0; ganha conteudo em v1.13.x).
+
+A doutrina do `_core/MODELING_FRAMEWORK/` foi **migrada para `core/`** em v1.13.0 (paragrafo doutrinario + bloco "Eixos de Decisao" + enriquecimento canonico). O framework permanece como **redirect historico** ate v2.0.0.
+
+---
+
+## Estrutura canonica (v1.13.0+)
+
+```
+_core/MODELING_PORTAL/
+├── README.md                          # este arquivo — protocolo + indice + matriz
+├── core/                              # NOVO em v1.13.0 — doutrina agnostica de plataforma
+│   ├── lens-01-domain/
+│   │   ├── taxonomy.md                # vocabulario, praticas, anti-padroes, heuristicas, gatilhos, conexao com irmas
+│   │   └── axis-cross.md              # eixos consumidos, arquetipos canonicos, combinacoes de risco, premature detection
+│   ├── lens-02-requirements/
+│   │   ├── taxonomy.md
+│   │   └── axis-cross.md
+│   └── ... (31 lentes)
+├── platforms/                         # NOVO em v1.13.0 — refinamentos per-plataforma per-lente (incremental)
+│   ├── _templates/
+│   │   ├── platform-lens-taxonomy.template.md
+│   │   └── platform-lens-axis-cross.template.md
+│   ├── backend-saas/                  # (vazio em v1.13.0; materializa em v1.13.x quando necessario)
+│   │   └── lens-NN/                   # estrutura: lens-NN/{taxonomy.md, axis-cross.md}
+│   ├── mobile/
+│   ├── browser-extension/
+│   ├── desktop-native/
+│   ├── cli-tool/
+│   └── embedded-iot/
+└── _templates/                        # Templates do core (usados em v1.11.0; mantidos)
+    ├── taxonomy.template.md
+    └── axis-cross.template.md
+```
+
+**Total v1.13.0:** 62 documentos canonicos ricos em `core/` (31 lentes × 2 documentos) + 2 templates de platforms.
+
+**Total projetado v1.14+:** ate 372 documentos em `platforms/` se materializadas 6 plataformas × 31 lentes × 2 docs. Materializacao incremental conforme demanda — nunca todas de uma vez.
+
+---
+
+## Como cada lente consulta o portal (passo 4.6 canonico)
+
+Adicionado ao fluxo de operacao de cada uma das 31 lentes:
+
+```markdown
+### 4.6. Consulta ao portal canonico da lente (obrigatorio, v1.11.0+)
+
+- **Ler `_core/MODELING_PORTAL/core/lens-{NN}-{slug}/taxonomy.md` integralmente.**
+- **Ler `_core/MODELING_PORTAL/core/lens-{NN}-{slug}/axis-cross.md` integralmente.**
+- **Detectar superficies do projeto** via `metadata.yaml#client_surfaces[]` + `applications`. Para cada superficie tocada por esta lente:
+  - **Se existe `_core/MODELING_PORTAL/platforms/{platform}/lens-{NN}/taxonomy.md`**, ler integralmente.
+  - **Se existe `_core/MODELING_PORTAL/platforms/{platform}/lens-{NN}/axis-cross.md`**, ler integralmente.
+  - Aplicar **em adicao** ao core (nao substituir — refina).
+- **Aplicar gatilhos de deteccao** do taxonomy.md sobre briefing + DAG + modelagens anteriores.
+- **Cruzar escolhas do DAG com axis-cross:**
+  - Identificar arquetipo canonico que melhor descreve o projeto (operador confirma via human-gate se ambiguo).
+  - Validar coerencia da combinacao: `recomendada | aceitavel | anti-padrao | invalida`.
+  - Identificar praticas recomendadas para a combinacao.
+  - Identificar trade-offs declarados.
+- **Premature detection:**
+  - Se axis-cross.md tem sinais de "lente prematura" detectaveis no briefing + ondas anteriores: PAUSAR e apresentar ao operador via human-gate.
+- **Combinacao anti-padrao ou invalida:** PAUSAR e apresentar ao operador via human-gate bloqueante.
+- **Registrar em `decisions[]` da lente como `portal_consultation`:**
+  - `taxonomy_practices_applied: [lista de praticas aplicadas]`
+  - `axis_combination_coherence: coherent | acceptable | antipattern | invalid_override`
+  - `archetype_identified: {nome do arquetipo}`
+  - `platforms_consulted: [core, ou core + lista de platforms]`
+- **Declarar edges `consults_canonical`** no output (`provenance.consults_canonical[]`):
+  - Edges para core (taxonomy + axis-cross) com `consultation_kind: lens_portal_taxonomy / lens_portal_axis_cross`.
+  - Edges adicionais para platforms consultados, com `platform: {nome}` no metadata.
+```
+
+---
+
+## Edges no grafo
+
+Edges `consults_canonical` apontando para portais usam:
+
+```yaml
+- from: modeling/wave-N/lens-NN-{slug}.md
+  to: _core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy.md
+  to_node_id: plugin_core:modeling-portal-core-lens-NN-{slug}-taxonomy
+  type: consults_canonical
+  metadata:
+    consultation_kind: lens_portal_taxonomy
+    platform: core
+    portal_version_at_consultation: "1.0.0"
+
+- from: modeling/wave-N/lens-NN-{slug}.md
+  to: _core/MODELING_PORTAL/platforms/{plat}/lens-NN/taxonomy.md   # quando aplicavel
+  to_node_id: plugin_core:modeling-portal-platforms-{plat}-lens-NN-taxonomy
+  type: consults_canonical
+  metadata:
+    consultation_kind: lens_portal_taxonomy
+    platform: {plat}
+    portal_version_at_consultation: "1.0.0"
+```
+
+Brain-map (passo 3.6) materializa via convencao de naming — sem mudanca de schema.
+
+---
+
+## Indice das 31 lentes (Onda x Lente — paths v1.13.0+)
+
+| Onda | Lente | Path do portal core |
+|------|-------|----------------|
+| 0 | 2 — Requirements | `_core/MODELING_PORTAL/core/lens-02-requirements/` |
+| 0 | 15 — Opportunities | `_core/MODELING_PORTAL/core/lens-15-opportunities/` |
+| 0 | 24 — Positioning | `_core/MODELING_PORTAL/core/lens-24-positioning/` |
+| 1 | 16 — Risks | `_core/MODELING_PORTAL/core/lens-16-risks/` |
+| 1 | 20 — Governance | `_core/MODELING_PORTAL/core/lens-20-governance/` |
+| 1 | 28 — Privacy | `_core/MODELING_PORTAL/core/lens-28-privacy/` |
+| 2 | 1 — Domain | `_core/MODELING_PORTAL/core/lens-01-domain/` |
+| 2 | 4 — Behavior | `_core/MODELING_PORTAL/core/lens-04-behavior/` |
+| 2 | 11 — Events | `_core/MODELING_PORTAL/core/lens-11-events/` |
+| 3 | 3 — Data | `_core/MODELING_PORTAL/core/lens-03-data/` |
+| 3 | 14 — Coupling | `_core/MODELING_PORTAL/core/lens-14-coupling/` |
+| 3 | 22 — Systems | `_core/MODELING_PORTAL/core/lens-22-systems/` |
+| 3 | 27 — Teams | `_core/MODELING_PORTAL/core/lens-27-teams/` |
+| 4 | 9 — Variability | `_core/MODELING_PORTAL/core/lens-09-variability/` |
+| 4 | 10 — Structural | `_core/MODELING_PORTAL/core/lens-10-structural/` |
+| 4 | 12 — Integrations | `_core/MODELING_PORTAL/core/lens-12-integrations/` |
+| 5 | 5 — Experience | `_core/MODELING_PORTAL/core/lens-05-experience/` |
+| 5 | 6 — UI Macro | `_core/MODELING_PORTAL/core/lens-06-ui-macro/` |
+| 5 | 7 — Components | `_core/MODELING_PORTAL/core/lens-07-components/` |
+| 5 | 29 — Content | `_core/MODELING_PORTAL/core/lens-29-content/` |
+| 5 | 31 — Surfaces | `_core/MODELING_PORTAL/core/lens-31-surfaces/` |
+| 6 | 13 — Orchestration | `_core/MODELING_PORTAL/core/lens-13-orchestration/` |
+| 6 | 17 — Observability | `_core/MODELING_PORTAL/core/lens-17-observability/` |
+| 6 | 21 — Harness | `_core/MODELING_PORTAL/core/lens-21-harness/` |
+| 7 | 19 — Cost | `_core/MODELING_PORTAL/core/lens-19-cost/` |
+| 7 | 23 — Platform | `_core/MODELING_PORTAL/core/lens-23-platform/` |
+| 7 | 25 — Release | `_core/MODELING_PORTAL/core/lens-25-release/` |
+| 8 | 8 — Tests | `_core/MODELING_PORTAL/core/lens-08-tests/` |
+| 8 | 18 — Evolution | `_core/MODELING_PORTAL/core/lens-18-evolution/` |
+| 8 | 26 — Analytics | `_core/MODELING_PORTAL/core/lens-26-analytics/` |
+| 8 | 30 — Support | `_core/MODELING_PORTAL/core/lens-30-support/` |
+
+---
+
+## Migracao da v1.12.0 -> v1.13.0
+
+- **62 documentos atuais** em `_core/MODELING_PORTAL/lens-{NN}-{slug}/` (templates vazios) **substituidos** por 62 documentos ricos em `_core/MODELING_PORTAL/core/lens-{NN}-{slug}/`.
+- **Doutrina migrada** de `_core/MODELING_FRAMEWORK/lentes/lens-{NN}.md` para os respectivos `core/lens-{NN}-{slug}/taxonomy.md`, enriquecida com vocabulario canonico, praticas, anti-padroes, gatilhos, heuristicas, arquetipos, conexao com lentes irmas.
+- **`_core/MODELING_FRAMEWORK/`** mantido como **redirect historico** ate v2.0.0 (aviso no topo de cada arquivo).
+- **Referencias em 31 agentes de lente + 4 transversais** atualizadas para apontar `MODELING_PORTAL/core/`.
+
+Detalhes em `migrations/v1.12.0-to-v1.13.0.md`.
+
+---
+
+## Compatibilidade com fragmentacao P19 (Cohesive Fragmentation Protocol)
+
+Portais podem crescer com expansoes canonicas (mais metodos, mais vocabulario, mais arquetipos). O **Princípio Inviolavel 19** do plugin (`_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`) estabelece o **gatilho operacional de 50kB de bytes brutos** (margem para o limite duro de 25k tokens do `Read` tool). Quando um portal atinge ou ultrapassa esse limite, deve ser **fragmentado em conjunto coeso** seguindo gramatica canonica.
+
+### Quando fragmentar
+
+- **Manter monolito** se `taxonomy.md` OR `axis-cross.md` estao abaixo de **40kB** (margem segura de 10kB).
+- **Fragmentar preventivamente** quando estimativa de novo conteudo passa **40kB** OR quando lente e notoriamente complexa (DDD pleno em lens-01-domain, MDA em lens-10-structural, Systems Thinking em lens-22-systems, multi-superficie em lens-31-surfaces, etc.).
+- **Fragmentar obrigatoriamente** quando arquivo atinge ou passa **50kB** — caso contrario, `Read` pode truncar.
+
+### Gramatica canonica de fragmentacao
+
+Quando fragmentar `taxonomy.md` (mesmo padrao para `axis-cross.md`):
+
+```
+_core/MODELING_PORTAL/core/lens-NN-{slug}/
+├── taxonomy.md                          # arquivo-indice (cohesive_index)
+└── taxonomy/
+    └── parts/
+        ├── 01-metodos-e-frameworks.md
+        ├── 02-vocabulario-canonico.md
+        ├── 03-praticas-e-anti-padroes.md
+        ├── 04-heuristicas-e-gatilhos.md
+        └── 05-conexao-inter-lente-e-limites.md
+```
+
+**Eixo canonico:** `parts` (eixo livre — taxonomy/axis-cross nao se encaixa em `clients`/`applications`/`phases`).
+
+**Frontmatter contratual** em cada parte (conforme `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`):
+
+```yaml
+---
+parent: _core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy.md
+split_axis: parts
+discriminator: 01-metodos-e-frameworks
+reading_contract: fragment_of_cohesive_set
+cohesive_set_id: cs-modeling-portal-lens-NN-{slug}-taxonomy
+must_read_together_with:
+  - _core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy/parts/02-vocabulario-canonico.md
+  - _core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy/parts/03-praticas-e-anti-padroes.md
+  - _core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy/parts/04-heuristicas-e-gatilhos.md
+  - _core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy/parts/05-conexao-inter-lente-e-limites.md
+---
+
+> ⚠️ **FRAGMENTO DE CONJUNTO COESO (P19)** — Este arquivo e parte do substrato fragmentado
+> `_core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy.md` (eixo `parts`, discriminador
+> `01-metodos-e-frameworks`). Ele NAO e autossuficiente. Para entender o substrato
+> corretamente, leia o conjunto coeso completo seguindo o frontmatter do indice
+> + `must_read_together_with[]` listados acima.
+```
+
+**Frontmatter do indice** (`taxonomy.md` apos fragmentacao):
+
+```yaml
+---
+type: lens_portal_taxonomy
+lens_number: NN
+lens_slug: "{slug}"
+substrate_status: cohesive_index               # CHAVE: agente da lente detecta este campo
+split_axis: parts
+cohesive_set_id: cs-modeling-portal-lens-NN-{slug}-taxonomy
+parts:
+  - _core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy/parts/01-metodos-e-frameworks.md
+  - _core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy/parts/02-vocabulario-canonico.md
+  - _core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy/parts/03-praticas-e-anti-padroes.md
+  - _core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy/parts/04-heuristicas-e-gatilhos.md
+  - _core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy/parts/05-conexao-inter-lente-e-limites.md
+total_parts: 5
+reading_contract: cohesive_index_of_set
+portal_version: "X.Y.Z"
+last_updated_at: "{ISO-8601}"
+---
+
+# Portal Taxonomico — Lente NN: {Nome}
+
+> ⚠️ **CONJUNTO COESO FRAGMENTADO (P19)** — Este e o indice. Conteudo doutrinario
+> vive em `taxonomy/parts/*`. Para uso correto, ler todas as partes via
+> `parts[]` declarado no frontmatter acima.
+
+[mapa breve do conjunto + cross-references gerais]
+```
+
+### Como o agente da lente deve ler portal fragmentado
+
+Passo 4.6 (consulta ao portal) declara comportamento canonico bidirecional:
+
+```markdown
+1. Ler `_core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy.md`.
+2. Verificar frontmatter:
+   - Se `substrate_status: monolith` (OR campo ausente, default): ler o
+     arquivo inteiro. Processar.
+   - Se `substrate_status: cohesive_index`:
+     a. Ler o indice (mapa breve + cross-references).
+     b. Para cada path em `parts[]` declarado no frontmatter, ler integralmente.
+     c. Tratar conjunto coeso (indice + todas as partes) como UM substrato
+        atomico. Ler so o indice ou subset de partes e leitura parcial
+        bloqueante (`partial_substrate_read` no wave-reviewer).
+3. Repetir logica para `axis-cross.md`.
+4. Edges `consults_canonical` no grafo apontam SEMPRE para o INDICE
+   (`taxonomy.md` / `axis-cross.md`), nunca para parts especificas.
+   Conjunto coeso e atomico no grafo materializado.
+```
+
+### Brain-map ja entende cohesive_set
+
+`brain-map` no passo 4.5 do seu fluxo de operacao **automaticamente**:
+- Materializa edges `derived_from` (cada parte → indice).
+- Materializa edges `sibling_of` (simetricos entre partes do mesmo conjunto).
+- Registra o conjunto em `_graph/index.yaml#cohesive_sets`.
+- Detecta divergencias em `must_read_together_with[]` e aplica autofix em modo `rebuild`.
+
+Nada precisa ser implementado no brain-map para suportar fragmentacao de portais — capacidade ja existe v1.2.0+.
+
+### Versionamento
+
+Quando portal e fragmentado:
+- `portal_version` bumpa MINOR (ex.: 1.0.0 → 1.1.0). Fragmentacao e operacao additive — conteudo doutrinario preservado integralmente.
+- `cohesive_set_id` e determinista (sha-based em `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`) — mesmo conjunto produz mesmo id em rebuilds.
+- Histórico de versoes do portal (rodape) registra "fragmentado em N partes por P19".
+
+---
+
+## Versionamento dos portais (F5)
+
+Cada portal carrega `portal_version` proprio (semver), independente do `plugin_version`. Bumps de portal **nao exigem bump de plugin** (doutrina e dado vivo).
+
+---
+
+## Referencias cruzadas
+
+- Edge type: `schemas/_graph/edge-schema.md#consults_canonical`
+- Brain-map (passo 3.6): `agents/transversal/brain-map.md`
+- Indice canonico: `_core/CLAUDE.md`
+- Skill de auditoria: `skills/portal-review/SKILL.md`
+- Wave-reviewer (categoria `lens_portal_compliance`): `agents/quality/wave-reviewer.md`
+- DAG (pre-validacao opcional via axis-cross): `agents/modeling/decision-axes-gate.md`
+- Portal de abstracao (simetrico): `_core/ABSTRACTION/`

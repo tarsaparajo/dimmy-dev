@@ -1,0 +1,165 @@
+# Schema: Spec da Fronteira Estocastico/Deterministico
+
+**Tipo:** Schema de saida estruturada
+**Consumidores:** sdd-stochastic agent, impl-executor, impl-reviewer, skills /spec, /implement
+**Fase:** SDD (secao 5 do Pipeline SDD)
+**Referencia canonica:** _core/SDD_PIPELINE.md
+**Catalogo canonico de EdgeType:** `schemas/_graph/edge-schema.md` (Secao "Catalogo de Tipos") — fonte unica para todos os valores aceitos em `manual_edges[].type`.
+
+---
+
+## Gatilho de Geracao (v1.25.0+)
+
+> **Invariante canonica condicional.** Esta spec e gerada **se e somente se** a fatia tem componentes estocasticos. Detecao automatica via:
+>
+> 1. **Lente 21 (Harness Engineering) modelada na fatia** declara `llm_posture != none` em `_dag.md` ou outputs da Lente 21.
+> 2. **Lente 21** declara `eval_strategy != none` (qualquer subtipo: regression, golden, multi-judge, user-simulator).
+> 3. **Lente 21** declara `agentic_workflows != none` (workflows com agentes autonomos).
+> 4. Briefing menciona componentes IA/agentic explicitamente (LLMs, RAG, embeddings, agentes, judges, user simulators).
+>
+> Se nenhuma condicao acima e verdadeira, `sdd-stochastic` **NAO** gera spec — comunica ao operador que a fatia e puramente deterministica.
+> Se alguma condicao e verdadeira, geracao e obrigatoria — operador nao pode pular (Principio 1 com human-gate aplica apenas a aprovacao do conteudo, nao a existencia).
+>
+> Spec stochastic vazia ou redundante em fatia sem componentes estocasticos = anti-padrao operacional. `spec-reviewer` detecta como finding `stochastic_spec_orphan` severidade `medium`.
+> Cross-reference: `agents/sdd/sdd-stochastic.md` declara gatilho identico.
+
+---
+
+## Estrutura
+
+```yaml
+---
+id: "stochastic-spec-{delivery-id}"
+schema_version: "1.0"
+project_slug: "{project-slug}"
+delivery_ref: "delivery-{id}"
+slice_ref: "slice-spec-{delivery-id}"
+date: "{ISO-8601}"
+status: draft | approved | implemented | verified
+
+# Active Track (canon: _core/ACTIVE_TRACK_RESOLUTION.md) — herdado do slice-spec
+active_track:
+  type: trunk | branch
+  branch_slug: string | null      # preenchido quando type=branch
+
+# Frontmatter Padrao do Grafo (referenciar schemas/_graph/edge-schema.md + schemas/_graph/graph-snapshot-schema.md)
+sources:                          # slice-spec + lentes Risks (16) e Harness (21) que motivam
+  - path: string
+    type: slice_spec | lens | other
+    description: string
+consumers: []                     # back-filled pelo brain-map — tasks que executam evals/guardrails
+manual_edges: []                  # edges declaradas explicitamente
+
+# Evidence (P16 — graph-first universal, v1.2.0+)
+# Materializa o run_id do snapshot do grafo consultado durante a producao desta spec.
+# Permite ao spec-reviewer auditar leitura parcial (P19) e detectar producao sobre snapshot stale.
+evidence:
+  graph_snapshot:
+    run_id: string                # run_id de _graph/index.yaml consultado (ULID|UUID)
+    consulted_at: string          # ISO-8601 do momento da consulta
+    stale_at_read: boolean        # true se /brain-map check reportou diff e usuario optou prosseguir
+---
+```
+
+> **Nota sobre o grafo.** `degradation_plan.risk_refs[]` e `degradation_plan.harness_refs[]` (corpo) sao convertidos pelo `brain-map` em edges `depends_on` tipados. `golden_dataset.location` gera edge para o dataset (no Brain ou no App).
+
+## Corpo da Spec
+
+### Componentes Estocasticos
+
+```yaml
+stochastic_components:
+  - id: "{component-id}"
+    type: llm | embedding | classifier | agent | other
+    description: string
+    provider: string               # ex: OpenAI, Anthropic, local
+    model: string                  # ex: claude-sonnet-4-5-20250514, gpt-4o
+    purpose: string                # o que o componente faz no contexto da fatia
+    input_schema: string           # referencia ao schema de entrada
+    output_contract:
+      schema_format: json_schema | pydantic | zod | protobuf
+      schema_ref: string           # path ou inline do schema de saida
+      validation_mode: strict | coerce  # rejeita ou tenta coercer
+      blocking: true               # ausencia de schema = condicao de bloqueio
+    golden_dataset:
+      location: string             # path relativo ao Brain ou App
+      versioned: true
+      entry_count: integer
+      evaluation_mode: exact | property_based | mixed
+      entries_with_exact_match: integer | null
+      entries_with_property_check: integer | null
+    evals:
+      ci_integrated: boolean
+      threshold: float             # ex: 0.95
+      threshold_justification: string
+      triggers:
+        - prompt_change
+        - model_change
+        - rag_change
+        - fine_tuning_change
+      metrics:
+        - name: string
+          type: accuracy | latency | cost | custom
+          target: string
+    guardrails:
+      - id: string
+        type: schema_validation | cost_limit | confidence_threshold | latency_limit
+        config: string             # descricao da configuracao
+        degradation_action: degrade | fallback | error | human_review
+    degradation_plan:
+      model_unavailable: string
+      cost_exceeded: string
+      quality_below_threshold: string
+      latency_elevated: string
+      risk_refs:                  # paths relativos ao Brain root (sem prefixo {slug}-brain/)
+        - "modeling/wave-1/lens-16-risks.md#secao"
+      harness_refs:
+        - "modeling/wave-6/lens-21-harness-ai.md#secao"
+```
+
+### Coordenacao Cross-Subsistema (quando aplicavel)
+
+```yaml
+flow_policy_coordination:                # preenchido quando alteracao toca contrato cross-subsistema
+  applicable: boolean                    # true quando model/contrato muda e e consumido por outro subsistema
+  policy: contract_first_sequential | contract_first_parallel_mock | expand_contract_coordinated | null
+  policy_rationale: string | null        # por que esta politica
+  contract_changes:                      # mudancas de contrato (output_contract.schema_ref) que afetam consumidores
+    - contract_ref: string
+      change_type: new | breaking | non_breaking | deprecation
+      old_version: string | null
+      new_version: string
+  mock_strategy: string | null           # como mocks/respostas determinizadas serao derivados do golden_dataset (parallel-mock)
+  coexistence_plan: string | null        # plano de coexistencia (expand-contract — duas versoes do componente em runtime)
+  cleanup_trigger: string | null         # criterio de cleanup da versao antiga (expand-contract — telemetria de zero trafego)
+```
+
+> **Quando preencher.** Mudanca em `output_contract.schema_ref`, troca de modelo/provider que altera comportamento observavel, ou novo componente estocastico consumido por outro subsistema exige declaracao de `flow_policy_coordination` espelhando `flow_policy_declaration` do `impl-plan` para a fatia. Coerencia obrigatoria com `_core/SDD_PIPELINE.md` (politica de fluxo).
+
+### Rastreabilidade
+
+```yaml
+traceability:
+  eval_to_golden_dataset: required   # cada eval rastreia ate elemento do golden dataset
+  golden_dataset_to_bdd: required    # cada entrada rastreia ate cenario BDD ou invariante
+  chain: "cenario BDD → golden dataset entry → eval → guardrail"
+```
+
+## Regras de Validacao
+
+1. Todo componente estocastico deve ter `output_contract` com schema formal. Ausencia e condicao de bloqueio.
+2. `golden_dataset` deve existir e estar versionado.
+3. `evals.ci_integrated` deve ser `true` para DoD da fatia.
+4. `evals.threshold` deve ter `threshold_justification` — nunca valor arbitrario.
+5. Todo componente deve ter ao menos 1 guardrail com `degradation_action` declarada.
+6. `degradation_plan` deve cobrir os 4 cenarios obrigatorios.
+7. Rastreabilidade bidirecional: eval → golden dataset → cenario BDD.
+8. **Evidence graph_snapshot obrigatorio (P16, v1.2.0+).** Toda stochastic-spec gravada DEVE declarar `evidence.graph_snapshot.run_id` apontando para o `run_id` de `_graph/index.yaml` consultado pela skill produtora antes do write. `consulted_at` deve refletir o momento da consulta. `stale_at_read: true` quando o usuario optou prosseguir apos `/brain-map check` reportar diff. Spec sem `evidence.graph_snapshot.run_id` e bloqueada pelo spec-reviewer (categoria `graph_evidence_missing`, severidade `critical`); com `stale_at_read: true` recebe finding `produced_against_stale_snapshot` (severidade `high`, nao bloqueante — auditavel).
+
+## Condicao de Aplicabilidade
+
+Este schema e **condicional**: aplica-se apenas a fatias que tocam componentes estocasticos (LLMs, agentes, modelos de embedding, classificadores aprendidos). Fatias puramente deterministicas dispensam este artefato.
+
+## Uso com Evolution Branches
+
+Quando a fatia pertence a uma evolution branch, `delivery_ref` herda o `branch_ref` do delivery-cut de origem.

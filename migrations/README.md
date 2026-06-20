@@ -1,0 +1,110 @@
+---
+schema_version: "1.0"
+last_updated: "2026-06-12"
+total_migrations: 38
+---
+
+# Migrations Index
+
+> Indice canonico de migracoes do plugin Dimmy Dev. Cada entrada lista uma migracao **um-para-um** entre versoes consecutivas. Consumido pela skill `/migrate-project` para identificar cadeia de migracoes pendentes a partir de `metadata.yaml#plugin_version` do projeto materializado.
+
+## Como funciona
+
+- O plugin gera entrada em `migrations/v{X}-to-v{Y}.md` quando uma release afeta projetos materializados (mudanca em schema, layout, frontmatter contract, etc).
+- `/migrate-project` le este indice, identifica cadeia entre `metadata.yaml#plugin_version` e versao corrente do plugin, e aplica cada migracao em sequencia com human-gate.
+- Versoes patch que **nao** afetam projetos materializados nao geram arquivo de migracao — a cadeia "salta".
+- Schema canonico das entradas: `schemas/plugin/migration-impact-schema.md`.
+
+## Migracoes registradas
+
+| From | To | Triggers | Complexity | Auto |
+|------|----|----------|------------|------|
+| 1.2.3 | 1.3.0 | metadata_yaml_schema, hook_contract, folder_layout | moderate | false |
+| 1.3.0 | 1.3.1 | hook_contract | trivial | true |
+| 1.3.1 | 1.3.2 | chain_continuity_bump | trivial | true |
+| 1.3.2 | 1.3.3 | metadata_yaml_schema | trivial | true |
+| 1.3.3 | 1.4.0 | briefing_form_contract, cohesive_fragmentation_for_briefing | medium | false |
+| 1.4.0 | 1.4.1 | chain_continuity_bump | trivial | true |
+| 1.4.1 | 1.4.2 | override_ttl_enforcement, p17_size_check, phase_2_inherited_gate_refinement | trivial | true |
+| 1.4.2 | 1.5.0 | audit_e2e_critical_C1_to_C5, audit_e2e_important_I1_to_I6, audit_e2e_minor_cleanups, graph_schema_version_alignment, heartbeat_warned_legacy_to_timestamp, branch_intent_drift_severity_default_critical, track_cleanup_purge_artifacts_flag, brain_map_auto_fix_mode | low | true |
+| 1.5.0 | 1.5.1 | chain_continuity_bump | trivial | true |
+| 1.5.1 | 1.5.2 | chain_continuity_bump | trivial | true |
+| 1.5.2 | 1.6.0 | chain_continuity_bump | trivial | true |
+| 1.6.0 | 1.6.1 | chain_continuity_bump | trivial | true |
+| 1.6.1 | 1.7.0 | briefing_consolidated_deprecation, branch_folder_numbering, timestamp_protocol_adoption, product_taxonomy_glossary | medium | true |
+| 1.7.0 | 1.8.0 | core_folder_governance, empirical_anchor_edges, core_artifact_header_injection, ingest_from_core_mode, core_drift_radar, project_root_claude_md_template | medium | true |
+| 1.8.0 | 1.8.1 | chain_continuity_bump | trivial | true |
+| 1.8.1 | 1.9.0 | single_repo_canonical, committer_canonical_live, project_root_claude_md_live, project_structure_curator_agent, canonical_description_node_index | medium | true |
+| 1.9.0 | 1.9.1 | chain_continuity_bump | trivial | true |
+| 1.9.1 | 1.10.0 | abstraction_capability_briefing_and_portal | trivial | true |
+| 1.10.0 | 1.11.0 | modeling_portal_per_lens, abstraction_foresight_gate, portal_reviewer | trivial | true |
+| 1.11.0 | 1.12.0 | abstraction_portal_multi_platform_coverage | trivial | true |
+| 1.12.0 | 1.13.0 | modeling_portal_canonical, framework_deprecation, dag_portal_sync_protocol, per_platform_agentic_refinement, empirical_canonical_introduction | major | partial |
+| 1.13.0 | 1.14.0 | doctrinal_only_gdd_and_schema_first_presentation | trivial | true |
+| 1.14.0 | 1.15.0 | canonical_identifier_renaming_empirical_canonize | trivial | true |
+| 1.15.0 | 1.16.0 | dag_portal_sync_resolution | trivial | true |
+| 1.16.0 | 1.17.0 | strategic_mapping_capability_introduction | trivial | true |
+| 1.17.0 | 1.18.0 | pt_alias_removal_empirico_canonizar | trivial | true |
+| 1.18.0 | 1.19.0 | folder_layout, frontmatter_contract | moderate | true |
+| 1.19.0 | 1.20.0 | folder_layout, frontmatter_contract | moderate | true |
+| 1.20.0 | 1.21.0 | harness_engineering_suite_introduction, eval_driven_development | minor | true |
+| 1.21.0 | 1.22.0 | code_quality_principles_catalog, dynamic_claude_md_via_dag | minor | true |
+| 1.22.0 | 1.23.0 | lens_32_static_code_quality, quality_skill, impl_reviewer_static_finding | minor | true |
+| 1.23.0 | 1.23.1 | sweep_31_to_32_lentes, migrations_index_completeness, audit_only | trivial | true |
+| 1.23.1 | 1.24.0 | strategic_mapping_agnose_doctrine_v200, lens_21_harness_skills_consumption, sweep_31_lentes_portal_first, skills_protocols_namespace, strategic_brain_unmap | moderate | true |
+| 1.24.0 | 1.24.1 | cosmetics_briefing_resolver_doc, marketplace_convention | trivial | true |
+| 1.24.1 | 1.25.0 | audit_e2e_drift_retification, plugin_coherence_new_modes, lens_evidence_audit_capability, deprecate_lifecycle_terminal, cross_lens_invariants_schemas, non_user_invocable_positive_marker_propagation | low | true |
+| 1.25.0 | 1.26.0 | lens_32_phase_2_integration, phase_2_bumped_14_to_15, onda_8_narrative_includes_lens_32 | low | true |
+| 1.26.0 | 1.27.0 | security_posture_designer, core_security_folder, security_domains_protocol_skill, lens_16_consumes_security, readiness_soft_security_recommendation | low | true |
+| 1.27.0 | 1.28.0 | e2e_audit_propagation, hook_dual_header_root_fix, canonical_topic_remap, wave_reviewer_canonical_core_consumption, six_lenses_consume_system_planes, foresight_security_composition, briefing_radar_security_finding, skills_recount_61 | low | true |
+
+## Ponto de partida formal: v1.0.0
+
+A primeira versao publica considerada como "metadata.yaml minimamente valido segundo o schema canonico atual" e **v1.0.0**. Projetos cujo `metadata.yaml#plugin_version` esteja ausente, vazio, ou aponte para uma versao **pre-1.0.0** sao tratados pelo `/migrate-project` como se estivessem em v1.0.0 — e a cadeia de migracoes prossegue normalmente a partir desse ponto.
+
+- Razao: pre-1.0.0 era fase de prototipagem do plugin sem contrato congelado de schema. Nao ha caminho determinista de migracao a partir desses metadados (estruturas variam release a release).
+- Comportamento canonico: `/migrate-project` detecta `plugin_version` faltante/pre-1.0 e emite warning antes de aplicar a primeira migracao registrada cuja `from_version >= 1.0.0`. O operador confirma o starting point assumido.
+- Para projetos que precisam genuinamente preservar metadata pre-1.0.0 sem conversao (raro, geralmente em auditoria forense), use `/migrate-project --from-version 1.0.0` para forcar o starting point e evitar warnings repetidos.
+
+## Versoes pulaveis (sem migracao necessaria)
+
+Releases que apenas adicionaram capacidades novas sem mudar contratos canonicos sao pulaveis no caminho de migracao. Quando ausente do indice, e porque a release nao afeta projetos materializados:
+
+- 1.0.0 -> 1.0.x — patches de bug, sem afetar projetos.
+- 1.1.0 -> 1.1.x — adicao de skills sem mudar metadata/schema.
+- 1.2.0 -> 1.2.3 — fragmentacao reflexiva de `_core/` (afeta apenas o plugin, nao projetos materializados).
+- 1.3.0 -> 1.3.1 — fechamento operacional do heartbeat (extensao de hook + secao em agentes); ajustes em template/agent/schema do `metadata.yaml#applications` (ja declarado obrigatorio em v1.2.0+, agora aplicado pelo template). Sem mudanca de schema canonico — projetos novos seguem o template atualizado; projetos materializados sem `applications` sao bloqueados pelo lente B/C com mensagem instrutiva (regra 21 do schema), nao por migracao automatica. **NOTA (v1.3.2):** apos auditoria, identificou-se que projetos materializados em v1.3.0 nao tem `_graph/.session-heartbeat.yaml` no `.gitignore` — gerada migracao retroativa `v1.3.0-to-v1.3.1.md` para corrigir, declarada como trivial e auto_applicable.
+- 1.0.0 -> 1.0.x — patches de bug, sem afetar projetos (sem migracao registrada).
+- 1.1.0 -> 1.1.x — adicao de skills sem mudar metadata/schema (sem migracao registrada).
+- 1.2.0 -> 1.2.3 — fragmentacao reflexiva de `_core/` (afeta apenas o plugin, nao projetos materializados; sem migracao registrada).
+
+**Politica de continuidade da cadeia (v1.5.0+):** mesmo quando uma release e plugin-interna (sem mutacao obrigatoria em projetos materializados), uma migracao **bump-only** (`triggers: [chain_continuity_bump]`, `estimated_duration: 0 minutos`) e gerada para preservar continuidade da cadeia. Sem isto, projetos materializados na versao anterior ficam orfaos: o filtro estritamente monotonico de `/migrate-project` (`from_version >= current && from_version < target`) so encontra cadeia continua quando todas as transicoes adjacentes tem entrada.
+
+- 1.3.1 -> 1.3.2 — release patch de foresight cirurgico (12 fechamentos de gaps operacionais G1-G12 da auditoria v1.3.1). Fechamentos sao puramente plugin-internos. Migracao registrada como `chain_continuity_bump` (bump-only) — preserva cadeia para projetos materializados em v1.3.1.
+- 1.4.0 -> 1.4.1 — release patch de fechamento de 3 contratos canonicos pendentes. Capacidades passam a respeitar contratos ja declarados em `_core/`. Sem schema novo. Migracao registrada como `chain_continuity_bump` (bump-only) — preserva cadeia para projetos materializados em v1.4.0.
+
+## Regra de unicidade da cadeia
+
+Cada par (`from_version`, `to_version`) deve ter **uma e apenas uma** entrada em `migrations/`. Tentativa de gerar `v{X}-to-v{Y}.md` quando o par ja existe falha o `/self-improve` etapa 2.5 com erro `migration_pair_collision`. Para revisar uma migracao ja registrada, edite o arquivo existente — NUNCA crie variantes (`v{X}-to-v{Y}-fix.md`, `v{X}-to-v{Y}-v2.md`).
+
+## Politica de geracao
+
+Toda mudanca proposta pelo `/self-improve` que afete `affects_materialized_projects: true` em `materialized_impact` exige:
+1. Geracao de arquivo `migrations/v{from}-to-v{to}.md` antes da implementacao.
+2. Atualizacao desta tabela.
+3. Human-gate explicito reconhecendo que projetos materializados precisarao rodar `/migrate-project`.
+
+## Politica de execucao
+
+- `/migrate-project` (sem flags) lista cadeia pendente, exige human-gate em duas etapas para cada migracao.
+- `/migrate-project --dry-run` reporta cadeia sem aplicar.
+- `/migrate-project --from-version X.Y.Z` ignora `metadata.yaml#plugin_version` e usa o argumento como ponto de partida (cenario raro: metadata corrompido).
+- Migracoes idempotentes — rodar duas vezes nao quebra projeto.
+- Falha em uma migracao para a cadeia. `metadata.yaml#last_successful_migration` registra ultimo estado bem-sucedido para retomada.
+
+## Referencias
+
+- Schema canonico: `schemas/plugin/migration-impact-schema.md`
+- Skill: `skills/migrate-project/SKILL.md`
+- Agente: `agents/transversal/migrate-project.md`
+- Self-improve etapa 2.5: `agents/transversal/self-improve.md`

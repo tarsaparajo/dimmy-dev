@@ -1,0 +1,83 @@
+---
+description: "Executa o Decision Axes Gate (DAG) de uma onda — trava as decisoes dos eixos das lentes daquela onda como input estruturado, antes da modelagem comecar."
+argument-hint: "[<wave-number>]"
+non_user_invocable: false
+protocol_skill_role: public_invocable
+allowed-tools:
+  - Read
+  - Write
+  - Edit
+  - Glob
+  - Grep
+  - Bash
+---
+
+# /dag — Decision Axes Gate por Onda
+
+## Contexto
+
+O usuario quer travar as decisoes dos eixos das lentes da onda corrente (ou de uma onda especifica) antes de modelar. O DAG e pre-requisito de cada onda — as lentes leem `_dag.md` como input.
+
+## Argumentos
+
+- Sem argumento: detectar a proxima onda pendente na track ativa (com base em `current_wave` e existencia de `_dag.md`).
+- `<wave-number>` (0..8): forcar onda especifica.
+
+## Instrucoes
+
+1. Resolver contexto do projeto lendo `metadata.yaml`.
+2. **Active track resolution:** ler `metadata.yaml#active_track`. Se ausente: auto-migrar para trunk e avisar. Reportar a track ativa antes de prosseguir.
+3. Determinar onda alvo:
+   - Sem argumento: identificar proxima onda sem `_dag.md` completo na track ativa. Se todas tem DAG, informar e parar.
+   - Com argumento: validar que onda existe e esta na pipeline.
+4. Verificar pre-requisitos (v1.5.0+ — bloqueios canonicos):
+   - Para `wave > 0`: ondas anteriores devem ter `_dag.md` completo + lentes modeladas (na track ativa, com fallback para trunk em branches).
+   - Para `wave >= 2`: **Architecture Gate fechado** — pelo menos um `adr-NNN-*.md` com `status: approved` em `{brain}/gates/architecture/` (em branch: precedencia `{brain}/gates/branches/{slug}/architecture/` com `_mode.md` valido sobre o trunk). Se ausente: bloquear com mensagem canonica:
+     ```
+     BLOQUEIO — Architecture Gate nao fechado.
+       /dag {N} (N>=2) exige Architecture Gate fechado (forma congelada antes de modelar nucleo semantico).
+       Acao: rodar `/gate-arch` apos Onda 1 completa e wave-review aprovado.
+     ```
+     Override: `metadata.yaml#tracks[<active>].overrides[]` categoria `gate_arch_bypass`, severidade `critical`, justificativa obrigatoria, TTL 14 dias.
+   - Para `wave == 8` ou Phase 2: **Stack Gate fechado** — pelo menos um `adr-NNN-*.md` com `status: approved` em `{brain}/gates/stack/` (em branch: precedencia `{brain}/gates/branches/{slug}/stack/` com `_mode.md` valido). Se ausente: bloquear com mensagem canonica:
+     ```
+     BLOQUEIO — Stack Gate nao fechado.
+       /dag {Phase 2 | 8} exige Stack Gate fechado (materia congelada antes de validar e implementar).
+       Acao: rodar `/gate-stack` apos Onda 7 completa e wave-review aprovado.
+     ```
+     Override: `gate_stack_bypass`, severidade `critical`, justificativa obrigatoria, TTL 14 dias.
+   - Se falta algo: bloquear e listar lacunas. Sugerir acoes corretivas (ex: completar onda anterior, rodar gate).
+5. Verificar idempotencia: se `_dag.md` da onda alvo ja existe com `status=completed`, oferecer:
+   - Revisar (mostrar e perguntar se quer alterar via append-log).
+   - Criar nova versao (append-log).
+   - Cancelar.
+6. Acionar o agente `decision-axes-gate` passando `wave: N`.
+7. **Snapshot freshness gate (P16, ANTES do write):** invocar `/brain-map check`. Se reportar diff (`stale=true`), pausar e oferecer ao usuario: (a) `/brain-map rebuild` antes de prosseguir (recomendado), ou (b) prosseguir registrando `evidence.graph_snapshot.stale_at_read: true` (auditavel). Capturar `run_id` corrente e `consulted_at` ISO-8601.
+8. O agente:
+   - Carrega briefing + ondas anteriores + gates aplicaveis.
+   - Carrega `_core/DECISION_AXES_BY_LENS.md` filtrando lentes da onda N.
+   - Apresenta lente por lente, eixo por eixo, com recomendacao + risco + trade-offs.
+   - Captura escolha humana por eixo.
+   - Grava `_dag.md` no path resolvido pela track ativa, com `evidence.graph_snapshot.run_id` preenchido (P16, v1.2.0+).
+9. **Back-link reverso automatico** (conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 13): apos `decision-axes-gate` gravar o `_dag.md` com `sources[]` (briefing + ondas anteriores + gates), invocar `/brain-map reverse-link-only` para back-fillar `consumers[]` nos artefatos referenciados. Operacao idempotente, sem human-gate.
+10. Atualizar progresso da track ativa em `metadata.yaml#tracks` (v0.12.0+):
+    - `tracks[<active>].current_phase: modeling` (se nao estava). `tracks[<active>].current_wave: <N>` (a onda do DAG).
+    - Adicionar `<N>` em `tracks[<active>].dag_completed[]` se ainda nao consta (sem duplicar).
+    - Atualizar `tracks[<active>].last_activity_at = <agora>`.
+    - Se `tracks` ausente em metadata legado: auto-migrar conforme regra 7 do `schemas/project/metadata-schema.md` (mover qualquer progresso pre-existente para `tracks.trunk`, inicializar `tracks.branches: {}`, avisar usuario) antes de escrever. **Nao escrever** em `metadata.yaml#current_wave` global — esse campo foi removido em v0.12.0.
+11. Apos conclusao:
+    - Sugerir `/model` para iniciar a primeira lente da onda.
+    - Sugerir `/wave-review N` apos onda completa.
+
+## Pre-requisitos
+
+- Projeto Dimmy iniciado (`metadata.yaml` presente).
+- Briefing global existente.
+- `active_track` resolvida.
+
+## Notas
+
+- DAG nao decide eixos transversais (Architecture Gate / Stack Gate). Esses ficam read-only no DAG.
+- Phase 2 herda DAG da Fase 1 — usar `/dag` em modo Phase 2 nao reabre eixos, apenas confirma a heranca.
+- Mudancas em eixos ja decididos viram append-log em `_dag.md`, com timestamp e justificativa.
+- Em branch: cada eixo do `_dag.md` recebe `mode: inherited | reopened | independent`. `extend` = eixo novo nao presente no trunk (independent) ou herdado sem alteracao (inherited) — 1 etapa human-gate. `reopen` = eixo do trunk reaberto (reopened) — 2 etapas human-gate; severidade `critical` em `branch-manifest.md#canonical_divergences.dag_axis_reopened[]`. Reabertura silenciosa (sem registro) e detectada pelo `wave-reviewer` como `dag_drift_from_canonical`.

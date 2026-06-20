@@ -1,0 +1,1640 @@
+# Eixos de Decisao por Lente
+
+**Tipo:** Catalogo canonico (DAG canonico do plugin)
+**Fonte canonica v1.13.0+:** `_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md` (sincronia bidirecional — cada lente do Portal lista os mesmos eixos + arquetipos + regras invalidas. Eixos v1.13.0+ deste arquivo correspondem 1:1 aos eixos da tabela "Eixos novos v1.13.0+" do `axis-cross.md` de cada lente).
+**Fonte historica (DEPRECATED em v1.13.0):** `_core/MODELING_FRAMEWORK.md` — preservado para referencia historica (sunset em v2.0.0). Eixos canonicos pre-v1.13.0 vieram dos blocos `**Eixos de Decisao.**` deste substrato legado.
+**Consumidores:** `decision-axes-gate.md`, skill `/dag`, 31 agentes de lente (input estruturado), MODELING_PORTAL (sincronia)
+**Atualizacao:** Quando MODELING_PORTAL evolui (taxonomy adiciona termo + axis-cross adiciona eixo) ou quando o operador adiciona/modifica eixos diretamente neste arquivo. Mudanca em um lado deve ser sincronizada no outro, conforme protocolo em `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`.
+
+**Sincronia bidirecional canonica em v1.16.0+, estendida em v1.23.0:** auditoria E2E pos-v1.15.0 detectou drift residual entre as 31 lentes pre-existentes do DAG e seus respectivos `axis-cross.md` no MODELING_PORTAL (~860 findings). v1.16.0 fechou a divida tecnica integralmente: **1.492 eixos sincronizados** entre DAG e Portal nas 31 lentes pre-existentes (drift global zero). **Em v1.23.0** Lente 32 Static Code Quality adicionada com 13 eixos novos espelhados perfeitamente entre Portal e DAG no momento da introducao — total agregado preserva drift zero. Padrao canonico de nomes: prosa operacional em portugues sem acentos + termos taxonomicos em ingles. Detalhes em `migrations/v1.15.0-to-v1.16.0.md` + `migrations/v1.22.0-to-v1.23.0.md`.
+
+---
+
+## Como ler
+
+Cada lente lista seus **eixos de decisao**. Cada eixo tem:
+- **Nome** — sintese do eixo.
+- **Opcoes** — posicoes possiveis extraidas literalmente do framework.
+- **Liga com** (quando aplicavel) — outras lentes que dependem ou alimentam esta decisao.
+
+O agente `decision-axes-gate` apresenta cada eixo ao usuario com:
+- Recomendacao + risco + trade-offs ancorados no briefing/ondas anteriores.
+- Captura de escolha humana (human-gate).
+- Saida estruturada em `_dag.md` da onda corrente.
+
+A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoes escolhidas.
+
+---
+
+## Onda 0 — Enquadramento
+
+### Lente 24 — Posicionamento e Narrativa de Produto
+- **Estrategia go-to-market:** sales-led / product-led / community-led / hibrido por segmento.
+- **Categoria competitiva:** compete em categoria existente / cria categoria nova (category design) / reframing.
+- **Moats principais:** efeito de rede / custo de mudanca / dados proprietarios / marca / economia de escala / integracao / IP / mistura / counter-positioning (Helmer) (v1.13.0+) / process power (Helmer) (v1.13.0+) / cornered resource (Helmer) (v1.13.0+).
+- **Modelo de pricing:** flat / por seat / por usage / por tier com bundling / freemium / mistura crescente / land-and-expand (v1.13.0+).
+- **Canais predominantes:** auto-servico web / app stores / marketplaces / parceiros / direct sales / mistura.
+- **Persona de compra:** mesma da persona de uso / distinta (buyer vs user) / multiplas por segmento / ICP formal com firmographics + technographics + behaviors (v1.13.0+).
+- **Estrategia SEO/organica:** paid-only / SEO basico / content-led com cadencia / programmatic SEO em escala.
+- **Identidade verbal:** informal / brand voice document / + vocabulario preferido e proibido / + glossario cruzado com linguagem ubiqua (liga com Lente 1).
+- **Framework de positioning predominante (v1.13.0+):** sem framework formal / Trout & Ries (classico) / Obviously Awesome (April Dunford) / Crossing the Chasm (Geoffrey Moore) / Value Disciplines (Treacy & Wiersema) / Play Bigger (Category Design) / mistura per dominio.
+- **Framework de pricing predominante (v1.13.0+):** sem framework formal / value-based pricing (Hermann Simon) / cost-plus / penetration pricing / skimming pricing / anchoring + decoy (Behavioral Economics).
+- **Framework de storytelling predominante (v1.13.0+):** sem framework formal / StoryBrand (Donald Miller) / Hero's Journey / Strategic Narrative (Andy Raskin) / mistura.
+- **Brand archetype dominante (v1.13.0+):** Hero / Outlaw / Magician / Innocent / Explorer / Sage / Jester / Lover / Caregiver / Ruler / Creator / Everyman / hibrido.
+
+### Lente 2 — Modelagem de Requisitos
+- **Formato predominante de requisito:** user stories com criterios de aceite / use cases formais / job stories / specifications by example / requisitos formais com IDs e rastreabilidade / BDD Given/When/Then como formato primario / Impact Mapping (deliverable como output) / OKR + Key Results / Lean Hypothesis Canvas / User Story Mapping (backbone + slices) / Volere template.
+- **Tecnica de priorizacao principal:** MoSCoW / Kano / RICE / WSJF / cost of delay.
+- **Tratamento de NFRs:** parte da story ou story dedicada / fitness functions automatizadas no CI / SLOs explicitos com error budget (liga com Lente 17) / trio SLI+SLO+SLA distinto.
+- **Profundidade de rastreabilidade:** minima (story → commit) / media (story → testes → release) / completa (story → arquitetura → impl → testes → evidencia → mudanca).
+- **Tratamento de negative scope:** implicito / declarado em cada release / catalogo permanente do que o produto nao faz.
+- **Origem dos requisitos:** top-down de produto / discovery continuo / feedback de cliente / regulatorio / tecnico (debito ou plataforma) / OKR / strategic alignment / Outcome-Driven Innovation / Lean validation cycle.
+- **Tecnica de descoberta predominante (v1.13.0+):** user research direto / Event Storming colaborativo / Impact Mapping / Outcome-Driven Innovation / Opportunity Solution Tree / engenharia reversa de feedback / mistura per dominio.
+- **Tratamento de hipoteses (v1.13.0+):** sem hipoteses formais (requirements tratados como certos) / Lean Hypothesis Canvas com criterio + timeframe / pre-mortem antes de virar requirement / spike + timebox para investigar antes.
+- **Granularidade de agrupamento (v1.13.0+):** apenas stories (sem hierarquia) / stories + epics / themes + epics + stories / portfolio + theme + epic + story (escala plena SAFe).
+### Lente 15 — Oportunidades
+- **Horizonte modelado:** apenas curto — proximas 1-2 releases / curto + medio / curto + medio + longo com cenarios / Three Horizons (H1+H2+H3) com investimento ponderado por horizonte (v1.13.0+).
+- **Tipos de oportunidade explicitamente catalogados:** feature plays apenas / + platform plays / + adjacent possibles / + ecosystem plays (produto vira plataforma para terceiros construirem).
+- **Postura sobre optionality:** nao preservada — escolhas otimizam para curto prazo / preservada com custo declarado / preservada por design — arquiteturas Composable e API-first / Real Options com option premium quantificado (v1.13.0+).
+- **Sinais para ativacao:** qualitativos apenas — pedidos de cliente / quantitativos via Analytics, ligacao com item 26 / mistura — sinais ponderados / Activation Signal formal com kill criteria pre-acordada (v1.13.0+).
+- **Disciplina de descarte:** oportunidades viram backlog eterno / lista revisada periodicamente com descarte explicito / kill criteria por oportunidade / pre-mortem + kill criteria como gate de entrada (v1.13.0+).
+- **Mapa de oportunidades por superficie:** sem mapeamento / mapeamento qualitativo / mapeamento sistematico por superficie (liga com Lente 31).
+- **Framework estrategico predominante (v1.13.0+):** sem framework formal / Three Horizons / Wardley Mapping / Disruptive Innovation (Christensen) / Blue Ocean Strategy / Playing to Win (Roger Martin) / mistura per dominio.
+- **Modo de validacao de oportunidade (v1.13.0+):** apenas research / Pretotyping (fake door, mechanical turk) / MVP construido / concierge service / wizard-of-oz.
+- **Postura sobre platform play (v1.13.0+):** nao se aplica (produto single-sided) / API publica sem ecosystem / platform play com network effect concreto / multi-sided market com cross-side effects.
+---
+
+## Onda 1 — Restricoes Externas
+
+### Lente 20 — Governanca e Compliance
+- **Frameworks aplicaveis:** apenas LGPD/GDPR / + setoriais (HIPAA, PCI-DSS) / + SOC 2 / + ISO 27001 / + certificacoes especificas (FedRAMP, CMMC, HITRUST) (v1.13.0+).
+- **Postura compliance:** reativa (quando cliente exige) / proativa parcial / compliance-first em todo desenvolvimento.
+- **Modelo RACI:** informal / RACI por bounded context / RACI por bounded context + revisao periodica / DACI OR RAPID para decisoes complexas (v1.13.0+).
+- **Trilhas de auditoria:** logs gerais / logs de acoes sensiveis / logs imutaveis com correlation IDs / + assinatura criptografica.
+- **Postura sobre data residency:** sem restricao / por mercado (UE em UE, BR em BR) / + isolamento fisico para tier enterprise.
+- **Change management:** informal / com revisao por pares / com aprovacao formal por tipo / + dual control para criticas / ITIL Standard+Normal+Emergency (v1.13.0+).
+- **Access review:** nao / anual / trimestral / continua via SCIM provisioning / + Just-in-Time access para privileged (v1.13.0+).
+- **Segregacao de ambientes:** apenas dev/prod / dev/staging/prod / + sandbox-cliente / + ambientes de compliance dedicados.
+- **Framework GRC predominante (v1.13.0+):** sem framework formal / Three Lines of Defense (IIA) / COSO ERM / COBIT / GRC platform (Drata/Vanta/Hyperproof/etc.) / mistura.
+- **Modelo de controles (v1.13.0+):** implicito (sem catalogo) / por framework (SOC 2 TSC, ISO 27001 Annex A) / NIST 800-53 baseline / CIS Controls / multi-framework com mapeamento.
+- **Continuous Control Monitoring (CCM) (v1.13.0+):** nao (snapshot annual) / parcial em controles automatizaveis / sistemica via GRC platform.
+- **DPO + CISO presence (v1.13.0+):** nenhum formal / CISO apenas / DPO apenas / ambos / + advisory board compliance.
+- **Politica de retention (v1.13.0+):** informal / por categoria de dado / + legal hold capability / Information Lifecycle Management formal.
+### Lente 28 — Privacy Engineering
+- **Adocao de Privacy by Design:** reativa / proativa parcial / sistemica.
+- **Granularidade de consent:** binario opt-in geral / por categoria / por finalidade / por finalidade + destinatario + tempo.
+- **Tecnicas de protecao predominantes:** apenas criptografia / + pseudonimizacao / + tokenizacao para pagamento / + differential privacy / + k-anonymity / + crypto-shredding / + k-anonymity em publicacao / + crypto-shredding para hard-delete logico (v1.13.0+).
+- **Direito ao esquecimento:** hard delete simples / + reconciliacao backup / + warehouse + indices + vector stores.
+- **Data flow mapping:** nao / mapeamento estatico / DPIA por feature de alto risco / mapeamento continuo automatizado.
+- **Privacidade em IA:** nao considerada / redacao de PII em prompt / + separacao tenant data vs prompt context / + model cards + data cards / + proibicao contratual de treino.
+- **Postura sobre fronteiras geograficas:** sem restricao / por mercado / + isolamento fisico / + soberania de dados regulamentada.
+- **Bases legais predominantes (v1.13.0+):** apenas consent / consent + contract / mix completo (6 bases conforme contexto) / + LIA documentado.
+- **Key management strategy (v1.13.0+):** encryption sem KMS / KMS gerenciado vendor / KMS + envelope encryption / + BYOK enterprise / + HYOK + HSM.
+- **Consent management approach (v1.13.0+):** manual / CMP basico / CMP + propagation automatica / + Kantara Consent Receipt Standard.
+- **DPIA frequency (v1.13.0+):** nao / ad-hoc / por feature de alto risco / sistemico por release.
+- **Privacy AI maturity (v1.13.0+):** nao aplicavel / PII redaction basica / + model/data cards / + differential privacy training / + federated learning OR SMPC OR homomorphic encryption.
+- **Privacy framework adoption (v1.13.0+):** ad-hoc / Cavoukian Privacy by Design 7 principles / + NIST Privacy Framework / + FIPP OECD 1980 / + ISO/IEC 27701 PIMS / + ISO/IEC 29100 + 29134.
+- **Privacy Design Strategies Hoepman (v1.13.0+):** nao / parcial / 8 strategies completas (Minimize+Hide+Separate+Aggregate+Inform+Control+Enforce+Demonstrate).
+- **Solove Taxonomy of Privacy (v1.13.0+):** nao usada / opt-in / sistemica 16 sub-categories / sistemica (16 sub-categories).
+- **Differential Privacy mode (v1.13.0+):** nao / Local DP client-side RAPPOR / Global DP server-side / hybrid / Local DP (client-side RAPPOR).
+- **Privacy Budget Calculus (v1.13.0+):** nao / per query / composed across queries (sequential composition theorem).
+- **Privacy-preserving ML technique (v1.13.0+):** nenhuma / DP-SGD / Federated Learning FedAvg / Homomorphic Encryption / SMPC / TEE-based confidential ML.
+- **Federated Learning algorithm (v1.13.0+):** nao / FedAvg McMahan 2017 / FedProx / SCAFFOLD / per-application variants / FedAvg (McMahan 2017).
+- **Homomorphic Encryption scheme (v1.13.0+):** nao / Paillier additive / BGV / BFV / CKKS fully homomorphic / TFHE / Paillier (additive) / CKKS (fully homomorphic).
+- **Zero-Knowledge Proofs (v1.13.0+):** nao / zk-SNARKs / Bulletproofs.
+- **TEE adoption (v1.13.0+):** nao / Intel SGX / AMD SEV / Arm TrustZone / AWS Nitro Enclaves / Azure Confidential Computing.
+- **Synthetic Data approach (v1.13.0+):** nao / statistical synthesis / GAN-based / Differentially Private Synthetic.
+- **Privacy Attack Defense (v1.13.0+):** nao / Membership Inference defense / + Model Inversion defense / + Data Poisoning defense / + Backdoor Attack defense.
+- **Cross-border Transfers (v1.13.0+):** N/A / Adequacy Decisions only / + SCC Standard Contractual Clauses / + BCR Binding Corporate Rules / + EU-US Data Privacy Framework 2023 / + SCC (Standard Contractual Clauses) / + BCR (Binding Corporate Rules).
+- **Schrems II Compliance (v1.13.0+):** nao / TIA Transfer Impact Assessment opt-in / sistemica / TIA (Transfer Impact Assessment) opt-in.
+- **CMP product (v1.13.0+):** nao / OneTrust / Cookiebot / Usercentrics / Iubenda / TrustArc / Didomi / Cookieyes.
+- **IAB TCF adoption (v1.13.0+):** nao / opt-in / sistemica em ad tech.
+- **Global Privacy Control (GPC) (v1.13.0+):** nao / opt-in / sistemica universal signal.
+- **Data Discovery Tool (v1.13.0+):** nao / BigID / Securiti / OneTrust DataDiscovery / Microsoft Purview / AWS Macie / Google DLP API.
+- **DSAR Automation (v1.13.0+):** manual / OneTrust / Securiti / TrustArc.
+- **AI Privacy specifics (v1.13.0+):** nao aplicavel / PII Redaction Pre-LLM Presidio+Google DLP+Amazon Comprehend / + Model Cards Mitchell 2018 / + Datasheets for Datasets Gebru 2018 / + AIBOM / + Machine Unlearning / PII Redaction Pre-LLM (Presidio/Google DLP/Amazon Comprehend) / + Model Cards (Mitchell 2018).
+- **LLM Memorization Defense (v1.13.0+):** nao / output filtering / + canary tokens / + differentially private fine-tuning.
+- **Watermarking LLM Outputs (v1.13.0+):** nao / opt-in / sistemica para AI-generated detection.
+- **Compliance regime coverage (v1.13.0+):** GDPR-only / + LGPD / + CCPA/CPRA / + VCDPA/CPA/CTDPA / + PIPEDA/POPIA/PDPA/APPI/PIPL global multi-regime / + PIPEDA/POPIA/PDPA/APPI/PIPL (global multi-regime).
+- **Data Minimization audit cadence (v1.13.0+):** nao / annual / quarterly / per-field justification mandatory em PR review.
+- **Revogacao parity (v1.13.0+):** asymmetric anti opt-in easy+opt-out hard / equal effort canonical 1-click opt-in+1-click opt-out / asymmetric anti (opt-in easy + opt-out hard) / equal effort canonical (1-click opt-in + 1-click opt-out).
+- **Consent dashboard pattern (v1.13.0+):** nao / per-feature opt-out / sistemic consent dashboard com toggles per category.
+- **Data Flow Mapping cadence (v1.13.0+):** snapshot one-time / annual review / continuous live update + DPIA per high-risk feature.
+- **AI Privacy 4 categorias tracked (v1.13.0+):** nao / 1-2 categorias training-only OR prompt-only / 3 categorias / 4 categorias completas training + fine-tuning + prompt + output / 4 categorias completas (training + fine-tuning + prompt + output).
+- **Memorization mitigation (v1.13.0+):** nao / PII redaction pre-training / DP-SGD / Deduplication Lee et al / Machine Unlearning research / multiple combined / Deduplication (Lee et al).
+- **Canary token detection (v1.13.0+):** nao / opt-in / sistemica para measure memorization risk.
+- **Tenant data vs prompt context isolation (v1.13.0+):** shared anti-pattern / per-tenant system prompt / + per-tenant knowledge base + per-tenant memory + tenant_id verified em output / shared (anti-pattern).
+- **Cross-tenant retrieval bypass detection (v1.13.0+):** nao / opt-in tests / sistemica tenant_id filter mandatory em every retrieve + audit / sistemica (tenant_id filter mandatory em every retrieve + audit).
+- **Vendor training prohibition (v1.13.0+):** vendor default applies / contractual no-training clause / self-hosted LLMs eliminates risk.
+- **Sub-processor management (v1.13.0+):** ad-hoc / list maintained / + DPA per sub-processor + notification of changes + right-to-object completo.
+- **Schrems II per-sub-processor evaluation (v1.13.0+):** nao / opt-in para criticos / sistemico cross-border transfer adequacy.
+### Lente 16 — Riscos e Guardrails
+- **Threat modeling:** nao / STRIDE em fluxos criticos / STRIDE sistemico + abuse cases + misuse cases / threat modeling continuo com revisao a cada feature / PASTA OR OCTAVE em produtos enterprise (v1.13.0+) / continuo com revisao por feature.
+- **Defense in depth:** validacao em uma camada / em duas camadas — cliente + servidor / em tres camadas — cliente + servidor + banco / completa — cliente + servidor + banco + policy engine + monitoramento / Zero Trust Architecture com mTLS + identity-aware proxy (v1.13.0+) / uma camada / cliente + servidor / + banco / + policy engine + monitoramento.
+- **Postura sobre acoes irreversiveis:** sem distincao / confirmacao humana sempre / classificacao acao-a-acao com caps por tipo.
+- **Guardrails de IA:** nao — agentes sem guardrails / caps de custo apenas / caps + allowlist de tools / completa — caps + allowlist + sandboxing + injection defense + output filters / OWASP LLM Top 10 baseline + AI Red Team continuo (v1.13.0+) / sem guardrails / + sandboxing + injection defense + output filters.
+- **Politica de runbooks:** sem runbooks / runbooks como documentacao / runbooks testados em game days / runbooks como codigo com automacao parcial / como documentacao.
+- **Modelo de aprovacao humana:** manual via processo / via fluxo no produto / via human-in-the-loop estruturado (liga com Lente 13).
+- **Categorizacao de risco:** informal / por severidade / por severidade + probabilidade / matriz de risco com tratamento por categoria / FAIR quantification ($$$) (v1.13.0+) / + probabilidade.
+- **Threat modeling por superficie:** cada superficie tem mapa de ameacas (extensao, plugin, mobile, etc.) — liga com Lente 31 / mapa de ameacas por superficie (extensao, plugin, mobile) — liga com Lente 31.
+- **Framework de threat modeling predominante (v1.13.0+):** sem framework formal / STRIDE / PASTA / OCTAVE / Trike / Attack Trees / mistura per fluxo.
+- **Framework adversarial (v1.13.0+):** nao / MITRE ATT&CK como knowledge base / Cyber Kill Chain (Lockheed) / MITRE ATLAS (AI) / multiplos.
+- **Risk quantification approach (v1.13.0+):** qualitativo (low/med/high/critical) / semi-quantitativo (probability × impact matrix) / FAIR quantitativo ($$$) / FMEA (RPN) / mistura.
+- **Politica de chaos engineering (v1.13.0+):** nao aplicavel / game days only (sem chaos production) / chaos staging / chaos production controlado (Netflix-style).
+- **Modelo de risk appetite (v1.13.0+):** implicito (decisao ad-hoc) / declarado qualitativo / declarado + tolerance bands / quantified em $$ (FAIR-based).
+- **Red team strategy (v1.13.0+):** sem red team / pentest anual checklist-driven / bug bounty publico / red team interno continuo / purple team / AI red team para AI-Native.
+---
+
+## Architecture Decision Gate (entre Onda 1 e Onda 2)
+
+> O Gate decide **eixos transversais arquiteturais** (estilo arquitetural, topologia, mapa de superficies, AI posture, organizacao de codigo). Esses eixos NAO sao decididos no DAG das ondas — sao decididos no Architecture Gate. Ver `agents/modeling/gate-architecture/architecture-gate.md` e `_core/STRATEGIC_ARCHITECTURAL_CHOICES.md`.
+
+---
+
+## Onda 2 — Nucleo Semantico do Produto
+
+### Lente 1 — Modelagem de Dominio
+- **Profundidade DDD:** leve / pragmatico / completo.
+- **Discovery technique:** nenhum / Event Storming / Domain Storytelling / Example Mapping / mix.
+- **Subdomain classification:** nao classificado / Core/Supporting/Generic.
+- **Ubiquitous language enforcement:** implicito / glossario / linter.
+- **Aggregate size:** grande / medio / pequeno (1-2 entities).
+- **Aggregate Root rule:** implicito / explicito documentado / linter-enforced.
+- **Value Object usage:** minimo (so basicos) / extenso / sistemico.
+- **Domain Service vs Application Service:** confundidos / separados.
+- **Specifications usage:** nao / casuais / composicionais sistemicas.
+- **Context Map maturity:** implicito / desenhado one-shot / mantido vivo.
+- **Context integration patterns:** ad-hoc / Shared Kernel / Customer-Supplier / ACL / OHS / Published Language.
+- **Inverse Conway Maneuver:** nao aplicado / aplicado parcialmente / consciente sistemico.
+- **Team Topology alignment:** desalinhado / parcial / Stream-aligned per BC.
+- **Evolution strategy:** big bang refactor / continuous refactoring / Strangler Fig.
+- **Discovery cadence:** one-shot inicial / quarterly / continuous.
+- **Modeling collaboration:** engineering-only / mixed workshop / business-led.
+- **DSL usage:** nenhuma / embedded / external com LSP.
+- **Repository Pattern:** Generic anti / Per-aggregate / Read Model separate / Async / Reactive.
+- **Factory Pattern:** Constructor only / Static Factory Method / Builder / Abstract Factory.
+- **Adocao de DDD:** integral / leve apenas onde justifica / sem DDD para CRUD-simples.
+- **Granularidade de bounded contexts:** poucos coarse-grained / muitos fine-grained / por dominio de negocio / por capability.
+- **Padrao de relacionamento entre contextos:** shared kernel / customer-supplier / conformist / partnership / anti-corruption layer obrigatorio em todas as fronteiras.
+- **Tecnica de descoberta predominante:** Event Storming colaborativo / Domain Storytelling / analise de documentacao / engenharia reversa via T2M (liga com Lente 10) / Example Mapping (v1.13.0+) / Bounded Context Canvas (v1.13.0+).
+- **Materializacao da linguagem ubiqua:** glossario vivo / convencao de nomenclatura imposta por linter / DSL formal por contexto (liga com Lente 10).
+- **Estrategia de evolucao do modelo:** refatoracao continua / versionamento explicito / branching de contexto durante migracao / Strangler Fig pattern (v1.13.0+).
+- **Aggregate sizing strategy (v1.13.0+):** aggregates grandes (multi-entity) / Vernon heuristic (1-2 entities tipico) / single-entity strict + eventual consistency cross-aggregate.
+- **EventStorming variant (v1.13.0+):** nao usa ES / Big Picture apenas / + Process Modeling / + Design-Level com aggregates.
+- **Conway's Law posture (v1.13.0+):** ignorada / reconhecida ad-hoc / Inverse Conway Maneuver deliberada / Team Topologies aligned (lens-27).
+- **Subdomain investment strategy (v1.13.0+):** sem classification / Core/Supporting/Generic informal / + Core Domain Charts + budget aligned per category.
+- **Aggregate Composition (v1.13.0+):** Embedded / Referenced (by ID) / Tree (hierarchical) / Network (lateral references mediated by Domain Service).
+- **Aggregate Identifier Strategy (v1.13.0+):** UUID v4 (random) / Snowflake ID (Twitter) / KSUID / ULID / Database sequence / Composite ID / Sequence.
+- **Repository Pattern variant (v1.13.0+):** Generic anti-pattern / Per-aggregate canonical / Read Model separate (CQRS) / Async / Reactive.
+- **Factory Pattern variant (v1.13.0+):** Constructor only / Static Factory Method (named constructor) / Builder pattern (step-by-step) / Abstract Factory (family) / Domain Factory.
+- **Specification usage style (v1.13.0+):** Validation only (boolean check) / Query (translatable SQL) / Composite (AND/OR/NOT) / Parametrized / Linq-translatable.
+- **Domain Event style (v1.13.0+):** Notification Event (read original) / Event-Carried State Transfer (full state) / Mixto.
+- **Domain Event versioning (v1.13.0+):** Sem versionamento / Semver per event type / Upcasting strategy (in-place vs lazy migration).
+- **Process Manager adoption (v1.13.0+):** nao / em sagas longas / sistemico em domain processes / sistemico.
+- **DDD em ES + CQRS (v1.13.0+):** nao / read models separados / Event Sourcing sistemico com aggregate event stream / Event Sourcing sistemico.
+- **DDD em Multi-Tenant (v1.13.0+):** tenant_id em aggregate / aggregate per tenant / hybrid.
+- **DDD em AI-Native (v1.13.0+):** nao aplicavel / contexts AI identificados (Conversation/Agent/Prompt/Embedding) / contexts AI canonizados + ACL com LLM provider / contexts AI canonizados.
+- **Reactive DDD (v1.13.0+):** nao / parcial em hot paths / sistemico (Akka/Vert.x/Reactor).
+- **Object Calisthenics (v1.13.0+):** nao / opt-in / sistemico (9 rules Jeff Bay).
+- **Workflow Engine + DDD (v1.13.0+):** nao / opt-in / sistemico (Camunda/Zeebe + BPMN + DMN).
+- **T2M Tool (v1.13.0+):** nenhum / JArchitect / Structure101 / Lattix / CodeScene / NDepend / LLM-assisted Claude/ChatGPT.
+- **T2M Pattern (v1.13.0+):** nao usado / Extract→Cluster→Validate→Materialize→Strangle canonical.
+- **Event Storming Variant primaria (v1.13.0+):** nao usa / Big Picture / Process Modeling / Design-Level / Software Design ES (Vernon).
+- **Event Storming workshop steps (v1.13.0+):** ad-hoc / 9-step canonical Brandolini (Chaotic Exploration → Walkthrough).
+- **Legacy Refactoring approach (v1.13.0+):** ad-hoc / Working Effectively (Feathers) / Mikado Method (Brolund-Ellnestam) / Boy Scout Rule (Martin) / Refactoring Catalog (Fowler) / Characterization Tests (Feathers).
+- **Hotspot Resolution Protocol (v1.13.0+):** ad-hoc / Brandolini orange post-it parking + owner+due-date.
+### Lente 4 — Modelagem de Comportamento
+- **BDD coverage:** nenhum / amostral / sistemico.
+- **Cenario format:** ad-hoc / Gherkin / executavel via Cucumber.
+- **State machine formality:** implicito (ifs) / FSM explicita / HSM Statecharts.
+- **Statechart visualization:** nao / desenho one-shot / vivo.
+- **State management pattern:** ad-hoc / State Pattern GoF / CQRS / Event Sourcing.
+- **Idempotency strategy:** nao / em retries / sistemica.
+- **Idempotency key provenance:** server-generated / client-provided.
+- **At-least-once vs exactly-once:** nao consciente / at-least-once + idempotent / exactly-once illusion.
+- **Exception handling:** exceptions throwados / Result type / mix por layer.
+- **Compensation pattern:** nao / parcial / sistemica em sagas.
+- **Circuit breaker usage:** nao / external deps / sistemico.
+- **DLQ + retention:** sem DLQ / DLQ basica / DLQ com monitoring + replay.
+- **Functional purity:** misturado / Functional Core Imperative Shell / Effect Systems.
+- **Side effect isolation:** implicita / adapters Hexagonal / type-system tracked.
+- **Workflow engine:** nao / curto-prazo / long-running (Temporal/Camunda).
+- **Saga orchestration:** nao / orchestrated / choreographed.
+- **Causal ordering:** nao consciente / parcial / vector/Lamport clocks.
+- **Property-based testing:** nao / casual / sistemico para invariants.
+- **Hot/Warm/Cold classification:** nao / opt-in / sistemica.
+- **Behavior Trees (Game AI):** nao / em LLM agents / sistemico.
+- **Formato dos cenarios:** Gherkin Given/When/Then / specifications by example em texto livre / state machines formais / decision tables / DMN OMG standard (v1.13.0+).
+- **Granularidade de maquina de estado:** implicita no codigo / explicita por agregado / sistemica para fluxos criticos / workflow duravel para fluxos longos (liga com Lente 13) / Statecharts Harel com hierarchy + parallelism (v1.13.0+).
+- **Posicao em idempotencia:** best-effort / idempotency keys obrigatorias em endpoints de escrita / idempotencia verificada em testes contract / exactly-once via Outbox + idempotency (v1.13.0+).
+- **Cobertura de cenarios:** apenas happy path / happy + edge cases / completa happy + edge + failure / + cenarios de degradacao.
+- **Tratamento de policies:** codificadas no dominio / externalizadas em policy engine (liga com Lente 9) / mistura controlada.
+- **Postura sobre comportamento de agentes IA:** sem agentes / agentes com evals (liga com Lente 21) / agentes com cenarios BDD por capability.
+- **Documentacao viva:** cenarios como artefato separado / cenarios executaveis em CI / cenarios gerando documentacao automaticamente.
+- **State modeling tool (v1.13.0+):** nao / UML diagrams / XState / Temporal/Inngest workflow / Petri Nets em domains complexos.
+- **Rule expressiveness (v1.13.0+):** hardcoded if/switch / decision tables / DMN OMG / OPA Rego / Cedar / Casbin.
+- **Property-based testing posture (v1.13.0+):** nao / property-based em invariants criticas / sistemica para domain logic.
+- **BDD framework per language (v1.13.0+):** nenhum / Cucumber (Ruby/Java/JS) / SpecFlow (.NET) / Behave (Python) / RSpec / Mocha / Karate / REST Assured / Concordion / FitNesse / Geb+Spock / godog (Go).
+- **BDD mobile/cross-platform (v1.13.0+):** nao aplicavel / Appium+Cucumber / WebdriverIO+Cucumber / Detox+Cucumber.
+- **Three Amigos cadence (v1.13.0+):** ad-hoc / pre-iteration / continuous (Hot/Warm/Cold classification).
+- **Living Documentation publication (v1.13.0+):** nao / manual / continuous (CI publishes).
+- **UML 2.5 pseudostates (v1.13.0+):** nao usados / Initial+Final apenas / completo (Choice/Junction/Fork/Join/Deep History/Shallow History/Terminate).
+- **Statechart concurrency (v1.13.0+):** flat / AND-states explicit / Harel semantics complete (concurrent regions + history states).
+- **Behavior Trees Game AI (v1.13.0+):** nao / em LLM agents / sistemico.
+- **Petri Nets (v1.13.0+):** nao / em workflow specs / sistemico em concurrent specs / sistemico.
+- **Process Calculi (v1.13.0+):** nao / em formal specs / sistemico (CCS Milner / pi-calculus / CSP Hoare) / sistemico (CCS/π/CSP).
+- **Result Type variant per language (v1.13.0+):** nenhum / Either Monad (Haskell/Scala) / Result<T,E> (Rust/Kotlin) / TaskEither (fp-ts) / Outcome (Rust) / Try (Scala) / ResultBuilder (.NET) / Either.
+- **Compensation strategy (v1.13.0+):** nao / Backward Recovery (rollback) / Forward Recovery (compensate forward) / Pivot Step (point of no return).
+- **Retry Budget (v1.13.0+):** nao / token bucket per service / global budget / global.
+- **Distributed locks (v1.13.0+):** nao / Redis SETNX / ZooKeeper / etcd / Hazelcast.
+- **Workflow Patterns coverage (v1.13.0+):** basico (5 control-flow) / advanced branching / completo (43 patterns van der Aalst).
+- **Actor Model adoption (v1.13.0+):** nao / Akka opt-in / Akka sistemico OR Erlang OTP / Pony / Pekko.
+- **Reactive operators discipline (v1.13.0+):** ad-hoc / per pattern / canonical (RxJS canonical map/flatMap/scan/switchMap/etc).
+- **Reactive State Management (v1.13.0+):** nao / Redux / MobX / NgRx / Zustand / Jotai / Recoil.
+- **LLM Eval Framework (v1.13.0+):** nao / LangChain Evals / Ragas / Promptfoo / OpenAI Evals / DeepEval / Inspect AI (Anthropic).
+- **Guardrails Framework (v1.13.0+):** nao / NeMo Guardrails (NVIDIA) / Llama Guard (Meta) / Constitutional AI (Anthropic) / Guardrails AI.
+- **Agent Memory pattern (v1.13.0+):** nao / Short-Term only / Short+Long-Term / + Episodic + Semantic / Short+Long+Episodic+Semantic.
+- **ReAct + Reflection + Tool Use (v1.13.0+):** nao / ad-hoc / sistemico em agents.
+- **Contract Testing tool (v1.13.0+):** nao / Pact (CDC consumer-driven) / Spring Cloud Contract / Hoverfly / mountebank / WireMock / Pactflow Bi-Directional.
+- **Consumer-Driven Contracts adoption (v1.13.0+):** nao / opt-in / sistemico em integration boundaries (Pact + can-i-deploy gate).
+- **Living Documentation tool (v1.13.0+):** nao / Cucumber Reports / Allure Framework / Spectacle / Pickles / Concordion HTML / Backstage TechDocs.
+- **Behavior Baseline Tests (v1.13.0+):** nao / Golden Master / Approval Tests Falco / Snapshot Tests (Jest/vitest/RSpec).
+- **Regressao Semantica detection strategy (v1.13.0+):** nao / BDD em CI / + Behavior Baselines / + Semantic Diff LLM-based / + Contract Testing / + Property-Based Testing.
+- **Agent Autonomy Level (v1.13.0+):** Level 0 (no autonomy).
+- **Agent Decision Matrix (v1.13.0+):** nao / action class A/B/C explicit / + confirmation patterns + escalation patterns + interruption signals + reprocessing strategies.
+- **Coverage matrix per criticality (v1.13.0+):** Happy only / Happy + Edge / Happy + Edge + Failure / + Degradation scenarios.
+### Lente 11 — Eventos e Causalidade
+- **EDA adoption:** request-response only / event-augmented / event-first.
+- **Event Sourcing depth:** nao / per-aggregate critico / sistemico.
+- **CQRS adoption:** nao / read models simples / read models projetados sistemicos.
+- **Event payload style:** Notification (read-back) / State Transfer / Mixto.
+- **Schema management:** ad-hoc / Schema Registry / Schema Registry + CI compatibility.
+- **Schema format:** JSON ad-hoc / JSON Schema / Avro / ProtoBuf.
+- **Schema compatibility:** sem regras / Backward / Forward / Full.
+- **Broker choice:** none / pub-sub leve (Redis/NATS) / Kafka / Pulsar / Cloud-native (SNS/SQS, EventBridge, Pub/Sub).
+- **Delivery semantics:** at-most-once / at-least-once + idempotent / effectively-once.
+- **Idempotency consumer:** nao / em consumers criticos / sistemico.
+- **Outbox pattern:** nao / em state-changing events / sistemico.
+- **Outbox impl:** nenhum / polling / CDC (Debezium).
+- **Inbox pattern:** nao / em consumers criticos / sistemico.
+- **Saga style:** nao usa / orchestrated / choreographed / mixto.
+- **Saga compensation:** nao / parcial / sistemica.
+- **Ordering guarantee:** none / partition (Kafka) / causal.
+- **Replay strategy:** nao / per-aggregate / sistemico.
+- **Retention policy:** minutos / dias / semanas / forever (compacted).
+- **Stream processing:** nao / consumer-side processing / Kafka Streams/Flink.
+- **Event versioning:** sem versioning / semver per type / upcasting.
+- **Correlation ID propagation:** nao / opt-in / sistemico (header padrao).
+- **DLQ + replay:** sem DLQ / DLQ basica / DLQ com monitoring + replay automatizado.
+- **State Stores (stream processor):** nao / in-memory / persistent (RocksDB).
+- **Postura event-driven:** nao (sincrono predominante) / event-driven seletivo em fronteiras / event-driven sistemico.
+- **Tipos de evento distinguidos:** apenas dominio / dominio + integracao / dominio + integracao + ecossistema externo.
+- **Garantia de entrega:** at-most-once / at-least-once com idempotencia / exactly-once via outbox + idempotency / effectively-once explicit (v1.13.0+).
+- **Ordenacao:** sem garantia / por particao / global / causal (Lamport/Vector Clocks) (v1.13.0+).
+- **Padrao de publicacao confiavel:** dual-write (anti-pattern aceito conscientemente) / Transactional Outbox / Event Sourcing como fonte de verdade / CDC via Debezium (v1.13.0+).
+- **Postura sobre Sagas:** sem sagas / sagas em fluxos cross-domain / sagas como padrao sistemico / + Process Manager para state-critical (v1.13.0+).
+- **CQRS via projecoes:** nao / apenas em contextos com leituras complexas / sistemico.
+- **Schema registry:** nao / arquivo no repo / dedicado com governanca.
+- **Versionamento de evento:** apenas aditiva / aditiva + janela de convivencia / multiplas versoes em paralelo.
+- **Replay:** nao / sob demanda / mecanismo padrao de recuperacao.
+- **Event envelope standard (v1.13.0+):** nao (custom) / CloudEvents (CNCF) / vendor-specific (Kafka headers).
+- **DLQ + recovery policy (v1.13.0+):** sem DLQ / DLQ sem processo / DLQ + manual recovery / DLQ + automated reprocessing.
+- **CDC strategy (v1.13.0+):** nao / CDC para integration / + CDC como event-source primario.
+- **EIP Message Routing coverage (v1.13.0+):** nenhum / Content-Based Router / + Aggregator + Splitter + Scatter-Gather + Routing Slip (Hohpe-Woolf canonical).
+- **EIP Message Transformation (v1.13.0+):** nenhum / Content Enricher + Filter / + Claim Check + Normalizer + Canonical Data Model.
+- **Read Model Projection (v1.13.0+):** nao / Eager (on event arrival) / Lazy (on first query) / On-Demand / hybrid.
+- **Read Model Versioning (v1.13.0+):** nao / opt-in / sistemico durante transitions.
+- **Eventual Consistency UI Indicators (v1.13.0+):** nao / spinners ad-hoc / sistemicos (last-updated badges, syncing signals).
+- **Saga Pivot Step (v1.13.0+):** nao identificado / per saga / sistemico per saga critical / sistemico.
+- **Saga Timeout Handling (v1.13.0+):** nao / escalation policy / per-step + global.
+- **Saga Recovery from Crash (v1.13.0+):** nao / opt-in / sistemica via persistent log / sistemica.
+- **Saga Versioning (v1.13.0+):** nao / semver opt-in / sistemico em production.
+- **Long-Running Action (LRA) MicroProfile (v1.13.0+):** nao / opt-in / sistemico em Jakarta EE / sistemico.
+- **GDPR Right to Erasure em ES (v1.13.0+):** nao / soft-delete / crypto-shredding + encryption-per-tenant.
+- **Crypto-shredding strategy (v1.13.0+):** nao / per-tenant key / per-aggregate key.
+- **Event Upcasting strategy (v1.13.0+):** nao / in-place migration / lazy migration / hybrid / in-place.
+- **Tombstones em compacted (v1.13.0+):** nao / per delete / sistemico em compacted topics / sistemico.
+- **Kafka Transactional Producer (v1.13.0+):** nao / opt-in / sistemico (EOS within Kafka).
+- **Kafka Connect (v1.13.0+):** nao / per-source/sink / sistemico.
+- **Stream processor windowing (v1.13.0+):** nao / Tumbling / Sliding / Session / Hopping / mix.
+- **Watermarks + Allowed Lateness (v1.13.0+):** nao / event-time only / event-time + lateness window.
+- **State Stores stream processor (v1.13.0+):** nao / in-memory / persistent (RocksDB / Kafka changelog).
+- **Interactive Queries (v1.13.0+):** nao / opt-in / sistemico em Kafka Streams apps / sistemico.
+- **OpenTelemetry traceparent (v1.13.0+):** nao / opt-in / sistemico (W3C standard).
+- **Causation ID propagation (v1.13.0+):** nao / opt-in / sistemico em event chains / sistemico.
+- **Event Lineage tracking (v1.13.0+):** nao / opt-in / sistemico (upstream + downstream).
+- **Streaming Token Events (v1.13.0+):** nao / SSE / WebSocket / gRPC streaming (AI-Native).
+- **No Reativo em Ecossistema (v1.13.0+):** sem integration externa / outside-in opt-in (1-3 ecossistemas) / sistemico (>5 ecossistemas + webhook intake + outbox emit).
+- **Saga concrete use case coverage (v1.13.0+):** nenhum / 1-2 sagas (billing OR provisioning) / canonical full coverage (billing + provisionamento + permissoes + comunicacao).
+- **Compensacao progression (v1.13.0+):** nao usa / event-positivo + compensatorio per step / + Pivot Step explicit + Saga Recovery Log persistente.
+- **CQRS read model types deployed (v1.13.0+):** nao / dashboards real-time / + timelines / + scores agregados / + visoes consolidadas por tenant.
+- **Transactional Outbox completeness (v1.13.0+):** nao / opt-in events state-changing / sistemico com schema canonical (event_id, aggregate_type, aggregate_id, event_type, payload, occurred_at, published_at, retry_count).
+- **2PC posture (v1.13.0+):** usado em XA single-cluster / evitado em microservices (use Sagas).
+---
+
+## Onda 3 — Estrutura
+
+### Lente 22 — Sistemas (Arquitetura de Referencia)
+- **Topology:** Monolith / Modular Monolith / Service-Based / Microservices / Serverless / MACH / Composable / Event-Driven / SCS / Cell-Based.
+- **ADR adoption:** nao / opt-in / sistemico (cross lens-18).
+- **Distributed patterns:** nenhum / Bulkhead+CB selectivos / sistemicos.
+- **Multi-region strategy:** single-region / active-passive / active-active / geo-replicated.
+- **Conway's Law awareness:** implicit / explicit / Inverse Conway Maneuver.
+- **Team Topologies alignment:** desalinhado / parcial / Stream-aligned per domain.
+- **Antifragility posture:** nao / parcial / sistemica (Taleb principles).
+- **Zachman Framework:** nao / opt-in / 6×6 matrix usado.
+- **ArchiMate:** nao / opt-in / sistemico enterprise.
+- **IEEE 42010:** nao / opt-in / sistemico.
+- **Utility Tree (ATAM):** nao / one-shot / vivo per release.
+- **Edge compute provider:** nao / Cloudflare Workers / Lambda@Edge / Fastly / Vercel / Deno / CloudFront / Akamai / Netlify.
+- **Edge database:** nao / Cloudflare D1 / Durable Objects / Fastly KV.
+- **Token Streaming Architecture:** N/A / SSE / WebSocket / gRPC streaming.
+- **Hollnagel 4 Abilities:** nao / opt-in / sistemico (Anticipate/Monitor/Respond/Learn).
+- **Just Culture:** nao / opt-in / sistemica (Dekker).
+- **FRAM adoption:** nao / opt-in complex systems.
+- **Systems Thinking patterns:** implicito / Reinforcing+Balancing loops / + Limits to Growth + Shifting the Burden + Tragedy of Commons.
+- **Topologia macro:** monolito classico / monolito modular / Service-Based / microsservicos / serverless-first / hibrido / Composable/MACH.
+- **Decomposicao predominante:** por camada tecnica / por dominio / por capability / por team boundary (liga com Lente 27).
+- **Postura sobre fronteiras:** logicas em codigo / logicas + linter / fisicas (deployables separados).
+- **Estrategia multi-regiao:** single-regiao / ativo-passivo / ativo-ativo.
+- **Resiliencia alvo:** best-effort / SLOs por servico / chaos engineering em staging / chaos engineering em producao.
+- **Modelo de degradacao:** falha total / por feature flag / automatica por circuit breaker / com fallback de provider.
+- **Postura sobre Lei de Conway:** ignorada / reconhecida ad hoc / decomposicao alinhada com Times (Lente 27) / reorgs deliberados como intervencao arquitetural.
+- **Reconhecimento de estilo arquitetural:** sem estilo declarado / declarado mas nao verificado / declarado + verificado por fitness functions.
+- **Decomposicao multi-superficie:** sistema unico / sistemas dedicados por superficie / central + adaptadores via BFF (liga com Lentes 4 e 31).
+- **Documentation framework (v1.13.0+):** nenhum / C4 (Brown) / arc42 (Starke) / 4+1 View (Kruchten) / TOGAF / Zachman / 4+1.
+- **C4 Model levels (v1.13.0+):** nao / 1-2 (Context + Container) / 1-4 (+ Component + Code) / + Dynamic + Deployment diagrams.
+- **Structurizr DSL adoption (v1.13.0+):** nao / opt-in / sistemico (C4 as code).
+- **arc42 sections coverage (v1.13.0+):** nao / parcial / 12 sections completas.
+- **TOGAF ADM adoption (v1.13.0+):** nao / opt-in fases / sistemico (9 fases A-H) / sistemico 9 fases.
+- **ASRs declared (v1.13.0+):** implicit / partial / explicit completo.
+- **Quality Attribute Scenarios (v1.13.0+):** nao / ad-hoc / formato SEI canonical (6-field: source/stimulus/environment/artifact/response/response measure).
+- **ADR template (v1.13.0+):** ad-hoc / Lightweight Nygard (Status+Context+Decision+Consequences) / MADR extended / Y-statement Zimmermann / MADR.
+- **ATAM usage (v1.13.0+):** nao / one-shot / em high-stakes decisions (9 steps).
+- **CBAM usage (v1.13.0+):** nao / em decisions com cost considerations / em decisions com cost.
+- **Utility Tree ATAM (v1.13.0+):** nao / one-shot / vivo per release.
+- **Systems Thinking framework (v1.13.0+):** implicit / Meadows 12 leverage points / Cynefin (Snowden) + Meadows / + Causal Loop Diagrams + Stock-Flow.
+- **Reactive Manifesto adherence (v1.13.0+):** nao / parcial / sistemica (Responsive+Resilient+Elastic+Message-Driven).
+- **Distributed consensus (v1.13.0+):** nao / Paxos / Raft / Multi-Paxos / Flexible Paxos.
+- **Gossip protocols (v1.13.0+):** nao / opt-in / sistemico em distributed state / sistemico.
+- **Hedged Requests (v1.13.0+):** nao / opt-in / sistemico em latency-critical.
+- **Eight Fallacies awareness (v1.13.0+):** nao / opt-in / sistemica em distributed systems / sistemica.
+- **Graceful degradation (v1.13.0+):** nao / opt-in / sistemica explicit.
+- **Active-active conflict resolution (v1.13.0+):** N/A / Last-Write-Wins / CRDTs.
+- **Edge architecture (v1.13.0+):** nao / CDN-only / edge functions sistemica (Cloudflare Workers / Lambda@Edge / Fastly / Vercel) / edge functions sistemica.
+- **Edge databases (v1.13.0+):** nao / Cloudflare D1 / Durable Objects / Fastly KV.
+- **Cell-Based Architecture (v1.13.0+):** nao / opt-in / sistemica em multi-tenant scale (AWS / WSO2).
+- **Chaos engineering (v1.13.0+):** nao / staging / production (Game Days + Continuous Verification + Netflix Principles).
+- **Steady State Hypothesis (v1.13.0+):** nao / ad-hoc / explicit per experiment.
+- **Fitness Functions (v1.13.0+):** nao / Atomic em CI / Atomic + Holistic (ArchUnit + NDepend + SonarQube).
+- **Cognitive load monitoring (v1.13.0+):** nao / qualitative / quantified (Team Topologies aligned).
+- **Resilience Engineering (v1.13.0+):** nao / Safety-I / Safety-II Hollnagel (Anticipate/Monitor/Respond/Learn).
+- **Just Culture Dekker (v1.13.0+):** nao / opt-in / sistemica em incident response.
+- **LLM Gateway Pattern (v1.13.0+):** nao / opt-in / sistemico (multi-provider).
+- **Multi-LLM Provider Failover (v1.13.0+):** nao / primary+fallback / sistemica rotation.
+- **RAG Systems Architecture (v1.13.0+):** N/A / basic (retriever+generator) / completa (+indexer +reranker +hybrid search).
+- **Eval-Driven Architecture (v1.13.0+):** nao / staging gates / production gates.
+- **Reference Architecture (v1.13.0+):** N/A / opt-in industry / customized industry-specific (e-commerce MACH / fintech ledger / healthcare FHIR / IoT / AI-Native) / customized industry-specific.
+- **Documentation tooling (v1.13.0+):** ad-hoc / Mermaid / + Structurizr / + PlantUML / + draw.io.
+- **Fluxos de energia tracked (v1.13.0+):** dados only / 1-3 dimensoes / 6 dimensoes completas (dados + requisicoes + eventos + dinheiro + decisoes + atencao humana).
+- **Loops de feedback explicit (v1.13.0+):** nao mapeado / Reinforcing only / Both R+B + CLDs (Causal Loop Diagrams).
+- **Pontos de alavancagem usados (v1.13.0+):** parameter changes only / + balancing loops / + information flows / + rules + goals / + paradigm shifts (Meadows 12-point hierarchy).
+- **Emergent properties tracked (v1.13.0+):** nao reconhecido / opt-in (latency tail OR cost) / sistemico (resilience + latency + cost + trust + reliability).
+- **System Dynamics modeling (v1.13.0+):** nao / qualitative diagrams / quantitative simulation (Forrester-style).
+- **Capacidade limits explicit (v1.13.0+):** nao / 1-2 dimensoes (vertical OR horizontal) / 4 dimensoes (vertical + horizontal + geografico + organizacional).
+- **Dependencias externas estruturais map (v1.13.0+):** nao mapeado / parcial (cloud only) / completo (cloud + CDN + DNS + provedores criticos com SLA).
+- **Modos de falha distincao (v1.13.0+):** nao distingue / falha local vs sistemica reconhecida / + cascading failure analysis + blast radius quantified.
+- **Cosmovisao MACH (v1.13.0+):** partial theatrical / set adoption (all 4 elementos coerentes: lens-6 + lens-12 + lens-14 + lens-23).
+- **Reference Architecture per industry (v1.13.0+):** nao usa / customized industry-specific (MACH/FHIR/HL7/Open Banking/IoT/AI-Native).
+### Lente 14 — Acoplamento
+- **Tipos monitorados:** estrutural / +temporal / +dado / +deploy / completo.
+- **Coupling target:** minimize content/common/control / message-coupled / functional-cohesion sistemica.
+- **Shared database posture:** proibida / aceita em monolito modular / aceita com contratos formais.
+- **Dependency Inversion:** nao / fronteiras criticas / sistemica (Hexagonal/Clean/Onion).
+- **Hexagonal adoption:** nao / parcial domain core / sistemica.
+- **Anti-Corruption Layer:** nao / em integracoes externas / em todas fronteiras BC.
+- **OHS adoption:** nao / em PBC exposed / sistemica.
+- **Published Language:** nao / em integration boundaries / sistemica em events+APIs.
+- **Postura Composable / MACH:** nao / parcial / sistemica MACH.
+- **PBC contracts versioning:** nao / ad-hoc / semver sistemico.
+- **Sidecar pattern:** nao / mesh proxy / mesh + observability + security.
+- **API Gateway:** nao / single gateway / per-domain gateways.
+- **Governanca fronteiras:** sem / linter / project boundaries (Nx) / regras formais em CI / linter de imports.
+- **Project boundary tools:** nenhum / Nx / Turborepo / Bazel / pnpm workspaces.
+- **Fan-out critico:** sem mitigacao / cache+CB / broker buffer / read replicas.
+- **Distributed monolith posture:** aceita / evitada / detectada via blast radius.
+- **Fitness Functions:** nao / ArchUnit / + NDepend + SonarQube + CI.
+- **Cell-Based Architecture:** nao / opt-in / sistemica em multi-tenant scale.
+- **Bulkhead pattern:** nao / em external deps / sistemico.
+- **Blast Radius minimization:** nao consciente / per-feature / sistemica.
+- **Strangler Fig:** nao usa / em legacy migration / sistemico em refactoring.
+- **Feature Toggle posture:** nao / opt-in / sistemico com sunset dates.
+- **Circuit Breaker usage:** nao / external deps / sistemico.
+- **Fitness Functions ci:** nao / opt-in / Atomic / + Holistic.
+- **Tipos de acoplamento monitorados:** apenas estrutural / + temporal / + dado / + deploy / completo (todos rastreados).
+- **Postura sobre shared database:** proibida / aceita em monolito modular / aceita com contratos formais.
+- **Estrategia de Dependency Inversion:** nao aplicada / em fronteiras criticas / sistemicamente (Hexagonal/Clean).
+- **Estrategia de anti-corruption layer:** nao / em integracoes externas apenas / em todas as fronteiras (liga com Lente 1).
+- **Estrategia para fan-out critico:** sem mitigacao / cache + circuit breaker / broker como buffer / read replicas dedicadas.
+- **Postura sobre distributed monolith:** aceita por necessidade / evitada como anti-pattern / detectada por analise de blast radius.
+- **Coupling Metrics (v1.13.0+):** nao / Ca+Ce / + Instability + Abstractness + Main Sequence.
+- **Service Mesh strategy (v1.13.0+):** nao / sidecar selectivo / sistemico (Istio/Linkerd).
+- **BFF strategy (v1.13.0+):** nao / BFF unico shared / BFF per surface.
+- **SOLID alternatives (v1.13.0+):** SOLID puro / CUPID (Dan North) / GRASP (Larman) / mix / SOLID / CUPID Dan North / GRASP Larman.
+- **Architecture variant (v1.13.0+):** Hexagonal (Cockburn) / Onion (Palermo) / Clean (Martin) / Vertical Slice (Bogard) / Screaming (Martin) / Screaming Martin.
+- **Service Mesh product (v1.13.0+):** nao / Istio / Linkerd2 / Consul Connect / AWS App Mesh / OSM / Kuma / Cilium Service Mesh / Cilium.
+- **Service Mesh mode (v1.13.0+):** sidecar / Ambient Mesh sidecar-less.
+- **Service Mesh use cases (v1.13.0+):** nao defined / mTLS-only / + observability / + traffic management / + policy / completo.
+- **API Gateway type (v1.13.0+):** nao / REST / GraphQL / gRPC / Federated.
+- **API Gateway tool (v1.13.0+):** nao / Kong / Apigee / AWS API GW / Azure API Mgmt / NGINX / Tyk / KrakenD.
+- **BFF type (v1.13.0+):** nao / REST / GraphQL / gRPC.
+- **GraphQL Federation (v1.13.0+):** nao / Apollo v1 / Open Federation / Hot Chocolate (.NET).
+- **Refactoring patterns (v1.13.0+):** ad-hoc / Strangler Fig (Fowler) / Branch by Abstraction (Humble) / Parallel Change (Visser) / Expand-Contract.
+- **Database Refactoring (v1.13.0+):** ad-hoc / Ambler patterns / online tools (gh-ost / pt-osc) / online tools (gh-ost).
+- **Feature Toggle sunset enforcement (v1.13.0+):** nao / opt-in / sistemico com auto-cleanup.
+- **Coupling metrics tool (v1.13.0+):** nenhum / NDepend / SonarQube / ArchUnit / ts-arch / dependency-cruiser / Madge.
+- **Cell partition strategy (v1.13.0+):** nao / tenant-per-cell / geographic-per-cell / hybrid.
+- **Cell Router (v1.13.0+):** nao / thin (minimal logic) / fat (anti).
+- **Microfrontends (v1.13.0+):** nao / Module Federation Webpack 5 / Single-SPA / Piral / qiankun (Ant Design).
+- **Microfrontend versioning (v1.13.0+):** N/A / semver runtime / contract-versioned.
+- **Resilience patterns (v1.13.0+):** Circuit Breaker only / + Bulkhead + Timeout + Retry+Backoff / + Rate Limiting + Throttling + Fallback + Graceful Degradation.
+- **Project boundary tool (v1.13.0+):** nenhum / Nx (Nrwl) / Turborepo (Vercel) / Bazel (Google) / Rush (Microsoft) / Moonrepo / pnpm/yarn/npm workspaces.
+- **MACH Alliance certification (v1.13.0+):** nao / partial / certified vendors.
+- **Composable Maturity (v1.13.0+):** nao / parcial / completa (5 dimensions MACH: Loosely Coupled / Independent Deployable / API-first / Headless / Cloud-native) / completa (5 dimensions MACH).
+- **Direcionalidade verification (v1.13.0+):** manual / ADG enforced via linter (ArchUnit/ts-arch/dependency-cruiser/Madge) / + Stable Dependencies Principle + Stable Abstractions Principle automated.
+- **DI sistemico maturity (v1.13.0+):** local em testability / per fronteira critica / sistemica Hexagonal/Clean (domain core agnostic).
+- **Deploy-coupled detection (v1.13.0+):** nao testado / opt-in canary / sistemico em CI.
+- **Dado-coupled detection (v1.13.0+):** nao / schema migrations testadas / + Database-per-Service mandatory + ACL.
+- **Release-coupled detection (v1.13.0+):** nao / feature toggles para decouple / Backward Compatibility N versions.
+- **Promessa de substituibilidade test (v1.13.0+):** theatrical (claim only) / real verified (ACL pre-existent + contracts versioned + tested swap path).
+- **Per-PBC Fallback Pattern (v1.13.0+):** nao / cache stale-while-revalidate / default response / degraded mode / provider failover / queue+retry.
+- **Per-PBC SLA monitoring (v1.13.0+):** nao / opt-in / sistemico (vendor SLA tracked + alerts).
+- **Vendor change tracking (v1.13.0+):** nao / opt-in (release notes monitoring) / sistemico (vendor change → impact analysis automated).
+### Lente 3 — Modelagem de Dados
+- **Paradigma primario:** relacional / document / KV / wide-column / graph / time-series / search / vector / poliglota.
+- **Normalizacao:** 3NF baseline / denormalizado para read / 6NF data vault.
+- **Distributed consistency:** single-node / eventual / causal / strong / linearizable.
+- **ACID vs BASE:** ACID puro / BASE / hybrid.
+- **Isolation level:** Read Uncommitted / Repeatable Read / Serializable / Snapshot.
+- **Replication strategy:** nenhum / master-replica / master-master / leaderless.
+- **Replication mode:** sync / quorum-based.
+- **Sharding strategy:** nao / hash / range / geographic / directory.
+- **CDC adoption:** nao / per-table / sistemico.
+- **Vector store:** nao / pgvector (embedded) / dedicated (Pinecone/Weaviate) / sem IA → nao / pgvector ao lado do OLTP / dedicado externo / hybrid search vector + keyword (v1.13.0+).
+- **Hybrid search:** vector only / keyword only / hybrid vector+BM25.
+- **Warehouse adoption:** nao / DWH classico / lakehouse.
+- **Lakehouse format:** nao / Delta Lake / Iceberg / Hudi.
+- **Medallion layers:** nao aplicado / bronze+silver+gold / fewer.
+- **Data Mesh adoption:** nao / domain-oriented / full mesh principles.
+- **Multi-tenancy isolation:** tenant-per-DB / tenant-per-schema / tenant-per-row+RLS / hybrid.
+- **Privacy enforcement:** ad-hoc / encryption at rest / field-level encryption + tokenization.
+- **Right to Erasure:** nao implementado / soft delete + retention / hard delete agendado + cascade.
+- **Soft delete vs hard delete:** hard delete / soft + retention / hybrid.
+- **Audit tables:** nao / per-critical-entity / sistemico.
+- **Encryption:** none / at rest / at rest + in transit + field-level.
+- **Migration strategy:** big-bang / blue-green / expand-contract.
+- **Online migration tools:** nao / gh-ost / pt-osc.
+- **Indexing posture:** defensive (all columns) / based em access patterns / cost-based + EXPLAIN.
+- **Backup + DR:** manual snapshots / PITR / cross-region replication + RTO/RPO targets.
+- **Data Catalog:** nao / DataHub/OpenMetadata / + Lineage + Contracts.
+- **Data Quality:** nao / Great Expectations + dbt tests / + Data Observability (Monte Carlo).
+- **Data Contracts:** nao / opt-in / sistemico.
+- **Compute engine (warehouse):** nao / Trino / Spark / Athena / BigQuery / Snowflake.
+- **Categorias de banco:** apenas relacional / + KV/cache / + documento / poliglota completa.
+- **Modelo de consistencia por bounded context:** forte global / forte local com eventual entre contextos / eventual com CRDTs / causal.
+- **Posicao CQRS:** sem CQRS / por contexto sensivel / sistemico.
+- **Estrategia de schema evolution:** sempre aditiva / + janela de convivencia para renames / big-bang em janela de manutencao / Expand-Contract pattern (v1.13.0+).
+- **Lineage:** nao rastreado / em pipelines analiticos / ponta a ponta para auditoria regulatoria.
+- **Estrategia de ID:** UUID v4 / UUID v7 ou ULID / sequencial / snowflake / por bounded context com namespacing.
+- **Tier de armazenamento:** apenas OLTP / + warehouse / + lake/lakehouse / Hot/Warm/Cold tiers (v1.13.0+).
+- **Politica de retencao:** indefinida / por categoria / por base legal (liga com Lente 28).
+- **Multi-tenant data strategy (v1.13.0+):** single-tenant / shared schema + tenant_id / schema-per-tenant / DB-per-tenant.
+- **Caching strategy (v1.13.0+):** sem cache / Cache-Aside / Read-Through / Write-Through / Write-Behind / Refresh-Ahead / nao.
+- **Backup + DR strategy (v1.13.0+):** sem strategy / snapshot apenas / + PITR / + cross-region replication / + geo-replicated active-active.
+- **Migration tool (v1.13.0+):** manual SQL / Flyway / Liquibase / Prisma Migrate / Alembic / ActiveRecord / golang-migrate / online schema change (pt-osc/gh-ost).
+- **ORM framework (v1.13.0+):** nenhum (raw SQL) / Hibernate/JPA / EF Core / SQLAlchemy / Prisma / Drizzle / GORM / Diesel / TypeORM / MikroORM.
+- **ORM pattern (v1.13.0+):** nenhum / Active Record (Fowler) / Data Mapper (Fowler) / Repository + ORM.
+- **Unit of Work + Identity Map (v1.13.0+):** nao / opt-in / sistemico (Fowler patterns).
+- **Lazy vs Eager Loading (v1.13.0+):** ad-hoc / Lazy default / Eager seletivo em hot paths / Eager seletivo.
+- **Graph DB query language (v1.13.0+):** N/A / Cypher (Neo4j) / Gremlin (TinkerPop) / SPARQL (RDF) / AQL (ArangoDB) / GSQL (TigerGraph) / DQL (Dgraph).
+- **ANN algorithm (v1.13.0+):** N/A / Flat (brute force) / HNSW / IVF / LSH / Annoy / ScaNN.
+- **Embedding model versioning (v1.13.0+):** nao / opt-in / sistemico + re-embed strategy.
+- **Cache eviction policy (v1.13.0+):** nenhum / LRU / LFU / FIFO / ARC / TTL / hybrid.
+- **Cache stampede mitigation (v1.13.0+):** nao / stale-while-revalidate / request coalescing / jittered TTL.
+- **CDN caching (v1.13.0+):** nao / static / dynamic + edge functions.
+- **CRDT adoption (v1.13.0+):** nao / opt-in collaborative features / sistemico (local-first/offline-first).
+- **CRDT type usage (v1.13.0+):** nenhum / G-Counter+OR-Set / + RGA + LWW-Register + MV-Register (Yjs/Automerge libs).
+- **Open Table Format (v1.13.0+):** nao / Iceberg / Delta / Hudi.
+- **Catalog service (v1.13.0+):** nao / AWS Glue Data Catalog / Unity Catalog (Databricks) / Polaris (Snowflake) / Apache Atlas / Hive Metastore / Glue / Atlas.
+- **Compute engine warehouse (v1.13.0+):** nao / Trino (PrestoDB fork) / Apache Spark / AWS Athena / BigQuery / Snowflake.
+- **dbt adoption (v1.13.0+):** nao / opt-in models / sistemico (dbt Cloud + Semantic Layer MetricFlow).
+- **Lambda vs Kappa (v1.13.0+):** nao / Lambda (Nathan Marz batch+speed+serving) / Kappa (Jay Kreps stream-only) / hybrid.
+- **Differential Privacy (v1.13.0+):** nao / opt-in / sistemica em analytics (Dwork epsilon-delta privacy).
+- **k-Anonymity / l-Diversity / t-Closeness (v1.13.0+):** nao / opt-in publishing / sistemico em data release / sistemico.
+- **Confidential Computing (v1.13.0+):** nao / TEE opt-in / SGX/SEV/AWS Nitro Enclaves sistemico / SGX/SEV sistemico.
+- **Federated Learning (v1.13.0+):** nao / opt-in / sistemico (McMahan FedAvg).
+- **Data Quality Dimensions tracked (v1.13.0+):** nenhum / 4 basicos (Accuracy/Completeness/Consistency/Timeliness) / 6 + 4 ISO 8000.
+- **OpenLineage adoption (v1.13.0+):** nao / opt-in / sistemica (open standard).
+- **Data Contract Specification (v1.13.0+):** ad-hoc / ODCS (Open Data Contract Standard) / ODCS Open Data Contract Standard.
+- **Resharding strategy (v1.13.0+):** nao planejada / Online resharding / Vitess / MongoDB resharding.
+- **Hot Key Mitigation (v1.13.0+):** nao / Salting / Read replicas / Caching.
+- **Hot/Warm/Cold tiering automation (v1.13.0+):** nao / manual lifecycle / + lifecycle automation (S3 Intelligent-Tiering / Snowflake auto-clustering).
+- **Cross-tier query strategy (v1.13.0+):** N/A / per-tier separate queries / Lakehouse Iceberg/Delta cross-tier transparent.
+- **Indexing review cadence (v1.13.0+):** nao / annual / quarterly / per-release (unused index detection via pg_stat_user_indexes OR similar).
+- **ID strategy detailed (v1.13.0+):** UUID v4 (random) / ULID (Crockford base32) / Snowflake 64-bit / Sequential int.
+- **ID style (v1.13.0+):** Opaque (random no meaning) / Significativo (business meaning embedded) / Composite hybrid (e.g., {tenant}-{type}-{ulid}).
+- **Chunking strategy RAG (v1.13.0+):** nao / Fixed-size / Recursive (LangChain RecursiveCharacterTextSplitter) / Semantic (LLM-based) / Document-level / Sentence-level / Sliding Window / Hierarchical.
+- **Re-embed strategy (v1.13.0+):** nao planejada / Full re-embed (all docs) / Incremental (new docs only) / Dual-write (both versions during transition).
+- **Embedding model versioning detailed (v1.13.0+):** nao / opt-in / sistemico (track embedding model version per vector).
+### Lente 27 — Times e Topologia Organizacional
+- **Adocao de Team Topologies:** informal / vocabulario adotado / + classificacao explicita / + revisao periodica.
+- **Modalidades de interacao:** informal / declaradas por par de times / + revisao por evolucao / + revisao por evolucao do problema.
+- **Cognitive load:** nao gerenciado / monitorado em retros / + cap formal / + cap formal por dominios/tecnologias.
+- **Ownership maps:** informal / wiki / arquivo versionado / + on-call rotation / + on-call rotation por componente.
+- **Inner source:** nao / encorajado / + processo formal PR cross-team / + ownership compartilhado de ferramentas / + ownership compartilhado.
+- **RFC process:** nao / informal / formal com aprovadores / + linkado a ADRs.
+- **Postura sobre reorgs:** reativa / proativa / como intervencao deliberada.
+- **4 team types explicit (v1.13.0+):** nao classificado / 1-2 tipos / 4 tipos canonical (Stream/Platform/Enabling/Complicated) / 4 tipos canonical (Stream-aligned / Platform / Enabling / Complicated-Subsystem) per Skelton-Pais 2019.
+- **Platform team maturity (v1.13.0+):** nao / shared services / internal product com SLA + roadmap + DX.
+- **IDP product (v1.13.0+):** nenhum / Backstage / Port / Cortex / Humanitec / Mia-Platform / Roadie / Quortex / OpsLevel.
+- **Team Sizing canonical (v1.13.0+):** informal / 3-9 people / 2-Pizza Amazon (5-8) / Dunbar 150 hybrid / Dunbar 150 (Tribe limit) / hybrid.
+- **Service Catalog (v1.13.0+):** nenhum / Backstage Catalog YAML / OpsLevel / Cortex / OwnerOps / custom.
+- **API contracts entre times (v1.13.0+):** informal / Pact CDC / + OpenAPI as social contract / Pact CDC between teams.
+- **Inner Source product framework (v1.13.0+):** nenhum / Microsoft Inner Source / InnerSource Commons / Spotify / PayPal.
+- **RFC template (v1.13.0+):** nenhum / Python PEP-style / Rust RFC-style / Microsoft / Square / Hashicorp / custom / Microsoft RFC template / Square Engineering RFCs.
+- **Spotify model adoption (v1.13.0+):** nao / partial Squads / + Tribes/Chapters/Guilds / Spotify Failed 2016 awareness.
+- **Communities of Practice (CoP) (v1.13.0+):** nenhum / opt-in / sistemic + Guilds.
+- **Tech Radar (v1.13.0+):** nao / one-shot / vivo per quarter.
+- **Platform Engineering as discipline (v1.13.0+):** nao / emerging / sistemic team / sistemic team dedicated.
+- **Platform-as-Product mindset (v1.13.0+):** nao / partial / sistemic.
+- **DX Engineering discipline (v1.13.0+):** nao / emerging / dedicated DX team.
+- **DORA Metrics adoption per team (v1.13.0+):** nao / opt-in / + analytics platform.
+- **SPACE Framework adoption (v1.13.0+):** nao / opt-in / sistemic / sistemic (Forsgren-Storey-Maddila 2021 5 dimensions: Satisfaction / Performance / Activity / Communication / Efficiency).
+- **DevEx Framework adoption (v1.13.0+):** nao / opt-in / sistemic / sistemic (Forsgren-Maddila-Smith-Storey 2023 3 dimensions: Feedback Loops / Cognitive Load / Flow State).
+- **OKRs cross-team (v1.13.0+):** nenhum / annual / quarterly + alignment.
+- **Cross-team coord framework (v1.13.0+):** informal / OKRs / EOS Wickman / V2MOM Salesforce / OKRs (Andy Grove Intel / John Doerr "Measure What Matters") / EOS (Gino Wickman) / Benioff).
+- **Reverse Conway detection (v1.13.0+):** nao / opt-in / continuous monitoring.
+- **Team lifecycle (Tuckman) awareness (v1.13.0+):** nao / opt-in / sistemic team coaching.
+- **Sociotechnical Systems Theory (v1.13.0+):** nao / opt-in / sistemic.
+- **Self-organization framework (v1.13.0+):** nao / Holacracy / Sociocracy 3.0 / Teal Organizations / Liberating Structures / Open Space Technology (Harrison Owen).
+- **Liberating Structures usage (v1.13.0+):** nao / opt-in / sistemic facilitation.
+- **Ownership policy contra zonas cinzentas/orfas (v1.13.0+):** nao / informal / formal + audit / formal + audit + automated checks.
+- **On-call rotation per component (v1.13.0+):** nao / per service / per BC.
+- **Team API Canvas adoption (v1.13.0+):** nao / opt-in / sistemic per team / sistemic per team (purpose / type / services provided / consumed / interaction modes / channels / cognitive capacity).
+- **Enabling team posture (v1.13.0+):** nao / permanente (anti) / transitorio canonical.
+- **Inner Source framework (v1.13.0+):** nenhum / Microsoft Inner Source / InnerSource Commons + Patterns book (Capraro-Riehle-Sims) / Spotify Inner Source / PayPal Open Innovation.
+- **InnerSource Maturity Model (v1.13.0+):** nao assessment / opt-in / sistemic levels 1-5 anual.
+- **RFC canonical sections (v1.13.0+):** ad-hoc / standard (Status / Motivation / Detailed Design / Drawbacks / Alternatives / Adoption Strategy / Unresolved Questions).
+- **Communities of Practice (CoP) — Wenger 1998 (v1.13.0+):** nenhum / opt-in / sistemic + Guilds.
+- **Tech Radar adoption (v1.13.0+):** nao / one-shot / vivo per quarter (ThoughtWorks Adopt/Trial/Assess/Hold).
+- **DORA 4 metrics tracked (v1.13.0+):** nenhum / Lead Time / + Deploy Frequency / + MTTR / + Change Failure Rate (all 4).
+- **OKR cadence (v1.13.0+):** nenhum / annual / quarterly + annual alignment (top-down + bottom-up).
+- **Inverse Conway Maneuver awareness (v1.13.0+):** nao / opt-in / sistemic em reorgs.
+- **Team Performance Curve (Katzenbach-Smith) awareness (v1.13.0+):** nao / opt-in / sistemic.
+- **CODEOWNERS file GitHub (v1.13.0+):** nao / parcial / sistemic per-path.
+- **Cognitive Load Theory (Sweller 1988) explicit (v1.13.0+):** nao / opt-in / sistemic (Intrinsic / Extraneous / Germane tracking).
+- **GitOps for Team Topology (v1.13.0+):** nao / opt-in / sistemic (Backstage Catalog em git + ownership-as-code).
+---
+
+## Onda 4 — Abstracoes e Fronteiras
+
+### Lente 10 — Estrutural e Semantica (MDA)
+- **Adocao de MDA:** nao (ad hoc) / parcial / completa.
+- **Fonte da verdade do modelo:** codigo manual / schema files versionados / DSL propria com gerador / banco de modelo em ferramenta MDA.
+- **Fronteira gerado vs manual:** sem geracao / tipos+validadores / + clients+servers / amplo + partial files.
+- **Posicao em DSL:** nao / internal Ruby/Kotlin / external com parser / external com tooling LSP / DSL embarcada / DSL externa com parser proprio / + tooling (LSP, syntax highlight).
+- **Postura T2M:** nao / parsing legado / extracao via LLM com validacao rigorosa.
+- **Fronteira estocastico/deterministico em IA:** sem fronteira / fronteira presente / presente (IA produz modelo, codigo deterministico renderiza).
+- **Versionamento de contratos:** sem / SemVer / + breaking + deprecation / + dual-write/read.
+- **CIM technique:** BPMN+DMN / UML Use Cases / Event Storming / Business Capability Maps / Concept Maps.
+- **T2M LLM-based:** Instructor / TypeChat / Outlines / Guidance.
+- **DSL tooling:** no LSP / syntax highlight only / LSP + linter.
+- **Escape detection:** nao / opt-in / sistemico (lint freeform fields em PIM).
+- **Adocao de MDA explicita:** nao (modelagem ad hoc) / parcial / completa (CIM/PIM/PSM).
+- **Versionamento de contratos estruturais:** sem / SemVer / + breaking change policy + deprecation / + dual-write/dual-read durante migracao.
+- **MDA tooling product (v1.13.0+):** nenhum / EMF+Sirius (Eclipse) / Acceleo / ATL / Xtext+Xtend / JetBrains MPS / Sparx Enterprise Architect / MetaEdit+ / Xtext / MPS / Sparx EA.
+- **CIM technique primaria (v1.13.0+):** BPMN 2.0 + DMN / UML Use Cases / Event Storming outputs / Business Capability Maps / Concept Maps.
+- **PIM notation (v1.13.0+):** UML Class Diagrams / + UML Sequence/State/Component / + OCL constraints / + Algebraic Data Types (FP) / + Type Theory / UML / OCL.
+- **PSM coverage (v1.13.0+):** REST only / + async (AsyncAPI) / + GraphQL SDL / + multi-protocol (REST + GraphQL + async + gRPC) / + GraphQL.
+- **M2T tool primary (v1.13.0+):** OpenAPI Generator / protoc / graphql-codegen / JOOQ / Hasura / PostgREST / Prisma generate / JHipster / Yeoman / Cookiecutter / Plop / Hygen / NSwag / swagger-typescript-api / Quicktype / Prisma.
+- **M2M tool (v1.13.0+):** nao / ATL (Atlas Transformation Language) / QVT (Queries/Views/Transformations OMG) / Acceleo / Epsilon Transformation Language (ETL) / Henshin (graph-based) / ETL.
+- **T2M tool legacy (v1.13.0+):** nao / TreeSitter / JavaParser / Roslyn (.NET) / Babel (JS) / ESLint custom rules / Stanford CoreNLP / spaCy.
+- **T2M LLM-based modern (v1.13.0+):** nao / Instructor (Python+Pydantic) / TypeChat (Microsoft TS) / Outlines (constrained generation) / Guidance.
+- **LLM Structured Output strategy (v1.13.0+):** nao / Function Calling (OpenAI) / JSON mode / Tool Use (Anthropic) / Constrained Generation.
+- **DSL internal variant (v1.13.0+):** nao / Ruby DSL (Rails routes/RSpec/Capistrano) / Kotlin DSL (Gradle/Ktor/Anko) / Scala DSL (Spark/Akka HTTP/slick) / Groovy DSL (Gradle/Spock) / Python DSL (SQLAlchemy) / Ruby / Kotlin / Scala / Groovy / Python.
+- **DSL external tool (v1.13.0+):** nao / ANTLR / PEG.js / Peggy / Lark / Xtext+Xtend / JetBrains MPS (projectional) / Spoofax / MontiCore / Xtext / MPS.
+- **DSL tooling maturity (v1.13.0+):** no LSP / syntax highlight only / LSP + linter + validation.
+- **Workflows DSL (v1.13.0+):** nao / BPMN 2.0 + DMN / GitHub Actions YAML / Terraform HCL / proprio / none.
+- **Rules DSL (v1.13.0+):** nao / Drools / OPA Rego / Cedar (AWS) / proprio.
+- **Schema DSL (v1.13.0+):** GraphQL SDL / Protocol Buffers / Avro IDL / Cap'n Proto / ProtoBuf.
+- **MOF compliance level (v1.13.0+):** no MOF awareness / EMOF (Essential) / CMOF (Complete).
+- **Ecore adoption (v1.13.0+):** nao / opt-in / sistemico (EMF-based).
+- **Schema Registry product (v1.13.0+):** none / Confluent Schema Registry / Apicurio / AWS Glue Schema Registry / Azure Schema Registry / IBM Event Streams Schema Registry / Confluent / AWS Glue.
+- **TypeScript-first stack (v1.13.0+):** nao / tRPC / Zod / ts-rest / Effect-TS / Drizzle / Kysely / Encore.dev / Wasp / Encore.
+- **Type-safe SQL stack (v1.13.0+):** nao / Drizzle ORM / Kysely / sqlc (Go) / SQLAlchemy 2.0 typed.
+- **Schema-first stack (v1.13.0+):** nao / Hasura / PostgREST / Supabase.
+- **Escape detection em PIM (v1.13.0+):** nao / opt-in / sistemico (lint freeform fields como `additional_notes`, `freeform_text`).
+- **Eval suite para T2M LLM (v1.13.0+):** nao / opt-in / sistemico (golden datasets + regression suites per transformation).
+- **Multi-PSM strategy (v1.13.0+):** single PSM / multiple PSMs per surface (web + mobile + API) / canonical model + PSM per vendor (Salesforce/HubSpot/SAP/webhooks/filas).
+- **Stochastic/Deterministic Layer canonical (v1.13.0+):** sem fronteira (IA produz output final) / fronteira parcial / sistemica (Stochastic produces validated PIM; Deterministic transforms to PSM + materializes M2T).
+- **Schema Validation as Gate (v1.13.0+):** nao / JSON Schema / Pydantic (Python) / Zod (TS) / proprio.
+- **Generative Programming adoption (v1.13.0+):** nao / Czarnecki-Eisenecker 2000 principles aplicados.
+- **Software Factories adoption (v1.13.0+):** nao / Greenfield-Short 2004 Microsoft.
+- **Feature-Oriented Programming (FOP) (v1.13.0+):** nao / opt-in.
+- **Aspect-Oriented Programming (AspectJ) (v1.13.0+):** nao / opt-in / sistemico em cross-cutting.
+### Lente 12 — Integracoes
+- **Disciplina contract-first:** nao / parcial / sistemico / parcial em integracoes publicas.
+- **Estilo predominante de API:** REST / GraphQL / gRPC / tRPC / multiplos / multiplos por consumidor.
+- **Estilo de integracao externa:** sincrono / webhooks / polling / streaming / event-driven / mistura / event-driven via broker / mistura por parceiro.
+- **Modelo de versionamento:** path / header / content negotiation / sem / sem versionamento.
+- **Politica de deprecation:** sem janela / 30 dias / 90+ Sunset / negociado por contrato / 90+ dias com Sunset headers.
+- **Sandbox parity:** sem / simples / + erros / + latencia + rate limits / sem sandbox / com paridade de erros.
+- **Postura BFF:** sem / unico / por superficie / sem BFF / unico compartilhado.
+- **Resilience patterns:** sem / retries+backoff / + CB / + bulkheads + fallbacks / sem disciplina / + circuit breakers.
+- **Webhook signature verification:** none / HMAC / Stripe-style / custom / HMAC-SHA256 / Stripe-style timestamp + signature / Standard Webhooks spec.
+- **Webhook producer split:** apenas receive / + produce para terceiros.
+- **API Versioning approach:** path / header / content-type / date-based Stripe-style.
+- **Idempotency-Key header IETF:** no / opt-in / sistemico / none.
+- **Cost tracking per API:** none / per-vendor / + per-endpoint + budget alerts.
+- **MCP (Model Context Protocol):** none / opt-in / sistemico.
+- **Provider failover:** none / retry+backoff / + circuit breaker / + multi-vendor failover.
+- **OAuth flow type (v1.13.0+):** none / Authorization Code + PKCE (RFC 7636 — default moderno) / Client Credentials (service-to-service) / Device Authorization Flow (RFC 8628) / Refresh Token rotation / Device Auth.
+- **Token format (v1.13.0+):** JWT (RFC 7519) / PASETO (Platform-Agnostic Security Tokens) / opaque + introspection / none.
+- **JWT signing/encryption (v1.13.0+):** JWS only / JWS + JWE / + JWK + JWKS rotation.
+- **DPoP (Demonstrating Proof-of-Possession) RFC 9449 (v1.13.0+):** none / opt-in / sistemico (replay protection).
+- **mTLS adoption (v1.13.0+):** none / opt-in para B2B / sistemic (X.509 cert-based machine-to-machine) / opt-in.
+- **SAML 2.0 adoption (v1.13.0+):** none / enterprise SSO opt-in / sistemic (legacy enterprise).
+- **OIDC adoption (v1.13.0+):** none / opt-in / sistemic (identity layer on OAuth 2.0).
+- **API key rotation policy (v1.13.0+):** none / manual quarterly / automated rotation policies.
+- **Webhook receiver infra (v1.13.0+):** custom / Svix / Hookdeck / Convoy / Inngest (event-first).
+- **Webhook signature verification standard (v1.13.0+):** none / HMAC-SHA256 / Stripe-style timestamp + signature / Standard Webhooks spec.
+- **Webhook producer/receiver split (v1.13.0+):** apenas receive / + produce para terceiros (superficie de saida — liga lens-31).
+- **Webhook replay protection (v1.13.0+):** none / signature replay / + timestamp window.
+- **Webhook DLQ + replay mechanism (v1.13.0+):** none / DLQ basica / + automated replay.
+- **OpenAPI version (v1.13.0+):** 2.x Swagger / 3.0 / 3.1 (JSON Schema 2020-12 alignment).
+- **AsyncAPI version (v1.13.0+):** 2.x / 3.x.
+- **GraphQL Federation (v1.13.0+):** none / Apollo Federation v1 / Open Federation / Hot Chocolate (.NET) / Apollo v1.
+- **gRPC variant (v1.13.0+):** gRPC original / ConnectRPC (Buf — better web support + Protobuf + JSON) / grpc-web / grpc-gateway (REST bridge) / Twirp (Twitch) / gRPC.
+- **tRPC adoption (v1.13.0+):** none / v10 / v11.
+- **Type-safe RPC stack (v1.13.0+):** none / tRPC / ts-rest / Encore.dev / Wasp.
+- **OpenAPI tooling (v1.13.0+):** none / Swagger UI / Redoc / Spectral linter / Prism mock / openapi-typescript-codegen / openapi-generator / SwaggerHub.
+- **AsyncAPI tooling (v1.13.0+):** none / AsyncAPI Generator / AsyncAPI Studio / Modelina.
+- **API Gateway product (v1.13.0+):** none / Kong / Apigee (Google) / AWS API Gateway / Azure API Management / NGINX / Tyk / KrakenD / Traefik / HAProxy / Envoy.
+- **API Lifecycle Management (v1.13.0+):** none / Postman Enterprise / SwaggerHub / Apiary / Stoplight / ReadMe / Mintlify.
+- **API Mocking (v1.13.0+):** none / Mockoon / WireMock / MSW (Mock Service Worker) / Mirage JS / Prism (Stoplight) / Postman Mock / JSON Server.
+- **API Testing (v1.13.0+):** Postman / REST Assured (Java) / Karate Framework / Postman Newman CLI / Bruno (open source) / Insomnia / Hurl.
+- **Contract Testing (v1.13.0+):** none / Pact (CDC) / Spring Cloud Contract / Pactflow Bi-Directional / Hoverfly (service virtualization) / mountebank / Pact CDC.
+- **Backend-as-a-Service (v1.13.0+):** none / Hasura / Supabase / Firebase (Google) / PocketBase / AppWrite / Nhost.
+- **iPaaS adoption (v1.13.0+):** none / Workato (enterprise) / Zapier (SMB) / Make.com / n8n (open source) / Pipedream / Tray.io / MuleSoft (Salesforce) / Boomi (Dell).
+- **EDI/B2B standards (v1.13.0+):** none / AS2 (RFC 4130) / EDIFACT (UN/ISO) / X12 (ANSI) / SAP IDoc / TRADACOMS (UK).
+- **Streaming protocol (v1.13.0+):** none / Server-Sent Events (SSE) / WebSocket (RFC 6455) / gRPC streaming / MQTT (IoT) / CoAP / Long polling / WebTransport (modern) / SSE.
+- **Real-time backend (v1.13.0+):** none / Ably / Pusher / PubNub / Soketi (open source Pusher alt) / Centrifugo / Phoenix Channels (Elixir) / Hasura subscriptions.
+- **Rate limiting algorithm (v1.13.0+):** none / Token Bucket / Leaky Bucket / Fixed Window / Sliding Window Log / Sliding Window Counter / Counter.
+- **Distributed rate limiting (v1.13.0+):** none / Redis-based (Lua scripts) / Envoy global rate limit service / Kong rate-limiting plugin / Envoy global / Kong plugin.
+- **API Versioning approach detailed (v1.13.0+):** path versioning (/v1, /v2) / header versioning (Accept-Version) / content negotiation / query parameter / date-based (Stripe-style: 2023-10-16).
+- **Sunset Header RFC 8594 (v1.13.0+):** none / opt-in / sistemico (standard HTTP API deprecation).
+- **Deprecation Header RFC 9745 draft (v1.13.0+):** none / opt-in / sistemic.
+- **Idempotency-Key header IETF draft (v1.13.0+):** none / opt-in / sistemico.
+- **Cost tracking per integration (v1.13.0+):** none / per-vendor / per-endpoint / + budget alerts / + ML anomaly detection.
+- **Observabilidade de parceiro (v1.13.0+):** none / error rate per endpoint / + latency p95/p99 / + behavior change detection / + cost accumulated / error rate.
+- **AI API integration (v1.13.0+):** none / OpenAI / Anthropic / Google AI / Cohere / Together AI / Replicate / Hugging Face Inference / OpenAI-compatible vendors / OpenAI/Anthropic/Google / streaming tokens / Function Calling.
+- **LiteLLM unified API (v1.13.0+):** none / opt-in / sistemic para multi-LLM rotation / sistemico para multi-LLM.
+- **MCP (Model Context Protocol — Anthropic 2024) (v1.13.0+):** none / opt-in / sistemic (servers + clients + resources + tools + prompts).
+- **LLM Streaming response (v1.13.0+):** none / SSE-based / WebSocket-based / gRPC streaming.
+- **LLM Function Calling / Tool Use / JSON mode (v1.13.0+):** none / one provider / multi-provider via LiteLLM.
+- **Provider failover strategy (v1.13.0+):** none / retry + backoff / + circuit breaker / + multi-vendor failover / + Hedged Requests.
+- **OWASP API Security Top 10 awareness (v1.13.0+):** none / opt-in / sistemic compliance.
+- **Standards bodies adherence (v1.13.0+):** ad-hoc / IETF RFCs / + W3C / + OASIS / + OpenAPI Initiative + AsyncAPI Initiative + GraphQL Foundation.
+### Lente 9 — Variabilidade e Configuracao
+- **Separacao entitlements/flags/policies:** sem distincao / distincao logica mesma ferramenta / distincao fisica ferramentas diferentes.
+- **Hierarquia de precedencia:** unica global / global→tenant / global→tenant→user→context.
+- **Politica de propagacao:** eager push / lazy pull / hibrido com cache TTL / eager (push) / lazy (pull).
+- **Policy engine:** no codigo / OPA externo / Cedar / Casbin / proprio.
+- **Policy-as-Data vs Policy-as-Code:** code only / data only / hybrid.
+- **Postura schema-driven:** nao / parcial em forms / completa (UI + workflows + agents) / parcial em formularios dinamicos.
+- **Tiering de tenants:** sem tiers / tiers so de features / tiers de features + topologia operacional / so de features.
+- **AI runtime config:** hard-coded / versionados em arquivo / gerenciados externamente como artefato primeira classe / nao (prompts hard-coded).
+- **Validacao de mudanca:** sem / schema validation / + dry-run em staging / + rollback automatico por alarme.
+- **Separacao entre entitlements / feature flags / policies:** sem distincao / logica mas mesma ferramenta / fisica com ferramentas diferentes.
+- **Modelo de policy engine:** policies no codigo / OPA externo / Cedar / Casbin / proprio.
+- **Validacao de mudanca de configuracao:** sem / schema / + dry-run em staging / + rollback automatico por alarme.
+- **Feature flag platform (v1.13.0+):** nenhum / LaunchDarkly / Optimizely Rollouts / Split.io / ConfigCat / Unleash / Flagsmith / GrowthBook / Statsig / Harness Feature Flags / AWS AppConfig+Evidently / Harness.
+- **OpenFeature abstraction (v1.13.0+):** nao / opt-in / sistemico (CNCF vendor portability).
+- **Feature Toggle categories (v1.13.0+):** indistinto / Release+Experiment+Ops+Permissioning (4 canonical Hodgson-Fowler).
+- **Feature Toggle lifecycle (v1.13.0+):** sem tracking / inventory / + sunset dates / + auto-cleanup.
+- **Experimentation platform (v1.13.0+):** nenhum / Optimizely / GrowthBook / Eppo / Statsig / Amplitude Experiment / LaunchDarkly Experimentation / Split / VWO / Convert / Adobe Target / LaunchDarkly Exp.
+- **A/B testing methodology (v1.13.0+):** frequentist / Bayesian / Multi-Armed Bandit (Thompson Sampling/UCB/Epsilon-Greedy) / Sequential Always Valid Inference.
+- **Variance reduction (v1.13.0+):** nao / CUPED (Microsoft) / CUPED Microsoft.
+- **SRM detection (v1.13.0+):** nao / opt-in / automatica em CI.
+- **Power Analysis (v1.13.0+):** nao / opt-in / mandatory pre-experiment.
+- **Guardrail metrics (v1.13.0+):** nao / opt-in / sistemico em todos experiments.
+- **Holdout groups (v1.13.0+):** nao / opt-in / sistemico para long-term measurement.
+- **OEC (Overall Evaluation Criterion) (v1.13.0+):** nao / opt-in / sistemico declared per experiment.
+- **Authorization model (v1.13.0+):** hardcoded if/switch / RBAC / ABAC / PBAC / mix.
+- **ReBAC implementation (v1.13.0+):** nao / Google Zanzibar architecture / OpenFGA (CNCF) / SpiceDB (AuthZed) / Permify / Permit.io / Zanzibar.
+- **Policy engine product (v1.13.0+):** nao / OPA Rego (CNCF) / Cedar (AWS) / Casbin / Sentinel (HashiCorp) / proprio.
+- **Pricing model (v1.13.0+):** unico tier / freemium / usage-based / seat-based / hybrid.
+- **Tier features dimensions (v1.13.0+):** nao / features per tier / + quota limits per tier / + topology operacional per tier (isolation + region + retention + SLO + worker pool + backup + audit).
+- **Soft vs Hard limits (v1.13.0+):** hard limits only / soft + upgrade prompts / + grace periods + billing-aware.
+- **Metering posture (v1.13.0+):** nao / per billable event / + cost tracking / + AI metering (tokens/inference).
+- **Billing integration (v1.13.0+):** manual / Stripe Billing / Recurly / Chargebee / Paddle / Lago (open source) / Orb.
+- **Entitlement decisioning (v1.13.0+):** per request DB hit / cached + TTL / pre-computed materialized.
+- **Grace periods (v1.13.0+):** nao / per tier / per billing event.
+- **Config delivery (v1.13.0+):** static (deploy) / config service centralized / GitOps.
+- **Config service product (v1.13.0+):** nao / Spring Cloud Config / AWS AppConfig / Consul KV / etcd / HashiCorp Vault / Vault.
+- **Config hierarchy (v1.13.0+):** flat / hierarchical (defaults → env → tenant → user → context).
+- **Hot reload (v1.13.0+):** nao (restart needed) / opt-in per service / sistemico.
+- **Secrets management (v1.13.0+):** misturado com config / vault separado (HashiCorp Vault / AWS Secrets Manager / Azure Key Vault / GCP Secret Manager).
+- **Config validation (v1.13.0+):** nao / schema-validation / + dry-run / + rollback on alarm.
+- **i18n posture (v1.13.0+):** single locale / opt-in / i18n Day 1 sistemico.
+- **Translation format (v1.13.0+):** gettext / ICU Message Format / Fluent (Mozilla) / proprio.
+- **TMS product (v1.13.0+):** nao / Lokalise / Crowdin / Phrase / Smartling / Transifex / POEditor / Localize.
+- **RTL support (v1.13.0+):** nao / parcial / completo Day 1 (Locale Adaptation Module).
+- **Pseudo-localization em CI (v1.13.0+):** nao / opt-in / sistematica.
+- **Theming approach (v1.13.0+):** hardcoded / CSS variables / Design Tokens (W3C draft) + Style Dictionary (Amazon) / + theme provider runtime.
+- **White-label maturity (v1.13.0+):** nao / per-tenant logo+colors / completa (logos+colors+copy+templates+emails).
+- **Dark mode + custom themes (v1.13.0+):** nao / dark/light only / + custom themes per tenant.
+- **SPL adoption (v1.13.0+):** nao / opt-in / Feature Model (FODA Kang 1990) / Orthogonal Variability Model (Pohl-Bockle-vanderLinden).
+- **AOP usage (v1.13.0+):** nao / opt-in / sistemico em cross-cutting.
+- **Prompt management platform (v1.13.0+):** nao / PromptLayer / Helicone / Langfuse / Phoenix Arize / Pezzo / Mirascope.
+- **Prompt versioning (v1.13.0+):** nao / semver / + audit trail.
+- **Prompt A/B testing (v1.13.0+):** nao / manual / via platform.
+- **Model selection as config (v1.13.0+):** hardcoded / per env / per tenant + per query class.
+- **Guardrails as config (v1.13.0+):** hardcoded / config / per tenant config.
+- **AI rollout gradual (v1.13.0+):** nao / opt-in / sistemico (canary + audience segmentation + eval promotion).
+---
+
+## Onda 5 — Experiencia
+
+> **Nota canonica sobre i18n (v1.0.0+).** O eixo "Estrategia de internacionalizacao" da Lente 5 e o eixo "Internacionalizacao" da Lente 29 sao **pre-decididos** pelo bloco `metadata.yaml#product_locales` (capturado no `project-init`). O `decision-axes-gate` da Onda 5 apresenta a decisao herdada do metadata como input pre-fechado, derivando a opcao do framework a partir de `len(supported)`: 1 locale -> `single-locale`; 2+ locales -> `multi-locale com fallback`; quando o briefing/onda 0 captura `adaptacao cultural por mercado` -> `+ adaptacao cultural`. O usuario pode **refinar dentro do escopo herdado** (ex.: declarar bounded context que demanda adaptacao cultural enquanto outros operam em multi-locale uniforme), mas **nao reabre** a decisao de quantidade/identidade de locales sem editar `metadata.product_locales` primeiro. Reabertura silenciosa do eixo na branch e detectada como `dag_drift_from_canonical` pelo `wave-reviewer`.
+
+### Lente 5 — Modelagem de Experiencia
+- **Profundidade de pesquisa:** descoberta inicial / continua estruturada / + telemetria comportamental.
+- **Granularidade de personas:** unica / operacionais por role / segmento / + JTBD / por segmento de mercado / + jobs-to-be-done.
+- **Postura em acessibilidade:** best effort / WCAG AA / + AAA criticos / AAA + 3rd party audit / + AAA em fluxos criticos / + auditoria por terceiro.
+- **Estrategia i18n:** single-locale / multi-locale com fallback / + adaptacao cultural.
+- **Estados de UI:** apenas happy / happy + loading + error / completo 6 estados (vazio+loading+parcial+erro+sucesso+offline).
+- **Onboarding:** auto-servico linear / adaptativo por papel/maturidade / assistido / hibrido / assistido por humano.
+- **Dark Patterns:** sem disciplina / lista proibida / auditoria periodica / aprovacao etica.
+- **Latencia percebida NFR:** nao tratada / orcamento por interacao / + por jornada com RUM / orcamento por jornada com instrumentacao real-user (liga com Lente 17).
+- **Cross-superficie:** unica / multiplas identicas / multiplas adaptadas.
+- **Estrategia de internacionalizacao:** single-locale / multi-locale com fallback / + adaptacao cultural por mercado (liga com Lente 29). **Pre-decidido por `metadata.yaml#product_locales` — ver nota canonica acima da onda.**.
+- **Tratamento de estados de UI:** apenas happy / happy + loading + error / completo (vazio + loading + parcial + erro + sucesso + offline).
+- **Postura em dark patterns:** sem disciplina / lista de proibidos / auditoria periodica / aprovacao etica.
+- **Estrategia cross-superficie:** unica / multiplas com experiencia identica / multiplas com experiencia adaptada (liga com Lente 31).
+- **UCD framework (v1.13.0+):** ad-hoc / UCD ISO 9241-210 / + Design Thinking IDEO 5-stages / + Double Diamond Design Council UK / User-Centered Design ISO 9241-210 / + Double Diamond (Design Council UK).
+- **Service Design adoption (v1.13.0+):** nao / Service Blueprint Shostack 1984 / + Customer Journey Map Forrester / Service Blueprint (Lynn Shostack 1984) / + Experience Map (Adaptive Path).
+- **JTBD framework (v1.13.0+):** nao / Christensen / + Outcome-Driven Innovation Ulwick / + Forces of Progress Moesta + Switch Interview / Jobs-to-Be-Done (Christensen).
+- **Persona type (v1.13.0+):** Proto-Personas Lean UX Gothelf-Seiden / Cooper 1999 classical / + Empathy Maps Gray / + JTBD / Proto-Personas (Lean UX Gothelf-Seiden) / + Mental Models (Indi Young).
+- **Behavioral Design framework (v1.13.0+):** nao / Fogg Behavior Model 2009 / + Hooked Model ethical concerns / + Cognitive Biases Kahneman / + Hooked Model (Eyal) com ethical review / + Cognitive Biases (Kahneman System 1/2) / + Choice Architecture (Thaler-Sunstein Nudge).
+- **Heuristic Evaluation (v1.13.0+):** nao / Nielsen 10 heuristics / + Cognitive Walkthrough.
+- **HEART Framework (v1.13.0+):** nao / Goals/Signals/Metrics / sistemic per quarter.
+- **AARRR Pirate Metrics (v1.13.0+):** nao / opt-in / sistemic.
+- **Satisfaction metric (v1.13.0+):** nenhum / NPS Reichheld 2003 / + CSAT / + CES / NPS (Reichheld 2003 HBR).
+- **Usability metric (v1.13.0+):** nenhum / SUS Brooke 1986 / + SEQ Sauro / SUS (John Brooke 1986 10-item) / + SEQ (Jeff Sauro).
+- **User Testing methodology (v1.13.0+):** nao / Moderated / + Diary / + Card sorting + Tree testing / Moderated remote (UserTesting/Userlytics/dscout) / + Diary studies / + Five-Second Test / + A/B testing.
+- **UX Research Repository tool (v1.13.0+):** nenhum / Dovetail / Reframer / Aurelius / EnjoyHQ / Notably.
+- **Lean UX adoption (v1.13.0+):** nao / opt-in / sistemic (early stage).
+- **Design Sprint adoption (v1.13.0+):** nao / opt-in / quarterly / quarterly (Knapp 2016 / Design Sprint 2.0 AJ&Smart).
+- **Design System (v1.13.0+):** nao / adopt existing (Material/Apple HIG/Fluent/Polaris/Carbon/Lightning/Atlassian/Primer) / + build proprio / adopt existing (Material Design / Apple HIG / Fluent UI / Polaris Shopify / Carbon IBM / Lightning Salesforce / Atlassian / GitHub Primer).
+- **Microcopy framework (v1.13.0+):** ad-hoc / UX Writing Yifrah 2017 / + MailChimp Content Style Guide / UX Writing (Kinneret Yifrah 2017 "Microcopy") / + Plain Language Movement.
+- **Tone of Voice framework (v1.13.0+):** nao / 4 dimensions Nielsen Norman / sistemic.
+- **WCAG version target (v1.13.0+):** 2.0 obsoleto / 2.1 / 2.2 (default 2026+) / 3.0 Silver draft awareness / 2.0 (obsoleto 2026+).
+- **EAA 2025 compliance EU (v1.13.0+):** nao aplicavel (no EU market) / preparation / sistemic / sistemic compliance.
+- **Accessibility tooling (v1.13.0+):** nenhum / Axe DevTools / + WAVE + Lighthouse + Pa11y / + Storybook a11y + Stark Figma / + Pa11y CLI / + Storybook a11y addon / + Tenon.io / + Siteimprove (enterprise) / + Stark (Figma plugin).
+- **Screen reader testing (v1.13.0+):** nao / NVDA + VoiceOver / + JAWS + TalkBack / + JAWS + TalkBack + Narrator.
+- **Inclusive Design (v1.13.0+):** nao / Microsoft Inclusive Design Toolkit / + Persona Spectrum Permanent/Temporary/Situational / + Persona Spectrum sistemic.
+- **Universal Design (v1.13.0+):** nao / Ronald Mace 1985 7 principles / sistemic.
+- **Dark Patterns awareness (v1.13.0+):** nenhum / Brignull Deceptive Design 12 patterns / + EU DSA + FTC enforcement awareness / Brignull Deceptive Design Taxonomy 12 patterns (Bait+Switch / Confirmshaming / Disguised Ads / Forced Continuity / Friend Spam / Hidden Costs / Misdirection / Price Comparison Prevention / Privacy Zuckering / Roach Motel / Sneak into Basket / Trick Questions).
+- **Optimistic UI pattern (v1.13.0+):** nao / em mutations criticas / sistemic.
+- **Skeleton screens adoption (v1.13.0+):** nao / em loading critico / sistemic.
+- **Progressive Loading (v1.13.0+):** nao / above-the-fold prioritization / + lazy loading sistemic / + lazy loading sistemic + image lazy loading="lazy".
+- **Performance Budgets (v1.13.0+):** nao / per page byte budget / + JS budget + image budget.
+- **Core Web Vitals tracking (v1.13.0+):** nao / LCP only / + INP + CLS (all 3) / + FCP + TTFB + Speed Index + TTI + TBT.
+- **RUM product (v1.13.0+):** nenhum / SpeedCurve / Calibre / Sentry Performance / New Relic Browser / Datadog RUM / Akamai mPulse / Catchpoint / Honeycomb / Honeycomb Web Performance.
+- **Synthetic monitoring (v1.13.0+):** nenhum / WebPageTest / Lighthouse CI / Calibre / SpeedCurve LUX / Pingdom / Sematext.
+- **Onboarding tool (v1.13.0+):** nenhum / Driver.js (open source) / Intro.js / Shepherd.js / Userpilot / Appcues / Pendo / WalkMe / Chameleon / UserGuiding.
+- **Activation funnel platform (v1.13.0+):** nenhum / Amplitude / Mixpanel / PostHog (open source) / Heap / Fullstory.
+- **TTV (Time to Value) tracking (v1.13.0+):** nao / opt-in / sistemic per persona.
+- **Adaptive UI / Progressive Disclosure (v1.13.0+):** nao / opt-in / sistemic per role / sistemic per role + per tier.
+- **Cross-device sync pattern (v1.13.0+):** nao / single account multi-device / + offline-first sync.
+- **Offline-First Pattern (v1.13.0+):** nao / PWA basic / + Service Workers + IndexedDB sistemic.
+- **Responsive Design strategy (v1.13.0+):** desktop-first / Mobile-First Wroblewski 2009 / + Responsive Marcotte 2010 / + Adaptive Design / Mobile-First (Wroblewski 2009) / + Responsive (Marcotte 2010).
+- **Conversational UX (AI) (v1.13.0+):** nao / chat basic / + Microsoft HAX Toolkit Amershi 2019 18 guidelines / + Streaming UI + Explainability + Confidence indicators.
+- **Persona Spectrum awareness (v1.13.0+):** nao / Microsoft Inclusive Design Toolkit Permanent/Temporary/Situational disabilities.
+- **Flow + Friction awareness (v1.13.0+):** nao / Flow State (Csikszentmihalyi 1990) / + Hick's Law + Fitts's Law + Doherty Threshold (IBM 1979 400ms) + Nielsen Response Time Thresholds (0.1s / 1s / 10s).
+- **ResearchOps as discipline (v1.13.0+):** nao / opt-in / sistemic.
+- **Information Architecture framework (v1.13.0+):** ad-hoc / Rosenfeld-Morville Polar Bear Book 1998 / + Card sorting + Tree testing validacao.
+- **Wireframing tool (v1.13.0+):** ad-hoc / Figma / Sketch / Balsamiq / Whimsical / Excalidraw.
+- **Prototyping tool (v1.13.0+):** ad-hoc / Figma prototypes / Framer / Principle / ProtoPie / Origami Studio.
+- **Design System docs (v1.13.0+):** ad-hoc / Storybook (cross lens-07) / zeroheight.
+- **WCAG Principles POUR (v1.13.0+):** nao explicit / Perceivable+Operable+Understandable+Robust sistemic.
+- **WAI-ARIA usage (v1.13.0+):** nao / opt-in / sistemic (Roles + States + Properties).
+- **Section 508 / EN 301 549 / ADA / AODA (v1.13.0+):** nao aplicavel / opt-in per market / sistemic compliance.
+- **ATAG / UAAG awareness (v1.13.0+):** nao / opt-in / sistemic.
+- **Deceptive Design audit (v1.13.0+):** nao / opt-in / periodic + approval etica em mudancas sensiveis.
+- **Web Vitals JS library (v1.13.0+):** nao / opt-in / sistemic em production (Google).
+- **Aha Moment definition (v1.13.0+):** nao / opt-in / sistemic identified per persona (Sean Ellis GrowthHackers).
+- **Conversational UX framework (AI) (v1.13.0+):** nao / chat basic / + Microsoft HAX Toolkit Amershi 2019 18 guidelines / + Streaming UI token-by-token + Explainability + Confidence indicators / + Multi-modal voice+text+visual.
+### Lente 31 — Superficies de Cliente, Distribuicao e Ciclo de Vida
+- **Mapa de superficies:** web / mobile nativo / mobile hibrido / extensao / desktop em variantes / plugin WordPress / webhook receivers / outras via template.
+- **Autenticacao unificada:** OAuth+OIDC com PKCE per surface / federacao identidade / tokens longa duracao / tokens curtos+refresh.
+- **Versionamento API multi-superficie:** path / header / content negotiation + janela deprecation diferenciada.
+- **Fragmentacao de versao:** kill switch / janela 12 meses / indefinida.
+- **Reuso de codigo:** tudo replicado / tipos shared / + validacao / + dominio inteiro Rust+WASM/KMP/MAUI / hibrido.
+- **Offline + sync:** sem offline / queue acoes / cache leitura / CRDTs / LWW / server-authoritative.
+- **Telemetria por superficie:** stack unificada / especializadas com taxonomia compartilhada / mista.
+- **Release coordenado:** backend primeiro + retrocompat / feature flags / simultaneo / duas fases.
+- **Decisoes internas por superficie:** mobile nativo vs hibrido vs PWA / extensao cross-browser vs Chrome-only / desktop Electron vs Tauri vs nativo vs PWA / plugin WordPress PHP puro vs Gutenberg vs hibrido / webhook receivers no mesmo backend ou servico dedicado.
+- **Estrategia de extensao futura:** como o catalogo cresce, quem decide adicionar superficie nova, criterios para considerar viavel.
+- **OAuth flow per surface (v1.13.0+):** Authorization Code Flow web / PKCE mobile+extension+desktop / Device Flow RFC 8628 / Sign in with Apple iOS+macOS / Sign in with Google Android+cross / WebAuthn Passkeys / Device Authorization Flow RFC 8628 / WebAuthn Passkeys cross-surface.
+- **Token storage per surface (v1.13.0+):** localStorage web / Keychain iOS / EncryptedSharedPreferences Android / chrome.storage.local extension / Electron safeStorage / Tauri secure-storage / iOS Keychain / Android EncryptedSharedPreferences.
+- **Sunset HTTP header RFC 8594 (v1.13.0+):** nao / opt-in / sistemic / sistemic em deprecation.
+- **Deprecation HTTP header RFC 9745 draft (v1.13.0+):** nao / opt-in / sistemic.
+- **Mobile architecture pattern (v1.13.0+):** nao / MVVM Microsoft / MVI unidirectional / TCA Composable Architecture PointFree Swift / Coordinator Pattern navigation / VIPER / Clean Architecture Uncle Bob.
+- **Mobile state mgmt iOS (v1.13.0+):** nao / Combine Apple reactive / RxSwift / TCA / TCA observable state.
+- **Mobile state mgmt Android (v1.13.0+):** nao / Flow Kotlin / RxKotlin / Compose State / Flow Kotlin reactive / Jetpack Compose State.
+- **Mobile state mgmt Flutter (v1.13.0+):** nao / Riverpod / Provider / GetX / Bloc.
+- **Mobile state mgmt RN (v1.13.0+):** nao / Redux / Zustand for RN / MobX.
+- **Mobile persistence iOS (v1.13.0+):** nao / Core Data / SwiftData iOS 17+ / Realm / GRDB SQLite wrapper / MMKV Tencent / Realm cross-platform / MMKV Tencent key-value.
+- **Mobile persistence Android (v1.13.0+):** nao / Room Jetpack / SQLite native / Realm / MMKV.
+- **Mobile persistence cross-platform (v1.13.0+):** nao / WatermelonDB RN / Realm / MMKV / Realm cross.
+- **Push provider (v1.13.0+):** nao / APNs Apple / FCM Firebase / Web Push Protocol RFC 8030 / OneSignal cross-platform / Pusher Beams / Airship / Notifee RN.
+- **Deep linking strategy (v1.13.0+):** nao / Universal Links iOS domain-verified / App Links Android Digital Asset Links / Custom URL Schemes legacy / Branch / AppsFlyer (deferred deep linking) / Universal Links iOS (domain-verified) / App Links Android (Digital Asset Links) / Branch deferred / AppsFlyer deferred / Smart Banners (app promotion).
+- **IAP provider (v1.13.0+):** nao / Apple StoreKit + StoreKit 2 / Google Play Billing Library v6 / RevenueCat subscription mgmt cross-platform / Adapty subscription mgmt.
+- **IAP commission awareness (v1.13.0+):** nao / 15-30% commission accepted / small business 15% / standard 30%.
+- **Mobile permissions (v1.13.0+):** basico / + ATT App Tracking Transparency iOS 14.5+ / + Privacy Manifests Apple Spring 2024 / + Data Safety Section Google Play 2022.
+- **Biometric auth (v1.13.0+):** nao / Face ID + Touch ID Apple / BiometricPrompt Android / WebAuthn Passkeys / Local Authentication framework iOS.
+- **Mobile hybrid framework (v1.13.0+):** nao / React Native + Expo / Flutter / Capacitor (Ionic) / KMP Kotlin Multiplatform / .NET MAUI / Cordova legacy.
+- **Code push (v1.13.0+):** nao / CodePush Microsoft / EAS Update Expo / Capacitor Live Updates.
+- **Browser Extension Manifest version (v1.13.0+):** V3 mandatory Chrome 2024+ / V2 deprecated June 2024.
+- **Extension Framework (v1.13.0+):** nao / Plasmo (modern) / WXT (modern) / Vite Plugin Web Extension / CRXJS Vite Plugin / vanilla / Plasmo modern / WXT modern.
+- **Cross-Browser polyfill (v1.13.0+):** nao / WebExtension polyfill Mozilla / Chrome-only.
+- **Extension Side Panel API (v1.13.0+):** nao / opt-in / sistemic em modern extensions.
+- **Extension Offscreen Documents API (v1.13.0+):** nao / opt-in / sistemic em MV3.
+- **Desktop Framework (v1.13.0+):** nao / Electron Chromium 150-300MB / Tauri 2.0 Rust system webview 50MB / Wails Go + webview / Neutralino lightweight / .NET MAUI / Avalonia / Flutter Desktop / Qt C++ / Electron Chromium embedded (150-300MB) / NW.js predecessor / .NET MAUI Microsoft / GTK Linux / WebView2 Microsoft / WKWebView Apple.
+- **Desktop Auto-Update (v1.13.0+):** nao / Squirrel.Windows / Squirrel.Mac / Sparkle macOS / Tauri updater / WinSparkle / electron-updater modern.
+- **Desktop Distribution channels (v1.13.0+):** Direct download apenas / + MSI / + DMG / + PKG / + AppImage / + Snap / + Flatpak / + Mac App Store / + Microsoft Store / + Snap Store / + Flathub / + MSIX modern Windows / + DMG macOS / + PKG macOS installer / + AppImage Linux universal / + Snap Canonical / + DEB / + RPM.
+- **Apple Notarization (v1.13.0+):** mandatory since 2020 / opt-in pre-2020 (rejected modern) / Developer ID Application Certificate.
+- **Windows Code Signing (v1.13.0+):** nao / standard Authenticode certificate / EV (Extended Validation) certificate (reduces SmartScreen).
+- **WordPress plugin licensing (v1.13.0+):** nao / free WP.org / freemium / premium / SaaS-bridged / free WordPress.org / freemium with key / premium pago.
+- **WordPress build (v1.13.0+):** npm scripts / @wordpress/scripts / webpack / Vite.
+- **WordPress PHP compatibility (v1.13.0+):** 7.4 EOL Nov 2022 / 8.0+ recommended / 8.2+ modern.
+- **WordPress version compatibility (v1.13.0+):** 5.x legacy / 6.x current.
+- **WordPress integration scope (v1.13.0+):** nenhum / + WooCommerce / + Elementor / + Yoast / + WPML i18n / + Polylang / + Multisite / + WooCommerce hooks / + Elementor extensions / + Yoast SEO / + Multisite compatibility.
+- **WordPress License management (v1.13.0+):** nao / EDD Software Licensing / Freemius / WPMU DEV / Lemon Squeezy / Paddle.
+- **Webhook Producer infra (v1.13.0+):** custom / Svix / Hookdeck / Convoy (open source) / Inngest event-driven.
+- **Standard Webhooks spec adoption (v1.13.0+):** nao / opt-in / sistemic.
+- **CloudEvents spec adoption (v1.13.0+):** nao / opt-in / sistemic (CNCF event standard).
+- **Webhook Signature (v1.13.0+):** nao / HMAC-SHA256 standard / Stripe-style timestamp+signature / HTTP Signatures RFC 9421 / WebSub PubSubHubbub.
+- **Sync library (v1.13.0+):** nao / Yjs (CRDT) / Automerge (CRDT) / WatermelonDB offline-first / RxDB reactive / PowerSync sync layer / Replicache local-first / ElectricSQL Postgres / TinyBase local store / CouchDB+PouchDB sync replication / CouchDB + PouchDB.
+- **CRDT vs OT choice (v1.13.0+):** nao / CRDT (Conflict-Free Replicated Data Types) / OT (Operational Transformation) legacy / CRDT (Conflict-Free Replicated Data Types) modern / OT (Operational Transformation) legacy Google Docs.
+- **Cross-Surface state sync (v1.13.0+):** nao / Continuity-style Apple (Handoff + Universal Clipboard + AirDrop) / account-based server-authoritative / iCloud Sync (CloudKit) / Firebase Realtime DB+Firestore.
+- **Surface Analytics (v1.13.0+):** nao / Sentry (cross-surface error tracking + RUM) / Crashlytics Firebase mobile-focused / Bugsnag cross-platform / AppCenter (sunset Mar 2025) / Datadog Mobile RUM enterprise / New Relic Mobile / Embrace mobile observability / Instabug mobile feedback+bugs.
+- **Surface Lifecycle stage (v1.13.0+):** Pre-Launch (TestFlight) / Soft Launch (geo-limited) / Launch / Maintenance / Sunset / Deprecation.
+- **PWA Installability (v1.13.0+):** nao / Manifest + Service Worker basic / + Web Push Protocol + Background Sync + Web Share API + File System Access API.
+- **Web Push Protocol RFC 8030 (v1.13.0+):** nao / opt-in / sistemic.
+- **Background Sync API (v1.13.0+):** nao / opt-in / sistemic / sistemic em offline-capable.
+- **Web Share API (v1.13.0+):** nao / opt-in / sistemic.
+- **File System Access API (v1.13.0+):** nao / opt-in / sistemic / sistemic em file-heavy.
+- **Web Bluetooth API (v1.13.0+):** nao / opt-in para hardware integration.
+- **Web USB API (v1.13.0+):** nao / opt-in para hardware integration.
+- **Web NFC API (v1.13.0+):** nao / opt-in para NFC integration.
+- **Additional Surfaces support (v1.13.0+):** nenhum / CLI (oclif/Commander.js/Cobra/Click) / SDK as Product / Smart TV (tvOS/Android TV/webOS/Tizen/Roku) / watchOS / Wear OS / Slack App / Salesforce AppExchange / Figma Plugin / VS Code Extension / Shopify App / Microsoft Teams Apps / Zoom Apps / Discord Bots / ChromeOS Apps / KaiOS / CLI (oclif / Commander.js / Cobra Go / Click Python) / Smart TV (tvOS / Android TV / LG webOS / Samsung Tizen / Roku) / LWC).
+- **Mobile state management React Native (v1.13.0+):** nao / Redux / Zustand for RN / MobX / Jotai.
+- **Push notification provider (v1.13.0+):** nao / APNs Apple Push Notification service / FCM Firebase Cloud Messaging / Web Push Protocol RFC 8030 / Capacitor Push / Expo Push / OneSignal cross-platform / Pusher Beams / Airship / Notifee RN.
+- **In-App Purchase (IAP) provider (v1.13.0+):** nao / Apple StoreKit + StoreKit 2 / Google Play Billing Library v6+ / RevenueCat subscription management cross-platform / Adapty subscription management.
+- **Restoring purchases (v1.13.0+):** nao / opt-in / sistemic + Family Sharing Apple.
+- **Mobile permissions strategy (v1.13.0+):** basico / + ATT App Tracking Transparency iOS 14.5+ mandatory / + Privacy Manifests Apple Spring 2024 mandatory / + Data Safety Section Google Play 2022 mandatory.
+- **Biometric authentication (v1.13.0+):** nao / Face ID + Touch ID Apple / BiometricPrompt Android / WebAuthn + Passkeys phishing-resistant / Local Authentication framework iOS.
+- **Code push strategy (v1.13.0+):** nao / CodePush Microsoft / EAS Update Expo / Capacitor Live Updates.
+- **Extension Native Messaging Host (v1.13.0+):** nao / opt-in / sistemic em desktop-integrated extensions.
+- **Extension stores supported (v1.13.0+):** Chrome Web Store only / + Firefox AMO / + Safari App Extensions / + Edge Add-ons.
+- **Desktop Auto-Update mechanism (v1.13.0+):** nao / Squirrel.Windows / Squirrel.Mac (Electron pattern) / Sparkle macOS / Tauri updater built-in / WinSparkle (Sparkle for Windows) / electron-updater modern.
+- **Linux signature (v1.13.0+):** nao / GPG signed.
+- **WordPress plugin build (v1.13.0+):** npm scripts / @wordpress/scripts / webpack / Vite.
+- **WordPress distribution (v1.13.0+):** WordPress.org Plugin Directory (review weeks + GPL mandatory) / distribuicao propria com licenciamento / marketplaces como CodeCanyon.
+- **Webhook Producer infrastructure (v1.13.0+):** custom / Svix webhook delivery service / Hookdeck webhook engineering platform / Convoy open source gateway / Inngest event-driven workflow.
+- **Webhook Signature standard (v1.13.0+):** nao / HMAC-SHA256 standard / Stripe-style timestamp + signature / HTTP Signatures RFC 9421 / WebSub PubSubHubbub (RSS/Atom push).
+- **Webhook retry policy (v1.13.0+):** nao / exponential backoff + max retries / + Dead Letter Queue (DLQ) / + manual replay.
+- **Webhook payload versioning (v1.13.0+):** nao / version field em payload / + multiple endpoints versioned.
+- **Webhook management UI/API (v1.13.0+):** nao / API-only / + UI for customer to register URLs / + CLI.
+- **Surface Analytics + Crash Reporting (v1.13.0+):** nao / Sentry (cross-surface error tracking + RUM) / Crashlytics Firebase (mobile-focused) / Bugsnag cross-platform / AppCenter (sunset Mar 2025) / Datadog Mobile RUM enterprise / New Relic Mobile / Embrace mobile observability / Instabug mobile feedback+bugs.
+- **Web Bluetooth / Web USB / Web NFC API (v1.13.0+):** nao / opt-in para hardware integration.
+### Lente 6 — UI Macro
+- **Modelo de renderizacao:** SPA puro / SSR / SSG / ISR / RSC / Streaming SSR / Islands Architecture.
+- **Postura headless:** acoplado / single-head / multi-head.
+- **Modelo de roteamento:** client-side puro / server-side / hibrido / hibrido com hidratacao seletiva.
+- **Estrategia de bundling:** single bundle / route-based / component-based / module federation / route-based code splitting / module federation para microfrontends.
+- **Modelo de estado:** Redux centralizado / atomic Recoil-Jotai / reactive MobX-Vue / server-state via TanStack Query/SWR / RSC implicito.
+- **Cache cliente:** sem / HTTP cache / Service Worker PWA / camada propria query cache.
+- **Postura PWA:** nao / instalavel basica / completa com offline.
+- **Modelo de deep linking:** sem URL state / URL como reflexo / URL como fonte de verdade UI.
+- **Postura microfrontends:** nao / por rota / por feature / Module Federation runtime composition / via module federation.
+- **Modelo de estado da aplicacao:** Redux-style / atomic (Recoil/Jotai) / reactive (MobX/Vue) / server-state via React Query/SWR / RSC com server-state implicito.
+- **Estrategia de cache cliente:** sem cache explicito / HTTP cache padrao / service worker para PWA / camada propria de cache de query.
+- **UI Macro por superficie:** quando ha multiplas superficies (liga com Lente 31).
+- **Sub-design-systems por client (v0.14.0+):** unico DS por client / dois DS por client (`public-routes-ds` + `interface-ds`, conforme natureza distinta entre rotas publicas — landing, marketing, auth — e interface autenticada — dashboard, app interno) / DS hibrido (`hybrid-ds`, quando rotas publicas e interface compartilham linguagem visual integral). Decidido por client (web, mobile, extension, desktop) — cada um pode ter postura diferente. Tokens compartilhados na raiz do client; tokens especificos em cada sub-DS. Componentes em hierarquia: primitivos compartilhados → compostos por sub-DS → templates por sub-DS → paginas por sub-DS. Liga com Lente 7 (componentes) e Lente 31 (superficies).
+- **Atomic Design adoption (v1.13.0+):** nao / opt-in / 5-level hierarchy explicit (Atoms/Molecules/Organisms/Templates/Pages) / Molecules / Organisms / Templates / Pages) (Brad Frost 2013).
+- **Composition Hierarchy macro (v1.13.0+):** informal / Pages → Components / Pages → Sections → Composite Components → Components → Primitives canonical.
+- **Meta-framework choice (v1.13.0+):** nenhum (vanilla) / Next.js / Remix / Nuxt / SvelteKit / SolidStart / Qwik / Astro / Eleventy / Qwik+QwikCity / Gatsby / Fresh (Deno) / Hono.
+- **React Server Components adoption (v1.13.0+):** nao aplicavel / opt-in / sistemic em Next.js App Router.
+- **Streaming SSR adoption (v1.13.0+):** nao / opt-in above-the-fold / sistemic.
+- **Server Actions adoption (v1.13.0+):** nao / opt-in / sistemic em Next.js 13+.
+- **Hydration strategy (v1.13.0+):** Full / Selective React 18 / Progressive / Lazy Astro Client Directives / Resumability Qwik / Full hydration / Selective hydration React 18 / Progressive hydration / Lazy hydration (Astro Client Directives client:load/idle/visible/media/only).
+- **Islands Architecture adoption (v1.13.0+):** nao / Astro static-first / Fresh Deno.
+- **Routing approach (v1.13.0+):** File-based (Next.js/Nuxt/SvelteKit/Remix) / Config-based (React Router v6) / Type-safe (TanStack Router).
+- **Routing features (v1.13.0+):** basic / + Nested routes Remix / + Layout routes / + Parallel routes Next.js 13+ / + Intercepting routes Next.js 13+.
+- **Protected routes pattern (v1.13.0+):** nao / opt-in / sistemic (auth-guarded + role-based).
+- **Client State library (v1.13.0+):** nenhum / Redux Toolkit / Zustand / Jotai / Recoil / MobX / Pinia Vue / Effector / XState / Valtio / Signals Preact/Solid/Vue 3.4+ / Pinia (Vue) / Signals (Preact / Solid / Vue 3.4+).
+- **Server State library (v1.13.0+):** nenhum / TanStack Query v5 (React Query) / SWR Vercel / Apollo Client / urql Formidable / Relay Meta / SWR (Vercel) / urql (Formidable) / Relay (Meta).
+- **Form State library (v1.13.0+):** nenhum / React Hook Form / Formik / TanStack Form / Final Form / VeeValidate Vue.
+- **URL State library (v1.13.0+):** nenhum / nuqs Next.js / TanStack Router search params / use-query-params / nuqs (Next.js).
+- **Cache strategy Workbox (v1.13.0+):** nenhum / CacheFirst / NetworkFirst / StaleWhileRevalidate / NetworkOnly / CacheOnly / hybrid.
+- **IndexedDB library (v1.13.0+):** nao / Dexie / idb / RxDB.
+- **Headless CMS product (v1.13.0+):** nao / Strapi (open source) / Sanity / Contentful / Storyblok / Hygraph / Payload TypeScript-first / Directus / Ghost / Prismic / DatoCMS / WordPress Headless / Payload (TypeScript-first).
+- **Headless Commerce product (v1.13.0+):** nao / commercetools (MACH) / BigCommerce Headless / Saleor (open source) / Medusa / Shopify Hydrogen+Oxygen / Vendure.
+- **MACH adoption (v1.13.0+):** nao / partial / sistemic MACH Alliance certified.
+- **HTML-over-the-wire adoption (v1.13.0+):** nao / HTMX (Carson Gross) / Hotwire (DHH Rails 7 Turbo+Stimulus+Strada) / Phoenix LiveView Elixir / Blazor Microsoft / Unpoly / Blazor (Microsoft).
+- **MPA Revival approach (v1.13.0+):** nao / Astro static-first / Hotwire / HTMX.
+- **Edge Rendering platform (v1.13.0+):** nao / Cloudflare Workers / Vercel Edge / Netlify Edge / Fastly Compute@Edge / Lambda@Edge / Vercel Edge Functions / Netlify Edge Functions.
+- **Edge KV / Edge Databases (v1.13.0+):** nao / Cloudflare D1 / Durable Objects / Fastly KV.
+- **Resource Hints adoption (v1.13.0+):** nenhum / preload only / + prefetch + dns-prefetch + preconnect + modulepreload + fetchpriority.
+- **Critical CSS extraction (v1.13.0+):** nao / opt-in / sistemic above-the-fold inlined.
+- **Performance budget per route (v1.13.0+):** nao / byte budget / + JS budget + image budget Kadlec.
+- **Bundle Analyzer adoption (v1.13.0+):** nao / opt-in / em CI (webpack-bundle-analyzer / rollup-plugin-visualizer / vite-bundle-visualizer).
+- **Module Federation (Webpack 5) (v1.13.0+):** nao / opt-in / sistemic em multi-team.
+- **Service Worker pattern (v1.13.0+):** nao / Workbox Google / sw-toolbox / custom / Workbox (Google).
+- **App Shell Pattern adoption (v1.13.0+):** nao / opt-in / sistemic (Google pattern).
+- **Layout Shell library (v1.13.0+):** custom / Mantine AppShell / Chakra UI Layout / Tailwind patterns / shadcn/ui / MUI Drawer+AppBar.
+- **Routing features advanced (v1.13.0+):** basic / + Nested routes Remix / + Layout routes / + Parallel routes Next.js 13+ / + Intercepting routes Next.js 13+.
+### Lente 7 — Componentes
+- **Hierarquia de composicao:** Atomic Design classico / sem hierarquia formal / propria adaptada.
+- **Padroes de composicao privilegiados:** props drilling / compound components com context / headless components / hooks / render props / hooks como inversao de controle.
+- **Politica de design tokens:** sem tokens / CSS variables / Style Dictionary / semanticos em camadas global → semantica → componente.
+- **Modelo de tema:** unico / dual light/dark / multiplos por marca/tenant.
+- **Estrategia de variantes:** sem / por prop / CVA Class Variance Authority / sem variantes / CVA (Class Variance Authority).
+- **Politica de acessibilidade per componente:** best effort / role+aria minimo / WCAG AA verified em CI / AAA em primitivos criticos.
+- **Storybook ou equivalente:** nao / sem disciplina / + snapshots / + interaction tests + visual regression / + testes de interacao + visual regression.
+- **Versionamento da biblioteca:** mesmo da app / SemVer proprio com changelog / SemVer + breaking change policy formal.
+- **Estrategia cross-runtime:** apenas web / web + mobile via React Native / em camadas tokens compartilhados + components per surface / KMP/MAUI nativos compartilhados / em camadas (tokens compartilhados, componentes especificos por superficie) / KMP/MAUI verdadeiramente compartilhados (liga com Lente 31).
+- **Headless UI library (v1.13.0+):** nenhum / Radix UI WorkOS / Headless UI Tailwind / React Aria Adobe / Ariakit / Floating UI / Downshift / Ark UI Chakra / react-spectrum Adobe / Radix UI (WorkOS) / Headless UI (Tailwind Labs) / React Aria + React Aria Components (Adobe) / Ark UI (Chakra).
+- **Component library choice (v1.13.0+):** nenhum / shadcn/ui (Radix+Tailwind) / MUI Material UI / Chakra UI / Mantine / Ant Design / NextUI/HeroUI / Park UI / Tremor / DaisyUI / MUI (Material UI Google) / NextUI / HeroUI / Bootstrap (legacy) / Semantic UI (legacy).
+- **Styling library (v1.13.0+):** Tailwind CSS / + CVA Class Variance Authority / + tailwind-variants / vanilla-extract / styled-components / Emotion / PandaCSS / StyleX Meta / CSS Modules / StyleX (Meta static CSS) / Stitches (deprecated 2023).
+- **Animation library (v1.13.0+):** nenhuma / Framer Motion / React Spring / Motion One / Auto-Animate FormKit / GSAP GreenSock / Anime.js / Lottie Airbnb / Rive / Auto-Animate (FormKit FLIP) / GSAP (GreenSock industry-standard) / Lottie (Airbnb After Effects).
+- **Design Tokens spec adoption (v1.13.0+):** nao / W3C DTCG draft / + Style Dictionary multi-platform / + Tokens Studio Figma plugin / W3C Design Tokens Community Group (DTCG) draft / + Tokens Studio (Figma plugin).
+- **Token transformation tool (v1.13.0+):** nao / Style Dictionary Amazon / Tokens Studio Figma / Knapsack / Specify Design.
+- **Token architecture layers (v1.13.0+):** flat / 2-layer Reference + Component / 3-layer canonical Reference → System/Semantic → Component / 2-layer (Reference + Component) / 3-layer canonical (Reference tokens raw → System/Semantic tokens purpose → Component tokens specific).
+- **Form library (v1.13.0+):** nenhum / React Hook Form (performance) / TanStack Form (type-safe) / Formik (mature) / Final Form / VeeValidate Vue.
+- **Validation schema (v1.13.0+):** nenhum / Zod / Yup / Joi / Valibot / TypeBox / Ajv.
+- **Storybook version (v1.13.0+):** 6.x / 7.x / 8.x latest / 8.x (latest).
+- **Component Story Format (v1.13.0+):** CSF2 / CSF3 modern / CSF3 (modern).
+- **Storybook alternative (v1.13.0+):** Storybook / Ladle Vite-based / Histoire Vue-Svelte-focused / react-cosmos / Ladle (Vite-based) / Histoire (Vue/Svelte-focused).
+- **Storybook testing (v1.13.0+):** nao / snapshot / + interaction tests Storybook play function / + visual regression / + interaction tests (Storybook play function + Vitest).
+- **Visual Regression tool (v1.13.0+):** nenhum / Chromatic (Storybook official) / Percy BrowserStack / Applitools AI / BackstopJS / Playwright Screenshots / Reg-suit / Lost Pixel / Percy (BrowserStack).
+- **Component documentation platform (v1.13.0+):** nao / Storybook Docs MDX / zeroheight / Knapsack / Backlight.io / Specify Design.
+- **Component testing approach (v1.13.0+):** nao / Storybook Interaction Tests / Vitest Browser Mode / Playwright Component / Cypress Component / Jest+RTL traditional / Jest + React Testing Library (traditional).
+- **Universal cross-platform stack (v1.13.0+):** nenhum / Tamagui RN+Web universal / NativeWind Tailwind RN / Solito BAS RN+Web routing / Expo Router / react-native-paper / React Native Reusables shadcn-style RN / Tamagui (RN+Web universal) / NativeWind (Tailwind for RN) / Solito BAS (RN+Web routing) / React Native Reusables (shadcn-style RN).
+- **KMP/MAUI/Flutter cross-platform (v1.13.0+):** nao / opt-in para 1-2 platforms / sistemic nativo / sistemic nativo (KMP Kotlin Multiplatform / MAUI Microsoft .NET / Flutter Dart).
+- **Component packaging (v1.13.0+):** nao / Bit.dev Bit Cloud / Lerna monorepo / Changesets / semantic-release / npm scoped @org/component / GitHub Packages / JSR / Bit.dev (Bit Cloud) / npm scoped packages (@org/component).
+- **Component generators (v1.13.0+):** nao / Plop.js scaffolding / Hygen templates / Nx generators / Turborepo generators / Plop.js / Hygen.
+- **WAI-ARIA APG adoption (v1.13.0+):** nenhum / opt-in para componentes criticos / sistemic 30+ patterns reference / Alert / Alert Dialog / Breadcrumb / Button / Carousel / Checkbox / Combobox / Dialog / Disclosure / Feed / Grid / Link / Listbox / Menu / Menu Bar / Menu Button / Meter / Radio / Range / Scrollbar / Searchbox / Slider / Spinbutton / Switch / Tabs / Toolbar / Tooltip / Tree / Tree Grid / Window Splitter).
+- **react-aria/react-spectrum Adobe (v1.13.0+):** nao / opt-in / sistemic full a11y suite.
+- **Theme switcher library (v1.13.0+):** nao / next-themes (Next.js) / use-theme / theme-context custom / CSS Variables + theme attribute native.
+- **Compound Components pattern (v1.13.0+):** nao / opt-in / sistemic Kent C. Dodds pattern / sistemic.
+- **Headless Components pattern (v1.13.0+):** nao / opt-in / sistemic via Radix UI / Headless UI / React Aria.
+- **Component variants strategy (v1.13.0+):** nenhum / per-prop / CVA Class Variance Authority / tailwind-variants / vanilla-extract recipes.
+- **Controlled vs Uncontrolled discipline (v1.13.0+):** ad-hoc / explicit per component / sistemic policy documented.
+- **Component states canonical (v1.13.0+):** 3 (default/hover/focus) / 6 / 10 canonicos (default+hover+focus+active+disabled+loading+error+success+empty+selected).
+- **Animation patterns canonical (v1.13.0+):** nenhum / entrada+saida apenas / + transitions + micro-interactions / + timing+easing como tokens.
+- **ARIA per component (v1.13.0+):** best effort / role+aria minimo / + WCAG AA verified em CI / + AAA em primitivos criticos.
+- **Token categories canonical (v1.13.0+):** ad-hoc / Color+Typography+Dimension / + Duration+Number+Boolean+Cubic Bezier+Asset+Composite (W3C DTCG categories).
+- **Capacitor/Cordova Web→Mobile bridge (v1.13.0+):** nao / Capacitor (Ionic) / Cordova (legacy).
+- **ARIA per component verified (v1.13.0+):** best effort / role+aria minimo / + WCAG AA verified em CI (Storybook a11y axe-core) / + AAA em primitivos criticos.
+### Lente 29 — Knowledge Management e Conteudo
+- **CMS:** sem (conteudo no codigo) / tradicional acoplado / headless / + multi-tenant white-label / sem CMS / + multi-tenant para branco-rotulado.
+- **Content model:** informal / objetos com schema / + relacoes / + variantes persona/locale / objetos editoriais com schema.
+- **Workflow publicacao:** sem / draft → published / + revisao / + aprovacao legal.
+- **i18n:** single / multi com fallback / + adaptacao cultural.
+- **SSOT (Single Source of Truth):** nao duplicado / parcial / sistemico.
+- **RAG content:** nao / + tags chunking / + reindexacao programada / + qualidade editorial verified por evals.
+- **Conhecimento tacito:** nao / wiki / + processo captura offboarding / + ritual captura continua.
+- **Entrega por superficie:** mesmo conteudo cross-surface (liga lens-31).
+- **Internacionalizacao:** single-locale / multi-locale com fallback / + adaptacao cultural (liga com Lente 5). **Pre-decidido por `metadata.yaml#product_locales` — ver nota canonica acima da onda.**.
+- **Fonte unica de verdade:** nao / parcial / sistemica.
+- **Governanca de conhecimento tacito:** vive em cabecas / wiki / + processo de captura em offboarding / + ritual de captura continua.
+- **Content Strategy framework (v1.13.0+):** ad-hoc / Halvorson 2009 / + Content Design GDS / + Content Operations (ContentOps) / Content Strategy (Halvorson 2009) / + Content Design GDS UK Sarah Richards / + Content Engineering (Cruce-Howell-Atherton).
+- **Documentation framework (v1.13.0+):** ad-hoc / Diataxis Procida 4-category (Tutorials / How-to / Reference / Explanation) / + The Good Docs Project / How-to Guides problem-oriented / Reference information-oriented / Explanation understanding-oriented) / + Write the Docs / + Docs-as-Code.
+- **Documentation hosting (v1.13.0+):** ad-hoc / ReadMe / Mintlify / GitBook / Docusaurus / VitePress / MkDocs / Sphinx / Nextra / Document360 / Astro Starlight.
+- **Static Site Generator for docs (v1.13.0+):** nao / Docusaurus (Meta) / VitePress (Vue) / Astro Starlight / Nextra (Next.js) / MkDocs (Python) / Sphinx (Python RST) / Hugo (Go fast) / Jekyll (Ruby) / Eleventy 11ty / Hexo Node.js / Hexo.
+- **Markdown extension (v1.13.0+):** CommonMark / GFM (GitHub Flavored) / MDX (Markdown+JSX component-embeddable) / Markdoc (Stripe schema-driven) / Markdown basico.
+- **Technical content markup (v1.13.0+):** Markdown / + DITA XML / DocBook XML / AsciiDoc / reStructuredText (Python).
+- **Headless CMS product (v1.13.0+):** nao / Strapi (open source) / Sanity GROQ / Contentful enterprise / Storyblok visual editing / Hygraph GraphQL / Payload TypeScript-first / Directus open source / Ghost publishing / Prismic slice-based / DatoCMS enterprise / Builder.io visual+AI / Tina CMS git-based / Decap CMS formerly Netlify CMS / Webiny serverless / KeystoneJS / Sanity (GROQ query language) / Contentful (enterprise cloud-native) / Storyblok (visual editing block-based) / Hygraph (GraphQL CMS formerly GraphCMS) / Payload (TypeScript-first self-hosted) / Directus (open source database-first) / Ghost (publishing-focused) / Prismic (slice-based visual) / DatoCMS (enterprise) / Builder.io (visual + AI) / Tina CMS (git-based) / Decap CMS (formerly Netlify CMS git-based) / Webiny (serverless) / Sveltia CMS.
+- **Help Center product (v1.13.0+):** nao / Zendesk Guide / Help Scout Docs / Intercom Articles / Document360 / HelpJuice / Front Knowledge Base.
+- **Style Guide adoption (v1.13.0+):** ad-hoc / Microsoft Style Guide / Google Developer Documentation / Apple Style / 18F US Government / AP Style / Chicago Manual / MailChimp Content / Atlassian Design / GitLab / Apple Style Guide / 18F Content Guide (US Government) / Chicago Manual of Style / MailChimp Content Style Guide / Atlassian Design System Writing / GitLab Style Guide.
+- **Tone of Voice framework (v1.13.0+):** nao / 4 dimensions Nielsen Norman (Funny/Formal/Respectful/Enthusiastic) / custom / custom enterprise.
+- **Prose linter (v1.13.0+):** nao / Vale (CI-friendly) / Textlint / Hemingway Editor / Grammarly / ProWritingAid / write-good / alex (inclusive language).
+- **Readability targets (v1.13.0+):** nao / Flesch-Kincaid / + Gunning Fog / SMOG / Coleman-Liau / Dale-Chall / Flesch-Kincaid Grade Level / + Gunning Fog Index / + SMOG Index / + Dale-Chall Readability Score.
+- **i18n library (v1.13.0+):** nao / i18next foundational / react-intl FormatJS / next-intl Next.js-focused / vue-i18n / angular i18n / Mozilla Fluent advanced / ICU MessageFormat plural+gender+select / Polyglot Airbnb / LinguiJS / react-intl (FormatJS Yahoo/Meta) / next-intl (Next.js focused) / Mozilla Fluent (advanced) / ICU MessageFormat (plural+gender+select) / Polyglot (Airbnb).
+- **Translation file format (v1.13.0+):** gettext (.po/.mo) / XLIFF (XML OASIS) / JSON i18n modern / YAML i18n Rails / TMX Translation Memory eXchange / CSV / JSON i18n (modern) / YAML i18n (Rails-style) / TMX (Translation Memory eXchange).
+- **TMS product (v1.13.0+):** nao / Lokalise modern / Crowdin open source friendly / Phrase (Memsource) enterprise / Smartling enterprise / Transifex open source / POEditor lightweight / Weblate open source self-hosted / Tolgee developer-focused / Lokalise (modern) / Crowdin (open source friendly) / Phrase (formerly PhraseApp/Memsource enterprise) / Smartling (enterprise) / Transifex (open source) / POEditor (lightweight) / Localize (modern) / Weblate (open source self-hosted) / Tolgee (developer-focused).
+- **RAG chunking strategy (v1.13.0+):** nao / Fixed-size / Semantic / Recursive / Document-level / Sentence-level / Sliding window / Hierarchical / Fixed-size chunking (N tokens) / Semantic chunking (meaning boundaries) / Recursive chunking (hierarchical) / Document-level chunking (whole document) / Sentence-level chunking (per sentence) / Hierarchical chunking (parent+children).
+- **RAG embedding model (v1.13.0+):** nao / OpenAI text-embedding-3-large / text-embedding-3-small / ada-002 legacy / Cohere embed-v3 / BGE Beijing Academy / Sentence Transformers / Voyage AI / JinaAI / Nomic Embed / ada-002 (legacy) / BGE (Beijing Academy of AI) / Voyage AI embeddings / JinaAI embeddings.
+- **RAG vector store (v1.13.0+):** nao / Pinecone managed / Weaviate open source / Qdrant / Chroma / Milvus / Vespa / pgvector Postgres / Vald CNCF / Pinecone (managed) / Weaviate (open source + managed) / pgvector (Postgres extension) / Vald (CNCF).
+- **RAG hybrid search (v1.13.0+):** nao / vector only / + BM25 keyword combined.
+- **RAG re-ranking (v1.13.0+):** nao / Cohere Rerank / Cross-encoder models / ColBERT.
+- **Retrieval framework (v1.13.0+):** nao / LangChain Retrievers / LlamaIndex / Haystack deepset / Haystack (deepset).
+- **Knowledge graph product (v1.13.0+):** nao / Neo4j property graph / TigerGraph distributed / Amazon Neptune managed / ArangoDB multi-model / Neo4j (property graph) / TigerGraph (distributed) / Amazon Neptune (managed) / ArangoDB (multi-model).
+- **Schema.org / JSON-LD adoption (v1.13.0+):** nao / opt-in landing pages / sistemic em product+landing+blog.
+- **DAM product (v1.13.0+):** nao / Cloudinary modern + transformations / Bynder / Brandfolder / Adobe Experience Manager Assets / Frontify / CELUM / Cloudinary (modern DAM + transformations).
+- **CDN for content (v1.13.0+):** nao / Cloudflare / Fastly / Akamai / AWS CloudFront / Bunny CDN.
+- **Content versioning (v1.13.0+):** nao / Git-based CMS (Tina CMS / Decap formerly Netlify CMS / Sveltia) / Headless CMS versioning (Contentful, Storyblok).
+- **Content personalization (v1.13.0+):** nao / persona-based / locale-based / context-aware / Optimizely Content Recommendations / Adobe Target / persona-based delivery / locale-based delivery / context-aware delivery.
+- **Editorial Calendar (v1.13.0+):** nao / CoSchedule marketing / Airtable custom workflows / Asana / Trello generic / Editorial Workflows in CMS (Storyblok Flows, Sanity Workflows, Contentful Workflows) / CoSchedule (marketing) / Airtable (custom workflows) / Trello (generic) / ContentSnare (content collection).
+- **Content Analytics (v1.13.0+):** nao / Google Analytics GA4 / Plausible privacy-first / Fathom / PostHog product / Hotjar heatmaps / Microsoft Clarity free heatmaps / Plausible (privacy-first) / PostHog (product analytics) / Hotjar (heatmaps) / Microsoft Clarity (free heatmaps).
+- **AI Content tooling (v1.13.0+):** nao / Jasper.ai / Copy.ai / Notion AI / Lex.page / Sudowrite fiction / Writer.com enterprise / Sudowrite (fiction) / Writer.com (enterprise AI).
+- **AI Content Detection (v1.13.0+):** nao / GPTZero / Originality.ai / Copyleaks / Turnitin / Copyleaks AI Detector / Turnitin AI Detection.
+- **Content Modeling principles (v1.13.0+):** ad-hoc / Designing Connected Content (Hane-Atherton 2017 10 principles) / + Channel-Agnostic Content.
+- **Knowledge graph for content (v1.13.0+):** nao / Schema.org / Wikidata IDs canonical entity linking / Entity Linking.
+---
+
+## Onda 6 — Execucao
+
+### Lente 13 — Orquestracao
+- **Categoria execucao:** sincrono / + filas / + workflow engine / + DAG engine / + filas para jobs / + DAG engine para batch e streaming.
+- **Modelo coordenacao:** orchestration central / choreography eventos / hibrido.
+- **Engine workflow:** sem / proprio sobre fila / Temporal-Cadence / Step Functions / Inngest-Hatchet / Airflow batch / sem engine / Airflow.
+- **Politica retry:** sem / fixed / exponential backoff jitter / per-error-type / per-error-type strategy.
+- **HITL:** nao / excecao via email / no primeira classe com SLA.
+- **Cancelation:** nao / por sinal / + compensacao cascata.
+- **Versioning workflow:** sem / explicit com instancias antigas terminando / sem versao.
+- **Agentes IA orquestrados:** sem / opacos / primeira classe com contrato+observabilidade.
+- **Human-in-the-loop:** nao / como excecao via email/notificacao / como no de primeira classe com SLA.
+- **Postura sobre cancelation:** nao suportado / por sinal / com compensacao cascata.
+- **Postura sobre agentes IA orquestrados:** sem agentes / agentes como passos opacos / como participantes de primeira classe (liga com Lente 21).
+- **Workflow engine product (v1.13.0+):** nao / Temporal (Uber 2019) / Cadence legacy / AWS Step Functions ASL / Azure Durable Functions / GCP Workflows YAML / Inngest event-driven / Hatchet distributed / Zeebe Camunda BPMN / Conductor Netflix / Restate / DBOS Cloud database integration / Inngest (event-driven serverless) / Hatchet (distributed task orchestration) / Zeebe (Camunda BPMN-based) / Conductor (Netflix microservices) / DBOS Cloud (durable execution + database integration).
+- **Workflow as Code paradigm (v1.13.0+):** Code-first (Temporal/Cadence/Inngest/Hatchet) / DSL-first (Step Functions ASL/Argo Workflows YAML/Tekton/GitHub Actions) / Visual (n8n/Pipedream/Zapier/Make.com/Camunda Modeler BPMN).
+- **Saga style (v1.13.0+):** Orchestration-based central / Choreography-based event-driven / Saga Execution Coordinator (SEC) / nao usado / Orchestration-based saga central orchestrator / Saga Execution Coordinator (SEC) centralized orchestrator role.
+- **Compensating Transactions (v1.13.0+):** nao / parcial / sistemic per step.
+- **Process Manager pattern (v1.13.0+):** nao / NServiceBus Sagas .NET / MassTransit Sagas .NET / Akka FSM Scala+Java / Brighter .NET / Akka FSM Scala+Java finite state machines.
+- **Job queue library (v1.13.0+):** nao / Sidekiq Ruby leader / BullMQ Node Redis modern / Bull legacy / Celery Python distributed / Hangfire .NET / Quartz Java / River Go Postgres-backed / Resque Ruby Sidekiq predecessor / Faktory polyglot.
+- **Message broker for jobs (v1.13.0+):** nao / RabbitMQ AMQP / Kafka distributed log / AWS SQS managed / SNS+SQS / Azure Service Bus / GCP Pub/Sub / Redis Streams / NATS+JetStream / ActiveMQ legacy / RabbitMQ AMQP standard / SNS+SQS pub/sub+queue / Redis Streams modern Redis / NATS+JetStream lightweight.
+- **Pipeline DAG engine (v1.13.0+):** nao / Apache Airflow 2.x / Airflow 3.0 beta / Prefect 2.0 modern Python / Dagster asset-based strong typing / Luigi Spotify legacy / Argo Workflows CNCF / Tekton CNCF / Apache Beam unified API / AWS Glue / Azure Data Factory / GCP Dataflow / Mage modern data / Kestra Java / Flyte K8s ML / Apache Airflow 2.x Python DAG / Argo Workflows CNCF K8s-native / Tekton CNCF CI/CD / Flyte Kubernetes-native ML/data.
+- **Kubernetes-native orchestration (v1.13.0+):** nao / Argo Workflows CNCF / Argo Events / Argo CD GitOps / Tekton CNCF CI/CD / Knative serverless / KEDA event-driven autoscaling / Tekton CNCF CI/CD pipelines.
+- **Workflow versioning strategy (v1.13.0+):** nao / Temporal patched+GetVersion API / Step Functions aliases+versions / Continue-as-New pattern rotation.
+- **Activity heartbeat strategy (v1.13.0+):** nao / opt-in long-running / sistemic / opt-in long-running activities.
+- **Continue-as-new pattern (v1.13.0+):** nao / opt-in / sistemic em long-running.
+- **Signal/Wait pattern adoption (v1.13.0+):** nao / External signals / + Timer signals / + Activity-based signals / External signals from external systems / + Timer signals scheduled / + Activity-based signals from sub-workflows.
+- **Child workflows pattern (v1.13.0+):** nao / opt-in / sistemic decomposicao hierarquica / sistemic (decomposicao hierarquica).
+- **Backoff strategy (v1.13.0+):** Fixed / Linear / Exponential / Exponential + Jitter Full / + Equal Jitter / + Decorrelated Jitter (AWS Builders Library) / Capped backoff.
+- **Retry policy granularity (v1.13.0+):** uniform / per-workflow / per-activity / per-error-type strategy (transient/permanent/ambiguous).
+- **Retry Budget (v1.13.0+):** nao / token bucket per service / global / global budget.
+- **Circuit Breaker at step level (v1.13.0+):** nao / Hystrix Netflix deprecated / Resilience4j / Polly .NET / Sentinel Alibaba / Failsafe Java / Resilience4j Java/Kotlin modern.
+- **Dead Letter Queue (DLQ) handling (v1.13.0+):** nao / DLQ basica / + manual triage / + auto reprocess / + audited discard.
+- **Idempotency-Key header IETF draft (v1.13.0+):** nao / opt-in / sistemic.
+- **Stripe-style idempotency (v1.13.0+):** nao / opt-in / sistemic em writes.
+- **HITL pattern (v1.13.0+):** None / Email notification / + In-app notification / + First-class node SLA + escalation engine.
+- **HITL platform (v1.13.0+):** nao / Camunda Tasklist BPMN / Camunda Optimize / Kissflow no-code / Pipefy / Approveit / Approver.app / Slack Workflow Builder / Microsoft Power Automate Approvals / Camunda Optimize process intelligence.
+- **HITL escalation engine (v1.13.0+):** nao / opt-in / sistemic (timeout+reassinatura+escalonamento+RACI integration).
+- **AI Agent orchestration framework (v1.13.0+):** nao / LangChain Python / LangChain.js / LangGraph stateful workflows / LlamaIndex Agents / AutoGen Microsoft multi-agent / CrewAI crew / OpenAI Assistants API hosted / Anthropic Tool Use / AutoGPT autonomous / BabyAGI task creation / OpenDevin developer / MetaGPT software company / Semantic Kernel Microsoft .NET / LangChain Python LLM orchestration / LlamaIndex Agents abstractions / CrewAI agent crew orchestration / Anthropic Tool Use Claude tool integration / BabyAGI autonomous task creation / OpenDevin open source autonomous developer.
+- **Agent pattern (v1.13.0+):** nao / ReAct (Yao 2022 reasoning + acting) / Plan-and-Solve decompose / Tree of Thoughts (ToT) explore / Reflexion self-correcting / CoT Chain-of-Thought / Self-Consistency multiple samples majority vote / ToT + Search BFS+DFS / Plan-and-Solve decompose then execute / Tree of Thoughts (ToT) explore reasoning trees / CoT Chain-of-Thought reasoning step-by-step.
+- **Agent caps (v1.13.0+):** nao / Iteration cap / + Cost cap / + Tool allowlist / + Output validation schema / Iteration cap prevent infinite loops / + Cost cap prevent runaway costs / + Tool allowlist restrict agent capabilities.
+- **Agent guardrails (v1.13.0+):** nao / NeMo Guardrails NVIDIA / Guardrails AI Python / LangChain Output Parsers / Pydantic AI type-safe / NeMo Guardrails NVIDIA open source / Guardrails AI Python guardrails library.
+- **Agent sandbox de execucao (v1.13.0+):** nao / opt-in / sistemic em untrusted actions.
+- **Event sourcing engine (v1.13.0+):** nao / EventStoreDB / Marten .NET PostgreSQL / Axon Framework Java CQRS+ES / Eventuate Java-Scala microservices / Kafka as event store.
+- **Durable execution mode (v1.13.0+):** nao / Temporal deterministic+replayable / proprietary event sourcing / Temporal deterministic execution + replayable workflows + history-driven.
+- **Scheduler (v1.13.0+):** nao / Cron / Anacron / Kubernetes CronJobs / AWS EventBridge Scheduler / Temporal Schedules / Airflow Schedule / Quartz Java / Cloudflare Cron Triggers edge / systemd timers / Cron Unix / Kubernetes CronJobs cluster-native / Quartz Java scheduling / systemd timers modern Linux.
+- **Workflow observability integration (v1.13.0+):** nao / Temporal Web UI / Step Functions execution history / Argo Workflows UI / + OpenTelemetry tracing + Workflow SLI metrics (cross lens-17) / Temporal Web UI workflow visualization / + Workflow tracing OpenTelemetry-based + Workflow metrics SLI (cross lens-17).
+- **DAG patterns (v1.13.0+):** none / visualization / + cron vs event scheduling / + dependencies / + retry / + SLA monitoring / + Dynamic DAGs / + DAG factories / + DAG retry strategies.
+- **Streaming orchestration (v1.13.0+):** nao / Kafka Streams / Apache Flink / Apache Beam / Confluent ksqlDB / Materialize / RisingWave / Kafka Streams stream processing / Apache Flink stream + batch / Apache Beam unified API / Confluent ksqlDB streaming SQL / Materialize streaming DB / RisingWave streaming DB.
+- **iPaaS adoption (v1.13.0+):** nao / n8n self-hosted open source / Pipedream developer-focused / Zapier SMB / Make.com (formerly Integromat) visual / Tray.io enterprise / Workato enterprise iPaaS / MuleSoft Salesforce / Boomi Dell.
+- **Compensating Transactions adoption (v1.13.0+):** nao / parcial / sistemic per step (Garcia-Molina-Salem 1987 foundational paper).
+- **Pivot Step identification (v1.13.0+):** nao / per saga critical / sistemic.
+- **Airflow ecosystem (v1.13.0+):** nao / Apache Airflow 2.x / Astronomer managed / MWAA AWS Managed Workflows for Apache Airflow / Cloud Composer GCP / Custom Operators.
+- **iPaaS platform adoption (v1.13.0+):** nao / n8n self-hosted open source / Pipedream developer-focused / Zapier SMB / Make.com (formerly Integromat) visual / Tray.io enterprise / Workato enterprise iPaaS / MuleSoft Salesforce enterprise / Boomi Dell enterprise iPaaS.
+### Lente 21 — Harness Engineering (AI/Agentic)
+- **Postura LLM:** sem LLM / auxiliar UI / pipeline / agente / orquestrador Master Agent / pipeline de processamento / orquestrador (Master Agent).
+- **Communication posture (v1.21.0+, fecha 9 dimensoes — Communication):** none / clarification_only / full_handoff_escalation / multi_agent_messaging — declara como agente clarifica ambiguidade, escala para humano, coordena com outros agentes, reporta progresso, adapta tom, recusa+explica e confirma instrucoes importantes.
+- **Permission model (v1.21.0+, fecha 9 dimensoes — Permission):** sandboxing_only / hitl_gates / capability_scoping / full_least_privilege_with_audit — declara nivel de protecao de blast radius: sandboxing minimo, gates HITL para acoes irreversiveis, scoping por contexto/tenant, ou suite completa com least privilege + audit trail.
+- **Control limits (v1.21.0+, fecha 9 dimensoes — Control):** none / timeout_only / recursion_plus_cost / full_circuit_breakers_with_killswitch — declara limites operacionais: recursion bounds, cost ceilings, timeout, rate limiting, concurrency limits, backpressure, graceful degradation paths.
+- **Observability depth (v1.21.0+, fecha 9 dimensoes — Observability):** logs_only / structured_traces / plus_drift_detection / full_with_cost_attribution_and_alerting — declara profundidade da observabilidade: logs simples, traces OTel GenAI Semantic Conventions, drift detection automatica, suite completa com cost attribution + SLO alerting + replay-fidelity.
+- **Evaluation dimensions (v1.21.0+, EDD canonico):** none / output_only / trajectory_plus_output / all_four_dimensions — declara quais das 4 dimensoes canonicas (Trajectory + Tool-Call + Final Output + Operational) sao avaliadas. Sub-conjuntos validos: only output (gabarito deterministico), trajectory+output, ou completo. Bloqueia merge em CI se regression > threshold.
+- **Judge strategy (v1.21.0+, EDD):** none / single_judge / multi_judge_majority / calibrated_against_humans — declara modo de julgamento LLM-as-a-Judge. Multi-judge N=3 familias distintas e o sweet spot canonico para mitigar Position Bias + Self-Preference Bias + Verbosity Bias. Calibrated_against_humans inclui calibration set periodico contra anotacao humana.
+- **Golden dataset governance (v1.21.0+, EDD):** none / versioned_files / full_lifecycle_with_rbac — declara nivel de governanca dos golden datasets. RBAC distingue eval_owner (autoridade final), eval_contributor (sugere via review), eval_consumer (le). Lifecycle inclui curation, versioning, deprecation, migration, sunset.
+- **Online evaluation posture (v1.21.0+, EDD):** none / sampling_only / shadow / canary / shadow_plus_canary — declara nivel de avaliacao em producao. Shadow = variante nova roda silenciosamente em paralelo. Canary = exposicao crescente (1% -> 5% -> 25% -> 100%) com aborto automatico em regression. Sampling estratificado (1-5% para evaluators caros, 100% para baratos).
+- **Enrichment loop (v1.21.0+, EDD):** none / manual_promotion / semi_automatic / fully_automated_with_human_gate — declara como traces interessantes de producao viram exemplos novos no golden dataset offline. Manual = eval_owner aprova um por um. Semi-automatic = orquestrador propoe, humano aprova. Fully automated = pipeline propoe + eval_owner aprova em batch.
+- **Estrategia fundamentacao:** prompt-only / RAG / fine-tuning / RAG+FT / tool use sem RAG / agente memoria+RAG+tool use.
+- **Modelo agentes:** single agent / multiagent colaborativo / hierarquico Master / mediacao schema-driven / enxame.
+- **Postura provedor:** lock-in / abstracao adapter / self-hosted / hibrido / lock-in deliberado / modelo aberto self-hosted.
+- **Estrategia evals:** sem evals / manuais ad hoc / automatizados CI / continuos producao / + ground truth dataset.
+- **Postura MCP:** sem MCP / consumer / server / ambos.
+- **Contexto e memoria:** sem memoria / curto prazo apenas / curto + longo via vector / estruturada via banco / hibrida fatos+contexto.
+- **Orquestracao agentes:** sincrono / workflow duravel / event-driven / Saga compensacao cross-domain / Saga com compensacao.
+- **System prompt artefato:** hard-coded / arquivo versionado / + testes contra evals / + revisao+rollout+ownership.
+- **RAG:** nao / RAG simples / + hybrid search + re-ranking / + query rewriting + HyDE + multi-query / simples.
+- **Tool use:** nao / basicas / + schema validation + sandbox + observabilidade / + caps iteracao+custo.
+- **Estrategia de contexto e memoria:** sem memoria / curto prazo / + longo via vector / estruturada via banco / hibrida.
+- **LLM provider primary (v1.13.0+):** nao / OpenAI GPT-4o+o1+o3 / Anthropic Claude 3.5 Sonnet+Opus / Google Gemini 1.5+2.0 / Cohere Command R+ / Mistral Large / Meta Llama 3.x / xAI Grok / DeepSeek / Together AI / Groq / Fireworks AI / Replicate / Hugging Face Inference.
+- **LLM gateway abstraction (v1.13.0+):** nao / LiteLLM unified API 100+ providers / OpenRouter multi-provider proxy / Portkey production AI gateway / Azure OpenAI Service enterprise / AWS Bedrock multi-provider managed / GCP Vertex AI / Helicone observability proxy / Cloudflare Workers AI edge inference.
+- **Self-hosted LLM deployment (v1.13.0+):** nao / vLLM high-throughput / TGI Text Generation Inference Hugging Face / Ollama local / LM Studio desktop / SGLang structured outputs efficient / ExLlama+ExLlamaV2 quantized / llama.cpp C++ / MLX Apple Silicon optimization / TensorRT-LLM NVIDIA-optimized.
+- **Eval framework (v1.13.0+):** nao / LangSmith LangChain tracing+evals integrated / Langfuse open source LLM observability+evals / Ragas RAG evaluation / DeepEval Pytest-style / Promptfoo prompt eval+red-teaming / OpenAI Evals native / Inspect AI Anthropic+UK AISI safety / Confident AI production / TruLens / Galileo / Arize Phoenix / MLflow Tracing.
+- **Eval datasets used (v1.13.0+):** nao / MMLU Multitask Language Understanding / HellaSwag commonsense / TruthfulQA truthfulness / HumanEval code / MBPP Microsoft code / GSM8K math / BigBench / HELM Stanford holistic / SWE-bench software engineering / GAIA general AI assistants / MATH / DROP reading comprehension.
+- **Benchmark leaderboards (v1.13.0+):** nao / LMSYS Chatbot Arena human-rated / MT-Bench multi-turn / AlpacaEval / Berkeley Function-Calling Leaderboard tool use / WildBench real-world / OpenLLM Leaderboard Hugging Face.
+- **Chunking strategy primary (v1.13.0+):** nao / Fixed-size N tokens / Semantic meaning boundaries / Recursive LangChain RecursiveCharacterTextSplitter / Document-level / Sentence-level / Sliding window overlapping / Hierarchical parent+children / Late chunking Jina AI.
+- **Embedding model (v1.13.0+):** nao / OpenAI text-embedding-3-large 3072d / text-embedding-3-small 1536d / ada-002 legacy / Cohere embed-v3 multilingual / BGE Beijing Academy / Sentence Transformers BERT / Voyage AI voyage-2+voyage-3 / JinaAI late chunking support / Nomic Embed open source / Stella multi-task / E5 Microsoft.
+- **Embedding model versioning (v1.13.0+):** nao / opt-in / sistemic + reindexacao planejada.
+- **Vector store (v1.13.0+):** nao / Pinecone managed serverless / Weaviate open source+managed / Qdrant open source Rust / Chroma open source simple / Milvus open source / Vespa Yahoo / pgvector Postgres / LanceDB embedded / Marqo open source / Vald CNCF distributed.
+- **Hybrid search adoption (v1.13.0+):** nao / vector only / BM25 + vector with RRF Reciprocal Rank Fusion / Convex combination.
+- **Re-ranking (v1.13.0+):** nao / Cohere Rerank production-quality / Cross-encoder models bi+cross pipeline / ColBERT late interaction / Voyage Rerank / MS MARCO Cross-Encoder.
+- **Query rewriting (v1.13.0+):** nao / HyDE Hypothetical Document Embeddings Gao / Multi-query expansion / Step-back prompting / Query decomposition / Sub-query.
+- **Tool calling standard (v1.13.0+):** nao / OpenAI Function Calling first mover / Anthropic Tool Use Claude / Gemini Function Calling / structured outputs JSON mode + JSON Schema.
+- **MCP (Model Context Protocol) adoption (v1.13.0+):** nao / Consumer LLM-side / Server tool+resource providers / Both.
+- **MCP primitives used (v1.13.0+):** nenhum / Resources / + Tools / + Prompts (all 3).
+- **Agent framework (v1.13.0+):** nao / LangChain Python+JS foundational / LangGraph stateful workflows / LlamaIndex data framework+agents / AutoGen Microsoft multi-agent / CrewAI crew orchestration / OpenAI Assistants API hosted / Pydantic AI type-safe / DSPy Stanford programmatic prompts / Haystack deepset RAG+agents / Semantic Kernel Microsoft .NET.
+- **Memory framework (v1.13.0+):** nao / Mem0 self-improving / LangChain Memory / LlamaIndex Memory / Letta formerly MemGPT OS-style / Zep long-term service.
+- **Memory variants used (v1.13.0+):** nenhum / STM Short-Term conversation / + LTM Long-Term persistent / + Episodic event sequences / + Semantic facts / + Working task-specific / + Procedural skills.
+- **Prompt management (v1.13.0+):** nao / LangSmith tracing+evals+prompt hub / Langfuse open source / PromptLayer versioning / Helicone observability / Pezzo OS LLM ops / Mirascope Python.
+- **Prompt versioning (v1.13.0+):** nao / semver per prompt / + audit trail / + A/B testing.
+- **System prompt layers (v1.13.0+):** single / system+agent / + dynamic context injections / + user input with precedence order.
+- **Guardrails framework (v1.13.0+):** nao / NeMo Guardrails NVIDIA open source / Guardrails AI Python validation / Llama Guard Meta safety classifier / Constitutional AI Anthropic self-revision / Lakera Guard production / Protect AI commercial.
+- **Red-teaming tools (v1.13.0+):** nao / PyRIT Microsoft Python Risk Identification Toolkit / Garak NVIDIA LLM vulnerability scanner / Promptfoo redteam / Adversarial Robustness Toolbox IBM / AutoRedTeam frameworks.
+- **Fine-tuning approach (v1.13.0+):** nao / OpenAI Fine-tuning GPT-4+GPT-4o+GPT-3.5 / Anthropic Custom Training Claude limited / LoRA Hu et al 2021 / QLoRA Quantized / PEFT Parameter-Efficient / Hugging Face TRL Transformers RL / Unsloth fast / Axolotl open source.
+- **RLHF/RLAIF/DPO (v1.13.0+):** nao / PPO Proximal Policy Optimization OpenAI / DPO Direct Preference Optimization Rafailov et al / RLAIF RL from AI Feedback / Constitutional AI CAI Anthropic / KTO Kahneman-Tversky Optimization.
+- **Eval categories (v1.13.0+):** offline only / + online production / + reference-based vs ground truth / + reference-free LLM-as-judge / + adversarial red-team / + behavioral capability / + bias-fairness / + safety.
+- **RAG metrics tracked (v1.13.0+):** nao / Recall@k / + Precision@k / + MRR Mean Reciprocal Rank / + NDCG Normalized Discounted Cumulative Gain / + Groundedness / + Citation Accuracy / + Answer Relevance / + Context Relevance.
+- **Agent metrics tracked (v1.13.0+):** nao / Task success rate / + Tool selection accuracy / + Argument extraction accuracy / + Loop count + Backtrack count / + Cost per task.
+- **Context engineering (v1.13.0+):** nao / few-shot exemplar selection / + context pruning + context compression / + token budget + latency budget management.
+- **Multimodal AI (v1.13.0+):** nao / VLM Vision Language Models GPT-4 Vision+Claude 3 Sonnet vision+Gemini+LLaVA / + audio Whisper / + video Gemini 1.5.
+- **Computer Use (v1.13.0+):** nao / Claude Computer Use Anthropic screen control / OpenAI Operator browser agents / Anthropic MCP for computer use.
+- **AI observability platform (cross lens-17) (v1.13.0+):** nao / LangSmith / Langfuse / Phoenix Arize / Helicone / Pezzo / PromptLayer / W&B Prompts / OpenLLMetry Traceloop / TruLens / Galileo / Arize AI / WhyLabs / Aporia.
+- **Token observability sistemic (v1.13.0+):** nao / opt-in / sistemic em production.
+- **Cost per outcome tracking (v1.13.0+):** nao / per conversation / + per successful outcome / + per tenant / + per feature.
+- **Hallucination rate measurement (v1.13.0+):** nao / opt-in vs ground truth / sistemic com evals.
+- **Model drift detection (v1.13.0+):** nao / opt-in / sistemic.
+- **Tool tracing (v1.13.0+):** nao / opt-in / sistemic (invocation + arguments + results + chain reconstruction).
+- **Eval gates in CI (v1.13.0+):** nao / regression / + toxicity / + cost / + latency.
+- **Prompt injection defense (cross lens-16) (v1.13.0+):** nao / opt-in / sistemic (input filtering + output verification + privilege separation + sandbox).
+- **AI safety policy (cross lens-16, lens-20) (v1.13.0+):** nao / opt-in / sistemic + documented + audit trail.
+- **Sandbox isolation for tool use (cross lens-16) (v1.13.0+):** nao / opt-in / sistemic (process / container / VM-level).
+- **AI cost caps automaticos (cross lens-19) (v1.13.0+):** nao / per request / + per session / + per user / + global circuit breakers.
+- **Retry/backoff strategy LLM calls (v1.13.0+):** nao / opt-in / sistemic (exponential backoff + jitter + max retries).
+- **Streaming responses (v1.13.0+):** nao / SSE Server-Sent Events / + chunked tool calls / + websockets bidirectional.
+- **JSON Mode/Structured Outputs (v1.13.0+):** nao / opt-in / sistemic (JSON Schema validation + retry on invalid).
+- **Context window management (v1.13.0+):** nao / max tokens hard cap / + summarization fallback / + sliding window / + map-reduce for long docs.
+### Lente 17 — Observabilidade
+- **Pilares cobertos:** apenas logs / + metrics / + traces / + profiles + events (completo) / completo (logs + metricas + traces + profiles + events).
+- **Padrao instrumentation:** proprio / OpenTelemetry / vendor-specific (Datadog/New Relic agents).
+- **Estrategia coleta:** push agents / OpenTelemetry Collector / mistura.
+- **SLIs/SLOs:** nao / SLOs internos / + por jornada critica com error budgets / + por tenant SaaS / internos.
+- **Telemetria sintetica:** nao / probes em jornadas criticas / + todas + comparacao com RUM.
+- **RUM:** nao / web apenas / + mobile + extension.
+- **Observabilidade IA:** nao (sem IA) / tokens+latencia / completa (tokens + latencia + cadeia de tools + alucinacao + drift).
+- **Separacao tecnica vs negocio:** mesmo dashboard / separados por audience / + por tenant SaaS.
+- **Politica anti-ruido:** sem disciplina / noise budget formal / on-call rotation com SLO alerta-para-acao.
+- **Correlation cross-surface:** sem / opt-in / sistemic (cross lens-31).
+- **OTel SDK adoption (v1.13.0+):** nao / opt-in / sistemic com Auto-instrumentation.
+- **OTel Collector deployment (v1.13.0+):** none / Agent (per-host) / Gateway (centralized) / hybrid Agent+Gateway / Agent per-host / Gateway centralized.
+- **OTLP transport (v1.13.0+):** gRPC / HTTP.
+- **Semantic Conventions v1.30+ (v1.13.0+):** nao / partial / stable adoption.
+- **Log backend (v1.13.0+):** Loki Grafana / Vector Datadog / Fluent Bit CNCF / Fluentd / Logstash / Promtail / ELK / EFK / PLG / Splunk / Datadog Logs / Sumo Logic / New Relic Logs / Coralogix / ChaosSearch / nao / Loki Grafana + Promtail / Logstash Elastic / PLG stacks.
+- **Log format (v1.13.0+):** unstructured / JSON / MessagePack / Logfmt.
+- **Log retention strategy (v1.13.0+):** indefinida / Hot only / + Warm / + Cold tiered.
+- **Log sampling (v1.13.0+):** nao / opt-in / sistemic for high-volume.
+- **PII redaction in logs (v1.13.0+):** nao / opt-in / mandatory GDPR/CCPA.
+- **Metrics backend (v1.13.0+):** nao / Prometheus / VictoriaMetrics / Mimir Grafana / Thanos / OpenMetrics / StatsD / InfluxDB / TimescaleDB / Mimir Grafana multi-tenant / Thanos long-term / OpenMetrics standard.
+- **Metric histogram strategy (v1.13.0+):** none / Linear buckets / Exponential buckets.
+- **PromQL recording rules (v1.13.0+):** nao / opt-in / sistemic pre-aggregations.
+- **Traces backend (v1.13.0+):** nao / Jaeger CNCF / Tempo Grafana / Zipkin / AWS X-Ray / Datadog APM / New Relic Distributed Tracing / Honeycomb / Lightstep ServiceNow / Zipkin Twitter / Honeycomb high-cardinality / Lightstep ServiceNow Cloud Observability.
+- **Trace sampling (v1.13.0+):** none / Head-based / Tail-based / Adaptive.
+- **W3C TraceContext propagation (v1.13.0+):** nao / opt-in / sistemic (mandatory) / sistemic mandatory (traceparent + tracestate + Baggage).
+- **Trace Exemplars in metrics (v1.13.0+):** nao / opt-in / sistemic.
+- **Profiles backend (v1.13.0+):** nao / Pyroscope Grafana / Parca Polar Signals / Polar Signals Cloud / py-spy / Async Profiler / perf / eBPF profiling / py-spy Python / perf Linux.
+- **Continuous Profiling adoption (v1.13.0+):** nao / opt-in / sistemic em latency-critical.
+- **RUM product (v1.13.0+):** nao / SpeedCurve / Calibre / Sentry Performance / New Relic Browser / Datadog RUM / Akamai mPulse / Catchpoint / Honeycomb Web Performance.
+- **Session Replay (v1.13.0+):** nao / Sentry Session Replay / LogRocket / FullStory / Hotjar Recordings / Smartlook / Datadog Session Replay.
+- **Synthetic Monitoring product (v1.13.0+):** nao / Datadog Synthetics / New Relic Synthetics / Checkly modern / Pingdom SolarWinds / Catchpoint enterprise / Grafana Synthetic Monitoring / WebPageTest / Lighthouse CI / Datadog Synthetics API+Browser / Status Cake / Uptrends / Site24x7 / WebPageTest open source / Lighthouse CI Google.
+- **SLI/SLO platform (v1.13.0+):** nao / Nobl9 / Squadcast SLO+incident / Sloth open source / Pyrra open source / OpenSLO spec / Nobl9 SLO platform / Sloth open source SLO generator / Pyrra open source SLO+monitoring.
+- **SLI types tracked (v1.13.0+):** none / Availability / + Latency / + Throughput / + Correctness / + Quality / + Durability / + Coverage / + Freshness (Google SRE 8 types).
+- **Error budget burn rate (v1.13.0+):** nao / single rate / Multi-window multi-burn rate alerts (Google SRE Workbook).
+- **Error Budget policy enforcement (v1.13.0+):** nao / opt-in / sistemic (freeze deploys when budget exhausted).
+- **Alerting platform (v1.13.0+):** nao / PagerDuty / Opsgenie Atlassian / Splunk On-Call / Squadcast modern / GrafanaOnCall incident.io / Better Stack / xMatters / PagerDuty on-call leader / VictorOps now Splunk On-Call / GrafanaOnCall (now incident.io) / Better Stack formerly Better Uptime.
+- **Status Page (v1.13.0+):** nao / Statuspage.io Atlassian / Better Stack Status / Incident.io / Cachet open source.
+- **Runbook automation (v1.13.0+):** nao / opt-in / sistemic (Rundeck / Ansible playbooks).
+- **AI Observability platform (v1.13.0+):** nao / LangSmith LangChain / Langfuse open source / Phoenix Arize OS / Helicone proxy / Pezzo OS LLM ops / PromptLayer / W&B Prompts / OpenLLMetry Traceloop OTel-based / TruLens / Galileo / Arize AI / WhyLabs OS / Aporia / Phoenix Arize OS LLM/ML / Helicone LLM observability proxy / TruLens LLM evals.
+- **Token observability (v1.13.0+):** nao / opt-in / sistemic (input/output/total + cost calc per model + per feature/tenant/persona).
+- **TTFT (Time to First Token) tracking (v1.13.0+):** nao / opt-in / sistemic.
+- **TPOT (Time per Output Token) tracking (v1.13.0+):** nao / opt-in / sistemic.
+- **Hallucination rate measurement (v1.13.0+):** nao / opt-in vs ground truth / sistemic com evals.
+- **Refusal/Abstention rate tracking (v1.13.0+):** nao / opt-in / sistemic.
+- **Toxicity/Sentiment scores (v1.13.0+):** nao / opt-in / sistemic.
+- **Eval pass rates tracking (v1.13.0+):** nao / opt-in / sistemic.
+- **AI Cost per outcome (v1.13.0+):** nao / per conversation / + per successful outcome / + per tenant / + per feature.
+- **Model drift detection (v1.13.0+):** nao / opt-in / sistemic (distribution shift + performance drift + concept drift + feature drift).
+- **Logs+Metrics+Traces correlation (v1.13.0+):** nao / Trace IDs in logs / + Trace exemplars in metrics / + Span IDs in logs (single-pane-of-glass).
+- **eBPF observability (v1.13.0+):** nao / opt-in / Pixie New Relic / Cilium Tetragon / Falco CNCF / Inspektor Gadget / Cilium Tetragon security / Falco CNCF security / Inspektor Gadget eBPF tools.
+- **Observability vendor architecture (v1.13.0+):** Open Source Grafana stack (Grafana+Loki+Tempo+Mimir+Pyroscope+OTel) / Datadog all-in-one / New Relic all-in-one / Splunk Observability via SignalFx / Dynatrace AI-driven / AppDynamics Cisco / Sumo Logic cloud-native / Honeycomb high-cardinality / Elastic Observability / Chronosphere high-cardinality / Lightstep ServiceNow / Coralogix / Grafana Cloud managed / Lightstep ServiceNow Cloud Observability.
+- **Dashboards separation (v1.13.0+):** mesmo / Tecnica vs Negocio separados / + Per-tenant SaaS.
+- **Post-mortem culture (v1.13.0+):** none / opt-in / blameless retrospectives sistemic (Allspaw Etsy).
+- **Multi-cardinality DB choice (v1.13.0+):** nao / Honeycomb / Chronosphere.
+- **Tool invocation tracing (v1.13.0+):** nao / opt-in / sistemic (Tool arguments + results + chain reconstruction + Function Calling traces).
+- **OpenLLMetry (Traceloop) adoption (v1.13.0+):** nao / opt-in / sistemic (OpenTelemetry-based LLM observability).
+---
+
+## Onda 7 — Plataforma e Economia
+
+### Lente 23 — Plataforma e Infraestrutura de Execucao
+- **Categoria de execucao:** containers K8s / containers PaaS / serverless / VMs / PaaS gerenciado / mistura / containers em Kubernetes / em PaaS (ECS, Cloud Run) / serverless functions.
+- **Modelo de provedor:** single-cloud / multi-cloud / hybrid / on-premise + cloud / multi-cloud deliberado / hybrid cloud.
+- **IaC:** sem / parcial / completo / + drift detection + GitOps / parcial em staging / completo via Terraform/Pulumi/CDK.
+- **Topologia de rede:** flat public / public+private / + peering / + service mesh / + zero-trust / public-facing flat / public + private subnets / + VPC peering.
+- **Estrategia multi-regiao:** single / ativo-passivo / ativo-ativo / + isolamento por tenant.
+- **Postura edge:** nao / CDN apenas / edge functions / edge para compute / edge para parte significativa.
+- **Postura lock-in:** deliberado / abstracoes portabilidade / multi-cloud verdadeiro.
+- **Sandbox e ambientes efemeros:** dev/staging/prod / + review apps / + per-PR / + per-feature / + branches review apps / + per-feature persistentes.
+- **Postura sobre lock-in:** deliberado em troca de produtividade / abstracoes para portabilidade / multi-cloud verdadeiro.
+- **Container orchestration platform (v1.13.0+):** nao / Kubernetes self-hosted / EKS AWS / GKE GCP / AKS Azure / OpenShift Red Hat / Rancher SUSE / K3s lightweight / Nomad HashiCorp.
+- **PaaS container platform (v1.13.0+):** nao / AWS ECS Fargate / GCP Cloud Run / Azure Container Apps / Render / Fly.io / Railway / Heroku / Koyeb / Northflank / DigitalOcean App Platform.
+- **Serverless functions provider (v1.13.0+):** nao / AWS Lambda / GCP Cloud Functions / Azure Functions / Cloudflare Workers V8 isolates / Vercel Functions / Netlify Functions / Deno Deploy / Fastly Compute@Edge WebAssembly / Akamai EdgeWorkers / AWS Lambda@Edge.
+- **Frontend PaaS (v1.13.0+):** nao / Vercel Next.js native / Netlify Jamstack / Cloudflare Pages / AWS Amplify Hosting / Azure Static Web Apps / Firebase Hosting / GitHub Pages / GitLab Pages / Render Static Sites / Surge.sh.
+- **Cloud provider primary (v1.13.0+):** nao / AWS largest / Azure 2nd / GCP 3rd / Cloudflare edge-first / DigitalOcean / Vercel frontend / Netlify Jamstack / Fly.io region-distributed / Hetzner European / Oracle Cloud / IBM Cloud / Alibaba Cloud / GCP 3rd 10% / Hetzner European cost-effective.
+- **Multi-cloud abstraction tool (v1.13.0+):** nao / Terraform multi-provider / OpenTofu fork / Pulumi multi-language / Crossplane Kubernetes-native / SST AWS serverless / Terraform multi-provider 1000+ providers / Pulumi multi-language TS+Py+Go+C#+Java.
+- **IaC tool (v1.13.0+):** nao / Terraform HashiCorp HCL / OpenTofu fork / Pulumi real languages TS+Py+Go+C# / AWS CDK / AWS CloudFormation / Azure ARM Templates+Bicep / GCP Deployment Manager / Crossplane K8s-native / AWS CDK Cloud Development Kit / AWS CloudFormation YAML+JSON.
+- **Configuration management (v1.13.0+):** nao / Ansible Red Hat agentless YAML / Chef Progress Ruby / Puppet DSL / SaltStack Python / Puppet Perforce DSL.
+- **GitOps controller (v1.13.0+):** nao / ArgoCD CNCF de facto / Flux CNCF / Jenkins X / Argo Rollouts Progressive Delivery / Flagger Weaveworks / ArgoCD CNCF Kubernetes GitOps de facto / Jenkins X cloud-native CI/CD K8s / Argo Rollouts Progressive Delivery Canary+Blue/Green / Flagger Weaveworks Progressive Delivery.
+- **Drift detection (v1.13.0+):** nao / Driftctl Snyk OS / env0 / Spacelift / Terraform Cloud HashiCorp / Atlantis OS / Spacelift sophisticated / Atlantis OS PR automation.
+- **Network architecture (v1.13.0+):** nao / Public subnets only / Public + Private subnets baseline / + VPC Peering / + Transit Gateway hub-spoke / + PrivateLink+Private Service Connect+Private Link / + Direct Connect+Cloud Interconnect+ExpressRoute.
+- **Service mesh (v1.13.0+):** nao / Istio Google+IBM feature-rich / Linkerd CNCF lightweight Rust / Cilium eBPF / Consul Connect HashiCorp / AWS App Mesh / Envoy CNCF underlying proxy / Cilium eBPF kernel.
+- **Ingress controller (v1.13.0+):** nao / NGINX Ingress de facto / Traefik modern / Envoy Proxy L7 / Contour CNCF Envoy-based / Gloo Edge Solo.io API Gateway / AWS ALB+NLB / GCP Cloud Load Balancing / Azure Load Balancer / Traefik modern reverse proxy.
+- **Zero-trust networking (v1.13.0+):** nao / BeyondCorp Google paper / Cloudflare Access ZTNA / Tailscale WireGuard mesh / Twingate / Zscaler enterprise / Palo Alto Prisma Access / Okta WIC / Zscaler enterprise ZTNA leader.
+- **Multi-region detalhada (v1.13.0+):** single-region / multi-region active-passive DR / Pilot-light / Warm Standby / Hot Standby / Geographic isolation per tenant GDPR data residency.
+- **Data replication cross-region (v1.13.0+):** nao / S3 CRR Cross-Region Replication / DynamoDB Global Tables / Aurora Global Database / Spanner multi-region / CockroachDB Multi-Region / Cosmos DB multi-master / DynamoDB Global Tables multi-master / Spanner multi-region globally consistent / CockroachDB Multi-Region distributed SQL / Cosmos DB multi-master multi-region.
+- **DNS provider + failover (v1.13.0+):** nao / AWS Route53 + health checks / GCP Cloud DNS / Azure DNS / Cloudflare DNS / NS1 IBM / Anycast routing / GSLB F5+Citrix+A10 / AWS Route53 + health checks + failover routing / Cloudflare DNS 1.1.1.1 / NS1 IBM enterprise.
+- **CDN provider (v1.13.0+):** nao / AWS CloudFront / Cloudflare edge-first / Fastly real-time / Akamai original / Bunny CDN cost-effective / KeyCDN / Azure CDN / Google Cloud CDN / jsDelivr OS / Akamai original 1998 enterprise / KeyCDN mid-tier / jsDelivr OS for npm+GitHub.
+- **Edge platform (v1.13.0+):** nao / Cloudflare Workers+R2+D1+KV+Durable Objects+Queues+Vectorize / Vercel Edge Functions+KV+Postgres+Blob / Netlify Edge Functions+Blobs / Fastly Compute@Edge WASM / Netlify full stack Edge Functions+Blobs+Forms.
+- **Edge database (v1.13.0+):** nao / Cloudflare D1 SQLite / R2 S3-compatible no-egress / KV eventually-consistent / Durable Objects strong consistency / Turso libSQL / Fauna / Upstash Redis / PlanetScale edge replicas / Neon Serverless Postgres / Vercel KV+Postgres+Blob / Turso libSQL globally distributed / Fauna multi-region serverless / Upstash Redis serverless edge.
+- **Lock-in posture (v1.13.0+):** deliberado AWS-native+GCP-native+Azure-native deepest / Abstracao wrapper interno / Multi-cloud verdadeiro Crossplane+Pulumi+Terraform / Open standards CNCF+OCI+OpenTelemetry / Abstracao wrapper interno isolando vendor APIs / Open standards CNCF Kubernetes+OCI containers+OpenTelemetry.
+- **Ephemeral environment tool (v1.13.0+):** nao / Vercel Preview Deployments / Netlify Deploy Previews / Render PR Previews / Heroku Review Apps / Garden.io multi-service / Okteto Cloud K8s / Tilt local-first / Devbox Jetify Nix / GitPod / GitHub Codespaces / Coder self-hosted / Daytona OS / GitPod cloud.
+- **Org hierarchy (v1.13.0+):** nao / AWS Organizations OUs+SCPs / AWS Control Tower landing zone / GCP Resource Manager Folders+Projects / GCP Organization Policy Service / Azure Management Groups / Azure Subscriptions+Resource Groups / Cross-account IAM AssumeRole federated / AWS Organizations OUs Organizational Units+SCPs Service Control Policies.
+- **Secrets manager (v1.13.0+):** hard-coded ANTI / AWS Secrets Manager / AWS SSM Parameter Store cheap / GCP Secret Manager / Azure Key Vault / HashiCorp Vault multi-cloud+PKI+transit encryption / Doppler / 1Password Secrets Automation / Infisical OS / Doppler developer-friendly.
+- **KMS provider (v1.13.0+):** nao / AWS KMS / GCP Cloud KMS / Azure Key Vault / HashiCorp Vault Transit / HashiCorp Vault Transit encryption-as-a-Service.
+- **Certificate manager (v1.13.0+):** nao / AWS ACM free for AWS services / Let's Encrypt ACME 90-day / Cloudflare SSL free Universal / cert-manager Kubernetes automated / DigiCert commercial CA / Sectigo commercial CA / AWS ACM Certificate Manager free for AWS services.
+- **WAF (v1.13.0+):** nao / AWS WAF / Cloudflare WAF edge / Google Cloud Armor / Azure WAF / Imperva enterprise leader / F5 Advanced WAF hardware+software / Fastly Next-Gen WAF Signal Sciences / Akamai Kona Site Defender enterprise / AWS WAF managed.
+- **DDoS protection (v1.13.0+):** nao / AWS Shield Standard free / AWS Shield Advanced 24/7 DRT / Cloudflare DDoS unmetered free / Google Cloud Armor / Akamai Prolexic enterprise / Imperva DDoS enterprise.
+- **Container base image (v1.13.0+):** nao / Distroless Google minimal / Wolfi Chainguard Linux undistro / Scratch base empty Go static / Alpine Linux musl libc.
+- **Container vulnerability scanner (v1.13.0+):** nao / Trivy Aqua Security OS / Grype Anchore / Snyk Container commercial / Sysdig Secure / Aqua Security commercial.
+- **Container signing (v1.13.0+):** nao / Cosign Sigstore signing / Notary CNCF trust framework / Sigstore software signing ecosystem / SLSA Supply-chain Levels for Software Artifacts build provenance.
+- **Reserved compute commitment (v1.13.0+):** nao / AWS Reserved Instances 1y+3y / AWS Savings Plans flexible / GCP Committed Use Discounts CUDs / Azure Reserved VM Instances / AWS Reserved Instances RIs 1y+3y EC2 commitments.
+- **Spot adoption (v1.13.0+):** nao / AWS Spot Instances 90% discount / GCP Preemptible+Spot VMs / Azure Spot VMs / Karpenter K8s autoscaler spot / AWS Spot Instances up to 90% discount interruptible / Karpenter AWS Kubernetes autoscaler with spot.
+- **Rightsizing tool (v1.13.0+):** nao / AWS Compute Optimizer native / AWS Cost Explorer / GCP Recommender / Azure Advisor / Cast.ai K8s optimization / Spot.io NetApp multi-cloud / Densify multi-cloud / Cast.ai Kubernetes cost optimization.
+- **Cost tagging strategy (v1.13.0+):** nao / AWS Cost Allocation Tags / GCP Labels / Azure Tags / Mandatory Environment+Owner+BoundedContext+Tenant+Feature.
+- **FinOps tool (v1.13.0+):** nao / Vantage cloud cost mgmt / CloudHealth VMware multi-cloud / Cloudability Apptio / CloudZero engineering-centric / Kubecost OS K8s / OpenCost CNCF OS / FinOps Foundation Linux Foundation framework / Kubecost OS Kubernetes / OpenCost CNCF open source K8s cost.
+- **BaaS Backend-as-a-Service (v1.13.0+):** nao / Firebase Google Firestore+Auth+Functions+Hosting / Supabase Postgres-based OS Firebase alternative / AWS Amplify / PocketBase self-hosted single-binary / Appwrite OS / NHost OS Firebase alternative / Convex reactive / Nakama games.
+- **DBaaS (v1.13.0+):** nao / Neon Serverless Postgres branching / PlanetScale MySQL Vitess / CockroachDB Serverless / Turso libSQL edge / Supabase Postgres / Xata serverless / Tigris S3-compatible / MongoDB Atlas / DataStax Astra Cassandra / CockroachDB Serverless distributed SQL.
+- **Kubernetes operators (v1.13.0+):** nao / CoreOS Operator Pattern Burns / Operator SDK Red Hat / Kubebuilder K8s-native SDK / Helm CNCF package manager / Helm Operator Flux GitOps.
+- **Cloud-native security stack (v1.13.0+):** nao / Pod Security Standards PSS / OPA Open Policy Agent CNCF policy-as-code / Kyverno CNCF K8s-native policy / Falco CNCF runtime security / Tetragon CNCF eBPF Isovalent / Cilium CNCF eBPF network+security / Pod Security Standards PSS K8s pod-level / Sysdig Secure / Aqua Security / Snyk Container.
+- **Multi-tenancy isolation (cross lens-22) (v1.13.0+):** nao / Silo per tenant dedicated highest isolation / Pool shared with tenant_id lower cost / Bridge mix critical siloed+shared support / K8s Namespaces soft isolation / vCluster Loft Labs virtual K8s clusters / Kiosk Loft / Capsule Clastix / Hierarchical Namespaces HNC / Kiosk Loft multi-tenant K8s / Capsule Clastix multi-tenant framework.
+- **Edge-first architecture (v1.13.0+):** nao / Cloudflare full stack Workers+R2+D1+KV+Durable Objects+Queues+Vectorize+AI / Vercel full stack Edge Functions+KV+Postgres+Blob / Netlify full stack Edge Functions+Blobs+Forms / Fastly Compute@Edge WASM.
+- **Serverless containers (v1.13.0+):** nao / AWS Fargate ECS+EKS / GCP Cloud Run Knative / Azure Container Apps Knative / Knative CNCF OS K8s / AWS Fargate serverless ECS+EKS / Knative CNCF open source serverless on K8s.
+- **Carbon-aware computing (v1.13.0+):** nao / Google Carbon-Aware SDK emissions API / AWS Carbon Footprint Tool emissions reports / Azure Sustainability Calculator / Cloud Carbon Footprint Thoughtworks OS / GSF Green Software Foundation Linux Foundation.
+- **Multi-region strategy detalhada (v1.13.0+):** single-region / multi-region active-passive DR / multi-region active-active concurrent / Pilot-light minimal DR / Warm Standby smaller copy / Hot Standby full DR copy / Geographic isolation per tenant GDPR data residency.
+- **RPO/RTO documented (v1.13.0+):** nao / opt-in / sistemic mandatory em multi-region.
+- **Cost observability maturity (cross lens-19) (v1.13.0+):** nao / showback informal / chargeback / + unit economics tracking + anomaly detection sistemic.
+- **GitOps maturity (v1.13.0+):** Manual sync / Auto sync / + Drift detection / + Progressive Delivery Flagger+Argo Rollouts.
+### Lente 25 — Release Engineering e Entrega Continua
+- **Branching strategy:** trunk-based / GitHub Flow / GitFlow / release-branch.
+- **Cadencia:** continuous deployment / multiplas por dia / diario / semanal / mensal / release train.
+- **Progressive delivery:** all-or-nothing / canary manual / canary automatico / + blue-green / + shadow traffic / + ring deployments / canary automatico com metricas.
+- **Artifact management:** rebuild por ambiente ANTI / promocao de artefato / + SBOM / + assinatura / + supply chain attestation.
+- **Feature flags:** nao / parcial / sistemica (separacao deploy/ativacao).
+- **Release orchestration multi-servico:** nao / coordenacao manual / orquestracao automatica com dependency graph.
+- **Rollback:** sem / playbook documentado / + automatizado por alarme / + rollback de schema com migration reversa.
+- **Metricas DORA:** nao medidas / medidas / + targets / + comparacao benchmark.
+- **Pipeline por superficie:** cross lens-31.
+- **Feature flags como disciplina:** nao / parcial / sistemica (separacao deploy/ativacao, liga com Lente 9).
+- **CI/CD platform (v1.13.0+):** nao / GitHub Actions / GitLab CI / CircleCI / Jenkins / Buildkite / Drone CI / Argo Workflows CNCF / Tekton CNCF / Concourse CI / TeamCity JetBrains / Azure DevOps Pipelines / AWS CodePipeline / Google Cloud Build / Bitbucket Pipelines / Spinnaker Netflix multi-cloud CD.
+- **Build tool (v1.13.0+):** nao / Bazel Google hermetic / Buck2 Meta Rust / Pants Twitter / Nx monorepo JS+TS / Turborepo Vercel / Lerna / Rush Microsoft / Gradle JVM / Maven JVM / npm+yarn+pnpm scripts / Make+Just.
+- **Container registry (v1.13.0+):** nao / Docker Hub / GitHub Container Registry GHCR / AWS ECR / GCP Artifact Registry / Azure Container Registry ACR / Harbor CNCF / Quay Red Hat / JFrog Artifactory / GitLab Container Registry.
+- **Progressive delivery tool (v1.13.0+):** nao / Argo Rollouts K8s CRDs Canary+Blue-Green+Experiment+AnalysisTemplate / Flagger Weaveworks Flux / AWS CodeDeploy Blue-Green+Canary EC2+Lambda+ECS / Spinnaker Netflix multi-cloud CD managed delivery / LaunchDarkly Galaxy progressive rollout / Split.io / GrowthBook OS / Flagger Weaveworks Flux Progressive Delivery K8s / Split.io feature flags+impact measurement / GrowthBook OS experimentation+feature flags.
+- **Canary analysis tool (v1.13.0+):** nao / Kayenta Spinnaker Google+Netflix ACA / Prometheus + custom rules / Honeycomb queries high-cardinality / Datadog monitors / Argo Rollouts AnalysisTemplate K8s-native / Kayenta Spinnaker Google+Netflix Automated Canary Analysis ACA / Prometheus + custom rules manual canary metrics.
+- **Deployment strategy primary (v1.13.0+):** Recreate downtime / Rolling Update K8s default / Blue-Green Humble two envs+switch instant rollback / Canary Netflix subset users metrics / A/B Testing Deployment statistical / Shadow Traffic Twitter / Ring Deployments Microsoft internal+beta+public / Dark Launch deploy inactive / Recreate downtime K8s default / Rolling Update replace pods incrementally K8s default / Canary Netflix subset users metrics analysis promote+rollback / A/B Testing Deployment statistical experiment metrics cross lens-26 / Shadow Traffic Twitter production real traffic response discarded / Dark Launch deploy inactive feature flag off.
+- **Rollback strategy (v1.13.0+):** sem playbook ANTI / Rolling Rollback revert deployment / Database Forward-Fix-Only never rollback schema / Schema Migration Reverse Flyway+Liquibase+Alembic down risky / Feature Flag Kill Switch instant / Saga Compensating Transactions cross lens-13 / Auto-Rollback on Alarm SLO burn rate / Rolling Rollback revert new deployment previous version / Feature Flag Kill Switch instant disable via flag cross lens-9.
+- **SBOM tool (v1.13.0+):** nao / Syft Anchore OS / SPDX Linux Foundation standard / CycloneDX OWASP standard / Trivy SBOM Aqua Security / FOSSA commercial / Black Duck Synopsys commercial / Snyk commercial.
+- **Supply chain security framework (v1.13.0+):** nao / Sigstore Linux Foundation OS / Cosign container signing / Rekor transparency log / Fulcio free CA / in-toto attestation / SLSA Levels 1+2+3+4 Google / GUAC supply chain metadata graph / Tekton Chains pipeline signing / Sigstore Linux Foundation OS software signing ecosystem / Fulcio free CA code signing / in-toto attestation framework / SLSA Supply-chain Levels for Software Artifacts Google Levels 1-4 / GUAC Graph Aggregation Universal Catalog supply chain metadata graph.
+- **SLSA Level (v1.13.0+):** nao / Level 1 Documented build process / Level 2 Hosted build service+tamper-resistance / Level 3 Hardened source+builds+isolated / Level 4 Two-person review+hermetic+reproducible.
+- **Feature flag platform (cross lens-9) (v1.13.0+):** nao / LaunchDarkly market leader enterprise / Split.io feature flags+impact measurement / GrowthBook OS / Unleash OS Finn.no / Flagsmith OS / ConfigCat simple SaaS / PostHog Feature Flags integrated analytics / Statsig flags+experimentation / Optimizely Rollouts free tier / GrowthBook OS feature flags+experimentation / Unleash OS Finn.no origin.
+- **DORA metrics platform (v1.13.0+):** nao / Sleuth engineering metrics / Faros AI / LinearB engineering performance / Haystack / Jellyfish engineering mgmt / Pluralsight Flow / Allstacks engineering ops / Code Climate Velocity / DX DevExperience platform / Pluralsight Flow code metrics.
+- **DORA tier targeted (v1.13.0+):** Low 1/6months+1-6months+16-30% / Medium 1/week-1/month+1week-1month+16-30% / High 1/day-1/week+1day-1week+16-30% / Elite multiplas/dia+<1h+0-15%.
+- **Deployment risk evaluation (v1.13.0+):** nao / Pre-deployment checks / Smoke tests post-deploy / Synthetic monitoring cross lens-17 / Canary error budget burn rate alerts / Auto-rollback policies / Canary error budget burn rate alerts Google SRE Workbook.
+- **GitOps for CD (cross lens-23) (v1.13.0+):** nao / ArgoCD CNCF Apps-of-Apps pattern / Flux CNCF Kustomize+Helm / Image Updater ArgoCD automation / Image Reflector Flux.
+- **CI/CD secret scanning (v1.13.0+):** nao / Gitleaks / TruffleHog / GitGuardian / GitHub Secret Scanning / GitGuardian commercial.
+- **CI/CD dependency scanning (v1.13.0+):** nao / Dependabot GitHub / Renovate Mend / Snyk Dependencies.
+- **CI/CD SAST (v1.13.0+):** nao / SonarQube / Semgrep / CodeQL GitHub / Checkmarx commercial / Veracode commercial / Snyk Code.
+- **CI/CD DAST (v1.13.0+):** nao / OWASP ZAP / Burp Suite / Acunetix.
+- **CI/CD container scanning (v1.13.0+):** nao / Trivy OS / Grype OS / Snyk Container commercial / Anchore.
+- **CI/CD IaC scanning (v1.13.0+):** nao / Checkov Bridgecrew / tfsec / KICS / Snyk IaC.
+- **CI/CD license scanning (v1.13.0+):** nao / FOSSA / Snyk License / WhiteSource Mend.
+- **Hotfix process (v1.13.0+):** sem ANTI / Forward-Fix-First Amazon Andon Cord / Cherry-Pick to Release Branch GitFlow / Direct-to-Trunk Etsy mode / Hotfix Gates Reduced smoke tests+minimal canary / Forward-Fix-First Amazon Andon Cord avoid rollback when fix faster.
+- **Release coordination tool (v1.13.0+):** nao / ReleaseNotes.io / GitHub Releases / Conventional Commits spec / Semantic Release / Release Please Google / Changesets monorepo / Semantic Release fully automated / Changesets monorepo versioning.
+- **Pre-Commit hooks (v1.13.0+):** nao / Husky JS / pre-commit Python / lefthook Go fast / simple-git-hooks lightweight / pre-commit Python framework / simple-git-hooks lightweight Husky alternative.
+- **Commit conventions (v1.13.0+):** nao / Conventional Commits 1.0.0 / Angular Commits / SemVer MAJOR+MINOR+PATCH / standard-version / semantic-release / Release Please Google / Changesets / standard-version automatic CHANGELOG / semantic-release fully automated / Changesets monorepo.
+- **Monorepo tooling (v1.13.0+):** nao / Nx affected-only builds+caching+plugins / Turborepo Vercel cache-aware / Bazel hermetic Google-scale / Rush Microsoft enterprise / Pants Twitter polyglot.
+- **Cache strategy (v1.13.0+):** nao / GitHub Actions cache / BuildKit cache / sccache Rust / Docker layer caching / Dependency caches node_modules+vendor+.m2+.gradle / sccache Rust shared compilation.
+- **Hermetic builds (v1.13.0+):** nao / Bazel hermetic no network / Nix builds reproducible / Docker BuildKit reproducible SOURCE_DATE_EPOCH / Bazel hermetic no network during builds.
+- **Pipeline-as-Code format (v1.13.0+):** YAML / Groovy Jenkinsfile / Tekton CRDs K8s / Argo Workflows YAML / YAML GitHub Actions+GitLab CI.
+- **Database deployment pattern (v1.13.0+):** nao / Expand-Contract / Blue-Green Database / Vitess YouTube MySQL sharding online / gh-ost GitHub MySQL online / pt-online-schema-change Percona / pg_repack Postgres / Expand-Contract pattern dual-write+migrate reads+remove old / Blue-Green Database two dbs+switch rare / pg_repack PostgreSQL online VACUUM FULL.
+- **Mobile release pipeline (cross lens-31) (v1.13.0+):** nao / TestFlight Apple iOS beta / Google Play Internal Testing Android beta / Firebase App Distribution cross-platform / AppCenter Microsoft / Fastlane automation iOS+Android / Bitrise mobile CI/CD / Codemagic Flutter+RN+iOS+Android / AppCenter Microsoft cross-platform CI/CD+distribution.
+- **Browser extension pipeline (cross lens-31) (v1.13.0+):** nao / Chrome Web Store Google / Mozilla Add-ons Firefox / Microsoft Edge Add-ons / Safari Extensions Apple / web-ext Mozilla CLI / web-ext Mozilla CLI for extension dev+publish.
+- **Desktop release pipeline (cross lens-31) (v1.13.0+):** nao / Apple Notarization required macOS Catalina+ / Windows Authenticode signing / Electron-updater auto-update / Squirrel framework / Sparkle macOS native / MSI+DMG+AppImage installers / Squirrel auto-update framework.
+- **WordPress plugin pipeline (cross lens-31) (v1.13.0+):** nao / WordPress.org SVN repository + version compatibility matrix.
+- **Webhook release pipeline (cross lens-31) (v1.13.0+):** nao / Versioned endpoints / Signature versioning / Subscriber notification breaking changes (cross lens-18 sunset) / Subscriber notification breaking changes cross lens-18 sunset.
+- **Continuous Delivery maturity (v1.13.0+):** nao / Continuous Integration / + Continuous Delivery ready-to-deploy / + Continuous Deployment auto-deploy.
+- **Build provenance attestation (v1.13.0+):** nao / opt-in / sistemic (in-toto + Tekton Chains + Sigstore Rekor).
+- **Auto-rollback policy (v1.13.0+):** nao / opt-in / sistemic (SLO burn rate threshold triggers automatic rollback).
+- **Release notes automation (v1.13.0+):** nao / manual / semantic-release automated / Release Please Google / Changesets monorepo.
+### Lente 19 — Custo e Unit Economics
+- **Granularidade unit economics:** custo total / por request / por tenant / por feature / por jornada / por jornada de usuario.
+- **Postura FinOps:** sem / showback informal / chargeback / sem disciplina.
+- **Tagging atribuicao:** sem / ambiente / bounded context / + feature + tenant.
+- **Postura custo IA:** nao tratado / agregado / por tenant+feature / + caps automaticos.
+- **Politica orcamento:** sem budgets / mensais / + alertas 50/80/100% / + kill switches / por mes / + kill switches automaticos.
+- **Modelagem margem:** nao / por plano / por tenant / + feature.
+- **Trade-off UX × custo:** nao / decisoes grandes / instrumentado por feature / nao considerado.
+- **Custo por superficie:** cross lens-31.
+- **Postura sobre custo de IA:** nao tratado / monitorado em agregado / por tenant + feature / + caps automaticos por categoria (liga com Lente 16).
+- **FinOps maturity (v1.13.0+):** nao / Crawl visibility / Walk optimize / Run continuous improvement (FinOps Foundation maturity model).
+- **FinOps tool (v1.13.0+):** nao / Vantage modern / CloudHealth VMware enterprise / Cloudability Apptio / CloudZero engineering-centric / Kubecost OS K8s / OpenCost CNCF / Spot.io NetApp rightsizing / Cast.ai K8s / Densify multi-cloud / Anodot ML anomaly / Harness Cloud Cost Management / FinOut modern / Zesty Spot+Reserved automation.
+- **Cloud cost data source (v1.13.0+):** nao / AWS Cost Explorer + CUR Cost and Usage Report / GCP Cloud Billing + BigQuery export / Azure Cost Management + Power BI / Kubernetes resource requests+limits Kubecost basis.
+- **Reserved capacity strategy (v1.13.0+):** nao / AWS Reserved Instances 1y+3y standard+convertible / AWS Savings Plans Compute+EC2 Instance / GCP Committed Use Discounts 1y+3y resource+spend-based / Azure Reserved VM Instances + Savings Plans / ProsperOps automation / Spot.io reserved+spot blend.
+- **Spot adoption (v1.13.0+):** nao / AWS Spot up to 90% interruptible / Spot Fleet diversification / GCP Preemptible+Spot VMs up to 91% / Azure Spot VMs / Karpenter K8s autoscaler spot / Spot.io algorithmic orchestration / Zesty automation.
+- **Rightsizing tool (v1.13.0+):** nao / AWS Compute Optimizer ML-driven / AWS Cost Explorer Rightsizing / GCP Recommender / Azure Advisor / Cast.ai K8s rightsizing automation / Densify multi-cloud.
+- **AI cost tracking granularity (cross lens-21) (v1.13.0+):** nao / per-request / per-token input+output / per-model / per-feature / per-tenant / per-conversation / per-outcome successful task.
+- **AI provider pricing API (v1.13.0+):** nao / OpenAI Usage API / Anthropic Usage API / Google Gemini billing GCP integrated / Cohere usage / Together AI usage open model hosting / Replicate usage per-second / Together AI usage.
+- **AI cost observability platform (cross lens-17+21) (v1.13.0+):** nao / Helicone LLM observability+cost / Langfuse OS LLM tracing+cost / LangSmith LangChain integrated / OpenLLMetry Traceloop OTel-based / PromptLayer prompt cost tracking / Pezzo OS LLM ops.
+- **AI cost optimization technique (v1.13.0+):** nao / Model routing cheap-first fallback expensive cascade / Prompt caching Anthropic 90% input cost reduction OR OpenAI Prompt Caching / Context compression Summarization+pruning+LLMLingua / Batching multiple requests single call / Embeddings caching / Semantic caching Redis Semantic Cache+GPTCache / Token budget management per-conversation+per-user / Streaming partial outputs / Smaller models Llama 3 8B classification vs GPT-4 / Self-hosted LLMs at scale vLLM ROI.
+- **Budget alerts platform (v1.13.0+):** nao / AWS Budgets thresholds / GCP Budget Alerts / Azure Budgets / Kubecost Budgets K8s namespace / Custom Prometheus alerts threshold-based.
+- **Anomaly detection tool (v1.13.0+):** nao / AWS Cost Anomaly Detection ML-driven / GCP Cost Anomaly / Anodot ML anomaly platform / Densify multi-cloud anomaly / CloudZero anomaly.
+- **Carbon-aware FinOps GreenOps (v1.13.0+):** nao / Cloud Carbon Footprint Thoughtworks OS / GreenPixie carbon-aware cost / Green Software Foundation GSF Linux Foundation / Google Carbon-Aware SDK / AWS Carbon Footprint Tool / Azure Sustainability Calculator.
+- **Margin analysis dimensions (v1.13.0+):** nao / per-plan Starter+Pro+Enterprise / per-tenant per-customer B2B SaaS critical / per-feature feature-level profitability / per-region / per-segment SMB+Mid-Market+Enterprise.
+- **Cost-aware design patterns (v1.13.0+):** nao / Caching CDN+browser+app+DB query cache / Pagination vs unbounded list / Lazy loading defer expensive / Pre-aggregation materialized views+summary tables / Batching API calls reduce round-trips / Compression gzip+brotli+zstd / Image optimization WebP+AVIF+responsive / Edge computing reduce egress+latency.
+- **Egress cost mitigation (v1.13.0+):** nao / Cloudflare R2 zero-egress S3-compatible / AWS PrivateLink avoid public egress / CloudFront caching reduce origin egress / Multi-CDN cost arbitrage+redundancy / Regional caches reduce inter-region traffic.
+- **Storage tier strategy (v1.13.0+):** nao / AWS S3 Standard+Intelligent-Tiering+Standard-IA+One Zone-IA+Glacier Instant+Glacier Flexible+Glacier Deep Archive / Azure Hot+Cool+Cold+Archive / GCP Standard+Nearline+Coldline+Archive / Lifecycle policies automatic transition.
+- **Database cost optimization (v1.13.0+):** nao / Read replicas vs caching tradeoff / Index optimization reduce IOPS / Connection pooling PgBouncer+RDS Proxy / Query optimization EXPLAIN+slow query log / Materialized views pre-aggregation / Aurora Serverless v2 auto-pause+scale / Neon Serverless scale-to-zero / DynamoDB on-demand vs provisioned tradeoff.
+- **Kill switches cost (cross lens-16) (v1.13.0+):** nao / API rate limiting per tenant / LLM cost caps per session / Token budget limits per user / Auto-disable on budget threshold / Graceful degradation fallback cheaper UX.
+- **CAC tracking (cross lens-24) (v1.13.0+):** nao / per-channel / per-segment SMB+Mid-Market+Enterprise / + LTV calculation / + payback period tracking.
+- **LTV tracking (cross lens-24) (v1.13.0+):** nao / cohort-based / + retention curves / + churn rate decomposition.
+- **LTV:CAC ratio target (v1.13.0+):** nao tracked / 1:1 unprofitable ANTI / 3:1 healthy SaaS target / 5+:1 underinvesting growth.
+- **Payback period target (v1.13.0+):** nao / > 24 months unhealthy / 12-24 months acceptable / < 12 months healthy SaaS.
+- **COGS components (v1.13.0+):** nao / Infrastructure / + Third-party APIs / + Support / + AI inference cost (cross lens-21) / + Customer success / + Hosting commissions cross lens-31.
+- **Gross margin target SaaS (v1.13.0+):** < 60% concerning / 60-70% acceptable / 70-85% healthy SaaS target / 85%+ exceptional.
+- **Contribution margin per tenant (v1.13.0+):** nao / opt-in / sistemic em B2B SaaS / + per-tenant P&L review cycles.
+- **Unit cost trajectory tracking (v1.13.0+):** nao / opt-in / sistemic (cost-per-unit at 10+100+1000+10000 tenants benchmarking scale economics).
+- **Cost-aware SLO definition (cross lens-17) (v1.13.0+):** nao / opt-in / sistemic (SLO calibrated by cost 99.99% vs 99.9% 10x cost).
+- **GreenOps adoption (v1.13.0+):** nao / opt-in carbon-aware regions / sistemic carbon budget+green workload scheduling.
+- **Tag governance enforcement (v1.13.0+):** nao / AWS Tag Policies / AWS Config Rules tagging / GCP Organization Policy / Tagging mandatory at provisioning Terraform+Pulumi enforce.
+- **Mandatory tags (v1.13.0+):** nenhum ANTI / Environment / + Owner+Team / + BoundedContext / + Tenant / + Feature / + CostCenter chargeback.
+- **Showback vs Chargeback maturity (v1.13.0+):** sem disciplina / showback informal ad-hoc reports / showback formal monthly cycles+dashboards per team / chargeback P&L allocation per team budget.
+- **Pricing intelligence cross lens-24 (v1.13.0+):** nao / pricing tiers calibration / + feature gating cost analysis / + bundling strategy economics.
+- **Customer success cost (v1.13.0+):** nao / per-segment / + per-tier (high-touch vs low-touch CS) / + per-tier high-touch vs low-touch CS.
+- **Third-party API cost tracking (v1.13.0+):** nao / per-vendor / per-feature / + per-tenant attribution.
+- **Hosting commissions cost cross lens-31 (v1.13.0+):** nao / Apple App Store 15-30% / Google Play 15-30% / WordPress.org free / Chrome Web Store $5 dev fee / desktop installer signing fees.
+- **Spot adoption strategy (v1.13.0+):** nao / AWS Spot up to 90% interruptible / Spot Fleet diversification / GCP Preemptible+Spot VMs up to 91% / Azure Spot VMs / Karpenter K8s autoscaler spot / Spot.io algorithmic orchestration / Zesty automation.
+---
+
+## Stack Decision Gate (entre Onda 7 e Onda 8)
+
+> O Gate decide **escolhas de tecnologia concreta** (provedor de cloud, framework por superficie, banco especifico, broker, ferramentas de CI/CD, observabilidade, vector store, provedor de LLM). NAO sao decididos no DAG das ondas. Ver `agents/modeling/gate-stack/stack-gate.md`.
+
+---
+
+## Onda 8 — Validacao e Continuidade
+
+### Lente 32 — Static Code Quality (v1.23.0+, lente NOVA)
+
+> Cobre metricas ESTATICAS de qualidade de codigo (medidas no source sem rodar). Distinta da Lente 8 (Tests) que cobre metricas DINAMICAS (coverage, mutation testing — exigem execucao). Mutation testing e coverage permanecem na Lente 8.
+
+- **Cyclomatic Complexity Threshold:** none / warning_at_10 / hard_block_at_15 / progressive_warning_5_block_15 — limite de complexidade ciclomatica (McCabe 1976) por funcao/metodo.
+- **Cognitive Complexity Threshold:** none / warning_at_15 / hard_block_at_25 / progressive_warning_10_block_20 — refinamento SonarSource mais alinhado a percepcao humana (incrementa por break no fluxo linear; nao pune ternarios curtos).
+- **Module Size Threshold:** none / warning_at_300_loc / hard_block_at_500_loc / progressive_warning_200_block_500 — tamanho maximo de arquivo/modulo em LOC.
+- **Function Size Threshold:** none / warning_at_30_loc / hard_block_at_50_loc / progressive_warning_20_block_40 — tamanho maximo de funcao/metodo em LOC.
+- **Nesting Depth Threshold:** none / warning_at_4 / hard_block_at_5 / progressive_warning_3_block_5 — profundidade maxima de aninhamento de blocos.
+- **Maintainability Index:** none / warning_below_65 / hard_block_below_50 / track_only — Maintainability Index (Microsoft 1994) — agregado de Halstead + cyclomatic + LOC normalizado 0-100.
+- **Code Duplication Threshold:** none / warning_at_3pct / hard_block_at_5pct / track_only — percentual maximo de codigo duplicado (medido por SonarQube/jscpd/PMD CPD).
+- **Static Analysis Tool:** none / linter_only / sonarqube / codeclimate / codescene / qodana_jetbrains / custom_pmd_eslint / hybrid — plataforma de analise estatica para enforcement.
+- **Threshold Strategy:** global / per_layer / per_subsystem — granularidade. Per-layer permite "Frontend max 10, Backend logic max 6". Per_subsystem exige Lente 22 declarar boundaries.
+- **New Code Period Policy:** none / sonar_new_code_period_30d / sonar_new_code_period_per_release / strict_baseline_freeze — "novo codigo deve passar" para legados. Apenas SonarQube/SonarCloud suportam nativamente.
+- **Hotspot Detection:** none / churn_x_complexity_codescene / wily_python / custom_git_analysis — combina frequencia de alteracao com complexity para identificar hotspots reais (codigo que muda muito + complexo).
+- **Static Quality Owner:** none / tech_lead / per_subsystem_owner / quality_chapter / SRE — ownership formal das metricas. Sem owner = warnings se acumulam, gates ignorados (anti-padrao "Threshold sem owner").
+- **Trend Dashboard:** none / sonarqube_history / grafana_custom / wily_dashboard / linkedin_developer_dashboard — visibilidade de tendencia agregada. Hotspot detection sem trend dashboard = analise sem visibilidade.
+
+### Lente 8 — Testes e Validacao
+- **Piramide de testes:** classica / diamante / inversa contract-heavy / trofeu / inversa (pesado em e2e via contract).
+- **Camadas obrigatorias:** unit / + integration / + contract / + e2e + visual + a11y.
+- **Posicao contract testing:** nao / consumer-driven Pact / spec-first OpenAPI+AsyncAPI mocks.
+- **Cobertura minima:** sem / linha / branch / mutation testing.
+- **Postura SAST/DAST:** dependency audit / SAST em CI / + DAST / + SBOM.
+- **Mocks para componentes estocasticos (v1.21.0+, ex-Testes de IA — movido para Lente 21):** sem mocks / record-replay de respostas reais / deterministic seed quando provedor suporta / mock models para unit tests / hybrid record-replay + mock fallback.
+- **Fixtures:** factories codigo / factory_bot / dataset referencia versionado.
+- **Testes de caos:** nao / staging periodico / producao continuo / em producao como pratica continua.
+- **Estrategia por superficie:** cross lens-31.
+- **Estrategia de fixtures:** factories no codigo / factory_bot ou equivalente / dataset de referencia versionado.
+- **Test pyramid model (v1.13.0+):** Pyramid Cohn 2009 default backend / Diamond Spotify integration-heavy / Honeycomb Spotify integration-dominant / Trophy Dodds 2018 modern frontend / Inverted E2E heavy ANTI.
+- **Test category coverage (v1.13.0+):** Unit only / + Integration / + Contract / + E2E / + Visual regression / + a11y / + Performance / + Load / + Stress / + Soak / + Spike / + Security SAST+DAST / + Chaos engineering / + Mutation testing / + Property-based / + Snapshot / + Fuzz / + AI evals cross lens-21.
+- **Test framework per language (v1.13.0+):** JS Jest+Vitest+Mocha+AVA+Tape+Playwright Test+Cypress+Testing Library+Storybook Interactions / Python pytest+unittest+nose2+Hypothesis / Java JUnit5+TestNG+Spock+AssertJ+Mockito / Ruby RSpec+Minitest+Cucumber+FactoryBot / Go testing+testify+Ginkgo+Gomega+gocheck / Rust cargo test+proptest+quickcheck / C# xUnit+NUnit+MSTest+FluentAssertions+Moq / PHP PHPUnit+Pest+Codeception+Behat / Swift XCTest+Quick+Nimble+Swift Testing / Kotlin JUnit5+Kotest+MockK.
+- **E2E framework (v1.13.0+):** nao / Playwright Microsoft cross-browser+mobile emulation+tracing+visual / Cypress.io JS-first great DX / Selenium original declining / WebdriverIO Selenium improved / Puppeteer Google Chrome-only / TestCafe DevExpress / Nightwatch.js Selenium-based.
+- **Mobile testing framework (v1.13.0+):** nao / Detox Wix React Native E2E / Maestro mobile.dev cross-platform / Appium cross-platform Selenium-based / XCUITest iOS native / Espresso Android native / UI Automator Android system / EarlGrey Google iOS.
+- **Visual regression tool (v1.13.0+):** nao / Percy BrowserStack visual review / Chromatic Storybook UI review+visual integrated / Applitools Eyes visual AI / BackstopJS OS CSS regression / Playwright Visual Comparisons built-in / Cypress Visual Regression plugin / reg-suit OS.
+- **a11y testing tool (v1.13.0+):** nao / axe-core Deque industry standard / Pa11y OS CLI / WAVE WebAIM extension+API / Lighthouse Google built-in / jest-axe / playwright-axe / cypress-axe / NVDA screen reader / JAWS Windows / VoiceOver Apple.
+- **Performance testing tool (v1.13.0+):** nao / k6 Grafana modern Go+JS scripting / JMeter Apache Java classic / Locust Python distributed / Gatling Scala high-performance / Artillery Node.js / Vegeta Go HTTP / wrk2 HTTP benchmarking.
+- **Contract testing tool (v1.13.0+):** nao / Pact Pact Foundation CDC / Spring Cloud Contract JVM / Hoverfly service virtualization / OpenAPI schema validation spec-first cross lens-12 / AsyncAPI testing event contracts / gRPC Buf breaking-change detection Protobuf / JSON Schema validation generic.
+- **Chaos engineering tool (v1.13.0+):** nao / Chaos Monkey Netflix original random instance termination / Chaos Toolkit OS / Litmus CNCF Kubernetes / Gremlin commercial platform / AWS Fault Injection Simulator FIS native / Steadybit modern / Toxiproxy Shopify network proxy+failure injection.
+- **Mutation testing tool (v1.13.0+):** nao / Stryker Mutator JS+TS+.NET+Scala / PIT pitest Java / mutmut Python / mutant Ruby.
+- **Property-based testing tool (v1.13.0+):** nao / QuickCheck Haskell original / Hypothesis Python most popular / fast-check JS+TS modern / proptest Rust / ScalaCheck Scala.
+- **SAST tool (cross lens-25) (v1.13.0+):** nao / SonarQube / Semgrep / CodeQL GitHub / Snyk Code commercial / Checkmarx commercial / Veracode commercial / Brakeman Ruby / Bandit Python / gosec Go / Roslyn analyzers .NET.
+- **DAST tool (cross lens-25) (v1.13.0+):** nao / OWASP ZAP OS / Burp Suite Professional / Acunetix commercial / Netsparker commercial.
+- **Dependency audit tool (v1.13.0+):** nao / Dependabot GitHub / Renovate Mend / Snyk Dependencies / npm audit / pip-audit / bundle audit / cargo audit / OWASP Dependency-Check.
+- **AI evals tool (cross lens-21) (v1.13.0+):** nao / LangSmith LangChain tracing+evals integrated / Langfuse OS LLM observability+evals / Ragas RAG evaluation / DeepEval Pytest-style LLM / Promptfoo prompt eval+red-teaming / OpenAI Evals native / Inspect AI Anthropic+UK AISI safety / Confident AI production / TruLens / Galileo.
+- **Device farm provider (v1.13.0+):** nao / BrowserStack real device cloud+VMs / Sauce Labs browser+mobile cloud / AWS Device Farm AWS-managed real devices / Firebase Test Lab Google-managed Android+iOS / LambdaTest cross-browser+mobile / Perfecto Perforce enterprise / Kobiton.
+- **Coverage tool (v1.13.0+):** nao / Istanbul+nyc JS+TS / coverage.py Python / JaCoCo Java / SimpleCov Ruby / gocover Go / tarpaulin Rust.
+- **Coverage threshold target (v1.13.0+):** sem ANTI / linha 70-80% baseline / branch 60-70% tighter / mutation score 60%+ strongest signal.
+- **BDD framework (v1.13.0+):** nao / Cucumber Gherkin de facto / SpecFlow .NET / Behat PHP / Behave Python / JBehave Java / Concordion / Spock Groovy / Pest Laravel-style.
+- **TDD discipline (v1.13.0+):** nao / opt-in / sistemic red-green-refactor / + Outside-In ATDD+BDD+Unit.
+- **Flaky test management tool (v1.13.0+):** nao / Buildkite Test Analytics / CircleCI Test Insights / Datadog Test Visibility / Launchable ML test selection / GitHub Actions Flaky Tests / quarantine + root-cause mandatory.
+- **Test parallelization strategy (v1.13.0+):** nao / Jest --maxWorkers built-in / pytest-xdist parallel / Playwright workers built-in / Cypress Parallelization Cypress Cloud / CircleCI test splitting auto-split / Buildkite parallelism built-in / Bazel test selection hermetic.
+- **Test impact analysis (v1.13.0+):** nao / Microsoft Test Impact Analysis research / Launchable ML-based test selection / Bazel test selection hermetic.
+- **Test data management (v1.13.0+):** nao / Synthetic data generation Faker multi-lang+Snaplet+Tonic.ai+Mockaroo+mimesis Python / Data masking dbt-data-quality+Snowflake masking+Acra Cossack Labs cross lens-28 / Data sanitization PII removal / Database snapshots Aurora+RDS+pg_dump / Fixture factories FactoryBot Ruby+Factory Boy Python+factory.ts JS.
+- **Test environments strategy (v1.13.0+):** nao / Ephemeral per-PR cross lens-23+25 / Testcontainers Docker-based test infra PostgreSQL+Kafka+Redis / LocalStack AWS local emulation / Mockoon OpenAPI mock server / WireMock HTTP mock server / Prism OpenAPI mocks.
+- **Snapshot testing usage (v1.13.0+):** nao / opt-in limited / Inline snapshots toMatchInlineSnapshot easier review / Review snapshots in PR don't auto-update.
+- **Mocking philosophy (v1.13.0+):** nao / London school interaction tests+heavy mocks outside-in / Detroit+Chicago school state tests+minimal mocks classical / Test doubles taxonomy Meszaros Dummy+Stub+Spy+Mock+Fake.
+- **Test reporting platform (v1.13.0+):** nao / Allure Framework multi-language / ReportPortal real-time / Datadog Test Visibility analytics+flaky detection / Buildkite Test Analytics native / CircleCI Test Insights native.
+- **A/B test infrastructure (cross lens-26) (v1.13.0+):** nao / Frequentist p-values+power / Bayesian posterior probability / GrowthBook OS / Statsig / Optimizely / LaunchDarkly Experimentation / Split.io.
+- **AI testing maturity (cross lens-21) (v1.13.0+):** nao / Manual evals ad-hoc / Eval framework structured datasets+metrics / CI evals automatic gates in CI / Production evals continuous monitoring / + Adversarial red-team continuous PyRIT+Garak.
+- **Contract testing maturity (cross lens-12) (v1.13.0+):** Manual mocks / OpenAPI mocks generated from spec Mockoon+Prism / Pact CDC consumer-driven / Schema registry centralized.
+- **Per-surface test strategy (cross lens-31) (v1.13.0+):** nao / web Playwright+Cypress+Testing Library+axe-core+Percy / mobile native XCUITest+Espresso+Detox+Maestro+Firebase Test Lab / mobile hybrid web tools+native bridges+CodePush testing / browser extension Playwright with extension loaded+Chrome Web Store testing / desktop Spectron Electron+Playwright Desktop+Squirrel update testing / WordPress plugin PHPUnit+Cypress+WordPress.org compatibility matrix / webhooks contract testing+replay testing+signature verification.
+- **Outside-In TDD adoption (v1.13.0+):** nao / opt-in / sistemic (ATDD → BDD → Unit TDD Freeman+Pryce GOOS 2009).
+- **ATDD adoption (v1.13.0+):** nao / opt-in / sistemic acceptance tests guide development.
+- **Continuous testing in production (v1.13.0+):** nao / Synthetic monitoring cross lens-17 / + Production canary evals / + Production Game Day chaos exercises.
+- **Test smells review (Meszaros 2007) (v1.13.0+):** nao / opt-in / sistemic (Obscure test + Conditional test logic + Test code duplication + Test logic in production + Erratic test + Slow test + Mystery guest).
+- **Eval gates in CI (cross lens-21+25) (v1.13.0+):** nao / regression / + toxicity / + cost / + latency.
+- **Penetration testing (v1.13.0+):** nao / opt-in annual / sistemic + bug bounty programs (HackerOne+Bugcrowd) / sistemic + bug bounty programs HackerOne+Bugcrowd.
+- **Test smells review Meszaros 2007 (v1.13.0+):** nao / opt-in / sistemic (Obscure test + Conditional test logic + Test code duplication + Test logic in production + Erratic test + Slow test + Mystery guest).
+### Lente 18 — Evolucao
+- **ADRs como pratica:** nao / informais wiki / versionados repo / + revisao obrigatoria + linkados / + revisao obrigatoria + linkados a stories e codigo.
+- **Politica deprecation:** sem / 30 dias / 90 dias com Sunset+Deprecation / negociada por consumidor / sem janela formal.
+- **Estrategia padrao mudanca:** big-bang / strangler fig / expand-contract / canary com shadow traffic / mistura / big-bang com janela de manutencao.
+- **Sunset telemetria-driven:** nao / + confirmacao uso residual via observabilidade / sim (so remove com confirmacao de uso residual).
+- **Politica breaking change:** proibida APIs publicas / janela longa / apenas major version / permitida com janela longa.
+- **Tratamento codigo legado:** refatoracao continua / strangler fig / ACL / reescrita com flag / encapsulamento via anti-corruption.
+- **Evolucao por superficie:** cross lens-31.
+- **ADR format (v1.13.0+):** nao / MADR Markdown Any Decision Records community standard / Y-Statements Zimmermann context+concern+decision+consequences / Nygard format Title+Status+Context+Decision+Consequences original 2011.
+- **ADR tool (v1.13.0+):** nao / adr-tools Nat Pryce Bash CLI / Log4brains interactive ADR explorer / ADR Manager VS Code IDE / adr-viewer GitHub-Pages-ready / dadr dynamic generator.
+- **Versioning strategy (v1.13.0+):** nao / SemVer Semantic Versioning 2.0.0 MAJOR+MINOR+PATCH industry standard / CalVer Calendar Versioning YYYY.MM.DD Ubuntu+pip / ZeroVer 0.x.y forever pre-1.0 ANTI / SemVer + CalVer hybrid.
+- **API versioning approach (v1.13.0+):** nao / URL versioning /v1+/v2 most common / Header versioning API-Version cleaner URLs / Query string ?version=2 / Content negotiation Accept application+vnd.example.v2+json RESTful purist.
+- **Migration pattern primary (v1.13.0+):** nao / Strangler Fig Fowler 2004 gradually replace legacy behind facade most common modern / Branch by Abstraction Hammant add abstraction layer / Expand-Contract Parallel Change Sato add+dual-write+migrate reads+remove old / Dual-Write transition / Big-Bang all-or-nothing high risk ANTI / Blue-Green two envs + switch / Canary gradual + metrics / Shadow Traffic production mirrored response discarded / Anti-Corruption Layer ACL Evans DDD 2003.
+- **Deprecation HTTP standard (v1.13.0+):** nao / RFC 8594 Sunset header IETF standard / RFC 9745 Deprecation header IETF 2025 published / Link header rel=successor-version / Sunset + Deprecation combined.
+- **Sunset metrics tracking (v1.13.0+):** nao / opt-in / sistemic (residual usage tracked via observability cross lens-17 before removal).
+- **Lifecycle stages (v1.13.0+):** nenhum / Alpha internal / + Beta external early access / + GA General Availability production-ready / + Stable LTS Long-Term Support / + Deprecated sunset announced / + Removed no longer available / + EOL End of Life no support+no patches.
+- **Breaking change policy per API tier (v1.13.0+):** nao / APIs publicas proibido OR major version only OR > 90 days notice + bug bounty for breakage detection / APIs internas negotiated team-to-team / APIs partners SLA-driven / Postel's Law be conservative+be liberal / Forward Compatibility old client+new server / N-1+N+1 Compatibility two versions simultaneously.
+- **Legacy code treatment (v1.13.0+):** nao / Working Effectively with Legacy Code Feathers 2004 foundational / Seams behavior change without modifying source / Characterization Tests pin down current behavior / Mikado Method Ellnestam+Brolund goal-graph refactoring / Boy Scout Rule Martin Clean Code leave cleaner / Refactoring Fowler 1999+2018 code smells+catalog.
+- **API change detection tool (v1.13.0+):** nao / OpenAPI Diff spec change detection / gRPC Buf breaking-change detection Protobuf schema evolution / swagger-diff OpenAPI 2.0 / openapi-diff Tufin OS / GraphQL Inspector schema change tracking / Apollo Schema Reporting GraphQL federation.
+- **Schema evolution strategy (v1.13.0+):** nao / Avro schema evolution backward+forward compatibility rules / Protobuf evolution field numbering+reserved fields+never reuse / JSON Schema $ref+composition.
+- **Schema registry (v1.13.0+):** nao / Confluent Schema Registry Avro+Protobuf+JSON Schema management / Apicurio Registry Red Hat OS / AWS Glue Schema Registry AWS-native.
+- **Database migration tool (v1.13.0+):** nao / Flyway versioned+idempotent / Liquibase XML+YAML+JSON / Alembic Python SQLAlchemy / Active Record Migrations Rails / TypeORM migrations / Prisma Migrate modern JS+TS / Diesel migrations Rust / Sea ORM / Atlas Ariga modern declarative schema management.
+- **Online schema migration tool (cross lens-25) (v1.13.0+):** nao / Vitess YouTube MySQL sharding+online / gh-ost GitHub MySQL online / pt-online-schema-change Percona MySQL / pg_repack PostgreSQL online VACUUM FULL / lhm Soundcloud Large Hadron Migrator.
+- **Migration safety patterns (v1.13.0+):** nao / Reversible migrations test down before up / Idempotent migrations safe to re-run / Online migrations no downtime / Backward-compatible schema changes add columns NULL first / Expand-Contract for DB add+dual-write+migrate reads+remove / Schema versioning per row OR per table.
+- **Feature lifecycle management (cross lens-9) (v1.13.0+):** nao / LaunchDarkly Lifecycle Beta+GA+Sunset Galaxy / GrowthBook Lifecycle OS / Optimizely Stages / Statsig Gates lifecycle / Feature flag cleanup discipline remove dead flags.
+- **Documentation versioning (v1.13.0+):** nao / Docusaurus Meta / Mintlify modern / GitBook collaborative / ReadMe.io commercial / Stoplight API design+docs / Changelog discipline Keep a Changelog format.
+- **Tech debt management (v1.13.0+):** nao / Tech Debt Quadrant Fowler 2009 Reckless+Inadvertent+Reckless+Deliberate+Prudent+Inadvertent+Prudent+Deliberate / Tech debt registry centralized tracking / Refactoring sprint allocation 10-20% per cycle / Tech debt as P&L item quantified.
+- **Continuous Architecture (v1.13.0+):** nao / Hohpe+Woods Continuous Architecture in Practice 2019 / Ford+Parsons+Kua Building Evolutionary Architectures 2017+2023 / Fitness Functions automated checks for architectural characteristics / ArchUnit JVM / dependency-cruiser JS+TS / arch-go Go.
+- **Fitness functions automated (v1.13.0+):** nao / opt-in / sistemic (performance + security + modularity + coupling + complexity tested em CI).
+- **Event sourcing evolution (cross lens-11) (v1.13.0+):** nao / Event versioning add version field to events / Event upcasting transform old event versions to new on read / Event schema evolution Avro+Protobuf in event stream.
+- **CQRS evolution (v1.13.0+):** nao / Read model rebuilding rebuild projections from events / Side-by-side read models old+new+switch.
+- **Microservices versioning patterns (v1.13.0+):** nao / Per-service versioning each service own SemVer / Platform-wide versioning coordinated release / Service contracts via Pact + OpenAPI cross lens-12.
+- **Backwards Compatible API discipline (v1.13.0+):** nao / Postel's Law be conservative in what you do+be liberal in what you accept / Forward compatibility old client+new server works / N-1+N+1 compatibility operate two versions simultaneously.
+- **Brownfield vs Greenfield context (v1.13.0+):** nao / Greenfield new build / Brownfield legacy / Hybrid greenfield modules + brownfield core.
+- **Code archaeology practice (v1.13.0+):** nao / git blame archaeology / Commit history analysis / CodeScene hot-spot analysis+behavioral patterns.
+- **Codebase age health metrics (v1.13.0+):** nao / Lines of legacy older than N years / Commit frequency active areas vs frozen / Coupling metrics Afferent+Efferent+Instability / Code churn files frequently changed / Hotspot analysis CodeScene frequently-changed+complex code.
+- **Per-surface evolution policy (cross lens-31) (v1.13.0+):** nao / web fast deprecation 30-90 days / mobile slow deprecation 6-12 months store update cycle / browser extension slow deprecation review cycles / desktop slow deprecation auto-update opt-in / WordPress plugin slowest deprecation admins don't update / webhooks moderate deprecation signature versioning.
+- **Architecture Gate + Stack Gate ADRs first-class (v1.13.0+):** nao / opt-in / sistemic (Architecture Decision Gate ADRs + Stack Decision Gate ADRs versioned as first-class artifacts).
+- **Continuous Delivery + Evolution discipline (v1.13.0+):** nao / opt-in / sistemic (trunk-based + small changes + feature flags + canary + sunset telemetry).
+- **Code rewrite vs refactor decision (v1.13.0+):** nao / refactor-first default / rewrite with feature flag if structural / ACL encapsulation if vendor / strangler fig + characterization tests if scale.
+- **Schema versioning per row (v1.13.0+):** nao / opt-in (schema_version column) / sistemic in event-sourced.
+- **Reusable Protobuf field numbers (v1.13.0+):** sempre reusar ANTI / nunca reusar + reserved fields (Google Protobuf guidelines) / nunca reusar + reserved fields Google Protobuf guidelines.
+- **Refactoring sprint allocation (v1.13.0+):** 0% ANTI / 5% minimal / 10% baseline / 15-20% mature healthy / 30%+ excessive.
+### Lente 26 — Dados de Produto e Experimentacao
+- **Taxonomia eventos:** informal / convencao documentada / schema + governanca / + versionamento + deprecation.
+- **Coleta:** apenas client-side / + server-side / + CDP / + reverse ETL.
+- **Warehouse:** sem (OLTP) / sink / + dbt / + semantic layer / sem warehouse / + transformacao dbt.
+- **North star metric:** nao / definida / + input / + counter / + guardrail / + input metrics.
+- **Framework experimentacao:** nao / A/B ad hoc / A/B com rigor / + multi-armed bandit / + switchback / + holdouts geograficos / A/B com rigor estatistico.
+- **Postura peeking:** sem disciplina / proibido / mitigado via sequential testing.
+- **Catalogo experimentos:** nao / planilha / ferramenta dedicada / + governance colisao.
+- **Taxonomia cross-superficie:** cross lens-31.
+- **Postura sobre peeking:** sem disciplina / proibido por convencao / mitigado via sequential testing.
+- **Event taxonomy framework (v1.13.0+):** nao / Amplitude Taxonomy Playbook industry reference / Mixpanel Naming Conventions Object-Action / Snowplow Iglu Schema Registry schema-first / Segment Protocols tracking plan enforcement / RudderStack Tracking Plan OS / Amplitude Govern schema governance / PostHog Data Management OS / Amplitude Taxonomy Playbook / Segment Protocols / Amplitude Govern.
+- **Product analytics platform (v1.13.0+):** nao / Amplitude industry leader / Mixpanel event-based pioneer / Heap auto-capture / PostHog OS modern stack analytics+flags+experiments+session replay+surveys+AI / June B2B SaaS metrics / Pendo product analytics+product-led+in-app guidance / Userpilot product analytics+onboarding / FullStory digital experience+session replay / Sprig surveys+research / Hotjar heatmaps+session+surveys / Smartlook session replay / June B2B SaaS / Userpilot / Smartlook.
+- **Web analytics platform (v1.13.0+):** nao / Google Analytics 4 GA4 successor event-based / Adobe Analytics enterprise / Matomo OS self-hosted / Plausible privacy-friendly OS / Fathom privacy-friendly commercial / Simple Analytics / Umami OS privacy-friendly / Cloudflare Web Analytics privacy / GA4 successor event-based / Umami OS.
+- **CDP Customer Data Platform (v1.13.0+):** nao / Segment Twilio industry leader / RudderStack OS Segment alternative / mParticle enterprise / Tealium AudienceStream enterprise / Treasure Data enterprise / BlueConic / Lytics / Hightouch CDP warehouse-native / Census reverse ETL+CDP / RudderStack OS / Treasure Data.
+- **Data warehouse (v1.13.0+):** nao / Snowflake cloud-native leader / Google BigQuery GCP serverless / Databricks Lakehouse Spark+Delta Lake / Amazon Redshift AWS / Microsoft Synapse Analytics / Firebolt high-performance / ClickHouse OS columnar / MotherDuck DuckDB serverless cloud / DuckDB OS in-process.
+- **Lakehouse architecture (v1.13.0+):** nao / Databricks + Delta Lake original / Apache Iceberg Netflix open table format / Apache Hudi Uber / Snowflake Iceberg / BigQuery + Iceberg.
+- **Data transformation tool (v1.13.0+):** nao / dbt data build tool modern de facto SQL-based / Dataform Google acquired BigQuery / Coalesce visual SQL / SQLMesh modern dbt alternative native versioning / SQLMesh modern dbt alternative.
+- **Semantic layer (v1.13.0+):** nao / Cube semantic+caching+APIs / dbt Semantic Layer + MetricFlow dbt-native / Lightdash + dbt dbt-native BI / Looker LookML semantic modeling / AtScale enterprise / Trino + Hyper Salesforce open / Holistics modern BI / Lightdash + dbt / Looker LookML.
+- **BI dashboards platform (v1.13.0+):** nao / Looker Google enterprise+LookML / Tableau Salesforce industry leader visualization / Power BI Microsoft / Hex notebook+dashboards collaborative / Mode Analytics Thoughtspot acquired / Metabase OS / Apache Superset OS / Sigma Computing cloud-native / Preset commercial Superset / Lightdash dbt-native / ThoughtSpot search-based / Looker Studio formerly Data Studio free / Evidence.dev OS code-based / Preset / Looker Studio free.
+- **Notebooks platform (v1.13.0+):** nao / Jupyter industry standard / Hex collaborative / Deepnote modern collaborative / Mode Analytics SQL+Python / Databricks Notebooks Spark integrated / Google Colab free / Observable JavaScript / Deepnote modern.
+- **Reverse ETL tool (v1.13.0+):** nao / Hightouch reverse ETL leader / Census / Polytomic / Grouparoo OS Airbyte / RudderStack Reverse ETL / Hightouch leader.
+- **Experimentation platform (v1.13.0+):** nao / Optimizely industry leader / VWO Visual Website Optimizer visual editor / AB Tasty / Convert.com / LaunchDarkly Experimentation feature flags+experiments / Statsig modern experimentation+flags+analytics / GrowthBook OS modern experimentation+flags / Eppo modern statistics-first / Split.io / Amplitude Experiment / PostHog Experiments OS / Microsoft Experimentation Platform ExP internal / GrowthBook OS modern.
+- **Statistical methods (v1.13.0+):** Frequentist null hypothesis+p-values+confidence intervals+power analysis / Bayesian posterior probability+credible intervals+sequential / Sequential testing mSPRT Lai 1979+GST Pocock+O'Brien-Fleming+Always-Valid Howard 2018 / CUPED Microsoft Deng 2013 variance reduction 30-50% / Stratified randomization block by segment / Difference-in-Differences DiD causal inference / Synthetic Control Abadie 2003 / Interleaving search ranking Netflix / Cluster randomization network effects Facebook / Bayesian posterior+credible intervals / Difference-in-Differences DiD / Interleaving Netflix.
+- **Sample Ratio Mismatch (SRM) detection (v1.13.0+):** nao / opt-in / sistemic Chi-square test for traffic split sanity broken allocation invalidate experiment.
+- **Multi-armed bandit method (v1.13.0+):** nao / Thompson Sampling Bayesian / Upper Confidence Bound UCB Auer 2002 / Epsilon-greedy simple exploration / UCB Auer 2002 / Epsilon-greedy.
+- **Switchback experiments (v1.13.0+):** nao / Time-based switching treatment vs control alternates network effects marketplaces Uber+DoorDash+Lyft.
+- **Holdout geographies / synthetic control (v1.13.0+):** nao / Geographical holdout treatment vs control region / Synthetic control weighted combination control regions / Geographical holdout.
+- **Data quality observability tool (v1.13.0+):** nao / Monte Carlo Data Observability industry leader / Great Expectations OS data testing / Soda Data Reliability / Anomalo modern / Datafold data diffs+monitoring / Bigeye / dbt tests built-in.
+- **Data lineage tool (v1.13.0+):** nao / OpenLineage OS standard / DataHub LinkedIn OS metadata platform / Marquez OS lineage / Amundsen LinkedIn OS discovery / Atlan modern data catalog / Alation enterprise / Collibra enterprise governance / DataHub LinkedIn OS / Marquez OS / Amundsen LinkedIn OS.
+- **Product analytics maturity tier (Reforge) (v1.13.0+):** nao / Counting raw events+dashboards / Diagnostic funnels+cohorts+segmentation / Predictive forecasting+churn+LTV models / Causal experimentation+causal inference+uplift modeling.
+- **HEART framework Google (v1.13.0+):** nao / Happiness NPS+CSAT / + Engagement frequency+intensity / + Adoption new users / + Retention returning users / + Task success completion rate / + Engagement / + Adoption / + Retention / + Task success.
+- **AARRR Pirate Metrics McClure 2007 (v1.13.0+):** nao / Acquisition / + Activation / + Retention / + Referral / + Revenue.
+- **North Star Metric framework Ellis (v1.13.0+):** nao / NSM single metric value delivered / + Input metrics levers / + Counter metrics protect local optimization / + Guardrail metrics don't degrade.
+- **Data Contracts adoption Jones (v1.13.0+):** nao / opt-in / sistemic Producer-consumer contracts+Schema enforcement+Versioning+Deprecation policy via Avro+Protobuf+JSON Schema+Open Data Contract Standard / sistemic Producer-consumer contracts+Schema enforcement+Versioning+Deprecation policy.
+- **Data Mesh adoption Dehghani 2019 (v1.13.0+):** nao / opt-in / sistemic 4 Principles Domain-oriented+Data as product+Self-serve data infra+Federated computational governance.
+- **Data Products discipline (v1.13.0+):** nao / opt-in / sistemic First-class deliverables+discoverability+SLA+ownership+data product owner role.
+- **Self-Serve Analytics maturity (v1.13.0+):** nao / opt-in dashboards / sistemic self-serve via semantic layer+notebooks+governance.
+- **Privacy-preserving analytics (cross lens-28) (v1.13.0+):** nao / Differential privacy Apple+Google Privacy Sandbox / k-anonymity generalization / PII-free events / Server-side hashing / k-anonymity.
+- **Cookieless tracking (v1.13.0+):** nao / First-party identifiers server-side cookies / Server-side tracking Conversion API Facebook+Server-side GTM Google / Fingerprinting alternatives aggregated reporting / First-party identifiers.
+- **Consent management platform (cross lens-28) (v1.13.0+):** nao / OneTrust / Didomi / Cookiebot / Termly / Iubenda / TrustArc / Usercentrics.
+- **Identity resolution strategy (v1.13.0+):** nao / Anonymous + Identified user stitching / Identity graph cross-device+cross-session / Amplitude Identity + Segment Identity + RudderStack Identity Resolution.
+- **Session analysis tool (v1.13.0+):** nao / Session replay Hotjar+FullStory+LogRocket+Smartlook+PostHog Session Replay+Sentry Session Replay / Heatmaps Hotjar+Crazy Egg+Mouseflow / Frustration signals rage clicks+dead clicks+error clicks.
+- **Feature usage analytics granularity (v1.13.0+):** nao / per-feature adoption tracking / + Feature stickiness ratio DAU/MAU per feature / + Feature stickiness DAU/MAU.
+- **PLG Product-Led Growth metrics (v1.13.0+):** nao / Time to value TTV / + Activation rate / + Product Qualified Lead PQL / + Expansion revenue / + Free-to-paid conversion / + PQL.
+- **AI Analytics integration (cross lens-21) (v1.13.0+):** nao / LangSmith + Langfuse usage analytics / + AI feature usage + cost tracking + outcome tracking.
+- **Streaming analytics platform (v1.13.0+):** nao / Apache Kafka + Kafka Streams / Apache Flink stream processing / Materialize streaming SQL / Tinybird real-time analytics / ksqlDB Confluent streaming SQL / Apache Flink / Tinybird real-time / ksqlDB Confluent.
+- **OLAP cubes platform (v1.13.0+):** nao / Apache Druid / Apache Pinot LinkedIn / Rockset cloud / ClickHouse columnar.
+- **Marketing automation reverse ETL destination (v1.13.0+):** nao / Customer.io behavioral / Iterable cross-channel / Braze engagement / Intercom messaging / Klaviyo email+SMS.
+- **Personalization engines (v1.13.0+):** nao / Dynamic Yield / Algolia Recommend / Constructor.io search+discovery.
+- **Causal inference platform (v1.13.0+):** nao / Microsoft EconML Python causal ML / CausalML Uber Python / DoWhy Microsoft OS / ASOS Causal Inference retail.
+- **Per-surface event taxonomy consistency (cross lens-31) (v1.13.0+):** nao / shared schema cross-surface / + identity stitching cross-surface / + cross-surface taxonomy validation in CI.
+### Lente 30 — Suporte, Operacao Humana e Success
+- **Modelo de suporte:** apenas reactive / + proactive success tier alto / + implementation enterprise / + operacao interna negocio.
+- **Ferramentas internas:** ad hoc / console basico / + visao 360 / + impersonation auditada / + macros versionadas + workflows ticket.
+- **Handoffs entre estagios:** informais / contratos por estagio / + checklist + linkado artefatos.
+- **HITL operacional:** nao / fila simples / + SLA resposta humana / + loop feedback para lens-21.
+- **Politica incidente:** informal / runbook / + papeis (IC+Comms+Status) / + postmortem publico / + papeis definidos (IC, comunicador, status page) / + postmortem publico quando exigido.
+- **Metricas:** CSAT/NPS / + tempo resposta+resolucao / + NRR/GRR / + health score automacao / + custo de servir per segmento.
+- **Postura friccoes repetidas:** nao monitoradas / monitoradas em retros / + roadmap formal alimentado por suporte / em retros.
+- **Suporte por superficie:** cross lens-31.
+- **Customer support platform (v1.13.0+):** nao / Zendesk industry leader / Intercom modern messaging+support / Freshdesk Freshworks mid-market / Help Scout developer-friendly / Front collaborative inbox / Gladly customer-centric / HubSpot Service Hub / Salesforce Service Cloud enterprise / Kayako mid-market / Groove small biz / Plain modern dev-tooling support.
+- **Conversational support/AI chatbot (v1.13.0+):** nao / Intercom Fin AI Agent / Zendesk AI Agents / Ada CX automation / Drift sales+support / Tidio small biz / LivePerson enterprise / ChatGPT-powered custom support agents.
+- **Knowledge base platform (cross lens-29) (v1.13.0+):** nao / Zendesk Guide / Intercom Articles / Helpjuice / Document360 / ProProfs / Notion internal / Confluence Atlassian enterprise / Slab modern team wiki / Tettra Slack-integrated / GitBook developer docs / Mintlify dev docs+KB modern.
+- **Customer Success platform (v1.13.0+):** nao / Gainsight industry leader CS / ChurnZero mid-market / Catalyst modern / Vitally collaborative / Planhat European leader / Totango enterprise / ClientSuccess mid-market / UserIQ / Custify SMB+mid / ProfitWell Retain Paddle recover failed payments.
+- **In-app engagement (v1.13.0+):** nao / Pendo analytics+in-app guides / Userpilot in-app onboarding / Appcues code-free / Chameleon product tours / WalkMe enterprise digital adoption / Userflow modern / Productfruits SMB.
+- **Health score framework (v1.13.0+):** nao / Gainsight Health Score de facto reference / Composite metrics Usage+Sentiment+Engagement+Outcome+Strategic alignment / Predictive ML models churn risk scoring.
+- **Incident management platform (v1.13.0+):** nao / PagerDuty industry leader on-call / Opsgenie Atlassian / Squadcast modern / FireHydrant modern incident response / Incident.io modern incident management / Rootly modern / Statuspage Atlassian status page de facto / Better Stack modern observability+status.
+- **Status page platform (v1.13.0+):** nao / Statuspage.io Atlassian industry leader / Better Stack Status modern / Incident.io Status / Cachet OS / Status.io.
+- **Incident roles Google SRE (v1.13.0+):** nao / Incident Commander IC + Communications Lead + Operations Lead + Customer Comms + Subject Matter Expert SME + Scribe.
+- **Postmortem culture (v1.13.0+):** nao / opt-in / sistemic blameless retrospectives Allspaw Etsy 2012 / + 5 Whys Toyota Sakichi Toyoda root cause / + CAST Causal Analysis Systems Theory Nancy Leveson modern / + Customer-facing postmortem when contractually required.
+- **HITL operacional patterns (cross lens-21) (v1.13.0+):** nao / Review queue cases escalated from AI agents / + SLA per HITL case response time targets / + Decision audit trail who+when+why / + Feedback loop to agent improvement.
+- **Impersonation auditada (v1.13.0+):** nao / Audit trail Operator+customer+time+reason+consent / + Time-limited sessions auto-revoke / + Read-only vs full access tiered / + Customer consent pre-authorized OR per-session / + Compliance SOC2+HIPAA+GDPR.
+- **Console de admin / internal tooling (v1.13.0+):** nao / Retool internal tooling builder leader / Forest Admin modern / AdminJS OS Node.js / Refine React-based OS / ReadMe Recipes API exploration / Custom in-house bespoke.
+- **Visao 360 da conta (v1.13.0+):** nao / Customer 360 dashboards Salesforce CDP+HubSpot+Gainsight+Catalyst / + Engagement timeline all touchpoints / + Health score visualization / + Communication history all channels / + Usage analytics integration cross lens-26.
+- **Macros/Templates versioning (v1.13.0+):** nao / Versioned response macros / + Translation per locale cross lens-29 / + Template approval workflow / + Macro analytics usage+effectiveness.
+- **Handoff contracts maturity (v1.13.0+):** informais ANTI / contratos por estagio / + checklist + linkado a artefatos / + Sales→Implementation→Success→Renewal+Any→Support on incident formal.
+- **Customer journey orchestration (v1.13.0+):** nao / Customer.io behavioral / Iterable cross-channel / Braze engagement / Salesforce Marketing Cloud Journey Builder enterprise.
+- **Survey/VOC platform (v1.13.0+):** nao / Delighted CSAT+NPS / Wootric InMoment NPS+CSAT / AskNicely NPS focus / Survicate in-app surveys / SurveyMonkey generic / Typeform UX-first.
+- **Bug report channels (v1.13.0+):** nao / In-app feedback widgets Sentry User Feedback+Marker.io+Userback+Pendo Feedback+BugHerd / Web forms / Email / Slack Connect channels enterprise customers.
+- **Telemetry-driven CS (v1.13.0+):** nao / Mixpanel + Amplitude integration with CS tools cross lens-26 / + Reverse ETL Hightouch push usage data to CS platform cross lens-26.
+- **Internal operations back-office tools (v1.13.0+):** nao / KYC review Persona+Sumsub+Onfido / Content moderation Hive Moderation+Lasso+Pernicious / AML/Fraud review Sift+Riskified+Forter / Internal case management Kustomer+ServiceNow+Jira Service Management.
+- **Voice support (v1.13.0+):** nao / Aircall modern / Dialpad modern with AI / Talkdesk enterprise / Five9 contact center / Amazon Connect cloud contact center.
+- **Co-browse/Screen share (v1.13.0+):** nao / Surfly co-browse / Glance enterprise / Upscope developer-friendly / Cobrowse.io OS-friendly.
+- **Knowledge base AI (v1.13.0+):** nao / Notion AI Q&A / Glean enterprise AI search / Mendable developer docs AI / Inkeep developer docs AI.
+- **NRR Net Revenue Retention target (v1.13.0+):** nao tracked / < 90% concerning / 90-100% acceptable / 100-110% healthy SMB / 110-130%+ healthy enterprise.
+- **GRR Gross Revenue Retention target (v1.13.0+):** nao tracked / < 80% concerning / 80-85% acceptable / 85-90% healthy SMB / 90%+ healthy enterprise.
+- **Operational metrics (v1.13.0+):** nao / TTFR Time to First Response / + TTR Time to Resolution / + FCR First Contact Resolution / + Tickets per 1000 MAU / + Escalation rate / + Deflection rate KB+chatbot deflect.
+- **Touch model (v1.13.0+):** nao / High-touch white-glove enterprise / Mid-touch mid-market / Tech-touch automated+in-app guidance / No-touch self-serve.
+- **CSM:account ratio (v1.13.0+):** nao / 1:10 enterprise / 1:50 mid-market / 1:200+ pooled SMB.
+- **CSM model (v1.13.0+):** nao / Pooled CSM SMB volume / Named CSM mid-market+enterprise / Hybrid pooled+named.
+- **Customer Health Score components (v1.13.0+):** nao / Product usage engagement frequency+depth / + Engagement signals login+feature adoption / + Support tickets volume+sentiment / + Survey scores NPS+CSAT+CES / + Contract value ARR / + Strategic alignment executive sponsorship / + Sentiment analysis AI-driven cross lens-26.
+- **Renewal forecasting (v1.13.0+):** nao / ML-driven / Rules-based / Hybrid.
+- **Expansion playbooks (v1.13.0+):** nao / opt-in / sistemic Upsell + cross-sell signals.
+- **Churn prevention playbooks (v1.13.0+):** nao / opt-in / sistemic Risk signals + intervention.
+- **Voice of Customer programs (v1.13.0+):** nao / Customer Advisory Board CAB VOC+roadmap input top customers / + Onboarding playbooks per segment / + Implementation methodologies activation milestones+TTV tracking+success plans.
+- **Customer Education/Academy (v1.13.0+):** nao / Self-serve learning paths / + Certifications Trailhead Salesforce model / + Webinars.
+- **Community-driven support (v1.13.0+):** nao / Discourse OS community forums / Slack/Discord communities / Stack Overflow Enterprise / CommunityCloud Salesforce.
+- **Documentation maturity Diataxis Procida (cross lens-29) (v1.13.0+):** nao / Tutorials learning-oriented / + How-to guides goal-oriented / + Reference information-oriented / + Explanation understanding-oriented (full Diataxis).
+- **Customer-facing SLAs (v1.13.0+):** nao / Uptime SLA 99.9% baseline / + 99.99% premium / + Response time per tier / + Resolution per severity.
+- **SLA credits policy (v1.13.0+):** nao / contractual remediation for breach / + automatic application / + tiered credit per severity.
+- **Severity matrix (v1.13.0+):** nao / P1 critical system down+revenue impact / + P2 major significant impact / + P3 minor some impact / + P4 cosmetic minor inconvenience.
+- **Support tiers (v1.13.0+):** nao / L1 generalist first contact / + L2 specialist domain expertise / + L3 engineering escalation bug fix.
+- **Friccoes-as-roadmap pipeline (v1.13.0+):** nao monitoradas ANTI / monitoradas em retros / + roadmap formal alimentado por suporte / + ticket pattern analysis + friction scoring + roadmap integration.
+- **Customer identity resolution cross-surface (cross lens-26+31) (v1.13.0+):** nao / Same user across web+mobile+plugin tickets / + Identity graph email+user ID+tenant.
+- **Per-surface support taxonomy (cross lens-31) (v1.13.0+):** nao / shared severity matrix cross-surface / + identity resolution cross-surface / + per-surface context capture (app version+OS+browser+plugin host) / + cross-surface support coordination.
+---
+
+## Phase 2 (pos-Stack Gate) — Lentes que reabrem com stack concreta
+
+> O DAG da Phase 2 **herda** o `_dag.md` da Fase 1 da mesma lente. As mesmas escolhas valem; o que muda e a **materializacao concreta** com a stack travada no Stack Gate. Eixos exclusivos de tecnologia concreta sao decididos no Stack Gate, nao no DAG.
+
+Lentes com Phase 2: 3, 6, 7, 8, 9, 11, 12, 13, 16, 17, 19, 23, 25, 31 (14 lentes — ver `_core/MODELING_AND_STACK_PIPELINE.md`).
+
+---
+
+## Princípio de uso
+
+Nem todo eixo precisa ser respondido com profundidade em todo projeto. O agente `decision-axes-gate` apresenta **recomendacao + risco + trade-offs** baseados no contexto, mas o usuario pode marcar eixo como "default" sem aprofundar — desde que registre a postura. Eixos marcados como "default" assumem a primeira opcao listada (ou a recomendacao do gate) como decisao implicita.

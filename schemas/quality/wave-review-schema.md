@@ -1,0 +1,266 @@
+# Schema: Wave Review (Revisao Semantica de Onda)
+
+**Tipo:** Schema de saida estruturada
+**Consumidores:** wave-reviewer agent, skill /wave-review
+**Fase:** Modeling (apos cada onda completa)
+**Catalogo canonico de EdgeType:** `schemas/_graph/edge-schema.md` (Secao "Catalogo de Tipos") — fonte unica para todos os valores aceitos em `manual_edges[].type`.
+
+> **Convencao canonica de paths de branch (v1.7.0+):** todos os paths `branches/{slug}/`, `branches/{branch-slug}/` ou `branches/{branch_slug}/` referenciados neste schema devem ser interpretados como `branches/{NNN}-{slug}/` no filesystem real (NNN = indice cronologico zero-padded). O `branch_slug` canonico (sem prefixo) e a identidade. Path resolution via `metadata.yaml#tracks.branches[{slug}].index` ou glob `branches/*-{slug}/`. Ver `_core/BRANCH_FOLDER_NAMING.md`.
+
+---
+
+## Posicao no fluxo
+
+O `wave-reviewer` e acionado apos uma onda ter sido modelada. Diferente do `gap-radar` (que e estrutural — completude de campos, ancoras, refs), o `wave-reviewer` e **semantico**: compara o conteudo da onda com:
+
+- Briefing da track ativa.
+- Briefing consolidado (quando track e branch).
+- Ondas anteriores na track ativa.
+- Ondas correspondentes do trunk canonico (quando track e branch).
+- `_dag.md` da onda corrente.
+- ADRs do Architecture Gate (e Stack Gate quando aplicavel).
+
+Produz relatorio com **achados classificados por categoria e severidade**. Operador consultivo: bloqueia somente quando ha `critical`, com opcao de override registrado.
+
+---
+
+## Estrutura (YAML)
+
+```yaml
+---
+id: "wave-review-{wave-number}-{ISO-8601-timestamp}"
+type: wave-review
+wave: integer                       # 0..8
+status: completed
+created_at: "{ISO-8601}"
+project_slug: "{project-slug}"
+active_track:
+  type: trunk | branch
+  branch_slug: string | null
+
+# Frontmatter Padrao do Grafo (referenciar schemas/_graph/edge-schema.md + schemas/_graph/graph-snapshot-schema.md)
+sources:                            # ondas + briefing + DAG + gates revisados
+  - path: string
+    type: lens | dag | gate_adr | briefing | other
+    description: string
+consumers: []                       # back-filled — geralmente vazio (review e folha)
+manual_edges: []                    # edges declaradas explicitamente
+---
+```
+
+> **Nota sobre o grafo.** Reviews sao folhas — apontam para muitos artefatos mas nao sao consumidos por outros artefatos do Brain. `inputs_consulted` (corpo) e o equivalente detalhado de `sources`; o `brain-map` materializa edges para cada item, marcados com metadata.kind=review.
+
+```yaml
+inputs_consulted:
+  briefing_path: string
+  briefing_consolidated_path: string | null  # apenas se track e branch
+  prior_waves_in_track:
+    - wave: integer
+      path: string
+  trunk_reference_waves:                      # apenas se track e branch
+    - wave: integer
+      path: string
+  dag_path: string                            # _dag.md da onda corrente
+  gates:
+    architecture: string[]                    # ADR paths
+    stack: string[]                           # ADR paths (se aplicavel)
+  current_wave_modeling:
+    wave: integer
+    lenses:
+      - lens_number: integer
+        path: string
+
+findings:
+  - id: string                                # finding-{seq}
+    category: coverage_gaps | internal_incoherences | canonical_divergences | dag_drift | dag_drift_from_canonical | dag_branch_pioneers_wave | ubiquitous_language_drift | canonical_adr_invalidation_check | branch_intent_drift | partial_substrate_read | application_scope_drift | partition_violation | tdd_edd_duplication | tdd_static_duplication | cross_lens_invariant_violation | canonical_core_consumption
+    severity: critical | high | medium | low | info
+    blocking: boolean                         # default true se severity=critical
+    summary: string                           # uma frase
+    detail: string                            # explicacao
+    affected_lenses: integer[]                # numeros de lente afetados
+    affected_anchors: string[]                # paths + secoes do Brain
+    evidence:
+      - source: string                        # path de onde a evidencia foi extraida
+        excerpt: string                       # trecho relevante
+    suggested_actions:
+      - action: string                        # acao sugerida
+        owner_phase: briefing | modeling | gate | dag | impl
+        ref_lens: integer | null
+    user_override: null | object              # preenchido se usuario aceitar bloqueio com justificativa
+      # at: ISO-8601
+      # rationale: string
+      # accepted_blocker: boolean
+      # expires_at: ISO-8601                  # v0.15.0+ — override expira automaticamente em 14 dias
+      # status: active | expired              # v0.15.0+ — derivado de expires_at vs agora
+
+summary:
+  totals:
+    critical: integer
+    high: integer
+    medium: integer
+    low: integer
+    info: integer
+  blocking_count: integer                     # quantos achados bloqueantes ainda nao overrided
+  overall_assessment: string                  # texto curto: "wave passa", "wave passa com ressalvas", "wave bloqueada"
+  recommended_next_step: string
+
+categories_explained:
+  coverage_gaps: "Conceitos do briefing/contexto nao endereçados pela modelagem da onda."
+  internal_incoherences: "Posicoes conflitantes entre lentes da mesma onda."
+  canonical_divergences: "Branch propos algo que altera o trunk canonico — alerta para revisao consciente."
+  dag_drift: "Lente saiu do escopo definido em _dag.md (escolheu opcao nao decidida no DAG)."
+  dag_drift_from_canonical: "DAG da branch reabriu eixo decidido no DAG do trunk silenciosamente (sem registrar em canonical_divergences.dag_axis_reopened[])."
+  dag_branch_pioneers_wave: "Branch criou _dag.md para onda que trunk ainda nao alcancou — nao ha canonico para divergir; quando trunk chegar a essa onda, decidir se canoniza decisao da branch ou diverge (potencial reopen)."
+  ubiquitous_language_drift: "Termos divergindo entre lentes ou entre track e trunk."
+  canonical_adr_invalidation_check: "Branch invalidou ADR(s) do trunk via reopen mas nao remodelou as lentes que dependem dos ADRs invalidados."
+  branch_intent_drift: "Modelagem da onda na branch viola branch-manifest.md#intent — toca out_of_scope, contradiz scope_statement, ou contradiz purpose declarado. Detectado na camada de modelagem (camada anterior ao spec-reviewer)."
+  broken_anchors_detected_in_freshness_gate: "Ancoras `broken` detectadas pelo `/brain-map check` ao iniciar review. v1.1.1+: nao bloqueia o review (era bloqueio em v1.1.0); cada ancora vira finding `critical` no relatorio. Razao: review e o lugar onde broken anchors sao descobertas — bloquear cria chicken-and-egg em projetos com multiplas branches paralelas. Princípio P1: humano decide via override ou correcao."
+  partial_substrate_read: "v1.2.0+ (P19). Capacidade que produziu lente da onda leu fragmento de conjunto coeso (P19) sem ler conjunto completo. Detectado comparando paths consumidos contra index.yaml#cohesive_sets. Severidade critical, bloqueante. Override possivel com justificativa explicita."
+  application_scope_drift: "v1.2.0+ (P18, apenas se track e branch). Lente da onda na branch toca aplicacao fora de branch-manifest.md#intent.applications_in_scope. Subtipo de branch_intent_drift mas categoria propria por especificidade. Severidade critical, bloqueante."
+  partition_violation: "v1.2.0+ (P18). Lente de Grupo B/C com mistura de eixos de fragmentacao no mesmo nivel, ou lente de Grupo A particionada por applications/. Severidade critical, bloqueante. Acao: reverter particao para o eixo correto da lente."
+  tdd_edd_duplication: "v1.25.0+. Duplicacao TDD+EDD detectada entre Lente 8 (Tests) e Lente 21 (Harness). Lente 8 declarou eixos canonicos de Lente 21 (eval_strategy, golden_dataset_lifecycle, judge_strategy, llm_evaluation_dimensions, user_simulator_strategy) OU Lente 21 declarou eixos canonicos de Lente 8 (mocks_strategy_for_stochastic, coverage_minimum, contract_testing). Severidade high. Acao: remover sobreposicao — apenas a lente canonicamente responsavel deve declarar o eixo. Ver cross_lens_invariants em schemas/modeling/per-lens/lens-08-schema.md + lens-21-schema.md."
+  tdd_static_duplication: "v1.25.0+. Duplicacao TDD vs Static Quality detectada entre Lente 8 (Tests — metricas dinamicas) e Lente 32 (Static Code Quality — metricas estaticas). Tentativa de modelar metrica estatica em Lente 8 OU metrica dinamica em Lente 32. Severidade medium. Acao: realocar para lente correta. Ver cross_lens_invariants em schemas/modeling/per-lens/lens-08-schema.md + lens-32-schema.md."
+  cross_lens_invariant_violation: "v1.25.0+. Violacao generica de invariante declarada em cross_lens_invariants[] de algum schema per-lens. Wave-reviewer le cross_lens_invariants[] de todas as lentes da onda + lentes irmas e detecta `forbidden_axes_overlap` materializado. Severidade conforme declarado no invariant. Acao: realocar para lente correta segundo invariant."
+  canonical_core_consumption: "v1.28.0+. Lente que deveria consumir pasta core/ canonizada transversal nao declarou edges references para ela. Mapeamento: core/harness/ (harness_design) -> Lente 21; core/system-planes/ (system_planes) -> Lentes 22 (primaria)/12/13/17/23/28; core/security/ (security) -> Lente 16 (Risks). Findings subtipo: harness_canonical_not_consulted, system_planes_canonical_not_consulted, security_canonical_not_consulted. Severidade critical. Opt-in — so dispara quando a pasta existe e foi canonizada (pointed_from_briefing: true). Ver wave-reviewer secao 5.12. Acao: lente le a pasta canonizada + declara references no output."
+```
+
+---
+
+## Categorias de Achados
+
+### `coverage_gaps`
+Conceitos presentes no briefing (ou em ondas anteriores) que nao foram tocados pelas lentes da onda corrente. Ex: briefing menciona compliance HIPAA mas nenhuma lente da Onda 1 modelou isso.
+
+### `internal_incoherences`
+Lente A diz uma coisa que conflita com lente B na mesma onda. Ex: Lente 1 (Dominio) declara DDD integral; Lente 11 (Eventos) modela como CRUD-simples sem eventos de dominio.
+
+### `canonical_divergences`
+Aplicavel apenas quando track e branch. A modelagem da branch propoe algo que **altera** o trunk canonico. Pode ser intencional (branch de evolucao) mas exige consciencia. O reviewer alerta.
+
+### `dag_drift`
+Lente da onda escolheu opcao que nao consta em `_dag.md` da onda. Indicio de que a lente reabriu eixo silenciosamente. Bloqueante por default — exige correcao na lente OU mudanca no `_dag.md` via append-log com justificativa.
+
+### `ubiquitous_language_drift`
+Termos do glossario do dominio (Lente 1) usados de forma divergente em outras lentes. Ou divergencia de termos entre track e trunk.
+
+### `branch_intent_drift` (apenas se track e branch)
+Modelagem da onda na branch viola o contrato declarado em `branch-manifest.md#intent`:
+- **out_of_scope violado:** lente toca topico explicitamente listado em `intent.out_of_scope[]`. `critical`.
+- **scope_statement contradito:** modelagem amplia escopo sem atualizar manifesto. **`critical` por default (v1.5.0+)** — alinhado ao spec-reviewer. Excecao explicita: rebaixar para `high` apenas quando ampliacao for incremental aditiva e nao tocar `out_of_scope[]` nem romper `purpose`, com justificativa registrada apontando a regra.
+- **purpose contradito:** branch declarou `extend` mas modelagem altera/replace canonico (cruza com `canonical_divergences`). `critical`.
+
+Severidade default a partir de v1.5.0+: **`critical`**. Em duvida, assumir `critical`. Override: justificativa registrada OU atualizar `branch-manifest.md#intent` para refletir nova realidade. Categoria complementar a `branch_intent_drift` do `spec-reviewer` — wave-reviewer detecta na camada de modelagem, antes das specs.
+
+### `broken_anchors_detected_in_freshness_gate` (v1.1.1+)
+Ao iniciar o review, `/brain-map check` reportou ancoras `broken` introduzidas pela onda. **Nao bloqueia** o review (em v1.1.0 bloqueava — fix M-2 da auditoria pos-1.1.0): cada ancora quebrada vira finding `critical` no relatorio. Estrutura do finding:
+- `category: broken_anchors_detected_in_freshness_gate`
+- `severity: critical` (sempre)
+- `evidence.anchor_path: <path-ancora>`
+- `evidence.from_artifact: <artefato-origem>`
+- `evidence.edge_type: <EdgeType derivado>`
+- `evidence.last_verified_at: <timestamp do snapshot>`
+- `recommendation: "Corrigir ancora (consertar path, recriar destino, ou remover referencia obsoleta) ou aceitar override com justificativa"`
+
+Override segue fluxo padrao do reviewer: `OVERRIDE: <justificativa>`. Razao do redesign: review e o lugar canonico onde broken anchors sao descobertas; bloquear forcava usuario a consertar a mao ou rodar `/brain-map rebuild` que pode mascarar evidencia ao re-classificar status (chicken-and-egg em projetos com multiplas branches paralelas). Princípio P1: humano decide.
+
+### `partial_substrate_read` (v1.2.0+, P19)
+
+Capacidade que produziu lente da onda leu fragmento de conjunto coeso (P19) sem ler o conjunto completo. Detectado comparando paths consumidos pela lente (via `consumer` edges) contra `index.yaml#cohesive_sets`: se um path consumido pertence a um conjunto coeso e os irmaos nao foram consumidos, leitura parcial.
+
+- `severity: critical` (default), `blocking: true`.
+- `evidence.fragment_read: <path-fragmento>`.
+- `evidence.cohesive_set_id: <id>`.
+- `evidence.parts_missing: [<paths>]`.
+- `recommendation: "Reler conjunto coeso completo via /brain-query cohesive {nome-base} e revalidar a modelagem."`
+
+Override possivel com justificativa explicita. Sem justificativa, bloqueia avanco para a proxima onda.
+
+### `application_scope_drift` (v1.2.0+, P18, apenas se track e branch)
+
+Lente da onda na branch toca aplicacao fora das declaradas em `branch-manifest.md#intent.applications_in_scope`. Detectado comparando o `discriminator` das partes da lente (frontmatter de cada `cohesive_fragment`) contra `applications_in_scope`.
+
+- `severity: critical` (default), `blocking: true`.
+- `evidence.application_touched: <discriminador>`.
+- `evidence.applications_in_scope: [<lista>]`.
+- `evidence.lens_id: <id>`.
+- `recommendation: "Remover modelagem fora do escopo OU expandir applications_in_scope no branch-manifest com justificativa explicita."`
+
+Subtipo de `branch_intent_drift` mas categoria propria por especificidade — facilita filtragem.
+
+### `partition_violation` (v1.2.0+, P18)
+
+Lente de Grupo B (per-aplicacao) ou Grupo C (per-aplicacao + per-cliente) tem mistura de eixos de fragmentacao no mesmo conjunto coeso (ex.: simultaneamente `applications/` e `clients/` no nivel raiz, sem fragmentacao recursiva), ou lente de Grupo A foi fragmentada por `applications/` (lentes cross-aplicacao nao devem particionar).
+
+- `severity: critical` (default), `blocking: true`.
+- `evidence.lens_id: <id>`.
+- `evidence.partition_group: A | B | C`.
+- `evidence.violation_kind: cross_axis_mixing | grupo_a_partitioned | wrong_axis_for_group`.
+- `recommendation: "Reverter particao para o eixo correto da lente (Grupo A: arquivo unico; Grupo B: applications/; Grupo C: applications/{app}/clients/)."`
+
+---
+
+## Severidades
+
+- `critical`: bloqueia avanco da pipeline. Ex: dag_drift, gap de cobertura sobre requisito regulatorio mandatorio, divergencia canonica nao reconhecida.
+- `high`: nao bloqueia automaticamente mas exige acao consciente.
+- `medium`: deve ser endereçado antes de proxima onda.
+- `low`: anotacao de qualidade, pode ser deferred.
+- `info`: observacao sem acao requerida.
+
+---
+
+## Override de Bloqueio
+
+Achados `critical` (com `blocking=true`) bloqueiam avanco. Usuario pode override caso a caso:
+- O agente apresenta o bloqueio.
+- Usuario justifica em texto livre.
+- Reviewer registra `user_override.at`, `rationale`, `accepted_blocker=true`.
+- Achado fica preservado no relatorio mas nao bloqueia a proxima onda.
+
+Override e **registrado** no relatorio — nao apaga nem reescreve o achado.
+
+### TTL de Override (v0.15.0+)
+
+Toda entrada `user_override` recebe `expires_at = at + 14 dias` por default. Apos `expires_at`, o override e considerado **expirado**: o reviewer (ou skill `/sync` em modo `--all-tracks`) re-emite o finding com `status: re-emerged_post_override_expiry`. Severidade original preservada.
+
+**Por que existe:** overrides eternos viram dividas tecnicas invisiveis — usuario aceita bloqueador hoje "vou resolver depois" e esquece. TTL de 14 dias forca revisita: ou o usuario resolve o gap, ou re-justifica por mais 14 dias com `extends_override`. 
+
+**Operacao:**
+1. Override expirado nao bloqueia automaticamente — apenas re-aparece no proximo `/wave-review` ou `/sync` da mesma onda/track como finding ativo.
+2. Renovar override: usuario pode declarar `extends_override: true` na nova justificativa — `expires_at` reseta para `<agora> + 14 dias`. Limite: maximo 3 renovacoes consecutivas para a mesma justificativa (depois disso, finding deve ser resolvido).
+3. **Lista de overrides pendentes:** `metadata.yaml#pending_overrides[]` agrega todos os overrides ativos para visibilidade transversal:
+   ```yaml
+   pending_overrides:
+     - finding_id: string
+       review_path: string                 # reviews/.../_review.md
+       category: string
+       severity: critical | high
+       overridden_at: "{ISO-8601}"
+       expires_at: "{ISO-8601}"
+       renewals_count: integer             # quantas vezes ja foi renovado
+       rationale_summary: string           # primeiros 200 chars da rationale
+   ```
+4. Skill `/status` ou `/sync` exibe contagem de overrides expirando em <3 dias para alertar antes da expiracao.
+
+---
+
+## Path de Gravacao
+
+Reviewer grava o relatorio em path resolvido pela `active_track`:
+- `type=trunk`: `{brain}/reviews/wave-{N}/_review.md`
+- `type=branch`: `{brain}/reviews/branches/{slug}/wave-{N}/_review.md`
+
+Quando ha re-revisoes, o arquivo recebe append-log com timestamp; nunca sobrescreve historico.
+
+---
+
+## Diferencas em relacao ao gap-radar
+
+| Aspecto | gap-radar | wave-reviewer |
+|---|---|---|
+| Natureza | Estrutural (completude de schema, ancoras, refs) | Semantica (coerencia, cobertura, drift de DAG, divergencia canonica) |
+| Quando | A qualquer momento como sondagem | Apos onda completa, antes de proxima |
+| Output | Lacunas estruturais por artefato | Achados classificados por categoria semantica |
+| Bloqueio | Nao bloqueia (info) | Bloqueia em `critical` com override registrado |
+| Inputs | Schemas + paths + ancoras | Briefing + ondas + DAG + gates + trunk canonico |
+| Track-aware | Sim | Sim — usa active_track como pista corrente, trunk como canonico |

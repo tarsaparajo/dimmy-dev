@@ -1,0 +1,3256 @@
+# Changelog
+
+Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
+
+O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.28.0] - 2026-06-12
+
+### Minor — Auditoria E2E pos-`/security`: propagacao completa da trinca transversal + fix de raiz no hook
+
+Release minor de retificacao apos auditoria E2E sistematica das 12 categorias do plugin, fechando gaps de propagacao da feature `/security` (v1.27.0) e um defeito funcional de raiz no hook que afetava harness + system-planes + security. **17 findings** (3 P0 / 5 P1 / 6 P2 / 3 P3); 1 finding (`claude-md-global`) confirmado **falso-positivo** (bloco dinamico topic-agnostico). Auditoria executada inline (workflow multi-agente bloqueado por spend limit). Aprovado pelo operador (P0+P1+P2+P3).
+
+#### P0 — Funcionais (quebram contrato operacional)
+
+- **Hook dual-header eliminado na raiz (`hooks/brain_reverse_link_hook.py`):** `has_core_header()` passa a reconhecer headers ESPECIALIZADOS (que declaram `canonical_topic` / `core_artifact_id` sem `type: core_artifact`) -> o hook nao injeta mais um 2o frontmatter acima do header escrito por `briefing-harness` / `briefing-system-planes` / `briefing-security` (o dual-header gotcha sofrido empiricamente). Novo `CANONICAL_TOPIC_REMAP` remapeia `harness/` -> `harness_design`, `system-planes/` -> `system_planes` (security == canonico, sem remap). Validado via `py_compile` + 4 smoke-tests.
+- **`wave-reviewer` categoria `canonical_core_consumption` (secao 5.12):** producer-consumer fechado — os findings `harness_canonical_not_consulted` / `system_planes_canonical_not_consulted` / `security_canonical_not_consulted` (severidade `critical`) agora tem DETECTOR (antes eram declarados em `skills/canonize` + `lens-16-risks` sem ninguem detectar). Enum `category` + `categories_explained` adicionados a `schemas/quality/wave-review-schema.md`. Principio 2 do agente atualizado.
+- **6 lentes consumidoras de `core/system-planes/` wired (passo 4.4):** Lente 22 (primaria, tratamento completo) + 12 / 13 / 17 / 23 / 28 (nota por escopo de planes) ganham consulta condicional a `core/system-planes/` quando canonizado — espelho do passo Lente 21 -> `core/harness/` e Lente 16 -> `core/security/`. Antes: zero das 6 mencionava a pasta apesar do `/canonize` declarar consumo obrigatorio.
+
+#### P1 — Gaps de propagacao da feature `/security`
+
+- `_core/EMPIRICAL_PROTOCOL.md`: secao `canonical_topic: security` (espelho de `harness_design`/`system_planes`); tabela de distincao A-M vs dedicados atualizada (pasta, agente, skill protocolar).
+- `skills/security-domains/SKILL.md`: tabela dos 12 `domain_id` canonicos kebab (vocabulario compartilhado por skill `--domain`, schema `domain_id`, agente).
+- `_core/APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md`: Secao 6.1 (canonized pointers) ganha `canonical_topic: security`.
+- `/foresight` (skill `skills/foresight/SKILL.md` + agente `agents/briefing/briefing-foresight.md`): documenta E **implementa** a composicao com `/security` (alem de harness/system-planes) — o AGENTE nao tinha dispatch de composicao algum (gap pre-existente surfado na auditoria), fechado com secao + tabela de gatilhos. Gatilho de `/security` e o mais amplo (superficie de risco, nao so agentico).
+- `agents/briefing/briefing-radar.md`: emite finding soft `security_posture_not_materialized` (medium, nao bloqueante) que `skills/readiness/SKILL.md` ja declarava (passo 4.6 novo).
+
+#### P2/P3 — Documental + cosmetico
+
+- `README.md`: skills **59 -> 61** (recontagem fisica: 53 publicas + 8 protocolares; baseline 57 nao contava `/deprecate` + `/lens-evidence-audit` adicionadas em v1.25.0).
+- `CLAUDE.md` raiz: 5 skills ausentes adicionadas a arvore (`abstraction-foresight`, `abstraction-protocol`, `deprecate`, `lens-evidence-audit`, `portal-review`) + dedup de `claude-md`; 3 rows novas na tabela de cores (briefing-harness `green` / system-planes `blue` / security `red`).
+- `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-06-skills-mapeamento.md`: rows harness / system-planes / security / quality / deprecate / lens-evidence-audit / portal-review.
+- `templates/project-root-claude-md.md`: fluxo de trabalho ganha `/harness`, `/system-planes`, `/security`.
+- `schemas/core/core-artifact-schema.md`: secao "Canonical topics especializados" (tabela topic -> pasta -> schema-filho -> agente -> nota de hook).
+- `_core/CORE_FOLDER_PROTOCOL.md`: nota das 3 pastas canonicas de nome fixo (harness/system-planes/security).
+- `.claude-plugin/plugin.json`: keywords + `security`, `owasp`, `threat-modeling`.
+
+#### Falso positivo registrado
+
+- `templates/app/claude-md-global.md` usa `{BLOCO_CANONIZED_POINTERS_DYNAMIC}` (resolvido dinamicamente pelo `claude-md-generator` via `reverse_index`, **topic-agnostico**) — artefatos `security` fluem automaticamente; a enumeracao literal de topics vive so no `_core` source (atualizado neste release). Nenhum edit necessario no template materializado.
+
+### Migration impact
+
+```yaml
+materialized_impact:
+  affects_materialized_projects: true
+  migration_required: true
+  migration_complexity: low
+  breaking_changes: []
+  additive_changes:
+    - "Fix do hook beneficia apenas WRITES FUTUROS em core/harness|system-planes|security — projetos com headers ja normalizados manualmente (ex: SoulInbox) nao precisam de acao."
+    - "wave-reviewer categoria canonical_core_consumption: so dispara quando a pasta core/ existe E foi canonizada (pointed_from_briefing: true); projetos sem essas pastas nao veem mudanca."
+    - "6 lentes ganham passo 4.4 condicional (no-op sem core/system-planes/ canonizado)."
+    - "briefing-radar finding security_posture_not_materialized: soft, nunca forca readiness_score 0.0."
+    - "Marcadores de versao sincronizados para v1.28.0 (plugin.json, CLAUDE.md, ARCHITECTURAL_PLAYBOOK.md, README.md, GUIDE.md)."
+  rollback_guidance: trivial
+  affected_projects: "projetos materializados em v1.27.0 migram incrementalmente — auto-update de marcadores de versao em CLAUDE.md raiz via project-structure-curator no proximo /brain-map rebuild."
+```
+
+Migracao: `migrations/v1.27.0-to-v1.28.0.md`.
+
+---
+
+## [1.27.0] - 2026-06-12
+
+### Minor — Security Posture Designer (`/security`) — terceira capacidade transversal opt-in
+
+Release minor introduzindo a **terceira capacidade transversal** que materializa verdade empirica em `core/` antes da modelagem, ao lado do Cognitive Harness Designer (`/harness`, v1.21.0+) e do System Integration Planes Designer (`/system-planes`, v1.21.0+). Diferente da trinca agentica, o `/security` aplica-se a **qualquer arquetipo de projeto** (nao so agentico). Concebido a partir da experiencia empirica de materializar + canonizar `core/security/` no projeto Soul Inbox (15 docs / ~330 medidas). Aprovado pelo operador.
+
+#### Contexto
+
+Projetos reais acumulam superficie de risco (RLS/owner-isolation, nao-exposicao de chaves server-only, abuso/rate-limit, DoS financeiro, prompt injection, sanitizacao, CORS, code-execution sandbox, compliance) que precisa ser mapeada **antes** da modelagem para alimentar a Lente 16 (Riscos) com lastro empirico denso. As capacidades `/harness` (interno-por-agente) e `/system-planes` (fronteiras-externas) nao cobrem a **postura de seguranca acionavel transversal** que atravessa ambos + a app web. O `/security` fecha esse gap como sintese senior cybersecurity foresight.
+
+#### Bloco 1 — Feature nova (5 arquivos novos)
+
+- **`skills/security/SKILL.md`** — comando `/security` (Security Posture Designer). Modos `list` / `enrich` / `enrich --domain=<id>` / `refresh`. Distincao canonica vs `/harness` e `/system-planes` + posicao na pipeline (apos harness/system-planes, antes de readiness).
+- **`skills/security-domains/SKILL.md`** — skill protocolar canonica (`non_user_invocable: true`, `protocol_skill_role: internal_canonical_reference`). Taxonomia-ancora NAO-limitante: **12 Security Domains** applicability-gated + 3 frameworks transversais globais (`_threat-model` STRIDE, `_transversal-invariants`, `_owasp-coverage` Web/API/LLM Top 10) + escalas P0/P1/P2 + status declarado/foresight + anti-padroes transversais + foresight prompts canonicos + doutrina foresight-gap-nao-silenciado + matriz Domain x Lente consumidora.
+- **`agents/briefing/briefing-security.md`** — agente escritor (model: opus, color: red). Postura explicita de **senior cybersecurity foresight analyst**. Le briefing + todo `core/` (incl. `core/harness/` Permission/Control e `core/system-planes/` Edge/Identity/Action/HITL/Cross-Cutting como insumos). Postura GDD + Schema-First Multi-Lente + foresight. Sistematizacao Preview com human-gate.
+- **`schemas/core/security-artifact-schema.md`** — schema canonico dos artefatos `core/security/` (especializa `core-artifact-schema`). Header: `canonical_topic: security`, `security_doc_kind` (readme/threat_model/transversal_invariants/owasp_coverage/domain), `domain_id`, `applicability_status`, `enrichment_status`. Escalas P0/P1/P2 + regras de validacao + doutrina foresight-gap.
+- **`templates/core/security-readme.md` + `templates/core/security-domain.md`** — templates de materializacao.
+
+#### Bloco 2 — Wiring na pipeline canonica
+
+- **`skills/canonize/SKILL.md`** — `canonical_topic: security` adicionado a tabela de topicos suportados + secao "Canonization especifica de `core/security/` (v1.27.0+)" (apontamento "Postura de Seguranca / Security Posture", edges `empirical_anchor` + `references` de lens-16 e 28/20/17/12/14/23/21, doutrina foresight-gap) + referencias.
+- **`agents/modeling/wave-1/lens-16-risks.md`** — passo 4.7 novo: consulta obrigatoria a `core/security/` quando canonizado (Lente 16 e a consumidora primaria). Finding `security_canonical_not_consulted` severidade `critical` se ignorar.
+- **`skills/readiness/SKILL.md`** — recomendacao soft `security_posture_not_materialized` (severidade `medium`, **nao bloqueante**) no escopo `briefing` quando projeto tem superficie de risco e `core/security/` ausente. Trinca transversal recomendada: `/harness` -> `/system-planes` -> `/security`.
+
+#### Bloco 3 — Documentacao (PLAYBOOK + BRIEFING + GUIDE + README + CLAUDE.md)
+
+- **`_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md`** — paragrafo canonico novo "Security Posture Designer como terceira capacidade transversal opt-in (v1.27.0)".
+- **`_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-04-fases-do-plugin.md`** — `briefing-security` adicionado aos agentes da fase Briefing; **`secao-02-estrutura-pastas-plugin.md`** — arvore de agentes (6->7 briefing + `briefing-security.md`); **`_core/ARCHITECTURAL_PLAYBOOK.md`** — marcador de versao bumped.
+- **`GUIDE.md`** — secao 1.7.3 "Security Posture Designer — `/security`" (EDD renumerada para 1.7.4); intro do 1.7 ajustada (quarta capacidade transversal, aplica a qualquer arquetipo).
+- **`README.md`** — fase Briefing 6->7 agentes; row `/security` na tabela de comandos; skill count 57->59; `## Versao` -> v1.27.0.
+- **`CLAUDE.md` raiz** — narrativa v1.27.0+ na linha de versao; arvore de skills (`security/` + `security-domains/`); contagem de agentes 72->73 + briefing 6->7.
+
+#### Bloco 4 — Marcadores de versao sincronizados (1.26.0 -> 1.27.0)
+
+`plugin.json`, `CLAUDE.md` raiz, `_core/ARCHITECTURAL_PLAYBOOK.md`, `README.md`, `GUIDE.md` — os 5 espelhos canonicos do `--version-marker-audit`.
+
+### Migration impact
+
+```yaml
+materialized_impact:
+  affects_materialized_projects: true
+  migration_required: true
+  migration_complexity: low
+  breaking_changes: []
+  additive_changes:
+    - "Nova capacidade opt-in /security — projeto que nunca invoca o comando nao tem core/security/ materializado e nao e afetado."
+    - "Lente 16 Risks ganha passo 4.7 condicional — so dispara quando core/security/ existe E foi canonizado; projetos sem core/security/ nao veem mudanca."
+    - "/readiness ganha recomendacao soft security_posture_not_materialized (medium, nao bloqueante) — nunca bloqueia transicao."
+    - "canonical_topic security suportado por /canonize."
+    - "Marcadores de versao sincronizados em plugin.json, CLAUDE.md, _core/ARCHITECTURAL_PLAYBOOK.md, README.md, GUIDE.md para v1.27.0."
+  rollback_guidance: trivial
+  affected_projects: "projetos materializados em v1.26.0 migram incrementalmente — auto-update de marcadores de versao em CLAUDE.md raiz via project-structure-curator no proximo /brain-map rebuild. Para fechar brechas de seguranca no core/ antes da modelagem, recomenda-se (opt-in) rodar /security enrich apos /harness + /system-planes e antes de /readiness."
+```
+
+Migracao: `migrations/v1.26.0-to-v1.27.0.md`.
+
+---
+
+## [1.26.0] - 2026-06-02
+
+### Minor — Lens 32 integrada na Phase 2 (Phase 2 cobre agora 15 lentes)
+
+Release minor consolidando a integracao completa da Lens 32 (Static Code Quality, v1.23.0+) na pipeline canonica de modelagem pos-Stack Gate, fechando o gap de integracao identificado via auditoria sistematica dos 15 pontos de integracao da lente. Blocos 1+2+3+4+5+6 autorizados pelo operador.
+
+#### Contexto
+
+Lens 32 nasceu em v1.23.0 cobrindo metricas estaticas de qualidade de codigo (cyclomatic, cognitive, module/function size, nesting, maintainability, duplication, tooling) e estava operacionalmente funcional desde entao — agente, schema, Portal, DAG canonico com 13 eixos, axis-cross, taxonomy, impl-reviewer integrado com findings static_quality_threshold_violation/_warning, GUIDE.md mencionando /quality skill e /phase2 lens-32, skill /quality invocavel. Porem **a integracao narrativa ficou parcial**: `MODELING_AND_STACK_PIPELINE.md`, `PLUGIN_BRIEFING/parts/02-fases.md`, `CLAUDE.md` raiz e `phase-2-orchestrator.md` listavam Onda 8 com 4 lentes (8, 18, 26, 30) e Phase 2 com 14 lentes (3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31), sem mencionar Lens 32. Auditoria identificou 7 gaps de integracao (3 criticos / 3 medios / 1 baixo).
+
+#### Bloco 1 — Correcoes narrativas criticas (drift narrativo zerado)
+
+- **G1**: `_core/MODELING_AND_STACK_PIPELINE.md` — secao "### Onda 8 — Validação, evolução e operação humana" agora declara fluxo `8 → 18 → 26 → 30 → 32` com paragrafo descritivo expandido para Static Code Quality (distincao canonica vs Lens 8: estaticas vs dinamicas). Resumo visual atualizado: `Onda 8 (Validação e continuidade): DAG → 8 → 18 → 26 → 30 → 32 → Wave Review`.
+- **G2**: `_core/PLUGIN_BRIEFING/parts/02-fases.md` — tabela de ondas atualiza linha Onda 8 incluindo "Static Code Quality (v1.23.0+)" + linha Fase 2 declarando "15 lentes (v1.26.0+)" com Lens 32 explicita. Pre-condicao dos gates tambem atualizada com referencia ao novo numero.
+- **G3**: `CLAUDE.md` raiz — tabela de ondas linha 167 atualizada de `| 8 | 8, 18, 26, 30 | ... |` para `| 8 | 8, 18, 26, 30, 32 | Validacao e continuidade (tests, evolution, analytics, support, static code quality v1.23.0+) |`. Linha Phase 2 atualizada para "15 lentes (v1.26.0+)" com detalhamento operacional.
+
+#### Bloco 2 — Lens 32 entra na Phase 2 (15 lentes canonicas)
+
+- **G4**: `agents/modeling/phase-2/phase-2-orchestrator.md` — description bumped para "15 lentes (v1.26.0+)", todas as ocorrencias de "14 lentes" substituidas por "15 lentes (v1.26.0+)". Tabela canonica das lentes Phase 2 ganha linha 15: `| 32 | Static Code Quality (v1.26.0+) | Ferramenta concreta (SonarQube/SonarCloud/Qodana/CodeClimate/CodeScene/Codacy/DeepSource/Better Code Hub/hybrid) + plugins linguagem-especificos + integracao CI/CD per provider + gates pre-merge concretos + trend dashboard + hotspot detection + Static Quality Owner |`. Sequencia recomendada de Phase 2 ganha posicao 15 (Lens 32) explicando dependencias: stack completa (linguagens via 22/23/8) + Release Engineering (provider CI/CD em 25) + Observabilidade (trend dashboard via 17).
+- **G5**: `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-04-fases-do-plugin.md` — Stack Gate instrucoes estrategicas atualizadas de "14 lentes que precisam de fase 2" para "15 lentes (v1.26.0+ — anteriormente 14, Lens 32 Static Code Quality adicionada)". Secao "#### Fase 2 das 15 lentes (v1.26.0+) e Onda 8" renomeada e expandida: declara explicitamente lista (3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31, **32**), explica racional (static_analysis_tool tem opcoes concretas pos-Stack Gate, plugins linguagem-especificos dependem do stack, gates CI/CD dependem do provider). Onda 8 declara cinco lentes (8, 18, 26, 30, **32**) com Lens 32 destacada. Note que lentes 8, 26 E 32 aparecem em ambos os fluxos (Onda 8 + Phase 2).
+- **G6**: `_core/MODELING_AND_STACK_PIPELINE.md` — secao "Lentes que imprescindivelmente passam por fase 2 após Stack Gate" ganha bloco para Lens 32 com detalhamento operacional completo (ferramentas, plugins per linguagem, CI/CD per provider, gates, trend dashboard, hotspot detection, Static Quality Owner). Mensagem final "14 lentes" -> "15 lentes (v1.26.0+ — Lens 32 adicionada)". Etapas 10 e 11 + Saida tambem atualizadas (32 lentes total, 15 Phase 2).
+- **G7**: `agents/modeling/wave-8/lens-32-static-code-quality.md` — Posicao na Pipeline atualizada de "Fase 2 pos-Stack Gate: Sim — Stack Gate decide ferramenta concreta (SonarQube, CodeClimate, etc.)." para declaracao expandida explicita: **"Sim — OBRIGATORIA desde v1.26.0+"** + lista de ferramentas + plugins linguagem-especificos + providers CI/CD + gates + trend dashboard + hotspot detection + Static Quality Owner + posicao 15 na sequencia do phase-2-orchestrator.
+- **G8**: `schemas/modeling/per-lens/lens-32-schema.md` — frontmatter ganha campo `**Phase 2 required:** true (v1.26.0+ — Lens 32 entrou na lista canonica das 15 lentes que recebem delta Phase 2, anteriormente 14)`. Secao "Fase 2 (pos-Stack Gate)" reescrita como "Fase 2 (pos-Stack Gate) — OBRIGATORIA desde v1.26.0+" com detalhamento operacional completo: lista de ferramentas (8 plataformas), plugins linguagem-especificos (11 linguagens), integracao CI/CD per provider (5 providers), gates pre-merge concretos, trend dashboard, hotspot detection, Static Quality Owner, posicao na sequencia Phase 2.
+
+#### Bloco 3 — Cosmeticos
+
+- **G9**: `README.md` — diagrama ASCII do pipeline visual atualizado: linha Onda 8 agora declara `→ Static Code Quality (v1.23.0+) → Wave Review` e Phase 2 declara "**15 lentes** contextualizadas em v1.26.0+".
+- **G10**: `GUIDE.md` — tabela Wave 8 ja declarava Static Code Quality corretamente (cosmetico ja resolvido em v1.23.0); linha Phase 2 atualizada de "14 lentes ganham segunda passada" para "**15 lentes (v1.26.0+)** ganham segunda passada com stack concreta — adiciona Lens 32 (ferramenta concreta de analise estatica + plugins linguagem-especificos + gates CI/CD per provider)". Secao "Phase 2" expandida de "as 14 lentes elegiveis" para "as **15 lentes (v1.26.0+)** elegiveis" + Onda 8 mencao a "static code quality v1.23.0+".
+
+### Migration impact
+
+```yaml
+materialized_impact:
+  affects_materialized_projects: true
+  migration_required: true
+  migration_complexity: low
+  breaking_changes: []
+  additive_changes:
+    - "Lens 32 entra na lista canonica das lentes Phase 2 — projetos que ja modelaram Lens 32 em Fase 1 podem opcionalmente rodar /phase2 lens-32 apos Stack Gate concluido para gerar delta com ferramenta concreta."
+    - "Narrativa de Onda 8 atualizada em todos os arquivos canonicos para incluir Lens 32 (Static Code Quality)."
+    - "phase-2-orchestrator.md tabela bumped de 14 para 15 lentes."
+    - "schema lens-32-schema.md declara explicitamente Phase 2 obrigatoria."
+    - "Marcadores de versao do plugin sincronizados em plugin.json, CLAUDE.md, _core/ARCHITECTURAL_PLAYBOOK.md, README.md, GUIDE.md para v1.26.0."
+  rollback_guidance: trivial
+  affected_projects: projetos materializados em v1.25.0 podem migrar incrementalmente — auto-update de marcadores de versao em CLAUDE.md raiz via project-structure-curator no proximo /brain-map rebuild; se projeto ja modelou Lens 32 e ja concluiu Stack Gate, recomenda-se rodar /phase2 lens-32 (opt-in) para gerar delta pos-Stack Gate.
+```
+
+Migracao: `migrations/v1.25.0-to-v1.26.0.md`.
+
+---
+
+## [1.25.0] - 2026-06-02
+
+### Minor — Auditoria E2E retificada + 4 novos modos `/plugin-coherence-check` + 2 skills novas + cross_lens_invariants
+
+Release minor consolidando os 24 gaps identificados na auditoria E2E sistematica das 15 categorias do plugin pos-v1.24.1 + 5 capabilities de foresight cirurgico (Blocos A + B + C autorizados pelo operador).
+
+#### Bloco A — Patches cosmeticos criticos (drift declarativo zerado)
+
+- **A1-A3**: marcadores de versao do plugin sincronizados em todos os espelhos canonicos vivos — `plugin.json` (v1.25.0), `CLAUDE.md` raiz (linha `**Versao:** 1.25.0`), `_core/ARCHITECTURAL_PLAYBOOK.md` (linha `**Plugin atual:** 1.25.0`), `README.md` (contagens reais 72 agentes / 57 skills / 34 migrations / 32 lentes). Anteriormente PLAYBOOK e CLAUDE.md declaravam v1.23.0 enquanto plugin.json ja era v1.24.1 — drift critico entre 3 espelhos canonicos vivos (gaps C1-G1, C1-G2, C4-G6).
+- **A4-A6**: PLAYBOOK §2 ganha 4 agentes ausentes na listagem estrutural — `portal-reviewer` v1.11.0+ (5° agente quality/), `briefing-harness` + `briefing-system-planes` v1.21.0+ (5° e 6° agentes briefing/), `impl-eval-executor` v1.21.0+ (6° agente implementing/), `abstraction-foresight` em modeling/. Drift entre PLAYBOOK §2 e CLAUDE.md raiz (que declarava contagens corretas) eliminado (gaps C4-G1, C4-G2, C4-G3).
+- **A7**: Lente 32 (Static Code Quality, v1.23.0+) — Princípio 1 reescrito de `**Fidelidade total ao Framework de Modelagem.**` para `**Fidelidade total ao Portal canonico (v1.13.0+).**`. Texto anterior contradizia doutrina canonica corrente — MODELING_FRAMEWORK.md esta DEPRECATED desde v1.13.0 (sunset v2.0.0). Padrao Portal-first canonico agora se aplica a todas as 32 lentes (gap C2-G1).
+- **A8**: Princípio 8 da Lente 32 expandido para padrao Grupo A canonico (P18 + P19 com gramatica de fragmentacao coesa por `phases/` ou `parts/` quando substrato cresce acima de 20k tokens), alinhado com Lens 8 e Lens 18 (gap C2-G2).
+- **A9**: Lente 8 (Tests) ganha "Relacao irma: Lente 32" formalizada em Posicao na Pipeline com reciprocidade canonica (anteriormente apenas Lente 32 declarava — drift de reciprocidade) (gap C8-G1).
+- **A10**: skill `/portal-review` ganha argumento `--scan-projects` exposto explicitamente no SKILL.md (anteriormente apenas implicito no agente) (gap C11-G1).
+- **A11**: skill `/foresight` documenta composicao com `briefing-harness` + `briefing-system-planes` explicitamente (anteriormente comportamento implicito do `briefing-foresight` — operador podia nao saber que `/foresight` cobre cognitive harness por composicao) (gap C12-G1).
+- **A12**: `migrations/README.md` ganha `total_migrations: 34` recontagem canonica via Glob (anteriormente `30` defasado — gap C6-G1).
+- **A13**: README.md ganha recontagem canonica de skills via Glob (57 reais).
+- **A14**: `schemas/sdd/stochastic-spec-schema.md` ganha secao `## Gatilho de Geracao (v1.25.0+)` declarando invariante condicional: spec stochastic e gerada SE E SOMENTE SE fatia tem componentes estocasticos (Lente 21 declara `llm_posture != none` OR `eval_strategy != none` OR `agentic_workflows != none` OR briefing menciona componentes IA/agentic). Finding `stochastic_spec_orphan` severidade medium quando gerada em fatia puramente deterministica (gap C9-G1).
+- **A15**: `_core/APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md` confirmado materializado (audit do gap C10-G1).
+- **C3-G1**: nota canonica explicita sobre ausencia de pasta `commands/` formalizada em PLAYBOOK §2 + CLAUDE.md raiz — plugin opera 100% via `skills/<nome>/SKILL.md` (cada SKILL.md tem frontmatter `description` + `argument-hint` + `allowed-tools` consumido pelo Claude Code como definicao de comando). Esclarecimento previne developers novos de tentarem materializar capability via `commands/` por convencao implicita.
+
+#### Bloco B — Capabilities novas (foresight)
+
+- **B1**: `/plugin-coherence-check --version-marker-audit` (Categoria R) — finding `plugin_version_marker_drift` severidade high detecta drift entre `plugin.json#version`, `CLAUDE.md#Versao`, `_core/ARCHITECTURAL_PLAYBOOK.md#Plugin atual`, `README.md`, `GUIDE.md#Versao do plugin`. Sub-categorias: `version_drift_claude_md`, `version_drift_playbook`, `version_drift_readme`, `version_drift_guide`. Severidade escalada para `critical` quando plugin.json sozinho contra todos os outros (sinal de release nao completo). Resolve C1-G1/G2/C4-G6 mecanicamente em auditorias futuras.
+- **B2**: `/plugin-coherence-check --orphan-skills` (Categoria S) — finding `orphan_skill_marker` severidade medium detecta skills publicas (`non_user_invocable: false`) sem consumidor em agentes/docs/outras skills. Sub-categorias: `skill_unreferenced_in_docs`, `skill_invokes_missing_agent`, `skill_missing_marker`. Excecoes: 7 skills protocolares (`non_user_invocable: true` + `protocol_skill_role: internal_canonical_reference`).
+- **B3**: skill `/lens-evidence-audit` nova — audita evidencia canonica de lentes modeladas em projeto materializado: `evidence.graph_snapshot.run_id` presente, edges `consults_canonical` para Portal taxonomy+axis-cross, `_dag.md` lido como input, ancoragem reversa em specs/tasks downstream. 5 findings novos: `lens_evidence_missing` critical, `lens_portal_consultation_missing` high, `lens_dag_input_missing` high, `lens_no_consumers` medium, `lens_run_id_stale` low. Detecta lentes "vazias" (sem genealogia) e "ilhas" (sem rota descendente). Argumentos: `wave-N`, `lens-NN`, `--all`, `--strict`.
+- **B4**: skill `/deprecate <path> [--reason] [--successor] [--severity]` nova — **lifecycle terminal canonico**. Marca artefato do Brain como deprecated com frontmatter completo (`deprecated_at`, `deprecation_reason`, `successor_ref`, `deprecated_in_briefing_version`, `deprecated_in_plugin_version`, `deprecated_severity`), atualiza grafo materializado com status terminal (`node_index[].status = "deprecated"`, edges `deprecated_in_favor_of` ou `terminal_deprecated`), preserva rastreabilidade historica integral (NUNCA destrutiva — apenas anota). Finding novo `deprecated_anchor_consumed` no wave-reviewer/spec-reviewer/gap-radar com sub-categorias: `deprecated_anchor_consumed_with_successor` medium, `deprecated_anchor_consumed_terminal` high. Human-gate em duas etapas obrigatorio. Suporta `--cascade-cohesive` para artefatos com fragmentacao P19.
+- **B5**: `/plugin-coherence-check --migration-index-audit` (Categoria T) — formaliza drift bidirecional entre `migrations/README.md` indice e arquivos fisicos. Findings: `migration_file_orphan` (arquivo sem entry — severidade high), `migration_index_orphan` (entry sem arquivo — severidade critical). Estende Categoria G existente.
+- **B6**: schemas `lens-08-schema.md` + `lens-21-schema.md` + `lens-32-schema.md` ganham campo `cross_lens_invariants[]` declarando relacao sister/collaborator/consumer entre lentes com `canonical_axes[]` (eixos exclusivos) + `forbidden_axes_overlap[]` (eixos pertencentes a lente irma). Wave-reviewer ganha 3 findings novos: `tdd_edd_duplication` severidade high (sobreposicao Lens 8 ↔ Lens 21 — TDD+EDD duplicado), `tdd_static_duplication` severidade medium (Lens 8 ↔ Lens 32 — dinamica vs estatica duplicada), `cross_lens_invariant_violation` severidade conforme invariante.
+- **B7**: Princípio 8 da Lens 32 expandido para padrao P18 + P19 com gramatica de fragmentacao coesa (`phases/` ou `parts/`).
+- **B8**: templates `system-plane.md` archetypal — deferido para v1.26.0 (capability planejada mas nao crítica para v1.25.0).
+- **B9**: marcacao positiva `non_user_invocable: false` + `protocol_skill_role: public_invocable` propagada em todas as **50 skills publicas invocaveis** (anteriormente ausencia = publica por convencao implicita — agora marcador positivo permite auditoria estrutural explicita via `--orphan-skills` e finding `skill_missing_marker`). 7 skills protocolares mantem `non_user_invocable: true` + `protocol_skill_role: internal_canonical_reference` introduzido em v1.24.0+.
+- **B10**: `decision-axes-gate` agent ganha passo explicito de propagacao `abstraction-decisions-wave-{N}.md` → `_dag.md` com campo novo `axis_origin: canonical | abstraction_decision | dag_branch_extension` (anteriormente apenas `axis_source` — `axis_origin` adicionado por simetria, facilita wave-reviewer e plugin-coherence-check distinguir origem).
+- **B11**: `/plugin-coherence-check --materialized-claude-md` (Categoria U) — finding `materialized_claude_md_drift` audita CLAUDE.md de projeto materializado contra estado real do Brain. 4 sub-categorias: `claude_md_plugin_version_lag` high, `claude_md_briefing_version_lag` medium, `claude_md_structure_drift` medium, `claude_md_core_table_drift` medium.
+
+#### Bloco C — Decisoes dependentes resolvidas
+
+- **C1 — Enforcement automatico de bump:** opcao **hibrida** adotada. `self-improve` mantem human-gate em duas etapas (Principio Inviolavel 1 preservado), mas ganha **deteccao proativa** via `--version-marker-audit` (Categoria R). Quando self-improve bumpa `plugin.json`, propoe automaticamente atualizacao dos espelhos canonicos em etapa de aprovacao consolidada (`CLAUDE.md`, `_core/ARCHITECTURAL_PLAYBOOK.md`, `README.md`, `GUIDE.md`). Eliminacao mecanica do drift cosmetico no proximo bump.
+- **C2 — Realocacao skills protocolares para `skills/_protocols/`:** mantida planejada para v2.0.0 (junto com sunset do MODELING_FRAMEWORK.md). Em v1.25.0 apenas reforco da marcacao canonica `non_user_invocable: true` + `protocol_skill_role: internal_canonical_reference` (mantida desde v1.24.0+). Adiamento por consistencia narrativa — operador valida em v2.0.0 conjunto completo de breaking changes.
+
+### Migration impact
+
+```yaml
+materialized_impact:
+  affects_materialized_projects: true
+  migration_required: true
+  migration_complexity: low
+  breaking_changes: []
+  additive_changes:
+    - "Marcadores de versao do plugin sincronizados (cosmetico, sem ruptura operacional)."
+    - "PLAYBOOK §2 ganha 4 agentes listados (sem mudanca de comportamento)."
+    - "Lente 32 Principio 1 reescrito para Portal-first (sem ruptura — Portal ja era fonte canonica desde v1.13.0)."
+    - "4 novos modos de /plugin-coherence-check (--version-marker-audit, --orphan-skills, --migration-index-audit, --materialized-claude-md) — opt-in puro."
+    - "2 skills novas: /lens-evidence-audit + /deprecate (capabilities novas opt-in puro)."
+    - "Schemas lens-08/lens-21/lens-32 ganham cross_lens_invariants[] (campo aditivo)."
+    - "Wave-reviewer ganha 3 findings novos (tdd_edd_duplication, tdd_static_duplication, cross_lens_invariant_violation) — detecta automaticamente, nao bloqueia projetos existentes salvo sobreposicao real."
+    - "50 skills publicas ganham non_user_invocable: false + protocol_skill_role: public_invocable (marcador positivo aditivo)."
+    - "Schema stochastic-spec ganha secao Gatilho de Geracao (clarificacao operacional sem ruptura)."
+    - "skill /portal-review ganha --scan-projects (argumento aditivo)."
+    - "skill /foresight ganha documentacao de composicao com /harness + /system-planes (sem ruptura — comportamento ja existente)."
+  rollback_guidance: trivial
+  affected_projects: projetos materializados em v1.24.1 podem migrar incrementalmente — apenas auto-update de marcadores de versao em CLAUDE.md raiz via project-structure-curator no proximo /brain-map rebuild
+```
+
+Migracao: `migrations/v1.24.1-to-v1.25.0.md`.
+
+---
+
+## [1.24.1] - 2026-06-02
+
+### Patch — Cosmeticos pos-closeout v1.24.0 (G10, G12, G13, G14 da auditoria E2E)
+
+Patch puramente documental fechando 4 cosmeticos:
+- G10: `briefing-resolver` documentado em CLAUDE.md como agente delegado por `briefing-ingest` (sem skill invocavel direta).
+- G12: `marketplace.json` convencao confirmada (vive em `local-marketplace/.claude-plugin/`, nao no plugin).
+- G13: `PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` confirmado materializado (Glob truncado anteriormente).
+- G14: `_core/MODELING_FRAMEWORK/` sunset v2.0.0 ja documentado em DEPRECATED.md.
+
+Sem mudancas estruturais. Migracao bump-only.
+
+### Migration impact
+
+```yaml
+materialized_impact:
+  affects_materialized_projects: false
+  migration_required: bump_only
+  breaking_changes: []
+  additive_changes: []
+  rollback_guidance: trivial
+```
+
+Migracao: `migrations/v1.24.0-to-v1.24.1.md`.
+
+---
+
+## [1.24.0] - 2026-06-02
+
+### Minor — Doutrina retificada do Strategic Mapping (5 invariantes da agnose ao projeto) + closeout v1.21.0 + sweep 31 lentes Portal-first
+
+Release **MINOR** que fecha 4 frentes interligadas identificadas em auditoria E2E (operador, 2026-06-02). Estrutural mas backward-compatible para projetos materializados sem SM canonizado.
+
+### Doutrina retificada — Strategic Mapping como camada paralela agnostica permanente
+
+`_core/STRATEGIC_MAPPING_PROTOCOL.md` bumpa para **v2.0.0** com doutrina canonica corrigida. Versoes 1.0.0-1.2.0 declaravam Strategic Mapping (SM) como **canonizavel via `/canonize`** com edges `empirical_anchor` materializados no grafo — esquema **descontinuado** em v2.0.0 retificando para a intencao original do operador: SM e **camada paralela transversal agnostica ao projeto**. Extrai conhecimento que nasceu no contexto do projeto (taxonomias, decomposicoes analiticas, positioning landscapes, segmentation matrices, stack options) para **uso externo em outros contextos, outros projetos, outras finalidades** — completamente fora do escopo do projeto onde nasceu.
+
+**Os 5 invariantes da agnose ao projeto (canonicos, inviolaveis):**
+
+1. **NAO e canonizavel.** SM NUNCA sera apontado pelo briefing. `/canonize` e `/ingest --from-core` nao operam sobre `_strategic/`.
+2. **NAO e mapeado no Brain.** `brain-map` v1.24.0+ exclui `_strategic/**` da varredura. `_graph/edges.yaml` + `_graph/index.yaml` nao contem nodes nem edges referenciando `_strategic/`.
+3. **NAO entra na pipeline canonica.** Lentes de modelagem nao consultam `_strategic/` como input. Specs SDD nao referenciam. Tasks nao ancoram. Gates nao deliberam.
+4. **NAO entra em radar de gaps.** `/radar`, `/readiness`, `/sync`, `/status`, `/plugin-coherence-check` excluem explicitamente `_strategic/` do escopo de varredura.
+5. **NAO afeta versionamento ou migracao do projeto.** Mudancas em `_strategic/` nao bumpam briefing, nao demandam revisao de modelagem, nao geram bug-log.
+
+### Lens-21 (Harness) consome skills protocolares canonicas (G1 da auditoria E2E)
+
+Passo 4.7 NOVO no `agents/modeling/wave-6/lens-21-harness.md` — consulta obrigatoria a 3 skills protocolares canonicas introduzidas em v1.21.0:
+
+- `skills/harness-9-dimensions/SKILL.md` — 9 Harness Dimensions + 69 sub-itens + 10 principios transversais + 11 mecanismos transversais.
+- `skills/agent-evaluation-protocol/SKILL.md` — EDD com 4 dimensoes ortogonais + 3 modos de julgamento + 5 categorias de golden + Multi-Judge Majority Voting.
+- `skills/harness-integration-planes/SKILL.md` — 14 Integration Planes (consulta condicional).
+
+Principio 1 da Lente 21 reescrito de "Fidelidade total ao Framework de Modelagem" (MODELING_FRAMEWORK DEPRECATED desde v1.13.0) para "Fidelidade total ao Portal canonico + skills protocolares (v1.24.0+)". Trinca v1.21.0 (`briefing-harness` + `briefing-system-planes` + `impl-eval-executor`) finalmente fecha com Lente 21 como consumidor primario declarado.
+
+### Sweep 31 lentes Portal-first (G3 da auditoria E2E)
+
+Todas as 31 lentes pre-existentes (exceto lens-21 ajustada manualmente e lens-32 que ja nasceu Portal-first) tem principio 1 reescrito via script `sweep_lenses.py`: 30 atualizacoes. 13 lentes do Grupo B (P18 per-aplicacao) tem principio 8 atualizado para referenciar `_core/MODELING_PORTAL/` em vez de `_core/MODELING_FRAMEWORK.md` deprecated. Bloco "Conteudo Integral da Lente" permanece como **fallback transitional historico** para projetos materializados pre-v1.13.0, mas Portal prevalece quando materializado (todas as 32 lentes em v1.13.0+ ja tem Portal).
+
+### Invariante canonica no edge-schema (G4 retificado da auditoria E2E)
+
+Auditoria E2E inicial sugeriu adicionar `_strategic/` como destino valido de `empirical_anchor` — clarificacao do operador inverteu o entendimento: SM NUNCA gera empirical_anchor (Invariante 2 da agnose). `schemas/_graph/edge-schema.md` ganha invariante canonica declarando explicitamente que `_strategic/{slug-mapping}/` **NAO** e destino valido. Exclusao defense-in-depth aplicada em: `brain-map` (passo 3.5), `gap-radar` (passo 7.1), `briefing-radar` (passo 4.8), `wave-reviewer` (principio 7), `/radar` (passo 8).
+
+### Skills protocolares com marcacao canonica (G7 da auditoria E2E)
+
+As 7 skills protocolares internas (`harness-9-dimensions`, `harness-integration-planes`, `agent-evaluation-protocol`, `foresight-presentation`, `strategic-abstraction`, `strategic-abstraction-audit`, `strategic-mapping-folder-structure`) ganham campo canonico no frontmatter:
+
+- `non_user_invocable: true`
+- `protocol_skill_role: internal_canonical_reference`
+
+Decisao: NAO mover para namespace `skills/_protocols/` em v1.24.0 — paths sao referenciados por 30+ agentes; mover quebraria runtime sem ganho operacional imediato. Marcacao no frontmatter + finding novo em `plugin-coherence-check` (`protocol_skill_contract_drift`) garante deteccao de drift. Migracao futura para namespace dedicado planejada para v2.0.0 com mudanca coordenada de todos os consumidores.
+
+### Changed
+
+- `_core/STRATEGIC_MAPPING_PROTOCOL.md` bumpa para v2.0.0 (doutrina retificada).
+- `agents/transversal/strategic-mapper.md` — proposito + principio 5 + anti-padroes + output reescritos para refletir agnose; entrada de versionamento v2.0.0.
+- `agents/transversal/strategic-definer.md` — proposito atualizado declarando heranca da agnose do mapping pai.
+- `agents/modeling/wave-6/lens-21-harness.md` — principio 1 + 8 reescritos; passo 4.7 NOVO (consulta a skills protocolares).
+- **30 agentes de lente** (todas exceto lens-21 e lens-32) — principio 1 reescrito para Portal-first.
+- **13 agentes de lente** (Grupo B P18) — principio 8 atualizado para Portal canonico.
+- `agents/transversal/brain-map.md` — passo 3.5 reescrito (`_strategic/` EXCLUIDO da varredura).
+- `agents/quality/wave-reviewer.md` — categoria `static_quality_threshold_coverage` + principio 7 (exclusao `_strategic/`).
+- `agents/quality/portal-reviewer.md` — descoberta de Lente 32 via Glob.
+- `agents/briefing/briefing-radar.md` — passo 4.8 NOVO (`_strategic/` EXCLUIDO).
+- `agents/transversal/gap-radar.md` — passo 7.1 NOVO (`_strategic/` EXCLUIDO).
+- `skills/radar/SKILL.md` — passo 8 NOVO (`_strategic/` EXCLUIDO).
+- `schemas/_graph/edge-schema.md` — invariante canonica `_strategic/` nao e destino valido de `empirical_anchor`.
+- `skills/plugin-coherence-check/SKILL.md` — Categoria Q estendida com findings da agnose; 4 finding_keys novos.
+- `7 skills protocolares` ganham `non_user_invocable: true` + `protocol_skill_role: internal_canonical_reference`.
+
+### Migration impact
+
+```yaml
+materialized_impact:
+  affects_materialized_projects: partially
+  migration_required: case_by_case
+  breaking_changes:
+    - "SM canonizado pre-v1.24.0 (raro) exige decisao do operador: des-canonizar (Opcao 1) ou mover para core/ (Opcao 2)"
+  additive_changes:
+    - "5 invariantes da agnose ao projeto"
+    - "Skill protocol skills consultation no lens-21"
+    - "Sweep 31 lentes Portal-first"
+    - "Exclusao _strategic/ em 5 mecanismos do plugin"
+    - "4 findings novos em plugin-coherence-check"
+  rollback_guidance: |
+    - Caso A (projeto sem _strategic/): trivial (bump-only).
+    - Caso B (SM nao-canonizado): trivial (header pode ser opcionalmente simplificado).
+    - Caso C (SM canonizado): nao recomendado reverter — doutrina v2.0.0 e canonica.
+```
+
+Migracao: `migrations/v1.23.1-to-v1.24.0.md`.
+
+---
+
+## [1.23.1] - 2026-06-02
+
+### Patch — Closeout v1.23.0 + indice de migracoes completo + drift narrativo "31 lentes" -> "32 lentes"
+
+Patch puramente documental fechando 6 gaps moderados/menores identificados na auditoria E2E (operador, 2026-06-02):
+
+- **G2:** Sweep "31 lentes" -> "32 lentes" propagado em README.md, GUIDE.md, CLAUDE.md raiz, PLUGIN_BRIEFING, ARCHITECTURAL_PLAYBOOK (secoes 02, 04, 13, 14), SDD_PIPELINE.md, TIMESTAMP_PROTOCOL.md, PRODUCT_TAXONOMY_GLOSSARY.md, DECISION_AXES_BY_LENS.md, PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md, _core/CLAUDE.md.
+- **G5:** Lente 32 integrada ao `wave-reviewer` (categoria `static_quality_threshold_coverage` cross-Lens 8/22) + `portal-reviewer` (descoberta via Glob) + `PROTOCOLO_SINCRONIA` (entrada v2.1.0 com sync log Lente 32 explicito — 13 eixos espelhados).
+- **G6:** Recontagem de agentes em README.md (68 -> 72 reais via Glob).
+- **G8:** `migrations/README.md` reconstruido — tabela canonica com 30 entradas reais (anterior listava apenas 17 com saltos v1.9.1 → v1.20.0). `total_migrations: 30`, `last_updated: 2026-06-02`.
+- **G9:** `/quality` documentado em `_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md` como skill canonica paralela a `/qa` no fluxo de implementacao.
+- **G11:** `_core/CODE_QUALITY_PRINCIPLES_CATALOG.md` (v1.22.0+) referenciado em `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-13-referencia-cruzada.md`.
+
+Sem mudancas estruturais. Migracao bump-only.
+
+### Migration impact
+
+```yaml
+materialized_impact:
+  affects_materialized_projects: false
+  migration_required: bump_only
+  breaking_changes: []
+  additive_changes:
+    - "Categoria static_quality_threshold_coverage no wave-reviewer"
+    - "Indice de migracoes completo"
+    - "Paragrafos novos sobre /quality + CODE_QUALITY_PRINCIPLES_CATALOG no briefing-mestre"
+  rollback_guidance: trivial
+```
+
+Migracao: `migrations/v1.23.0-to-v1.23.1.md`.
+
+---
+
+## [1.23.0] - 2026-06-02
+
+### Minor — Lente 32: Static Code Quality canonica (metricas estaticas formalizadas)
+
+Release **MINOR** que introduz a **Lente 32 — Static Code Quality** (Onda 8), formalizando metricas estaticas de qualidade de codigo como disciplina canonica do plugin, separadas das metricas dinamicas de testes (Lente 8). Adiciona skill `/quality` invocavel e finding novo `static_quality_threshold_violation` no `impl-reviewer`. Cross-pedido com CODE_QUALITY_PRINCIPLES_CATALOG (v1.22.0+) — principio `static_quality_gates` resolve parametros dinamicamente desta lente.
+
+### Added
+
+- **`agents/modeling/wave-8/lens-32-static-code-quality.md`** — agente da Lente 32 (cor `green`, Onda 8). Predecessora: Lente 8 (Tests — relacao irma). Fase 2 pos-Stack Gate obrigatoria.
+- **`_core/MODELING_PORTAL/core/lens-32-static-code-quality/taxonomy.md`** — portal taxonomy: vocabulario canonico (McCabe 1976 cyclomatic, SonarSource 2018 cognitive, Halstead 1977, Maintainability Index Microsoft 1994, hotspot detection CodeScene), 10 heuristicas, 9 anti-padroes, Tier 1 platforms (SonarQube, SonarCloud, CodeClimate, CodeScene, Qodana, Codacy, DeepSource, Better Code Hub) + Tier 2 linters per linguagem (Python, JS/TS, Java, C#, Go, Rust, Ruby, PHP, C++, Kotlin, Swift), bibliografia.
+- **`_core/MODELING_PORTAL/core/lens-32-static-code-quality/axis-cross.md`** — portal axis-cross: 8 eixos canonicos + 5 eixos estendidos, 4 arquetipos (Permissive baseline, Strict enterprise, Greenfield disciplined, Legacy with progressive tightening), 6 combinacoes anti-padrao, 8 regras invalidas R1-R8.
+- **`schemas/modeling/per-lens/lens-32-schema.md`** — schema validador + cross com CODE_QUALITY_PRINCIPLES_CATALOG + Lente 8 + Lente 22.
+- **Entrada DAG canonica** em `_core/DECISION_AXES_BY_LENS.md` (secao "Lente 32"): 13 eixos novos (cyclomatic_complexity_threshold, cognitive_complexity_threshold, module_size_threshold, function_size_threshold, nesting_depth_threshold, maintainability_index, code_duplication_threshold, static_analysis_tool, threshold_strategy, new_code_period_policy, hotspot_detection, static_quality_owner, trend_dashboard).
+- **Skill `/quality`** (`skills/quality/SKILL.md`) — gera relatorio de qualidade estatica do projeto. Roda ferramenta configurada (SonarQube/CodeClimate/Qodana/linters), reporta findings + hotspots + tendencia, persiste snapshot em `{slug}-brain/operational/quality-reports/`. Modos: padrao, `--scope=<subsystem>`, `--baseline`, `--ci-gate`.
+- **Finding `static_quality_threshold_violation`** (severidade `critical`, bloqueia DoD) + **`static_quality_threshold_warning`** (severidade `high`, ack do operador) no `impl-reviewer`. Threshold strategy resolvida via Lente 22 quando `per_layer`/`per_subsystem`. New code period respeitado.
+
+### Changed
+
+- **`impl-reviewer`** — principio 7 novo: validar gates da Lente 32 quando modelada.
+- **Onda 8** ganha 1 lente nova (passa de 4 para 5).
+
+### Migration impact
+
+```yaml
+materialized_impact:
+  affects_materialized_projects: true
+  migration_required: opt_in
+  breaking_changes: []
+  additive_changes:
+    - "Nova lente: Lente 32 Static Code Quality (Onda 8)"
+    - "Nova skill: /quality"
+    - "Novo finding: static_quality_threshold_violation no impl-reviewer"
+    - "13 eixos novos no DAG canonico"
+  opt_in_features:
+    - "Modelagem da Lente 32 — opt-in via /dag 8 + /model wave-8"
+    - "/quality invocavel apenas quando Lente 32 modelada"
+    - "Findings da Lente 32 ativos apenas quando static_analysis_tool != none"
+  reversibility: high
+```
+
+Projetos em v1.22.0 rodam `/migrate-project` para bump; modelagem da Lente 32 e opt-in. Detalhes em `migrations/v1.22.0-to-v1.23.0.md`.
+
+---
+
+## [1.22.0] - 2026-06-02
+
+### Minor — Templates CLAUDE.md de App dinamicos via DAG + CODE_QUALITY_PRINCIPLES_CATALOG
+
+Release **MINOR** que transforma os 2 templates de CLAUDE.md de app (`claude-md-global.md` + `claude-md-specific.md`) em **artefatos dinamicos resolvidos via DAG** em vez de estaticos hardcoded. Resolve drift de longa data: principios de qualidade de codigo (Secao 5) que listavam DRY/KISS/YAGNI/SOLID/Object Calisthenics hardcoded mesmo quando o DAG do projeto detectava anti-padrao para algum deles. Introduz apontamentos canonizados condicionais (Secao 6.1 nova) para `core/*` + `_strategic/*` apos canonizacao (cross v1.20.0+ + v1.21.0+), e Secao 7 dedicada para TDD+EDD aplicaveis a esta subpasta (cross v1.21.0+).
+
+### Added
+
+- **`_core/CODE_QUALITY_PRINCIPLES_CATALOG.md`** — catalogo canonico de 8 principios (DRY, KISS, YAGNI, SOLID, Object Calisthenics, EDD, TDD, Static Quality Gates) com triggers de inclusao/exclusao por eixos do DAG. 3 aplicabilidades (`universal`, `conditional`, `specialized`). Materializacao dinamica de parametros via DAG. Extensivel via `metadata.yaml#code_quality_principles.custom[]` + `overrides[]`. 8 regras canonicas de resolucao.
+- **`schemas/plugin/code-quality-principles-catalog-schema.md`** — schema validador do catalogo + sintaxe de triggers (simples, `valor_in`, composto `AND`) + 11 findings canonicos para `plugin-coherence-check` (code_quality_principle_drift, principle_id_conflict, directive_too_long, universal_with_inclusion_triggers, conditional_without_triggers, exclusion_without_rationale, invalid_axis_reference, dynamic_without_params, parameter_axis_not_found, invalid_version_format, principle_semantic_duplicate).
+- **Secao 6.1 dos templates** (Artefatos canonizados consumidos por esta subpasta) — apontamentos 1-linha dinamicos a `core/*` + `_strategic/*` quando `pointed_from_briefing: true`. Cobre canonical_topics: `harness_design` (v1.21.0+), `system_planes` (v1.21.0+), `strategic_mapping` (v1.20.0+), `empirical_proof` / `freeform` (v1.13.0+).
+- **Secao 7 dos templates** (Disciplinas de Validacao TDD + EDD) — declara TDD para deterministico, EDD para estocastico, sequencia TDD->EDD em tasks hibridas. BLOCO_EVAL_REQUIRED_DYNAMIC condicional quando subpasta tem tasks com `evaluation_required: true`.
+- **Modo `--check`** no `claude-md-generator` — read-only diff entre CLAUDE.md atual e o que seria gerado. Reporta 6 categorias de drift: `template_outdated`, `catalog_outdated`, `principles_drift`, `canonized_pointers_drift`, `validation_drift`, `dag_stale_at_generation`.
+- **Modo `--refresh-canonized`** — reexecuta apenas passo 4.6 (canonized pointers) apos `/canonize`.
+- **Frontmatter rastreavel** no CLAUDE.md gerado: `claude_md_template_version`, `code_quality_catalog_version`, `dag_snapshot_run_id`, `resolved_principles` (included + suppressed + suppression_rationales + dag_axes_consulted + fallback_mode), `canonized_pointers`, `validation_disciplines`.
+- **Skill `/claude-md` estendida** com `--check` e `--refresh-canonized`.
+
+### Changed
+
+- **`templates/app/claude-md-global.md`** + **`_core/APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md`** — Secao 5 reformulada para dinamica (era 5 principios hardcoded); Secao 2 (Simplicity First) com linha condicional sobre abstracao via `lens-10.abstraction_strategy`; Secao 6 ganhou sub-secao 6.1 nova; Secao 7 nova (TDD+EDD); Secao 8 renomeada de "Sub-Design-Systems" (era 7); Secao 9 renomeada de "Idioma" (era 8). Total: 9 secoes (era 8).
+- **`agents/transversal/claude-md-generator.md`** — passos 4.5 (resolver principios via DAG), 4.6 (resolver canonized pointers), 4.7 (resolver disciplinas TDD/EDD) adicionados. Modo `--check` e `--refresh-canonized` documentados.
+- **Tamanho previsto pos-migracao:** CLAUDE.md de subpasta cresce de ~12kB para ~13-16kB (folga grande vs limite operacional 50kB).
+
+### Deprecated
+
+- **Listagem hardcoded de DRY/KISS/YAGNI/SOLID/Object Calisthenics na Secao 5** — substituida pelo catalogo dinamico. CLAUDE.md gerados em v1.21.0- permanecem funcionais; regeneracao via `/claude-md` opt-in.
+
+### Migration impact
+
+```yaml
+materialized_impact:
+  affects_materialized_projects: true
+  migration_required: semi_automatic
+  breaking_changes:
+    - "Secao 5 do CLAUDE.md de app deixou de listar principios hardcoded"
+    - "Numeracao de secoes shiftada: Sub-DS era 7 -> agora 8; Idioma era 8 -> agora 9; Secao 6.1 e 7 novas"
+  additive_changes:
+    - "_core/CODE_QUALITY_PRINCIPLES_CATALOG.md"
+    - "schemas/plugin/code-quality-principles-catalog-schema.md"
+    - "Modos /claude-md --check e --refresh-canonized"
+    - "Frontmatter rastreavel no CLAUDE.md gerado"
+    - "Finding code_quality_principle_drift no plugin-coherence-check"
+  opt_in_features:
+    - "Regeneracao de CLAUDE.md via /claude-md — projetos podem manter v1.21.0 indefinidamente"
+    - "metadata.yaml#code_quality_principles.custom[] — extensoes por projeto"
+  reversibility: high
+```
+
+Projetos em v1.21.0 rodam `/migrate-project` para bump; regeneracao de CLAUDE.md e opt-in. Detalhes em `migrations/v1.21.0-to-v1.22.0.md`.
+
+---
+
+## [1.21.0] - 2026-06-02
+
+### Minor — Harness Engineering Suite + Eval-Driven Development (EDD) canonico
+
+Release **MINOR** que introduz uma **trinca canonica opt-in** estruturando sistemas com Cognitive Harness — agentes IA, Integration Planes e Eval-Driven Development. Tres capacidades complementares introduzidas como camada paralela ao Empirical Canonical (v1.13.0+) e ao Strategic Mapping (v1.17.0+), opt-in puro (projeto que nunca invoca os comandos nunca tem as pastas materializadas).
+
+#### Filosofia
+
+Operador validou empiricamente em arquivos `_strategic/harness/` 3 substratos canonicos: as **9 Harness Dimensions** que estruturam o Cognitive Environment ao redor de um Foundation Model, os **14 Integration Planes** que decompoe funcionalmente o sistema onde o harness se conecta com o mundo, e a disciplina **Agent Evaluation / EDD** com 4 dimensoes ortogonais, 3 modos de julgamento, 5 categorias de golden, Multi-Judge Majority, online evaluation e enrichment loop. v1.21.0 absorve essas tres disciplinas como capacidades canonicas do plugin, preservando integralmente vocabulario taxonomico. A Lente 21 (Harness Engineering AI/Agentic) ganha **cobertura integral das 9 dimensoes** (4 eixos novos fechando Communication, Permission, Control, Observability) + **disciplina EDD formalizada** (5 eixos novos: evaluation_dimensions, judge_strategy, golden_dataset_governance, online_evaluation_posture, enrichment_loop). A Lente 8 (Tests) tem o eixo `ai_tests` removido (movido para Lente 21 — eliminando drift de 2 anos com `eval_strategy`) e ganha `mocks_strategy_for_stochastic` cobrindo o caso especifico de TDD que mocka componente estocastico.
+
+#### Added
+
+**Skills protocolares canonicas (3 NOVAS, internas):**
+
+- `skills/harness-9-dimensions/SKILL.md` — Skill protocolar das 9 Harness Dimensions com taxonomia integral: 9 dimensoes, 69 sub-itens preservados, 10 principios transversais, 11 mecanismos transversais (hooks, tracing, schemas, sandbox, audit log, flags, queues, vault, caching, retry, embeddings), anti-padroes canonicos por dimensao + cross-dimensionais. Consumida internamente por `briefing-harness`, `lens-21-harness`, `impl-eval-executor`, reviewers. NAO invocavel diretamente.
+- `skills/harness-integration-planes/SKILL.md` — Skill protocolar dos 14 Integration Planes com taxonomia integral: Channel, Edge & Admission, Durable Workflow, Pre-Processing, Identity & Tenancy, Context Assembly, Reasoning & Planning, Action via Protocols, Human Oversight, Observability & Feedback, Outbound & Delivery, Operations & Admin, Stateful Persistence, Cross-Cutting Concerns. Matriz Plane x Harness Dimension, failure modes por plane, decisoes cross-plane invariantes, stack bindings (Kestra, Temporal, LangChain, Postgres, Twilio, etc.), 3 padroes de composicao arquetipicos (Conversational AI assistant B2C, Agentic workflow automation B2B, Agentic developer tool), anti-padroes transversais a multiplos planes.
+- `skills/agent-evaluation-protocol/SKILL.md` — Skill protocolar da disciplina Eval-Driven Development (EDD) canonica: 4 dimensoes ortogonais (Trajectory Correctness, Tool-Call Correctness, Final Output Quality, Operational Metrics), 3 modos de julgamento (Deterministic Match, Programmatic Check, LLM-as-a-Judge com G-Eval), 5 categorias canonicas de golden dataset (Happy Path, Edge Cases, Adversarial, Regression, Multi-Turn), Multi-Judge Majority Voting com 3 familias distintas como sweet spot canonico, vieses canonicos de juiz + mitigacoes (Position Bias, Verbosity Bias, Self-Preference Bias, Rubric Drift, CoT Inflation), Offline + Online Evaluation, Shadow + Canary, Drift Detection, Enrichment Loop, evaluators especializados por architectural pattern (ReAct, Plan-and-Execute, Self-Refine, Reflexion, Multi-Agent, Tool-Heavy), HITL evaluators (Approval Point Correctness, Approval Message Fidelity, Override Rate, Approval Fatigue), Adversarial + Red Teaming (direta, indirect, jailbreak, tool abuse, automated red teaming), distincao canonica TDD vs EDD, OpenTelemetry GenAI Semantic Conventions como invariante de captura, anti-padroes de duplicacao TDD+EDD.
+
+**Skills invocaveis publicas (2 NOVAS):**
+
+- `skills/harness/SKILL.md` — Comando `/harness` com modos `list` (apenas inventario do descrito no briefing), `enrich` (foresight cirurgico fechando lacunas das 9 dimensoes + anti-padroes possiveis), `enrich --agent=<id>` (seletivo), `refresh` (re-leitura idempotente com diff + human-gate). Aciona agente `briefing-harness`. Sugere `/canonize core/harness/` quando estabilizado.
+- `skills/system-planes/SKILL.md` — Comando `/system-planes` simetrico com modos `list`, `enrich`, `enrich --plane=<id>`, `refresh`. Aciona agente `briefing-system-planes`. Stack-aware (mapeia tecnologias mencionadas no briefing para planes). Sugere `/canonize core/system-planes/` quando estabilizado.
+
+**Agentes (3 NOVOS):**
+
+- `agents/briefing/briefing-harness.md` — Cognitive Harness Designer (cor `green`). Detecta agentes IA do briefing, materializa `core/harness/` com estrutura tripartite obrigatoria (README + diagramas auxiliares + `agents/{agent-id}/_harness.md` por agente detectado). Le skill protocolar `harness-9-dimensions` como fonte da verdade taxonomica. Sistematizacao Preview com human-gate bloqueante antes de gravar. NAO escreve system prompts na integra — declara diretrizes ricas para destrinchamento na Lente 21. Capacidade foresight cirurgica integrada (linha declarativa em principios). Anti-padroes recombinados cirurgicamente para o contexto. Pode acionar `briefing-foresight` em paralelo para lacunas adjacentes (composicao, nao substituicao).
+- `agents/briefing/briefing-system-planes.md` — System Integration Planes Designer (cor `blue`). Detecta planes ativos do briefing, materializa `core/system-planes/` com estrutura canonica (README + diagramas auxiliares + `planes/{plane-id}/` por plane ativo). Le skill protocolar `harness-integration-planes`. Stack-aware. Anti-padroes cross-plane catalogados. Notas para modelagem das lentes correspondentes (12, 22, 13, 17, 21, 28).
+- `agents/implementing/impl-eval-executor.md` — Executor canonico de Eval-Driven Development (EDD) (cor `magenta`). Paralelo ao `impl-executor` (TDD). Acionado pelo `impl-orchestrator` quando task carrega `evaluation_required: true`. Le skill protocolar `agent-evaluation-protocol`. Materializa em `{slug}-app/evals/` golden datasets stack-aware (JSONL por categoria), evaluators executaveis (Python/TS conforme stack), judges (rubricas), user simulators para HITL, politicas de online evaluation. Multi-Judge default N=3 familias distintas. Captura OpenTelemetry GenAI Semantic Conventions. Cost ceiling enforcement.
+
+**Schemas (2 NOVOS):**
+
+- `schemas/core/harness-agent-schema.md` — Schema canonico para artefatos de `core/harness/agents/{agent-id}/`. Especializa `core-artifact-schema.md` com campos: `harness_agent_id`, `harness_agent_name`, `harness_completeness_status` (listed_only | partial_enriched | fully_enriched | canonized), `archetype_identified`, `file_kind` (harness_master | harness_dimension_detail), `dimension_covered`. canonical_topic `harness_design`.
+- `schemas/core/system-plane-schema.md` — Schema canonico para artefatos de `core/system-planes/planes/{plane-id}/`. Especializa `core-artifact-schema.md` com campos: `plane_id`, `plane_number`, `plane_name`, `harness_dimensions_materialized[]`, `enrichment_status`, `archetype_identified`, `stack_bindings_declared`, `stack_bindings_declared_in_briefing[]`, `file_kind` (plane_readme | plane_diagram | plane_components | plane_decisions | plane_failure_modes | plane_stack_bindings). canonical_topic `system_planes`.
+
+**Templates (4 NOVOS):**
+
+- `templates/core/harness-readme.md` — Template para `core/harness/README.md`.
+- `templates/core/harness-agent.md` — Template para `core/harness/agents/{agent-id}/_harness.md`.
+- `templates/core/system-planes-readme.md` — Template para `core/system-planes/README.md`.
+- `templates/core/system-plane.md` — Template para `core/system-planes/planes/{plane-id}/README.md`.
+
+**Migration:**
+
+- `migrations/v1.20.0-to-v1.21.0.md` — Migracao canonica. Aditiva, opt-in, reversivel. Etapas: bump `metadata.yaml#plugin_version`; (opcional) quality_thresholds com eval_budget defaults; cleanup de drift `ai_tests` da Lente 8; sugestao de adocao dos 9 eixos novos da Lente 21 (operador decide quando reabrir DAG); sugestao de materializacao opt-in de `core/harness/` e `core/system-planes/`. Human-gate em duas etapas via `/migrate-project`.
+
+#### Changed
+
+**Lente 21 — Harness Engineering AI/Agentic (Onda 6):**
+
+- 9 eixos novos adicionados no DAG canonico (`_core/DECISION_AXES_BY_LENS.md` + `schemas/modeling/per-lens/lens-21-schema.md` + `_core/MODELING_PORTAL/core/lens-21-harness/axis-cross.md`):
+  - **Fecham 9 Harness Dimensions:** `communication_posture`, `permission_model`, `control_limits`, `observability_depth`.
+  - **Disciplina EDD canonica:** `evaluation_dimensions`, `judge_strategy`, `golden_dataset_governance`, `online_evaluation_posture`, `enrichment_loop`.
+- Total da Lente 21: 11 eixos originais (v1.13.0) + 9 novos (v1.21.0) = 20 eixos. Maior densidade da Onda 6 — proporcional a complexidade da disciplina AI agentic.
+- Portal axis-cross ganha **2 arquetipos novos** (H = Production-Grade EDD, I = Lean Startup Agentic) + **8 regras invalidas novas** (R23-R30): EDD ausente em production, single judge em high-stakes, golden sem governance, online evaluation sem enrichment loop, observability depth incompativel com judge strategy, control limits ausentes em tool use pago, permission insuficiente em multi-tenant, communication insuficiente em HITL.
+- Consumo obrigatorio de `core/harness/` quando canonizado via `/canonize`. Finding `harness_canonical_not_consulted` (severidade `critical`) se ignorar.
+
+**Lente 8 — Tests (Onda 8):**
+
+- Eixo `ai_tests` **REMOVIDO** (movido para Lente 21 como `eval_strategy` + 5 eixos EDD).
+- Eixo `mocks_strategy_for_stochastic` **ADICIONADO** com opcoes `none | record_replay | deterministic_seed | mock_models | hybrid`. Cobre TDD que precisa mockar componente estocastico (cross-lens Lente 21). Schema declara `cross_lens: "lens-21-harness"`.
+
+**impl-orchestrator:**
+
+- Fluxo atualizado para detectar flags `tests_required` e `evaluation_required` das tasks.
+- Sequencia canonica TDD -> EDD quando ambos os flags sao true: `impl-executor` (TDD) primeiro -> `impl-eval-executor` (EDD) depois. Eval depende de codigo rodando.
+- DoD da task estendido com criterios EDD: `regression_rate < 0.05`, `cost_per_eval < threshold`, `p95_latency < SLO`, `adversarial_pass_rate >= threshold_seguranca`.
+- Bloqueio em estado `eval_failed` se regression critica detectada (nao avanca automaticamente).
+
+**sdd-slice + sdd-planner:**
+
+- Slice declara flags `tests_required` + `evaluation_required` + `evaluation_outline` + `mock_outline` derivados da deteccao de componentes deterministicos/estocasticos/hibridos.
+- Planner propaga flags para tasks com `eval_task_details` (eval_dimensions, golden_categories, judge_strategy, pass_thresholds, architectural_pattern) e `mock_task_details` (strategy, components_to_mock, coverage_min).
+- Schemas `slice-spec-schema.md` e `task-schema.md` ganham campos novos + regras de validacao (regras 11-13 em slice-spec, regras 10-12 em task).
+
+**/canonize:**
+
+- Aceita `core/harness/` e `core/system-planes/` como targets canonicos com canonical_topics dedicados (`harness_design`, `system_planes`).
+- Detecta canonical_topic do header e direciona apontamento canonico para secao correspondente do briefing (cria se nao existe: "Sistemas Agenticos / Cognitive Harness" ou "Arquitetura do Sistema / Integration Planes").
+- Edges materializados apos canonizacao: `empirical_anchor` forward + reverse + `references` das lentes consumidoras.
+- Anti-padroes catalogados: canonizacao prematura (warning `canonization_premature`), edicao manual de `pointed_from_briefing: true` (`unauthorized_canonization` severidade critical).
+
+**_core/ propagacao:**
+
+- `_core/EMPIRICAL_PROTOCOL.md` — Secao nova "Canonical Topics dedicados (v1.21.0+)" introduzindo `harness_design` e `system_planes` paralelos aos arquetipos A-M. Tabela comparativa entre arquetipos e canonical_topics dedicados.
+- `_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md` — Paragrafo canonico v1.21.0 declarando Harness Engineering Suite como trinca canonica opt-in (Cognitive Harness Designer + System Integration Planes Designer + EDD), separacao TDD vs EDD, integracao com Lentes 21 + 8 + 22 + 12 + 13 + 17.
+- `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-04-fases-do-plugin.md` — Fase de Briefing ganha `briefing-harness` e `briefing-system-planes` no catalogo de agentes. Fase de Implementing ganha `impl-eval-executor` e disciplina TDD + EDD canonica explicitada.
+
+**plugin.json + CLAUDE.md + README.md + GUIDE.md:**
+
+- Bump `1.20.0` -> `1.21.0`.
+- Tabelas de agentes/skills/schemas atualizadas.
+
+#### Migration impact
+
+```yaml
+materialized_impact:
+  affects_materialized_projects: true
+  migration_required: true
+  breaking_changes:
+    - "Eixo ai_tests removido da Lente 8 (movido para Lente 21)"
+    - "Schemas slice-spec e task ganharam campos novos obrigatorios condicionais"
+  additive_changes:
+    - "Novos agentes: briefing-harness, briefing-system-planes, impl-eval-executor"
+    - "Novas skills: /harness, /system-planes, e 3 protocolares"
+    - "Novos schemas: harness-agent-schema, system-plane-schema"
+    - "Lente 21 ganha 9 eixos novos no DAG"
+    - "Lente 8 ganha mocks_strategy_for_stochastic"
+  opt_in_features:
+    - "core/harness/ — materializado apenas quando operador roda /harness"
+    - "core/system-planes/ — materializado apenas quando operador roda /system-planes"
+    - "EDD em tasks — ativado apenas quando slice-spec declara evaluation_required: true"
+  reversibility: high
+```
+
+Projetos materializados em v1.20.0 precisam rodar `/migrate-project` para atualizar `plugin_version` e (opcionalmente) limpar drift `ai_tests` da Lente 8.
+
+## [1.20.0] - 2026-06-02
+
+### Minor — Strategic Mapping realocado de `core/_strategic/` para `_strategic/` sibling de `core/` no repo root
+
+Release **MINOR** que **separa semanticamente Strategic Mapping (SM) de Empirical Canonical** movendo a pasta agregadora canonica de SM de `core/_strategic/` (subpasta dentro de `core/`, esquema v1.19.0) para `{repo-root}/_strategic/` (sibling de `core/` no repo root). A pasta agregadora permanece materializada **lazy** na primeira invocacao de `/strategic-map` ou `/strategic-def`. SM passa a ser **camada paralela transversal** no repo root, sem contrato pre-canonical -> canonical obrigatorio que `core/` carrega — SM e removivel a qualquer momento sem afetar o substrato canonico em `{slug}-brain/`.
+
+#### Filosofia
+
+Em v1.19.0 a divergencia foi mitigada movendo SMs para `core/_strategic/` (subpasta agregadora), mas a **semantica permaneceu compartilhada com `core/`**: o hook PostToolUse continuava injetando header empirico, o radar continuava detectando drift via `briefing_version_at_last_update`, o grafo continuava materializando edges `empirical_anchor` quando SM era canonizado. Operador identificou colisao semantica fundamental: SM nao tem contrato pre-canonical -> canonical obrigatorio (pode permanecer paralelo ao projeto indefinidamente), nao requer drift radar automatico, e o aninhamento dentro de `core/` perpetua a expectativa errada — quem chega no projeto vendo `core/_strategic/<slug>/` interpreta SM como candidato a canonizacao, apenas agrupado em subpasta. v1.20.0 corta a expectativa na raiz: `_strategic/` sibling de `core/` torna a separacao semantica visualmente clara desde o repo root.
+
+- **Lazy materialization preservada** — `_strategic/` nao existe ate primeiro `/strategic-map`.
+- **Separacao no repo root** — `core/` e `_strategic/` sao camadas paralelas, nao niveis hierarquicos dentro de `core/`.
+- **Namespace `core:{id}` no grafo preservado** (decisao operador para minimizar disruption) — edges existentes nao quebram, apenas paths atualizam apos rebuild.
+- **Canonizacao opcional mantida** — `/canonize` continua suportada como opt-in, mas SM pode permanecer pre-canonical indefinidamente.
+- **Migracao automatizada** — cadeia continua v1.18->v1.19->v1.20 aplicavel automaticamente.
+
+### Changed
+
+- Strategic Mappings (SM) e Strategic Definitions (SD) agora vivem em `{repo-root}/_strategic/<slug-mapping>/` sibling de `core/` em vez de `core/_strategic/<slug-mapping>/`. Pasta agregadora `_strategic/` materializada lazy na primeira invocacao de `/strategic-map` ou `/strategic-def`.
+- Empirical Canonical permanece em `core/<slug>/` — coexistencia agora em **camadas paralelas no repo root**, nao mais em niveis hierarquicos dentro de `core/`.
+- `_core/STRATEGIC_MAPPING_PROTOCOL.md` (v1.1.0 -> v1.2.0): secao 1 (Proposito) reescrita declarando SM como camada paralela transversal; secao 2 (Relacao com `core/`) reescrita com novo layout canonico mostrando 4 siblings no repo root (`{slug}-brain/`, `{slug}-app/`, `core/`, `_strategic/`); secao 10 (Coexistencia) reescrita com camadas paralelas; secao 15 (Lazy Materialization) atualizada com target `{repo-root}/_strategic/`; **secao 16 NOVA** declarando relacao com hook/radar/grafo (canonizacao opcional opt-in via namespace `core:{id}` preservado).
+- `_core/CLAUDE.md` — entrada do catalogo de protocolos atualizada com path canonico v1.20.0+.
+- `_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md` — paragrafo Strategic Mapping reescrito declarando trajetoria de paths (v1.17->v1.19->v1.20) e separacao semantica completa.
+- `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-10-versionamento.md` — entrada nova v1.20.0 com racional e lista completa de mudancas.
+- `agents/transversal/strategic-mapper.md` (v1.1.0 -> v1.2.0): paths atualizados em fluxo operacional, Passo 4.5 lazy materialization aponta para `{repo-root}/_strategic/.gitkeep`, mensagens de erro citam path canonico v1.20.0+, anti-padroes reforcam que `core/<slug>/` (pre-v1.19) e `core/_strategic/<slug>/` (v1.19) sao ambos anti-padrao.
+- `agents/transversal/strategic-definer.md` (v1.1.0 -> v1.2.0): paths atualizados, validacao do mapping alvo opera em `_strategic/<slug-mapping>/`, mensagens citam path canonico, idempotencia detecta esquemas legados v1.19 e pre-v1.19.
+- `agents/transversal/brain-map.md`: secao 3.5 estendida para varrer `_strategic/**/*.md` alem de `core/**/*.md`; regex aceitos para edges; nodes materializados com namespace `core:{id}` (preservado) e distincao via `canonical_topic`.
+- `agents/transversal/project-structure-curator.md`: composicao da arvore inclui `_strategic/` sibling; secao 5.5 NOVA "Pasta `_strategic/` — Mappings Vivos" paralela a "Pasta `core/`"; CLAUDE.md raiz ganha 5o bloco canonico (`## Pasta \`_strategic/\` — Mappings Vivos`) materializado apenas quando `_strategic/` existe no projeto (lazy).
+- `skills/strategic-map/SKILL.md` (v1.1.0 -> v1.2.0): frontmatter description, titulo H1, secao "Coexistencia" reescrita com layout sibling, secao "Pasta agregadora" atualizada com trajetoria historica completa.
+- `skills/strategic-def/SKILL.md` (v1.1.0 -> v1.2.0): frontmatter description, titulo H1, validacao do mapping alvo detecta path canonico v1.20.0+ e dois esquemas legados (v1.19 e pre-v1.19).
+- `skills/strategic-abstraction-audit/SKILL.md` (v1.1.0 -> v1.2.0): heuristicas + output schema atualizados de `core/_strategic/<slug>/` para `_strategic/<slug>/`. Finding `strategic_missing_definitions_folder` reformulado.
+- `skills/strategic-mapping-folder-structure/SKILL.md` (v1.1.0 -> v1.2.0): 3 faixas (Trivial/Medium/High) atualizadas com novo path canonico.
+- `skills/plugin-coherence-check/SKILL.md`: Categoria Q reescrita cobrindo 3 esquemas (pre-v1.19, v1.19, v1.20+); finding novo `strategic_mapping_in_core_aggregator_path` (severidade `high`) para SMs em `core/_strategic/`; finding `strategic_mapping_schema_drift_v200` reflexivo no plugin.
+- `schemas/strategic-mapping/strategic-mapping-schema.md` (v1.1 -> v1.2): Camada 1 movida para `{repo-root}/_strategic/<slug-mapping>/`; regra de validacao 8 reescrita cobrindo 2 esquemas legados; finding `strategic_mapping_in_core_aggregator_path` declarado.
+- `schemas/strategic-mapping/strategic-definition-schema.md` (v1.1 -> v1.2): campo `mapping_parent` aponta para `_strategic/<slug-mapping>/`; exemplo canonico atualizado.
+- `schemas/strategic-mapping/strategic-abstraction-audit-schema.md` (v1.1 -> v1.2): paths em `target.path`, exemplos de findings, recommended actions atualizados; finding `strategic_mapping_in_core_aggregator_path` declarado no modo post_creation.
+- `templates/strategic-mapping-readme.md`: nota de versionamento atualizada com path canonico v1.20.0+.
+- `templates/strategic-definition.md`: nota final atualizada com path canonico v1.20.0+.
+- `templates/project-root-claude-md.md`: arvore visual reorganizada com `_strategic/` sibling de `core/`; secao "Pasta `_strategic/` — Mappings Vivos" adicionada paralela a "Pasta `core/`"; secao "Fontes da Verdade" expandida para 3 fontes (Brain + core/ + _strategic/).
+- `hooks/brain_reverse_link_hook.py`: funcao `is_strategic_artifact()` NOVA paralela a `is_core_artifact()`; pattern `STRATEGIC_FOLDER_PATTERN`; handler `handle_strategic_artifact()` que reusa `inject_core_header()` forcando `canonical_topic: strategic_mapping`; `derive_core_artifact_id()` estendida para reconhecer paths `_strategic/`.
+- `hooks/hooks.json`: description atualizada declarando varredura dual `core/` + `_strategic/`.
+- `CLAUDE.md` (raiz plugin): bump v1.19.0 -> v1.20.0; mencoes a paths atualizadas; arvore de estrutura do projeto refletindo `_strategic/` sibling.
+- `README.md` (raiz plugin): bump versao; tabela de Skills atualizada; paragrafo Strategic Mapping reescrito com layout sibling; nova entrada em "Principios Arquiteturais" para v1.20.0.
+- `GUIDE.md` (raiz plugin): secao 1.6 (Strategic Mapping) atualizada — coexistencia em camadas paralelas no repo root, lazy materialization, slug reservado, migracao para projetos pre-v1.20.0.
+
+### Migration
+
+- `migrations/v1.19.0-to-v1.20.0.md` NOVO — auto_applicable=true, rollback_supported=true, complexity=moderate (~1-3 minutos por SM existente). Detection Recipe: scan `core/_strategic/*/README.md` filtrando `canonical_topic: strategic_mapping`. 9 steps: materializar `_strategic/` no repo root + `git mv` SMs + atualizar `sm_theme_parent`/`mapping_parent` em frontmatters + atualizar apontamentos no briefing + atualizar CLAUDE.md raiz + remover `core/_strategic/` legado + rebuild grafo + bump `metadata.yaml#plugin_version`. Cadeia continua aplica `v1.18->v1.19->v1.20` automaticamente quando projeto em pre-v1.19.0.
+- `migrations/README.md` — `total_migrations` incrementado de 16 para 17; nova linha na tabela; `last_updated` atualizado.
+
+### Affects Materialized Projects
+
+**SIM** quando projeto ja invocou `/strategic-map` em qualquer versao anterior (move pastas existentes para sibling de `core/`).
+**NAO** quando projeto nunca invocou (lazy — pasta `_strategic/` nem existe).
+
+---
+
+## [1.19.0] - 2026-05-31
+
+### Minor — Strategic Mapping consolidado em pasta agregadora canonica `core/_strategic/`
+
+Release **MINOR** que move todos os Strategic Mappings (SM) de `core/<slug-mapping>/` para `core/_strategic/<slug-mapping>/`. A pasta agregadora `_strategic/` e materializada **lazy** na primeira invocacao de `/strategic-map` ou `/strategic-def` em um projeto — nao existe ate o primeiro SM ser criado. Empirical Canonical permanece em `core/<slug>/` (raiz). Coexistencia agora se da em **niveis hierarquicos distintos**, separando visualmente SM (em `_strategic/`) de Empirical (na raiz).
+
+#### Filosofia
+
+Anteriormente (v1.17.0–v1.18.0) SM e Empirical Canonical viviam lado a lado na raiz de `core/`, distinguidos apenas pelo campo `canonical_topic` no header canonico. A medida que projetos acumulam SMs (positioning landscape, segmentation matrix, stack options, compliance map, acquisition matrix, pricing logic), a raiz de `core/` ficava poluida. A pasta agregadora `_strategic/` resolve isso sem custo cognitivo:
+
+- **Lazy materialization** — nao polui `core/` em projetos que nunca usam SM.
+- **Separacao hierarquica clara** — operador identifica SM vs Empirical visualmente.
+- **Slug reservado** — `_strategic` adicionado a lista de slugs bloqueados em `/strategic-map` (junto com `_definitions`).
+- **Idempotencia preservada** — migracao auto-aplicavel com rollback total via git.
+
+### Changed
+
+- Strategic Mappings (SM) e Strategic Definitions (SD) agora vivem em `core/_strategic/<slug-mapping>/` em vez de `core/<slug-mapping>/`. Pasta agregadora `_strategic/` materializada lazy na primeira invocacao de `/strategic-map` ou `/strategic-def`.
+- Empirical Canonical permanece em `core/<slug>/` (raiz) — coexistencia em niveis hierarquicos distintos.
+- `_core/STRATEGIC_MAPPING_PROTOCOL.md` (v1.0 -> v1.1.0): secao 2 (Relacao com `core/`), secao 3 (Anatomia tripartite), secao 4 (Heuristica densidade), secao 7 (Schemas/templates/agentes/skills), secao 9 (Quando NAO usar), secao 12 (Versionamento) atualizadas. Adicionada secao 6.5 sobre lazy materialization de `_strategic/`.
+- `_core/CORE_FOLDER_PROTOCOL.md` (v1.3.0 -> v1.4.0): paragrafo de coexistencia SM/Empirical reescrito refletindo niveis hierarquicos distintos.
+- `agents/transversal/strategic-mapper.md` (v1.0.0 -> v1.1.0): fluxo operacional Passo 5 (Lazy materialization de `_strategic/`) adicionado. Paths em todos os passos atualizados.
+- `agents/transversal/strategic-definer.md` (v1.0.0 -> v1.1.0): validacao do mapping alvo agora opera em `core/_strategic/<slug-mapping>/`. SM em path legado emite warning + sugere `/migrate-project`.
+- `skills/strategic-map/SKILL.md` (v1.0.0 -> v1.1.0): frontmatter description, fluxo, exemplos, secao de coexistencia + idempotencia atualizados.
+- `skills/strategic-def/SKILL.md` (v1.0.0 -> v1.1.0): validacao do mapping alvo, idempotencia detalhada, atualizacao do README em path canonico v1.19.0+.
+- `skills/strategic-mapping-folder-structure/SKILL.md` (v1.0.0 -> v1.1.0): paths das 3 faixas (trivial, medium, high) + migracao entre faixas + fragmentacao P19 atualizados.
+- `skills/strategic-abstraction-audit/SKILL.md` (v1.0.0 -> v1.1.0): heuristicas, output schema, finding `strategic_missing_definitions_folder`, integracao com `/plugin-coherence-check` atualizados.
+- `schemas/strategic-mapping/strategic-mapping-schema.md` (v1.0 -> v1.1): Camada 1 (pasta raiz), Camada 4 (`sm_theme_parent`), Camada 5 (`_definitions/` preservada), exemplo canonico, validacoes proposta atualizadas. Regra de validacao 8 nova ("SM DEVE viver em `core/_strategic/<slug>/`").
+- `schemas/strategic-mapping/strategic-definition-schema.md` (v1.0 -> v1.1): `mapping_parent` aponta para path canonico, exemplo atualizado.
+- `schemas/strategic-mapping/strategic-abstraction-audit-schema.md` (v1.0 -> v1.1): paths em `target.path`, exemplos de findings, recommended actions, exemplo canonico atualizados.
+- `templates/strategic-mapping-readme.md`: nota de versionamento atualizada com path canonico v1.19.0+.
+- `templates/strategic-definition.md`: nota final atualizada com path canonico v1.19.0+.
+- `_core/ARCHITECTURAL_PLAYBOOK.md` (v1.6.1 -> v1.7.0): bump consistente com plugin.
+- `CLAUDE.md` (raiz plugin): bump v1.18.0 -> v1.19.0, mencoes a paths atualizadas, estrutura de pastas do projeto refletindo `_strategic/`.
+- `README.md` (raiz plugin): bump versao, tabela de Skills atualizada, paragrafos Strategic Mapping + Coexistencia atualizados, nova entrada em "Principios Arquiteturais" para v1.19.0.
+- `GUIDE.md` (raiz plugin): bump versao no topo, secao 1.6 (Strategic Mapping) atualizada — coexistencia + lazy materialization + slugs reservados + migracao para projetos pre-v1.19.0.
+
+### Added
+
+- Pasta agregadora canonica `core/_strategic/` (materializada lazy) — agrupa todos os SMs em um unico container.
+- Slug `_strategic` adicionado a lista de slugs reservados (bloqueado em `/strategic-map`) — junto com `_definitions`.
+- Categoria Q nova no `/plugin-coherence-check`: finding `strategic_mapping_in_legacy_path` (severidade `high`) detecta SMs em path legado `core/<slug>/` em projetos materializados em v1.18.0 ou anterior. Finding adicional `strategic_mapping_schema_drift_v190` (severidade `medium`) detecta arquivos do plugin que ainda usam path antigo.
+- Regra de validacao 8 no `strategic-mapping-schema.md`: "SM DEVE viver em `core/_strategic/<slug>/`".
+
+### Migration
+
+- Ver `migrations/v1.18.0-to-v1.19.0.md` — auto_applicable=true, rollback_supported=true, complexity=moderate (~2-5 minutos por SM existente).
+- Projetos com SMs em `core/<slug>/` precisam rodar `/migrate-project` para mover para `core/_strategic/<slug>/`.
+- Migracao atualiza automaticamente: paths via `git mv`, frontmatter `sm_theme_parent` nos READMEs de subpasta tematica, frontmatter `mapping_parent` nos arquivos `_definitions/*.md`, snapshot do grafo via `/brain-map rebuild`, `metadata.yaml#plugin_version`.
+
+### Impact
+
+- **`affects_materialized_projects`:** true — projetos materializados em v1.17.0–v1.18.0 que tem SMs criados precisam rodar `/migrate-project`. Projetos sem SMs migram trivialmente (apenas bump de `metadata.yaml#plugin_version`).
+- **Rollback:** suportado totalmente (git mv reverso + reverter frontmatters + bump metadata.yaml).
+
+---
+
+## [1.18.0] - 2026-05-29
+
+### Minor — Remocao definitiva dos aliases em portugues `/empirico` e `/canonizar`
+
+Conforme decisao explicita do operador: padronizar exclusivamente nos termos canonicos em ingles conforme **Convencao de Idioma do Plugin (Nivel 1)** declarada em `_core/PLUGIN_BRIEFING/parts/01-fundacao.md`.
+
+**Citacao do operador:**
+> "/canonizar e /empirico foram mantidos no plugin como aliases, eu quero que saiam e fiquem so os termos em ingles que e o padrao"
+
+#### Removidos fisicamente
+
+- **`skills/empirico/`** — diretorio + SKILL.md stub criado em v1.15.0 deletado
+- **`skills/canonizar/`** — diretorio + SKILL.md stub criado em v1.15.0 deletado
+
+#### Comandos canonicos (unicos)
+
+```bash
+/empirical {descricao narrativa}     # antes: /empirico
+/canonize {tema}                      # antes: /canonizar
+```
+
+Alias historico `/ingest --from-core` continua funcional (preservado desde v1.8.0+).
+
+#### Propagacao em arquivos do plugin
+
+Removidas mencoes a aliases preservados em portugues em:
+
+- `_core/CLAUDE.md` — catalogo de protocolos atualizado
+- `_core/EMPIRICAL_PROTOCOL.md` — versao bumpada 1.1.0 -> 1.2.0
+- `_core/CORE_FOLDER_PROTOCOL.md` — versao bumpada 1.2.0 -> 1.3.0
+- `_core/STRATEGIC_MAPPING_PROTOCOL.md` — referencias atualizadas
+- `_core/PLUGIN_BRIEFING/parts/01-fundacao.md` — Adendo v1.13.0+ ao P16 atualizado
+- `_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md` — paragrafo SM atualizado
+- `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-03-estrutura-pastas-projeto.md` — paragrafo Empirical atualizado
+- `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-06-skills-mapeamento.md` — duas linhas alias removidas da tabela de skills
+- `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-10-versionamento.md` — entradas v1.13.0, v1.15.0, v1.17.0 atualizadas + nova entrada v1.18.0
+- `agents/transversal/brain-map.md` — passo 5 e 6.b atualizados
+- `agents/transversal/empirical-bootstrap.md` — frontmatter description + nota de renomeacao + referencias
+- `agents/transversal/project-structure-curator.md` — paragrafo "Pasta core/" atualizado
+- `agents/transversal/project-init.md` — paragrafo de fluxo empirico atualizado
+- `agents/briefing/briefing-ingest.md` — paragrafo "Modo --from-core" atualizado
+- `schemas/core/empirical-archetype-schema.md` — 3 mencoes removidas + historico bumpado para 1.2.0
+- `schemas/core/core-artifact-schema.md` — comentario do campo `archetype` atualizado
+- `schemas/project/metadata-schema.md` — comentario sobre `/empirical --status` atualizado
+- `skills/plugin-coherence-check/SKILL.md` — Categoria P reescrita: finding `empirical_alias_stub_missing` REMOVIDO, finding novo `empirical_legacy_alias_present` adicionado (detecta reaparicao de `skills/empirico/` ou `skills/canonizar/` como bug critico severidade `high`)
+- `skills/strategic-map/SKILL.md` — bloco final atualizado
+- `skills/canonize/SKILL.md` — historico de renomeacao + bloco "Comandos equivalentes" reescritos
+- `skills/empirical/SKILL.md` — historico de renomeacao + bloco "Comando canonico unico" reescritos
+- `README.md` — tabela Componentes (Skills 53 -> 51) + tabela Skills + paragrafos Empirical/Convencao de Idioma reescritos
+- `GUIDE.md` — secao 1.5 (Empirical) + secao Strategic Mapping atualizadas
+- `CLAUDE.md` (raiz plugin) — bump versao + 2 linhas removidas da arvore de skills + linha EMPIRICAL_PROTOCOL atualizada
+
+#### Impacto em projetos materializados
+
+- **`affects_materialized_projects`:** false — projetos materializados em v1.17.0 ou anterior continuam funcionando identicamente. Migracao bumpa apenas `metadata.yaml#plugin_version`.
+- **Comportamento de operadores:** invocacoes a `/empirico` ou `/canonizar` apos a migracao retornam "comando desconhecido" do shell do Claude Code. Use `/empirical` ou `/canonize`.
+- **Comportamento dos comandos canonicos:** identico — apenas removidos os atalhos em portugues.
+
+Referencia: `migrations/v1.17.0-to-v1.18.0.md` (trivial, auto_applicable=true).
+
+---
+
+## [1.17.0] - 2026-05-29
+
+### Minor — Strategic Mapping introduzido como capacidade canonica opt-in
+
+Release **MINOR** que **introduz Strategic Mapping (SM)** como capacidade canonica do plugin paralela a Empirical Canonical (v1.13.0+). Operadores agora podem estruturar **conhecimento estrategico vivo** dentro de `core/{tema}/` em formato auditavel, navegavel e reaproveitavel — diferente de Empirical Canonical (que captura prova de execucao), SM captura modelo conceitual estruturado.
+
+#### Filosofia
+
+Capacidade **opt-in puro** — plugin funciona identicamente sem nunca chamar `/strategic-map`. Casos de uso canonicos: positioning landscape, segmentation matrix, stack options, compliance map, acquisition matrix, pricing logic map.
+
+Cada SM materializa estrutura tripartite obrigatoria em `core/{slug-mapping}/`:
+
+1. **README.md raiz** — sumario executivo + estrutura + status + cross-references.
+2. **Subpastas tematicas** — eixos de decomposicao natural do dominio mapeado (Heuristica de densidade canonica: <8kB = README unico; 8-20kB = README + 2-4 subpastas; >20kB = README + 4-8 subpastas com possivel fragmentacao P19).
+3. **`_definitions/`** — pasta reservada (nome bloqueado como argumento de subdivisao) que cresce sob demanda via `/strategic-def`. Mini-glossario interno controlado.
+
+Coexistencia com Empirical Canonical via campo `canonical_topic` no header canonico (`empirical_proof` vs `strategic_mapping` vs `freeform`). Ambos compartilham hook PostToolUse, lifecycle pre-canonical -> canonical via `/canonize`, edges `empirical_anchor` no grafo.
+
+#### 4 invariantes da abstracao estrategica
+
+Skill doutrinaria interna `skills/strategic-abstraction/` (paralela a `foresight-presentation`) declara 4 invariantes inviolaveis consumidos pelos agentes:
+
+1. **Vocabulario canonico de mercado prevalece** — DDD, TAM, JTBD, Strangler Fig, Three Horizons, etc. (cunhagem ad-hoc apenas quando dominio do projeto inventa categoria genuinamente nova).
+2. **Prosa densa, nao bullets soltos** — bullets so para enumeracoes discretas (atores, opcoes finitas).
+3. **Trade-offs explicitos** — toda opcao com vantagens E desvantagens declaradas.
+4. **Ancoragem em definicoes** — termos nao-triviais linkados em `_definitions/{termo}.md`.
+
+#### Componentes introduzidos
+
+**NOVOS — 15 arquivos:**
+
+- **Protocolo canonico (1):** `_core/STRATEGIC_MAPPING_PROTOCOL.md` (14 secoes).
+- **Agentes transversal (2):** `strategic-mapper` (cor `magenta`, 12 passos operacionais), `strategic-definer` (cor `cyan`, 13 passos).
+- **Skills invocaveis (2):** `/strategic-map <slug>` (bloqueia `_definitions` como argumento), `/strategic-def <slug-mapping> <termo>` (idempotente).
+- **Skills doutrinarias internas (3):** `strategic-abstraction` (4 invariantes), `strategic-mapping-folder-structure` (heuristica densidade), `strategic-abstraction-audit` (auditor agnostico com 7 findings canonicos + 2 modos pre_creation/post_creation).
+- **Schemas (3):** `strategic-mapping-schema.md`, `strategic-definition-schema.md`, `strategic-abstraction-audit-schema.md`.
+- **Templates (2):** `strategic-mapping-readme.md`, `strategic-definition.md`.
+- **Migration (1):** `migrations/v1.16.0-to-v1.17.0.md`.
+
+**MODIFICADOS — 10 arquivos** (edits cirurgicos):
+
+- `.claude-plugin/plugin.json` (bump 1.16.0 -> 1.17.0).
+- `CHANGELOG.md` (esta entrada).
+- `migrations/README.md` (bump total 13 -> 14 + linha tabela).
+- `README.md` (bump versao + tabela "Componentes" atualizada + bullet em "Principios Arquiteturais" + entradas em "Skills").
+- `GUIDE.md` (secao nova "Strategic Mapping").
+- `CLAUDE.md` raiz do plugin (bump + cores agentes novos + skills novas na arvore).
+- `_core/CLAUDE.md` (linha em "Protocolos canonicos").
+- `_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md` (paragrafo formalizando feature).
+- `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-10-versionamento.md` (entrada v1.17.0).
+- `skills/plugin-coherence-check/SKILL.md` (adiciona protocolo ao catalogo).
+
+#### Migration
+
+- **Migration:** `migrations/v1.16.0-to-v1.17.0.md`.
+- **Affects materialized projects:** **NAO** estruturalmente — capacidade opt-in puro. Projetos materializados nao tem schema, layout, frontmatter ou contrato canonico alterado. Sem mudanca em hooks, edges, namespaces ou metadata.
+- **Rollback:** trivial — downgrade para v1.16.0 reverte ao estado sem `/strategic-map` e `/strategic-def`. Arquivos `core/{slug-mapping}/` ja criados permanecem como artefatos de operador (ignorados por versoes do plugin que nao reconhecem `canonical_topic: strategic_mapping`, caem em comportamento freeform).
+- **Trigger:** `strategic_mapping_capability_introduction`. Auto_applicable=true.
+
+#### Por que minor, nao patch
+
+Mudanca adiciona capacidade canonica nova com agentes, skills, schemas, templates, protocolo. SemVer estrito exige MINOR para adicao retro-compativel de funcionalidade.
+
+#### Por que nao major
+
+Projetos materializados nao tem mutacao estrutural. Operadores nao tem fluxo quebrado. Capacidade e opt-in puro — plugin funciona identicamente sem nunca invocar `/strategic-map` ou `/strategic-def`.
+
+#### Categoria futura `/plugin-coherence-check`
+
+Schemas `strategic_mapping_*` ja declaram findings de validacao para integracao futura em v1.18.0+ com `/plugin-coherence-check --full`. Em v1.17.0 a auditoria interna acontece apenas via `strategic-abstraction-audit` consumida por `strategic-mapper` (modo pre_creation) — externalizacao como categoria do coherence-check fica como follow-up planejado.
+
+## [1.16.0] - 2026-05-29
+
+### Minor — Sincronia Bidirecional Total DAG ↔ Portal axis-cross (drift residual v1.13.0 fechado)
+
+Release **MINOR** que **fecha integralmente a divida tecnica de drift residual** entre o DAG canonico (`_core/DECISION_AXES_BY_LENS.md`) e os 31 portais de modelagem por lente (`_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md`). Auditoria E2E pos-v1.15.0 (operador-iniciada) detectou drift estrutural massivo declarado como divida em v1.13.0 follow-up: **~860 findings totais** entre as 31 lentes (482 nomes ausentes em um dos lados + 376 listas de opcoes divergentes + 19 marcadores `(v1.13.0+)` ausentes no Portal). Apenas L24 estava perfeitamente sincronizada; 30 lentes tinham drift, com 3 lentes em drift critico (>50 findings: L5=66, L13=51, L31=76).
+
+#### Filosofia da resolucao
+
+A regra canonica do plugin (Convencao de Idioma Nivel 1 declarada em `_core/PLUGIN_BRIEFING/parts/01-fundacao.md`) determina que **termos tecnicos sempre em ingles, prosa operacional em portugues sem acentos**. Aplicada aos nomes dos eixos do DAG/Portal:
+
+- **Nome do eixo** = texto operacional descritivo → portugues sem acentos (ex.: "Estrategia go-to-market", "Persona de compra", "Profundidade DDD")
+- **Termos taxonomicos dentro do nome ou nas opcoes** = ingles (DDD, Bounded Context, Aggregate Root, BDD, MoSCoW, Strangler Fig, Event Storming, Saga, Three Horizons, Pact, OpenAPI, etc.)
+- **Marcador `(v1.13.0+)`** = preservado/aplicado conforme invariante #4 do Protocolo de Sincronia Bidirecional
+
+Direcao de resolucao quando divergencia: Portal vence em texto preciso (fonte taxonomica v1.13.0+ canonica); DAG ajusta para alinhar. Quando eixo so existe em um lado: propaga para o outro (bidirecional).
+
+#### Execucao em 4 tiers
+
+**Tier 1 — Baixa (drift 1-5): L2, L15, L20** — drift total 9 findings. Validou metodo de sincronizacao via edicao manual.
+
+**Tier 2 — Media (drift 6-20): L8, L9, L10, L12, L16, L18, L19, L28, L30** — drift total 117 findings. Consolidou padrao via script `auto_sync_v3.py` (portal-wins-fuzzy normalization + union de opcoes + dedup intra-portal).
+
+**Tier 3 — Alta (drift 21-50): L1, L3, L4, L6, L7, L11, L14, L17, L21, L22, L23, L25, L26, L27, L29** — drift total 506 findings. Maior volume — execucao metodica via script.
+
+**Tier 4 — Critica (drift >50): L5 (drift 66), L13 (drift 51), L31 (drift 76)** — drift total 193 findings. L31 tratada via script dedicado `sync_l31.py` por estrutura especial (subsecoes "Decisoes Transversais" + "Eixos novos v1.13.0+ (per surface)" dentro de unica secao `## Eixos de decisao`).
+
+#### Resultado canonico
+
+- **1.492 eixos sincronizados perfeitamente** nas 31 lentes (era 698 matched antes — incremento de +794).
+- **Drift global zero**: portal_only=0, dag_only=0, opts_mismatch=0.
+- **Todas as 31 lentes em sincronia estrutural completa** (matched == dag_count == portal_count).
+- Auditoria estrutural reproduzivel via script `audit_dag_portal.py` (preservado em `/tmp` para reuso futuro).
+- Volume da mudanca: 30 axis-cross modificados (L24 era a unica ja perfeita; L2/L15/L20 minimo; L31 reestruturado preservando subsecoes); 1.350 linhas alteradas em `_core/DECISION_AXES_BY_LENS.md`.
+
+#### Algoritmo de sincronia (script-driven)
+
+`auto_sync_v3.py` implementa:
+
+1. **Extracao** de eixos do DAG e do axis-cross do Portal (preservando ordem, secao canonica vs v1.13.0+, subsecoes).
+2. **Normalizacao multi-camada**: strict (lowercase + remove markdown/markers) + loose (+ remove parenteses, stop-words pt-br, pontuacao, simbolos +). Match strict primeiro, fallback para loose com `SequenceMatcher` (threshold 0.85).
+3. **Dedup intra-portal**: portais que tinham mesmo eixo na secao canonica E na v1.13.0+ (caso comum em L9, L10, L12) sao deduplicados — v1.13.0+ vence (versao mais recente), opcoes da canonica sao mescladas via union.
+4. **Merge de opcoes**: portal-wins; extras do DAG adicionados ao final se nao similares por fuzzy a alguma opcao do Portal (threshold 0.80).
+5. **Geracao** de nova secao DAG (bullets) + nova secao Portal axis-cross (tabelas) preservando estrutura de subsecoes quando aplicavel.
+6. **Idempotencia**: rodar duas vezes produz mesmo resultado.
+
+#### Artefatos modificados no plugin
+
+- **`_core/DECISION_AXES_BY_LENS.md`** — header atualizado com nota de v1.16.0 declarando divida fechada + 1.492 eixos sincronizados. Todas as 31 secoes de lente reescritas com nomes/opcoes canonicos.
+- **30 `_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md`** — tabelas "Eixos de decisao (cross-reference)" + "Eixos novos v1.13.0+" reescritas. Padrao A canonico (negrito no nome) consolidado em todas. L31 preservou estrutura especial.
+- **`_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`** — entrada nova no Historico declarando versao 2.0.0 do protocolo (divida fechada em v1.16.0 com detalhes do algoritmo + script de auditoria reproduzivel).
+- **`_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-10-versionamento.md`** — entrada v1.16.0 nova.
+- **`_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md`** — paragrafo novo formalizando sincronia bidirecional total como contrato canonico do plugin v1.16.0+.
+- **`README.md`** — bullet novo em "Principios Arquiteturais" + versao bumpada para v1.16.0.
+- **`GUIDE.md`** — anotacao na secao do DAG documentando sincronia total v1.16.0.
+- **`CLAUDE.md`** (raiz do plugin) — anotacao na secao do `decision-axes-gate` documentando sincronia total v1.16.0.
+- **`migrations/v1.15.0-to-v1.16.0.md`** — migracao formal com declaracao de `materialized_impact.affects_materialized_projects: false`. Trigger: `dag_portal_sync_resolution`. Auto_applicable=true.
+- **`migrations/README.md`** — entrada nova na tabela.
+- **`.claude-plugin/plugin.json`** — bump 1.15.0 → 1.16.0.
+
+#### Migration
+
+- **Migration:** `migrations/v1.15.0-to-v1.16.0.md`.
+- **Affects materialized projects:** **NAO** estruturalmente — projetos materializados leem `_core/` em runtime, herdam a sincronia transparente na proxima invocacao de `/dag` ou de qualquer agente de lente. Sem mudanca em schemas de projeto, layouts, hooks, edges ou metadata.
+- **Rollback:** trivial — downgrade para v1.15.0 reverte ao estado com drift. Aliases preservados em v1.15.0 continuam funcionais.
+
+#### Auditoria reproduzivel
+
+O script `audit_dag_portal.py` (preservado em `/tmp/`) e o script `auto_sync_v3.py` permanecem como ferramentas auditaveis. Operadores podem rodar:
+
+```bash
+python3 /tmp/audit_dag_portal.py 2>/dev/null | python3 -c "import json,sys; data=json.load(sys.stdin); print(data['summary'])"
+```
+
+Output esperado pos-v1.16.0: `matched=1492 portal_only=0 dag_only=0 opts_mismatch=0`.
+
+#### Por que minor, nao major
+
+Mudanca afeta **apenas substrato canonico de modelagem do plugin** (DAG + Portal). Projetos materializados nao tem mutacao estrutural. Operadores nao tem fluxo quebrado. Categoria de mudanca: **drift correction** (resolucao de divida tecnica), nao re-arquitetura semantica.
+
+## [1.15.0] - 2026-05-29
+
+### Minor — Renomeacao canonica de identificadores Empirico/Canonizar para Empirical/Canonize
+
+Release **MINOR** que **corrige drift de idioma** detectado em auditoria E2E entre v1.13.0–v1.14.0 e a Convencao de Idioma do Plugin (Nivel 1 — identificadores tecnicos em ingles, declarada em `_core/PLUGIN_BRIEFING/parts/01-fundacao.md`). Os comandos `/empirico` + `/canonizar`, agente `empirico-bootstrap`, protocolo `EMPIRICO_PROTOCOL.md`, schema `empirico-archetype-schema.md`, campo de metadata `empirico_custom_archetypes` e familia de findings `empirico_*` introduzidos em v1.13.0 estavam em portugues — incoerente com 100% dos demais identificadores tecnicos do plugin que seguem ingles desde v1.0.0. v1.15.0 renomeia tudo para forma canonica inglesa preservando **aliases permanentes nao-deprecated** para operadores acostumados ao vocabulario em portugues.
+
+#### Changed — Renomeacoes fisicas com `git mv` (preserva blame)
+
+- **`skills/empirico/` → `skills/empirical/`** — pasta + SKILL.md renomeados
+- **`skills/canonizar/` → `skills/canonize/`** — pasta + SKILL.md renomeados
+- **`agents/transversal/empirico-bootstrap.md` → `agents/transversal/empirical-bootstrap.md`** — agente renomeado
+- **`_core/EMPIRICO_PROTOCOL.md` → `_core/EMPIRICAL_PROTOCOL.md`** — protocolo canonico renomeado; frontmatter `protocol_id: EMPIRICO_PROTOCOL` → `EMPIRICAL_PROTOCOL`
+- **`schemas/core/empirico-archetype-schema.md` → `schemas/core/empirical-archetype-schema.md`** — schema renomeado
+
+#### Changed — Identificadores internos
+
+- **Agente:** `identifier: empirico-bootstrap` → `empirical-bootstrap` no frontmatter
+- **Campo de metadata:** `metadata.yaml#empirico_custom_archetypes` → `empirical_custom_archetypes` (alias preservado como fallback de leitura para projetos materializados v1.13.0–v1.14.0)
+- **Findings do plugin-coherence-check Categoria P:** `empirico_archetype_drift` → `empirical_archetype_drift`, `empirico_archetype_missing_code` → `empirical_archetype_missing_code`, `empirico_schema_field_missing` → `empirical_schema_field_missing`, `empirico_metadata_field_missing` → `empirical_metadata_field_missing`, `empirico_agent_orphan` → `empirical_agent_orphan`, `empirico_archetype_mismatch` → `empirical_archetype_mismatch`, `empirico_archetype_inconsistent_structure` → `empirical_archetype_inconsistent_structure`, `empirico_bootstrap_orphan` → `empirical_bootstrap_orphan`, `empirico_canonization_overdue` → `empirical_canonization_overdue`, `empirico_subtopic_collision` → `empirical_subtopic_collision`, `empirico_bootstrap_result` → `empirical_bootstrap_result`
+- **Novos findings v1.15.0+:** `empirical_alias_stub_missing` (severidade `medium`) — detecta ausencia de stubs de alias `/empirico` ou `/canonizar`. `empirical_legacy_identifier_present` (severidade `medium`) — detecta identificador legado em arquivo canonico que deveria ter migrado. `empirical_legacy_metadata_field` (severidade `info`) — detecta campo legado `empirico_custom_archetypes` em projeto materializado, orientando `/migrate-project`.
+
+#### Added — Aliases permanentes preservados (nao-deprecated)
+
+- **`skills/empirico/SKILL.md`** — stub recriado redirecionando para `skills/empirical/SKILL.md`. Operadores que digitarem `/empirico` continuam funcionando indefinidamente. Comportamento identico.
+- **`skills/canonizar/SKILL.md`** — stub recriado redirecionando para `skills/canonize/SKILL.md`. Operadores que digitarem `/canonizar` continuam funcionando indefinidamente. Comportamento identico.
+- **Telemetria de adocao:** invocacao via alias registra `alias_used: /empirico` ou `/canonizar` para auditoria futura da transicao de nomenclatura.
+
+#### Changed — Propagacao narrativa em `_core/`
+
+- **`_core/CORE_FOLDER_PROTOCOL.md`** — versao bumpada de 1.1.0 para 1.2.0. Todas as referencias a `/empirico`, `/canonizar`, `empirico-bootstrap`, `EMPIRICO_PROTOCOL.md`, `empirico-archetype-schema.md` atualizadas para forma canonica em ingles + aliases em portugues citados como preservados.
+- **`_core/EMPIRICAL_PROTOCOL.md`** — versao bumpada de 1.0.0 para 1.1.0. Header reescrito declarando renomeacao em v1.15.0. Comandos canonicos `/empirical` + `/canonize` documentados com aliases `/empirico` + `/canonizar`. Workflow tipico end-to-end atualizado.
+- **`_core/PLUGIN_BRIEFING/parts/01-fundacao.md`** — adendo v1.13.0+ ao Principio 16 atualizado com nomes canonicos + aliases.
+- **`_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-03-estrutura-pastas-projeto.md`** — comandos canonicos do Empirical atualizados.
+- **`_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-06-skills-mapeamento.md`** — entradas atualizadas: `empirico → empirical` e `canonizar → canonize`. Novas linhas para os stubs de alias `empirico (alias)` e `canonizar (alias)`.
+- **`_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-10-versionamento.md`** — entrada v1.13.0 anotada com renomeacao em v1.15.0. Entradas novas v1.14.0 e v1.15.0 adicionadas.
+- **`_core/CLAUDE.md`** — entrada do `EMPIRICAL_PROTOCOL.md` atualizada.
+
+#### Changed — Schemas
+
+- **`schemas/core/empirical-archetype-schema.md`** — versao bumpada de 1.0.0 para 1.1.0. Tabela de historico atualizada documentando a renomeacao.
+- **`schemas/core/core-artifact-schema.md`** — comentarios atualizados referenciando `EMPIRICAL_PROTOCOL` + `/empirical` (alias `/empirico`).
+- **`schemas/project/metadata-schema.md`** — campo `empirico_custom_archetypes` → `empirical_custom_archetypes`. Regra 25 atualizada com alias preservado + politica de fallback de leitura. Regra 24 atualizada.
+
+#### Changed — Agentes
+
+- **`agents/transversal/empirical-bootstrap.md`** — referencias canonicas atualizadas. Nota historica de renomeacao em v1.15.0 declarada no preambulo.
+- **`agents/transversal/brain-map.md`** — passo 3 e passo 6 atualizados.
+- **`agents/transversal/project-structure-curator.md`** — secao "Pasta `core/` — Apontamentos Vivos" atualizada com `/canonize` + aliases.
+- **`agents/transversal/project-init.md`** — proximos passos sugeridos ao operador atualizados com `/empirical` + `/canonize`.
+- **`agents/briefing/briefing-ingest.md`** — modo `--from-core` atualizado com `/canonize` + alias `/canonizar`.
+
+#### Changed — Skills
+
+- **`skills/plugin-coherence-check/SKILL.md`** — Categoria P reescrita com nomes canonicos em ingles. Findings `empirico_*` renomeados. Findings novos `empirical_alias_stub_missing` + `empirical_legacy_identifier_present` + `empirical_legacy_metadata_field` adicionados.
+
+#### Changed — Documentacao raiz
+
+- **`README.md`** — total de skills bumpado de 46 para 48. Tabela de Briefing atualizada com `/empirical` + `/canonize` + aliases citados. Versao bumpada para v1.15.0. Bullet novo em Principios Arquiteturais documentando a renomeacao canonica.
+- **`GUIDE.md`** — secao 1.5 reescrita: titulo "Empirico" → "Empirical", exemplos atualizados, secao de aviso de renomeacao + aliases adicionada no topo.
+- **`CLAUDE.md`** (raiz do plugin) — entrada estrutural do `transversal/` atualizada com `empirical-bootstrap`. 4 entradas novas para skills `empirical`, `empirico` (alias), `canonize`, `canonizar` (alias). Adendo v1.13.0+ ao P16 atualizado.
+
+#### Changed — Hooks
+
+- **`hooks/brain_reverse_link_hook.py`** — comentario de preservacao canonica de campos opcionais atualizado para `EMPIRICAL_PROTOCOL` (anteriormente `EMPIRICO_PROTOCOL`). Sem mudanca operacional — hook continua reagindo identicamente a Edit/Write em `core/{tema}/`.
+
+#### Plugin tooling
+
+- **`migrations/v1.14.0-to-v1.15.0.md`** — migracao formal com declaracao de `materialized_impact.affects_materialized_projects: true`. Trigger: `canonical_identifier_renaming_empirical_canonize`. Auto_applicable=true com fallback de leitura preservado (campo legado `empirico_custom_archetypes` continua sendo aceito como fallback).
+- **`migrations/README.md`** — entrada nova na tabela.
+
+#### Migration
+
+- **Migration:** `migrations/v1.14.0-to-v1.15.0.md`.
+- **Affects materialized projects:** **SIM**, mas tolerante. Projetos materializados v1.13.0–v1.14.0 podem ter `metadata.yaml#empirico_custom_archetypes`. `/migrate-project` renomeia automaticamente para `empirical_custom_archetypes`. Fallback de leitura preservado garante que projetos nao migrados continuam funcionando (apenas com finding `empirical_legacy_metadata_field` severidade `info` em `/plugin-coherence-check`).
+- **Aliases permanentes:** operadores podem continuar usando `/empirico` e `/canonizar` indefinidamente — comandos sao stubs funcionais com comportamento identico.
+- **Rollback:** trivial — downgrade para v1.14.0 desativa identidade canonica em ingles, mas o comportamento operacional permanece identico ja que os aliases em portugues sempre funcionaram.
+
+#### Filosofia da renomeacao
+
+A renomeacao corrige **drift de idioma** detectado pelo operador em auditoria pos-v1.14.0. A Convencao de Idioma do Plugin (Nivel 1) declarada em `_core/PLUGIN_BRIEFING/parts/01-fundacao.md` exige que identificadores tecnicos (nomes de pastas, fases, capacidades, esquemas, identificadores, taxonomia de padroes) sejam em ingles. Em v1.13.0, ao introduzir Empirico, esse padrao nao foi seguido — provavelmente por proximidade com o conceito de prova empirica em portugues. v1.15.0 corrige o drift sem quebrar fluxos: identidade canonica migra para ingles; alias em portugues permanece permanente.
+
+A escolha de **aliases nao-deprecated** (em vez de deprecation timeline tipica) reflete um valor explicito: o vocabulario em portugues nao e legado a ser removido — e canal de expressividade para o operador que pensa em portugues. Idioma canonico do plugin e ingles; vocabulario do operador pode ser ambos.
+
+## [1.14.0] - 2026-05-29
+
+### Minor — Glossary-Driven Development (GDD) nomeado + Postura Schema-First Multi-Lente do Foresight
+
+Release **MINOR** puramente doutrinaria: **nomeia e formaliza** duas posturas canonicas das capacidades de briefing (`briefing-ingest` e `briefing-foresight`) sem alterar fluxo, schemas, hooks, edges, layouts ou comportamento operacional. Postura GDD ja era praticada desde v1.7.0 (Principio 8 do ingest + Principio 7 do foresight); v1.14.0 apenas adiciona o nome canonico. Postura de apresentacao Schema-First Multi-Lente Compacta do foresight formaliza 4 invariantes (campos rotulados, baixa verbosidade tecnica, 2-4 angulos contextuais descobertos no briefing, forma emergente sob medida) com skill de referencia interna trazendo 3 cartoes arquetipicos como repertorio de forma (nao template). Estrutura YAML interna do passo 3 do foresight preservada como lastro programatico downstream.
+
+#### Added — Postura Glossary-Driven Development (GDD)
+
+- **`agents/briefing/briefing-ingest.md`** — linha nova na secao Identidade declarando postura canonica GDD: "este agente opera em modo Glossary-Driven Development (GDD) — toda ingestao reconhece, aplica e reusa vocabulario canonico (Glossario Taxonomico + Taxonomia de Abstracao) como ubiquitous language emergente do projeto, em negrito na prosa, consistentemente entre iteracoes. GDD nomeia a caracteristica ja praticada — sem alterar fluxo, schemas ou comportamento."
+- **`agents/briefing/briefing-foresight.md`** — linha analoga na secao Identidade declarando postura canonica GDD nas sugestoes.
+
+#### Added — Postura Schema-First Multi-Lente Compacta no Foresight
+
+- **`agents/briefing/briefing-foresight.md`** — nova secao "Postura de Apresentacao das Sugestoes (Schema-First, Multi-Lente, Baixa Verbosidade)" entre Principios e Brain Root Resolution. Declara 4 invariantes inviolaveis:
+  1. **Schema-first** — cartao denso de campos rotulados, nao paragrafos de prosa.
+  2. **Baixa verbosidade tecnica** — linguagem tecnica concisa, sem expansao redundante.
+  3. **Multi-lente contextual** — 2-4 angulos descobertos no briefing atual (dominio, ator, fluxo, superficie, risco, oportunidade adjacente, restricao, vocabulario emergente).
+  4. **Forma emergente, nao copia** — skill `foresight-presentation` companheira traz repertorio arquetipico; copia literal e anti-padrao.
+
+- **`skills/foresight-presentation/SKILL.md`** — skill de referencia interna nova (nao invocavel pelo operador) consumida internamente pelo `briefing-foresight`. Contem:
+  - Filosofia da apresentacao + 4 invariantes detalhadas com anti-padroes.
+  - 3 cartoes arquetipicos de **forma** (nao template): Arquetipo 1 (B2B SaaS com Dominio Identificado), Arquetipo 2 (Marketplace ou Plataforma com Multiplos Lados), Arquetipo 3 (Produto Agentic AI com LLM no Caminho Critico). Cada arquetipo cobre estrutura de projeto diferente para calibrar forma sob medida ao briefing alvo.
+  - Tabela de mapeamento entre campos do YAML interno do passo 3 do foresight (`opportunity`, `rationale`, `advantages`, `risks`, `trade_offs`, `dependencies`, `priority`) e o cartao compacto apresentado ao operador.
+  - Anti-padroes operacionais explicitos (copia literal de cartao, mais de 4 angulos, menos de 2 angulos quando aplicavel, angulo prescrito por checklist, paragrafo de prosa antes do cartao, "por que faz sentido agora" generico).
+
+#### Changed — Propagacao narrativa em `_core/`
+
+- **`_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md`** — dois paragrafos novos na secao "Briefing como Documento Narrativo" formalizando postura GDD das capacidades de briefing + postura Schema-First Multi-Lente Compacta da apresentacao do foresight.
+- **`_core/PLUGIN_BRIEFING/parts/02-fases.md`** — descricoes das capacidades "Captura" e "Foresight" na fase Briefing ganham anotacao de postura canonica v1.14.0+.
+- **`_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-06-skills-mapeamento.md`** — entradas de `/ingest` e `/foresight` na tabela de skills ganham anotacao da postura v1.14.0+. Nova linha para `foresight-presentation` (skill de referencia interna, nao invocavel).
+- **`_core/CLAUDE.md`** — entrada de `PRODUCT_TAXONOMY_GLOSSARY.md` na tabela de consumers ganha cross-reference para a postura GDD v1.14.0+.
+
+#### Changed — Documentacao raiz
+
+- **`README.md`** — total de skills bumpado de 45 para 46. Entradas de `/ingest` e `/foresight` na tabela de Briefing ganham anotacoes da postura v1.14.0+. Dois bullets novos em "Principios Arquiteturais" formalizando GDD e Schema-First Multi-Lente. Versao bumpada para v1.14.0.
+- **`GUIDE.md`** — novo bloco "Postura canonica das capacidades de briefing (v1.14.0+)" na secao de skills de briefing, declarando GDD + Schema-First Multi-Lente Compacta com referencia a skill de repertorio.
+- **`CLAUDE.md`** (raiz do plugin) — entradas de `ingest` e `foresight` na estrutura de pastas ganham anotacao da postura v1.14.0+. Linha nova para `foresight-presentation`.
+
+#### Plugin tooling
+
+- **`migrations/v1.13.0-to-v1.14.0.md`** — migracao formal com declaracao de `materialized_impact.affects_materialized_projects: false`. Bump-only para projetos materializados. Auto_applicable = true. Trigger novo: `doctrinal_only_gdd_and_schema_first_presentation`.
+- **`migrations/README.md`** — entrada nova na tabela.
+
+#### Migration
+
+- **Migration:** `migrations/v1.13.0-to-v1.14.0.md`.
+- **Affects materialized projects:** **NAO** estruturalmente — mudanca e puramente doutrinaria + adicao de skill de referencia interna. Projetos materializados herdam transparentemente porque agentes leem `_core/` + diretivas dos `.md` dos agentes em runtime. Bump opcional via `/migrate-project` (sem mutacao alem do `plugin_version` no `metadata.yaml`).
+- **Rollback:** trivial — downgrade para v1.13.0 desativa o nome canonico v1.14.0+, mas o comportamento operacional permanece identico (a caracteristica praticada nao depende do nome).
+
+#### Decisao explicita: bidirecionalidade core <-> briefing nao foi tocada
+
+O operador questionou se existia regra canonizada de **atualizacao bidirecional pos-canonizacao** entre artefatos `core/{tema}/` apontados pelo briefing. Auditoria E2E revelou que a **infraestrutura ja esta canonizada desde v1.8.0**: edges `empirical_anchor` forward + `empirical_anchor_reverse`, header `pointed_from_anchors[]`, deteccao de drift via `/radar` (finding `core_drift` severidade info/medium/high/critical), doutrina de divergencia (artefatos `core/` sao fonte da verdade empirica). O que **nao existe** e regra explicita declarando "edicao no briefing exige avaliacao de impacto no core e vice-versa" como propagacao proativa obrigatoria — existe a deteccao reativa + doutrina de resolucao. Operador confirmou que prefere **manter o estado atual** e **nao canonizar regra nova de propagacao proativa** nesta release. Decisao registrada para auditoria futura.
+
+## [1.13.0] - 2026-05-28
+
+### Major — MODELING_PORTAL canonico + Deprecation do MODELING_FRAMEWORK + Protocolo Sincronia Bidirecional + Refinamento Per-Plataforma Agentico
+
+Release **MAJOR** que consolida quatro mudancas estruturais profundas na fonte canonica da modelagem do plugin. A doutrina narrativa do MODELING_FRAMEWORK legado e substituida por substrato canonico consultavel em ingles taxonomico (MODELING_PORTAL), com 62 arquivos ricos cobrindo 31 lentes × 2 artefatos (taxonomy + axis-cross). Eixos de decisao consolidados em DAG canonico sincronizado bidirecionalmente com o Portal via protocolo formal. Refinamentos especificos por plataforma sao gerados on-demand pelos agentes de lente no Brain dos projetos, com 2 moldes agenticos vivendo no plugin.
+
+#### Added — MODELING_PORTAL canonico (`_core/MODELING_PORTAL/core/`)
+
+- **62 arquivos canonicos ricos** em `_core/MODELING_PORTAL/core/lens-NN-{slug}/`:
+  - **31 `taxonomy.md`** (~46-50kB cada) — termos canonicos em ingles + filosofia + heuristicas + bibliografia + ferramentas + anti-padroes + conexoes com outras lentes.
+  - **31 `axis-cross.md`** (~24-25kB cada) — eixos de decisao + 7 arquetipos canonicos A-G + regras de combinacao invalida R1-RN + heuristicas de calibracao.
+- Cobertura das 31 lentes: lens-01-domain (DDD, bounded contexts), lens-02-requirements (NFRs + ISO 25010 + INVEST + MoSCoW), lens-03-data (polyglot persistence + CDC + vector stores), lens-04-behavior (BDD + state machines + idempotencia), lens-05-experience (UCD + WCAG 2.2 + Dark Patterns + CWV), lens-06-ui-macro (Atomic Design + SSR/SSG/RSC), lens-07-components (CDD + Headless UI + W3C DTCG), lens-08-tests (Test Pyramid + Trophy + Chaos + AI evals), lens-09-variability (entitlements + flags), lens-10-structural (MDA + DSLs), lens-11-events (event-driven + sagas + outbox), lens-12-integrations (Contract-first + OAuth + MCP), lens-13-orchestration (Temporal + Step Functions + HITL), lens-14-coupling (blast radius + composable), lens-15-opportunities (optionality + platform plays), lens-16-risks (STRIDE + guardrails IA), lens-17-observability (OpenTelemetry + SLO Google SRE + AI Observability), lens-18-evolution (ADRs + Strangler Fig + RFC 8594 Sunset), lens-19-cost (FinOps + NRR/GRR + AI cost optimization + GreenOps), lens-20-governance (LGPD + GDPR + RACI), lens-21-harness (AI/Agentic com RAG + Tool Use + MCP + Memory + Evals), lens-22-systems (topologia + resiliencia), lens-23-platform (K8s + IaC + GitOps + Edge), lens-24-positioning (proposta de valor + moats), lens-25-release (CI/CD + Progressive Delivery + DORA + SBOM + SLSA + Sigstore), lens-26-analytics (event taxonomy + dbt + Semantic Layer + A/B + Reverse ETL), lens-27-teams (Team Topologies + Conway), lens-28-privacy (Privacy by Design + DPIA), lens-29-content (CMS + Diataxis), lens-30-support (CS platforms + HITL operacional + postmortem culture), lens-31-surfaces (multi-superficie).
+- **2 templates moldes agenticos** em `_core/MODELING_PORTAL/platforms/_templates/`:
+  - `platform-lens-taxonomy.template.md` — esqueleto consumido pelos agentes de lente para gerar deltas per-plataforma.
+  - `platform-lens-axis-cross.template.md` — esqueleto consumido pelos agentes de lente.
+- Pasta `_core/MODELING_PORTAL/platforms/{plataforma}/lens-NN/` permanece **vazia por design** — deltas sao gerados on-demand no Brain dos projetos.
+
+#### Added — Protocolo Sincronia Bidirecional Portal <-> DAG
+
+- **`_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`** — protocolo canonico formalizando como mudancas em `_core/DECISION_AXES_BY_LENS.md` e nos `axis-cross.md` das lentes se propagam entre si.
+  - **Workflow canonico:** Portal -> DAG (default) + DAG -> Portal (hotfix com sufixo `[PORTAL_SYNC_PENDING]`).
+  - **Regras invariantes:** nomes identicos entre os lados, listas de opcoes identicas, marcador `(v1.13.0+)` mandatorio em eixos novos, bump de versao sincronizado.
+  - **Categorias de finding** `portal_dag_sync_drift` para futura auditoria via `plugin-coherence-check`.
+  - **Sub-protocolos:** extensao com nova lente (futuro) + refinamento per-plataforma agentico.
+
+#### Added — Refinamento per-plataforma agentico
+
+- Agentes de lente passam a **detectar plataformas do projeto** (`metadata.yaml#applications`) e **gerar deltas per-plataforma on-demand no Brain** em `{slug}-brain/modeling/wave-N/lens-NN-{slug}/platforms/{plataforma}/{taxonomy,axis-cross}.md`.
+- **Densidade-alvo dos deltas:** 15-20kB (enxutos e densos, sem duplicar core).
+- **Frontmatter canonico dos deltas gerados:** `density_target_kb: "15-20"` + `density_actual_kb` + `inherits_from: "core/lens-NN-{slug}/{taxonomy,axis-cross}.md"` + `generated_by` + `generated_at` + `generation_mode: "agentic_on_demand"`.
+
+#### Added — DAG canonico expandido
+
+- **`_core/DECISION_AXES_BY_LENS.md`** cresce de ~330 linhas (v1.12.0) para **1446 linhas** em v1.13.0 (**+1100 linhas**).
+- Eixos novos v1.13.0+ sincronizados com axis-cross de cada lente, cobrindo: LLM providers (OpenAI + Anthropic + Google Gemini + Cohere + Mistral + Llama 3 + xAI Grok + DeepSeek + Together AI + Groq + Fireworks AI + Replicate + Hugging Face Inference), LLM gateways (LiteLLM + OpenRouter + Portkey + Azure OpenAI + AWS Bedrock + GCP Vertex + Helicone + Cloudflare Workers AI), self-hosted LLM (vLLM + TGI + Ollama + LM Studio + SGLang + ExLlama + llama.cpp + MLX + TensorRT-LLM), eval frameworks (LangSmith + Langfuse + Ragas + DeepEval + Promptfoo + OpenAI Evals + Inspect AI), vector stores (Pinecone + Weaviate + Qdrant + Chroma + Milvus + Vespa + pgvector + LanceDB + Marqo + Vald), hybrid search com RRF, re-ranking (Cohere + Cross-encoder + ColBERT + Voyage), MCP (Model Context Protocol), agent frameworks (LangChain + LangGraph + LlamaIndex + AutoGen + CrewAI + OpenAI Assistants + Pydantic AI + DSPy + Haystack + Semantic Kernel), memory variants (STM + LTM + Episodic + Semantic + Working + Procedural), prompt management, guardrails (NeMo + Guardrails AI + Llama Guard + Constitutional AI + Lakera Guard), red-teaming (PyRIT + Garak + Promptfoo redteam), fine-tuning (LoRA + QLoRA + PEFT + Unsloth + Axolotl), RLHF/RLAIF (PPO + DPO + Constitutional AI + KTO), multimodal AI, Computer Use, FinOps tools (Vantage + CloudHealth + Cloudability + CloudZero + Kubecost + OpenCost + Spot.io + Cast.ai + Densify + Anodot), supply chain (SLSA Levels 1-4 + Sigstore + Cosign + Rekor + Fulcio + in-toto + Tekton Chains + GUAC), data warehouses (Snowflake + BigQuery + Databricks + Redshift + Synapse + Firebolt + ClickHouse), semantic layer (Cube + dbt Semantic Layer + MetricFlow + Lightdash + Looker LookML), experimentation platforms (Optimizely + VWO + LaunchDarkly + Statsig + GrowthBook + Eppo + Split.io), CS platforms (Gainsight + ChurnZero + Catalyst + Vitally + Planhat + Totango), e dezenas mais.
+
+#### Added — Plugin tooling
+
+- **`migrations/v1.12.0-to-v1.13.0.md`** — migracao formal com declaracao de `materialized_impact`, lista de artefatos novos/modificados, validacao pos-migracao, compatibilidade forward/backward.
+
+#### Deprecated — MODELING_FRAMEWORK
+
+- **`_core/MODELING_FRAMEWORK.md`** (root cohesive_index) — frontmatter atualizado com `substrate_status: deprecated` + `deprecated_in: "1.13.0"` + `sunset_in: "2.0.0"` + `superseded_by[]`. Bloco visivel de aviso apos frontmatter.
+- **`_core/MODELING_FRAMEWORK/lentes/lens-NN-{slug}.md`** (31 arquivos) — bloco visivel com header de deprecation apontando para `_core/MODELING_PORTAL/core/lens-NN-{slug}/{taxonomy,axis-cross}.md` + `_core/DECISION_AXES_BY_LENS.md`.
+- **`_core/MODELING_FRAMEWORK/preambulo/fluxo-de-dados-e-particao.md`** + **2 posfacios** — blocos de deprecation.
+- **`_core/MODELING_FRAMEWORK/DEPRECATED.md`** — novo arquivo dedicado com migration guide completo (tabela "Como migrar consultas" + status de cada arquivo legado + sunset planejado).
+- **Conjunto coeso `cs-modeling-framework`** preservado para referencia historica ate sunset em v2.0.0. Capacidades que ainda dependem do framework legado continuam funcionando, mas devem migrar para o Portal antes de v2.0.0.
+
+#### Changed — Referencias canonicas atualizadas em ~85 arquivos
+
+- **33 agentes** (31 agentes de lente + decision-axes-gate + 3 transversais + briefing-radar): blocos de consulta canonica atualizados para apontar para Portal como fonte primaria; Framework legado anotado como deprecated.
+- **3 schemas** (`gates/decision-axes-gate-schema.md` + `_graph/graph-snapshot-schema.md` + `modeling/lens-output-schema.md`): campos `Fonte canonica` e `axis_name` atualizados.
+- **1 skill** (`plugin-coherence-check/SKILL.md`): secao de carregamento inicial declara Framework como deprecated; tabela de cascata cross-onda atualizada; lista canonica de arquivos `_core/` esperada inclui `MODELING_PORTAL/README.md`.
+- **8 arquivos `_core/`**: `DECISION_AXES_BY_LENS.md` (header reescrito), `PLUGIN_BRIEFING.md` (tabela coesivos), `PLUGIN_BRIEFING/parts/02-fases.md` (bloco novo), `COHESIVE_FRAGMENTATION_PROTOCOL.md`, `MODELING_AND_STACK_PIPELINE.md`, `ABSTRACTION/core/TAXONOMY.md`, `PRODUCT_TAXONOMY_GLOSSARY.md`, `MODELING_PORTAL/_templates/taxonomy.template.md`.
+- **5 secoes do ARCHITECTURAL_PLAYBOOK**: secao-02 (estrutura de pastas — MODELING_PORTAL adicionado, Framework marcado como deprecated), secao-04 (principio fundamental atualizado + passos 1.1, 1.2, 1.3 novos para detectar plataformas + resolver deltas + compor contexto), secao-08 (tabela de decisoes estrategicas), secao-13 (referencia cruzada), secao-14 (checklist de construcao).
+- **CLAUDE.md raiz do plugin**: secao DAG + propagacao `_core/` <-> briefing + tabela de referencia cruzada atualizadas.
+- **`_core/CLAUDE.md`**: tabela `node_kind` com entrada nova `MODELING_PORTAL/` como `canonical_framework`; Framework como `canonical_framework_deprecated`.
+- **README.md raiz do plugin**: bloco novo "MODELING_PORTAL canonico" + bloco novo "Refinamento per-plataforma agentico" nos Principios Arquiteturais; versao bumpada para `v1.13.0`.
+- **GUIDE.md raiz do plugin**: secao "Decision Axes Gate (DAG) por onda" referencia DAG sincronizado com Portal.
+- **`.claude-plugin/plugin.json`**: versao bumpada de `1.12.0` para `1.13.0`.
+
+#### Migration
+
+- **Migration:** `migrations/v1.12.0-to-v1.13.0.md`.
+- **Affects materialized projects:** **SIM**, mas tolerante. Mudanca e additiva: Framework legado permanece presente e legivel ate v2.0.0 (sunset). Operadores que customizaram referencias a `MODELING_FRAMEWORK.md` em prompts proprios devem atualizar paths para `MODELING_PORTAL/core/lens-NN-{slug}/{taxonomy,axis-cross}.md` em 5-10 minutos manuais.
+- **Rollback:** trivial — downgrade para v1.12.0 reabilita Framework como canonical e ignora Portal.
+
+#### Fixed — Auditoria E2E pos-v1.13.0 fechando 11 gaps (4 HIGH + 3 MEDIUM + 4 LOW) [commit adicional]
+
+**Lote 1 — HIGH (5 gaps):**
+
+- **E2E-B (HIGH):** Corrigida referencia quebrada a `_core/ABSTRACTION_AXES_CATALOG.md` em `schemas/briefing/abstraction-output-schema.md:89` (arquivo renomeado em v1.12.0 para `_core/ABSTRACTION/core/AXES_CATALOG.md`).
+- **E2E-C (MEDIUM-HIGH):** Removida referencia ao arquivo inexistente `_core/PLUGIN_VERSION_REGISTRY.md` em `schemas/plugin/migration-impact-schema.md:208` — substituida pela fonte canonica real `.claude-plugin/plugin.json#version`.
+- **E2E-E (HIGH):** `plugin-coherence-check/SKILL.md` ganhou 2 categorias novas de auditoria:
+  - **Categoria O — Sincronia bidirecional Portal ↔ DAG (v1.13.0+):** detecta finding `portal_dag_sync_drift` com 7 sub-categorias (`portal_only_axis`, `dag_only_axis`, `name_mismatch`, `options_mismatch`, `version_drift`, `missing_v113_marker`, `portal_sync_pending`). Cumpre promessa do `PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`.
+  - **Categoria P — Empirico Canonico — coerencia EMPIRICO_PROTOCOL (v1.13.0+):** detecta 5 findings (`empirico_archetype_drift`, `empirico_archetype_missing_code`, `empirico_schema_field_missing`, `empirico_metadata_field_missing`, `empirico_agent_orphan`) + valida artefatos `core/` em projetos materializados.
+- **E2E-H (HIGH):** `schemas/project/metadata-schema.md` ganhou 2 campos opcionais novos declarados pelo EMPIRICO_PROTOCOL:
+  - `canonization_alert_thresholds` (defaults: warning_days 14, elevated_days 30, disable_all_alerts false)
+  - `empirico_custom_archetypes` (catalogo customizado pelo operador alem dos 13 canonicos A-M; precedencia: customizados detectados ANTES dos canonicos)
+  - Adicionadas regras de validacao 24 e 25 documentando defaults, override por artefato, quem escreve, quem le.
+- **E2E-I (HIGH):** `PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` atualizado — categoria `portal_dag_sync_drift` agora referencia explicitamente a implementacao real em `plugin-coherence-check categoria O`. Declarado que wave-reviewer e spec-reviewer NAO duplicam essa categoria (responsabilidade do coherence-check do plugin, nao dos reviewers de projeto).
+
+**Lote 2 — MEDIUM (3 gaps):**
+
+- **E2E-D (MEDIUM):** 3 skills antes ausentes adicionadas ao README:
+  - `/abstraction-foresight` (v1.11.0+) na secao Briefing
+  - `/abstraction-protocol` (v1.10.0+) na secao Briefing
+  - `/portal-review` (v1.11.0+) na secao Modeling
+- **E2E-F (MEDIUM):** `agents/transversal/brain-map.md` passo 3.5 atualizado para v1.13.0+:
+  - Catalogacao agora inclui os 6 campos opcionais novos do EMPIRICO_PROTOCOL (`archetype`, `silence_canonization_alert`, `silence_canonization_reason`, `canonization_alert_extended_until`, `canonization_extension_reason`, `previous_artifact_ids`).
+  - Adicionado passo 6 documentando as 2 origens canonicas de artefatos `core/` (conversa livre v1.8.0+ vs comando `/empirico` v1.13.0+) — brain-map nao distingue entre as duas.
+- **E2E-J (LOW-MEDIUM):** `_core/EMPIRICO_PROTOCOL.md` ganhou secao "Decisao arquitetural — modo agentico sem templates fisicos" justificando a escolha de NAO materializar 13 templates fisicos para os arquetipos. Consistente com decisao do MODELING_PORTAL/platforms (v1.13.0+). Schema declarativo + agente operacional = pattern canonico do plugin.
+
+**Lote 3 — LOW (4 gaps):**
+
+- **E2E-G (LOW):** `hooks/brain_reverse_link_hook.py` ganhou comentario explicito documentando preservacao automatica dos 6 campos opcionais v1.13.0+ entre updates do hook (preservacao via `re.sub()` seletivo apenas em `last_updated_at` e `briefing_version_at_last_update` — demais campos permanecem intactos).
+- **E2E-K (LOW):** `agents/transversal/project-init.md` passo 9 atualizado — mensagem de "Proximos passos" pos-init agora documenta fluxo `/empirico` + `/canonizar` como alternativa ao fluxo classico de briefing. Usuario novo descobre comandos disponiveis.
+- **E2E-L (LOW):** Contagem de templates no README corrigida de `16` para `18` (13 brain + 3 app + 2 raiz). Esclarecimento adicional: alem de `templates/`, ha 4 templates internos do plugin em `_core/MODELING_PORTAL/_templates/` (2 moldes do Portal) e `_core/MODELING_PORTAL/platforms/_templates/` (2 moldes agenticos per-plataforma).
+
+#### Affects materialized projects
+
+NAO. Mudancas sao puramente documentais/canonical:
+
+- Schemas atualizados (`metadata-schema.md`, `migration-impact-schema.md`, `abstraction-output-schema.md`) — projetos materializados continuam validos. Novos campos sao opcionais.
+- Hook (`brain_reverse_link_hook.py`) ganha apenas comentario explicativo — comportamento operacional inalterado.
+- Skills/agentes ganham documentacao + novas categorias de auditoria opcionais.
+- Nenhuma mutacao obrigatoria. Categoria O + P do `plugin-coherence-check` so executam quando operador roda `--structural` ou `--full`.
+
+#### Changed — Normalizacao DAG ↔ Portal (commit adicional pos-release v1.13.0)
+
+- **31 lentes em Padrao A canonico:** todas as 31 lentes do MODELING_PORTAL seguem agora estrutura uniforme em `axis-cross.md` com duas tabelas explicitas:
+  - `## Eixos de decisao (cross-reference)` — eixos originais do framework legado
+  - `## Eixos novos v1.13.0+` — eixos adicionados durante a release v1.13.0
+- **Padroes antigos normalizados:**
+  - Padrao B (15 lentes com tabela unica mesclada) — lens-5/6/7/27/29 convertidas via separacao automatica em duas tabelas
+  - Padrao C (6 lentes com estrutura F2/F3/F4 antiga) — lens-2/15/16/20/24 normalizadas estruturalmente; lens-28 reescrita completa (47 eixos, 7 arquetipos A-G, 25 R-rules)
+- **325 eixos v1.13.0+ copiados do DAG para o Portal** nas 9 lentes que tinham eixos novos vivendo apenas no DAG: lens-1/3/4/9/10/11/12/14/22
+- **Marcadores normalizados:** todos `(NOVO v1.13.0+)` substituidos por `(v1.13.0+)` canonico
+- **Drift residual aceito como divida tecnica:** apos normalizacao estrutural, persiste drift de redacao em ~10-15 eixos por lente (ex: DAG escreve `Estrategia de evals` enquanto Portal escreve `Estrategia evals`; DAG escreve `Engine de workflow` enquanto Portal escreve `Engine workflow`). Drift quase 100% cosmetico — nao gap funcional. Resolucao planejada para v1.13.1+ via agente automatizado `portal-dag-sync`.
+
+#### Fixed — Gap E2E-1 (referencias canonicamente quebradas)
+
+- **9 referencias quebradas a `_core/ABSTRACTION_TAXONOMY.md`** corrigidas para o caminho canonico v1.12.0+ `_core/ABSTRACTION/core/TAXONOMY.md`. Arquivos afetados:
+  - `agents/briefing/briefing-ingest.md` (linha 169)
+  - `schemas/modeling/abstraction-decisions-schema.md` (linhas 100, 181, 185)
+  - `_core/MODELING_PORTAL/_templates/taxonomy.template.md` (linha 87)
+  - `schemas/briefing/abstraction-output-schema.md` (linhas 94, 103)
+  - `templates/brain/abstraction-decisions.md` (linha 79)
+  - `_core/ABSTRACTION_FORESIGHT_PROTOCOL.md` (linhas 59, 96 — formato `ABSTRACTION_TAXONOMY + AXES_CATALOG` sem `.md`)
+- Outras validacoes E2E passaram sem gaps adicionais: 31 agentes/schemas/lenses, 20 _core canonicos, JSON valido, cadeia migrations completa.
+
+#### Added — Empirico Canonico (commit adicional pos-release v1.13.0)
+
+- **`_core/EMPIRICO_PROTOCOL.md`** — protocolo canonico que estende `CORE_FOLDER_PROTOCOL.md` (v1.8.0+) com camada de facilitacao cognitiva para criacao e canonizacao de artefatos `core/{tema}/`. Vocabulario canonico do operador via comandos `/empirico` e `/canonizar`.
+- **`schemas/core/empirico-archetype-schema.md`** — catalogo declarativo dos **13 arquetipos canonicos** (A-M): A=Raspagem/Scraping, B=Browser/Playwright, C=API/MCP, D=Processamento de dados, E=Validacao UX, F=AI/LLM, G=Infra/Cloud, H=Pagamentos/Billing, I=Mensageria/Notificacoes, J=Auth/Identidade, K=Realtime/Streaming, L=Geracao de conteudo, M=Freeform. Cada arquetipo declara gatilhos + estrutura sugerida + convencoes.
+- **`agents/transversal/empirico-bootstrap.md`** — agente que interpreta pedido narrativo do operador, detecta arquetipo via score-based trigger matching, detecta engine canonical no briefing, propoe estrutura com human-gate, cria arquivos com headers canonicos automaticos.
+- **`skills/empirico/SKILL.md`** — comando `/empirico {descricao narrativa}` (formas: bootstrap normal, `--status`, `--archetype=<code>`, `--dry-run`).
+- **`skills/canonizar/SKILL.md`** — comando `/canonizar {tema}` (alias canonico intuitivo de `/ingest --from-core`). Inclui renomeacao on-canonization quando engine canonical declarada no briefing diverge do nome atual da pasta.
+
+#### Changed — Schema core-artifact estendido
+
+- **`schemas/core/core-artifact-schema.md`** ganha **6 campos opcionais novos** introduzidos pelo EMPIRICO_PROTOCOL:
+  - `archetype: enum | null` — codigo do arquetipo canonico (A-M)
+  - `silence_canonization_alert: bool | null` — silencia aviso de pre-canonical > 14 dias permanentemente
+  - `silence_canonization_reason: string | null` — justificativa textual do silenciamento
+  - `canonization_alert_extended_until: "{ISO-8601}" | null` — extensao temporal do aviso ate data especificada
+  - `canonization_extension_reason: string | null` — justificativa textual da extensao
+  - `previous_artifact_ids: array[string] | null` — IDs antigos preservados em renomeacao on-canonization (genealogia rastreavel)
+
+#### Changed — Referencias canonicas atualizadas com empirico
+
+- **`_core/CORE_FOLDER_PROTOCOL.md`** — versao bumpada de 1.0.0 para 1.1.0. Adicionada secao referenciando `_core/EMPIRICO_PROTOCOL.md` como extensao. Liberdades operacionais explicitas: comandos `/empirico` e `/canonizar` sao **opcionais** — operador continua podendo conversar livremente com chat sem o comando.
+- **`_core/PLUGIN_BRIEFING/parts/01-fundacao.md`** — adendo v1.13.0+ ao Principio 16 com vocabulario canonico do empirico.
+- **`_core/CLAUDE.md`** — tabela de canonicos ganha entrada `EMPIRICO_PROTOCOL.md`.
+- **`CLAUDE.md`** raiz — Principio 16 estendido com adendo v1.13.0+ empirico.
+- **`agents/briefing/briefing-ingest.md`** — modo `--from-core` declara alias `/canonizar` v1.13.0+.
+- **`agents/transversal/project-structure-curator.md`** — secao "Pasta `core/` — Apontamentos Vivos" ganha colunas `Arquetipo` + `Estado` (canonizado / pre-canonical / silenciado / prazo estendido).
+- **`_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-03-estrutura-pastas-projeto.md`** — descricao de `core/` ganha campos novos do schema + comandos canonicos.
+- **`_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-06-skills-mapeamento.md`** — tabela de skills ganha entradas `/empirico` e `/canonizar`.
+- **`_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-10-versionamento.md`** — entrada v1.13.0 documentada (Portal canonico + Framework deprecated + Sincronia Bidirecional + Empirico).
+- **`README.md`** raiz — tabela Transversal ganha `/empirico` e `/canonizar`; Principios Arquiteturais ganha bloco sobre Empirico Canonico.
+- **`GUIDE.md`** raiz — nova secao "1.5. Empirico — prova rapida sem ruido (v1.13.0+)" com exemplos e workflow.
+
+#### Material impact
+
+- **Affects materialized projects:** **NAO** — capacidades novas sao opt-in. Comandos so ativam quando operador chama. Projetos que continuam usando `/ingest --from-core` funcionam exatamente como antes (alias preservado funcional).
+
+---
+
+## [1.12.0] - 2026-05-27
+
+### Minor — Portal de Abstracao Multi-Plataforma
+
+Release menor que estende o Portal de Abstracao de v1.10.0/v1.11.0 com **cobertura multi-plataforma**. Anteriormente, abstracao em produto era documentada em 2 arquivos no `_core/` com vies implicito backend SaaS. v1.12.0 reorganiza em estrutura de pastas com **core generico + 6 plataformas especializadas** preservando integralmente o conteudo dos 2 arquivos originais.
+
+#### Added — Estrutura `_core/ABSTRACTION/`
+
+- **`_core/ABSTRACTION/README.md`** — Protocolo do portal multi-plataforma + indice + matriz de roteamento condicional por superficie detectada.
+- **`_core/ABSTRACTION/core/`** — 2 arquivos originais movidos integralmente preservados (`TAXONOMY.md` + `AXES_CATALOG.md`).
+- **`_core/ABSTRACTION/backend-saas/`** — Refinamentos para backend / SaaS / API:
+  - `TAXONOMY.md`: 7 padroes especificos (Outbox, Saga, CQRS, BFF, Service Mesh, Background Worker, Tenant Context Propagation) + 7 heuristicas especificas + 4 arquetipos backend (A=Early, B=Mature, C=Regulado, D=AI-Native) + granularidade total dos 20 componentes do painel + 8 anti-padroes + regras de cross-platform consistency.
+  - `AXES_CATALOG.md`: 14 refinamentos sobre eixos genericos + 6 eixos especificos (Multi-Region, Database, Background Execution, Inter-Service Communication, API Surface, Compute Model).
+- **`_core/ABSTRACTION/mobile/`** — Refinamentos para iOS / Android / hybrid:
+  - `TAXONOMY.md`: 4 camadas novas (Lifecycle Phase, Thread Context, Persistence Local, Sync Layer) + 8 padroes (Repository, MVVM/MVI, Use Case, Lifecycle-Aware, WorkManager, Deep Link Router, Background Sync, Offline Queue) + 13 heuristicas (Offline-first, Cold Start <2s, Bateria, Memory, Network instavel, App Store review, IAP, Migration local, Background budget, Privacy Labels, Theme, Touch target, App Store metadata) + 5 arquetipos (Consumer Freemium, Consumer Premium, Enterprise/MDM, Hybrid Web-Mobile, AI-Native) + 11 anti-padroes.
+  - `AXES_CATALOG.md`: 11 refinamentos + 10 eixos novos especificos (Battery, Offline/Connectivity, Background Execution, App Distribution, Platform Coverage, Permissions, Local Persistence, Sync Strategy, IAP/Subscription, Update Strategy).
+- **`_core/ABSTRACTION/browser-extension/`** — Refinamentos para Chrome / Firefox / Safari / Edge:
+  - `TAXONOMY.md`: 4 camadas (Execution Context — SW/Content/Popup/Options/DevTools/Offscreen, Message Passing, Permissions, Storage Quota) + 7 padroes (Bridge, Persistent Port, Event-Driven SW, Injection Strategy, Offscreen Bridge, Native Messaging, Cross-Browser Shim) + 13 heuristicas + 5 arquetipos (Productivity Standalone, DevTools Companion, Browser Augmentation, Enterprise/Corporate, Replacement UI) + 8 anti-padroes (Manifest V3 specifics).
+  - `AXES_CATALOG.md`: 6 refinamentos + 9 eixos especificos (Manifest Version, Browser Coverage, Distribution Channel, Host Permissions Scope, Context Injection Strategy, Storage Strategy, Cross-Context Messaging, Native Messaging, Update Strategy).
+- **`_core/ABSTRACTION/desktop-native/`** — Refinamentos para Windows / macOS / Linux:
+  - `TAXONOMY.md`: 4 camadas (Main/Renderer Split, IPC, OS Integration, Native Module Bridge) + 8 padroes (Single-Instance Lock, Tray App, Auto-Updater, Code Signing+Notarization, Deep Link Handler, File Association, Drag-and-Drop) + 13 heuristicas (Code signing obrigatorio, Notarization, Delta updates, DPI scaling, Dark mode, Idle detection, Power state, Sandbox macOS, Hardened Runtime, etc.) + 5 arquetipos + 10 anti-padroes.
+  - `AXES_CATALOG.md`: 8 refinamentos + 9 eixos especificos (Framework Strategy, Distribution Channel, Update Strategy, Code Signing & Notarization, OS Integration Depth, Single-Instance vs Multi-Instance, Sandbox & Entitlements, Auto-Launch, Plugin Architecture).
+- **`_core/ABSTRACTION/cli-tool/`** — Refinamentos para CLI tools (POSIX-compliant):
+  - `TAXONOMY.md`: 4 camadas (Command Hierarchy, I/O Contract, Config Discovery, Shell Integration) + 8 padroes (Command/Subcommand/Flag, Pipeable Output, Interactive vs Scripted, Profile/Context, Shell Completion Generation, Plugin Discovery, OAuth Device Flow, Progressive Disclosure) + 15 heuristicas (Exit codes, stderr vs stdout, JSON output, Cores se TTY, Idempotent, --dry-run, Confirmation, Errors actionable, Help, Stdin pipe detection, SIGPIPE, Progress se TTY, Atomic file writes, Auth NUNCA em flags) + 4 arquetipos (Developer Tool, Cloud Companion, System Tool, CI Tool) + 9 anti-padroes.
+  - `AXES_CATALOG.md`: 6 refinamentos + 10 eixos especificos (POSIX Compliance, Output Format Negotiation, Config Discovery Strategy, Distribution Channel, Update Strategy, Plugin Architecture, Shell Completion, Auth Method, Profile/Context Multi-Tenant, Interactive vs Scripted Mode).
+- **`_core/ABSTRACTION/embedded-iot/`** — Refinamentos para firmware embedded / IoT:
+  - `TAXONOMY.md`: 6 camadas (HAL, RTOS, Communication Stack, Power Management, OTA Update, Secure Element/Crypto) + 9 padroes (ISR, Producer-Consumer Queue, State Machine, Watchdog+Recovery, Sensor Fusion, A/B Partition, Power Profile/Duty Cycle, Shadow/Twin, Commissioning/Onboarding) + 14 heuristicas (Watchdog obrigatorio, OTA brick = recall, Memory leak, ISR rapida, Power profile per stack, Crypto hardware, Communication retry, Time sync, Certification cycle, Field debugging, Sensor drift, EMC/EMI/ESD, Secure boot, Provisioning seguro) + 6 arquetipos (Consumer IoT, Industrial IoT, Medical Device, Automotive/Safety-Critical, Battery-Long-Life Sensor, DIY/Maker) + 9 anti-padroes.
+  - `AXES_CATALOG.md`: 8 refinamentos + 11 eixos especificos (Power Profile Strategy, Communication Protocol Strategy, OTA Strategy, RTOS Strategy, Crypto Storage Strategy, Provisioning/Commissioning Strategy, Telemetry/Backhaul Strategy, Compliance/Certification Strategy, Lifetime/Lifecycle Strategy, Safety-Critical vs Best-Effort, Edge vs Cloud Processing).
+- **`_core/ABSTRACTION/_templates/`** — Templates para futuras plataformas:
+  - `platform-taxonomy.template.md`
+  - `platform-axes-catalog.template.md`
+
+#### Changed — Path migration (preserva conteudo)
+
+- `_core/ABSTRACTION_TAXONOMY.md` → `_core/ABSTRACTION/core/TAXONOMY.md` (via `git mv` — historia preservada; conteudo doutrinario preservado integralmente; apenas titulo + cross-refs internos atualizados).
+- `_core/ABSTRACTION_AXES_CATALOG.md` → `_core/ABSTRACTION/core/AXES_CATALOG.md` (idem).
+
+#### Changed — Cross-refs atualizados em 15 arquivos
+
+- `_core/ABSTRACTION_FORESIGHT_PROTOCOL.md` — protocolo do gate ondular atualizado com tabela de roteamento condicional por superficie + multi-platform consistency.
+- `_core/PRODUCT_TAXONOMY_GLOSSARY.md` — Bloco 7 (referencia externa) atualizado com novos paths.
+- `_core/CLAUDE.md` — secao nova "Portal de Abstracao Multi-Plataforma (v1.12.0+)".
+- `schemas/_graph/edge-schema.md` — paths atualizados; campo `platform` no metadata documentado (additive).
+- `schemas/modeling/abstraction-decisions-schema.md` — refs atualizadas.
+- `schemas/briefing/abstraction-output-schema.md` — refs atualizadas.
+- `agents/modeling/abstraction-foresight.md` — gate consulta core + plataformas detectadas via `metadata.yaml#client_surfaces`.
+- `agents/briefing/briefing-ingest.md` — consulta core; condicional plataformas.
+- `agents/briefing/briefing-foresight.md` — saida schema-first cruza core + plataformas detectadas.
+- `agents/modeling/wave-2/lens-01-domain.md` — passo 4.5 ganha nota v1.12.0 sobre roteamento multi-plataforma.
+- `agents/modeling/wave-4/lens-12-integrations.md` — idem.
+- `agents/modeling/wave-3/lens-14-coupling.md` — idem.
+- `agents/modeling/wave-0/lens-15-opportunities.md` — idem.
+- `skills/abstraction-foresight/SKILL.md` — refs atualizadas.
+- `skills/abstraction-protocol/SKILL.md` — refs atualizadas.
+
+#### Added — Edge metadata field (additive)
+
+- `schemas/_graph/edge-schema.md` — campo opcional `platform: core | backend-saas | mobile | browser-extension | desktop-native | cli-tool | embedded-iot` no metadata de `consults_canonical`. Default `null`. Edges v1.11.0 sem o campo continuam validos.
+
+#### Notes
+
+- **Sem breaking change.** Projetos materializados em v1.11.0 herdam transparentemente — capabilities additivas + reorganizacao apenas no plugin.
+- **Os 2 documentos atuais preservados integralmente.** Conteudo doutrinario nao alterado — apenas movido para `core/` + cross-refs internos atualizados.
+- **Cobertura ampla.** Backend SaaS, mobile, browser extension, desktop native, CLI, embedded/IoT — cobre ~95% dos produtos modernos. Templates permitem adicionar plataformas novas (AR/VR, watchOS, Edge Computing, Voice Assistants) em releases futuros.
+- **Riqueza preservada.** Cada plataforma materializada com densidade canonica equivalente aos 2 arquivos originais (4-6 camadas + 7-9 padroes + 13-15 heuristicas + 4-6 arquetipos + cross-platform consistency).
+- **Migration:** `migrations/v1.11.0-to-v1.12.0.md` (bump-only + capabilities additivas + path migration via git mv).
+
+## [1.11.0] - 2026-05-27
+
+### Minor — Modeling Portal por lente + Abstraction Foresight Gate (gate ondular) + Portal Reviewer
+
+Release menor introduzindo **tres capacidades canonicas grandes** que tornam as lentes de modelagem agnosticas a projeto e fazem doutrina virar dado canonico vivo:
+
+1. **Modeling Portal por lente.** As 31 lentes deixam de carregar doutrina hardcoded. Vocabulario, praticas, anti-padroes, gatilhos, heuristicas, arquetipos e axis-cross passam a viver em **2 documentos canonicos por lente** em `_core/MODELING_PORTAL/lens-{NN}-{slug}/`: `taxonomy.md` + `axis-cross.md`. Total: **62 documentos canonicos novos**. Cada lente, no passo 4.6 do fluxo de operacao, consulta seu portal e declara `consults_canonical` no grafo com sub-tipos `lens_portal_taxonomy` + `lens_portal_axis_cross`.
+
+2. **Abstraction Foresight Gate (gate ondular).** Decisao de abstracao em produto vira **momento proprio no fluxo** — gate que roda **antes do DAG** de cada onda relevante (Ondas 0, 2, 3, 4, 6, 7 tipicamente), com output `abstraction-decisions.md` consumido como input pelo DAG. Lentes apenas materializam decisoes ja tomadas (passo 4.5 do v1.10.0 preservado como fallback quando gate ondular nao foi rodado).
+
+3. **Portal Reviewer (governanca).** Skill `/portal-review` + agente read-only que audita os 62 portais contra agentes, notas manuais do operador (`_review-notes.md`), e declaracoes de projetos materializados. Hook explicito para manter portais vivos.
+
+A release tambem refatora os 31 agentes de lente para substituir o bloco "Conteudo Integral da Lente" (texto longo hardcoded) por bloco curto "Doutrina canonica (referencia cruzada)" apontando para portal + framework.
+
+#### Added — Artefatos canonicos novos no `_core/`
+
+- **`_core/ABSTRACTION_FORESIGHT_PROTOCOL.md`** — Protocolo canonico do gate ondular de abstracao. Define quando rodar (Ondas 0, 2, 3, 4, 6, 7), modos de deteccao (explicita / quase-explicita / implicita / estrategica-recomendada), integracao com DAG (eixos derivados marcados como `axis_source: abstraction-decisions-wave-N`), integracao com lentes (passo 4.5 le artefato).
+- **`_core/MODELING_PORTAL/README.md`** — Protocolo canonico do Modeling Portal + indice das 31 lentes + roadmap de materializacao.
+- **`_core/MODELING_PORTAL/_templates/taxonomy.template.md`** — Template canonico do `taxonomy.md` por lente.
+- **`_core/MODELING_PORTAL/_templates/axis-cross.template.md`** — Template canonico do `axis-cross.md` por lente.
+- **`_core/MODELING_PORTAL/lens-{NN}-{slug}/taxonomy.md` (x31)** — Portal taxonomico por lente. Estrategia "atalho via referencia ao framework" — portal referencia `_core/MODELING_FRAMEWORK/lentes/lens-{NN}.md` para doutrina conceitual + adiciona camadas operacionais (gatilhos, conexao com irmas, limites, heuristicas universais).
+- **`_core/MODELING_PORTAL/lens-{NN}-{slug}/axis-cross.md` (x31)** — Portal axis-cross por lente. Carrega **4 arquetipos universais** (A=SaaS B2B early, B=Plataforma B2B mature, C=Regulado/Mission-critical, D=AI-Native) + **3 anti-padroes cruzados universais** (maximalismo em early-stage, minimalismo em regulado, vocabulario inconsistente com Lente 1) + **3 sinais universais de premature detection** (briefing raso, predecessoras incompletas, DAG nao decidido) + **3 meta-heuristicas** + **1 regra invalida universal** (reabertura silenciosa de DAG). Conteudo especifico de cada lente materializa em releases v1.11.x via `/portal-review`.
+
+#### Added — Schemas novos
+
+- **`schemas/modeling/abstraction-decisions-schema.md`** — Schema canonico do output do Abstraction Foresight Gate. Define frontmatter (id, type, wave, status, sources, consumers, decision_history, manual_edges) + estrutura do corpo (contexto consumido, resumo executivo, decisoes individuais com decision_id `ad-{wave-N}-{seq}`, kind enumerado nos 18 eixos canonicos + custom, level de deteccao, outcome, lenses_touched, dag_axes_suggested, racional, trade-offs, heuristicas aplicadas).
+
+#### Added — Agentes novos
+
+- **`agents/modeling/abstraction-foresight.md`** — Agente do gate ondular. Detecta candidatos a abstracao em 4 niveis, apresenta saida schema-first emergente (engenheiro de documento), conduz human-gate por decisao, propoe eixos novos para o DAG da mesma onda.
+- **`agents/quality/portal-reviewer.md`** — Agente read-only de auditoria dos portais. Cruza portais com agentes (drift), notas manuais (`_review-notes.md`), e projetos materializados (com `--scan-projects`). Findings: `portal_fallback_drift`, `portal_gap_from_project`, `portal_archetype_unused`, `portal_antipattern_never_triggered`, `portal_orphan`, `portal_version_lag`, `portal_template_residuals`.
+
+#### Added — Skills novas
+
+- **`skills/abstraction-foresight/SKILL.md`** — Nova skill `/abstraction-foresight [<wave>]`. Roda gate ondular antes do DAG de uma onda. Output `abstraction-decisions.md` na track ativa.
+- **`skills/portal-review/SKILL.md`** — Nova skill `/portal-review [lens-NN | --all | --orphans | --version-lag | --scan-projects]`. Auditoria read-only dos portais.
+
+#### Added — Template novo
+
+- **`templates/brain/abstraction-decisions.md`** — Template canonico do `abstraction-decisions.md` por onda.
+
+#### Changed — Edge schema (additive)
+
+- **`schemas/_graph/edge-schema.md`** — `consults_canonical` ganha sub-tipo `consultation_kind` no metadata (6 valores: `lens_portal_taxonomy`, `lens_portal_axis_cross`, `abstraction_detection` (legado v1.10.0), `abstraction_decision_gate`, `abstraction_modeling`, `other`). Campos novos no metadata: `portal_version_at_consultation`, `archetype_identified`, `axis_combination_coherence`. Tudo additive — projetos v1.10.0 sem o campo `consultation_kind` sao tratados como `abstraction_detection` (preserva semantica historica).
+
+#### Changed — 31 agentes de lente (refactor)
+
+- **`agents/modeling/wave-*/lens-*.md` (todos os 31)** — Tres mudancas estruturais:
+  - (1) Principio novo "Portal Canonico da Lente — consulta obrigatoria (v1.11.0+)" (numerado 9 ou 10 conforme lente ja tinha principio 9 do v1.10.0).
+  - (2) Passo 4.6 novo no fluxo de operacao — "Consulta ao Portal Canonico da Lente". 9 etapas: ler taxonomy.md, ler axis-cross.md, aplicar gatilhos, cruzar DAG com axis-cross (identificar arquetipo + coerencia + praticas + trade-offs), premature detection com human-gate, anti-padrao com human-gate, registrar em `decisions[].portal_consultation`, declarar edges `consults_canonical`, modelar respeitando portal.
+  - (3) Bloco "Conteudo Integral da Lente" (texto longo hardcoded — 50-100+ linhas por agente) substituido por bloco "Doutrina canonica (referencia cruzada)" curto (~25 linhas) apontando para portal + framework + eixos canonicos.
+
+#### Changed — 4 agentes de lente do v1.10.0 (integracao com gate ondular)
+
+- **`lens-01-domain`, `lens-12-integrations`, `lens-14-coupling`, `lens-15-opportunities`** — Passo 4.5 atualizado: agora primeiro le `abstraction-decisions-wave-{N}.md` (se existir) para materializar decisoes ja tomadas no gate ondular; fallback para deteccao reativa (comportamento v1.10.0) quando gate nao foi rodado. Edges declaram `consultation_kind: abstraction_modeling` (substitui `abstraction_detection`) quando origem foi o gate.
+
+#### Changed — Agentes auxiliares
+
+- **`agents/modeling/decision-axes-gate.md`** — Passo 4.quad novo: DAG le `abstraction-decisions-wave-{N}.md` como input adicional estruturado. Eixos sugeridos pelas decisoes de abstracao passam para confirmacao final do operador junto com eixos canonicos. Eixos confirmados gravados em `_dag.md` com `axis_source: abstraction-decisions-wave-{N}` (em vez de `canonical`).
+- **`agents/modeling/phase-2/phase-2-orchestrator.md`** — Passo 2 instruido para re-consulta obrigatoria do portal da lente em Fase 2 (Stack Gate pode mudar arquetipo / combinacao de eixos).
+- **`agents/evolving/evolving-feature.md`** — Camada 2 (Modelagem) instruida para re-consulta obrigatoria do portal quando feature toca lente. Feature pode mover produto para arquetipo diferente.
+- **`agents/evolving/evolving-bugfix.md`** — Passo 6 instruido para re-consulta do portal quando bug toca lente. Bug que expoe gap no portal e sinalizado para `/portal-review`.
+- **`agents/quality/wave-reviewer.md`** — Categoria nova 5.11 `lens_portal_compliance` com 5 sub-findings: `lens_portal_not_consulted` (high), `lens_portal_partial_consultation` (high), `lens_portal_not_yet_materialized` (medium — transitional), `antipattern_combination_unaddressed` (high), `premature_lens_unaddressed` (medium).
+
+#### Changed — Indice canonico
+
+- **`_core/CLAUDE.md`** — Secao nova "Portais de Lente (v1.11.0+)" com tabela compacta de consumers + namespace no grafo + versionamento independente. Entrada para `ABSTRACTION_FORESIGHT_PROTOCOL.md` na secao "Protocolos canonicos". Entradas para os 2 templates do portal na secao "Templates".
+
+#### Notes
+
+- **Sem breaking change.** Projetos materializados em v1.10.0 herdam transparentemente — capabilities sao additivas, lidas em runtime pelos agentes.
+- **Sem mutacao em modelagens existentes.** Lentes ja modeladas em projetos materializados nao sao re-modeladas. Portal canonico ativa-se para futuras invocacoes de `/model`, `/dag`, `/phase2`, `/feature`, `/fix`.
+- **P1 honrado integralmente.** Decisao de produto continua sendo do operador. Lentes nao modelam combinacao anti-padrao sem human-gate. Gate ondular nao decide sem operador.
+- **Conteudo dos portais.** Materializado com **conteudo universal** (4 arquetipos + 3 anti-padroes + 3 sinais + 3 meta-heuristicas + 1 regra invalida). Conteudo **especifico de cada lente** materializa em releases v1.11.x via `/portal-review` detectando aprendizados em projetos reais.
+- **Migration:** `migrations/v1.10.0-to-v1.11.0.md` (chain continuity + capabilities additivas).
+
+## [1.10.0] - 2026-05-27
+
+### Minor — Capacidade taxonomica de abstracao em briefing + portal de consulta condicionada em lentes de modelagem
+
+Release menor introduzindo **vocabulario doutrinario detalhado sobre abstracao em plataformas**, distribuido em tres frentes complementares:
+
+1. **Capacidade de briefing** — `briefing-ingest` e `briefing-foresight` ganham consciencia de abstracao. Ingest aplica termos canonicos em **negrito** na prosa quando detecta abstracao implicita ou explicita. Foresight ganha capacidade **schema-first sob demanda** — age como engenheiro de documento e produz saida estruturada de forma emergente cruzando taxonomia detalhada + catalogo de 18 eixos transversais + contexto do projeto.
+
+2. **Portal de consulta condicionada nas lentes** — quatro lentes (`lens-01-domain`, `lens-12-integrations`, `lens-14-coupling`, `lens-15-opportunities`) ganham **portal de consulta + human-gate**. As lentes NAO modelam abstracao por padrao (abstracao e decisao de produto -> decisao humana, P1). Quando o briefing menciona ou implica abstracao tocando o escopo da lente, ela consulta a taxonomia canonica, apresenta padroes detectados ao operador, e aguarda decisao explicita (`modelar` | `adiar` | `descartar`). Sem aprovacao, comportamento da lente identico ao pre-v1.10.0.
+
+3. **Rastreabilidade no grafo** — novo edge type `consults_canonical` registra genealogia de decisao de abstracao. Soft / additive — projetos materializados pre-v1.10.0 continuam validos sem este edge.
+
+#### Added — Artefatos canonicos novos no `_core/`
+
+- **`_core/ABSTRACTION_TAXONOMY.md`** — Taxonomia detalhada: 11 camadas (Domain -> External System), 15 padroes de composicao (Module, Service, Provider, Adapter, Gateway, ACL, Registry, Resolver, Policy, Feature Flag, Orchestrator, Broker, Middleware, Decorator, Facade) com 4 distincoes que confundem, 20 componentes do painel administrativo, 14 heuristicas finais.
+- **`_core/ABSTRACTION_AXES_CATALOG.md`** — Catalogo de 18 eixos transversais de abstracao em plataformas SaaS (Provider, Environment, Tenant, Feature, Workflow, Policy, Role-Permission, Content, Template, Resource, Pricing, Identity, Schema-Data, Execution, Experience, Localization, Event, State) + visao geral de composicao e maturidade + contrato de uso pelo foresight.
+- **`_core/CLAUDE.md`** — Indice canonico de artefatos `_core/` consumidos pelo grafo materializado dos projetos (novo em v1.10.0). Cataloga taxonomias, protocolos, frameworks com `node_kind` e consumers conhecidos. Usado por `brain-map` no passo 3.6 para resolver nodes `plugin_core:*`.
+
+#### Added — Schemas novos
+
+- **`schemas/briefing/abstraction-output-schema.md`** — Meta-schema declarando invariantes (Inv-1 a Inv-7) da saida estruturada **schema-first** que o foresight gera sob medida quando o operador pede sugestoes sobre abstracao. Forma emergente, gerada como engenheiro de documento.
+
+#### Added — Skills novas
+
+- **`skills/abstraction-protocol/SKILL.md`** — Protocolo canonico de consulta a taxonomia de abstracao. Declara Regras 1 (ingest narrativo), 2 (foresight schema-first sob demanda), 3 (lentes de modelagem condicionadas + human-gate bloqueante). Protocolo reutilizavel para futuros consumidores.
+
+#### Added — Edge type novo
+
+- **`schemas/_graph/edge-schema.md` — `consults_canonical`** — Genealogia de decisao de abstracao. Aponta de artefato do Brain (lente) para artefato canonico do plugin em `_core/`. Sem reverse (`_core/` do plugin nao guarda back-link). Status mais simples (sem stale por mtime — versionamento SemVer do plugin cuida da evolucao). Soft / additive — nao bloqueia revisores. Schema dos campos novos no metadata: `consultation_context`, `outcome` (modeled | deferred | discarded), `approved_at`, `plugin_version_at_consultation`.
+
+#### Changed — Agentes existentes
+
+- **`briefing-ingest`** — Principio 10 novo (deteccao de abstracao implicita ou explicita) + subsecao "Aplicacao da Taxonomia de Abstracao" (gatilhos: termos de camada/padrao/painel/eixo + padroes implicitos como trocar fornecedor / ligar feature por cliente / isolar dados por organizacao / regras configuraveis em runtime / retry-fallback / saga / event-broker) + acao do agente (consulta `ABSTRACTION_TAXONOMY.md`, aplica termos em negrito, reusa consistentemente) + comportamento quando operador pede sistematizacao explicita (saida schema-first via meta-schema) + limites (taxonomia como vocabulario interno, briefing continua agnostico de stack).
+- **`briefing-foresight`** — Principio 9 novo (capacidade schema-first sob demanda em abstracao) + subsecao "Foresight de Abstracao" (gatilhos explicito/implicito, fluxo consultando ambos os documentos canonicos, escolha de forma emergente, heuristicas como guarda-corpo, eixos fora dos 18 quando projeto pedir) + categoria `abstraction` adicionada ao YAML de sugestoes como fallback.
+- **`lens-01-domain`** — Principio 9 novo (deteccao de abstracao — consulta condicionada + human-gate) + subsecao "Deteccao de Abstracao" (gatilhos: Application Service vs Domain Service, ACL entre bounded contexts) + passo 4.5 do fluxo de operacao.
+- **`lens-12-integrations`** — Principio 9 + subsecao "Deteccao de Abstracao" (gatilhos: Provider trocavel, Driver/SDK, Middleware/Pipeline, Gateway, fallback automatico) + passo 4.5 do fluxo.
+- **`lens-14-coupling`** — Principio 9 + subsecao "Deteccao de Abstracao" (gatilhos: substituibilidade, Provider Registry/Resolver/Policy, Decorator, Facade, composable/MACH aprofundamento, ACL em todas as fronteiras) + passo 4.5 do fluxo.
+- **`lens-15-opportunities`** — Principio 9 + subsecao "Deteccao de Abstracao" (gatilhos: Capability Catalog, optionality via abstracao, platform plays, PBCs/MACH como vetor de expansao) + passo 4.5 do fluxo. Cruza ambos os documentos canonicos (taxonomia + catalogo de eixos).
+- **`brain-map`** — Passo 3.6 novo — varrer artefatos canonicos do plugin `_core/` referenciados por edges `consults_canonical`. Namespace `plugin_core:` no `node_index`. Sem reverse. Status mais simples (sem stale por mtime).
+
+#### Changed — Glossario taxonomico
+
+- **`_core/PRODUCT_TAXONOMY_GLOSSARY.md`** — Bloco 7 — Abstracao (referencia externa) — aponta para `ABSTRACTION_TAXONOMY.md` + `ABSTRACTION_AXES_CATALOG.md` sem inflar o glossario macro. Declara consumidores conhecidos e o porque de viverem separadamente.
+
+#### Notes
+
+- **Sem breaking change.** Projetos materializados em v1.9.1 herdam transparentemente — capabilities sao additivas, lidas em runtime pelos agentes.
+- **Sem mutacao em briefings ou modelagens existentes.** Capacidade taxonomica ativa-se em novas iteracoes de `/ingest`, `/foresight`, `/model`.
+- **P1 honrado integralmente.** Abstracao continua sendo decisao de produto -> decisao humana. Lentes nao modelam sem aprovacao explicita.
+- **Migration:** `migrations/v1.9.1-to-v1.10.0.md` (bump-only + capabilities additivas).
+
+## [1.9.1] - 2026-05-27
+
+### Patch — Auditoria E2E v1.9.0 + 9 gaps fechados (chain continuity)
+
+Patch release fechando 9 gaps detectados em auditoria E2E do plugin v1.9.0, distribuidos em 3 niveis de severidade (2 CRITICAL + 4 HIGH + 3 MEDIUM). Sem mudanca de schema canonico — apenas alinhamento de skills/agentes/hooks/schemas que nao foram tocados pelo v1.9.0 mas precisavam estar cientes de single-repo + committer canonico + curator. Projetos materializados em v1.9.0 herdam transparentemente via `chain_continuity_bump`.
+
+#### Fixed — Gaps CRITICAL (2)
+
+- **G1 — `/push` SKILL.md ganha Step 0 (committer canonico)** — antes apenas `/commit` e `/pr` tinham. `/push` precisa do mesmo protocolo para detectar commits feitos via `git commit` direto (fora do plugin) com committer errado e re-configurar `.git/config` local antes que futuros commits saiam incorretos.
+- **G2 — `/evolve-briefing` SKILL.md invoca `/brain-map rebuild`** — antes era a unica skill que tocava Brain SEM invocar rebuild. Agora alinhada com `/model`, `/spec`, `/plan`, `/task`, `/gate-arch`, `/gate-stack`, `/phase2`, `/feature`, `/fix`. Rebuild invoca curator automaticamente (sub-passo final v1.9.0+).
+
+#### Fixed — Gaps HIGH (4)
+
+- **G3 — `/brain-map` SKILL.md menciona curator como sub-passo final** — antes a interface publica da skill nao declarava que `rebuild` atualiza `{repo-root}/CLAUDE.md`. Documentacao desalinhada com agent.
+- **G4 — `/migrate-project` SKILL.md menciona curator em modo `migration`** — Step 6.1 novo declara invocacao automatica do curator apos cadeia concluir. Garantia canonica de que `{repo-root}/CLAUDE.md` reflete `metadata.yaml#plugin_version` final.
+- **G5 — `schemas/briefing/briefing-schema.md` declara bloco "Apontamento Canonico para `core/`"** cravado retroativamente (era estrutura canonica desde v1.8.0 mas nao estava no schema do briefing). Reviewers podem agora validar conformidade do bloco.
+- **G6 — `hooks/brain_reverse_link_hook.py` docstring esclarece interacao com `{repo-root}/CLAUDE.md`** (gerido pelo curator, fora do escopo do hook; operador pode editar manualmente fora das 4 secoes alvo do curator).
+
+#### Fixed — Gaps MEDIUM (3)
+
+- **G7 — `/plugin-coherence-check` SKILL.md ganha 7 validacoes canonicas v1.9.0+** — finding novos: `repositories_schema_drift_v190`, `curator_agent_missing_v190`, `canonical_description_schema_drift_v190`, `project_root_template_drift_v190`, `committer_canonico_drift_v190`, `skill_curator_unaware_v190`, `migration_chain_broken_v190`.
+- **G8 — `/plugin-status` reporta features canonicas v1.8.0+ e v1.9.0+** — verifica presenca de pasta `core/` artifacts, agente curator, campo `canonical_description`, secao "Resolucao de Committer canonico" em `git-ops`.
+- **G9 — `/status` reporta estado v1.9.0+ do projeto materializado** — passo 7.0.5 novo: valida `plugin_version` vs plugin instalado, `repositories.project` vs `git remote get-url origin`, committer canonico (`git_author` vs `git config user.*`), `{repo-root}/CLAUDE.md` sincronizado, drift `core_drift_index` ativo.
+
+#### Migration v1.9.0 -> v1.9.1 (chain continuity bump)
+
+Sem mutacao obrigatoria em projetos materializados. Migration registrada como `chain_continuity_bump` (`estimated_duration: 0 minutos`) — preserva cadeia para projetos em v1.9.0. Detalhes em `migrations/v1.9.0-to-v1.9.1.md`.
+
+---
+
+## [1.9.0] - 2026-05-27
+
+### Minor — Single-repo canonico + Committer canonico vivo + {repo-root}/CLAUDE.md vivo via project-structure-curator
+
+Release minor introduzindo tres mudancas canonicas consolidadas:
+
+1. **Single-repo canonico** — abolicao de `repositories.app` + `repositories.brain` separados em favor de `repositories.project` unico. O `{repo-root}/` (raiz do projeto, contendo `{slug}-brain/`, `{slug}-app/`, `core/`) e **um unico repositorio git**.
+2. **Committer canonico vivo** — `git-ops` sincroniza `git config user.name` + `user.email` do `.git/` local do projeto com `metadata.yaml#git_author` antes de cada commit. Substitui heranca de `git config global` que podia divergir do operador real do projeto (commits com nome errado).
+3. **`{repo-root}/CLAUDE.md` vivo** — agente novo `project-structure-curator` mantem "Estrutura do Projeto" + "Pasta `core/` — Apontamentos Vivos" + versoes do plugin/briefing sincronizadas. Invocado como sub-passo final do `/brain-map rebuild`. Token-efficient (read-from-snapshot-only — consome ~3 reads, ~100kB; nao re-le arquivos individuais do Brain/core/).
+
+**Esta release afeta projetos materializados em v1.8.x** — operador precisa rodar `/migrate-project` para conformar ao layout v1.9.0. Migration documentada em `migrations/v1.8.1-to-v1.9.0.md` (Step 3 com human-gate em duas etapas para consolidar `.git/` separados se houver).
+
+#### Added — Agente novo `project-structure-curator` (`agents/transversal/project-structure-curator.md`)
+
+Curator mantem 3 alvos sincronizados:
+- `{repo-root}/CLAUDE.md` (estrutura + apontamentos core/ + versoes plugin/briefing)
+- `{slug}-brain/briefing/parts/<part>.md` (tabela viva dentro do bloco "Apontamento Canonico" no modo `from-core`)
+- (reflexivo) `{slug}-app/<subpasta>/CLAUDE.md` via `claude-md-generator` estendido
+
+**Read-from-snapshot-only:** consome apenas `index.yaml` + `{slug}-brain/CLAUDE.md` + `{repo-root}/CLAUDE.md`. Sub-passo final do `/brain-map rebuild`. Modos: `default`, `from-core`, `migration`, `dry-run`.
+
+#### Added — Campo novo `node_index[node_id].canonical_description` no graph-snapshot-schema
+
+Populado pelo `brain-map` durante o rebuild via cascata canonica (frontmatter `description:` -> `discriminator:` -> primeiro H1 -> `core_artifact_id` traduzido -> fallback canonico por path). Consumido pelo curator sem precisar reabrir arquivos. Tamanho recomendado: ate 120 caracteres. Idempotente.
+
+#### Changed — `metadata.yaml#repositories`: 2 campos -> 1 campo
+
+```diff
+- repositories:
+-   app: <url-app-ou-null>
+-   brain: <url-brain-ou-null>
++ repositories:
++   project: <url-do-repo-unico-ou-null>
+```
+
+Schema atualizado em `schemas/project/metadata-schema.md` (regra 4 reescrita). Template inicial em `templates/brain/metadata.yaml` atualizado.
+
+#### Changed — `git-ops` agent (`agents/transversal/git-ops.md`)
+
+- Resolucao de repositorio via `repositories.project` (sem escopo app/brain).
+- **Secao nova "Resolucao de Committer canonico"** — protocolo automatico de sincronizacao de `git config user.*` local com `metadata.yaml#git_author`.
+- Step 2.5 obrigatorio em todo fluxo Git.
+
+#### Changed — `project-init` agent (`agents/transversal/project-init.md`)
+
+- Step 3.5 novo: `git init` no `{repo-root}/` + aplica committer canonico + cria `.gitignore` + configura `remote origin`.
+- Step 8.5 novo: baseline commit no `.git/` do projeto inicializado.
+- `project_inputs.repositories` reduzido a campo unico `project`.
+
+#### Changed — `brain-map` agent (`agents/transversal/brain-map.md`)
+
+- Step 4.6 novo: popular `canonical_description` em cada entry do `node_index` via cascata canonica.
+- Step 15.5 novo: invocar `project-structure-curator` como sub-passo final (apos regenerar `{brain}/CLAUDE.md`).
+
+#### Changed — `migrate-project` agent (`agents/transversal/migrate-project.md`)
+
+- Step 5.2 novo: invocar curator em modo `migration` apos cadeia concluir — garante que `{repo-root}/CLAUDE.md` reflete `metadata.yaml#plugin_version` final.
+
+#### Changed — `briefing-ingest` agent (modo `--from-core`)
+
+Apos gravar narrativa no briefing + atualizar header do `core/`, invoca `/brain-map rebuild` automaticamente (que por sua vez invoca curator no modo `from-core`). Operador nao precisa rodar comando extra.
+
+#### Changed — `claude-md-generator` agent (`agents/transversal/claude-md-generator.md`)
+
+Bloco novo: secao "Estrutura do Projeto" reflexiva para `{slug}-app/<subpasta>/CLAUDE.md` — versao escopada da estrutura raiz, focada na subpasta + ponteiros para Brain via `reverse_index`.
+
+#### Changed — Skills git (commit, push, pr, repo-config)
+
+- `/repo-config`: argumentos `--app` + `--brain` substituidos por `--project`. Caso legado (metadata pre-v1.9.0 com 2 campos): aborta e instrui `/migrate-project`.
+- `/commit`: Step 0 obrigatorio sincroniza committer canonico antes de qualquer operacao. Brain + App + core/ podem ser misturados livremente no mesmo commit.
+- `/push` + `/pr`: resolucao de remoto via `repositories.project` (sem escopo).
+
+#### Changed — Templates atualizados
+
+- `templates/project-root-claude-md.md`: nota anti-esquecimento de migration no header + tabela Repositorios com 1 linha + secao "Pasta `core/` — Apontamentos Vivos" formatada com colunas (Tema/Arquivo | Tipo | Apontado em | Drift) + diretrizes do curator.
+- `templates/brain/metadata.yaml`: `repositories.project: null` no template inicial.
+
+#### Changed — Doutrina canonica refletida em `_core/`
+
+- `_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md`: doutrina single-repo + committer canonico + CLAUDE.md raiz vivo.
+- `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-03-estrutura-pastas-projeto.md`: sub-secoes 3.1 (CLAUDE.md raiz + core/) e 3.2 (single-repo + committer canonico).
+- `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-05-agentes-transversais.md`: 5.3 (git-ops atualizado), 5.6 (project-init expandido com steps v1.9.0+), 5.7.5 (project-structure-curator novo), tabela de cores atualizada.
+- `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-09-mcps-fallbacks.md`: git-ops single-repo + committer canonico.
+- `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-10-versionamento.md`: catalogo de releases v1.8.0 + v1.8.1 + v1.9.0 cravado retroativamente.
+
+#### Migration v1.8.1 -> v1.9.0
+
+Documentada em `migrations/v1.8.1-to-v1.9.0.md`. Steps:
+1. Validar repo git limpo + criar tag de backup `pre-migration-v1.9.0`
+2. Migrar `metadata.yaml#repositories.{app,brain}` -> `repositories.project` (human-gate para escolher URL preservada)
+3. **Consolidacao de `.git/` separados** (manual, human-gate em duas etapas) — 3 opcoes: preservar historico do Brain / do App / comecar repo unico do zero
+4. Sincronizar `git config user.*` local com `metadata.yaml#git_author`
+5. Atualizar `{repo-root}/CLAUDE.md` para template v1.9.0 + invocar curator
+6. Bump `plugin_version` + `plugin_version_history` + `last_successful_migration`
+
+**Caso especial Soul Inbox:** ja tem `.git/` na raiz desde a migration v1.8.0->v1.8.1. Step 3 vira no-op.
+
+---
+
+## [1.8.1] - 2026-05-27
+
+### Patch — Auditoria E2E v1.8.0 + 11 gaps fechados (chain continuity)
+
+Patch release fechando 11 gaps detectados em auditoria E2E do plugin v1.8.0, distribuidos em 3 niveis de severidade (3 CRITICAL + 3 HIGH + 5 MEDIUM). Sem mudanca de schema canonico — apenas alinhamento de documentacao e ampliacao de cobertura em agentes/skills/schemas que nao foram tocados pelo v1.8.0 mas precisavam estar cientes de `core/`. Projetos materializados em v1.8.0 herdam transparentemente via `chain_continuity_bump`.
+
+#### Fixed — Gaps CRITICAL (3)
+
+- **G1 — `schemas/_graph/graph-snapshot-schema.md` declara `core_drift_index[]`** + namespace `core:` no `node_index`. Antes do patch, o agente `brain-map` materializava `core_drift_index[]` no `index.yaml` (passo 11.6.5) mas o schema canonico do snapshot nao declarava o campo — inconsistencia entre agente e schema.
+- **G2 — `schemas/project/metadata-schema.md` declara `core_drift_thresholds`** (regra 23 nova) como bloco opcional v1.8.0+ com defaults canonicos. Sem isso, customizacao do operador era flagada como campo desconhecido.
+- **G3 — `migrations/README.md` ganha entries `1.7.0 -> 1.8.0` + `1.8.0 -> 1.8.1`**. Sem isso, `/migrate-project` nao encontrava cadeia continua para projetos materializados em v1.7.x ou v1.8.0.
+
+#### Fixed — Gaps HIGH (3)
+
+- **G4 — `CLAUDE.md` do plugin atualizado para v1.8.1** com bloco `core/` na "Estrutura de Projeto" + adendo v1.8.0+ no Principio 16.
+- **G5 — `README.md` do plugin atualizado** com bloco `core/` na "Estrutura de Projeto" + paragrafo dedicado a pasta `core/` com convencao do header canonico e referencia ao `_core/CORE_FOLDER_PROTOCOL.md`.
+- **G6 — `GUIDE.md` do plugin** ganha subsecao 2.1 ("Modo `/ingest --from-core` (v1.8.0+)") com fluxo completo: Sistematizacao Preview obrigatoria, gravacao no briefing, atualizacao do header do core, doutrina canonica de divergencia.
+
+#### Fixed — Gaps MEDIUM (5)
+
+- **G7 — `/brain-query` ganha 3 query types** novos: `core-artifacts` (lista nodes `core:` indexados), `core-drift` (lista entries de `core_drift_index[]` filtradas por severidade), `empirical-anchors <path>` (lista artefatos `core/` apontados por secao do briefing).
+- **G8 — `/brain-trend` reporta core_drift historico** no relatorio markdown: nova secao "Core drift historico" com tabela temporal de edges `empirical_anchor` que entraram/sairam do `core_drift_index[]` ao longo dos snapshots, tendencia agregada, edges com drift cronico.
+- **G9 — `/brain-graph-export` cobre namespace `core:`** + tipo `empirical_anchor`. Filtro `--phase=core` novo. Cluster `cluster_core` visualmente distinto. Cor laranja em edges com `metadata.drift_severity >= medium`.
+- **G10 — `wave-reviewer` e `spec-reviewer` detectam `core_artifact_drift_referenced_by_modeling`/`_by_spec`** (passos 5.7 e 5.6 respectivamente). Findings nao bloqueantes — alertam quando lente ou spec aponta para `core/` defasado em relacao ao briefing.version corrente.
+- **G11 — `hooks/hooks.json` description atualizada** para mencionar dual scope (Brain + `core/`).
+
+#### Migration v1.8.0 -> v1.8.1 (chain continuity bump)
+
+Sem mutacao obrigatoria em projetos materializados. Migration registrada como `chain_continuity_bump` (`estimated_duration: 0 minutos`) — preserva cadeia para projetos em v1.8.0. Detalhes em `migrations/v1.8.0-to-v1.8.1.md`.
+
+---
+
+## [1.8.0] - 2026-05-27
+
+### Minor — Pasta `core/` como verdade empirica complementar ao Brain
+
+Release minor introduzindo governanca canonica da pasta `{repo-root}/core/` que vive **fora do Brain**, no monorepo do projeto (irma de `{slug}-brain/` e `{slug}-app/`). **Esta release afeta projetos materializados v1.7.x que ja usam `core/` informalmente** (ex.: Soul Inbox com `core/partner-discovery/`) — operador precisa rodar `/migrate-project` para injetar headers canonicos retroativamente. Migration documentada em `migrations/v1.7.0-to-v1.8.0.md`.
+
+#### Added — Protocolo canonico `_core/CORE_FOLDER_PROTOCOL.md`
+
+Doutrina canonica completa da pasta `core/`: proposito (verdade empirica complementar), posicao no monorepo, lifecycle (criacao livre -> apontamento via `/ingest --from-core` -> monitoramento de drift), liberdades operacionais (sem agente dedicado, sem template rigido, sem schema de conteudo — apenas o header e regulado), doutrina canonica de divergencia briefing x core na fase de modelagem (artefatos do `core/` sao fonte da verdade empirica), apontamento canonico do briefing para `core/`, hooks de injecao/atualizacao automatica de header, materializacao no grafo via brain-map, thresholds de drift (info/medium/high/critical).
+
+#### Added — Schema canonico `schemas/core/core-artifact-schema.md`
+
+Frontmatter YAML minimo com 9 campos obrigatorios para todo arquivo `.md` sob `core/{tema}/`: `core_artifact_id` (formato `cd-{tema}-{slug}`), `type: core_artifact`, `core_kind` (enum: `mockup | empirical_report | decisions_log | data_sample | freeform`), `created_at`, `last_updated_at`, `briefing_version_at_creation`, `briefing_version_at_last_update`, `pointed_from_briefing` (bool), `pointed_from_anchors[]` (paths das secoes do briefing). Campos opcionais: `notes`, `related_lenses[]`, `canonical_decisions[]`, `empirical_rounds`, `external_references[]`.
+
+#### Added — Tipo `empirical_anchor` no `schemas/_graph/edge-schema.md`
+
+Novo `EdgeType` canonico para edges Brain -> core/ (forward) + reverse `empirical_anchor_reverse` (back-link materializado via `pointed_from_anchors[]` no header). Status `core_drift` novo: edge tecnicamente valid mas com drift entre `briefing.version` corrente e `core_artifact.briefing_version_at_last_update` alem do threshold. Namespace `core:` novo no `node_index` (formato `core:cd-{tema}-{slug}`). Edge ganha 4 campos novos em `metadata`: `core_artifact_briefing_version_at_last_update`, `briefing_version_current`, `drift_detected`, `drift_magnitude`, `drift_severity`.
+
+#### Added — Hook estendido `hooks/brain_reverse_link_hook.py`
+
+Detecta edicoes em `{repo-root}/core/**/*.md` (alem do Brain existente). Comportamento:
+- **Arquivo novo sem header:** injeta header canonico via `hooks/get_timestamp.py` (v1.7.0+) + leitura de `{slug}-brain/briefing/briefing.md#version` + heuristica de `core_kind` (inferido por path + conteudo).
+- **Arquivo com header existente:** atualiza apenas `last_updated_at` + `briefing_version_at_last_update` (preserva `created_at`, `briefing_version_at_creation`, `core_artifact_id`, `core_kind`, `pointed_from_*`).
+- Detecta `{repo-root}` via diretorio pai do Brain irmao; le `briefing.version` do frontmatter do briefing-mestre.
+
+#### Added — Skill `/ingest --from-core <path>` (modo novo no `briefing-ingest`)
+
+Absorve artefato de `core/{tema}/*.md` no briefing como narrativa canonica + cria ancora bidirecional `empirical_anchor` no grafo. Fluxo:
+1. Le artefato `core/` + valida header canonico
+2. Sistematizacao Preview obrigatoria (v1.7.0 fluxo) com tema canonico + tipo + resumo narrativo + secao alvo proposta + bloco "Apontamento Canonico" + lentes da modelagem afetadas + conflitos canonicos
+3. Operador aprova / ajusta / rejeita
+4. Apos aprovacao: grava narrativa no briefing + bloco "Apontamento Canonico" + atualiza header do `core/` com `pointed_from_briefing: true` e `pointed_from_anchors[]`
+5. Recomenda `/brain-map rebuild` para materializar edges
+
+#### Added — Drift detection no `/radar`
+
+Findings `core_drift` adicionados a `briefing-radar` e `gap-radar` (via `_graph/index.yaml#core_drift_index[]` preenchido por `brain-map` passo 11.6.5). Severidade calculada por max(dimensao_versao, dimensao_tempo): `info` (1 patch atras), `medium` (1 minor OU 7+ dias), `high` (2+ minor OU 30+ dias), `critical` (1 major atras). **Nao bloqueante** — alerta para decisao humana. Thresholds customizaveis via `{slug}-brain/metadata.yaml#core_drift_thresholds`.
+
+#### Added — Brain-map varredura seletiva de `core/`
+
+`brain-map rebuild` (passo 3.5 novo) varre `{repo-root}/core/**/*.md` apenas quando referenciado por path-anchor de artefato do Brain. Materializa nodes `core:{core_artifact_id}` no `node_index` + edges `empirical_anchor` (forward + reverse) + `core_drift_index[]` no `index.yaml`. Artefatos `core/` nao referenciados ficam fora do grafo.
+
+#### Added — Templates novos
+
+- `templates/project-root-claude-md.md` — template do `{repo-root}/CLAUDE.md` com declaracao canonica da estrutura `{slug}-app/` + `{slug}-brain/` + `core/`, secao "Fontes da Verdade — Brain + core/" + "Pasta `core/` — Conteudo Atual" (tabela extensivel)
+- `templates/core-folder-readme.md` — template do `{repo-root}/core/README.md` com convencao da pasta
+
+#### Changed — `/init` gera `CLAUDE.md` raiz + pasta `core/` vazia
+
+`project-init.md` agent estendido com passos 4.5 (CLAUDE.md raiz a partir de template) + 4.6 (pasta `core/` com `.gitkeep` + `README.md`).
+
+#### Changed — Principio 16 ganha adendo sobre `core/`
+
+`_core/PLUGIN_BRIEFING/parts/01-fundacao.md` Principio 16 ganha bloco "Adendo v1.8.0+" explicando vinculo briefing x core/, materializacao no grafo, deteccao de drift e doutrina canonica de divergencia na modelagem.
+
+#### Migration v1.7.0 -> v1.8.0
+
+Documentada em `migrations/v1.7.0-to-v1.8.0.md`. Steps:
+1. Criar `{repo-root}/core/` se ausente (idempotente)
+2. Gerar/atualizar `{repo-root}/CLAUDE.md` a partir do template v1.8.0 (preserva customizacoes via diff manual com human-gate)
+3. Injetar header canonico nos arquivos existentes em `core/{tema}/*.md` (apenas se ja existem subpastas) — dry-run + human-gate por arquivo
+4. `/brain-map rebuild` para materializar edges `empirical_anchor` retroativos + `core_drift_index[]` inicial
+
+---
+
+## [1.7.0] - 2026-05-25
+
+### Minor — Briefing taxonomico + Preview + Timestamp real + Branches numeradas + Eliminacao do consolidated
+
+Release minor consolidando quatro mudancas alinhadas na fase de Briefing e na governanca de branches/timestamps. **Esta release afeta projetos materializados** (Soul Inbox e outros em v1.6.x) — operador precisa rodar `/migrate-project` para conformar ao layout v1.7.0. Migration documentada em `migrations/v1.6.1-to-v1.7.0.md`.
+
+#### Added — Glossario Taxonomico Canonico (`_core/PRODUCT_TAXONOMY_GLOSSARY.md`)
+
+Novo glossario canonico do plugin (6 blocos: **Intent**, **Commercial**, **Tenancy**, **Domain**, **Scope**, **Execution**) cobrindo termos macro do produto que o briefing deve carregar antes da modelagem detalhar. `briefing-ingest` foi instruido a aplicar o glossario: identifica termos taxonomicos implicitos na fala narrativa do operador (que tipicamente nao usa o vocabulario canonico) e aplica-os em negrito na prosa do briefing.
+
+**Dimensao Transversal (bloco Scope):** Module/Service/Engine/Subsystem declaram pontas (UI, admin, **users**, notificacao, webhook, API externa) quando relevante para o macro. Platform declara quem se apoia nela (que systems/services consomem). System/Ecosystem nao forcam transversalidade (implicita ou irrelevante).
+
+`briefing-foresight` ganhou capacidade de detectar **lacunas transversais** — categorias `transversal_gap` e `platform_consumers_gap` em sugestoes.
+
+Glossario e o **eixo principal**, nao o eixo limitante — projetos podem estender com termos macro proprios; granularidade fina (componentes, endpoints, schemas) e proibida (pertence as 31 lentes da modelagem).
+
+#### Added — Sistematizacao Preview com human-gate bloqueante (Passo 4.5 do `briefing-ingest`)
+
+Antes de gravar qualquer ingestao, o `briefing-ingest` devolve ao operador uma **sistematizacao em prosa estruturada por bloco taxonomico aplicavel** (Intent/Commercial/Tenancy/Domain/Scope/Execution — apenas blocos efetivamente identificados na fala aparecem), com nomes ubiquos sugeridos para bounded contexts/modules/services/engines e visao transversal mapeada. Operador aprova/ajusta/rejeita. **Sem aprovacao explicita, o agente NAO grava.**
+
+Mudanca elimina ingestao silenciosa e da controle humano sobre vocabulario ubiquo emergente do projeto.
+
+#### Added — Timestamp Protocol (`_core/TIMESTAMP_PROTOCOL.md` + `hooks/get_timestamp.py`)
+
+Helper Python local que imprime timestamp ISO-8601 UTC com precisao de segundos derivado do relogio local da maquina. Agentes write-enabled rodam o helper **uma vez por invocacao de skill** e reutilizam o valor para todos os arquivos da rodada (anti-padrao chamar por arquivo).
+
+Resolve o problema observado de timestamps com hora fake `00:00:00` em documentos materializados — auditoria intra-dia agora preserva ordem real de modificacoes. Custo: <50ms por chamada, sem rede, sem API externa, sem dependencias.
+
+#### Removed — `briefing-consolidated.md` descontinuado
+
+O arquivo derivado `briefing/briefing-consolidated.md` foi descontinuado. Branches consultam o **trunk diretamente** via `/brain-query cohesive cs-briefing-{slug}` quando fragmentado por P19, ou leitura direta quando monolito.
+
+**Motivacao:** o arquivo derivado tinha lifecycle complexo (regeneracao por mudanca-de-secao, marcacao `superseded_by_iteration`), ficava orfao no grafo na maioria dos projetos (confirmado em auditoria do Soul Inbox — zero consumidores externos), e duplicava informacao ja entregue pelo conjunto coeso P19. Custo de manutencao desproporcional ao uso real.
+
+**Migracao:** `migrations/v1.6.1-to-v1.7.0.md` Step 2 deleta o arquivo (com backup em `.archive/`). Cohesive set ID `cs-briefing-consolidated-{slug}` removido do schema. Linha removida da tabela canonica em `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`. Agentes que liam o consolidated foram atualizados para ler o trunk diretamente.
+
+#### Changed — Branches numeradas com prefixo cronologico (`_core/BRANCH_FOLDER_NAMING.md`)
+
+Pastas de branch em todas as fases (`briefing/`, `modeling/`, `gates/`, `sdd/`, `specs/`, `reviews/`) agora usam prefixo numerico cronologico `{NNN}-{slug}` no filesystem (ex.: `001-add-pix/`, `002-refund-flow/`). O **`branch_slug` canonico** (sem prefixo) continua sendo a identidade em manifestos, anchors, grafo e identidades.
+
+**Motivacao:** projetos com muitas branches sobrepostas tinham friccao para entender ordem cronologica de criacao — agora o filesystem expoe a ordem visualmente, sem consultar `branch-manifest.md#created_at`.
+
+`metadata-schema.md` ganhou campo `tracks.branches[<slug>].index: integer` auto-atribuido pela skill `/track` (`max_index + 1`). Path resolution canonica: via metadata ou via glob `branches/*-{slug}/`. Migration Step 3 ordena branches existentes por `created_at` e atribui indices `001`, `002`, ... materializando rename de pasta em todas as fases que cada branch tocou.
+
+#### Fixed — Auditoria end-to-end pos-v1.7.0 (G1-G6)
+
+Auditoria sistematica sobre os 6 itens da v1.7.0 detectou 6 gaps de propagacao normativa fora dos arquivos editados na rodada inicial. Fechamentos aplicados na mesma release v1.7.0:
+
+- **G1 — Timestamp protocol propagado via _core normativo:** `_core/TIMESTAMP_PROTOCOL.md` ganhou secao "Aplicacao default (v1.7.0+)" declarando que **todos os agentes write-enabled aplicam o protocolo por default** (lista canonica de 50+ agentes), independentemente de citarem explicitamente. `_core/ACTIVE_TRACK_RESOLUTION.md` ganhou referencia cruzada ao protocolo como precondicao implicita de toda operacao write-enabled. Reduz custo de propagar protocolo de 15+ edits para 2, com mesma garantia normativa.
+
+- **G2 — `plugin-coherence-check` categoria M + N:** novas categorias `M) Artefatos descontinuados em projetos materializados` (deteta `briefing-consolidated.md` presente em projetos v1.7.0+) e `N) Timestamp drift em artefatos write-enabled` (deteta hora fake `00:00:00Z` ou drift > 24h em iteracoes pos-v1.7.0). Findings `deprecated_artifact_present`, `deprecated_consolidated_present`, `timestamp_protocol_drift`.
+
+- **G3 — Nota canonica em 12 schemas:** clausula uniforme "todos os paths `branches/{slug}/` devem ser interpretados como `branches/{NNN}-{slug}/`" adicionada em `branch-manifest-schema`, `branch-gate-mode-schema`, `sync-report-schema`, `qa-report-schema`, `spec-review-schema`, `decision-axes-gate-schema`, `impl-plan-schema`, `graph-snapshot-schema`, `architecture-gate-schema`, `stack-gate-schema`, `wave-review-schema`, `operational-log-schema`. `operational-log-schema` adicionalmente cita timestamp protocol. Estrategia evita editar 52 ocorrencias individuais — protocolo central absorve a regra.
+
+- **G4 — Templates `templates/brain/` numerados:** 7 templates (`adr.md`, `branch-briefing.md`, `branch-gate-mode.md`, `lens-output.md`, `local-adr.md`, `spec.md`, `task.md`) atualizados para `branches/{NNN}-{branch-slug}/` em comentarios de localizacao canonica e em frontmatter. `templates/brain/metadata.yaml` ganhou campo `index: 1` no exemplo de `tracks.branches[]`. Garante que `project-init` e outros agentes que materializam artefatos via template ja produzam paths canonicos v1.7.0.
+
+- **G5/G6 — `agents/transversal/migrate-project` orientado para v1.7.0:** Contexto de Operacao do agente ganhou referencias canonicas a `_core/BRANCH_FOLDER_NAMING.md` e `_core/TIMESTAMP_PROTOCOL.md`. Nova secao "Migracoes com Mutacao Estrutural (v1.7.0+)" documenta tres categorias de Steps: (a) **deletion** (com human-gate enfatico + `/brain-map rebuild` post-action), (b) **rename multi-fase atomico** (auto-atribuicao de `index`, transacionalidade com rollback parcial, idempotencia, glob `branches/*-{slug}/`), (c) **inserir campo em registros existentes** (idempotencia por entry, validacao pos-write contra schema). Fecha gap operacional para Steps 2-3 da migracao v1.6.1-to-v1.7.0.
+
+#### Migration
+
+`migrations/v1.6.1-to-v1.7.0.md` documenta a transicao com 5 steps:
+1. Backup pre-migracao em `.archive/v1.6.1-pre-v1.7.0/`.
+2. Remover `briefing/briefing-consolidated.md` (+ sub-pasta se fragmentada).
+3. Renumerar pastas de branches existentes em todas as fases (ordem por `created_at`).
+4. `/brain-map rebuild --auto-fix` atualiza paths em `_graph/edges.yaml` e `_graph/index.yaml`.
+5. Bump `metadata.yaml#plugin_version` para `"1.7.0"` + entrada em `plugin_version_history`.
+
+Rollback testado e suportado via `.archive/`. Complexidade declarada: `medium`. Auto-applicable: `true` (com human-gate em cada step).
+
+## [1.6.1] - 2026-05-01
+
+### Patch — Fechamento pos-auditoria geral: CR-1 (cadeia de migracoes), H-1 (gates respeitam wave-review), M-1+M-2 (drift de README)
+
+Patch consolidando o **fechamento operacional** identificado na auditoria geral pos-v1.6.0. Quatro gaps fechados — todos de coerencia entre contrato declarado e enforcement real, sem expansao arquitetural. Compatibilidade aditiva — projetos em v1.6.0 nao precisam migrar para operar; capacidades pre-v1.6.1 continuam validas como caminho legado.
+
+#### Added — CR-1: Cadeia de migracoes restaurada (v1.5.0 -> v1.6.1)
+
+A politica `chain_continuity_bump` declarada em `migrations/README.md` (v1.5.0+) e em `CHANGELOG.md` v1.5.0 I3 ("toda transicao MAJOR.MINOR.PATCH deve ter migration file") foi violada pelas tres releases subsequentes (v1.5.1, v1.5.2, v1.6.0) — cada uma declarou "sem migracao necessaria" mas nao gerou bump-only correspondente. Resultado: filtro estritamente monotonico de `/migrate-project` (`from_version >= current && from_version < target`) nao encontrava cadeia continua de v1.5.0 ate v1.6.0, deixando projetos materializados em v1.5.x orfaos.
+
+Geradas retroativamente as migrations bump-only:
+- `migrations/v1.5.0-to-v1.5.1.md` (`triggers: [chain_continuity_bump]`).
+- `migrations/v1.5.1-to-v1.5.2.md` (`triggers: [chain_continuity_bump]`).
+- `migrations/v1.5.2-to-v1.6.0.md` (`triggers: [chain_continuity_bump]`).
+- `migrations/v1.6.0-to-v1.6.1.md` (`triggers: [chain_continuity_bump]`) — esta release.
+
+`migrations/README.md#total_migrations` atualizado de `8` para `12`. Tabela de migracoes registradas estendida com 4 novas linhas. Cadeia agora e continua de v1.0.0 ate v1.6.1.
+
+Auto-detectavel via `plugin-coherence-check --full` (Categoria K — `chain_continuity_break`). Operador rodando esta capacidade detectaria os gaps; antes de v1.6.1 o operador precisava rodar manualmente.
+
+#### Added — H-1: Architecture Gate e Stack Gate respeitam wave-review da onda anterior
+
+`agents/modeling/gate-architecture/architecture-gate.md` e `agents/modeling/gate-stack/stack-gate.md` ganharam Step 0 bloqueante que valida antes de iniciar o gate: (a) existencia de `reviews/wave-{N}/_review.md` da onda anterior (Onda 1 para Architecture Gate, Onda 7 para Stack Gate); (b) findings critical com `status: resolved` ou override ativo (TTL nao expirado); (c) frescor (`_review.md#ran_at >= lens_last_modified_at`) — warning, nao bloqueio.
+
+Antes de v1.6.1, a verificacao era apenas narrativa em `/dag` e `/model`: rodar `/gate-arch` ou `/gate-stack` direto sem ter rodado `/wave-review` da onda anterior era possivel. Resultado: gate poderia congelar forma/materia sobre lentes com `coverage_gap` ou `internal_incoherence` critico ainda pendentes — propagando dissonancia para 14 ADRs e Fase 2.
+
+Reaproveita logica de TTL chain enforcement (14 dias canonicos, max 3 renovacoes) ja implementada em impl-executor/impl-reviewer Step 0 (H1+H2 v1.6.0). Override expirado durante o ciclo do gate registra `precondition_override_expired_during_gate`. Consistente com Rota 7 do CLAUDE.md (Wave Reviewer revisa modelagem antes de gate seguinte).
+
+#### Fixed — M-1: Contagem de schemas no README (56 -> 57)
+
+`README.md` declarava `Schemas | 56` na tabela de Componentes. Disco contem 57 arquivos `.md` em `schemas/` — faltava contagem do `gates/branch-gate-mode-schema.md` adicionado em v1.5.0 C4. Corrigido para `57`.
+
+#### Changed — M-2: README enxugado (removidos blocos versionados estilo CHANGELOG)
+
+`README.md` secao "Principios Arquiteturais" continha 21 entradas verbatim do CHANGELOG cobrindo v0.5.0 ate v1.3.2 — drift acumulado da regra de v1.4.2 que ja havia removido esse padrao do `GUIDE.md`. README e vitrine canonica do estado atual, nao diario de versoes; texto-CHANGELOG nele envelhece e degrada confianca.
+
+Substituido bloco poluido por sintese enxuta cobrindo apenas o estado canonico atual: 4 Principios Inviolaveis do grafo (P16-P19), grafo materializado, protocolos canonicos centralizados, EdgeType, Override TTL, gates respeitam wave-review (v1.6.1+), Single Source of Truth `_core/` ↔ CLAUDE.md, cadeia de migracoes continua. Historia detalhada permanece intacta em `CHANGELOG.md`.
+
+### Migration
+
+`migrations/v1.6.0-to-v1.6.1.md` documenta a transicao como `chain_continuity_bump` — sem mutacao em projetos materializados. Bump-only.
+
+---
+
+## [1.6.0] - 2026-05-01
+
+### Minor — Fechamento sistemico pos-auditoria: C4, H1+H2, H3+H4, M1+M3
+
+Release minor consolidando o **fechamento sistemico** identificado na auditoria. Cinco gaps de comportamento canonico foram fechados — todos aditivos, sem migracao necessaria (nao ha projeto materializado afetado em v1.5.x). Mudancas afetam reviewers e gates antes da implementacao; comportamento pre-v1.6.0 continua valido como caminho legado.
+
+#### Added — C4: Alias canonico `partial_substrate_read` no spec-reviewer
+
+`agents/quality/spec-reviewer.md` Secao 5.7.1 ganhou alias canonico `partial_substrate_read` mapeando o finding `partial_cohesive_set_anchor` ao nome do principio P19 (Gramatica de Fragmentacao Coesa). Reforca que este e o gate canonico bloqueante de `/plan`, `/task` e `/implement` quando spec ancora fragmento sem o conjunto coeso completo.
+
+#### Added — H1+H2: TTL chain enforcement no impl-executor e impl-reviewer
+
+`agents/implementing/impl-executor.md` ganhou Passo 0 ("Verificar frescor de spec-review e TTL de overrides") que valida antes de iniciar codigo: (a) existencia do spec-review; (b) frescor (spec.last_modified_at <= spec_review.ran_at); (c) findings critical resolvidos ou com override ativo; (d) TTL de overrides nao expirado (14 dias canonicos). `agents/implementing/impl-reviewer.md` ganhou Passo 0 espelho que audita TTL no momento da revisao da entrega — overrides expirados durante o ciclo de implementacao sao registrados como divergencia. Fecha gap entre spec-reviewer (que emite TTL) e a chain de implementacao (que opera sob TTL).
+
+#### Added — H3: Cohesive read obrigatorio no Stack Gate
+
+`agents/modeling/gate-stack/stack-gate.md` Passo 2 (Carregar contexto) agora exige `/brain-query cohesive {lens-base}` quando lente referenciada esta fragmentada por P19. Stack Gate toca multiplas lentes simultaneamente — leitura parcial de lente fragmentada pode esconder requisitos por aplicacao que invalidam a opcao escolhida. Bloqueia drift detectado tarde via wave-reviewer.
+
+#### Added — H4: Enforcement P18 ao vivo no phase-2-orchestrator
+
+`agents/modeling/phase-2/phase-2-orchestrator.md` Passo 2 ganhou enforcement bloqueante de `applications_in_scope` em modo branch. Antes do v1.6.0, `applications_in_scope` era documentado mas nao bloqueava — drift era detectado tarde pelo wave-reviewer apos toda Fase 2 ja gravada. Agora a porta fecha na entrada: tentativa de `Write` em aplicacao fora do escopo bloqueia com finding `application_scope_drift` severidade `critical`. Override exige human-gate explicito + registro em `branch-manifest.md#canonical_divergences.application_scope_overrides[]`.
+
+#### Added — M1+M3: Single Source of Truth `_core/` ↔ CLAUDE.md como regra estrutural
+
+`_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-11-auto-melhoria.md` ganhou §11.3 declarando `CLAUDE.md` como espelho operacional e `_core/` como fonte canonica autoritativa. Regra de propagacao bidirecional: `_core/` → `CLAUDE.md` (dominante) + `CLAUDE.md` → `_core/` (subordinada — exige promocao antes do release). `skills/plugin-coherence-check/SKILL.md` ganhou categoria `L) Single Source of Truth _core/ ↔ CLAUDE.md` em modo `--full` que detecta drift substantivo (numero divergente de principios/fases, mapeamento de cores divergente, lista de MCPs divergente, paths de pastas divergentes) gerando finding `core_claude_md_drift` severidade `medium`. Fecha gap detectado em auditorias anteriores onde `CLAUDE.md` ficava a frente ou atras de `_core/`.
+
+## [1.5.2] - 2026-05-01
+
+### Patch — Fechamento operacional pos-auditoria: C2 (reduzido), H5, C5
+
+Patch consolidando o **fechamento operacional** identificado na auditoria geral pos-v1.5.0. Foco em formalizar comportamentos antes implicitos: excecao pre-fundacional na cadeia de migracoes, instrucoes concretas para Step 3 da migracao v1.4.2->v1.5.0, e definicao canonica de naming/rotacao/ownership de logs operacionais. Sem mudanca de schema; sem migracao necessaria.
+
+#### Added — C2 (reduzido): Excecao pre-fundacional formalizada
+
+`agents/transversal/migrate-project.md` ganhou secao "Excecao Pre-Fundacional (v1.5.2+)" reconhecendo que bumps anteriores a existencia da primeira migracao publicada formam **janela pre-fundacional** legitima — sem migracao retroativa porque nao havia projeto materializado. Migrate-project pula a janela e registra `kind: pre_foundation_skip` em `plugin_version_history[]`. `plugin-coherence-check` (categoria K) atualizada para nao gerar `chain_continuity_break` na janela pre-fundacional, e para detectar skip indevido cobrindo versoes que possuem migracao publicada.
+
+#### Changed — H5: Step 3 da migracao v1.4.2->v1.5.0 agora e concreto
+
+`migrations/v1.4.2-to-v1.5.0.md` Step 3 (heartbeat boolean -> timestamp) reescrito com **dois caminhos claros**: (A) automatico via hook `brain_reverse_link_hook.py` na primeira escrita pos-upgrade; (B) manual via Edit cirurgico aplicado pelo proprio `migrate-project` quando o hook nao foi invocado. Detection recipe declarada explicitamente. Antes a instrucao era apenas "verificar que o arquivo nao contem mais o boolean" — agora declara o que fazer se a migracao automatica nao tiver ocorrido.
+
+#### Added — C5: Naming, rotacao e ownership de logs operacionais
+
+`schemas/project/operational-log-schema.md` ganhou secao canonica "Naming, Rotacao e Ownership (v1.5.2+)":
+- **Naming:** dois padroes — log diario consolidado `operational-{YYYY-MM-DD}.md` (default da maioria dos agentes) e log nominado por capacidade `{capacidade}-{run_id}.md` para `migrate-project`, `track-cleanup`, `plugin-coherence-check`, `self-improve`.
+- **Rotacao:** sem rotacao automatica obrigatoria. Logs append-only versionados em git. Fragmentacao por turno do dia quando cruza ~20k tokens (P19, eixo `parts`). Arquivamento manual pos-90 dias.
+- **Ownership:** capacidades write-enabled escrevem; capacidades read-only nao escrevem; revisores podem ler para auditar drift mas nao escrevem; resolucao de path por `active_track` com pista paralela esparsa para branches.
+
+## [1.5.1] - 2026-04-30
+
+### Patch — Fechamento canonico pos-auditoria: C3, H6, H7, H8, H9
+
+Patch consolidando o **fechamento canonico** identificado na auditoria geral do plugin pos-v1.5.0. Sao mudancas mecanicas de coerencia entre `_core/` e CLAUDE.md, declaracao de schemas em agentes, padronizacao de versionamento de schemas, atualizacao de referencia cruzada para refletir P19 e propagacao da convencao de cores como verdade arquitetural canonica. Sem migracao necessaria — nao ha projeto materializado afetado.
+
+#### Changed — C3: Substituicao de hash por ID simbolico em referencias canonicas
+
+(Aplicado em commit anterior ao bump de versao — registrado aqui para fechamento documental.)
+
+#### Added — H7: Frontmatter de indice coeso nos 3 indices canonicos fragmentados
+
+`_core/ARCHITECTURAL_PLAYBOOK.md`, `_core/MODELING_FRAMEWORK.md` e `_core/STRATEGIC_ARCHITECTURAL_CHOICES.md` receberam frontmatter contratual `substrate_status: cohesive_index`, `cohesive_set_id`, `split_axis`, `parts:` (lista exaustiva), `total_parts`, `reading_contract: cohesive_index_of_set`. Garante que `/brain-query cohesive` e auditoria estrutural detectem o indice como tal e validem coesao do conjunto. (Indice de PLUGIN_BRIEFING ja portava o frontmatter.)
+
+#### Added — H8: Schema canonico do `_mode.md` declarado nos agentes consumidores
+
+Agentes `architecture-gate`, `stack-gate`, `decision-axes-gate` e `evolving-router` agora referenciam explicitamente `schemas/gates/branch-gate-mode-schema.md` como contrato do `_mode.md` em modo branch. Antes a referencia era implicita; agora cada agente declara o schema canonico no proprio prompt.
+
+#### Changed — H9: Padronizacao `version` -> `schema_version` em 13 schemas
+
+Schemas que carregavam `version: "{semver}"` no header foram convertidos para `schema_version: "1.0"` — pattern canonico do plugin. Afetados: `lens-output-schema`, `claude-md-schema`, `briefing-schema`, `bug-log-schema`, `operational-log-schema`, `stack-gate-schema`, `delivery-cut-schema`, `slice-spec-schema`, `substrate-schema`, `task-schema`, `impl-plan-schema`, `stochastic-spec-schema`, `brain-map-schema`. Elimina duplicacao de pattern (`version` vs `schema_version`) que confundia self-improve e plugin-coherence-check.
+
+#### Added — H6: §13 do Playbook reflete fragmentacao P19 dos 4 conjuntos coesos
+
+`_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-13-referencia-cruzada.md` foi atualizada para declarar explicitamente que `PLUGIN_BRIEFING.md`, `MODELING_FRAMEWORK.md`, `STRATEGIC_ARCHITECTURAL_CHOICES.md` e `ARCHITECTURAL_PLAYBOOK.md` sao indices coesos com `cs-*` ID canonico e contagem de partes. Antes a referencia tratava-os como arquivos monoliticos.
+
+#### Added — C1: Convencao de cores nos agentes propagada como verdade canonica
+
+Tabela de convencao de cores (`color:`) por fase + papel — antes presente apenas em `CLAUDE.md` do plugin — promovida a verdade canonica em `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-05-agentes-transversais.md` (nova subsecao `5.8`). Mini-narrativa correspondente adicionada a `_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md`. CLAUDE.md mantem espelho operacional para consumo do agente de implementacao do plugin. `plugin-coherence-check` agora pode auditar drift de cor como categoria operacional severidade `medium`.
+
+## [1.5.0] - 2026-04-30
+
+### Minor — Auditoria e2e completa: gaps Critical (C1-C5), Important (I1-I6) e Minor cleanups
+
+Release minor consolidando o resultado de uma auditoria end-to-end abrangente do plugin. A auditoria identificou 12 gaps materiais agrupados por severidade — Critical (5 itens, bloqueavam fluxos canonicos), Important (6 itens, fragilizavam contratos), Minor (4 cleanups operacionais). Todos foram fechados nesta versao, com migracao versionada cobrindo os efeitos detectaveis em projetos materializados.
+
+Compatibilidade: aditiva. Migracao `migrations/v1.4.2-to-v1.5.0.md` aplica re-bind opcional de schemas e detecta artefatos legados que se beneficiam dos novos guard-rails. Projetos em v1.4.2 podem operar normalmente sem migrar — os novos comportamentos sao opt-in (skills novas) ou aplicaveis apenas a artefatos novos (validacoes). Migrar via `/migrate-project` quando convier.
+
+#### Added — C1: Migracoes faltantes v1.3.1→v1.3.2 e v1.4.0→v1.4.1
+
+Cadeia de migracoes em `migrations/` tinha lacunas: bumps `v1.3.1 → v1.3.2` e `v1.4.0 → v1.4.1` nao tinham arquivo correspondente, quebrando contrato de continuidade. Criados ambos como `chain_continuity_bump` (sem mutacoes, registram apenas a transicao para auditoria).
+
+#### Added — C2: Guardrail anti Co-Authored-By em git-ops
+
+`agents/transversal/git-ops.md` recebeu validacao explicita pre-commit que bloqueia qualquer mensagem contendo `Co-Authored-By:` apontando IA. Reforca P10 (autoria humana exclusiva) na camada onde commits sao realmente criados, nao apenas no CLAUDE.md.
+
+#### Added — C3a: Bloqueio `/model` exige Architecture Gate fechado
+
+`skills/model/SKILL.md` agora valida no passo 0 que ondas >= 2 so podem ser modeladas se Architecture Gate (gates/architecture/) tem ADRs gravados. Sem isso, modelagem podia avancar sem decisoes arquiteturais congeladas, gerando lentes sobre vazio.
+
+#### Added — C3b: `sdd-planner` valida `spec_ref` em toda task
+
+`agents/sdd/sdd-planner.md` recebeu Principio 7 — toda task gerada deve ter `spec_ref` valido apontando para slice-spec existente, e `delivery_ref` valido apontando para delivery-cut existente. Validacao via grafo (`reverse_index`) antes do write. Em quebra: bloqueia com finding `task_without_spec_id` severidade `critical`.
+
+#### Added — C3c: `sdd-stochastic` integrado ao fluxo `/spec`
+
+`skills/spec/SKILL.md` passo 8 detecta automaticamente fronteira estocastica (LLM, agent, embedding, RAG, classifier; ancora em Lente 21; ADR de LLM no Stack Gate). Quando detectada, dispara automaticamente `sdd-stochastic` para gerar `stochastic-spec`. Flag `--stochastic` forca disparo. `skills/plan/SKILL.md` passo 5.1 bloqueia se `slice-spec.stochastic_boundary.has_stochastic_component` nao foi explicitamente declarado.
+
+#### Added — C4: `branch-gate-mode-schema.md`
+
+Schema canonico para arquivos `_mode.md` em branches que tocam gates (`gates/branches/{slug}/architecture/_mode.md`, `gates/branches/{slug}/stack/_mode.md`, `modeling/branches/{slug}/wave-{N}/_dag-mode.md`). Frontmatter contratual + 8 secoes obrigatorias + 8 regras de validacao. Materializado pelo brain-map como edges `mode_declaration_for` e `merge_resolution_target`.
+
+#### Added — C5: Protocolo de leitura coesa P19 reforcado em produtores write-enabled
+
+Quatro produtores write-enabled receberam principios explicitos exigindo leitura coesa antes de escrever:
+- `agents/sdd/sdd-substrate.md` Principio 6 — leitura coesa P19 antes de consolidar.
+- `agents/sdd/sdd-planner.md` Principio 7 — leitura coesa de spec ancora.
+- `agents/implementing/impl-executor.md` Principio 7 — leitura coesa nas ancoras.
+- `agents/implementing/impl-reviewer.md` Principio 7 — verificar leitura coesa do executor com finding `partial_substrate_read` severidade critical, bloqueante.
+
+#### Added — I1: `/readiness` estendido para todas as transicoes
+
+`skills/readiness/SKILL.md` reescrita para cobrir todas as transicoes do pipeline (briefing, wave-N, gate-arch, gate-stack, phase2, sdd, next), nao apenas briefing. Score thresholds: >= 0.85 alta, 0.7-0.84 adequada, 0.5-0.69 parcial, < 0.5 nao pronto. Read-only — nao modifica metadata.
+
+#### Added — I2: `evolving-router` e dono canonico da consolidacao de gates no merge
+
+`agents/evolving/evolving-router.md` Secao 8.1 declara o agente como dono exclusivo de `merge_resolution[]` em `_mode.md`. Trata extend mode (consolida ADRs), reopen mode (marca superseded), DAG mode. Fecha P13 declarando responsabilidade unica pela consolidacao.
+
+#### Added — I3: `plugin-coherence-check` estendido com secoes E/F/G + K
+
+`skills/plugin-coherence-check/SKILL.md` recebeu novas secoes de auditoria:
+- E: cobertura schemas → consumidores.
+- F: declaracoes vs implementacao real.
+- G: orfaos — schemas sem produtor, agentes sem skill, etc.
+- K (v1.5.0+): continuidade da cadeia de migracoes — findings `chain_continuity_break`, `migration_without_trigger`, `migration_count_mismatch`.
+
+Removida excecao de "Versoes pulaveis" — toda transicao MAJOR.MINOR.PATCH deve ter migration file.
+
+#### Added — I4: Heartbeat re-warn periodico
+
+`_core/SESSION_HEARTBEAT_PROTOCOL.md` Secao 4.1 reescrita: warn-once virou re-warn periodico. Novos parametros: `_heartbeat_warned_at` (ISO-8601, substitui boolean), `_heartbeat_rewarn_interval_minutes` (default 30, configuravel via `metadata.yaml#concurrency_policy.rewarn_interval_minutes`). `hooks/brain_reverse_link_hook.py` migra automaticamente `_heartbeat_warned: true` legado para timestamp form e implementa cooling-off com banner enfatico `[!] CRITICO RE-EMITIDO` na re-emissao.
+
+#### Added — I5: `brain-map auto-fix` com diff antes/depois
+
+Novo modo `auto-fix` em `skills/brain-map/SKILL.md` e `agents/transversal/brain-map.md`. Detecta automaticamente quatro categorias de quebras mecanicas: `broken_anchor_with_renamed_target` (heuristica git rename + Levenshtein + prefix-match), `missing_back_link`, `frontmatter_inconsistency`, `bidirectional_pair_drift`. Apresenta diff antes/depois com human-gate por correcao (5 por pagina, comandos `y/n/e/v/s` + lote `aa/nn/q`). Aplica apenas no frontmatter, nunca no body. Pre-flight obrigatorio (snapshot fresh) + log auditavel em `_graph/history/auto-fix-{run_id}.yaml`.
+
+#### Changed — I6: Severidade default `branch_intent_drift` = critical
+
+`schemas/quality/spec-review-schema.md` e `schemas/quality/wave-review-schema.md`: `branch_intent_drift` agora e `critical` por default em todos os subtipos. Excecoes explicitas (rebaixamento para `high`) restritas a expansao incremental aditiva que nao toca `out_of_scope[]` nem rompe `purpose`. Em duvida: assumir `critical`. Razao: `branch-manifest.md#intent` e contrato (P14); divergencia silenciosa compromete rastreabilidade canonica.
+
+#### Added — M-cleanups
+
+- **Convencao de cores nos agentes:** documentada em `CLAUDE.md` secao "Convencao de cores nos agentes" — mapeamento por fase + papel canonico, cores aceitas (red, green, yellow, blue, magenta, cyan, purple, orange).
+- **Layout grafo + alinhamento de schema_version:** `schemas/_graph/graph-snapshot-schema.md` schema_version 1.2 alinha `edges.yaml` e `index.yaml` no mesmo valor (antes index ficava em 1.0 enquanto edges em 1.1). Brain-map aplica bump implicito 1.0 -> 1.1 -> 1.2 em snapshots pre-1.5.0 com transicao registrada em `schema_version_history[]`.
+- **`/track-cleanup --purge-artifacts`:** flag opcional remove tambem artefatos esparsos da branch sob `branches/{slug}/` em todas as fases via `git rm -r`. Exige human-gate adicional textual (string literal `PURGE`). Pre-condicao: Brain versionado em git.
+
+### Migration
+
+`migrations/v1.4.2-to-v1.5.0.md` documenta as transicoes detectaveis (re-bind de schemas, alinhamento de schema_version do grafo via brain-map rebuild, deteccao de `_heartbeat_warned` legado). Aditiva — projetos em v1.4.2 nao precisam migrar para operar.
+
+---
+
+## [1.4.2] - 2026-04-30
+
+### Patch — Fechamento de gaps de operabilidade pos-auditoria e2e (Override TTL, P17 size check, /spec inherited gate, GUIDE narrativo)
+
+Release patch decorrente de auditoria e2e do plugin focada em gaps reais de operabilidade do pipeline (nao expansao). A auditoria identificou quatro gaps que afetam projetos materializados:
+
+1. **Override TTL declarado nos schemas mas sem enforcement em wave-reviewer/spec-reviewer/sync** — overrides eternos viravam dividas tecnicas invisiveis (P11 bypass silencioso).
+2. **Limite P17 (20k tokens) detectado apenas quando ja violado** — sem warning preventivo nas revisoes proximas do limite.
+3. **Phase 2 gate em `/spec` bloqueava `inherited` indistintamente** — bloqueava branches que legitimamente herdavam Phase 2 completo do trunk.
+4. **GUIDE.md poluido com 132 linhas de "Destaques v*"** estilo CHANGELOG copy-paste + duplicata de estrutura de pastas — quebrava o GUIDE como referencia narrativa diaria.
+
+Compatibilidade: aditiva. Sem migracao obrigatoria — projetos em v1.4.1 nao precisam rodar `/migrate-project`. Capacidades passam a respeitar contratos canonicos ja existentes.
+
+#### Added — Gap #1: Override TTL Enforcement em wave-reviewer/spec-reviewer/sync/status
+
+`schemas/quality/wave-review-schema.md` Secao "TTL de Override" (v0.15.0+) declara override `expires_at = at + 14 dias`, renovacao via `extends_override: true` (max 3), agregacao em `metadata.yaml#pending_overrides[]`, alerta em `/status` e `/sync` <3 dias antes da expiracao. Schema declarado mas **sem consumidores**: reviewers nao re-emergiam findings, `/sync` nao agregava, `/status` nao alertava. Override eterno virou divida invisivel.
+
+Bloco canonico **"Override TTL enforcement (v1.4.2+)"** adicionado em:
+- **`agents/quality/wave-reviewer.md`** Secao 5.9 — carrega relatorios anteriores da onda, calcula `expired` via `now >= expires_at`, re-emerge finding com `status: re-emerged_post_override_expiry`, preserva severidade original, registra `evidence.previous_override`. Renovacao com limite 3.
+- **`agents/quality/spec-reviewer.md`** Secao 5.8 — paridade com wave-reviewer, opera sobre `{brain}/reviews/spec-review/{spec_id}.md` ou path da branch.
+- **`skills/sync/SKILL.md`** passo 7.1 — agrega overrides ativos de todos os reviews em `metadata.yaml#pending_overrides[]` (re-agregacao completa idempotente). Filtra `expired` ja re-emergido. Modo `--all-tracks` consolida overrides de todas as tracks. Calcula `expiring_soon[]` para overrides com `(expires_at - now) < 3 dias`.
+- **`skills/status/SKILL.md`** passo 7.0.1 — le `metadata.yaml#pending_overrides[]`, classifica `active`/`expiring_soon`/`expired`, exibe alerta enfatico para cada override expirando em <3 dias com path do review e justificativa original. Resumo visual passa a apresentar bloco "Overrides pendentes (TTL 14 dias)".
+
+Razao: fecha o ciclo schema → enforcement. Override sem TTL operacional viola P11 (active track gating); usuario aceitava bloqueador hoje "vou resolver depois" e esquecia.
+
+#### Added — Gap #2: Size check P17 preventivo no wave-reviewer
+
+`_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-12-principios-invioloaveis.md` declara P17 (substrato divisivel ≤ 20k tokens). Detectado bloqueante apenas quando ja violado via `partial_substrate_read` (5.8.1). Sem warning preventivo proximo do limite — autor da lente so descobre quando ja precisa fragmentar de emergencia.
+
+Bloco canonico **"Size check P17 (v1.4.2+)"** adicionado em:
+- **`agents/quality/wave-reviewer.md`** Secao 5.10 — para cada lente da onda, calcula tamanho via `node_index[<path>].size_tokens` (fallback `size_bytes / 4`). Thresholds: `>= 18k tokens` (90%) emite `size_warning_p17` severidade `medium`; `>= 19.5k tokens` (97.5%) emite `high`. Recomenda eixo de fragmentacao P19 conforme grupo da lente (A/B/C). Nao bloqueante — informativo preventivo.
+
+Razao: fecha o ciclo P17 declarado → detectado preventivamente. Autor da lente recebe warning antes do estouro, com sugestao concreta de eixo de fragmentacao.
+
+#### Fixed — Gap #3: `/spec` Phase 2 gate bloqueava `inherited` legitimamente
+
+`schemas/project/metadata-schema.md` linha 122 declara `phase_2_completed: inherited | true | false` para branches, com transicao canonica linha 325: "transita de `inherited` para `false` ao primeiro delta, e para `true` ao concluir." `inherited` e estado **legitimo** — branch herdou Phase 2 completo do trunk e nao precisa re-rodar.
+
+`/spec` step 3 (v1.1.0+) bloqueava indistintamente `false`, `inherited` ou ausente. Branches que legitimamente herdavam Phase 2 do trunk eram bloqueadas em `/spec`, forcando override desnecessario.
+
+**`skills/spec/SKILL.md`** passo 3 refinado em v1.4.2+:
+- `phase_2_completed: true` → prosseguir.
+- `phase_2_completed: inherited` → verificar `tracks.trunk.phase_2_completed`:
+  - Trunk `true`: prosseguir (heranca legitima).
+  - Trunk `false` ou ausente: bloquear (heranca invalida).
+- `phase_2_completed: false` ou ausente em trunk → bloquear (comportamento original).
+
+Razao: respeita semantica de `inherited` declarada no schema; elimina overrides desnecessarios em branches legitimamente herdadas.
+
+#### Changed — Gap #4: GUIDE.md reescrito em formato narrativo
+
+`GUIDE.md` original (v0.4.0 a v1.4.1) acumulou 132 linhas de "Destaques v*" no formato CHANGELOG copy-paste (9 secoes, v0.4.0 a v1.3.0) + duplicata de "Estrutura de Pastas do Plugin" ja presente em README e CLAUDE. O guia perdeu funcao narrativa — virou descarte de notas de release.
+
+`GUIDE.md` reescrito do zero em formato narrativo focado em uso diario:
+- Secoes "Visao Geral" e "Conceitos Fundamentais" condensadas com referencia cruzada a CLAUDE/PLUGIN_BRIEFING.
+- "Guia Passo a Passo" reorganizado em 9 secoes (Inicializacao, Briefing, Modelagem, SDD, Implementacao, Git, Evolucao, Monitoramento, Manutencao) com:
+  - **Frase natural de ativacao** por fase (ex.: "Quero comecar um projeto novo de [nome]" → `/init`).
+  - **Caso de uso recorrente** por fase (ex.: SaaS com web+mobile na inicializacao; gestao clinica no briefing; sub-DS no Architecture Gate; Storybook na Implementacao).
+- "Limites do PostToolUse Hook" e "Dicas" preservados na integra.
+- Removido: 9 secoes "Destaques v*" + duplicata "Estrutura de Pastas" (~155 linhas).
+
+Razao: GUIDE volta a ser referencia diaria utilizavel, nao registro historico (CHANGELOG ja faz isso). Frases naturais de ativacao + casos de uso reduzem barreira de adocao do plugin.
+
+#### Notes
+
+- **Versao:** 1.4.1 → 1.4.2 (`plugin.json`, `CLAUDE.md`, `_core/ARCHITECTURAL_PLAYBOOK.md`, `README.md`).
+- **Schemas tocados:** nenhum. Toda mudanca consome contratos ja declarados em schemas v0.15.0+/v1.1.0+.
+- **Migracao:** sem mutacao obrigatoria. `migrations/v1.4.1-to-v1.4.2.md` documenta capacidades novas e comportamento esperado em projetos materializados (informativo).
+
+## [1.4.1] - 2026-04-30
+
+### Patch — Fechamento de 3 contratos canonicos pendentes (heartbeat de status, deteccao de edicao externa, validacao de subset no sdd-planner)
+
+Release patch decorrente de auditoria geral e2e do plugin pos-v1.4.0. A auditoria identificou tres contratos canonicos declarados em `_core/` que nao tinham consumidor codificado nas capacidades correspondentes — capacidades operavam sem o gate documentado, produzindo deteccoes silenciosas (concorrencia de sessao nao reportada em `/status`) ou retrabalho (validacao de subset de `applications_in_scope` ausente no `sdd-planner`, deixando o `impl-reviewer` como unica rede). Todos os fechamentos sao cirurgicos, aditivos, retrocompativeis. Projetos materializados nao precisam de mutacao — capacidades passam a respeitar contratos canonicos ja existentes.
+
+Compatibilidade: aditiva. Sem migracao necessaria. Projetos em v1.4.0 nao precisam rodar `/migrate-project`.
+
+#### Added — Gap #1: estado de heartbeat na skill `/status`
+
+- **`skills/status/SKILL.md`**: passo 7.1 NOVO lendo `{brain}/_graph/.session-heartbeat.yaml` via regex (mesmo padrao do hook em `hooks/brain_reverse_link_hook.py` linhas 107-118), calculando idade do `last_heartbeat_at` e classificando em (a) sessao concorrente ativa quando `idade < 5min` e `session_id` distinto da sessao atual (warning critico canonico de SESSION_HEARTBEAT_PROTOCOL.md §6), (b) sessao anterior expirada quando `5min <= idade < 30min` (informativo), (c) timeout quando `idade >= 30min` (informativo). Resumo visual passa a apresentar bloco "Heartbeat de sessao" no final do relatorio. Razao: SESSION_HEARTBEAT_PROTOCOL.md §8 declara explicitamente "v1.4.0+: incluir heartbeat na consulta inicial de `/status` para mostrar estado de sessoes ao usuario." — contrato fechado por v1.4.1.
+
+#### Added — Gap #2: deteccao de edicao externa nos consumidores canonicos de `last_external_edit_detected_at`
+
+`_core/BRAIN_ROOT_RESOLUTION.md` §4.4 declara que `/sync`, `/wave-review`, `/spec-review`, `/plan`, `/implement`, `/status` e `/qa` DEVEM consumir `metadata.yaml#last_external_edit_detected_at` (campo escrito pelo `brain-map` ao detectar `external_edits_detected[]`) e emitir warning canonico quando `(now - timestamp) < 24h`. Apenas o `brain-map` escrevia o campo — nenhum consumidor verificava. Findings de revisao podiam ser silenciosamente stale apos edicao externa do Brain (ex: edits via terminal externo, IDE secundaria, merge upstream sem `/brain-map rebuild`).
+
+Bloco canonico **"Deteccao de Edicao Externa (v1.4.1+)"** adicionado em:
+- **`skills/status/SKILL.md`** — passo 1.1.
+- **`skills/sync/SKILL.md`** — secao 1.1, antes de resolver active_track.
+- **`agents/quality/wave-reviewer.md`** — antes de Active Track Resolution.
+- **`agents/quality/spec-reviewer.md`** — antes de Active Track Resolution.
+- **`agents/quality/qa-orchestrator.md`** — antes de Active Track Resolution.
+- **`agents/quality/qa-executor.md`** — antes de Active Track Resolution.
+- **`agents/sdd/sdd-planner.md`** — antes de Active Track Resolution.
+- **`agents/implementing/impl-orchestrator.md`** — antes de Active Track Resolution.
+- **`agents/implementing/impl-executor.md`** — antes de Active Track Resolution.
+
+Comportamento canonico do bloco: ler campo, comparar com `now - 24h`, se < 24h emitir warning canonico de BRAIN_ROOT_RESOLUTION.md §4.4 e perguntar `Prosseguir? (s/N)`. Se prosseguir: marcar `evidence.graph_snapshot.external_edit_warned: true` em todo finding/relatorio gerado e setar `report_header.stale_run_id: true`. Se >= 24h: tratar como informativo (sem warning bloqueante). Cachear `external_edit_warned: true` por sessao para nao repetir o warning na mesma execucao. Razao: fecha contrato declarado mas nao consumido, evita findings stale silenciosamente.
+
+#### Added — Gap #3: validacao de subset de `applications_in_scope` no `sdd-planner`
+
+- **`agents/sdd/sdd-planner.md`**: principio 6 NOVO **"Particao P18 (v1.4.1+) — escopo de aplicacao"** com bloco **"Validacao formal de subset (v1.4.1+, executada antes do write)"** modelado fielmente no equivalente do `sdd-slice` (v1.3.2+, linhas 39-42). Plano e cada task validam:
+  - cada id em `applications_in_scope.{backend|frontend|services}` existe em `metadata.yaml#applications.{subcampo}` (em quebra: `application_not_declared`, severidade `critical`).
+  - `applications_in_scope` do plano e subset estrito do `applications_in_scope` da spec ancora (em quebra: `applications_in_scope_subset_violation`, severidade `critical`).
+  - `applications_in_scope` de cada task e subset estrito do `applications_in_scope` do plano.
+  - Em `active_track.type=branch`: subset estrito de `branch-manifest.md#intent.applications_in_scope.{subcampo}`.
+
+Razao: `sdd-slice` validava o intent da fatia (v1.3.2+), mas plano e tasks geradas pelo `sdd-planner` podiam expandir escopo silenciosamente — validacao chegava apenas no `impl-reviewer` (`application_scope_drift`, severidade `high`), produzindo retrabalho. Validacao no write evita escrever plano fora de escopo desde o inicio. Rede de seguranca do `impl-reviewer` permanece para edicoes manuais posteriores.
+
+#### Changed — Versao
+
+- **`plugin.json`**, **`CLAUDE.md`**, **`README.md`**, **`_core/ARCHITECTURAL_PLAYBOOK.md`**: bump de versao para 1.4.1.
+
+#### Migration
+
+Sem migracao necessaria. Projetos em v1.4.0 saltam direto para v1.4.1 (release puramente plugin-interna; apenas blocos de prompt em agentes/skills e CHANGELOG).
+
+## [1.4.0] - 2026-04-30
+
+### Minor — Contrato narrativo do briefing + P19 estendido a briefings + topologia emergente
+
+Release minor que **redefine a forma do briefing** como prosa narrativa de topologia emergente e estende o protocolo de fragmentacao coesa P19 a briefings de projeto. Antes desta versao, o briefing era expresso por um esqueleto fixo de secoes (visao, escopo, atores, dominio, requisitos, restricoes, oportunidades, posicionamento) com risco real de codigo embutido pelo usuario sobreviver ate a modelagem como contrato implicito. A v1.4.0 transforma o briefing em **documento narrativo emergente, agnostico de stack, sem blocos de codigo**, e habilita a fragmentacao coesa do briefing quando o arquivo cresce alem do limite operacional de leitura.
+
+Compatibilidade: **briefings legados em formato fixo permanecem operacionais**. Migracao opcional para o novo formato e suportada via `/migrate-project` (cadeia v1.3.3 -> v1.4.0). Capacidades da fase Briefing detectam o formato (cabecalho fixo herdado vs topologia emergente) e operam sobre ambos sem regressao. Projetos que nao querem migrar continuam usando briefing tradicional sem aviso de versao defasada (a migracao e marcada como `auto_applicable: false` — exige decisao explicita do operador).
+
+#### Changed — Bloco A: contrato narrativo do briefing (CRITICO)
+
+- **`schemas/briefing/briefing-schema.md`**: contrato de forma totalmente reescrito. Substitui a "estrutura fixa de 10 secoes" por **"Corpo do Briefing — Contrato de Forma"** (prosa narrativa em portugues, agnostica de stack) + secao **"Decomposicao Semantica em Secoes Dinamicas"** (algoritmo de roteamento de fragmentos para titulos `##` e subtitulos `###` que emergem do conteudo). Adicionadas regras de validacao 11 (topologia emergente — proibido esqueleto pre-imposto), 12 (corpo sem codigo embutido — proibido bloco de codigo de qualquer linguagem; codigo do usuario deve ser transformado em prosa descritiva), 13 (titulos sem numeracao posicional — `## 1. Visao` proibido). Adicionados ao frontmatter `substrate_status` (monolithic | cohesive_index | cohesive_fragment) e `cohesive_set_id`.
+- **`templates/brain/briefing.md`**: reduzido a frontmatter mais comentario HTML descrevendo o contrato narrativo. Unica secao fixa `## Historico de Iteracoes` (append-only em prosa). Esqueleto de 10 secoes removido. Briefings novos comecam vazios e crescem por captura.
+- **`templates/brain/branch-briefing.md`**: mesma reducao para branches — frontmatter, comentario contratual, apendice de iteracoes.
+- **`agents/briefing/briefing-ingest.md`**: principios reescritos com enfase em decomposicao semantica e roteamento; nova secao **"Decomposicao e Roteamento Semantico"** com algoritmo de 7 passos (identificar eixos da fala, casar com titulos existentes, criar novo titulo descritivo se eixo e novo, transformar codigo em prosa, fundir paragrafos sem quebrar continuidade, atualizar apendice de iteracoes, gravar). Subsecao **"Transformacao de codigo em narrativa"** com exemplo canonico (SQL injetado pelo usuario vira paragrafo descritivo de entidade e regra de negocio). Passos 3 a 5 do fluxo de operacao reescritos.
+- **`agents/briefing/briefing-resolver.md`**: principios 5, 6 e 7 NOVOS — respeitar topologia emergente, manter forma narrativa intacta apos resolucao, leitura coesa P19 quando briefing fragmentado. Passo 4 (Aplicar resolucao) atualizado para nao reorganizar secoes.
+- **`agents/briefing/briefing-foresight.md`**: principio 3 NOVO (sugestoes em prosa narrativa, sem blocos de codigo); principio 4 atualizado (sugestoes aceitas passam pelo `briefing-ingest` para roteamento semantico, nao sao escritas direto); principio 6 NOVO (leitura coesa P19). Passo 5 (incorporacao) atualizado.
+- **`agents/briefing/briefing-radar.md`**: principios 5-7 NOVOS sobre topologia emergente, contrato narrativo e leitura coesa. Avaliacao de cobertura mudou de YAML estruturado para **tabela de dimensoes semanticas**. Passo 2.bis NOVO **"Detectar violacoes narrativas"** com tabela de deteccao para os findings `narrative_form_violation`, `positional_heading`, `empty_section`, `bullet_as_primary_form`. Passo 3 atualizado com dois pre-requisitos bloqueantes.
+
+#### Added — Bloco B: P19 estendido a briefings (CRITICO)
+
+- **`_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`**: trigger 2 NOVO citando explicitamente briefing como sujeito da fragmentacao. Secao NOVA **"Aplicacao a briefings de projeto"** com padroes canonicos de identificador de conjunto coeso: `cs-briefing-{slug}` (trunk), `cs-briefing-consolidated-{slug}` (consolidado), `cs-branch-briefing-{branch-slug}` (branch). Eixo canonico `parts` para briefings (discriminadores derivados de afinidade semantica entre titulos).
+- **`schemas/briefing/briefing-schema.md`**: secao NOVA **"Fragmentacao Coesa do Briefing (P19, v1.4.0+)"** definindo eixo `parts`, estrutura de pastas (`briefing/{nome-base}/parts/{discriminador}.md`), frontmatter contratual completo (`parent`, `split_axis: parts`, `discriminator`, `cohesive_set_id`, `must_read_together_with[]`, `reading_contract`), banner visivel obrigatorio em cada parte, edges materializados (`derived_from`, `sibling_of`), skill canonica `/brain-query cohesive cs-briefing-{slug}`, finding `partial_substrate_read` quando capacidade le fragmento sem ler conjunto coeso completo.
+- **`agents/briefing/briefing-ingest.md`**: passo 7.5 NOVO **"Avaliacao de fragmentacao coesa"** — capacidade detecta tamanho do briefing pos-edicao via `wc -c`; se cruza ~50KB de bytes brutos, propoe plano de particao com discriminadores derivados dos titulos existentes, mostra preview ao usuario, executa apos aprovacao explicita. Idempotente.
+- **`agents/briefing/briefing-radar.md`**: detecta `substrate_status: cohesive_index` e ajusta leitura para conjunto coeso completo via `/brain-query cohesive cs-briefing-{slug}`. Leitura parcial dispara finding `partial_substrate_read` bloqueante.
+- **`agents/briefing/briefing-resolver.md`**: mesmo comportamento — detecta fragmentacao e le conjunto coeso completo antes de propor resolucoes.
+- **`agents/briefing/briefing-foresight.md`**: mesmo comportamento — leitura coesa antes de propor expansoes.
+- **`agents/transversal/brain-map.md`**: nota explicita confirmando que briefings de projeto fragmentados (v1.4.0+) seguem o mesmo protocolo P19; o brain-map nao precisa de codigo especifico por tipo de substrato — o protocolo e uniforme.
+- **`agents/quality/wave-reviewer.md`**: nota explicita em §5.8 confirmando que o mecanismo de `cohesive_set_drift` cobre briefings fragmentados (`cs-briefing-{slug}`, `cs-briefing-consolidated-{slug}`, `cs-branch-briefing-{branch-slug}`); leitura parcial de briefing fragmentado dispara `partial_substrate_read` (5.8.1) bloqueante.
+- **`agents/quality/spec-reviewer.md`**: nota explicita em §5.7 confirmando o mesmo para specs SDD que ancoram briefings — spec que ancora apenas uma parte do briefing sem ancorar o indice ou as demais partes obrigatorias dispara 5.7.1/5.7.2.
+
+#### Changed — Bloco C: reflexividade _core/ + meta
+
+- **`_core/PLUGIN_BRIEFING/parts/02-fases.md`**: secao "Fase de Briefing" reescrita para refletir o contrato narrativo emergente (sem esqueleto fixo, sem blocos de codigo, decomposicao em eixos semanticos, transformacao de codigo em prosa) e referenciar a fragmentacao coesa do briefing.
+- **`_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md`**: secao NOVA **"Contrato Narrativo do Briefing (v1.4.0+)"** com as tres formas proibidas (codigo, bullets como espinha, numeracao posicional) e o apendice unico de Historico de Iteracoes. Secao NOVA **"Fragmentacao Coesa Aplicada ao Briefing (v1.4.0+)"** com gramatica P19 aplicada, padrao de identificadores de conjunto coeso, edges materializados, skill canonica, human-gate.
+- **`migrations/v1.3.3-to-v1.4.0.md`**: migracao NOVA documentando como migrar briefing legado em formato fixo para o novo formato narrativo emergente. Marcada como `auto_applicable: false` (exige decisao explicita do operador — manter formato legado e opcao valida). Inclui passos para detectar formato legado, propor topologia emergente derivada do conteudo, transformar blocos de codigo embutidos em prosa, validar contrato narrativo apos migracao, opcionalmente fragmentar se briefing migrado cruza ~50KB.
+- **`plugin.json`**, **`CLAUDE.md`**, **`README.md`**, **`_core/ARCHITECTURAL_PLAYBOOK.md`**: bump de versao para 1.4.0.
+
+## [1.3.3] - 2026-04-30
+
+### Patch — Auditoria pos-v1.3.2: 10 fechamentos cirurgicos de gaps operacionais e schemas orfaos
+
+Release patch decorrente de auditoria geral pos-v1.3.2 (alinhamento _core/ vs codigo, vs PLUGIN_BRIEFING.md, vs operacionalidade da pipeline e2e em projetos reais). Auditoria identificou 10 gaps que afetam operacionalidade — nenhum critico (sem bloqueio de pipeline), mas todos com efeito real: capacidades documentadas mas inertes, schemas orfaos sem consumidor, regras ambiguas, referencias quebradas. Todos os fechamentos sao cirurgicos — nenhuma expansao arquitetural; respeitando o principio de nao-vaidade ("nunca virar megazorde"), cada mudanca fecha um gap especifico identificado.
+
+Compatibilidade: mudancas aditivas em metadata.yaml (G2, G3) com migracao explicita `v1.3.2-to-v1.3.3.md` — trivial, auto_applicable. Demais fechamentos (G1, G4-G8, G10, G11) sao puramente plugin-internos; projetos materializados nao precisam de mutacao para esses gaps. Projetos em 1.3.1 podem saltar direto para 1.3.3 via `/migrate-project` (cadeia 1.3.0 -> 1.3.1 -> 1.3.3, pulando 1.3.2 que nao afeta materializados).
+
+#### Fixed — G1: 16 referencias a `/init --migrate` substituidas por `/migrate-project` (ALTO)
+
+- **8 arquivos atualizados**: `schemas/project/metadata-schema.md` (7 ocorrencias), `templates/brain/metadata.yaml`, `agents/transversal/project-init.md` (4 ocorrencias), `agents/briefing/briefing-radar.md` (2 ocorrencias), `agents/modeling/decision-axes-gate.md`, `agents/transversal/claude-md-generator.md`, `schemas/briefing/briefing-schema.md`. Razao: `/init --migrate` foi suplantado pela skill canonica `/migrate-project` em v1.3.0 mas referencias residuais permaneceram. Operadores que seguiam mensagens de erro/aviso eram direcionados a um comando inexistente.
+
+#### Added — G2: bloco canonico `plugin_version_history[]` + `last_successful_migration` em metadata.yaml (ALTO)
+
+- **`schemas/project/metadata-schema.md` regra 22 NOVA**: define `plugin_version_history[]` como historico append-only de versoes do plugin sob as quais o projeto operou (entradas com `version`, `detected_at`, `action: init|migrated_from_X.Y.Z|rolled_back_from_X.Y.Z`). Define `last_successful_migration` como ponteiro para a ultima migracao concluida (campos `from_version`, `to_version`, `completed_at`, `migration_doc`). Auditoria forense de "quando o projeto recebeu o que" + retomada apos falha em cadeia parcial.
+- **`templates/brain/metadata.yaml`**: inicializacao com primeira entrada `action: "init"` para o `plugin_version_history[]` e `last_successful_migration: null`.
+- **`agents/transversal/migrate-project.md` Step 4.6**: atualiza ambos os blocos a cada migracao concluida.
+- **`agents/transversal/self-improve.md` Step 4.3**: documentado como consumidor (gera entrada em rollback).
+
+#### Added — G3: flags de ciclo de vida `merged|merged_at|archived|archived_at` em `tracks.branches[<slug>]` (ALTO)
+
+- **`schemas/project/metadata-schema.md` regra 16.1 NOVA**: formaliza os quatro subcampos opcionais. Mutual exclusivity (`merged: true` E `archived: true` simultaneamente = erro de schema), co-obligation (`merged: true` exige `merged_at`; `archived: true` exige `archived_at`), immutability (apos seteado, nao deve ser desfeito sem human-gate explicito).
+- **`templates/brain/metadata.yaml`**: campos no exemplo de entrada de branch com comentarios explicativos.
+
+#### Added — G11+G4: skill `/track --mark-merged|--mark-archived` + escrita automatica via evolving-router pos-merge (MEDIO)
+
+- **`skills/track/SKILL.md` Secao 3.bis NOVA**: argumentos `--mark-merged <slug>` e `--mark-archived <slug>` com validacao de exclusividade, human-gate em uma etapa, persistencia via `Edit`. Path complementar manual ao automatizado pelo `evolving-router`.
+- **`agents/evolving/evolving-router.md` Secao 8 Step 7 NOVO**: apos merge concluido (criterio de fim de branch), router escreve `tracks.branches[<slug>].merged: true` + `merged_at: <ISO-8601>` em `metadata.yaml`. Idempotencia + checagem de conflito (se ja existe `archived: true`, abortar).
+- Razao operacional: `/track-cleanup` (skill existente) compactava entradas de `tracks.branches` apenas onde houvesse flag de cleanup. Sem path para gravar a flag (nem manual nem automatico), `/track-cleanup` ficava inerte. Esta dupla correcao fecha o ciclo end-to-end.
+
+#### Added — G5: wire-up de `qa-report-schema.md` em qa-orchestrator/qa-executor/skill (MEDIO)
+
+- **`agents/quality/qa-orchestrator.md` Secao 4 atualizada**: referencia explicita ao schema canonico em saida estruturada (`failures[]`, `regressions[]`, `summary`).
+- **`agents/quality/qa-executor.md` Secao 4 atualizada**: formato `test_result` (com `case_id`, `outcome`, `duration_ms`, `evidence[]`, `failure_details`, `anchor_refs[]`) referenciando schema.
+- **`skills/qa/SKILL.md` Secao 6 atualizada**: estrutura de saida com referencia ao schema canonico (catalogo completo de findings, severidades, evidencias, regras).
+- Razao: `qa-report-schema.md` existia em `schemas/quality/` desde 0.x mas nenhum consumidor o importava nominalmente — agentes geravam saida ad-hoc, divergindo do schema. Wire-up explicito fecha a malha.
+
+#### Added — G7: cabecalho contratual em `templates/brain/branch-manifest.md` referenciando schema canonico (BAIXO)
+
+- **`templates/brain/branch-manifest.md`**: cabecalho HTML comment NOVO listando schema canonico + 10 consumidores (evolving-router, evolving-feature, briefing-ingest, sdd-slice, sdd-planner, gap-radar, wave-reviewer, spec-reviewer, decision-axes-gate, architecture-gate, stack-gate). Reduz risco de divergencia entre template e schema; permite que operadores consultem schema sem buscar.
+
+#### Changed — G6: refresh do Playbook §02 (Estrutura de pastas do plugin) (MEDIO)
+
+- **`_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-02-estrutura-pastas-plugin.md`**: bloco `_core/` atualizado com pastas P19 (PLUGIN_BRIEFING/, MODELING_FRAMEWORK/, STRATEGIC_ARCHITECTURAL_CHOICES/, ARCHITECTURAL_PLAYBOOK/) + protocolos canonicos novos (BRAIN_ROOT_RESOLUTION.md, COHESIVE_FRAGMENTATION_PROTOCOL.md, SESSION_HEARTBEAT_PROTOCOL.md). agents/transversal/ aumentado para 7 agentes (incluido migrate-project.md). agents/modeling/ inclui decision-axes-gate.md. skills/ inclui /qa, /migrate-project, /track-cleanup, /repo-config, /quality-thresholds, /plugin-coherence-check. schemas/quality/ inclui qa-report-schema.md. schemas/plugin/ inclui migration-impact-schema.md. Bloco `migrations/` adicionado completo. hooks com descricao atualizada para v1.3.0+ heartbeat extension.
+
+#### Verified — G10: §05 do Playbook (Agentes transversais) ja contem migrate-project como Secao 5.7 (NA)
+
+- Auditoria confirmou que `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-05-agentes-transversais.md` ja documenta `migrate-project` como Secao 5.7 (cadeia versionada, human-gate em duas etapas, suporte a `--dry-run`/rollback, log em `operational/logs/migrate-project-{run_id}.md`). Nenhuma mudanca necessaria — gap registrado como ja-fechado.
+
+#### Added — G8: wire-up de schemas orfaos `operational-log-schema.md` e `changelog-schema.md` (MEDIO)
+
+- **`agents/transversal/migrate-project.md` Contexto + Secao 5.1**: declara `schemas/project/operational-log-schema.md` como contrato canonico do log gravado em `{brain}/operational/logs/migrate-project-{run_id}.md` a cada execucao (run_id, started_at/completed_at, actor, from/to_version, decisoes de human-gate, rollbacks, outcome).
+- **`agents/transversal/self-improve.md` Step 4.3**: declara `schemas/plugin/changelog-schema.md` como contrato canonico para atualizacoes em CHANGELOG.md (cabecalho Keep-a-Changelog, regra de versao concreta sem `[Unreleased]`, ordem cronologica reversa, referencia obrigatoria a migracao quando `materialized_impact.migration_required: true`).
+- Razao: ambos schemas existiam em `schemas/` mas nao tinham consumidor nominal (apenas mencoes em CHANGELOG e §02 do Playbook). Wire-up fecha a contratacao.
+
+#### Migration Generated
+
+- **`migrations/v1.3.2-to-v1.3.3.md` NOVO**: trivial, auto_applicable, 5 steps idempotentes (backup git -> adicionar `plugin_version_history[]` -> adicionar `last_successful_migration` -> reconhecer flags de branch lifecycle (no-op) -> bump metadata). Razao: G2 e G3 adicionam novos blocos canonicos no metadata.yaml; projetos materializados em v1.3.2 precisam dos blocos para que `/migrate-project`, `/track-cleanup` e `evolving-router` operem sem detectarem ausencia silenciosa.
+- **`migrations/README.md`**: tabela atualizada (`total_migrations: 3`); entrada `1.3.2 -> 1.3.3` na tabela de migracoes registradas; nota em "Versoes pulaveis" explicando que 1.3.1 -> 1.3.2 e pulavel (release puramente plugin-internal).
+
+## [1.3.2] - 2026-04-30
+
+### Patch — Foresight cirurgico pos-v1.3.1: 12 fechamentos de gaps operacionais e pontas soltas
+
+Release patch decorrente de auditoria de foresight pos-v1.3.1. A auditoria identificou 1 gap critico (G9), 3 gaps altos (G1, G4, G7) e 8 pontas soltas/melhorias (G2, G3, G5, G6, G8, G10, G11, G12) que afetam operacionalidade da pipeline em projetos reais. Todos os 12 fechamentos sao cirurgicos — nenhuma expansao arquitetural; cada mudanca corrige um comportamento documentado mas inerte, ou clarifica regra que estava implicitamente ambigua. Sem mudanca de schema canonico de Brain — apenas ajustes operacionais e fortalecimento de validacoes.
+
+**Compatibilidade:** mudancas aditivas e correcoes operacionais. Projetos materializados em v1.3.1 continuam operando. Projetos materializados em v1.3.0 que ainda nao migraram para 1.3.1 ganham migracao explicita (G9 — `migrations/v1.3.0-to-v1.3.1.md` retroativa) cobrindo gitignore do heartbeat. Projetos em v1.3.1 podem rodar `/migrate-project` para applicar a migracao 1.3.0->1.3.1 retroativamente caso o `.gitignore` ainda nao contenha entrada do heartbeat (idempotente).
+
+#### Fixed — G9: migracao retroativa v1.3.0 -> v1.3.1 para gitignore do heartbeat (CRITICO)
+
+- **`migrations/v1.3.0-to-v1.3.1.md` NOVO**: migracao trivial, auto_applicable, 4 steps idempotentes (backup git -> append `.gitignore` -> untrack heartbeat se ja comitado -> bump metadata). Razao: v1.3.1 introduziu hook escrevendo `_graph/.session-heartbeat.yaml` mas o template do projeto nao recebeu entrada equivalente no `.gitignore` em projetos materializados em v1.3.0; sem essa migracao, hook v1.3.1 comecaria a escrever heartbeat e projetos v1.3.0 comitariam o arquivo acidentalmente.
+- **`migrations/README.md`**: tabela atualizada (`total_migrations: 2`); entrada `1.3.0 -> 1.3.1` na tabela de migracoes registradas; nota retroativa em "Versoes pulaveis" explicando geracao tardia da migracao apos auditoria.
+
+#### Added — G1: checagem `materialized_impact_unfulfilled` em plugin-coherence-check (ALTO)
+
+- **`skills/plugin-coherence-check/SKILL.md` Categoria J NOVA**: varre `CHANGELOG.md` por entradas com `materialized_impact` ou `migration_required: true` e verifica que existe arquivo `migrations/v{from}-to-v{to}.md` correspondente. Severidade `critical` em `--full`. Tambem verifica caminho inverso: cada arquivo de migracao tem entrada no `CHANGELOG.md` (severidade `high`). Fecha a malha entre etapa 2 do `/self-improve` (declara impacto) e etapa 2.5 (gera arquivo) — sem essa rede, operador podia declarar `migration_required: true` e esquecer de gerar o arquivo.
+- Saida estrutural ampliada com dois novos buckets de findings (`materialized_impact_unfulfilled[]`, `migration_without_changelog_entry[]`).
+
+#### Changed — G4: gap-radar opera com soft-fail em quality_thresholds invalida (ALTO)
+
+- **`agents/transversal/gap-radar.md`**: comportamento em quebra de invariante de `metadata.yaml#quality_thresholds` mudou de **abort** para **soft-fail**. gap-radar e capacidade read-only diagnostica — abortar exatamente quando o operador precisa de diagnostico para corrigir e antagonista. Em quebra: emitir finding `metadata_quality_thresholds_invalid` (severidade `high`), reverter para defaults canonicos, prosseguir scan, recomendar correcao no relatorio. Apenas write-enabled agentes que mutam com base em thresholds continuam abortando. Novo evidence value: `canonical_fallback_after_invalid_override`.
+
+#### Added — G7: subset constraint formalizada para applications_in_scope em slice-spec (ALTO)
+
+- **`schemas/sdd/slice-spec-schema.md` regras 9 e 10 NOVAS**: validacao formal de subset estrito de `applications_in_scope[]` contra `metadata.yaml#applications` E (em modo branch) contra `branch-manifest.md#intent.applications_in_scope`. Severidade `critical`. Validacao opera no **gerador (`sdd-slice` agent)** antes de gravar — nao depende de `spec-reviewer` detectar a posteriori, eliminando retrabalho.
+- **`agents/sdd/sdd-slice.md` Principio 5 expandido**: bloco "Validacao formal de subset (v1.3.2+, executada antes do write)" instruindo o agente a bloquear write quando subset violado. Findings novos: `application_not_declared`, `applications_in_scope_subset_violation`. Categoria `application_scope_drift` em `spec-reviewer` permanece como rede de seguranca para edicoes manuais.
+
+#### Changed — G3 + G11: severidade `notice` em cohesive set autofix + auto-fix estendido (MEDIO)
+
+- **`agents/transversal/brain-map.md`**: severidade do `cohesive_set_autofix[]` em modo rebuild elevada de `info` para `notice`. Saida do rebuild destaca explicitamente o bloco quando nao-vazio, expandindo inline apos o resumo de contagem para revisao visual do operador. Razao: mutacoes silenciosas em fragmentos canonicos P19 sao patologicas — operador precisa enxergar.
+- **Auto-fix estendido (G11)**: alem de `must_read_together_with[]`, brain-map agora detecta e auto-corrige (em rebuild, severidade `notice`) divergencias deterministicas em `parent`, `total_parts`, `cohesive_set_id`. Cada autofix e registrado em `cohesive_set_autofix[]` com campo `field` para auditabilidade granular. `split_axis` divergente continua NAO autofix (erro semantico, severidade critical).
+
+#### Changed — G5: auto-migracao de gates legados movida de evolving-router para /migrate-project (MEDIO)
+
+- **`agents/evolving/evolving-router.md`**: secao "Migracao de layout legado" reescrita como "Detecao de layout legado (v1.3.2+ — apenas detecta, nao migra)". Router agora **bloqueia** operacao ao detectar `briefing/branches/{slug}/gate-adrs/` (pre-0.4.0) e instrui operador a rodar `/migrate-project`. Razao: auto-migracao silenciosa (movimentacao de arquivos + reescrita de manifest) sem human-gate em duas etapas violava P1 e P9.
+- **`skills/migrate-project/SKILL.md` Secao 1.5 NOVA**: bloco "Casos especiais de layout legado" pre-cadeia versionada. Caso 1.5.1 = `legacy_gates_layout` com detection recipe, plano de migracao com `git mv` (preserva history), atualizacao de `branch-manifest.md`, verificacao, idempotencia, rollback documentado. Estrutura aberta para casos especiais futuros (1.5.2+).
+
+#### Fixed — G6: numeracao duplicada de regra 12 em branch-manifest-schema (BAIXO)
+
+- **`schemas/project/branch-manifest-schema.md`**: rules 12-17 renumeradas para 13-18. Regra 12 era usada simultaneamente para `intent.i18n_targets` e para `canonical_divergences append-only`. Cosmetico, sem mudanca de semantica.
+
+#### Fixed — G8: clarificacao da secao 5.2 do SESSION_HEARTBEAT_PROTOCOL (MEDIO)
+
+- **`_core/SESSION_HEARTBEAT_PROTOCOL.md` secao 5.2 reescrita**: agora distingue (A) capacidades read-only sobre Brain de projeto (gap-radar, wave-reviewer, spec-reviewer, impl-* context-enrichers, git-ops) e (B) capacidades write-enabled SOBRE O PLUGIN (self-improve, plugin-coherence-check). Razao: self-improve estava listado como "read-only" o que era impreciso — escreve, mas escreve no plugin, nao no Brain. Heartbeat protege Brain de projeto por escopo. Nenhuma mudanca de comportamento — apenas clarificacao do escopo de protecao.
+
+#### Fixed — G10: brain-map trata schema_version ausente como 1.0 implicito quando snapshot existe (MEDIO)
+
+- **`agents/transversal/brain-map.md` secao 11.7**: nova regra para distinguir `previous == null E snapshot ausente` (primeiro run real) de `previous == null E snapshot pre-1.3.0 existente` (campo nao foi populado em snapshot legado). Caso novo: assume `schema_version: "1.0"` implicito, aplica regra de bump 1.0 -> 1.1 com warning destacado, registra transicao em `schema_version_history[]`. Razao: sem essa regra, snapshots v1.2.0 sem `schema_version` seriam tratados como "primeiro run" e o snapshot existente seria sobrescrito sem auditoria de transicao.
+
+#### Documented — G2: heartbeat warn-once por sessao explicitamente declarado como decisao de design (BAIXO)
+
+- **`_core/SESSION_HEARTBEAT_PROTOCOL.md` secao 4.1 NOVA**: documenta que warning de concorrencia e emitido **uma unica vez por sessao** via flag `_heartbeat_warned`. Lista razao (evitar dessensibilizacao a warnings reais), limitacao consciente (sessao concorrente persistente nao re-emite), e mitigacoes recomendadas ao operador. Roadmap futuro: `concurrency_policy: strict` re-emitiria a cada N operacoes.
+
+#### Documented — G12: skills /gate-arch e /gate-stack documentam dependencia do heartbeat via agente (BAIXO)
+
+- **`skills/gate-arch/SKILL.md` + `skills/gate-stack/SKILL.md`**: secao "Sessao concorrente (heartbeat)" NOVA. Skill nao precisa de heartbeat proprio porque delega mutacao para agente write-enabled (architecture-gate, stack-gate) que honra o protocolo via hook. Nota explicita instrui que se manutencao futura passar a editar artefatos diretamente da skill (sem agente intermediario), secao `## Detecao de Sessao Concorrente` deve ser adicionada.
+
+#### Mudanca propagada para arquivos de `_core/`
+
+- **`_core/SESSION_HEARTBEAT_PROTOCOL.md`**: secao 4.1 NOVA (warn-once design), secao 5.2 reescrita (escopo do heartbeat).
+- **`_core/ARCHITECTURAL_PLAYBOOK.md` indice**: versao bumped 1.3.1 -> 1.3.2.
+- **`CLAUDE.md`**: versao bumped 1.3.1 -> 1.3.2.
+- **`_core/PLUGIN_BRIEFING.md` (indice de conjunto coeso)**: sem mudanca narrativa requerida — todos os 12 fixes sao operacionais/clarificadores; nao alteram conceitos macro do plugin que justificariam atualizacao do briefing-mestre.
+
+#### Notas operacionais
+
+- **Auto-aplicacao da migracao 1.3.0 -> 1.3.1.** Como `auto_applicable: true` e impacto trivial, `/migrate-project` pode aplicar sem human-gate enfatico (mantem human-gate em duas etapas conforme protocolo, mas operador pode confirmar rapido).
+- **Coerencia com plugin-coherence-check.** Apos esta release, rodar `/plugin-coherence-check --full` deve passar limpo na nova categoria J — se reportar `materialized_impact_unfulfilled`, e bug e merece patch imediato.
+- **Mudancas em fragmentos P19.** Auto-fix estendido em `parent`/`total_parts`/`cohesive_set_id` requer atencao em manutencao do plugin: ao fragmentar substrato novo, materializar todos os campos coerentes desde o primeiro write evita correcoes ruidosas em rebuilds subsequentes.
+
+## [1.3.1] - 2026-04-30
+
+### Patch — Fechamento operacional do heartbeat + applications block + robustez da cadeia de migracoes
+
+Release patch decorrente de auditoria pos-v1.3.0 que mapeou 6 gaps operacionais (G1-G6) e 3 pontas soltas (F1-F3) entre discurso (`_core/`, CLAUDE.md, PLUGIN_BRIEFING) e codigo (agentes, skills, schemas, hooks, templates). Os fixes elevam tres capacidades existentes em v1.3.0 do estado "documentadas porem inertes" para "implementadas e ativas em runtime": (1) o heartbeat de sessao concorrente passa de protocolo para hook real e clausula em agentes; (2) o bloco `applications` ganha materializacao no template + captura no `project-init` + validacao no schema; (3) a cadeia de migracoes passa a usar criterio monotonico semi-aberto e prioriza `plugin.json` como autoridade de versao. Sem mudanca de schema canonico — projetos materializados em v1.3.0 continuam validos sem rodar `/migrate-project` (nao foi gerada `migrations/v1.3.0-to-v1.3.1.md` — vide `migrations/README.md` secao "Versoes pulaveis").
+
+**Compatibilidade:** mudancas aditivas e correcoes operacionais. Projetos em v1.3.0 continuam operando. Capacidades novas (heartbeat ativo, applications materializado em metadata) sao consumidas em runtime sem migracao automatica — projetos existentes sem `applications` em metadata sao bloqueados pelas lentes Grupo B/C com mensagem instrutiva (regra de schema 21), nao por migracao.
+
+#### Added — Heartbeat de sessao concorrente IMPLEMENTADO no hook PostToolUse (G1, G5, G6)
+
+- **`hooks/brain_reverse_link_hook.py`** (extensao ~200 LOC): Opcao A do `_core/SESSION_HEARTBEAT_PROTOCOL.md` agora ativa em runtime. Constantes (`HEARTBEAT_FILENAME`, `HEARTBEAT_STALENESS_WARN_SECONDS=5min`), regex parsers (`HEARTBEAT_SESSION_ID_PATTERN`, `HEARTBEAT_LAST_AT_PATTERN`, `HEARTBEAT_AGENT_PATTERN`), funcoes (`heartbeat_path`, `parse_iso8601_to_ts`, `now_iso`, `read_heartbeat`, `write_heartbeat`, `heartbeat_concurrency_warning`, `update_heartbeat_for_session`, `finalize_heartbeat_session_end`). Wired em `handle_post_tool_use` (atualizacao apos resolucao de brain_root, prepend de warnings via `_compose`) e `handle_session_end` (finalizacao com `reason: graceful`). Implementacao em regex pura — zero dependencia de PyYAML. Smoke-tested com sessoes simuladas concorrentes.
+- **55 agentes write-enabled patcheados** com secao `## Detecao de Sessao Concorrente` (Opcao B como defense-in-depth). Insercao idempotente via script — strategy: antes de `## Fluxo de Operacao` (52 agentes), apos `## Principios` (3 agentes), fallback append (0). Cada agente declara: leitura inicial de heartbeat, pause-and-confirm em staleness <5min, take-lock em ≥5min, finalizacao via hook session_end.
+- **`templates/brain/.gitignore`** NOVO: ignora `_graph/.session-heartbeat.yaml` (ephemero por sessao).
+- **`agents/transversal/project-init.md` Step 7**: cria `_graph/.session-heartbeat.yaml` vazio (current_session=null) e `{slug}-brain/.gitignore` na inicializacao do projeto.
+- **`_core/SESSION_HEARTBEAT_PROTOCOL.md` Secao 6 reescrita**: documenta Opcao A IMPLEMENTADA (lista funcoes Python adicionadas), reformula Opcao B como complemento defense-in-depth.
+
+#### Added — Bloco `applications` materializado no template + captura interativa + validacao (G2, F3)
+
+- **`templates/brain/metadata.yaml`**: bloco `applications` agora presente no template canonico com defaults `backend.services: [{id: monolith}]`, `frontend.clients: [{id: web, platforms: [browser]}]`, `services.workers: []`. Era exigido por P18 desde v1.2.0 mas faltava materializacao no template — projetos novos nasciam sem o bloco, bloqueando lentes Grupo B/C silenciosamente.
+- **`agents/transversal/project-init.md` Step 1**: schema `project_inputs` expandido com bloco `applications` + perguntas de captura interativa (backend services, frontend clients com platforms, optional workers). Step 5 NOVO materializa o bloco com substituicao de placeholders. Step 9 (confirmacao) reporta catalogo de aplicacoes ao usuario. Cuidados expandido com entrada sobre topologia de aplicacoes.
+- **`schemas/project/metadata-schema.md` regra 21**: validacao bloqueante do bloco `applications`. Cobre: presenca obrigatoria do bloco para projetos novos e legados, validacao de campos `id` (kebab-case, unico por categoria), `platforms[]` em frontend.clients, autorizacao de writers (`project-init` na criacao, `self-improve` em evolucao formal — outros agentes nao podem mutar), imutabilidade de `id` apos primeiro uso (rename quebra paths de modelagem Grupo B/C). Mensagens instrutivas para projetos legados sem `applications`: orienta declaracao manual (uma vez) ao inves de migracao automatica.
+
+#### Changed — Robustez da cadeia de migracoes: prioridade canonica + intervalo semi-aberto (G3, G4, F2)
+
+- **`skills/migrate-project/SKILL.md` secoes 2.1, 2.2, 2.3** e **`agents/transversal/migrate-project.md`** correspondentes:
+  - **2.1 (versao atual do projeto):** projetos com `plugin_version` ausente, vazio ou pre-1.0.0 sao tratados como `current_version = "1.0.0"` (ponto de partida formal canonico). Warning emitido. Argumento `--from-version X.Y.Z` continua disponivel para override raro.
+  - **2.2 (versao do plugin instalado):** **`plugin.json#version` declarado como autoridade canonica unica**. `_core/PLUGIN_BRIEFING.md` rebaixado a referencia narrativa secundaria — texto narrativo nao deve ser usado como fonte de versao. Resolve ambiguidade quando briefing estava defasado em relacao a plugin.json.
+  - **2.3 (cadeia de migracoes):** filtro reescrito para invariante **estritamente monotonica** `from_version >= current_version AND from_version < target_version` (intervalo semi-aberto `[current_version, target_version)`). O filtro anterior `to_version <= target_version` admitia falsos negativos quando uma migracao `from=A to=B` tinha `B > target_version` mas `A` ainda dentro da janela — perdia migracoes intermediarias necessarias. Justificativa documentada inline.
+- **`migrations/README.md`**: secoes adicionadas — "Ponto de partida formal: v1.0.0" (canonico), "1.3.0 -> 1.3.1" entrada em "Versoes pulaveis" (sem migracao necessaria), "Regra de unicidade da cadeia" (proibe pares duplicados `v{X}-to-v{Y}` — `migration_pair_collision` em `/self-improve` etapa 2.5).
+
+#### Notas operacionais
+
+- **Sem `migrations/v1.3.0-to-v1.3.1.md`.** Mudancas em template (`metadata.yaml`, `.gitignore`) sao consumidas apenas por `/init` (projetos novos). Projetos materializados em v1.3.0 sem `applications` declarado sao bloqueados pelas lentes Grupo B/C via regra de schema 21 — usuario declara `applications` manualmente uma vez (operacao trivial, autorrespondida pelo bloqueio instrutivo). Hook heartbeat opera idempotentemente em qualquer projeto (cria arquivo se ausente). Cadeia de migracoes em si nao requer migracao reflexiva.
+- **Self-host.** Auditoria de v1.3.0 detectou que o protocolo de heartbeat estava documentado mas inerte — o proprio plugin precisava aplicar Opcao A. Implementacao usa o mesmo padrao prescrito a projetos materializados.
+- **Compatibilidade reversa.** Hook continua funcional em projetos sem `_graph/.session-heartbeat.yaml` (cria-o on-demand no primeiro PostToolUse). Schema 21 em metadata-schema.md emite mensagem instrutiva (nao crash) quando `applications` esta ausente.
+
+#### Mudanca propagada para arquivos de `_core/`
+
+- **`_core/SESSION_HEARTBEAT_PROTOCOL.md`**: secao 6 reescrita com status "Opcao A IMPLEMENTADA em v1.3.1".
+- **`_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md`**: nota inline atualizada refletindo heartbeat ativo (P1 propagacao `_core/` ↔ PLUGIN_BRIEFING obedecida).
+- **`_core/ARCHITECTURAL_PLAYBOOK.md` indice**: versao bumped 1.3.0 → 1.3.1.
+- **`CLAUDE.md`**: versao bumped 1.3.0 → 1.3.1.
+
+## [1.3.0] - 2026-04-30
+
+### Minor — Migracao continua + fechamento de 8 gaps operacionais e 6 problemas de foresight
+
+Release minor decorrente de auditoria e2e do plugin pos-v1.2.3. A auditoria mapeou 14 dissonancias entre discurso (`_core/`, CLAUDE.md, PLUGIN_BRIEFING) e codigo (agentes, skills, schemas, hooks) que ameacavam a operacionalidade da pipeline em projetos reais. **Mudanca central**: o plugin agora detecta quando suas proprias releases afetam projetos materializados ja existentes e gera **migracoes documentadas com human-gate em duas etapas** — projetos legados nao quebram silenciosamente em upgrades.
+
+**Compatibilidade:** mudancas aditivas. Projetos existentes continuam operando. Para acessar capacidades novas (heartbeat de sessao, deteccao forte de external edit, cohesive_set_drift findings, schema_version 1.1 do grafo), rodar `/migrate-project` apos atualizar plugin. Migracao gerada: `migrations/v1.2.3-to-v1.3.0.md` (moderate complexity, rollback supported, ~3-7 min).
+
+#### Added — Pasta `migrations/` e cadeia de migracoes do plugin (G1)
+
+- **`migrations/README.md`**: indice canonico de migracoes do plugin. Cada release que afeta projetos materializados gera entrada `migrations/v{from}-to-v{to}.md`. Skills e agentes consomem este indice para identificar cadeia pendente.
+- **`migrations/v1.2.3-to-v1.3.0.md`**: primeira migracao. 6 steps idempotentes: backup git, adicao de `last_successful_migration` em metadata.yaml, adicao de `plugin_version_history[]`, bump de `_graph/{edges,index}.yaml#schema_version` para 1.1 (com novo campo opcional `cohesive_set_calculated_id`), criacao de `_graph/.session-heartbeat.yaml`, atualizacao final de `plugin_version`. Rollback documentado em cada step.
+- **`schemas/plugin/migration-impact-schema.md`**: schema canonico do bloco `materialized_impact` em `improvement_analysis` (consumido por `self-improve`) e da estrutura de cada migracao. Validacoes: `complex` complexity exige nao auto-aplicavel; `breaking_changes: true` exige `migration_required: true`; complexidade correlaciona com semver_bump.
+
+#### Added — Skill `/migrate-project` e agente `migrate-project` (G1)
+
+- **`skills/migrate-project/SKILL.md`**: skill canonica. Modos: padrao (aplica cadeia com human-gate em duas etapas para cada migracao), `--dry-run` (read-only preview), `--from-version X.Y.Z` (override do ponto de partida), `--rollback v{X}-to-v{Y}` (reverte migracao especifica). Detection Recipe + Verification em todas as migracoes. Idempotente.
+- **`agents/transversal/migrate-project.md`**: agente que executa cadeia. Le `migrations/README.md`, identifica pendencias, aplica steps em ordem, atualiza `metadata.yaml#plugin_version` + `last_successful_migration` + `plugin_version_history[]`.
+
+#### Changed — `agents/transversal/self-improve.md` ganha etapa 2.5 (G1)
+
+- Step 2 do fluxo expandido com bloco `materialized_impact` em `improvement_analysis` (canonical checklist: `metadata_yaml_schema`, `branch_manifest_schema`, `graph_schema`, `folder_layout`, `cohesive_set_grammar`, `frontmatter_contract`, `active_track_protocol`, `anchor_format`, `brain_root_resolution`, `hook_contract`, `app_layout`, `other`).
+- **Step 2.5 NOVO**: quando `materialized_impact.migration_required: true`, gera `migrations/v{from}-to-v{to}.md` antes de etapa 3. Atualiza `migrations/README.md`. Validacao bloqueante.
+- Step 3 (proposta) inclui aviso explicito ao usuario quando `affects_materialized_projects: true`.
+- `skills/self-improve/SKILL.md` propaga: aviso pos-aprovacao de que projetos materializados precisarao rodar `/migrate-project`.
+
+#### Added — Warning canonico de `plugin_version` desatualizado (G1, P1 reforcado)
+
+- `_core/BRAIN_ROOT_RESOLUTION.md` ganha section 4.5: agentes write-enabled emitem warning detectivo (uma vez por sessao) quando projeto opera em versao mais antiga que a instalada. Read-only e write-enabled em `self-improve`/`plugin-coherence-check` ficam fora.
+
+#### Added — Auditoria estrutural em `/plugin-coherence-check` (G2)
+
+- Modos novos: `--structural` (apenas auditoria estrutural), `--full` (documental + estrutural). 11 categorias de finding cobrindo skills→agentes, agentes→schemas, agentes→`_core/`, templates orfaos, schemas orfaos, agentes orfaos, migracoes nao indexadas, indice referenciando migracoes ausentes, `_core/` ausente vs CLAUDE.md, conjuntos coesos com frontmatter inconsistente, conjuntos coesos com sibling faltando.
+- G3 (rastreabilidade de mudancas estruturais) e contemplado por G1 (`migrations/` + plugin_version_history[] em metadata).
+
+#### Added — Detecao forte de edicao externa (G4, strengthened)
+
+- `agents/transversal/brain-map.md` ganha step 11.6: rebuild detecta artefatos com mtime > previous_run.generated_at sem entrada em transitions, registra em `index.yaml#external_edits_detected[]` (severidade `critical` ou `additive`), atualiza `metadata.yaml#last_external_edit_detected_at`.
+- `_core/BRAIN_ROOT_RESOLUTION.md` section 4.4: warning canonico para agentes que consomem snapshot quando `last_external_edit_detected_at` esta dentro de 24h. Detectivo, nao bloqueante.
+- Bloco unificado quando `plugin_version` desatualizado E external edit detectado simultaneamente — apresenta ambos com ordem recomendada (`/migrate-project` primeiro, `/brain-map rebuild` depois).
+
+#### Added — Skill `/track-cleanup` (G5)
+
+- `skills/track-cleanup/SKILL.md`: skill dedicada para compactar entradas de `metadata.yaml#tracks.branches` marcadas como `merged: true` ou `archived: true`. Argumentos `--keep-last N` (default 5), `--dry-run`. Human-gate explicito. NAO apaga artefatos do filesystem — apenas remove registros do mapa de progresso.
+- Skill prometida pelo `_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md` que ate aqui vivia apenas como flag `/track --cleanup`.
+
+#### Added — Detecao de concorrencia multi-sessao via heartbeat (G6)
+
+- **`_core/SESSION_HEARTBEAT_PROTOCOL.md`** NOVO: protocolo canonico para single-session enforcement. Arquivo `{brain}/_graph/.session-heartbeat.yaml` (gitignored) registra `current_session` (session_id, started_at, last_heartbeat_at, agent_or_skill). Agentes write-enabled detectam concorrencia (staleness < 5 min) e emitem warning critico antes de mutar Brain. Detectivo, nao preventivo (sem file lock real).
+- Migracao v1.2.3-to-v1.3.0 cria o arquivo inicial vazio em projetos existentes.
+
+#### Added — Skills `/repo-config` e `/quality-thresholds` (G7, G8)
+
+- **`skills/repo-config/SKILL.md`**: skill dedicada para configurar `metadata.yaml#repositories.{app|brain}`. Modos interativo e direto (`--app <url>`, `--brain <url>`, `--clear-app`, `--clear-brain`). Validacao de formato + best-effort `git ls-remote` para conectividade.
+- **`skills/quality-thresholds/SKILL.md`**: skill dedicada para configurar `metadata.yaml#quality_thresholds` com validacao de invariante `0 < high < critical` estritamente. Modos `--show`, `--set <subcampo> high=N critical=M`, `--reset`, `--reset <subcampo>`.
+- Ambas eram requisitos operacionais que ate aqui exigiam edicao manual de YAML.
+
+#### Changed — Auto-correcao de `must_read_together_with[]` em brain-map (F2)
+
+- `agents/transversal/brain-map.md` Caso B (cohesive_fragment): em modo `rebuild`, brain-map agora **corrige automaticamente** `must_read_together_with[]` divergente via Edit cirurgico no frontmatter da parte. Logado em `cohesive_set_autofix[]`. Modo `check` apenas reporta. Casos sem cohesive_set_id ou com conflito entre indice e glob continuam exigindo intervencao manual.
+
+#### Changed — schema_version do grafo bumped 1.0 → 1.1 + detecao de bump/downgrade (F5)
+
+- `schemas/_graph/graph-snapshot-schema.md` ganha tabela de versionamento, regras de detecao em rebuild (bump = registrar `schema_version_history[]`; downgrade = bloquear), regras de compatibilidade para consumidores.
+- `agents/transversal/brain-map.md` step 11.7: validacao de schema_version contra `previous_snapshot`.
+- Mudancas em 1.1: `cohesive_set_calculated_id`, `external_edits_detected[]`, `cohesive_set_autofix[]`, renome de `cohesive_set_inconsistency` para diagnostic. Compatibilidade reversa preservada.
+
+#### Added — Finding `cohesive_set_drift` em revisores (F6)
+
+- `agents/quality/wave-reviewer.md` ganha categoria 5.8 com 4 sub-tipos: `partial_substrate_read` na lente, `fragment_orphan`, `fragmentation_drift`, `unbalanced_cohesive_set`. Bloqueia em 5.8.1/5.8.2.
+- `agents/quality/spec-reviewer.md` ganha categoria 5.7 com 4 sub-tipos: `partial_cohesive_set_anchor`, `fragment_anchor_without_index`, `stale_cohesive_anchor`, `cross_application_anchor_mismatch` (P18 enforcement). Bloqueia em 5.7.1/5.7.4.
+
+#### Notas operacionais
+
+- **Compatibilidade reversa.** Projetos em v1.2.x continuam operando. Capacidades novas exigem migracao via `/migrate-project`.
+- **Rollback suportado.** Migracao v1.2.3-to-v1.3.0 e revertivel via `/migrate-project --rollback v1.2.3-to-v1.3.0`.
+- **Self-host:** auto-melhoria desta release usa o proprio mecanismo introduzido — primeira migracao gerada pelo proprio `self-improve` seguindo o schema novo.
+- **Sem migracao para o plugin em si.** As mudancas em `_core/` (BRAIN_ROOT_RESOLUTION section 4.4/4.5, novo SESSION_HEARTBEAT_PROTOCOL) sao consumidas em runtime — nao exigem mutacao de artefato do plugin alem de versionamento.
+
+## [1.2.3] - 2026-04-30
+
+### Patch — Auditoria e2e: fechamento de 3 gaps operacionais que ameacavam a pipeline de projetos reais
+
+Release patch executando correcoes derivadas de auditoria end-to-end do plugin pos-v1.2.2. A auditoria comparou `_core/` canonico contra agentes/skills/schemas/templates/hooks e contra os arquivos de discurso (PLUGIN_BRIEFING, README, GUIDE, CLAUDE.md). Os tres gaps fechados sao operacionais — sem fix, capacidades de auto-melhoria e plugin-coherence-check ficavam progressivamente bloqueadas em projetos reais. Conteudo preservado integralmente.
+
+#### Fixed — Gap 1: PLUGIN_BRIEFING.md monolitico violava P17 (impedia auto-melhoria)
+
+- **Bug detectado:** `_core/PLUGIN_BRIEFING.md` (63,934 bytes / 25,648 tokens reais) ultrapassava o limite duro de 25k tokens da ferramenta de leitura. A degradacao foi evidenciada por falha real do `Read` durante auditoria: `"File content (25648 tokens) exceeds maximum allowed tokens (25000)"`. Capacidades que dependem da leitura integral do briefing (`self-improve` step 1, `plugin-coherence-check` step 2, e qualquer agente novo carregando contexto de sistema completo) ficavam silenciosamente truncadas. Em v1.2.2, a fragmentacao reflexiva fechou 3 monoliticos (`MODELING_FRAMEWORK`, `ARCHITECTURAL_PLAYBOOK`, `STRATEGIC_ARCHITECTURAL_CHOICES`) mas o `PLUGIN_BRIEFING` ficou de fora — a estimativa pre-fragmentacao usava `bytes/4` que subestima ~60% para texto PT-BR com diacriticos.
+- **Fix:** fragmentacao via gramatica P19 canonica em 5 partes pelo eixo `parts` (livre — apropriado para substrato narrativo do plugin sem hierarquia natural por cliente, aplicacao ou fase de projeto):
+
+  | Indice | Diretorio de fragmentos | Cohesive set | Total fragmentos | Eixo |
+  |--------|-------------------------|--------------|------------------|------|
+  | `_core/PLUGIN_BRIEFING.md` (5,534 bytes) | `_core/PLUGIN_BRIEFING/parts/` | `cs-plugin-briefing` (id `cs-ff9fd2e85655`) | 5 (01-fundacao, 02-fases, 03-qualidade-e-tracks, 04-grafo-e-formato, 05-operacao-e-meta) | `parts` |
+
+- **Gramatica P19 aplicada:** frontmatter contratual completo (`parent`, `split_axis`, `discriminator`, `reading_contract: fragment_of_cohesive_set`, `cohesive_set_id`, `must_read_together_with[]` listando todos os irmaos), banner visivel no topo de cada parte alertando que e fragmento e instruindo leitura via `/brain-query cohesive PLUGIN_BRIEFING`, edges materializaveis pelo `brain-map` (`derived_from` parte → indice, `sibling_of` parte ↔ parte do mesmo split — 5 + 10 = 15 edges).
+- **Maior fragmento individual apos split:** `05-operacao-e-meta.md` (16,877 bytes ≈ 6-7k tokens reais), folgadamente dentro do limite. Indice canonico tem 5,534 bytes (~2k tokens) e contem unicamente metadados estruturais + tabela de mapeamento, sem conteudo narrativo.
+- **Backup:** `.archive/v1.2.2-pre-briefing-split/PLUGIN_BRIEFING.md` preserva o monolitico para auditoria.
+
+#### Fixed — Gap 2: COHESIVE_FRAGMENTATION_PROTOCOL.md tinha estimativa incorreta + omitia status pos-fragmentacao
+
+- **Bug detectado:** a tabela de status em `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md` (linhas ~228-236) declarava `PLUGIN_BRIEFING.md ~16k` como "dentro do limite, nao fragmentado". Medicao errada: 16k era estimativa por `bytes/4`; medicao real e 25.6k tokens (PT-BR factor ~1.5-1.6×). Outros monoliticos do plugin tinham os mesmos problemas de estimativa em texto PT-BR (impedindo deteccao preventiva de futuras violacoes de P17).
+- **Fix:** tabela de status atualizada para incluir `cs-plugin-briefing` v1.2.3. Estimativas migradas para **bytes brutos** como referencia operacional (gatilho de fragmentacao em ~50kB, margem de seguranca para o limite de 25k tokens). Medicoes de todos os arquivos `_core/` revistas em bytes — todos abaixo do gatilho. Adicionada nota explicita sobre o anti-padrao de `bytes/4` em texto PT-BR e politica de monitoramento continuo (qualquer arquivo que ultrapasse 50kB entra em fila de fragmentacao reflexiva imediata).
+
+#### Fixed — Gap 3: Contagens desatualizadas em README.md (templates e query-types)
+
+- **Bug detectado:**
+  - README.md linha 54 declarava `Templates | 15` mas a contagem real e 16 (13 brain `.md` + 3 app `.md`).
+  - README.md linha 112 declarava `/brain-query` com `15 query-types` mas a contagem real e 17 — duas query-types adicionadas em v1.2.0 (`cohesive`, `siblings`) para suportar P19 nao haviam sido refletidas no doc publico.
+- **Fix:** linha 54 atualizada para `Templates | 16 | templates/ (13 brain + 3 app)`. Linha 112 atualizada para listar 17 query-types incluindo `cohesive (P19)` e `siblings (P19)`. Sem mudanca em codigo — apenas alinhamento de discurso a codigo.
+
+#### Changed — Propagacao da mudanca de fragmentacao do briefing
+
+- `agents/transversal/self-improve.md`: step 1 atualizado de "ler integralmente" para "ler via `/brain-query cohesive PLUGIN_BRIEFING`" + nota explicita sobre conjunto coeso `cs-plugin-briefing` e finding `partial_substrate_read` em caso de leitura parcial.
+- `skills/plugin-coherence-check/SKILL.md`: step 1 reorganizado distinguindo arquivos `_core/` fragmentados (4 — incluindo PLUGIN_BRIEFING agora) dos monoliticos (8). Step 2 atualizado para usar `/brain-query cohesive PLUGIN_BRIEFING` — leitura direta do indice fragmentado retorna apenas cabecalho operacional, gerando falsos positivos massivos de "missing" em coherence-check.
+- `CLAUDE.md` raiz: tabela "Referencia cruzada `_core/` ↔ Plugin" atualizada — entrada de PLUGIN_BRIEFING.md agora descreve o status fragmentado com lista de partes, capacidades consumidoras e instrucao de uso de `/brain-query cohesive`.
+
+#### Notas operacionais
+
+**Decisao de NAO fragmentar:** outros arquivos `_core/` densos (`ANCHOR_RESOLUTION_PROTOCOL.md` 41kB, `MODELING_AND_STACK_PIPELINE.md` 41kB, `SDD_PIPELINE.md` 37kB, `DECISION_AXES_BY_LENS.md` 35kB) ficam dentro do gatilho operacional de 50kB e abaixo do limite real da ferramenta de leitura (medicao em tokens reais < 20k). Fragmentar agora seria expansao por vaidade — o gatilho preventivo a 50kB ja garante que ultrapassagens futuras sao detectadas.
+
+**Auto-grafo do plugin:** apos esta release, executar `/brain-map rebuild` em projetos consumidores nao e necessario (mudancas sao em `_core/` do plugin, nao em Brain de projeto). O grafo conceitual interno do plugin (P16 reflexivo) agora reconhece `cs-plugin-briefing` como quarto conjunto coeso fragmentado.
+
+**Falso positivo descartado durante auditoria:** suspeita de "~57 agentes" em CLAUDE.md root foi verificada e descartada — a soma narrativa em `CLAUDE.md` linhas 48-59 (4 briefing + 35 modeling + 4 sdd + 5 implementing + 3 evolving + 6 transversal + 4 quality) fecha em 61, igual ao README.md e ao real medido por `find`. Sem mudanca necessaria.
+
+## [1.2.2] - 2026-04-29
+
+### Patch — P17 reflexivo: fragmentacao coesa dos 3 arquivos `_core/` densos
+
+Release patch executando a aplicacao reflexiva de P17/P19 sobre o `_core/` do plugin — divida tecnica declarada em v1.2.0 e parcialmente carregada em v1.2.1. Os 3 arquivos `_core/` que estouravam o limite de 20k tokens foram fragmentados pelos eixos canonicos com gramatica P19 completa. Conteudo preservado integralmente. Backups dos monoliticos em `.archive/v1.2.1-pre-p17-reflexive/`.
+
+#### Fixed — Gap operacional: 3 arquivos `_core/` violavam P17
+
+- **Bug detectado:** `_core/MODELING_FRAMEWORK.md` (~38k tokens), `_core/ARCHITECTURAL_PLAYBOOK.md` (~33k tokens) e `_core/STRATEGIC_ARCHITECTURAL_CHOICES.md` (~20.5k tokens) eram monoliticos. Capacidades que precisavam ler integralmente (`self-improve`, `architecture-gate`, `plugin-coherence-check`) sofriam degradacao silenciosa — `MODELING_FRAMEWORK.md` em particular ultrapassava o limite duro de 25k tokens da ferramenta de leitura, causando truncamento. P19 declarava aplicacao reflexiva ao plugin (`COHESIVE_FRAGMENTATION_PROTOCOL.md` Secao "Aplicacao reflexiva ao plugin") e `CLAUDE.md` raiz P17 explicitava que `_core/` que estoura limite e bug, mas o conteudo nao havia sido migrado.
+- **Fix:** fragmentacao executada via gramatica P19 canonica:
+
+  | Arquivo | Indice | Diretorio de fragmentos | Cohesive set | Total fragmentos | Eixos |
+  |---------|--------|-------------------------|--------------|------------------|-------|
+  | `MODELING_FRAMEWORK.md` | indice 87 linhas | `MODELING_FRAMEWORK/lentes/`, `/preambulo/`, posfacios na raiz | `cs-modeling-framework` | 34 (preambulo + 31 lentes + 2 posfacios) | `lentes` + `parts` |
+  | `ARCHITECTURAL_PLAYBOOK.md` | indice 73 linhas | `ARCHITECTURAL_PLAYBOOK/secoes/` | `cs-architectural-playbook` | 15 (§0-§14) | `secoes` |
+  | `STRATEGIC_ARCHITECTURAL_CHOICES.md` | indice 74 linhas | `STRATEGIC_ARCHITECTURAL_CHOICES/camadas/`, sintese na raiz | `cs-strategic-architectural-choices` | 15 (14 camadas + 1 sintese) | `camadas` + `parts` |
+
+- **Gramatica P19 aplicada em cada fragmento:** frontmatter contratual completo (`parent`, `split_axis`, `discriminator`, `reading_contract: fragment_of_cohesive_set`, `cohesive_set_id`, `must_read_together_with[]` listando todos os irmaos), banner visivel no topo de cada parte alertando que e fragmento e instruindo leitura via `/brain-query cohesive`, edges materializaveis pelo `brain-map` (`derived_from` parte → indice, `sibling_of` parte ↔ parte do mesmo split).
+- **Maior fragmento individual apos split:** 353 linhas (`STRATEGIC_ARCHITECTURAL_CHOICES/sintese-horizontal-e-casos.md`), bem dentro do limite. Maior fragmento de seção do Playbook: 310 linhas (§8 Decisoes Estrategicas). Maior lente: 156 linhas (Lente 31 Superficies).
+- **Propagacao em consumidores:**
+  - **31 agentes de lente (`agents/modeling/wave-*/lens-*.md`):** nota P19 inserida acima do "Conteudo Integral da Lente" indicando o novo path do fragmento (`_core/MODELING_FRAMEWORK/lentes/lens-NN-{slug}.md`) e que a reproducao integral embutida permanece valida.
+  - **`agents/modeling/gate-architecture/architecture-gate.md`:** nota P19 acima do "Conteudo Integral das 14 Camadas" apontando para `_core/STRATEGIC_ARCHITECTURAL_CHOICES/camadas/layer-NN-{slug}.md`.
+  - **`agents/transversal/self-improve.md`:** passo 2 do contrato canonico atualizado com instrucoes explicitas para os 3 cohesive sets via `/brain-query cohesive`. Novo passo 5 enforcando atualizacao de `must_read_together_with[]` quando self-improve adiciona secao/lente/camada.
+  - **`CLAUDE.md` raiz tabela "Referencia cruzada `_core/` ↔ Plugin":** entradas atualizadas para os 3 arquivos refletindo natureza fragmentada + cohesive_set_id; nova entrada para `COHESIVE_FRAGMENTATION_PROTOCOL.md`.
+  - **`_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`:** secao "Status — fragmentacao reflexiva executada (v1.2.2)" adicionada com tabela dos 3 cohesive sets.
+
+#### Notes
+
+- **Compatibilidade:** os arquivos `_core/{NOME-BASE}.md` continuam existindo como **indices** com o mesmo path canonico — agentes que ja referenciavam `_core/MODELING_FRAMEWORK.md` continuam achando o arquivo. O conteudo agora vive nos fragmentos. Capacidades de runtime que dependem do conteudo embutido (31 lens agents + architecture-gate) nao sao afetadas — embebem o texto e continuam funcionando.
+- **Auto-melhoria:** `self-improve` e `plugin-coherence-check` sao as capacidades primarias que devem usar `/brain-query cohesive` para ler o conjunto coeso. Skill `/brain-query cohesive` ja existia desde v1.2.0 — agora ganha 3 conjuntos coesos novos do plugin para consultar.
+- **Backups:** monoliticos preservados em `.archive/v1.2.1-pre-p17-reflexive/{ARCHITECTURAL_PLAYBOOK,MODELING_FRAMEWORK,STRATEGIC_ARCHITECTURAL_CHOICES}.md.bak.v1.2.1` para auditoria e rollback de emergencia.
+- **Pendencia parcial registrada na Notes de v1.2.0** ("Fragmentacao reflexiva do plugin (P17 reflexive split) — deferido como follow-up operacional") — fechada nesta release.
+
+## [1.2.1] - 2026-04-29
+
+### Patch — Auditoria pos-1.2.0: alinhamento operacional discurso/codigo (G1-G6)
+
+Release patch consolidando achados de auditoria e2e pos-1.2.0 sobre operacionabilidade da pipeline em projetos reais. Foco: snapshot freshness gate ANTES de write em fases de modelagem/gates/spec, propagacao do `evidence.graph_snapshot.run_id` aos schemas/templates SDD/Gates, citacao explicita de `BRAIN_ROOT_RESOLUTION.md` e diretiva P17 nos agentes de lente, e correcao de contagens em discurso vs codigo. Sem breaking changes. Projetos 1.2.0 herdam tudo automaticamente.
+
+#### Fixed — G1: Snapshot freshness gate ANTES de write em 6 skills produtoras
+
+- **Bug detectado:** P16 e Playbook §8.8 R2 mandam `/brain-map check` ANTES de qualquer write para evitar producao sobre snapshot stale. As skills `/model`, `/dag`, `/gate-arch`, `/gate-stack`, `/phase2`, `/spec` invocavam `check` apenas APOS write (gerando back-link reverso), permitindo producao sobre snapshot defasado sem aviso ao usuario.
+- **Fix:** cada skill ganhou step explicito **"Snapshot freshness gate (P16, ANTES do write)"** que invoca `/brain-map check`, oferece `rebuild` ou marcar `evidence.graph_snapshot.stale_at_read: true` no output, e captura `run_id`/`consulted_at` para propagar ao agente produtor.
+- **Propagacao:** `skills/model/SKILL.md`, `skills/dag/SKILL.md`, `skills/gate-arch/SKILL.md`, `skills/gate-stack/SKILL.md`, `skills/phase2/SKILL.md`, `skills/spec/SKILL.md` atualizadas com renumeracao de steps subsequentes.
+
+#### Fixed — G2: `evidence.graph_snapshot.run_id` em schemas e templates SDD/Gates
+
+- **Bug detectado:** P16 declara que toda lente/spec gravada deve declarar `evidence.graph_snapshot.run_id` para auditoria de leitura sobre snapshot stale. Apenas o schema de lentes (`lens-output-schema.md`) tinha o bloco. Schemas SDD (slice-spec, delivery-cut, task, impl-plan, stochastic-spec) e schemas de Gates (architecture, stack, decision-axes) faltavam o bloco — agentes produtores nao tinham contrato schema para preencher.
+- **Fix:** bloco `evidence.graph_snapshot` (run_id + consulted_at + stale_at_read) adicionado a:
+  - `schemas/sdd/slice-spec-schema.md`, `delivery-cut-schema.md`, `task-schema.md`, `impl-plan-schema.md`, `stochastic-spec-schema.md`
+  - `schemas/gates/architecture-gate-schema.md`, `stack-gate-schema.md`, `decision-axes-gate-schema.md`
+  - `templates/brain/lens-output.md`, `spec.md`, `task.md`
+- **Validation rule** correspondente adicionada a cada schema: bloqueio por revisor (`graph_evidence_missing` severidade `critical`) quando ausente; finding `produced_against_stale_snapshot` (severidade `high`, nao bloqueante) quando `stale_at_read: true`.
+
+#### Fixed — G3: ARCHITECTURAL_PLAYBOOK §6/§12/§13 desatualizados
+
+- **Bug detectado:** Playbook nao listava skill `/qa` (introduzida em 1.1.0) e §12 ainda declarava "15 Principios Inviolaveis" sem incluir P16-P19 (introduzidos em 1.2.0). §13 nao citava `BRAIN_ROOT_RESOLUTION.md` e `COHESIVE_FRAGMENTATION_PROTOCOL.md`.
+- **Fix:** §6 atualizado para "36 skills (v1.2.0)" com linha `/qa`; §12 estendido com P16-P19 na integra; §13 ganhou linhas para os dois novos arquivos canonicos de `_core/`; §11 self-improve checklist propagacao ganhou regra explicita para P16-P19.
+
+#### Fixed — G4: README.md §Componentes counts desatualizadas
+
+- **Bug detectado:** tabela de componentes declarava `Skills | 34`, `Schemas | 53`, `Templates | 16`, `Core | 10`. Filesystem real: 36 skills, 55 schemas, 15 templates, 12 core files.
+- **Fix:** contagens corrigidas para refletir filesystem atual; nota de Core estendida para citar `BRAIN_ROOT_RESOLUTION.md` e `COHESIVE_FRAGMENTATION_PROTOCOL.md`.
+
+#### Fixed — G5: Citacao a `BRAIN_ROOT_RESOLUTION.md` ausente em 31 lens agents
+
+- **Bug detectado:** P11 (active track gating) e protocolo `_core/BRAIN_ROOT_RESOLUTION.md` (v0.15.0+) declaram que Brain root deve ser resolvido ANTES de active track. Os 31 agentes de lente saltavam direto para Active Track Resolution — em projetos com Brain layout customizado (sem sufixo `-brain/`), agentes operavam apenas sob fallback do hook, sem proceduralidade canonica.
+- **Fix:** secao **"### 1. Brain Root Resolution (obrigatorio antes de qualquer leitura/escrita)"** inserida em todos os 31 agentes de lente antes de Active Track Resolution, citando explicitamente `_core/BRAIN_ROOT_RESOLUTION.md` (caminho rapido `<projeto>/<slug>-brain/` + ancestor walk via `metadata.yaml#project_slug` ate 6 niveis). Steps subsequentes (2-7 viraram 3-8) renumerados; referencia inline `passo 1` -> `passo 2` corrigida.
+- **Propagacao:** `agents/modeling/wave-{0..8}/lens-*.md` (31 arquivos).
+
+#### Fixed — G6: Diretiva P17/P18/P19 ausente em 16 lens agents do Grupo A
+
+- **Bug detectado:** P18 declara classificacao A/B/C; agentes Grupo B (10 lentes) e Grupo C (5 lentes) ja tinham Principio 8 com regras de fragmentacao por aplicacao/cliente desde 1.2.0. Os 16 agentes Grupo A (cross-app: 1, 2, 4, 9, 10, 11, 14, 15, 16, 18, 20, 24, 26, 27, 28, 30) nao tinham diretiva sobre como fragmentar quando seu substrato cross-app aproxima do limite P17 de 20k tokens — risco de substrato monolitico estourando limite de leitura.
+- **Fix:** Principio 8 **"Grupo A (cross-app) com fragmentacao por P17/P18/P19"** adicionado aos 16 agentes Grupo A: substrato em arquivo unico por default, fragmentacao por eixos canonicos `phases/` -> `parts/` (NUNCA por `applications/`/`clients/` que sao Grupo B/C), gramatica P19 obrigatoria com frontmatter contratual + banner + edges `derived_from`/`sibling_of`. Citacao explicita de `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`.
+- **Propagacao:** 16 arquivos em `agents/modeling/wave-*/lens-*.md`.
+
+#### Notes
+
+- Auto-migracao para projetos 1.2.0: novos campos `evidence.graph_snapshot` em schemas/templates SDD/Gates sao opcionais ate o primeiro write; agentes write-enabled passam a preencher quando o contrato atualizado for lido. Projetos novos (1.2.1+) gravam evidence desde o primeiro artefato.
+- Hook PostToolUse (`brain_reverse_link_hook.py`) continua tolerando custom Brain layouts via fallback; G5 alinha o discurso interno dos agentes ao protocolo canonico do hook.
+
+## [1.2.0] - 2026-04-29
+
+### Minor — 4 novos Principios Inviolaveis (P16, P17, P18, P19) + integracao Graph-first universal
+
+Release minor consolidando 4 principios canonicos novos derivados de auditoria pos-1.1.1 sobre tres faltas estruturais detectadas em uso real: agentes ainda varriam filesystem antes de consultar o grafo materializado, substratos cresciam sem teto pratico de leitura, e modelagens em produtos multi-aplicacao misturavam decisoes de aplicacoes diferentes no mesmo arquivo. Sem breaking changes para projetos 1.1.x; auto-migracao incremental quando os novos eixos forem acionados pelo conteudo.
+
+#### Added — P16 Graph-first universal
+
+- **Principio Inviolavel 16.** Todos os agentes (Brain + App) entram via grafo materializado (`{brain}/_graph/edges.yaml` + `{brain}/_graph/index.yaml`) antes de qualquer varredura de filesystem. Quando snapshot esta defasado vs ultimo `last_modified` de Brain, agentes pausam e instruem o usuario a rodar `/brain-map rebuild`.
+- **Rota 11 (Graph-first universal navigation)** adicionada a `CLAUDE.md`. Descreve queries canonicas pre-leitura: `reverse_index[<path>]`, `edges_by_type[<type>]`, `brokenness_index.broken[]`, `cohesive_sets` (para P19), `node_index`.
+- **Aplicacao reflexiva no plugin.** `_core/`, `agents/`, `skills/`, `schemas/`, `templates/` se beneficiam do mesmo principio quando o plugin for tratado como Brain (auto-melhoria via `/self-improve`).
+
+#### Added — P17 Substrato divisivel <= 20k tokens
+
+- **Principio Inviolavel 17.** Hard token limit pratico em substratos: nenhum arquivo individual pode crescer alem de 20k tokens (limite operacional, com 25k de margem para Read tool). Eixos canonicos de split: `clients`, `applications`, `phases`, `parts`. Phase 2 sempre vive em arquivo separado de Phase 1.
+- **`agents/modeling/phase-2/phase-2-orchestrator.md`** reescrito step 5: gravar delta como `phases/phase-2.md` (caso A — lente nao fragmentada) ou recursivamente sob aplicacoes ja fragmentadas (caso B). Phase 2 como secao do arquivo de Phase 1 declarado anti-padrao.
+- **`schemas/modeling/lens-output-schema.md`** ganhou validation rules 10 (fragmentation), 11 (Phase 2 separate file), 12 (20k token limit).
+- **`schemas/sdd/substrate-schema.md`** ganhou mesmos campos de fragmentacao com eixos canonicos de SDD (`clients`, `applications`, `parts`).
+
+#### Added — P19 Gramatica de fragmentacao coesa
+
+- **Principio Inviolavel 19.** Convencao de naming canonica: `{nome-base}.md` (indice) + `{nome-base}/{eixo}/{discriminador}.md` (parts). Frontmatter contratual em parts: `parent`, `split_axis`, `discriminator`, `must_read_together_with[]`, `reading_contract: fragment_of_cohesive_set`, `cohesive_set_id`. Banner padrao no topo de cada part.
+- **`_core/COHESIVE_FRAGMENTATION_PROTOCOL.md` (novo arquivo)** — protocolo canonico completo: quando fragmentar, eixos canonicos, estrutura de arquivos, frontmatter, banner, edges, cohesive_sets em index, brain-query cohesive, finding `partial_substrate_read`. Aplicacao reflexiva no plugin documentada.
+- **`schemas/_graph/edge-schema.md`** ganhou `sibling_of` no enum de tipos (edge simetrica entre parts do mesmo conjunto coeso). `derived_from` agora inclui "parte ← indice de conjunto coeso P19".
+- **`schemas/_graph/graph-snapshot-schema.md`** ganhou bloco `cohesive_sets` em `index.yaml` (cs-{stable-hash}, parent, split_axis, parts[], total_parts, detected_in_run_id, last_seen_in_run_id).
+- **`agents/transversal/brain-map.md`** ganhou Secao 4.5: Caso A emite edges `derived_from` do indice para parts; Caso B emite edges `sibling_of` simetricas. Validacao P19 bloqueia snapshot se frontmatter de part incompleto.
+- **`skills/brain-query/SKILL.md`** ganhou query-types `cohesive` (retorna conjunto coeso completo) e `siblings` (retorna parent + must_read_together_with[]).
+- **`schemas/quality/spec-review-schema.md` e `wave-review-schema.md`** ganharam finding `partial_substrate_read` (severidade `high` quando spec/lente le part isolada sem ler indice + must_read_together_with[]).
+
+#### Added — P18 Particao por aplicacao e cliente em trunk e branches
+
+- **Principio Inviolavel 18.** Lentes Grupo B (per-aplicacao: 3, 8, 12, 13, 17, 19, 21, 22, 23, 25) e Grupo C (per-aplicacao + per-cliente: 5, 6, 7, 29, 31) fragmentam por `applications` (e recursivamente por `clients` em Grupo C frontend) quando `metadata.yaml#applications` declara >1 aplicacao/cliente. Branches declaram `intent.applications_in_scope` e produzem parts apenas para aplicacoes em escopo.
+- **`_core/MODELING_FRAMEWORK.md`** ganhou secao "Classificacao das 31 Lentes por Grupo de Particao" com tabela A/B/C, detalhamento por lente, regras de quando aplicar particao, e regras para branches.
+- **`schemas/project/metadata-schema.md`** ganhou bloco `applications` (backend.services[], frontend.clients[], services.workers[]).
+- **`schemas/project/branch-manifest-schema.md` e `templates/brain/branch-manifest.md`** ganharam `intent.applications_in_scope` (backend[], frontend[], services[]).
+- **`schemas/sdd/delivery-cut-schema.md` e `slice-spec-schema.md`** ganharam `applications_in_scope` no frontmatter (herda estritamente de branch-manifest em modo branch).
+- **14 agentes de lente Grupo B/C** (lentes 3, 5, 6, 7, 8, 12, 13, 17, 19, 21, 22, 23, 25, 29, 31) ganharam Principio 8 — particao P18 com regras especificas de fragmentacao por aplicacao (e cliente em Grupo C).
+- **`agents/sdd/sdd-slice.md`, `sdd-substrate.md`, `agents/implementing/impl-executor.md`, `impl-reviewer.md`** ganharam Principio dedicado para respeitar `applications_in_scope`. Codigo que toca aplicacao fora do escopo da fatia/branch e bloqueado em escrita ou e finding `application_scope_drift` no review.
+- **`agents/evolving/evolving-router.md`** ganhou step 3.1 (captura de `intent.applications_in_scope` no human-gate de criacao de branch, com validacao contra `metadata.applications`). Branches i18n recebem hint canonico (`frontend: [<clients UI>]`).
+- **`schemas/quality/spec-review-schema.md` e `wave-review-schema.md`** ganharam findings `application_scope_drift` (severidade `high`) e `partition_violation` (severidade `high`).
+
+#### Updated — _core ↔ PLUGIN_BRIEFING.md coherence
+
+- **`_core/PLUGIN_BRIEFING.md`** atualizado de "14 principios canonicos" para "19 principios canonicos" com narrativa completa de P16, P17, P18, P19 entre P15 e secao "Estrutura de Workspace e Projeto".
+
+#### Notes
+
+- **Fragmentacao reflexiva do plugin (P17 reflexive split) — deferido como follow-up operacional.** Os tres arquivos `_core/` mais densos (`ARCHITECTURAL_PLAYBOOK.md`, `MODELING_FRAMEWORK.md`, `STRATEGIC_ARCHITECTURAL_CHOICES.md`) ainda estao em formato monolitico e violam P17. Migracao para conjunto coeso por eixo (`fases`, `lentes`, `camadas`) ficou registrada como follow-up — as **regras** estao todas em vigor (schemas, banner, edges, cohesive_sets, finding `partial_substrate_read`) mas a migracao do conteudo sera feita em release pontual subsequente.
+- Auto-migracao para projetos 1.1.x: campos novos (`metadata.applications`, `branch-manifest.intent.applications_in_scope`, `slice-spec.applications_in_scope`) sao opcionais ate o primeiro evento que os requeira (criacao de branch, geracao de spec). Quando ausentes em metadata legado, agentes fazem auto-fill com escopo unico (uma aplicacao implicita) e avisam o usuario.
+
+## [1.1.1] - 2026-04-29
+
+### Patch — Auditoria pos-1.1.0: 3 fixes pontuais (H-1, M-1, M-2)
+
+Release patch consolidando achados de auditoria e2e pos-1.1.0. Sem breaking changes. Projetos 1.1.0 herdam tudo automaticamente.
+
+#### Fixed — H-1: Renumeracao de regras em `schemas/project/metadata-schema.md`
+
+- **Bug detectado:** auditoria identificou rule numbering inconsistente — duas regras numeradas "19" (uma para `last_external_edit_detected_at`, outra para `product_locales`) com a regra "18" (`quality_thresholds` invariante) sandwich entre elas. Citacoes externas a "regra 19" eram ambiguas.
+- **Fix:** renumeracao para ordem logica: `17. quality_thresholds opcional` → `18. quality_thresholds invariante` → `19. last_external_edit_detected_at` → `20. product_locales` (era regra 19 duplicada).
+- **Propagacao:** `schemas/briefing/briefing-schema.md` (regra 10 referenciava "regra 19"), `agents/briefing/briefing-radar.md` (duas mencoes em mensagem canonica de bloqueio), `schemas/project/metadata-schema.md` (comentario do bloco `product_locales`) atualizados para apontar regra 20.
+- **CHANGELOG historico:** entradas v1.0.0 e v0.15.0 referenciam "regra 19" no contexto da numeracao **vigente naquela epoca** — mantidas como esta (historico nao retroage). Para projetos novos lerem corretamente, sempre consultar `schemas/project/metadata-schema.md` direto.
+
+#### Fixed — M-1: Contagem de skills em CHANGELOG v0.15.0
+
+- **Bug detectado:** entrada v0.15.0 declarava "Total de skills agora: 35 (com `/plugin-coherence-check`)". Filesystem real tem 36 skills; CLAUDE.md "Estrutura de pastas" lista 36+1.
+- **Fix:** entrada de v0.15.0 nao retroage (e historico). Releases futuras consultam `ls skills/ | wc -l` ao redigir nota; `/plugin-status` ja reporta contagem atualizada.
+
+#### Fixed — M-2: Freshness-gate chicken-and-egg em `/wave-review` e `/spec-review`
+
+- **Bug detectado:** quando `/brain-map check` reportava broken anchors introduzidas pela onda/spec, `/wave-review` e `/spec-review` **bloqueavam** review. Mas review e exatamente onde se descobre e trata broken anchors — bloqueio forca usuario a consertar a mao ou rodar `/brain-map rebuild` que pode mascarar evidencia ao re-classificar status. Em projetos com multiplas branches paralelas, fluxo travava em loop.
+- **Fix:** broken anchors detectadas pelo `check` agora sao **registradas como findings `critical` no relatorio** (categoria `broken_anchors_detected_in_freshness_gate`), nao bloqueiam o review. Usuario decide override ou correcao via fluxo padrao do reviewer (Princípio P1 — humano decide).
+- **Propagacao:** `skills/wave-review/SKILL.md` step 6, `skills/spec-review/SKILL.md` step equivalente, `agents/quality/wave-reviewer.md` Categoria nova, `agents/quality/spec-reviewer.md` Categoria nova, `schemas/quality/wave-review-schema.md` e `schemas/quality/spec-review-schema.md` ganharam categoria documentada em `categories_explained`.
+
+### Notes
+
+- Tres fixes pontuais, escopo conservador (zero expansao de superficie). Auditoria nao recomendou refactor estrutural.
+
+## [1.1.0] - 2026-04-28
+
+### Minor — Auditoria pos-1.0.0: 8 gaps e2e + 5 pontas soltas + remocao do GitHub MCP
+
+Release minor consolidando achados da auditoria e2e pos-1.0.0. Foco: fechar gaps que impactam operabilidade real da pipeline (G1–G8), refinar pontas soltas (P1–P5) e padronizar operacoes Git no plugin via CLIs nativas (gh/git) com resolucao via `metadata.yaml#repositories`. Sem breaking changes; projetos 1.0.0 herdam tudo automaticamente. Excecao: hooks do plugin que dependiam do GitHub MCP precisam ser re-configurados pelo CLI (vide secao "Removed" abaixo).
+
+#### Removed — GitHub MCP do plugin
+
+- **GitHub MCP removido integralmente do plugin.** Toda mencao em `_core/PLUGIN_BRIEFING.md`, `_core/ARCHITECTURAL_PLAYBOOK.md`, `CLAUDE.md`, `agents/implementing/impl-executor.md`, `agents/transversal/git-ops.md` foi substituida por padrao canonico `gh CLI + git CLI`. Razao: o MCP introduzia camada de configuracao paralela ao `metadata.yaml#repositories`, criando duas fontes de verdade para qual repo opera o que. CLI nativa le `repositories.app` e `repositories.brain` diretamente, mantendo uma unica fonte canonica.
+- **`agents/transversal/git-ops.md` ganhou Princípio 5 (Resolucao via metadata) + secao dedicada** documentando: bloco canonico `repositories: { app, brain }` em `metadata.yaml`, regra de escopo (operacao na pasta determina qual repo), tratamento de `null` com mensagem canonica, validacao opcional contra `git remote get-url origin`. Step 2 do agente ganhou pre-requisito explicito de validacao.
+
+#### Added — G1: Skill `/qa` + agentes de QA estruturado
+
+- **`skills/qa/SKILL.md`** — nova skill com 4 escopos (`feature <delivery-id>`, `regression <delivery-id-or-area>`, `smoke`, `task <task-id>`). Aciona `qa-orchestrator` (planejamento derivado da spec) e `qa-executor` (execucao com captura de evidencias). Resultado: relatorio em `reviews/qa/<run-id>.md` (trunk) ou `reviews/branches/{slug}/qa/<run-id>.md` (branch). Bugs registrados em `evolution/bug-log.md`. Override de critical exige `OVERRIDE: <justificativa>` registrada em `qa_run.override_log[]`.
+- **`schemas/quality/qa-report-schema.md`** — schema canonico de saida estruturada. Frontmatter YAML com `run_id`, `active_track`, `scope`, `snapshot`, `test_plan`, `results`, `coverage`, `failures[]`, `bugs_registered[]`, `override_log[]`, `next_steps[]`, `consumers[]` (back-link reverso), `sources[]`. Path canonico: `reviews/qa/` (trunk) ou `reviews/branches/{slug}/qa/` (branch).
+- **`/implement` step 10 — QA gate sugerido pos-DoD.** Ao concluir ultima task de uma fatia, sugere `/qa feature <delivery-id>` com mensagem canonica. Diferenciacao explicita entre fatia comportamental (sugerir feature) e refactor sem mudanca observavel (sugerir regression). Nao bloqueante.
+
+#### Added — G2: Phase 2 wired ao final de Wave 8
+
+- **`/wave-review` step 9 — next-step canonico Wave 8.** Apos revisar Wave 8 (ultima onda agnostica), sugere explicitamente `/phase2 all` com mensagem canonica. Mata o atalho `/dag 9` (que nao existe) e elimina deriva onde usuarios pulam Phase 2 e geram anchors stale.
+- **`/spec` step 3 — Phase 2 gate.** Bloqueia `/spec` quando Stack Gate fechado, `tracks[<active>].phase_2_completed: false` e fatia consome qualquer das 14 lentes elegiveis (3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31). Override possivel via `OVERRIDE-PHASE2: <justificativa>` registrado no header da spec (`override_log[]`).
+
+#### Added — G3 (acima): GitHub MCP removido + repositories.{app,brain}
+
+#### Added — G4: Sugestao /storybook pos-Wave 5 e pos-Phase 2 da Lente 7
+
+- **`/wave-review` step 9 — Wave 5.** Sugere `/storybook` se Stack Gate ja inclui Storybook na stack escolhida; nao sugere se nao inclui. Storybook agnostico baseado na modelagem agnostica da Lente 7.
+- **`/phase2` step 11.** Apos reprocessamento da Lente 7 com stack concreta, sugere `/storybook` para gerar/atualizar stories concretas baseadas em `phase_2_delta`. Nao bloqueante. Brain modela storybook (Lente 7 agnostica + Phase 2 concreta + Lente 6 sub-DS strategy) — arquivos `.stories.tsx` materializados em `{slug}-app/`.
+
+#### Added — G5: `stale_by_phase2_reprocessing` no protocolo de ancora
+
+- **`_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 4.1.** Sub-status canonico para edges que entram em `stale` por reprocessamento de Phase 2 (delta aditivo nas 14 lentes elegiveis). Detecao por 4 condicoes: `to` esta nas 14 lentes; `to` tem `phase_2_delta`; `last_modified(phase_2_delta) > last_modified(from)`; `last_modified(phase_1_block) <= last_modified(from)`. Severidade rebaixada para `medium` (vs `high` de stale regular), categoria `modeling_drift.phase2_reprocessing_drift`. Override via `accepts_phase2_drift: true` no frontmatter da spec.
+- **`/brain-map check`/`rebuild` v1.1.0+.** Lista transicoes para `stale_by_phase2_reprocessing` separadamente em `index.yaml#stale_by_phase2_reprocessing_transitions[]`. Mensagem canonica orienta `/spec-review` opcional. Materializacao em edges com `stale_reason: phase2_reprocessing`.
+
+#### Added — G6: `/sync` trigger pre-commit/pre-pr (nao-bloqueante)
+
+- **`/commit` step 2 e `/pr` step 4.** Sugerem `/sync` antes de commit/PR quando ha indicio de divergencia Brain ↔ App pendente (snapshot defasado, anchors stale ou broken, ou sync ausente apos mudancas de modelagem/spec). Nao bloqueante — usuario decide. Mensagens canonicas explicam consequencia (commit-Brain inconsistente com commit-App, ou PR com Brain dessincronizado).
+
+#### Added — G7: `branch_intent_drift` no wave-reviewer (paridade com spec-reviewer)
+
+- **`agents/quality/wave-reviewer.md` + `schemas/quality/wave-review-schema.md`.** Categoria `branch_intent_drift` ja documentada (linhas 44, 126-133, 194-200 do agente; linhas 73, 114, 136-141 do schema). Audit confirmou paridade: out_of_scope violado → `critical`; scope_statement contradito → `high`; purpose contradito → `critical`. Wave-reviewer detecta na camada de modelagem (anterior ao spec-reviewer) — fechando o ciclo de coerencia branch-intent ↔ branch-modeling ↔ branch-specs.
+
+#### Added — G8: Hook PostToolUse injeta `--track` na instrucao downstream
+
+- **`hooks/brain_reverse_link_hook.py` v1.1.0+.** Hook agora resolve `metadata.yaml#active_track` do Brain detectado e injeta `--track <trunk|branch:<slug>>` em todas as mensagens de instrucao para `/brain-map reverse-link-only` e `/brain-map rebuild`. Resolucao via duas funcoes novas: `derive_brain_root_from_path()` (caminho rapido para padrao canonico) e `resolve_active_track()` (le `active_track.type` + `branch_slug` do `metadata.yaml`). Cache na sessao (`_track`) com atualizacao automatica em `/track` switch detectado.
+
+#### Added — P1: Sintaxe `--target` e `--track` documentada em `/brain-map`
+
+- **`skills/brain-map/SKILL.md` secao "Sintaxe de flags suplementares".** Documenta `--target <path-ancora>` (escopo de back-fill/diff a artefato especifico, repetivel) e `--track <trunk|branch:<slug>>` (sobrescrita explicita de `active_track` para a execucao). Exemplos canonicos para `reverse-link-only` e `check`.
+
+#### Added — P2: Heranca de sub-DS pattern em Lentes 6/7
+
+- **`agents/modeling/wave-5/lens-06-ui-macro.md` step 2.1.** Lente 6 le ADRs do Architecture Gate para herdar Layer 11 (`single_ds`, `dual_ds_public_routes_and_interface`, `hybrid_ds`) e modela UI Macro de cada cliente respeitando o pattern. Output declara `sub_design_system.per_client[]`.
+- **`agents/modeling/wave-5/lens-07-components.md` step 2.1.** Lente 7 herda de Lente 6 e modela tokens/componentes em camadas (base, alias, component) por sub-DS. Quando `dual_ds`/`hybrid_ds`: dois conjuntos coexistentes com fronteiras explicitas. Output declara `components.per_client[].sub_design_system_pattern` e `token_layers[]`.
+
+#### Added — P3: Strings canonicas para auto-migracao de active_track
+
+- **`_core/ACTIVE_TRACK_RESOLUTION.md` Secao 6.4.** Tres mensagens canonicas (6.4.a `active_track` ausente; 6.4.b `tracks` ausente; 6.4.c layout legado de gates) com placeholders `<agent_id>` e `<ISO-8601>`. **Nao parafrasear** — coerencia entre agentes write-enabled e auditabilidade via grep.
+
+#### Added — P4: Contrato canonico de eixos com fonte dupla
+
+- **`agents/modeling/decision-axes-gate.md` Secao 4.ter.** Tabela canonica de quatro padroes para eixos com fonte dupla: pre-decided por metadata (i18n via `product_locales`), pre-decided por ADR canonico (sub-DS via Layer 11), decidido no DAG (default), hibrido (subconjunto pre-decided + estrategia humana). Toda eixo no `_dag.md` deve declarar fonte (`decided_by` ou `pre_decided_from`). Eixos sem fonte → `dag_drift`. Eixos com fonte conflitante → `internal_incoherence`.
+
+#### Added — P5: Templates branch-briefing e local-adr canonizados em uso
+
+- **`agents/sdd/sdd-planner.md` Contexto de Operacao.** Adiciona referencia explicita a `templates/brain/local-adr.md` como template canonico para todo local-ADR materializado pelo agente. Local-ADR fora do template e rejeitado pelo `gap-radar`. Path de gravacao canonizado: `sdd/plans/local-adrs/{adr-id}-{slug}.md` (trunk) ou `sdd/branches/{slug}/plans/local-adrs/{adr-id}-{slug}.md` (branch). `impl-plan.md` carrega `local_adrs[].storage_path` apontando para arquivos.
+- **`agents/briefing/briefing-ingest.md` Contexto de Operacao.** Ja referenciava `templates/brain/branch-briefing.md` como template canonico para briefings escopados de branch. Validado em audit.
+
+#### Migration
+
+Projetos 1.0.0:
+1. **Sem acao automatica necessaria.** Tudo herda. Skills novas (`/qa`) ficam disponiveis imediatamente.
+2. **Hook PostToolUse**: usuarios com cache de hook em sessao ativa devem rodar `/sync` ou esperar proxima sessao para o hook resolver `--track` automaticamente.
+3. **GitHub MCP**: configuracoes locais que dependiam do MCP (`.mcp.json` local) devem ser removidas. `gh CLI` deve estar instalado e autenticado (`gh auth login`). `metadata.yaml#repositories.{app,brain}` deve estar populado para projetos novos; projetos existentes ja capturam isso.
+4. **Phase 2 gate em `/spec`**: projetos com Stack Gate fechado e `phase_2_completed: false` precisam rodar `/phase2 all` antes de gerar specs que tocam as 14 lentes elegiveis. Override por fatia: `OVERRIDE-PHASE2: <justificativa>`.
+
+## [1.0.0] - 2026-04-28
+
+### Major — Configuracao tripartite de idioma + Princípio Inviolavel 15
+
+Marco 1.0.0 do plugin: estabilizacao do contrato canonico de idioma do produto entregue ao usuario final como configuracao de primeira classe e formalizacao do Princípio Inviolavel 15 (substratos do Brain sao Markdown). Mudanca de major version porque codigo gerado por versoes anteriores precisa migrar `metadata.yaml` para incluir bloco `product_locales` antes de prosseguir para Onda 0 da modelagem.
+
+#### Added — Idioma do produto entregue ao usuario final como configuracao de primeira classe
+
+- **`metadata.yaml#product_locales`** — bloco canonico introduzido com tres campos: `primary` (codigo BCP-47 do idioma principal), `supported[]` (locales suportados na rodada inicial — sempre inclui `primary`) e `expansion_strategy` (`i18n_via_branches` recomendado vs `i18n_in_trunk`). Schema canonico em `schemas/project/metadata-schema.md` regra 19. Template em `templates/brain/metadata.yaml`.
+
+- **Captura no `/init`.** `agents/transversal/project-init.md` ganhou secao 1 com tres perguntas humanas para captura. Adiamento permitido com bloqueio downstream avisado explicitamente. Validacao BCP-47 e enum estrito.
+
+- **Bloqueio bloqueante no `briefing-radar`.** Avanco para Onda 0 nao acontece enquanto `metadata.product_locales` estiver ausente ou invalido. Score forcado a 0.0. Mensagem canonica orientando `/init --migrate`.
+
+- **Pre-decided na Onda 5 (DAG).** Lente 5 (Experience) e Lente 29 (Content) herdam locales como pre-decided no `decision-axes-gate`. Usuario apenas confirma — nao reabre escolha exceto via override explicito. Nota canonica em `_core/DECISION_AXES_BY_LENS.md`.
+
+- **Branches `i18n-*` como pista oficial de expansao.** `evolving-router` reconhece pattern `^i18n-.*` e captura `intent.i18n_targets[]` (array BCP-47, obrigatorio). Validacoes: locales nao podem repetir `primary`, nao podem repetir `supported[]`. Cascata cross-onda Onda 5 nao se aplica para branches i18n (registrado automaticamente em `cross_wave_cascade_overrides[]`). Multiplos locales por branch suportados (ex.: branch que adiciona es-ES + fr-FR + de-DE de uma vez). Ao merge, `supported[]` recebe append.
+
+- **`spec-reviewer` com sub-tipo `i18n_intent_drift`.** Nova categoria em `branch_intent_drift` com tres regras: (R1) branch i18n toca dominio/gates/contratos centrais → `high`; (R2) spec adiciona locale fora de `intent.i18n_targets[]` → `high`; (R3) spec retoca locale ja em `supported[]` sem mudar conteudo → `medium`. Schema atualizado em `schemas/quality/spec-review-schema.md`. Branch i18n sem `i18n_targets[]` preenchido bloqueia revisao com `critical`.
+
+- **`branch-manifest.md#intent.i18n_targets[]`.** Schema e template estendidos. Regra 12 do `schemas/project/branch-manifest-schema.md` codifica a obrigatoriedade quando slug casa pattern i18n.
+
+- **`claude-md-generator`.** Novo bloco "Idioma do Produto e Conteudo Entregue ao Usuario Final" derivado de `metadata.product_locales`, materializado em CLAUDE.md de cada client/service do `{slug}-app`. Quando `product_locales` ausente, secao e omitida e usuario instruido. Template em `_core/APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md` (Secao 8) e `templates/app/claude-md-global.md`.
+
+#### Added — Princípio Inviolavel 15: Substratos do Brain sao Markdown
+
+- **Princípio formalizado em `CLAUDE.md`, `_core/PLUGIN_BRIEFING.md` e `_core/ARCHITECTURAL_PLAYBOOK.md`.** Toda modelagem, esquema, ADR, spec, plano, task, log e mapa do Brain do projeto vive em arquivo `.md`. Esquemas naturalmente estruturados (OpenAPI, JSON Schema, payloads) entram como bloco de codigo dentro do `.md` modelador, nunca como arquivo separado. Excecoes restritas: `metadata.yaml`, `mcp.json`, `hooks.json`, `plugin.json`, `settings.json` e arquivos de configuracao da aplicacao.
+
+- **Convencoes de idioma reescritas como tripartite explicito.** Arquivos do plugin (sem acento — status atual nao mexido); artefatos do Brain do projeto (portugues com acentos preservados); conteudo entregue ao usuario final (idioma e ortografia corretos do locale-alvo com diacriticos completos).
+
+#### Migration
+
+Projetos pre-1.0.0:
+1. Editar `metadata.yaml` adicionando bloco `product_locales` conforme regra 19 de `schemas/project/metadata-schema.md`.
+2. Validar via `/readiness` — briefing-radar bloqueara avanco se ausente ou invalido.
+3. Branches existentes continuam funcionando; ao merge, `supported[]` recebe locales declarados em `intent.i18n_targets[]` (se houver).
+4. Regenerar CLAUDE.md de cada client/service via `/claude-md` para incluir Secao 8 (idioma do produto).
+
+## [0.15.0] - 2026-04-28
+
+### Added — Critical (e2e operability)
+
+- **C1 — Sub-design-systems no Architecture Gate.** Auditoria e2e v0.14.0 detectou que o eixo `sub_design_systems_per_client` (introduzido na Lente 6 do DAG da Onda 5 em v0.14.0) ficava invisivel ao Architecture Gate, que decide a Layer 11 (organizacao de codigo) sem conhecer a decisao de sub-DS — ADRs do gate podiam contradizer pattern de sub-DS escolhido downstream. Em v0.15.0+, o Architecture Gate da Layer 11 ganhou input direto de Lente 6 e propoe estrutura compativel com `chosen_pattern` por client (single/dual/hybrid), evitando contradicao. Resolve gap apontado em `agents/modeling/gate-architecture/architecture-gate.md` Secao 5 (Layer 11).
+
+- **C2 — Brain root resolution via ancestor walk em todos os agentes write-enabled.** Antes, agentes que escreviam no Brain assumiam regex `<slug>-brain/` para resolver a raiz; projetos com layout custom (Brain renomeado, monorepo) falhavam silenciosamente. v0.12.5 ja resolveu isso no hook PostToolUse mas a heuristica nao se propagou aos agentes. Em v0.15.0+, novo `_core/BRAIN_ROOT_RESOLUTION.md` documenta o protocolo canonico: caminhar ate 6 ancestrais procurando `metadata.yaml` com `project_slug:`, fallback para regex se nao encontrar. Agentes write-enabled (`briefing-ingest`, `decision-axes-gate`, `architecture-gate`, `stack-gate`, `phase-2-orchestrator`, `30-agentes-de-lente`, `wave-reviewer`, `spec-reviewer`, `sdd-substrate`, `sdd-slice`, `sdd-planner`, `sdd-stochastic`, `evolving-feature`, `evolving-bugfix`, `claude-md-generator`, `project-init`) consomem o protocolo no passo 0.
+
+- **C3 — `malformed_intent` no `wave-reviewer` (paridade com `spec-reviewer`).** v0.12.5 introduziu validacao de coerencia interna do `branch-manifest.md#intent` no `spec-reviewer` (cinco gatilhos). Auditoria de v0.14.0 detectou que o `wave-reviewer` carecia da mesma validacao — branch com intent malformado entrava na onda sem trava, e a categoria `branch_intent_drift` produzia findings inconsistentes. Em v0.15.0+, `wave-reviewer` executa a mesma bateria de cinco validacoes (replace com out_of_scope vazio; correct_propagated sem adr_invalidations; scope_statement < 30 chars; out_of_scope repete scope_statement; adjust com adr_invalidations populado) como pre-requisito; `malformed_intent` interrompe scan semantico e bloqueia avanco da onda ate corrigir manifesto.
+
+- **C4 — Invariante `quality_thresholds` validado na inicializacao.** v0.13.0 introduziu `metadata.yaml#quality_thresholds` configuravel mas o invariante `0 < high < critical` (estrita monotonicidade) era validado tarde, gerando comportamento erratico quando override era invalido. Em v0.15.0+, `schemas/project/metadata-schema.md` regra 18 codifica o invariante como **erro de inicializacao** com mensagem canonica abortando consumidores (`gap-radar`, `wave-reviewer`, `spec-reviewer`); regra adicional warning para valores >50 (suspeita de typo). Mensagens template em `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.7. `templates/brain/metadata.yaml` ganhou bloco de comentario documentando INVARIANTE OBRIGATORIA.
+
+### Added — High (operational quality)
+
+- **H1 — `dag_branch_pioneers_wave` no `wave-reviewer`.** Branch que cria `_dag.md` para onda que trunk ainda nao alcancou produzia falso-positivo de `dag_drift_from_canonical` (nao ha canonico para divergir). Em v0.15.0+, `wave-reviewer` distingue ausencia de canonico de drift e emite finding informativo `dag_branch_pioneers_wave` (severidade `medium`, nao-bloqueante) registrando que quando trunk chegar a essa onda devera decidir se canoniza decisao da branch ou diverge. `schemas/quality/wave-review-schema.md` ganhou categoria + explicacao em `categories_explained`.
+
+- **H2 — Coerencia cross-onda no `evolving-router`.** Mudanca em lente que alimenta multiplas ondas downstream (Lente 31 em Onda 5 alimenta Onda 5; Lente 1 alimenta Ondas 2 e 3; Lente 12 alimenta Ondas 4 e 6; Lente 11 alimenta Onda 6; Lente 19 alimenta Onda 8; Lente 28 alimenta Ondas 1 e 8; Lente 24 alimenta Ondas 0 e 5) gerava cascatas tardias de `coverage_gaps` no `wave-reviewer`. Em v0.15.0+, `evolving-router` Secao 4.1 codifica tabela de cascata e emite mensagem bloqueante quando `affected_artifacts.lenses[]` viola a cascata. Override registrado em `branch-manifest.md#cross_wave_cascade_overrides[]` (novo campo em `schemas/project/branch-manifest-schema.md`).
+
+- **H3 — Limites do PostToolUse hook documentados.** Hook PostToolUse (v0.12.4) tem limitacoes operacionais nao-explicitas (edicoes externas a Claude Code escapam; escopo single-session; debounce 30s pode mascarar burst; kill abrupto perde flush; TTL `/tmp`; filtro de extensao). Em v0.15.0+, `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 16 enumera 7 limites + recomendacao operacional (rodar `/sync` ou `/brain-map rebuild` apos edicao externa). `GUIDE.md` ganhou secao "Limites do PostToolUse Hook" antes de "Dicas".
+
+- **H4 — Algoritmo de `manifest_justification_present` especificado.** `schemas/quality/sync-report-schema.md` tinha o campo como booleano sem algoritmo — implementacoes divergiam silenciosamente. Em v0.15.0+, schema codifica algoritmo com ramos por `origin` (reopen → match em `adr_invalidations[]`; extend → match em `gates.<gate>.adr_refs[]`; dag_axis_reopened → match em `dag_axis_reopened[]`; modeling_semantic_shift → match em `modeling_semantic_shifts[]`) + 6 regras complementares (justificativa vazia, two-step requirement para reopen, `accepted_drift` ortogonal, manifesto ausente). `skills/sync/SKILL.md` aponta para o algoritmo canonico.
+
+- **H5 — Stack-driven reopen necessity em Phase 2.** `phase-2-orchestrator` reprocessa lentes pos-Stack Gate herdando o DAG da Fase 1, mas certas combinacoes stack vs Architecture criam contradicao que **exige** reopen do DAG (nao apenas ajuste de modelagem). Em v0.15.0+, Secao 1.1 do orquestrador codifica tabela de seis cenarios canonicos (serverless vs monolito Layer 1; event-sourcing vs request-response Layer 4; SaaS multi-tenant vs single-tenant Layer 5; edge-runtime vs regional Layer 7; AI dependency vs Layer 9 none; static-site-generator vs sub-DS Layer 11) + algoritmo + mensagem bloqueante + path de override.
+
+### Added — Medium (foresight residual)
+
+- **M1 — Sub-DS no `APP_GLOBAL_INSTRUCTIONS_TEMPLATE`.** `claude-md-generator` produzia CLAUDE.md global do projeto sem secao explicita sobre sub-design-systems. Em v0.15.0+, `_core/APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md` ganhou Secao 7 "Sub-Design-Systems por Client" com tres patterns + guia de cinco passos para tasks frontend + regra dura sobre nao cruzar sub-DS em `dual_ds`. `templates/app/claude-md-global.md` propagado.
+
+- **M2 — Lifecycle de `briefing-consolidated.md`.** Briefing consolidado era criado em `/init` (v0.12.4) mas regeneracao em iteracoes posteriores nao tinha protocolo claro — secoes obsoletas conviviam com novas. Em v0.15.0+, `briefing-ingest` Secao 8 codifica regras de regeneracao com `superseded_by_iteration` marker e frontmatter `iteration_log[]` (iteration, timestamp, action, affected_sections, summary, branch_ref, superseded_by_iteration).
+
+- **M3 — `brain-trend` rename detection cross pre/post node_id.** v0.11.0 introduziu `node_id` semantico (Tier 3) mas artefatos pre-v0.11.0 sem `id:` no frontmatter ficavam invisiveis a rename detection — substituicao path-based perdia historico apos rename. Em v0.15.0+, `skills/brain-trend/SKILL.md` Secao 6.7.1 documenta limite + mitigacao via `suspected_renames_by_path_similarity` (Levenshtein heuristic threshold ≤0.3 * max(len)).
+
+- **M4 — Mensagem canonica de erro `quality_thresholds`.** Complementa C4. Template em `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.7 com slot por subcampo + valor invalido + valor canonico esperado.
+
+- **M5 — `/storybook` aviso de modo legado.** Projetos pre-v0.14.0 sem `sub_design_systems_by_client[]` ficavam em `single_ds` implicito sem alerta — `/storybook` operava em modo legado silencioso. Em v0.15.0+, `skills/storybook/SKILL.md` emite warning template uma vez por execucao com passos de migracao + grava `evidence.legacy_mode: pre-v0.14.0_implicit_single_ds`.
+
+- **M6 — Validacao de completude na Lente 31.** `schemas/modeling/per-lens/lens-31-schema.md` ganhou oito regras (4-11): `surfaces_catalog[]` nao-vazio; cobertura vs Architecture Gate Layer 1; `routes_to_sub_ds[]` mandatorio em multi-route; validade de `sub_ds_id` ref; `route_pattern` nao-conflitante (glob overlap); `rationale` ≥20 chars; coerencia com Lente 6 `chosen_pattern` (single/dual/hybrid counts); auth strategy materializada.
+
+### Added — Foresight (proatividade qualitativa)
+
+- **F1 — `edges_by_type_index` no graph snapshot.** Acelera diff entre snapshots por tipo de edge. `schemas/_graph/graph-snapshot-schema.md` ganhou bloco com `count`, `by_status`, `by_track`, `by_phase`, `last_changed_run_id`, `diff_hint` (added/removed/status_changed edge_ids) por EdgeType. `agents/transversal/brain-map.md` computa.
+
+- **F2 — Branch staleness warning no `/sync`.** `schemas/quality/sync-report-schema.md` ganhou `branch_staleness_warning[]` com thresholds (medium 14d sem atividade, high 30d, critical 60d; `runs_drift_from_trunk` high 20, critical 50). Override via `metadata.yaml#quality_thresholds.branch_staleness`.
+
+- **F3 — Indice secundario `(client, sub_ds_id)` na Lente 7.** Acelera lookup do `impl-frontend` ao resolver task. `schemas/modeling/per-lens/lens-07-schema.md` ganhou `component_catalog_index` chaveado por `{client}::{sub_ds_id}` com primitives, composites, templates, pages, storybook_strategy, paths de tokens, rationale. Inconsistencia indice vs `component_catalog_by_sub_ds[]` = `internal_incoherences` high.
+
+- **F4 — `last_external_edit_detected_at` em metadata.** Hook PostToolUse so detecta edicoes via Claude Code; edicoes externas (vim, IDE fora do Claude) ficam invisiveis. Em v0.15.0+, `metadata.yaml` ganhou `last_external_edit_detected_at` + `last_external_edit_artifacts[]` populado por skills consumidoras quando detectam mtime maior que ultimo run do brain-map. `/sync`, `/wave-review`, `/spec-review`, `/plan`, `/implement` checam na inicializacao e emitem warning se janela <24h. Limpa apos rebuild do brain-map. `schemas/project/metadata-schema.md` regra 19.
+
+- **F5 — Override TTL com expiracao de 14 dias.** Overrides eternos viravam dividas tecnicas invisiveis. Em v0.15.0+, toda entrada `user_override` em `wave-review-schema` e `spec-review-schema` recebe `expires_at = at + 14 dias` por default + `status: active | expired`. Apos expiracao, finding re-emergente como ativo. Renovacao via `extends_override: true` (max 3 consecutivas). Lista agregada em `metadata.yaml#pending_overrides[]` com finding_id, review_path, category, severity, overridden_at, expires_at, renewals_count, rationale_summary. `/status` e `/sync` alertam em <3 dias antes da expiracao.
+
+- **F6 — Skill `/plugin-coherence-check`.** Detecta dissonancia entre `_core/` e `_core/PLUGIN_BRIEFING.md`. Read-only, classifica achados em `missing`, `divergent`, `outdated_version_marker`, `orphan_in_briefing`. Modos `--strict`, `--summary`, `--section`. Recomendado antes de release e apos qualquer mudanca em `_core/` que afete contratos canonicos.
+
+### Notes
+
+- Sem breaking changes. Projetos existentes se beneficiam imediatamente — todas as expansoes sao aditivas.
+- Auditoria e2e fechou 4 criticals + 5 highs + 6 mediums + 6 foresights (21 items). Plugin opera em projetos reais multi-track sem ressalvas operacionais conhecidas.
+- Total de skills agora: 35 (com `/plugin-coherence-check`).
+- Propagacao para `_core/PLUGIN_BRIEFING.md`: avaliar via `/plugin-coherence-check` se a narrativa-mestre precisa ser iterada — para v0.15.0 a maioria das mudancas e tecnica granular (peso zero para briefing); F5/F6 sao narrativos e podem demandar atualizacao.
+
+## [0.14.0] - 2026-04-28
+
+### Added
+
+- **F4 — Sub-design-systems por client.** Cada client (web, mobile, extension, desktop) ganha decisao de sub-design-systems no DAG da Onda 5 (eixo novo `sub_design_systems_per_client` em `_core/DECISION_AXES_BY_LENS.md` Lente 6) com tres patterns: `single_ds` (um DS por client), `dual_ds_public_routes_and_interface` (dois sub-DS por client com naturezas distintas — `public-routes-ds` para rotas publicas/landing/marketing/auth e `interface-ds` para dashboard/app autenticado), `hybrid_ds` (sub-DS unico quando linguagem visual e integral entre rotas publicas e interface). Pattern e decidido por client — web pode usar `dual` enquanto mobile usa `hybrid`. Materializacao em `lens-06-schema.md#sub_design_systems_by_client[]` com `chosen_pattern`, `sub_design_systems[]` (cada um com `id`, `nature`, `scope_statement`, `rationale`, `shared_tokens_path`, `specific_tokens_path`, `components_hierarchy`, `storybook_strategy`). Hierarquia de componentes: primitivos compartilhados na raiz do client; compostos/templates/paginas por sub-DS. `lens-07-schema.md` ganhou `component_catalog_by_sub_ds[]` referenciando `(client, sub_ds_id)`. `lens-31-schema.md` ganhou `surfaces_catalog[].routes_to_sub_ds[]` mapeando rotas concretas ao sub-DS aplicavel — fechando triangulacao Lente 31 (mapa de superficies) -> Lente 6 (sub-DS) -> Lente 7 (componentes). `agents/implementing/impl-frontend.md` ganhou secao detalhada de "Sub-Design-Systems por Client" com algoritmo de resolucao (5 passos: identificar client, ler Lente 6, identificar rota alvo na Lente 31, resolver `sub_ds_id`, carregar tokens compartilhados + especificos). `skills/storybook/SKILL.md` ganhou passo 6.1 ("Resolver sub-design-system") e passo 7 reescrito com duas estrategias de Storybook: default `shared_with_toolbar` (1 Storybook por client com toolbar globals para alternar entre sub-DS, organizando stories por title `Shared/{Primitive}` ou `{sub_ds_id}/{Layer}/{Component}`) e alternativa `isolated_per_sub_ds` (1 Storybook por sub-DS quando branding e integralmente distinto). Header da story declara `Sub-DS:` e `Sub-DS nature:` alem do `brain_anchor`. `templates/app/claude-md-specific.md` ganhou secao expandida "Pattern de Sub-Design-Systems" + "Catalogo de Sub-DS" + "Hierarquia de Componentes" + "Mapeamento Rota -> Sub-DS". Compatibilidade retroativa: projetos pre-v0.14.0 sem `sub_design_systems_by_client` sao tratados como `single_ds` implicito.
+
+### Notes
+
+- Decisao de nomenclatura: usuario explicitamente preferiu `public-routes-ds` e `interface-ds` (em vez de `public-routes` e `interface`) para tornar a natureza explicita no proprio nome do sub-DS — evita ambiguidade com rotas/regioes do app que nao sao DS.
+- Storybook default v0.14.0+: 1 Storybook por client com toolbar globals (decisao explicita do usuario). Alternativa isolated requer justificativa registrada na Lente 6 (`storybook_strategy: isolated_per_sub_ds` com `rationale` no sub-DS).
+- Sem breaking changes para projetos existentes: ausencia de `sub_design_systems_by_client` mantem comportamento anterior. Projetos novos modelados a partir de v0.14.0 nascem com decisao explicita no DAG da Onda 5.
+- Triangulacao das tres lentes (6, 7, 31) e fechada: Lente 31 declara clients e rotas; Lente 6 decide pattern de sub-DS por client; Lente 7 cataloga componentes por (client, sub-DS). `impl-frontend` resolve sub-DS aplicavel a uma task lendo as tres lentes sequencialmente.
+
+## [0.13.0] - 2026-04-28
+
+### Added
+
+- **M1 — Schema canonico de relatorio do `/sync` (`schemas/quality/sync-report-schema.md`).** Em v0.12.4, `/sync` foi reescrito de placeholder para implementacao substancial e ja persistia relatorio em `operational/reports/sync-{run_id}.md`, mas o formato nao tinha schema canonico — diferentes invocacoes podiam produzir estruturas levemente divergentes e consumidores futuros (CI, dashboards, agentes de IA) nao tinham contrato estavel. Em v0.13.0+, schema dedicado define: YAML frontmatter (`schema_version`, `run_id`, `generated_at`, `mode: single_track | all_tracks`, `track`, `branch_slug`, `graph_snapshot_run_id`, `findings_count_by_severity`); cinco categorias de finding (`brain_app_drift`, `stale_anchor`, `broken_anchor`, `canonical_divergence_active`, `pre_merge_readiness`); regras de severidade por categoria; bloco `Cross-Track Summary` (modo `all_tracks`) com `tracks_audited[]`, `canonical_divergences_active[]`, `aggregated_drift_by_category`, `pre_merge_readiness_by_branch[]`; override semantica `accepted_drift` (documenta drift sem desbloquear); tabela comparativa com `wave-review-schema.md` e `spec-review-schema.md` para evidenciar onde cada relatorio opera. `skills/sync/SKILL.md` ganhou linha `Schema:` no header citando o schema; secao `--all-tracks` ganhou referencia explicita ao `Cross-Track Summary`. Read-only sobre Brain canonico — relatorio fica em `operational/` (fora do grafo), nao gera edges, nao e ancorado por outros artefatos.
+
+- **L4 — `quality_thresholds` configuraveis em `metadata.yaml`.** Os thresholds canonicos do Anchor Resolution Protocol (Secao 14.7) — `consecutive_stale_runs.{high:3,critical:6}`, `total_stale_episodes.high:5`, `consecutive_broken_runs.critical:2` — eram fixos no codigo dos consumidores. Projetos com cadencia diferente do default (Brain ativo em sprint quinzenal vs daily) sofriam: se thresholds eram baixos, geravam criticals espurios em projetos de evolucao lenta; se altos, mascaravam drift real em projetos de iteracao rapida. Em v0.13.0+, novo bloco opcional `metadata.yaml#quality_thresholds` permite override por subcampo. `templates/brain/metadata.yaml` ganhou bloco com defaults documentados. `schemas/project/metadata-schema.md` ganhou consumidores listados (`gap-radar`, `wave-reviewer`, `spec-reviewer`, `brain-trend`) e regra #17 com validacao (`high < critical` por subcampo, override granular suportado). Agentes consumidores (`gap-radar`, `wave-reviewer`, `spec-reviewer`) ganharam nota explicita: quando bloco presente, sobrescrevem canonicos; cada finding cita `evidence.thresholds_source: canonical | metadata_override` para auditoria. Sem breaking change — bloco ausente preserva comportamento anterior (canonicos).
+
+### Notes
+
+- L1 (frontmatter `id:` em templates faltantes) foi falso-positivo apos verificacao detalhada: todos os templates em `templates/brain/` ja tinham `id:` no frontmatter — correcao foi feita em waves anteriores. Marcado como completo sem alteracoes.
+- Sem breaking changes. Projetos existentes se beneficiam imediatamente: `/sync` produz relatorio com schema estavel; thresholds podem ser tunados sem fork do plugin.
+- Foresight residual da auditoria de v0.12.5 (sub-design-systems por client) escopo de v0.14.0.
+
+## [0.12.5] - 2026-04-28
+
+### Fixed
+
+- **M3 — hook `brain_reverse_link_hook.py` tolera layout custom de Brain.** Antes, o hook so detectava artefatos sob diretorios casando `<slug>-brain/`. Projetos com Brain renomeado (ex.: monorepo onde a pasta segue convencao propria) ficavam silenciosamente sem reverse-link. Em v0.12.5+, quando o regex canonico falha, o hook procura `metadata.yaml` em ate 6 niveis de ancestrais e valida que contenha `project_slug:` — confirmando ser um Brain do plugin. Se confirmado, processa o path normalmente e emite, **uma unica vez por sessao**, um warning via `additionalContext` recomendando renomear a pasta para o padrao canonico (compatibilidade com skills que ainda usam o regex para autodescobrir o Brain). Estado persistido em `/tmp/dimmy-dev-hook-{session_id}.json#_warned_custom_layout`. Nao bloqueia: prossegue com debounce/flush normal. Resolve a ponta-solta apontada na auditoria de v0.12.4.
+
+- **L2 — `spec-reviewer` valida coerencia interna do `branch-manifest.md#intent` antes de scan semantico.** Antes, branch com `intent` formalmente preenchido mas semanticamente vazio passava o gate de "intent declarado" e o reviewer prosseguia com scan onde `branch_intent_drift` nao podia ser avaliado de forma significativa. Em v0.12.5+, o passo 3 (pre-requisitos) executa cinco validacoes de coerencia e emite finding `branch_intent_drift / malformed_intent` (severidade `critical`) quando: (1) `purpose: replace` com `out_of_scope: []` vazio; (2) `purpose: correct_propagated` sem invalidacao em `canonical_divergences.adr_invalidations[]`; (3) `scope_statement` ausente, vazio ou < 30 caracteres; (4) item de `out_of_scope[]` aparece textualmente em `scope_statement`; (5) `purpose: adjust` com `adr_invalidations[]` populado. Findings de `malformed_intent` interrompem o restante do scan (5.1-5.6 sao pulados); apresentar relatorio so com esses findings + acao corretiva ("corrija `branch-manifest.md#intent` e re-execute `/spec-review`"). Override segue protocolo `OVERRIDE: <justificativa>` — se aceito, scan completo prossegue. Resolve gap apontado na auditoria de v0.12.4 sobre intent malformado. `schemas/quality/spec-review-schema.md` ganhou sub-secao `malformed_intent` documentando os cinco gatilhos.
+
+### Notes
+
+- M2 da auditoria foi falso-positivo apos verificacao detalhada: `evolving-router` ja populava `tracks.branches[<slug>]` integral (passo 7 da secao 1.5, linhas 133-151) e a skill `/track` ja inicializa registro on-demand (passo 4.1.1) para branches pre-existentes. Nada a corrigir.
+- Sem breaking changes. Patch de pontas operacionais cirurgicas — projetos existentes se beneficiam imediatamente.
+
+## [0.12.4] - 2026-04-28
+
+### Fixed
+
+- **G1 — `_core/ARCHITECTURAL_PLAYBOOK.md` reconstruido cobrindo v0.9.0–v0.12.3.** Header bumpado para 0.12.4. Adicionada §0 com contrato Playbook ↔ Briefing (Playbook = verdade tecnica granular, peso integral em self-improve; Briefing = narrativa-mestre agnostica, peso zero em self-improve mas sempre atualizada quando narrativa muda). Tabela de skills (§6) atualizada para 34 com `/spec-review`, `/brain-query`, `/brain-graph-export`, `/brain-trend`. §5.1 (`brain-map`) expandida com identidade semantica via `node_id` (Tier 3 v0.11.0 R8), edges de invariante e SLO (Tier 2 v0.10.0), `stale_history` e thresholds canonicos (v0.9.0 R4), skills produtoras graph-first (v0.9.0 R2), hook PostToolUse refinado v0.12.4 (debounce + flush). Novas §5.1.1 (`brain-query`), §5.1.2 (`brain-graph-export`), §5.1.3 (`brain-trend`). Nova §8.8 com contrato graph-first explicito (R1–R10 distribuidos por Tier 1/2/3). §4.1 enriquecida com 7 categorias de Wave Review (incluindo `dag_drift_from_canonical` e `canonical_adr_invalidation_check`) e bloco `Progresso da pipeline por track` reforcado para v0.12.4 (popular integral via template no `/init` + warning detectivo em `/track switch`). §5.6 (`project-init`) expandida com passos v0.12.4 (`tracks.trunk` integral via template, `branches/.gitkeep` esparsos, `_graph/history/.gitkeep`, snapshot inicial idempotente). Tree §2 atualizada com hooks v0.12.4 e schemas `_graph` Tier 2/3.
+
+- **G2 — `_core/PLUGIN_BRIEFING.md` reescrito como narrativa-mestre agnostica (~480 linhas).** Zero nomes de skills/agentes/rotas tecnicas. Absorve os 14 Princípios Inviolaveis em paragrafos narrativos. Camada de qualidade descrita em narrativa (revisao pos-onda, revisao pos-spec, validacao funcional). Tipologia de capacidades (write-enabled, read-only revisores, mutador canonico, inicializador canonico) em tabela narrativa. Per-track progress, pista paralela esparsa, grafo materializado e seus tres uso read-only (consulta estruturada, exportacao visual, analise temporal) descritos como narrativa do funcionamento, nao como documentacao tecnica. Nota contratual no topo explicita: briefing tem peso zero em self-improve mas sempre atualiza com mudanca narrativa macro do plugin. Limitacoes Operacionais Conhecidas adicionadas (single-session, leitura fria, cleanup). Resolve foresight #2 (briefing como narrativa-mestre, nao mapa tecnico).
+
+- **G3 — `/init` e `project-init` populam `tracks.trunk` integral + criam `branches/.gitkeep` esparsos.** `agents/transversal/project-init.md` atualizado para criar `briefing/branches/.gitkeep`, `modeling/branches/.gitkeep`, `gates/branches/.gitkeep`, `reviews/branches/.gitkeep`, `sdd/branches/.gitkeep`, `specs/branches/.gitkeep` desde a inicializacao. `metadata.yaml` populado integralmente via `templates/brain/metadata.yaml` com `active_track={type:trunk,...}` + `tracks.trunk={current_phase:briefing, current_wave:null, waves_completed:[], dag_completed:[], gates_completed:{architecture:null, stack:null}, phase_2_completed:false, sdd_progress:{deliveries_spec:0, deliveries_planned:0, deliveries_implemented:0}, last_activity_at:<agora>}` + `tracks.branches:{}`. `skills/init/SKILL.md` reescrita explicitando os passos. Antes, projetos recem-criados disparavam auto-migracao falso-positiva no primeiro `/status` ou `/track`; e pastas de branch so nasciam quando `evolving-router` criasse a primeira branch — quebrando a promessa do Princípio 11 (pista paralela esparsa pre-existente).
+
+- **G4 — `/sync` reescrito de placeholder de 32 linhas para implementacao substancial.** `skills/sync/SKILL.md` ganhou allowed-tools `Edit/Write/Bash` e 9 passos: (1) resolver contexto do projeto via `metadata.yaml`; (2) resolver `active_track` (read-only — nao auto-migra); (3) interpretar argumento (`full` | area | `--all-tracks`); (4) snapshot freshness gate via `/brain-map check` (oferece rebuild|warning|cancel); (5) carregar grafo uma unica vez (`_graph/edges.yaml` + `_graph/index.yaml`) com filtro de track; (6) acionar `gap-radar` com snapshot pre-carregado e contexto de track (corrige drift conhecido onde `/sync` em projeto multi-track produzia relatorio cruzando trunk e branch — gap-radar lia ambos sem filtro); (7) apresentar relatorio agrupado por severidade; (8) gravar relatorio em `{brain}/operational/reports/sync-{run_id}.md` (pasta operacional — fora do grafo); (9) nao corrigir automaticamente. Modo `--all-tracks` itera trunk + cada branch ativa em sub-relatorios consolidados. Read-only sobre Brain canonico, write-enabled apenas sobre relatorio operacional. Resolve foresight #3 (drift Brain↔App passava silencioso ate PR-review).
+
+- **G5 — `templates/brain/branch-gate-mode.md` ganhou `id:` no frontmatter.** Formato: `id: "gate-{architecture|stack}-mode-{branch-slug}"`. ADRs `_mode.md` em `gates/branches/{slug}/{architecture|stack}/_mode.md` agora resolvem `node_id` (Tier 3), restaurando rename detection, queries semanticas (`/brain-query consumers-of`) e edges com `from_node_id`/`to_node_id` para esses ADRs especificos.
+
+- **G6 — Hook `brain_reverse_link_hook.py` com debounce + flush em SessionEnd.** Reescrito com janela de debounce de 30 segundos por path, agrupamento por sessao, e batch threshold de 8 paths (early-flush quando atingido). `SessionEnd` registra hook adicional que faz flush consolidado final cobrindo todos os paths agregados. Estado da sessao persistido em `/tmp/dimmy-dev-hook-{session_id}.json` (cada invocacao do hook e processo Python novo — sem estado em memoria). `hooks/hooks.json` atualizado com handler `SessionEnd`. Antes, uma onda de modelagem (5 lentes × N edits) injetava N×instrucoes identicas pedindo `/brain-map reverse-link-only`; agora basta uma instrucao consolidada por sessao. Resolve foresight #4 (hook ruidoso podia levar usuario a desabilitar).
+
+- **G7 — `/track switch` emite warning detectivo nao-bloqueante.** Antes do switch, `skills/track/SKILL.md` agora escaneia `tasks/` em busca de `status: in_progress` e procura wave-reviews/spec-reviews pendentes. Se houver, apresenta lista detalhada com risco (ancoras stale silenciosamente, perda de contexto) e pede confirmacao. Se usuario confirma, registra `pending_at_switch_out` em `tracks[<atual>]` antes de mudar a track. Briefing ja indicava limitacao single-session — agora ha o warning detectivo correspondente.
+
+- **G8 — `/storybook` com snapshot freshness gate + back-link automatico.** `skills/storybook/SKILL.md` reescrita com 9 passos: resolver contexto, resolver `active_track`, freshness gate via `/brain-map check`, verificar pre-requisito de stack (Storybook na Lente 7), interpretar argumento, ler modelagem da Lente 7 graph-first, gerar story file com header `brain_anchor` apontando para `modeling/wave-5/lens-07-components.md#<componente>`, invocar `/brain-map reverse-link-only --target <story-path>` apos gerar (back-link como consumer), confirmar ao usuario. Antes, stories nasciam orfas no grafo e podiam ser geradas sobre modelagem com stale edges. Fecha a promessa "bidirecionalidade Brain ↔ Storybook ↔ Codigo".
+
+### Notes
+
+- Auditoria estrutural pos-v0.12.3 fechou 8 gaps mapeados (G1-G8) + 4 foresight risks. Nada exigiu expansao arquitetural — apenas fechamento de pontas operacionais e republicacao da verdade canonica.
+- Decisao do usuario sobre G2: briefing-mestre absorve narrativa do plugin de forma agnostica, sem nomes tecnicos. Decisao sobre G1: Playbook reconstruido em release de patch (0.12.4) por ser auditoria estrutural sem expansao de superficie.
+- Sem breaking changes. Projetos existentes se beneficiam imediatamente: hook deixa de poluir `additionalContext`, `/sync` passa a detectar drift real, `/init` para de disparar auto-migracao falso-positiva, `/storybook` deixa de produzir stories orfas no grafo.
+- Contagem de skills consolidada: 34 (era 29 no Playbook desatualizado, ja era 34 em README/GUIDE — sintoma G1 fechado).
+
+## [0.12.3] - 2026-04-28
+
+### Fixed
+
+- **#1 — Agentes de lente (31) agora atualizam `tracks[]` diretamente (gap critico B.1):** todos os 31 agentes de lente (`lens-01` a `lens-31`, ondas 0-8) ganharam novo **passo 7 — Atualizar progresso da track ativa em `metadata.yaml#tracks`** logo apos o passo de gravacao. Cada agente atualiza `current_phase: modeling`, `current_wave: N` e — quando e a ultima lente da onda, verificando via Glob se as demais existem — adiciona `N` em `waves_completed[]`, alem de `last_activity_at`. Inclui auto-migracao de metadata legado (regra 7 do schema). Antes, se o usuario acionasse um agente de lente diretamente (via prompt natural ou `whenToUse`), `tracks` nunca era atualizado — apenas a skill `/model` o atualizava. Isso causava `/status` com progresso zerado, bloqueios falso-positivos em `/gate-arch`, `/gate-stack`, `/dag` e `/wave-review` (todos leem `tracks[]` para verificar pre-requisitos), e potencial loop de re-modelagem. Agentes de Fase 2 (`phase-2-orchestrator`) e lentes de Fase 2 nao sao afetados pois ja tinham o padrao correto via `/phase2` skill.
+
+- **#2 — Skills `/feature` e `/fix` avisam sobre mutacao automatica de `active_track`:** ao acionar `evolving-router`, se uma branch for criada, `metadata.yaml#active_track` muda automaticamente sem que o usuario invoque `/track`. Ambas as skills agora explicitam esse comportamento antes do human-gate de criacao de branch, preparando o usuario para a mudanca de contexto.
+
+- **#3 — `briefing-ingest` verifica congelamento do trunk em projetos legados:** a verificacao de trunk congelado agora inclui criterios de fallback para projetos pre-0.12.0: presenca de ADRs em `gates/architecture/` ou `gates/stack/`, e presenca de arquivos de modelagem em `modeling/wave-0/`. Antes, a verificacao dependia exclusivamente de `tracks.trunk.current_phase`, que pode nao estar presente em projetos legados durante a auto-migracao, criando janela onde briefing-ingest podia ingestar em trunk congelado.
+
+### Notes
+
+- Sem breaking changes. Agentes de lente existentes continuam funcionando — o novo passo 7 e aditivo. Projetos em andamento se beneficiam imediatamente na proxima invocacao de qualquer lente.
+- A correcao do gap #1 torna redundante (mas nao errada) a atualizacao de `tracks` pela skill `/model` — agora tanto o agente quanto a skill atualizam, mas a operacao e idempotente (sem duplicar valores em `waves_completed[]`).
+
+## [0.12.2] - 2026-04-28
+
+### Fixed
+
+- **#1 — Exemplo concreto de `canonical_adr_invalidated:` no template de ADR:** `templates/brain/adr.md` ganha comentario com exemplo preenchido (`canonical_adr_invalidated: "gates/architecture/adr-001-monolito-modular.md"`) e nota explicando que o brain-map usa esse campo para emitir edge `invalidates` automaticamente, com fallback documentado via `manual_edges[]`. Antes, agentes criando revision-ADR em branch (modo `reopen`) nao tinham referencia visual do formato esperado.
+- **#2 — Override de `critical` em `/spec-review` e `/wave-review` requer resposta explicita:** ambas as skills ganham secao "Override de Critical" com protocolo textual: usuario deve digitar `OVERRIDE: <justificativa>` explicitamente; resposta vaga mantem o bloqueio; justificativa gravada em `override_log[]` no relatorio. Antes, o override era mencionado nas Notas mas sem friction suficiente — usuario podia ignorar `critical` sem registrar justificativa.
+- **#3 — Validacao pre-escrita de cross-branch em `sdd-slice`:** agente `sdd-slice` ganha verificacao obrigatoria antes de gravar qualquer `anchor_refs[].path` ou `sources[]` quando a track ativa e branch: valida que nenhuma ancora aponta para `branches/{outro-slug}`. Se detectar cross-branch, para com erro descritivo antes de gravar — previne snapshot invalido no brain-map que antes so era detectado pos-hoc.
+
+### Notes
+
+- Sem breaking changes. Corriges de ponta solta operacional identificadas em auditoria e2e de 2026-04-28.
+
+## [0.12.1] - 2026-04-28
+
+### Fixed
+
+- **#1 — Per-track progress propagado para 6 skills/agentes faltantes:** `/spec`, `/plan`, `/task`, `/implement`, `/phase2` e agentes `sdd-slice`, `sdd-planner`, `impl-orchestrator`, `phase-2-orchestrator` agora escrevem em `tracks[<active>].sdd_progress.*` / `tracks[<active>].phase_2_completed` conforme o padrão estabelecido em v0.12.0 para `/model`, `/gate-arch`, `/gate-stack`, `/dag`. Antes, essas 6 skills/agentes nao atualizavam `tracks`, deixando `/status` com progresso falso (SDD e Fase 2 sempre zerados mesmo apos trabalho real). Skills de SDD tambem transitam `current_phase` para `sdd` ou `implementing` conforme a fase que avancam.
+- **#2 — `_graph/index.yaml` inicial criado com todos os campos canonicos:** `project-init` agora inclui `node_index: {}`, `forward_index: {}`, `auto_migrated_anchors: []` e `node_renames: []` no `_graph/index.yaml` gerado na inicializacao. Antes, esses 4 campos obrigatorios do schema v0.11.0 (`graph-snapshot-schema.md` regras R8) estavam ausentes, causando falha em `/brain-query node <id>` e em `impl-executor` ao ler `forward_index` em projetos zerados.
+- **#3 — `phase_2_completed` em branch transita de `inherited` para `false`/`true`:** `phase-2-orchestrator` e `/phase2` agora escritam corretamente `tracks.branches[<slug>].phase_2_completed: false` ao iniciar o primeiro delta de Fase 2 em branch, e `true` ao concluir as 14 lentes. Antes, o valor permanecia `inherited` indefinidamente em branches, bloqueando a pre-condicao de `/dag 8` mesmo apos Fase 2 concluida.
+- **#4 — `project-init` invoca `/brain-map rebuild` inicial e garante `run_id` concreto:** novo passo 8 do `project-init` aciona `/brain-map rebuild` apos criar todos os artefatos, substituindo o `run_id` literal `"init-{ISO-8601}"` por valor ULID/UUID concreto. Adiciona aviso em passo 7 alertando que agentes devem substituir o placeholder `{ISO-8601}` antes de gravar — nunca persistir o literal. Elimina falha em `impl-executor` ao comparar `run_id` com `previous_run_id`.
+- **#5 — Contagem de templates corrigida de 15 para 16** em `README.md` e `GUIDE.md`. `templates/` contem 15 arquivos `.md` + 1 arquivo `.yaml` (`metadata.yaml`) = 16 templates. GUIDE.md inclui `metadata.yaml` na descricao.
+- **#6 — Mensagem de abort de `briefing-ingest` em modo branch melhorada:** quando `tracks.branches[<branch-slug>]` esta ausente, a mensagem agora explica a causa provavel (branch criada manualmente ou `evolving-router` falhou silenciosamente), a acao corretiva exata (`/track <branch-slug>`), e a razao tecnica (regra 9 do schema). Antes, a instrucao era generica demais para diagnosticar casos de migracao.
+
+### Added
+
+- **plugin.json enriquecido (finding #8):** adicionados campos `keywords`, `repository`, `license`, `homepage` ao manifesto `.claude-plugin/plugin.json`. Melhora descoberta e identificacao do plugin em marketplaces.
+- **Politica de cleanup de branches em `/track` (Foresight #1):** nova secao "Politica de Cleanup de Branches" em `skills/track/SKILL.md` documenta: criterio para marcar branch como `merged: true` ou `archived: true`, aviso quando mais de 10 entradas merged acumulam, e argumento especial `/track --cleanup` (lista entradas mergeadas/arquivadas, confirma com human-gate, remove do mapa sem apagar filesystem).
+- **Limitacao de leitura de ancora fria documentada (Foresight #2):** nova Secao 15 em `_core/ANCHOR_RESOLUTION_PROTOCOL.md` documenta o caso nao coberto pelo hook PostToolUse (agente que le ancora sem editar consumidor), a mitigacao disponivel (invocar `/brain-map check` ao iniciar sessao), e quando skills ja fazem isso automaticamente (gate de snapshot freshness em `/plan`, `/task`, `/implement`).
+- **Limitacao de concorrencia multi-sessao documentada (Foresight #3):** `schemas/project/metadata-schema.md` ganha secao "Limitacoes Operacionais Conhecidas" e `_core/PLUGIN_BRIEFING.md` ganha secao "Limitacoes Operacionais Conhecidas (v0.12.1+)" documentando explicitamente que o plugin assume single-session por projeto (sem lock de arquivo em `metadata.yaml`), como recuperar se corrupao ocorrer, e a recomendacao de trabalhar branches de forma sequencial. Tambem documentadas as limitacoes de ancora fria e cleanup de branches no PLUGIN_BRIEFING.
+
+### Notes
+
+- Sem breaking changes. Todas as correcoes sao propagacoes do padrao ja estabelecido em v0.12.0. Projetos existentes nao precisam de migracao — na proxima invocacao de `/spec`, `/plan`, `/task` ou `/implement`, o agente auto-migra `tracks` se ausente (regra 7 do schema) e escreve o progresso corretamente.
+- `phase_2_completed: inherited` em branches pre-existentes sem Fase 2 iniciada permanece `inherited` — a transicao para `false` so ocorre quando o usuario efetivamente executa `/phase2` na branch. Branches que ja executaram Fase 2 antes desta versao ficam com `inherited` ate a proxima execucao de `/phase2`, que entao registra `true` corretamente.
+- `/track --cleanup` e argumento novo de skill existente. Nao quebra uso existente de `/track` sem argumento ou `/track <slug>`.
+- Propagacao para `_core/PLUGIN_BRIEFING.md` e `_core/ANCHOR_RESOLUTION_PROTOCOL.md` aplicada conforme regra R0.
+
+## [0.12.0] - 2026-04-28
+
+### Added
+
+- **G1 — Per-track progress em `metadata.yaml#tracks`:** novo bloco canonico carrega progresso da pipeline por track (trunk + cada branch), eliminando a quebra ao operar branches em paralelo. Schema (`schemas/project/metadata-schema.md`) agora declara `tracks.trunk.{current_phase, current_wave, waves_completed[], dag_completed[], gates_completed.{architecture, stack}, phase_2_completed, sdd_progress.{deliveries_spec, deliveries_planned, deliveries_implemented}, last_activity_at}` e `tracks.branches[<slug>].{...}` analogo, com 16 regras de validacao. Gates em branches ganham estados enriquecidos: `inherited` (nao tocou — herda canonico) | `extend` (decidiu slot novo) | `reopen` (invalidou ADR canonico) | `null`; gates no trunk continuam com `passed` | `null`. `phase_2_completed` em branches aceita `inherited` | `true` | `false`. `base_track`/`base_at_run` capturam de onde a branch nasceu. Auto-migracao de metadata legado (pre-0.12.0) move qualquer `pipeline_status.*` / `current_phase` / `current_wave` / `gates_completed` / `phase_2_completed` no root para `tracks.trunk.<campo>`.
+- **G3 — PostToolUse hook para reverse-link automatico:** novo `hooks/hooks.json` registra hook em `Edit|Write|MultiEdit` apontando para `hooks/brain_reverse_link_hook.py`. O script Python detecta artefatos sob `{slug}-brain/` (regex `(^|/)([a-z0-9][a-z0-9-]*)-brain(/|$)`), exclui `_graph/`, `operational/logs/` e `CLAUDE.md` raiz do brain, e aceita apenas `.md`/`.yaml`/`.yml`. Quando o predicado dispara, emite `hookSpecificOutput.additionalContext` instruindo o assistente a invocar `/brain-map reverse-link-only --target <path>` ao final do passo. Salvaguarda contra esquecimento operacional em edicoes diretas fora das skills write-enabled (que ja invocam `reverse-link-only` por contrato). Idempotente; preserva o protocolo de active_track e human-gates (apenas instrui — nao executa).
+- **`/status --all-tracks`:** novo argumento da skill `/status` enumera o progresso de todas as tracks registradas em `metadata.tracks` (trunk + cada branch) num bloco unico, com phase, wave, gates e SDD por track. Sem argumento, `/status` continua reportando apenas a track ativa (`tracks[<active>]`).
+
+### Changed
+
+- **`schemas/project/metadata-schema.md`:** rewrite completo com bloco `tracks` per-track (regras 7, 9, 14 entre outras), exemplo end-to-end com `feat-pix` e `feat-mobile`, e lista atualizada de consumidores (`/status`, `/track`, `/model`, `/dag`, `/gate-arch`, `/gate-stack`, `/phase2`, `/spec`, `/plan`, `/task`, `/implement`, `briefing-ingest`, `evolving-router`).
+- **`templates/brain/metadata.yaml`:** removeu `plugin_version: "0.8.0"` hardcoded em favor de placeholder `{plugin-version}`. Adicionou bloco `tracks` alinhado ao schema. Comentario explica populacao esparsa de `tracks.branches` via `/track` ou `evolving-router`.
+- **`agents/transversal/project-init.md` (G6 + P1-P3):** Step 1 coleta campos schema-aligned (`project_slug`, `git_author`, `repositories.app/brain`) em vez dos legados (`name`, `slug`, `author`, `repository.remote`); Step 3 agora le `templates/brain/metadata.yaml` e substitui placeholders em vez de gerar YAML inline (elimina divergencia template vs codigo); Step 5 cria `briefing-consolidated.md` eagerly como copia do trunk vazio (resolve G6: agentes que liam o consolidado quebravam se branch nascesse antes do congelamento do trunk); Step 8 atualiza mensagem de confirmacao.
+- **`skills/status/SKILL.md` (G1):** auto-migra `active_track` e `tracks` de metadata legado (pre-0.4.0 e pre-0.12.0); le progresso de `tracks[<active>]` em vez de campos globais; adiciona modo `--all-tracks`.
+- **`skills/track/SKILL.md` (G1):** auto-migracao de `tracks`; passo 4.1.1 valida e inicializa `tracks.branches[<slug>]` a partir de inspecao do filesystem (`specs/branches/`, `sdd/branches/`, `gates/branches/`, `modeling/branches/`) para branches pre-0.12.0; modo exibicao mostra progresso da track ativa por extenso (phase, wave, gates, SDD, last_activity_at).
+- **`skills/gate-arch/SKILL.md` + `skills/gate-stack/SKILL.md` (G1):** Step 10 grava em `tracks.trunk.gates_completed.{architecture|stack}: passed` ou `tracks.branches[<slug>].gates_completed.{architecture|stack}: extend|reopen` em vez de campo global.
+- **`skills/model/SKILL.md` (G1):** Step 10 escreve `current_phase`, `current_wave`, `waves_completed[]` em `tracks[<active>]` em vez de campos globais.
+- **`agents/briefing/briefing-ingest.md` (G1):** Step 2 corrigido para escrever `tracks.trunk.current_phase` em vez de `pipeline_status.current_phase` (campo removido em v0.12.0); Step 6 adiciona update em `tracks.trunk.last_activity_at`; aborta com mensagem clara se `tracks.branches[<slug>]` ausente em modo branch (instrui usuario a rodar `/track <slug>` para inicializar).
+- **`agents/evolving/evolving-router.md` (G1):** novo Step 7 insere registro completo em `tracks.branches[<slug>]` ao criar branch (`current_phase: briefing`, `gates_completed: {architecture: inherited, stack: inherited}`, `phase_2_completed: inherited`, `base_track: trunk`, `created_at: <agora>`).
+- **`_core/ACTIVE_TRACK_RESOLUTION.md` (G1):** Secao 2 documenta estrutura completa de `tracks` (trunk + branches sparsamente populado); Secao 6 dividida em 6.1 (auto-migracao de `active_track`) e 6.2 (auto-migracao de `tracks` com tabela de mapeamento de campos); Secao 12 (sumario executivo) atualizada com per-track progress.
+- **`_core/PLUGIN_BRIEFING.md` (regra de propagacao R0):** novos paragrafos em "Principios Invioláveis" para active_track gating e progresso por track; nova entrada em "Gates de freshness e back-link automatico" documentando o hook PostToolUse.
+- **`_core/ARCHITECTURAL_PLAYBOOK.md` (regra de propagacao R0):** estrutura de `hooks/` agora declara `hooks.json` + `brain_reverse_link_hook.py`; secao 4.1 (active_track) ganha paragrafo sobre per-track progress; secao 5.1 (brain-map) ganha paragrafo sobre o hook PostToolUse; descricao do briefing consolidado atualizada com criacao eager em `/init`.
+- **`README.md` + `GUIDE.md` + `CLAUDE.md`:** contagem de skills atualizada (33 -> 34 no README; 31 -> 34 no GUIDE), pasta `hooks/` agora documentada na arvore (era "reservado") com `hooks.json` + `brain_reverse_link_hook.py`.
+
+### Notes
+
+- Sem breaking changes para projetos novos. Auto-migracao em projetos legados (pre-0.4.0 quanto a `active_track`, pre-0.12.0 quanto a `tracks`) ocorre transparentemente na primeira invocacao de `/status` ou `/track`.
+- Branches criadas em versoes pre-0.12.0 sem registro em `tracks.branches[<slug>]` sao inicializadas a partir do filesystem por `/track` (passo 4.1.1) ou pela proxima invocacao de skill que tente escrever em `tracks.branches[<slug>]`.
+- O hook PostToolUse e nao-bloqueante: payload invalido ou erro de IO no script causam saida silenciosa (return 0). Nunca quebra o fluxo do agente.
+- Propagacao para `_core/PLUGIN_BRIEFING.md` e `_core/ARCHITECTURAL_PLAYBOOK.md` aplicada conforme regra de v0.8.0 (R0).
+
+## [0.11.1] - 2026-04-28
+
+### Fixed
+
+- **Auditoria pos-release v0.11.0 (consistencia discurso<->codigo):** corrigida contagem de query-types de `/brain-query` em `CLAUDE.md`, `README.md`, `CHANGELOG.md` (entrada da v0.11.0) e `_core/PLUGIN_BRIEFING.md`. A skill expoe 15 query-types canonicos (13 da v0.10.0 + `node` + `renames` adicionados na v0.11.0); o discurso citava "14". Patch sem mudanca de comportamento.
+
+## [0.11.0] - 2026-04-27
+
+### Added
+
+- **R8 — `node_id` semantico nos artefatos:** todo artefato com `id:` no frontmatter ganha identidade estavel `{phase}:{frontmatter.id}` (ex.: `modeling:lens-04-domain`, `sdd:slice-checkout`, `gates-architecture:adr-007`). `brain-map` resolve `node_id` para o artefato em cada run e persiste em `index.yaml#node_index[<node-id>] = { current_path, previous_paths[], track, branch_slug, last_seen_run_id }`. Renomeacoes/movimentos sao detectados automaticamente: mesmo `node_id` em path diferente registra `node_renames[]` no run, anexa o path antigo a `previous_paths[]`, e ancoras em outros artefatos apontando para `previous_paths[]` sao auto-migradas (registro em `auto_migrated_anchors[]`). Hash do edge passa a usar `node_id` quando ambas as pontas (`from`/`to`) sao resolviveis — edge sobrevive a renomeacoes; fallback path-based mantido para artefatos sem `id:`. Schema do edge ganha campos `from_node_id`/`to_node_id` (opcionais, nullable). `_core/ANCHOR_RESOLUTION_PROTOCOL.md` ganha Secao 1.0 (canonica) explicando formato, motivacao e quando usar. `/brain-query` ganha query-types `node <node-id>` e `renames`.
+- **R9 — skill `/brain-graph-export` (Graphviz DOT + Mermaid):** nova skill em `skills/brain-graph-export/SKILL.md` projeta o snapshot de `_graph/edges.yaml` para formato visualizavel. Dois formatos suportados: `dot` (`.dot`, renderizar com `dot -Tsvg`) e `mermaid` (`.mmd`, renderizar com `mmdc` ou colar em editor markdown). Filtros combinaveis (AND): `--phase=<phase>`, `--edge-type=<t1,t2>`, `--track=<trunk|branch>`, `--branch=<slug>`, `--root=<node-id> --depth=<N>` (BFS centrada em node-raiz), `--status=<s1,s2>`, `--include-orphans`, `--output=<path>`. Saida agrupada por fase em subgrafos (`subgraph cluster_<phase>` em DOT, `subgraph <phase>` em Mermaid). Cor por status: verde valid, amarelo stale, vermelho broken. Estilo de linha por `discovery_kind`: solido para frontmatter/anchor_refs, tracejado para manual/inline_link, ponto-traco para revision_adr. Read-only sobre o Brain — escreve apenas em `{slug}-brain/_graph/exports/`. Header de cada export carrega `run_id` consultado e filtros aplicados para auditoria.
+- **R10 — skill `/brain-trend` (analise temporal de tendencia):** nova skill em `skills/brain-trend/SKILL.md` produz relatorio longitudinal do grafo combinando dois sinais: (1) contadores cumulativos persistentes de `metadata.stale_history` por edge (introduzidos em v0.8.2 — `total_stale_episodes`, `consecutive_stale_runs`, `consecutive_broken_runs`, `last_resolved_at`, etc.), (2) snapshots historicos em `_graph/history/edges-{run_id}.yaml` (ate 10 ultimos). Computa: tendencia agregada (serie de `edges_total`/`broken`/`stale` por run, velocidade de drift media, aceleracao = ultimo delta vs media, velocidade de resolucao); top edges cronicos por `total_stale_episodes`/`consecutive_stale_runs`/`consecutive_broken_runs` com severidade derivada dos thresholds canonicos de `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.7; hot-spots por fase (densidade de drift = drifted/total na fase); hot-spots por `node_id` (top nodes mais problematicos via `node_index` da R8); drift novos no run mais recente; drift resolvidos (opcional via `--include-resolved`); tendencia de discovery `revision_adr` (R3/v0.9.0); renomeacoes do periodo (R8). Filtros: `--last=<N>` (clamp [1,10]), `--phase`, `--top`, `--severity`, `--output`, `--include-resolved`. Read-only — relatorio vai para stdout e/ou `{slug}-brain/operational/reports/trend-{run_id}.md`. Cita `run_ids` consultados para auditoria.
+
+### Changed
+
+- `schemas/_graph/edge-schema.md`: campos `from_node_id` e `to_node_id` adicionados ao schema do edge (opcionais, nullable). Regra 4 (id deterministico) atualizada para priorizar hash baseado em `node_id` quando ambas as pontas sao resolviveis (`{from_node_id}|{to_node_id}|{type}|{source_section}`); fallback ao hash path-based quando uma das pontas nao tem `node_id`.
+- `schemas/_graph/graph-snapshot-schema.md`: `node_index` adicionado como bloco proprio antes de `forward_index`. `node_renames[]` adicionado para rastrear renomeacoes detectadas no run; `auto_migrated_anchors[]` para rastrear ancoras de outros artefatos que apontavam para `previous_paths[]` e foram resolvidas via `node_index`.
+- `agents/transversal/brain-map.md`: Secao 4.5 nova ("Resolver `node_id` semantico") detalha 5 sub-passos (identificar fase, ler frontmatter id, compor `phase:id`, detectar rename comparando com snapshot anterior, persistir `node_index`). Secao 5 atualizada para computar id de edge com prioridade semantica. Step 11 (derivar `index.yaml`) inclui `node_index`, `auto_migrated_anchors[]`, `node_renames[]`. Step 16 (relatorio do run) inclui totais de "Nodes semanticos (v0.11.0+)".
+- `_core/ANCHOR_RESOLUTION_PROTOCOL.md`: nova Secao 1.0 ("Node-id semantico (v0.11.0+)") antes de 1.1. Define formato canonico, motivacao (resiliencia a renomeacoes), quando usar `node_id` vs path-anchor. Demais secoes inalteradas.
+- `skills/brain-query/SKILL.md`: dois query-types novos — `node <node-id>` (resolve para `current_path` + `previous_paths[]` + track + last_seen_run_id) e `renames` (lista de `node_renames[]` do run mais recente). Total de 15 query-types canonicos (os 13 originais da v0.10.0 + `node` + `renames`).
+
+### Notes
+
+- v0.11.0 fecha **Tier 3** (e ultima frente) da auditoria de eficiencia da navegacao do grafo. Tiers 1 (v0.9.0) e 2 (v0.10.0) ja em producao.
+- Sem breaking changes em schemas publicos. `node_id` e identidade adicional, nao substitui path-anchor — todas as `manual_edges[]` e `anchor_refs[]` existentes continuam validas. Quando ambas as pontas tem `id:`, o edge automaticamente ganha `from_node_id`/`to_node_id` no proximo rebuild.
+- Comportamento downstream: `/brain-map rebuild` apos esta release re-indexa o grafo com `node_index` populado; ancoras existentes nao precisam ser alteradas. Renomeacoes futuras sao detectadas automaticamente — basta mudar o path do arquivo (manter o `id:` no frontmatter) e o proximo rebuild registra `node_renames[]` + auto-migra ancoras consumidoras.
+- Skills `/brain-graph-export` e `/brain-trend` sao read-only; podem ser invocadas a qualquer momento sem afetar estado do Brain. Pasta `{slug}-brain/_graph/exports/` (gerada pelo export) e `{slug}-brain/operational/reports/` (opcionalmente usada pelo trend) podem ser limpas com seguranca.
+- Propagacao para `_core/PLUGIN_BRIEFING.md` aplicada conforme regra de v0.8.0 (R0).
+
+## [0.10.0] - 2026-04-27
+
+### Added
+
+- **R5 — edges para invariants e SLOs (fecha C2):** `slice-spec-schema.md` e `delivery-cut-schema.md` ganham as familias `invariant_refs[]` e `slo_refs[]` no bloco `anchor_refs`, mapeadas para os novos `EdgeType` `invariant_ref` e `slo_ref` do catalogo canonico (`schemas/_graph/edge-schema.md`). `brain-map` ganha Secao 4.2.1: cada `task.spec_anchors.invariants[]`/`slos[]`/`bdd_scenarios[]` (ids) e materializado automaticamente como edge `covers` (task -> `slice-spec#invariant|slo|scenario-{id}`) com reverso `tested_by` (slice-spec -> task). Permite consultar via grafo "qual task cobre invariante INV-12?" — antes era busca textual em todas as tasks. Catalogo de discovery em `ANCHOR_RESOLUTION_PROTOCOL.md` Secao 1.3 atualizado com as duas novas familias e a derivacao automatica de `covers`/`tested_by` a partir de `task.spec_anchors`.
+- **R6 — frontmatter de grafo em substrate, bug-log e CLAUDE.md de subpasta (fecha F1, F2, F3):** `substrate-schema.md` torna `sources[]` espelhamento 1:1 obrigatorio de `prerequisites[]` (regra 1 reforcada — sem espelhamento, edges `derived_from` lente/gate -> substrate ficam orfaos). `bug-log-schema.md` torna `manual_edges[]` obrigatorio para toda entrada com `brain_impact.brain_update_needed: true` (regra de validacao 7 nova) — sem isso o impacto do bug fica orfão no grafo; `evolving-bugfix.md` passo 7 atualizado para emitir `manual_edges` sincronizado. `claude-md-schema.md` torna `manual_edges[]` espelhamento de `brain_pointers[]` (regra de validacao 6 nova); `claude-md-generator.md` passo 6 emite frontmatter de grafo com `manual_edges` 1:1 com cada apontamento. Tres pontos cegos do grafo viram nos integrados.
+- **R7 — skill `/brain-query` (fecha G1):** nova skill em `skills/brain-query/SKILL.md` traduz consultas estruturadas em leituras O(grep) sobre `_graph/index.yaml`. 12 query-types canonicos: `consumers`, `sources`, `broken`, `stale [min-runs]`, `orphans`, `invalidates <adr>`, `invalidations`, `tested-by <path>`, `covers <task-id>`, `shadowed`, `by-type <edge-type>`, `chronic-drift [min-episodes]`, `derived-from`. Read-only — nunca muta o Brain. Cita `generator_run_id` em todo relatorio. Emite warning `snapshot_potentially_stale` se algum artefato e mais novo que o snapshot, sugerindo `/brain-map check`. Fecha o ciclo: produtores graph-first (R2 v0.9.0) escrevem o grafo, consumidores graph-first (revisores) leem o grafo, e agora usuarios consultam o grafo diretamente sem reabrir artefatos.
+
+### Notes
+
+- v0.10.0 fecha Tier 2 da auditoria de eficiencia da navegacao do grafo. Tier 3 (R8 node_id semantico, R9 export Graphviz/Mermaid, R10 analise temporal de tendencia) fica no roadmap.
+- Sem breaking changes em schemas publicos. Adicoes sao aditivas: novos `EdgeType` (`invariant_ref`, `slo_ref`) extendem o catalogo; novas familias `*_refs[]` extendem `anchor_refs` em slice/delivery; `manual_edges[]` ja existia em todos os schemas tocados, regras de validacao apenas tornam obrigatorios casos antes opcionais. `/brain-query` e nova skill, nao substitui nada.
+- Comportamento downstream: relatorios de brain-map ficam mais densos (mais edges materializados via `covers`/`tested_by`); revisores podem detectar tasks orfaos (specs com invariantes/SLOs sem `tested_by`) imediatamente; `chronic-drift` query expoe drift cronico globalmente para qualquer agente/usuario.
+- Propagacao para `_core/PLUGIN_BRIEFING.md` aplicada conforme regra de v0.8.0 (R0).
+
+## [0.9.0] - 2026-04-27
+
+### Added
+
+- **R1 — auto-invocacao de `/brain-map reverse-link-only` em skills produtoras:** as skills `gate-arch`, `gate-stack`, `phase2` e `init` agora disparam o modo `reverse-link-only` do `brain-map` automaticamente apos producao de novos artefatos (ADRs do gate, deltas de Fase 2, scaffold inicial). Garante que `consumers[]` reverso fica atualizado sem o usuario precisar invocar `/brain-map` manualmente — o grafo e o consumer reverso ficam consistentes em tempo proximo de real.
+- **R2 — produtores graph-first (passo 0 de toda lente, gate, orquestrador):** os 30 agentes de lente (Ondas 0-8), `phase-2-orchestrator`, `decision-axes-gate`, `claude-md-generator`, `evolving-feature`, `evolving-bugfix` e `sdd-substrate` agora consomem `_graph/edges.yaml` + `_graph/index.yaml` UMA UNICA VEZ no passo 0 do fluxo (antes de briefing/predecessoras/DAG). Queries primarias canonicas: `reverse_index[lens-NN]` para descobrir consumers downstream (guarda-corpo de nomenclatura), `brokenness_index.broken[]` apontando para a lente (sinaliza ancoras orfas), `canonical_divergences_index.shadowed_in_branch[]` em modo branch (campos sombreados pelo trunk). Cada agente declara `evidence.graph_snapshot.run_id` no output. Elimina navegacao artefato-por-artefato em runtime e introduz reverse-link awareness desde o ato de modelar.
+- **R3 — EdgeType `invalidates` parseavel automaticamente de revision-ADR:** novo `discovery_kind: revision_adr` no `brain-map`. Quando ADR de branch tem `branch_mode: reopen` e `canonical_adr_invalidated: <path>`, o brain-map emite edge tipado `invalidates` (`from=revision-ADR`, `to=ADR canonico`) sem precisar de `manual_edges[]` redundante. Edge fica disponivel em `index.yaml#edges_by_type.invalidates` para consumo direto pelo `wave-reviewer` (categoria `canonical_adr_invalidation_check`) e `spec-reviewer` (categoria `canonical_divergences`) via `reverse_index[ADR-invalidado]` — substitui varredura artefato-por-artefato pela leitura tipada do snapshot. Schema `edge-schema.md` e protocolo `ANCHOR_RESOLUTION_PROTOCOL.md` Secao 1.3 documentam o novo discovery_kind.
+- **R4 — escalada de severidade derivada de `stale_history`:** `gap-radar`, `wave-reviewer` e `spec-reviewer` agora aplicam thresholds canonicos sobre `metadata.stale_history` (campo persistente por edge introduzido em v0.8.2): `consecutive_stale_runs >= 3` escala finding `medium` -> `high`; `>= 6` para `critical`; `total_stale_episodes >= 5` para `high`; ambos = `critical`; `consecutive_broken_runs >= 2` para `critical`. Permite distinguir drift recente (1 run) de drift cronico (varios runs sem ser tocado) e escalar prioridade automaticamente. Thresholds canonicos vivem em `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.7 — alteracao requer atualizacao sincronizada nos tres revisores. Findings que aplicam escalada declaram `evidence.stale_history` com contadores e threshold disparado.
+
+### Notes
+
+- v0.9.0 e a primeira release **MINOR** apos a serie 0.8.x — fecha Tier 1 da auditoria de eficiencia da navegacao do grafo. Tiers 2 e 3 ficam no roadmap.
+- Comportamento downstream: revisores ficam mais sensiveis a drift cronico (severidade pode subir mesmo sem novas transicoes); producers consultam o grafo antes de modelar (custo extra de I/O por agente, mas elimina navegacao redundante e detecta colisao de nomenclatura na origem).
+- Sem breaking changes em schemas publicos. Schema do edge ja tinha `metadata.stale_history` em v0.8.2; v0.9.0 apenas adiciona consumidores. Schema do edge ganhou novo `discovery_kind: revision_adr` (extensao aditiva ao catalogo).
+- Propagacao para `_core/PLUGIN_BRIEFING.md` aplicada conforme regra de v0.8.0 (R0).
+
+## [0.8.2] - 2026-04-27
+
+### Fixed
+
+- **F1 — `project-init` cria `reviews/` e `specs/` no scaffold:** `agents/transversal/project-init.md` agora materializa `reviews/wave-N/`, `reviews/spec-review/` e `specs/` na inicializacao do Brain, alinhando ao Principio 11 (active track gating) que ja declarava ambas as pastas como pistas paralelas esparsas de primeira classe. Antes, projetos novos nao tinham essas pastas ate o primeiro wave-review/spec-review.
+- **F2 — `templates/brain/decision-axes.md` ganha bloco `canonical_relation`:** template do DAG agora exige `canonical_relation: { type, canonical_choice, canonical_dag_path, rationale_for_relation }` para conformidade com `decision-axes-schema` em modo branch (Principio 12). Cobre `inherited`, `reopened`, `independent`.
+- **F3 — `lens-output-schema` exige `_dag.md` em `sources[]`:** Regra 9 adicionada — ondas 1-8 e Phase 2 devem listar o DAG da onda como fonte. Lente sem DAG bloqueada como `dag_drift` critico pelo `wave-reviewer`. Garante que a Rota 5 esta validada formalmente.
+- **F4 — `edge-schema` ganha `metadata.stale_history` persistente:** trilha de auditoria de transicoes stale/broken por edge sobrevive entre snapshots. 9 campos (first/last detection, consecutive runs, total episodes para stale e broken, last_resolved_at). `brain-map.md` Secao 11.6 documenta atualizacao deterministica nas 4 transicoes (`*->stale`, `*->broken`, `*->valid`, `valid->valid`). Complementa `index.yaml#*_transitions[]` (delta) com historico cumulativo.
+- **F5 — `active_track` em `bug-log-schema` e `operational-log-schema`:** ambos os logs ganham `active_track: { type, branch_slug }` no header e por entrada, alinhando ao Principio 11. `templates/brain/bug-log.md` atualizado. Permite filtrar bugs/operacoes por branch e auditar quando uma operacao ocorreu na pista correta.
+- **F6 — `decision-axes-gate` valida pre-requisitos do modo branch explicitamente:** 4 checks ABORT-on-failure adicionados ao agente: (1) `branch-manifest.md#intent` populado, (2) `branch-manifest.md#waves_with_dag[]` declara a onda corrente, (3) modo (`extend` ou `reopen`) determinavel, (4) DAG do trunk existe quando branch declara `canonical_relation: inherited|reopened`. Pre-condicoes implicitas viraram contratos validados.
+- **F7 — CLAUDE.md lista `branch-gate-mode.md`, `decision-axes.md` e `local-adr.md` em `templates/brain/`:** enumeracao da estrutura de pastas alinhada aos arquivos reais do diretorio.
+
+### Notes
+
+- Patch sem mudanca de comportamento publico — fecha 8 lacunas detectadas em auditoria e2e (alinhamento discurso<->codigo entre `_core/`, agentes, schemas e templates).
+- Findings F1-F6 envolvem mudancas estruturais em scaffold, schemas e templates; F7-F8 sao apenas documentacao (CLAUDE.md/README/GUIDE.md ja cobrem `/brain-map check` e `local-adr.md`, verificado em re-leitura).
+
+## [0.8.1] - 2026-04-27
+
+### Fixed
+
+- **`project-init` cria `_graph/` na inicializacao (C1):** projetos novos agora nascem com `_graph/edges.yaml`, `_graph/index.yaml` e `_graph/history/` vazios e prontos para o `brain-map`. Antes, `_graph/` so existia apos primeiro rebuild manual, bloqueando agentes graph-first (`gap-radar`, `wave-reviewer`, `spec-reviewer`, `impl-executor`, `impl-reviewer`) em projetos recem-criados.
+- **`gap-radar` consome `*_transitions[]` do snapshot (C2+M1):** `gap-radar.md` agora carrega `_graph/edges.yaml` + `_graph/index.yaml` UMA UNICA VEZ no passo 0 (pre-requisito de todo scan), declara `recent_drift_transitions` como tipo de lacuna proprio (severidade derivada do tipo de transicao: `valid->stale=medium`, `*->broken=critical`), e reporta `graph_snapshot.run_id` em cada gap derivado do snapshot. Re-resolucao manual artefato-por-artefato vira fallback, nao caminho primario.
+- **4 propriedades obrigatorias canon nos schemas SDD (C3+H3):** `slice-spec-schema.md` e `delivery-cut-schema.md` agora declaram `mandatory_properties: { executable, complete, decoupled, stable }` espelhando `_core/SDD_PIPELINE.md` §3 com nomenclatura canonica. Validacao 1 atualizada em ambos para exigir os 4 nomes canonicos.
+- **`active_track` em todos os schemas SDD (H2):** `slice-spec-schema.md`, `delivery-cut-schema.md`, `stochastic-spec-schema.md`, `impl-plan-schema.md` e `task-schema.md` ganharam o bloco `active_track: { type, branch_slug }` herdado da fase anterior, com `branch_ref` legado marcado como deprecated. Garante coerencia com Principio 11 (Active Track Gating) em toda a cadeia SDD.
+- **`wave-reviewer` enforça `branch_intent_drift` na camada de modelagem (H1):** `wave-reviewer.md` e `wave-review-schema.md` ganharam categoria `branch_intent_drift` (severidade `critical` para `out_of_scope` e `purpose` violados; `high` para `scope_statement` contradito). Branch sem intent preenchido bloqueia operacao do reviewer. Categoria complementar a `branch_intent_drift` do `spec-reviewer`: wave-reviewer detecta na camada de modelagem (antes das specs); spec-reviewer detecta na camada de spec.
+
+### Added
+
+- **`templates/brain/local-adr.md` (M5):** template para local-ADRs vivendo em `sdd/plans/local-adrs/{adr-id}-{slug}.md` (trunk) ou `sdd/branches/{slug}/plans/local-adrs/{adr-id}-{slug}.md` (branch). `impl-plan-schema.md` ganhou `storage_path` em `local_adrs[]` apontando para o arquivo materializado. Permite que `brain-map` materialize edges `depends_on` para `global_adr_ref` e que `gap-radar` valide referencias.
+- **`flow_policy_coordination` em `stochastic-spec-schema.md` (M4):** quando alteracao de componente estocastico (output_contract, modelo, provider) toca contrato cross-subsistema, spec declara politica de fluxo coordenada (`contract_first_sequential`, `contract_first_parallel_mock`, `expand_contract_coordinated`) espelhando `flow_policy_declaration` do `impl-plan` para a fatia.
+- **`self-improve` cita protocolos canonicos (M3):** `self-improve.md` agora lista `_core/ACTIVE_TRACK_RESOLUTION.md` e `_core/ANCHOR_RESOLUTION_PROTOCOL.md` em "Contexto de Operacao" e instrui propagacao obrigatoria a `_core/PLUGIN_BRIEFING.md` quando `_core/` evolui. Toda mudanca em protocolo canonico (Brain I/O, branches, ancoras, EdgeType) passa a ser explicitamente avaliada como impacto de auditoria.
+
+### Notes
+
+- Patch sem mudanca de comportamento publico — corrige lacunas de implementacao e alinha discurso (docs/`_core/`) com codigo (agentes/skills/schemas/templates) identificadas em auditoria e2e.
+- Rotas 1-4 de "Rotas de Navegacao no Brain" em `CLAUDE.md` ja estavam presentes (auditoria reportou falsa lacuna; verificado em re-leitura).
+
+## [0.8.0] - 2026-04-27
+
+### Added
+
+- **Regra de propagacao `_core/` <-> `PLUGIN_BRIEFING.md` (R0):** toda alteracao em qualquer arquivo de `_core/` (incluindo `ARCHITECTURAL_PLAYBOOK.md`, `MODELING_FRAMEWORK.md`, `DECISION_AXES_BY_LENS.md`, `MODELING_AND_STACK_PIPELINE.md`, `SDD_PIPELINE.md`, `STRATEGIC_ARCHITECTURAL_CHOICES.md`, `APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md`, `ACTIVE_TRACK_RESOLUTION.md`, `ANCHOR_RESOLUTION_PROTOCOL.md`) que mude conceito, fluxo, principio ou contrato canonico **deve ser iterada tambem em `_core/PLUGIN_BRIEFING.md`** na mesma versao. Alterar `_core/` sem atualizar o briefing-mestre produz dissonancia entre discurso e codigo e e tratado como mudanca incompleta. Regra codificada em `CLAUDE.md` (secao "Documentacao do plugin") e em `_core/PLUGIN_BRIEFING.md` (paragrafo proprio).
+- **4 anchor_refs tipados faltantes em `templates/brain/spec.md` (C4):** `event_refs`, `nfr_refs`, `privacy_refs`, `threat_refs` agora estao no template. Antes, o template so listava 6 das 10 familias canonicas de `*_refs[]` definidas em `schemas/_graph/edge-schema.md`, criando descontinuidade entre vocabulario de edges e template de spec.
+- **Branch-mode contract nos 3 schemas de gates (C12):** `architecture-gate-schema.md`, `stack-gate-schema.md` e `decision-axes-gate-schema.md` ganharam secao "Modo de Operacao em Branch" com modos `extend` (1 etapa human-gate) e `reopen` (2 etapas human-gate). DAG schema ganhou `canonical_relation` por eixo (`inherited`/`reopened`/`independent`) com validacoes adicionais.
+- **`axes_consumed_from_dag` nos 31 per-lens schemas (C14):** substitui o bloco `axes:` de valores decididos por catalogo de eixos consumidos do DAG da onda. Cada per-lens schema agora declara explicitamente que **nao decide eixos** localmente — apenas consome decisoes do `_dag.md` da onda (Principio 12). Validacao 2 atualizada para exigir `chosen_option` espelhando escolha do DAG; reabertura local rejeitada como `dag_drift`.
+
+### Changed
+
+- **Renomeacao de `_core/` para ingles (padronizacao tecnica):** identificadores tecnicos do plugin sao em ingles. Arquivos renomeados:
+  - `BRIEFING_PLUGIN.md` -> `PLUGIN_BRIEFING.md`
+  - `PLAYBOOK_ARQUITETURAL.md` -> `ARCHITECTURAL_PLAYBOOK.md`
+  - `FRAMEWORK_DE_MODELAGEM.md` -> `MODELING_FRAMEWORK.md`
+  - `EIXOS_DE_DECISAO_POR_LENTE.md` -> `DECISION_AXES_BY_LENS.md`
+  - `PIPELINE_DE_MODELAGENS_E_STACK.md` -> `MODELING_AND_STACK_PIPELINE.md`
+  - `PIPELINE_SDD.md` -> `SDD_PIPELINE.md`
+  - `ESCOLHAS_ARQUITETURAIS_ESTRATEGICAS.md` -> `STRATEGIC_ARCHITECTURAL_CHOICES.md`
+  - `CLAUDE-MD(INSTRUCOES_GLOBAIS_APP_PRECISA_ADAPTAR).md` -> `APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md`
+  Renomeacoes propagadas em **>=120 arquivos** do plugin (agentes, skills, schemas, templates, CLAUDE.md, README.md, GUIDE.md, ARCHITECTURAL_PLAYBOOK.md). Conteudo descritivo (briefings, ADRs, mensagens ao usuario) permanece em portugues conforme convencao de idiomas.
+- **Discurso vs codigo alinhado em `templates/app/claude-md-global.md` (C3):** template de instrucoes globais do app reescrito para refletir o sistema realmente em vigor (Brain como fonte da verdade documental, propagacao bidirecional, Brain-app sync, anchor-driven implementation, schemas/specs como contratos), eliminando descricoes obsoletas que descreviam comportamento que ja nao corresponde ao plugin.
+- **Anchor format em `templates/brain/lens-output.md` (C2):** paths em `sources[]`, `consumers[]` e `manual_edges[]` agora documentados explicitamente como **relativos ao Brain root** (sem prefixo `{slug}-brain/`), conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md`. Antes, templates ainda usavam o prefixo legado, o que rompia o contrato de hash determinista no grafo materializado.
+- **`metadata.yaml` template bumpado para v0.7.0 (C5)**: campo `plugin_version` saiu de `0.3.0` (legado) para versao corrente, eliminando warning do `/init` de "metadata desatualizado".
+- **Paths legados corrigidos em `skills/model/SKILL.md` (C6):** referencias a paths antigos de branch (`briefing/branches/{slug}/modeling/...`) substituidas por paths v0.4.0 (`modeling/branches/{slug}/...`). Mesmo padrao corrigido em `decision-axes-gate-schema.md` (linha 111: bug de path).
+- **`impl-frontend` e `impl-backend` reclassificados como read-only (C7):** ambos agora declaram explicitamente "tipo deste agente: **read-only** — nao escreve no Brain". Toda escrita e responsabilidade do `impl-executor`. Auto-migracao removida desses dois agentes (apenas write-enabled e canonical-mutator auto-migram quando `active_track` ausente).
+- **Graph-first + Anchor Resolution Protocol bloco adicionado em 4 agentes (C8, C9):** `impl-orchestrator`, `sdd-planner`, `qa-orchestrator`, `qa-executor` ganharam secao "Graph-First + Anchor Resolution (obrigatorio)" antes de Active Track Resolution. Forca consulta a `{brain}/_graph/edges.yaml` + `index.yaml` UMA UNICA VEZ no inicio do fluxo (Principio canonico de `_core/ANCHOR_RESOLUTION_PROTOCOL.md`).
+- **Active Track Resolution (read-only para Brain) em `git-ops` e `claude-md-generator` (C10):** ambos agora declaram explicitamente que nao alteram `active_track` no Brain (mesmo quando manipulam Git branch). `git-ops` distingue Git branch (operacao do repositorio) de Brain `active_track` (campo do `metadata.yaml`).
+- **Contradicao removida em `sdd-substrate` (C11):** parentese contraditorio "substrato sempre opera no trunk como canonical" removido — substrato agora respeita `active_track` como qualquer outro artefato write-enabled (esparso em branch, fallback ao trunk).
+- **EdgeType drift corrigido em `lens-output-schema.md` (C15):** removidos campos inventados (`metadata.relationship_kind`, `metadata.tension_resolution`); substituidos por edge types canonicos (`source`, `depends_on`, `derived_from`, `covers`, `tested_by`, etc.) com tensoes registradas em `metadata.notes`.
+- **Contagem de agentes corrigida em CLAUDE.md (C1)**: comentario antigo "60 agentes" atualizado para 61 (inclui `decision-axes-gate.md` adicionado em 0.4.0).
+
+### Notes
+
+- Mudanca de natureza minor — adiciona contratos e padroniza nomenclatura sem quebrar comportamento existente. Auditoria identificou **17 findings criticos** (todos implementados como C1-C15 + R0 + rename) e **48 findings altos** distribuidos entre agentes/skills/schemas/templates (todos varridos por subagentes em paralelo). 124 arquivos modificados.
+- Releases anteriores (0.5/0.6/0.7) entregaram a infraestrutura do grafo (materializacao, EdgeType vocabulario, freshness gates, auto-stale). Esta release (0.8.0) **fecha o gap entre infraestrutura e contratos**: agentes e schemas agora declaram explicitamente os papeis (write-enabled vs read-only), consultam o grafo first, e respeitam vocabulario tipado. Plugin agora opera como sistema coerente onde discurso (briefing-mestre + CLAUDE.md) e codigo (agentes + skills + schemas + templates) compartilham um unico vocabulario canonico.
+- Auditoria documentou que **CHANGELOG retem nomes legados** intencionalmente (rastreabilidade historica). Toda nova mencao em codigo e documentacao usa nomes em ingles.
+
+## [0.7.0] - 2026-04-27
+
+### Added
+
+- **Reviewers e executor graph-first (E1):** `wave-reviewer`, `spec-reviewer`, `gap-radar`, `impl-executor` e `impl-reviewer` ganharam secao canonica "Consulta ao Grafo Materializado (graph-first)". Toda query estrutural sobre o Brain (status de ancora, quem consome X, ancoras quebradas/stale, divergencias canonicas, transicoes recentes) e respondida lendo `{brain}/_graph/edges.yaml` + `{brain}/_graph/index.yaml` UMA UNICA VEZ no inicio do fluxo. Re-resolucao artefato-por-artefato e fallback. Cada finding/aviso declara `evidence.graph_snapshot.run_id` para auditoria. Resultado: latencia menor, consistencia entre agentes, surface area mais clara para evoluir o grafo.
+- **Auto-stale detection e propagacao (F1) — Secao 14 do `_core/ANCHOR_RESOLUTION_PROTOCOL.md`:** consolida o contrato de transicoes de status entre runs do brain-map. Cada `/brain-map rebuild` compara snapshot novo com anterior e classifica transicoes (`valid -> stale`, `valid -> broken`, `stale -> broken`, `stale -> valid`, `broken -> valid`, `broken -> stale`).
+- **Materializacao de transicoes em `_graph/index.yaml`:** novos arrays `stale_transitions[]`, `broken_transitions[]`, `resolved_transitions[]` (delta — limpos a cada novo rebuild que muda algum status). Cada entrada carrega `edge_id`, `from`, `to`, `transition`, `detected_at_run_id`, `previous_status`, `previous_run_id` e timestamps relevantes. Schema atualizado em `schemas/_graph/graph-snapshot-schema.md`.
+- **Brain-map agent extendido com passo 11.5 "Computar transicoes de status (auto-stale propagation):**" computa diffs de status, materializa transicoes, reporta no output (rebuild e check).
+- **Propagacao para downstream:**
+  - `wave-reviewer` filtra `stale_transitions[]`/`broken_transitions[]` por artefatos da onda sob revisao e eleva para finding `modeling_drift` (medium para stale, critical para broken).
+  - `spec-reviewer` aplica filtragem similar pela spec sob revisao.
+  - `impl-executor` escala human-gate quando ancora na cadeia da task transitou para stale recentemente; aborta task em transicao para broken recente.
+  - `impl-reviewer` prioriza Rota 4 (proposta de atualizacao do Brain) por entradas em `stale_transitions[]`.
+- **Skill `/brain-map` reporta transicoes** no output de `rebuild` e `check` (lista delta sem materializar em `check`).
+
+### Changed
+
+- **CLAUDE.md, README.md, GUIDE.md, ARCHITECTURAL_PLAYBOOK.md, plugin.json** versao bumpada para 0.7.0; documentacao reflete novos contratos (graph-first reviewers, auto-stale propagation).
+- **Agentes `wave-reviewer`, `spec-reviewer`, `gap-radar`, `impl-executor`, `impl-reviewer`** ganharam secao "Consulta ao Grafo Materializado" e steps "(graph-first)" no fluxo de carregamento de contexto.
+- **Agente `brain-map`** ganhou passo 11.5 (computar transicoes) e bloco de transicoes no output template; modo `check` tambem lista transicoes sem grava-las.
+- **Schema `graph-snapshot-schema.md`** ganhou estrutura de `stale_transitions[]`, `broken_transitions[]`, `resolved_transitions[]`.
+
+### Notes
+
+- Mudanca de natureza minor — adiciona contratos sem quebrar comportamento existente. Snapshots antigos sem transicoes continuam validos; brain-map gera transicoes apenas quando ha snapshot anterior para comparar (primeiro run apos upgrade nao tem transicoes — esperado).
+- Onda 3 do roadmap de aperfeicoamento ponta-a-ponta entregue. Roadmap completo (Onda 1 + Onda 2 + Onda 3) consolida o grafo materializado como espinha dorsal do plugin: artefatos ancorados, edges tipados, status propagado, transicoes detectadas, reviewers e executor consomem snapshot uma vez por run.
+
+## [0.6.0] - 2026-04-27
+
+### Added
+
+- **Vocabulario unico de EdgeType (D1):** `schemas/_graph/edge-schema.md` Secao "Catalogo de Tipos" passa a ser fonte unica de verdade para todos os valores aceitos em `manual_edges[].type`. Inventar tipo fora do catalogo e rejeitado pelo brain-map (`unknown_edge_type`). Aplicado em **13 schemas** com canonical pointer header: `lens-output`, `slice-spec`, `delivery-cut`, `impl-plan`, `task`, `architecture-gate`, `stack-gate`, `substrate`, `stochastic-spec`, `briefing`, `bug-log`, `branch-manifest`, `decision-axes-gate`, `wave-review`, `spec-review`. Tipos invalidos (`constrains`, `feeds`) removidos de `lens-output-schema.md`, `architecture-gate-schema.md`, `stack-gate-schema.md`. Tensao explicitada como `depends_on` com `metadata.relationship_kind: "tension"`.
+- **Back-link Reverso Automatico (A3) — Secao 13 do `_core/ANCHOR_RESOLUTION_PROTOCOL.md`:** consolida em fonte unica os tres caminhos de back-fill de `consumers[]` (inline pelo agente que escreve, delegado a `/brain-map reverse-link-only`, lazy via `/brain-map rebuild`), forma do item back-fillado, regras de cardinalidade, casos onde nao back-fillar, e failsafe de auditoria via brain-map (`missing_back_link` warning).
+- **Triggers automaticos de back-link em 5 skills write-enabled:** `/spec`, `/model`, `/dag`, `/fix`, `/feature` agora invocam `/brain-map reverse-link-only` apos gravar artefato com novos `sources[]`/`manual_edges[]`. Operacao idempotente, sem human-gate.
+- **Snapshot freshness gate + Anchor status gate (C1) em 5 skills consumidoras do grafo:** `/wave-review`, `/spec-review`, `/plan`, `/task`, `/implement` invocam `/brain-map check` antes de operar. Diff vazio prossegue; diff nao-vazio oferece rebuild ou warning. Ancoras `broken` bloqueiam operacao; `stale` avisa `modeling_drift`. Garante que revisao e implementacao operam contra grafo atualizado e sem ancoras quebradas.
+
+### Changed
+
+- **Skills `/spec`, `/model`, `/dag`, `/fix`, `/feature`, `/wave-review`, `/spec-review`, `/plan`, `/task`, `/implement`** agora declaram `Bash` em `allowed-tools` para invocar `/brain-map` programaticamente.
+- **Skills consumidoras** atualizadas para que o agente invocado leia `_graph/edges.yaml` para queries estruturais (status de ancoras, edges com `stale`, divergencias canonicas), em vez de re-resolver ancoras varrendo arquivos.
+- **CLAUDE.md, README.md, GUIDE.md, ARCHITECTURAL_PLAYBOOK.md** versao bumpada para 0.6.0; documentacao reflete vocabulario unico de EdgeType, back-link automatico e snapshot freshness gate como contratos do plugin.
+
+### Notes
+
+- Mudanca de natureza minor — adiciona contratos sem quebrar comportamento existente. Schemas antigos sem canonical pointer continuam validos; tipos invalidos detectados sao reportados pelo brain-map sem bloquear o snapshot. Skills antigas sem snapshot freshness gate continuam funcionando — usuario pode invocar `/brain-map check` manualmente antes de revisar/planejar.
+- Onda 2 do roadmap de aperfeicoamento ponta-a-ponta entregue. Onda 3 (composicao avancada de queries do grafo + experiencia visual de navegacao) fica para release subsequente.
+
+## [0.5.0] - 2026-04-27
+
+### Added
+
+- **Grafo materializado do Brain (`_graph/`):** o Brain ganha indice queryavel derivado dos frontmatters e `anchor_refs[]` de todos os artefatos.
+  - **`{slug}-brain/_graph/edges.yaml`** — snapshot principal com uma entrada por edge (id determinista por hash, `from`, `to`, `type`, `source_section`, `target_section`, `bidirectional_pair`, `created_at`, `last_verified_at`, `status`, `evidence`, `metadata.track`).
+  - **`{slug}-brain/_graph/index.yaml`** — indices auxiliares: `forward_index`, `reverse_index`, `brokenness_index` (broken/stale), `edges_by_type`, `orphan_artifacts`, `canonical_divergences_index` (sombreamento branch x trunk).
+  - **`{slug}-brain/_graph/history/`** — snapshots historicos por `run_id` (10 ultimos por default) para auditoria e diff entre runs.
+  - **EdgeType canonico:** `source`, `consumer`, `domain_ref`, `behavior_ref`, `data_ref`, `contract_ref`, `adr_ref`, `component_ref`, `event_ref`, `nfr_ref`, `privacy_ref`, `threat_ref`, `depends_on`, `invalidates`, `supersedes`, `covers`, `tested_by`, `derived_from`. Vocabulario unico para todas as fases.
+  - **Schemas:** `schemas/_graph/edge-schema.md` (unidade atomica) e `schemas/_graph/graph-snapshot-schema.md` (snapshot global + indices).
+- **Skill `/brain-map [rebuild|check|reverse-link-only]`:** invocavel pelo usuario.
+  - `rebuild` (default): varre Brain inteiro, regenera CLAUDE.md e snapshot do grafo.
+  - `check`: dry-run — reporta diff vs ultimo snapshot sem gravar (ideal antes de wave/spec-review).
+  - `reverse-link-only`: apenas back-fill de `consumers[]` no frontmatter dos artefatos-alvo de edges descobertos desde o ultimo run.
+- **Agente `brain-map` reescrito** para gestao dual: mapa textual (CLAUDE.md) + grafo materializado (`_graph/`). Tres modos de operacao alinhados com a skill. Idempotente (mesmo estado -> mesmos arquivos byte-identicos modulo timestamp/run_id). Track-aware (edges carregam `metadata.track`).
+- **Frontmatter Padrao do Grafo** em todos os templates de artefato do Brain: `sources[]`, `consumers[]` (back-filled pelo brain-map, nunca preenchido manualmente) e `manual_edges[]` (declaracoes explicitas de `invalidates`, `supersedes`, `depends_on`, etc.). Aplicado a `lens-output.md`, `spec.md`, `task.md`, `adr.md` e schemas equivalentes.
+- **Protocolo canonico de Active Track Resolution (`_core/ACTIVE_TRACK_RESOLUTION.md`):** a logica de resolucao de pista ativa (trunk vs branch, fallback esparso, auto-migracao por tipo de agente — write-enabled, read-only, canonical mutator, canonical setter) deixa de viver duplicada em prosa de cada agente e passa a ser referenciada por linha unica `> Conforme _core/ACTIVE_TRACK_RESOLUTION.md`. Aplicado em **58 agentes** (31 lentes + 12 quality/implementing/evolving + briefing/SDD/transversal/decision-axes-gate/stack-gate/architecture-gate/phase-2-orchestrator).
+- **Protocolo canonico de Anchor Resolution (`_core/ANCHOR_RESOLUTION_PROTOCOL.md`):** consolida em fonte unica a forma da ancora (path-ancora canonico relativo ao Brain root + `#secao` opcional em kebab-case), a resolucao de path com fallback de pista paralela esparsa, modos de leitura (artefato inteiro vs secao especifica), classificacao de status (`valid`/`stale`/`broken`) e suas implicacoes para revisores e implementadores, normalizacao para hash determinista de `edge.id`, regras de cardinalidade, manual edges, validacao em escrita, casos de borda (cross-branch, rename de heading, section duplicada, ancora apontando branch desde trunk).
+  - Referenciado pelos consumidores principais: `spec-reviewer`, `wave-reviewer`, `gap-radar`, `impl-executor`, `impl-reviewer`, `brain-map`, `sdd-slice` e pelos schemas `slice-spec-schema.md`, `delivery-cut-schema.md`, `_graph/edge-schema.md`.
+
+### Changed
+
+- **CLAUDE.md, README.md, GUIDE.md, ARCHITECTURAL_PLAYBOOK.md** atualizados para refletir a nova superficie do grafo (skill `/brain-map`, dois protocolos canonicos em `_core/`, frontmatter padrao do grafo, novos schemas). Versao bumpada para 0.5.0.
+- **Lista de skills** em CLAUDE.md ganha entrada `/brain-map` com tres modos.
+
+### Notes
+
+- Mudanca de natureza minor — adiciona superficie sem quebrar comportamento existente. Frontmatters antigos sem `sources[]`/`consumers[]`/`manual_edges[]` continuam validos; brain-map os ignora silenciosamente. Apos upgrade, rodar `/brain-map` (modo `rebuild`) para gerar primeiro snapshot do grafo. Brain-map normaliza ancoras com prefixo legado `{slug}-brain/` no proximo run sem quebrar nada.
+- Onda 1 do roadmap de aperfeicoamento ponta-a-ponta entregue. Ondas 2 e 3 (composicao avancada de queries do grafo + integracoes com hooks + experiencia visual de navegacao) ficam para releases subsequentes.
+
+## [0.4.1] - 2026-04-27
+
+### Fixed
+
+- **31 lentes liam `_dag.md` de path legado em modo branch:** `briefing/branches/{slug}/modeling/wave-{N}/_dag.md` (path 0.3.0) → `modeling/branches/{slug}/wave-{N}/_dag.md` (canonico 0.4.0+). A migracao multi-fase declarada na 0.4.0 ficou parcial: o `decision-axes-gate` gravava no path novo, mas as lentes liam no path antigo. Em modo branch, nenhuma lente conseguia abrir o `_dag.md` da onda. Corrigido em todos os 31 arquivos `agents/modeling/wave-*/lens-*.md`.
+- **Skill `/track` documentava resolucao obsoleta:** L17 trazia `type=branch: opera sobre {brain}/briefing/branches/{branch_slug}/<relative-path>` (regra 0.3.0). Atualizada para refletir resolucao multi-fase v0.4.0+ em todas as pastas (briefing, modeling, gates, reviews, sdd, specs).
+- **7 agentes (5 `impl-*` + 2 `qa-*`) sem Active Track Resolution:** `impl-orchestrator`, `impl-frontend`, `impl-backend`, `impl-executor`, `impl-reviewer`, `qa-orchestrator`, `qa-executor` escreviam no Brain sem resolver `active_track` antes. Risco silencioso de sobrescrita em branches. Adicionada secao "Active Track Resolution (obrigatorio antes de gravar)" nos 7 agentes.
+- **`README.md` declarava 34 agentes em Modeling:** A pasta tem 35 (31 lentes + 2 gates + phase-2-orchestrator + decision-axes-gate). Tabela corrigida.
+- **`skills/spec-review/SKILL.md` referenciava skill inexistente `/evolution-router`:** Substituida por `evolving-router` (acionado por `/feature` ou `/evolve-briefing`).
+- **`agents/quality/wave-reviewer.md` Principio 2 listava 5 categorias:** Faltavam `dag_drift_from_canonical` e `canonical_adr_invalidation_check` (ambas declaradas no proprio fluxo do agente e na convencao de CLAUDE.md). Atualizado para 7.
+- **`CLAUDE.md` Principio 11 nao distinguia auto-migracao read-only:** Refinado — agentes que **escrevem** auto-migram para trunk; agentes **read-only** (gap-radar, wave-reviewer, spec-reviewer) apontam ausencia como pre-requisito faltante e instruem `/track` ou `/init`.
+- **`GUIDE.md` L40 (Stack Gate):** Padronizado vocabulario para "entre Onda 7 e Onda 8 (com Fase 2 reprocessando lentes antes da Onda 8)", alinhado com `_core/MODELING_AND_STACK_PIPELINE.md` e `CLAUDE.md`.
+- **Agente `sdd-stochastic` sem rota de invocacao explicita:** Adicionada secao "Detectar fronteira estocastica e delegar" no `sdd-slice.md` — quando a fatia toca componentes com saida nao-deterministica, o agente delega ao `sdd-stochastic` para anexar o stochastic-spec.
+
+### Notes
+
+- Patch de auditoria. Sem mudancas de comportamento publico — apenas corrige propagacao incompleta de paths e secoes que ficaram pendentes na 0.4.0.
+
+## [0.4.0] - 2026-04-27
+
+### Added
+
+- **Branches em todas as fases (pista paralela esparsa):** Branches deixam de viver apenas em `briefing/branches/{slug}/` e ganham pista paralela em todas as fases do Brain — `modeling/branches/{slug}/`, `gates/branches/{slug}/`, `reviews/branches/{slug}/`, `sdd/branches/{slug}/`, `specs/branches/{slug}/`. Cada pasta de branch e **esparsa**: contem apenas o que a branch tocou. Leitura de artefato nao tocado faz fallback para o trunk canonico.
+  - Resolve risco de comandos sobrescreverem trunk canonico ao trabalhar em branches paralelas.
+  - **Active Track Resolution** atualizada: `type=branch` resolve para `{brain}/<phase>/branches/{slug}/<relative-path>` em todas as fases.
+  - 31 lentes + 17 agentes que escrevem no Brain receberam atualizacao de path resolution para multi-fase.
+- **Spec Reviewer (`spec-reviewer`):** Novo agente de revisao semantica de spec SDD (delivery-cut e/ou slice-spec), analogo ao `wave-reviewer` mas para a fase SDD.
+  - **Agente:** `agents/quality/spec-reviewer.md` — read-only (Read/Glob/Grep). Seis categorias: `coverage_gaps`, `internal_incoherences`, `canonical_divergences`, `modeling_drift`, `branch_intent_drift` (categoria propria, ver abaixo), `ubiquitous_language_drift`.
+  - **Skill:** `/spec-review [<spec-id>]` — invoca o agente. Sem argumento detecta spec mais recente e confirma.
+  - **Schema:** `schemas/quality/spec-review-schema.md` — saida estruturada com findings.
+  - **Output:** `reviews/spec-review/{spec_id}.md` (trunk) ou `reviews/branches/{slug}/spec-review/{spec_id}.md` (branch).
+  - **Bloqueio:** severidade `critical` bloqueia `/plan`, `/task` e `/implement` da fatia revisada. Override registrado com justificativa.
+- **Branch Intent declarado:** `branch-manifest.md#intent` exige `purpose` (extend | adjust | replace | correct_propagated), `scope_statement` e `out_of_scope[]`. Esse contrato e consumido pelo `spec-reviewer` (categoria `branch_intent_drift`) para detectar specs que tocam fora do escopo declarado, contradizem o purpose, ou rompem nao-objetivos. Sem intent preenchido, `spec-reviewer` bloqueia.
+- **Gates em branches com modos extend/reopen:** Architecture Gate, Stack Gate e Decision Axes Gate suportam branches via `gates/branches/{slug}/{gate}/`.
+  - **Modo `extend` (preferencial):** branch decide sobre slot novo (camada nova, lacuna nao decidida). Sem invalidacao de ADR canonico. Human-gate normal. ADR criado como `adr-NNN-extend-*.md`.
+  - **Modo `reopen` (excecional):** branch invalida ADR canonico do trunk. Cria `adr-NNN-revision-*.md`. Human-gate enfatico em **duas etapas** (etapa 1: alternativas consideradas; etapa 2: confirmacao com texto livre). Severidade `critical` em `branch-manifest.md#canonical_divergences.adr_invalidations[]`.
+  - **`_mode.md`:** novo arquivo em cada gate da branch declara mode + branch_ref + razao + slots tocados + ADRs invalidados (se reopen) + cascata de invalidacao.
+  - **DAG da branch:** detecta eixos reabertos via comparacao com `_dag.md` do trunk. Classifica em `inherited` (mesma escolha), `reopened` (escolha diferente) ou `independent` (eixo so existe na branch). Reabertura silenciosa (sem registro em `dag_axis_reopened[]`) e detectada como `dag_drift_from_canonical` pelo `wave-reviewer`.
+- **Categorias novas no Wave Reviewer:** `dag_drift_from_canonical` (eixo do trunk reaberto silenciosamente na branch — drift critico) e `canonical_adr_invalidation_check` (branch invalidou ADR mas nao remodelou lentes que dependem dele).
+- **Template `branch-gate-mode.md`:** template para os arquivos `_mode.md` em `gates/branches/{slug}/{gate}/`.
+- **Principio 13 (Gates em branches operam em modo extend ou reopen):** Inscrito em `CLAUDE.md` — formaliza extend como padrao e reopen como excecao com human-gate em duas etapas.
+- **Principio 14 (Intent declarado da branch como contrato):** Inscrito em `CLAUDE.md` — formaliza branch-manifest.intent como contrato consumido pelos revisores.
+
+### Changed
+
+- **`branch-manifest-schema.md`:** Reescrito para v0.4.0. Adicionados blocos `intent` (purpose/scope_statement/out_of_scope), `waves_with_dag[]`, `canonical_divergences` (adr_invalidations + dag_axis_reopened + modeling_semantic_shifts), `branch_specs[]`, `reviews{}` (wave_reviews + spec_reviews). Adicionada lista de consumidores: wave-reviewer, spec-reviewer, decision-axes-gate, architecture-gate, stack-gate. 17 regras de validacao (era 8).
+- **`branch-manifest.md` (template):** Refletida nova estrutura do schema.
+- **`evolving-router.md`:** Captura `intent` no momento da criacao da branch. Atualiza `active_track` com `prior_track`. Auto-migra layouts legados (`briefing/branches/{slug}/gate-adrs/` → `gates/branches/{slug}/{gate}/`). Avalia mode (extend vs reopen) para gates afetados antes de routing.
+- **`architecture-gate.md` e `stack-gate.md`:** Adicionada secao "Modo branch — extend e reopen" com fluxo completo: auto-detect mode, validacao por slot, human-gate em duas etapas para reopen, cascata de invalidacao, consolidacao no merge.
+- **`decision-axes-gate.md`:** Path da branch corrigido para `modeling/branches/{slug}/wave-N/_dag.md`. Adicionada secao "Modo branch" com logica de eixos inherited/reopened/independent + severidade default `high` / `critical` se eixo reaberto e dependencia.
+- **`wave-reviewer.md`:** Adicionadas secoes 5.4.1 (`dag_drift_from_canonical`) e 5.6 (`canonical_adr_invalidation_check`). Path corrigido para `reviews/wave-N/_review.md` (trunk) ou `reviews/branches/{slug}/wave-N/_review.md` (branch).
+- **`wave-review-schema.md`:** Categorias `dag_drift_from_canonical` e `canonical_adr_invalidation_check` adicionadas ao enum.
+- **`/plan`, `/task`, `/implement`:** Verificam blocking gate do `spec-reviewer` antes de operar. `critical` sem override bloqueia.
+- **31 lentes + 17 agentes:** Active Track Resolution atualizada para `{brain}/<phase>/branches/{slug}/...` (multi-fase) — antes resolvia tudo para `briefing/branches/{slug}/...`.
+- **Mencoes a "Framework"** qualificadas: 31 lentes + decision-axes-gate.md + DECISION_AXES_BY_LENS.md atualizados para "Framework de Modelagem" (ou referencia explicita a `MODELING_FRAMEWORK.md`) sempre que era ambiguo. Mencoes a frameworks de UI (React Native, Flutter, etc.) preservadas.
+- **`CLAUDE.md`:** Versao 0.3.0 → 0.4.0. Estrutura de pastas reflete branches em todas as fases. Principios 13 e 14 inscritos. Rotas 9 (Spec Reviewer) e 10 (Gate em branch) adicionadas.
+
+### Migration notes
+
+- **Layout legado `briefing/branches/{slug}/gate-adrs/`** e migrado automaticamente pelo `evolving-router` para `gates/branches/{slug}/{architecture|stack}/` na proxima operacao da branch. Aviso explicito ao usuario.
+- **Branches existentes sem `intent` declarado:** `spec-reviewer` bloqueia. Usuario deve preencher `branch-manifest.md#intent` (purpose, scope_statement, out_of_scope) ou aceitar override caso a caso.
+
+## [0.3.0] - 2026-04-27
+
+### Added
+
+- **Decision Axes Gate (DAG) por onda:** Novo gate antes de cada onda de modelagem (Ondas 0 a 8). Trava as decisoes dos eixos de cada lente daquela onda como input estruturado, antes da modelagem comecar. Lentes leem `_dag.md` da onda corrente e modelam dentro do escopo decidido — nao reabrem eixos. Eixos transversais (Architecture Gate / Stack Gate) ficam read-only no DAG. Phase 2 herda DAG da Fase 1.
+  - **Agente:** `agents/modeling/decision-axes-gate.md` — apresenta lente por lente, eixo por eixo, com recomendacao + risco + trade-offs ancorados em briefing/ondas anteriores/gates. Captura escolha humana e grava `_dag.md`.
+  - **Skill:** `/dag [<wave-number>]` — invoca o agente. Sem argumento detecta proxima onda pendente. Idempotente (oferece append-log para mudancas em eixos ja decididos).
+  - **Schema:** `schemas/gates/decision-axes-gate-schema.md` — saida estruturada do DAG.
+  - **Template:** `templates/brain/decision-axes.md` — template do `_dag.md`.
+  - **Catalogo de eixos:** `_core/DECISION_AXES_BY_LENS.md` — derivado de `MODELING_FRAMEWORK.md`. Tabela limpa por lente, ordenada por onda.
+- **Wave Review pos-onda:** Novo agente consultivo de revisao semantica de onda completa, complementar (nao substituto) ao `gap-radar` (estrutural). Compara conteudo da onda com briefing, ondas anteriores, DAG, gates fechados e — quando track e branch — com o trunk canonico.
+  - **Agente:** `agents/quality/wave-reviewer.md` — read-only (Read/Glob/Grep). Cinco categorias de achados: `coverage_gaps`, `internal_incoherences`, `canonical_divergences`, `dag_drift`, `ubiquitous_language_drift`. Severidades critical/high/medium/low/info. `critical` bloqueia avanco com opcao de override registrado.
+  - **Skill:** `/wave-review [<wave-number>]` — invoca o agente. Sem argumento detecta ultima onda completa.
+  - **Schema:** `schemas/quality/wave-review-schema.md` — saida estruturada com findings classificados.
+  - **Output:** `_review.md` na onda corrente da track ativa. Re-revisoes sao append-log.
+- **Active Track (lastro ativo de pista):** Bloco `active_track` em `metadata.yaml` indica explicitamente em qual track o usuario esta trabalhando (trunk ou evolution branch). Resolve risco de comandos sobrescreverem branch errada quando ha branches paralelas. Single source of truth para resolucao de paths em todos os agentes que escrevem no Brain.
+  - **Skill:** `/track [<branch-slug> | trunk]` — sem argumento exibe track ativa; com argumento muda track (com human-gate). Move estado anterior para `prior_track`.
+  - **Schema:** `schemas/project/metadata-schema.md` atualizado com bloco `active_track` + 4 regras de validacao novas (6 a 9).
+  - **Template:** `templates/brain/metadata.yaml` com bloco `active_track`.
+  - **Auto-migracao:** agentes legados que nao encontram `active_track` migram silenciosamente para trunk e avisam (excecao: agentes read-only como gap-radar e wave-reviewer apontam como pre-requisito faltante, nao mascaram).
+- **Principio 11 (Active Track Gating):** Inscrito em `CLAUDE.md` — toda leitura/escrita no Brain resolve `active_track` antes; nunca sobrescrever pista errada.
+- **Principio 12 (DAG por onda):** Inscrito em `CLAUDE.md` — eixos de decisao das lentes sao decididos no DAG da onda, nao dentro da modelagem.
+
+### Changed
+
+- **31 agentes de lente (`agents/modeling/wave-*/lens-*.md`):** Refatoracao atomica das 31 lentes:
+  - Principio 4 alterado de "Decisoes explicitas..." para "Decisoes ja tomadas no DAG. Modelar dentro do escopo do `_dag.md`. NAO reabrir eixos."
+  - Adicionado principio 7 (Active Track Gating).
+  - Fluxo de operacao reestruturado: novo passo 1 (Active Track Resolution), novo passo 2 (ler `_dag.md`), depois carregar contexto, modelar dentro do escopo, produzir output, gravar.
+  - Bloco `**Eixos de Decisao.**` permanece como referencia conceitual no texto integral, mas com nota explicita: "As decisoes desses eixos NAO sao tomadas nesta lente — sao tomadas no DAG da onda."
+- **Active Track Resolution aplicada a 17 agentes que escrevem no Brain:** `architecture-gate`, `stack-gate`, `phase-2-orchestrator`, `briefing-ingest/resolver/foresight/radar`, `brain-map`, `gap-radar`, `project-init`, `sdd-substrate/slice/planner/stochastic`, `evolving-router` (caso especial: muta active_track ao criar branch), `evolving-feature/bugfix`. Read-only agents (gap-radar, briefing-radar) nao auto-migram — apontam inconsistencia.
+- **`skills/model/SKILL.md`:** Verifica `_dag.md` da onda antes de invocar lente. Sugere `/dag N` se ausente. Sugere `/wave-review N` apos onda completa. Path resolution via active_track.
+- **`skills/status/SKILL.md`:** Exibe bloco "Track ativa" no topo (tipo, slug se branch, set_at, prior_track). Lista branches disponiveis. Sugere `/track` para mudar.
+- **`_core/MODELING_AND_STACK_PIPELINE.md`:** Nova secao "Decision Axes Gate (DAG) por onda" + nova secao "Wave Review por onda". Visual atualizado para `DAG → modelagem → Wave Review` em cada onda.
+- **`CLAUDE.md`:** Versao 0.2.2 → 0.3.0. Estrutura de pastas atualizada com novos componentes. Principios 11 e 12 inscritos.
+
+### Removed
+
+- **Bloco `**Eixos de Decisao.**` como decisor dentro do prompt das 31 lentes:** o bloco continua como referencia conceitual no texto integral, mas as **decisoes** migraram para o DAG. A lente nao decide mais o eixo — recebe a decisao como input.
+
+## [0.2.2] - 2026-04-27
+
+### Fixed
+
+- **Paths de agentes consumidores:** Corrigidos paths flat para wave-based em 5 agentes que leem modelagens do Brain — `architecture-gate.md` (Onda 0 e Onda 1), `impl-backend.md` (Lentes 1, 3, 4, 11, 12), `impl-frontend.md` (Lentes 6, 7, 31), `sdd-stochastic.md` (Lentes 16, 21). O fix 0.2.1 corrigiu os agentes produtores (31 lentes) mas nao os consumidores.
+- **sdd-stochastic:** Adicionada referencia ao `schemas/sdd/stochastic-spec-schema.md` no Contexto de Operacao (schema existia desde 0.2.1 mas nao estava referenciado pelo agente).
+- **Identifiers:** Alinhados identifiers ao filename em `lens-21-harness.md` (`lens-21-harness-ai` → `lens-21-harness`) e `lens-25-release.md` (`lens-25-release-engineering` → `lens-25-release`).
+- **GUIDE.md:** Corrigidas contagens de schemas (47 → 48) e templates (12 → 13), alinhando com README.md e contagem real.
+
+## [0.2.1] - 2026-04-26
+
+### Fixed
+
+- **Save paths dos 31 agentes de lente:** Corrigido `{slug}-brain/modeling/lens-NN-*.md` (flat) para `{slug}-brain/modeling/wave-N/lens-NN-*.md` (com subdiretorios por onda), alinhando com o PLAYBOOK secao 3.
+- **Identifiers dos 31 agentes de lente:** Uniformizados de portugues para ingles conforme convencao do CLAUDE.md (ex: `lens-24-posicionamento` → `lens-24-positioning`).
+- **project-init:** Estrutura de pastas agora cria subdiretorios `wave-0/` a `wave-8/` + `phase-2/` dentro de `modeling/`. Adicionadas pastas `roadmap/` e `operational/logs/`.
+- **project-init:** Corrigido `bugs.md` → `bug-log.md` no diagrama de estrutura (step 6 ja estava correto, faltava o diagrama).
+- **README:** Corrigido `evolution/bugs.md` → `evolution/bug-log.md` na secao "Estrutura de Projeto Gerada".
+- **README:** Corrigida contagem de templates de 12 para 13.
+- **README:** Alinhada estrutura de projeto com PLAYBOOK — adicionadas pastas `roadmap/`, `operational/logs/`, e indicacao `wave-N/` + `phase-2/` em `modeling/`.
+- **`/foresight` skill:** Removidos Write/Edit dos allowed-tools (agente e read-only por natureza).
+
+### Added
+
+- **Schema:** `schemas/sdd/stochastic-spec-schema.md` — schema da fronteira estocastico/deterministico (secao 5 do PIPELINE_SDD). Define estrutura para contratos de saida, golden datasets, evals, guardrails e planos de degradacao.
+- **Template:** Secoes condicionais em `templates/brain/task.md` — `ai_agent_contract`, `design_system`, `stochastic_boundary` conforme task-schema.md.
+- **Agente qa-executor:** Secao "Contexto de Operacao" com paths explicitos para planos de teste, specs, codigo e bug-log.
+- **Agente qa-orchestrator:** Schema YAML `test_plan` para output estruturado do plano de teste.
+- **Agente impl-backend:** 2 exemplos adicionais no whenToUse (integracao com servico externo + fronteira estocastica).
+
+### Changed
+
+- **README:** Schemas 47 → 48 (novo stochastic-spec-schema).
+
+## [0.2.0] - 2026-04-26
+
+### Added
+
+- **Evolution Branches:** Sistema completo de branching documental para a fase Evolving. O briefing global e o trunk (imutavel apos congelamento); demandas que exigem modelagem sao construidas em evolution branches isoladas com briefing escopado e manifesto de tracking.
+- **Briefing Consolidado (`briefing-consolidated.md`):** Terceiro arquivo — visao acumulada que funde trunk + todas as branches merged. Criado ao congelar o trunk. Branches leem o consolidado como contexto macro. Propagacao sempre ao consolidado, nunca ao trunk.
+- **Trunk Imutavel:** Apos pipeline avancar para Modeling, trunk congela. Apenas correcoes factuais com human-gate sao permitidas. Toda evolucao posterior via branches.
+- **Gates Imutaveis no Trunk:** ADRs originais dos gates (Architecture + Stack) sao imutaveis apos pipeline horizontal. Branches produzem ADRs proprios em `briefing/branches/{branch-slug}/gate-adrs/`.
+- **Gate modo `extend`:** Branches podem adicionar novas decisoes de gate sem invalidar existentes (ADR complementar na branch). Modo preferido sobre `reopen`.
+- **Gate modo `reopen` com regras estritas:** Reabertura de ADRs existentes e excepcional (severidade `critical`). 3 cenarios validos (bug intratavel, mudanca regulatoria, pivo estrategico), 5 anti-patterns, human-gate em duas etapas (analise de impacto + confirmacao com justificativa formal).
+- **Schema:** `schemas/project/branch-manifest-schema.md` — schema do manifesto de evolution branch com ciclo de vida (briefing → routing → modeling → sdd → implementing → propagating → merged), impacto per-section com estrategia de propagacao (append/extend/replace), gates afetados com modo extend/reopen, rastreabilidade per-lens e SDD (fatias paralisadas, deliveries novas, substrate update).
+- **Templates:** `templates/brain/branch-briefing.md` e `templates/brain/branch-manifest.md` — templates para briefing escopado de branch e manifesto de tracking.
+- **MCP orchestration per-agent:** Agentes de implementacao (impl-executor, impl-frontend, impl-backend) e modelagem (lens-19-cost) com secoes de uso de MCPs contextuais — Context7 scoped, AWS MCPs condicionais, shadcn MCP condicional, Playwright para QA visual.
+- **Regra operacional de documentacao obrigatoria:** Toda alteracao no plugin que muda comportamento, componentes, estrutura ou fluxos DEVE atualizar: `CHANGELOG.md`, `README.md`, `GUIDE.md`, `CLAUDE.md` e `_core/`. Formalizada no PLAYBOOK (secao 11), CLAUDE.md, PLUGIN_BRIEFING.md e self-improve.md.
+
+### Changed
+
+- **evolving-router.md:** Adicionado passo 1.5 (avaliacao de necessidade de branch com human-gate), passo 7 (populacao de manifesto), passo 8 (propagacao ao consolidado — nunca ao trunk — com human-gate por secao). Rota C expandida com modos extend/reopen e ADRs branch-scoped. Secao completa "Regras de Reopen" com cenarios validos, anti-patterns e human-gate em duas etapas. Secao "Branches ↔ Loops" com 3 cenarios de interacao. Campos `branch_ref`, `briefing_propagation`, `architecture_gate_mode`, `stack_gate_mode` nos outputs.
+- **evolving-feature.md:** Modo branch-aware — consulta manifesto, contextualizacao obrigatoria a partir do consolidado (nao trunk), identifica relacao expand/extend/replace. Gates com modo extend vs reopen e ADRs branch-scoped. Camada SDD com fatias paralisadas. Campo `pending_propagation` no ripple report.
+- **briefing-ingest.md:** Modo dual (trunk/branch) — passo 1 determina modo de operacao, nunca altera trunk em modo branch, leitura do **consolidado** como referencia read-only (nao trunk). Detecta trunk congelado e recusa ingestao em trunk congelado.
+- **briefing-schema.md:** Imutabilidade do trunk formalizada, secao do briefing consolidado com frontmatter `consolidated_from`, campos `active_branches[]`, `branch_ref` no iteration_log, action `branch_propagation`, secao "Uso com Evolution Branches".
+- **branch-manifest-schema.md:** Campo `gates_to_reopen` renomeado para `gates_affected` com modo `reopen | extend`.
+- **delivery-cut-schema.md:** Campo `branch_ref` no frontmatter linkando delivery a branch de origem.
+- **slice-spec-schema.md:** Campo `branch_ref` no frontmatter herdado do delivery-cut.
+- **project-init.md:** Pasta `briefing/branches/` e `briefing-consolidated.md` na estrutura de inicializacao.
+- **Skills:** `/feature` e `/evolve-briefing` atualizados com fluxo de criacao de branch, briefing iterativo em modo branch, e propagacao ao consolidado.
+- **impl-executor.md, impl-frontend.md, impl-backend.md:** Secao "Uso de MCPs" com Context7 scoped, AWS MCPs condicionais, GitHub MCP, shadcn MCP, Playwright.
+- **lens-19-cost.md:** Secao "Uso de MCPs" com AWS Pricing condicional.
+- **ARCHITECTURAL_PLAYBOOK.md:** Secao 4.2 com imutabilidade e consolidado, secao 4.3 com contextualizacao a partir do consolidado, secao 4.6.1 (Evolution Branches) completa com propagacao ao consolidado/gates imutaveis/regras de reopen, secao 9 (MCPs) expandida com orquestracao per-agent/per-phase.
+- **self-improve.md:** Principio 6 (documentacao do plugin obrigatoria), CLAUDE.md no contexto de operacao, passo 6 no fluxo de execucao, validacao de coerencia inclui os 4 arquivos + _core.
+- **PLUGIN_BRIEFING.md:** Secao "Fase de Evolucao" reescrita com trunk imutavel, briefing consolidado, gates imutaveis, modos extend/reopen com regras estritas, human-gate em duas etapas. Secao de versionamento atualizada com regra de documentacao obrigatoria.
+- **CLAUDE.md:** Estrutura de pastas atualizada com artefatos de branches e consolidado, estrategia MCP expandida com ativacao condicional e regras de eficiencia. Secao "Documentacao do plugin (regra operacional)" com 5 alvos obrigatorios.
+- **ARCHITECTURAL_PLAYBOOK.md (secao 11):** Checklist de completude explicita com 5 alvos: _core, CHANGELOG, README, GUIDE, CLAUDE.md.
+
+## [0.1.0] - 2026-04-26
+
+### Added
+
+- **Core:** 7 arquivos fundamentais em `_core/` (PLAYBOOK, FRAMEWORK, PIPELINE, ESCOLHAS, PIPELINE_SDD, BRIEFING_PLUGIN, CLAUDE-MD template).
+- **Briefing agents (4):** briefing-ingest, briefing-foresight, briefing-radar, briefing-resolver.
+- **Modeling agents (34):** 31 lens agents (1 por lente, organizados em 8 ondas), architecture-gate, stack-gate, phase-2-orchestrator. Cada lens agent carrega o conteudo integral da lente do MODELING_FRAMEWORK.md.
+- **SDD agents (4):** sdd-substrate, sdd-slice, sdd-planner, sdd-stochastic. Conteudo do SDD_PIPELINE.md distribuido integralmente entre os 4 agentes por escopo funcional.
+- **Implementing agents (5):** impl-orchestrator, impl-frontend, impl-backend, impl-executor, impl-reviewer.
+- **QA agents (2):** qa-orchestrator, qa-executor.
+- **Evolving agents (3):** evolving-router (com loops aninhados), evolving-feature (feature ripple), evolving-bugfix (fix com propagacao ao Brain).
+- **Transversal agents (6):** brain-map, claude-md-generator, git-ops, gap-radar, self-improve, project-init.
+- **Skills (26):** /ingest, /foresight, /radar, /readiness, /model, /gate-arch, /gate-stack, /phase2, /spec, /plan, /task, /implement, /review, /storybook, /feature, /fix, /evolve-briefing, /init, /status, /sync, /commit, /push, /pr, /claude-md, /self-improve, /plugin-status.
+- **Schemas (46):** briefing-schema, lens-output-schema, 31 per-lens schemas, gate schemas, SDD schemas, task/plan schemas, metadata schema, bug-log schema.
+- **Templates (10):** briefing, lens-output, ADR, stack-decision, slice-spec, implementation-plan, task, bug-entry, brain-claude-md, metadata templates.
+- **Plugin manifest:** `.claude-plugin/plugin.json` com metadata do plugin.
+- **CLAUDE.md do plugin:** Instrucoes globais para o Claude Code.
+- **README.md:** Documentacao completa do plugin.
+- **GUIDE.md:** Guia de uso detalhado.

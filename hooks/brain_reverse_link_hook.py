@@ -1,0 +1,1261 @@
+#!/usr/bin/env python3
+"""Dimmy Dev — PostToolUse + SessionEnd hook: reverse-link + session heartbeat.
+
+Este hook roda em dois eventos:
+
+- **PostToolUse** (Edit/Write/MultiEdit): detecta paths sob `{slug}-brain/` e
+  agrega-os em estado por sessao. Em vez de emitir uma instrucao ao assistente
+  a CADA edicao (ruidoso em ondas inteiras de modelagem com 5+ lentes x N edits),
+  o hook usa **debounce por path** dentro de uma janela curta e **agrupamento por
+  sessao** com flush diferido.
+- **SessionEnd**: emite uma unica instrucao final consolidada para o assistente
+  invocar `/brain-map reverse-link-only` cobrindo todos os paths agregados na
+  sessao. Idempotente — invocacao multipla e segura.
+
+Estrategia de debounce/agregacao (v0.12.4+, fechando G6):
+
+1. **Estado por sessao** persistido em `/tmp/dimmy-dev-hook-{session_id}.json`.
+   Cada entrada: `{ path: ISO-8601_first_seen }`. session_id vem do payload
+   do harness (campo `session_id` em PostToolUse/SessionEnd; fallback para PID
+   do processo pai).
+2. **Janela de debounce por path:** dentro de uma janela de DEBOUNCE_WINDOW_SECONDS
+   (default 30s), o mesmo path so emite instrucao uma vez no PostToolUse. Edicoes
+   subsequentes do mesmo path dentro da janela apenas atualizam `last_seen`.
+3. **Tamanho do batch:** quando o estado acumula mais de BATCH_THRESHOLD paths
+   distintos, emitir instrucao consolidada cobrindo TODOS no PostToolUse corrente
+   (early-flush) — evita perder back-link em sessoes muito longas que nunca
+   acionam SessionEnd (ex.: kill do processo).
+4. **Flush em SessionEnd:** emite instrucao final cobrindo todos os paths
+   agregados que ainda nao foram emitidos (campo `emitted: bool` por entrada).
+5. **TTL implicito:** estado e arquivo /tmp; SO limpa periodicamente. Sem GC
+   manual.
+
+Este desenho preserva o protocolo canonico: hook NUNCA executa `/brain-map`
+sozinho. Apenas instrui o assistente via `additionalContext` (evento agregado
+ou consolidado).
+
+Contrato dos eventos (claude-code):
+- Input via stdin: JSON com `tool_input`, `tool_response`, `session_id`,
+  `hook_event_name` (em SessionEnd vem null para tool_input).
+- Output via stdout: JSON com `hookSpecificOutput.additionalContext` (opcional).
+
+Heartbeat de sessao concorrente (v1.3.1+, fechando G1/G5/G6 do protocolo):
+
+- Sempre que o hook detecta um artefato do Brain, atualiza
+  `{brain}/_graph/.session-heartbeat.yaml` com `current_session.session_id`,
+  `started_at`, `last_heartbeat_at`, `last_action`, `agent_or_skill`, `pid`.
+- Antes de gravar, le o heartbeat anterior. Se `session_id` for diferente E
+  `now - last_heartbeat_at` < 5min, emite warning critico de sessao concorrente
+  (apenas uma vez por sessao via flag `_heartbeat_warned`).
+- Em SessionEnd, o hook move `current_session` para `last_session_end` com
+  `reason: graceful`.
+- Heartbeat e detectivo, nao bloqueante. Editar o arquivo manualmente quebra a
+  deteccao — o `warning:` no proprio YAML alerta o operador.
+- Implementado sem dep de PyYAML: parse via regex (chaves canonicas) e write via
+  template literal compativel com o schema documentado em
+  `_core/SESSION_HEARTBEAT_PROTOCOL.md`.
+
+Politica de filtragem (v0.12.5+):
+- Detecta Brain via duas estrategias, em ordem:
+  1. **Padrao canonico:** path contem `<slug>-brain/` (kebab-case + sufixo `-brain`).
+  2. **Fallback custom-layout (v0.12.5+):** path contem `metadata.yaml` adjacente em ancestral.
+     Stat barata: subir ate encontrar `metadata.yaml` com `project_slug:` no conteudo.
+     Limite: 6 niveis acima para nao varrer arvore inteira. Cache de detection
+     positiva no estado por sessao para evitar re-walk a cada PostToolUse.
+     Se detectado, registrar `_warned_custom_layout: true` no estado da sessao
+     (apenas um aviso por sessao, no proximo PostToolUse, instruindo o assistente
+     a recomendar renomeacao para padrao canonico).
+- Ignora `_graph/`, `operational/logs/`, `CLAUDE.md` raiz do Brain.
+- Apenas `.md`/`.yaml`/`.yml`.
+
+Interacao com `{repo-root}/CLAUDE.md` (v1.9.0+, esclarecimento canonico v1.9.1+):
+
+- O `{repo-root}/CLAUDE.md` (mapa raiz do projeto, acima do Brain — fora do escopo de varredura deste hook)
+  e **gerido pelo agente `project-structure-curator`** (sub-passo final do `/brain-map rebuild`).
+- Hook **NAO injeta back-link** em edicoes do `{repo-root}/CLAUDE.md` — esse arquivo nao tem
+  `consumers[]` reverso (nao e artefato do Brain). Hook simplesmente ignora — `is_brain_artifact()`
+  retorna False para paths fora de `{slug}-brain/`.
+- Operador pode editar manualmente o `{repo-root}/CLAUDE.md` (customizacoes pessoais fora das secoes
+  alvo do curator). Curator preserva essas customizacoes via Edit cirurgico — sobrescreve **apenas**
+  4 elementos canonicos: (1) linha `**Plugin:** ...`, (2) linha `**Briefing atual:** ...`,
+  (3) secao `## Estrutura do Projeto`, (4) secao `## Pasta \`core/\` — Apontamentos Vivos`.
+
+v1.8.0+ — Edicoes em `{repo-root}/core/{tema}/*.md` (pasta core/, irma do Brain):
+- Hook detecta edicoes via `is_core_artifact()` (sem `_warned_custom_layout`).
+- Quando arquivo novo sob `core/{tema}/`: injeta header canonico (9 campos minimos).
+- Quando arquivo existente sob `core/{tema}/`: atualiza `last_updated_at` + `briefing_version_at_last_update`.
+- Detalhes em `_core/CORE_FOLDER_PROTOCOL.md` + `schemas/core/core-artifact-schema.md`.
+
+v1.20.0+ — Edicoes em `{repo-root}/_strategic/{slug-mapping}/*.md` (pasta `_strategic/`, sibling de `core/`):
+- Hook detecta edicoes via `is_strategic_artifact()` (paralela a `is_core_artifact()`).
+- Strategic Mapping (SM) e camada paralela transversal — separada semanticamente de Empirical Canonical (`core/`).
+- Quando arquivo novo sob `_strategic/{slug}/`: injeta header canonico com `canonical_topic: strategic_mapping` automatico.
+- Quando arquivo existente: atualiza timestamps + briefing_version.
+- Namespace no grafo permanece `core:{id}` para minimizar disruption (decisao operador v1.20.0).
+- Detalhes em `_core/STRATEGIC_MAPPING_PROTOCOL.md` v1.2.0+.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import time
+import tempfile
+from pathlib import Path, PurePosixPath
+
+
+BRAIN_DIR_PATTERN = re.compile(r"(^|/)([a-z0-9][a-z0-9-]*)-brain(/|$)")
+SKIP_SUBPATHS = ("/_graph/", "/operational/logs/")
+ALLOWED_SUFFIXES = (".md", ".yaml", ".yml")
+CUSTOM_LAYOUT_MAX_DEPTH = 6
+METADATA_PROJECT_SLUG_PATTERN = re.compile(r"^project_slug\s*:", re.MULTILINE)
+
+ACTIVE_TRACK_TYPE_PATTERN = re.compile(
+    r"^active_track\s*:\s*\n(?:[ \t]+.*\n)*?[ \t]+type\s*:\s*([a-zA-Z]+)",
+    re.MULTILINE,
+)
+ACTIVE_TRACK_SLUG_PATTERN = re.compile(
+    r"^active_track\s*:\s*\n(?:[ \t]+.*\n)*?[ \t]+branch_slug\s*:\s*([^\s\n#]+)",
+    re.MULTILINE,
+)
+
+DEBOUNCE_WINDOW_SECONDS = 30
+BATCH_THRESHOLD = 8
+
+STATE_PREFIX = "dimmy-dev-hook-"
+
+HEARTBEAT_FILENAME = ".session-heartbeat.yaml"
+HEARTBEAT_STALENESS_WARN_SECONDS = 5 * 60  # < 5min => sessao concorrente ativa
+HEARTBEAT_STALENESS_TIMEOUT_SECONDS = 30 * 60  # >= 30min => orfao/crash
+HEARTBEAT_REWARN_INTERVAL_DEFAULT_SECONDS = 30 * 60  # v1.5.0+ default: re-warn a cada 30min se concorrente persiste
+
+HEARTBEAT_SESSION_ID_PATTERN = re.compile(
+    r"^current_session\s*:\s*\n(?:[ \t]+.*\n)*?[ \t]+session_id\s*:\s*([^\s\n#]+)",
+    re.MULTILINE,
+)
+HEARTBEAT_LAST_AT_PATTERN = re.compile(
+    r"^current_session\s*:\s*\n(?:[ \t]+.*\n)*?[ \t]+last_heartbeat_at\s*:\s*([^\s\n#]+)",
+    re.MULTILINE,
+)
+HEARTBEAT_AGENT_PATTERN = re.compile(
+    r"^current_session\s*:\s*\n(?:[ \t]+.*\n)*?[ \t]+agent_or_skill\s*:\s*([^\n#]+)",
+    re.MULTILINE,
+)
+
+
+def resolve_active_track(brain_root: str) -> str | None:
+    """Le metadata.yaml do brain_root e devolve string identificadora da track ativa.
+
+    Retorna:
+      - "trunk" se active_track.type == trunk
+      - "branch:<slug>" se active_track.type == branch e branch_slug presente
+      - None se ausente, ilegivel ou type desconhecido (caller injeta sem --track).
+    """
+    try:
+        meta_path = Path(brain_root) / "metadata.yaml"
+        if not meta_path.is_file():
+            return None
+        content = meta_path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+    type_match = ACTIVE_TRACK_TYPE_PATTERN.search(content)
+    if type_match is None:
+        return None
+    track_type = type_match.group(1).strip().lower()
+    if track_type == "trunk":
+        return "trunk"
+    if track_type == "branch":
+        slug_match = ACTIVE_TRACK_SLUG_PATTERN.search(content)
+        if slug_match is None:
+            return None
+        slug = slug_match.group(1).strip().strip('"').strip("'")
+        if not slug or slug.lower() in ("null", "~"):
+            return None
+        return f"branch:{slug}"
+    return None
+
+
+def derive_brain_root_from_path(file_path: str) -> str | None:
+    """Para padrao canonico `<slug>-brain/`, devolve o root absoluto do brain."""
+    try:
+        resolved = str(Path(file_path).resolve()).replace("\\", "/")
+    except (OSError, ValueError):
+        return None
+    match = BRAIN_DIR_PATTERN.search(resolved)
+    if match is None:
+        return None
+    end_idx = resolved.find(f"{match.group(2)}-brain")
+    if end_idx < 0:
+        return None
+    return resolved[: end_idx + len(match.group(2)) + len("-brain")]
+
+
+def find_brain_root_via_metadata(file_path: str) -> str | None:
+    """Fallback v0.12.5+: detecta Brain renomeado procurando metadata.yaml em ancestrais.
+
+    Retorna path absoluto do diretorio do Brain (onde metadata.yaml mora) ou None.
+    Limite de profundidade evita varrer arvore inteira em sistema de arquivos grande.
+    """
+    try:
+        current = Path(file_path).resolve().parent
+    except (OSError, ValueError):
+        return None
+
+    for _ in range(CUSTOM_LAYOUT_MAX_DEPTH):
+        candidate = current / "metadata.yaml"
+        if candidate.is_file():
+            try:
+                content = candidate.read_text(encoding="utf-8", errors="replace")
+                if METADATA_PROJECT_SLUG_PATTERN.search(content):
+                    return str(current).replace("\\", "/")
+            except OSError:
+                pass
+        if current.parent == current:
+            break
+        current = current.parent
+    return None
+
+
+def is_brain_artifact(file_path: str) -> tuple[bool, str | None]:
+    """Determina se o path e um artefato do Brain elegivel para reverse-link.
+
+    Retorna (eligible, custom_brain_root). custom_brain_root != None indica
+    layout custom (Brain renomeado) — emite warning unico por sessao.
+    """
+    if not file_path:
+        return False, None
+
+    norm = file_path.replace("\\", "/")
+    custom_root: str | None = None
+
+    if BRAIN_DIR_PATTERN.search(norm):
+        # Padrao canonico — caminho rapido.
+        pass
+    else:
+        # Fallback custom-layout: procura metadata.yaml em ancestrais.
+        custom_root = find_brain_root_via_metadata(file_path)
+        if custom_root is None:
+            return False, None
+        # Verificar que o file_path esta de fato sob custom_root.
+        try:
+            resolved = str(Path(file_path).resolve()).replace("\\", "/")
+            if not resolved.startswith(custom_root + "/"):
+                return False, None
+        except (OSError, ValueError):
+            return False, None
+
+    for skip in SKIP_SUBPATHS:
+        if skip in norm:
+            return False, custom_root
+
+    pure = PurePosixPath(norm)
+    if pure.suffix.lower() not in ALLOWED_SUFFIXES:
+        return False, custom_root
+
+    if pure.name == "CLAUDE.md":
+        parent_str = str(pure.parent).replace("\\", "/")
+        match = BRAIN_DIR_PATTERN.search(parent_str)
+        if match:
+            after = parent_str.split(match.group(2) + "-brain", 1)[-1]
+            if after in ("", "/"):
+                return False, custom_root
+        elif custom_root is not None:
+            # CLAUDE.md raiz no layout custom: parent e o proprio brain root.
+            if str(pure.parent).replace("\\", "/").rstrip("/") == custom_root.rstrip("/"):
+                return False, custom_root
+
+    return True, custom_root
+
+
+def state_file_for(session_id: str) -> Path:
+    safe = re.sub(r"[^a-zA-Z0-9_.-]", "_", session_id or "default")
+    return Path(tempfile.gettempdir()) / f"{STATE_PREFIX}{safe}.json"
+
+
+def load_state(session_id: str) -> dict:
+    path = state_file_for(session_id)
+    if not path.exists():
+        return {"paths": {}}
+    try:
+        with path.open("r", encoding="utf-8") as f:
+            data = json.load(f)
+            if not isinstance(data, dict) or "paths" not in data:
+                return {"paths": {}}
+            return data
+    except (json.JSONDecodeError, OSError):
+        return {"paths": {}}
+
+
+def save_state(session_id: str, state: dict) -> None:
+    path = state_file_for(session_id)
+    try:
+        with path.open("w", encoding="utf-8") as f:
+            json.dump(state, f)
+    except OSError:
+        pass
+
+
+def clear_state(session_id: str) -> None:
+    path = state_file_for(session_id)
+    try:
+        if path.exists():
+            path.unlink()
+    except OSError:
+        pass
+
+
+def now_ts() -> float:
+    return time.time()
+
+
+def build_consolidated_instruction(paths: list[str], reason: str, track: str | None = None) -> str:
+    track_flag = f" --track {track}" if track else ""
+    track_note = (
+        f" (track ativa resolvida do `metadata.yaml#active_track`: `{track}`)"
+        if track
+        else " (track ativa nao resolvida — assistente deve resolver via `metadata.yaml#active_track` antes de invocar)"
+    )
+    if len(paths) == 1:
+        return (
+            f"[dimmy-dev hook | {reason}] O arquivo `{paths[0]}` foi editado nesta sessao. "
+            f"Para manter `consumers[]` reverso consistente com `sources[]`/`anchor_refs[]`, "
+            f"invoque `/brain-map reverse-link-only --target {paths[0]}{track_flag}` ao final do passo "
+            f"corrente.{track_note} Operacao idempotente, sem human-gate."
+        )
+    listed = "\n".join(f"  - {p}" for p in paths)
+    return (
+        f"[dimmy-dev hook | {reason}] {len(paths)} artefato(s) do Brain editados nesta sessao:\n"
+        f"{listed}\n"
+        f"Para manter `consumers[]` reverso consistente com `sources[]`/`anchor_refs[]`, invoque "
+        f"`/brain-map reverse-link-only{track_flag}` UMA UNICA VEZ cobrindo os paths acima ao final do passo "
+        f"corrente (ou agora, se ja agrupou trabalho suficiente).{track_note} Operacao idempotente, sem human-gate. "
+        f"Se preferir, invoque `/brain-map rebuild{track_flag}` para snapshot completo — back-link e subset do rebuild."
+    )
+
+
+def emit(payload_dict: dict) -> None:
+    sys.stdout.write(json.dumps(payload_dict))
+
+
+def build_custom_layout_warning(custom_root: str) -> str:
+    return (
+        f"[dimmy-dev hook | custom-layout] Detectei artefato do Brain em layout customizado "
+        f"(Brain em `{custom_root}` sem sufixo `-brain/`). O hook tolerou via fallback "
+        f"(metadata.yaml ancestral), mas o padrao canonico do plugin e `<slug>-brain/`. "
+        f"Recomendo renomear a pasta para o padrao para garantir compatibilidade total com "
+        f"futuras versoes (algumas skills usam o padrao canonico para autodescobrir o Brain). "
+        f"Aviso unico por sessao."
+    )
+
+
+def heartbeat_path(brain_root: str) -> Path:
+    return Path(brain_root) / "_graph" / HEARTBEAT_FILENAME
+
+
+def parse_iso8601_to_ts(value: str) -> float | None:
+    if not value:
+        return None
+    try:
+        from datetime import datetime
+        v = value.strip().strip('"').strip("'")
+        if v.endswith("Z"):
+            v = v[:-1] + "+00:00"
+        return datetime.fromisoformat(v).timestamp()
+    except (ValueError, ImportError):
+        return None
+
+
+def now_iso() -> str:
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def read_heartbeat(brain_root: str) -> dict | None:
+    """Le heartbeat YAML via regex (sem dep de PyYAML).
+
+    Retorna dict com chaves opcionais: session_id, last_heartbeat_at, agent_or_skill.
+    Retorna None se arquivo ausente ou ilegivel.
+    """
+    path = heartbeat_path(brain_root)
+    try:
+        if not path.is_file():
+            return None
+        content = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+    out: dict = {}
+    sid = HEARTBEAT_SESSION_ID_PATTERN.search(content)
+    if sid:
+        v = sid.group(1).strip().strip('"').strip("'")
+        if v and v.lower() not in ("null", "~"):
+            out["session_id"] = v
+    last = HEARTBEAT_LAST_AT_PATTERN.search(content)
+    if last:
+        v = last.group(1).strip().strip('"').strip("'")
+        if v and v.lower() not in ("null", "~"):
+            out["last_heartbeat_at"] = v
+    agent = HEARTBEAT_AGENT_PATTERN.search(content)
+    if agent:
+        v = agent.group(1).strip().strip('"').strip("'")
+        if v and v.lower() not in ("null", "~"):
+            out["agent_or_skill"] = v
+    return out
+
+
+def write_heartbeat(
+    brain_root: str,
+    session_id: str,
+    started_at: str,
+    last_heartbeat_at: str,
+    last_action: str,
+    agent_or_skill: str,
+    pid: int | None,
+    last_session_end: dict | None = None,
+) -> None:
+    """Escreve heartbeat YAML preservando formato canonico do protocolo.
+
+    Sem dep de PyYAML — emite YAML literal compatible com o schema documentado
+    em `_core/SESSION_HEARTBEAT_PROTOCOL.md`.
+    """
+    path = heartbeat_path(brain_root)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return
+
+    lines = [
+        "---",
+        'schema_version: "1.0"',
+        "current_session:",
+        f'  session_id: "{session_id}"',
+        f'  started_at: "{started_at}"',
+        f'  last_heartbeat_at: "{last_heartbeat_at}"',
+        f'  last_action: "{last_action}"',
+        f'  agent_or_skill: "{agent_or_skill}"',
+    ]
+    if pid is not None:
+        lines.append(f"  pid: {pid}")
+    else:
+        lines.append("  pid: null")
+
+    if last_session_end:
+        lines.append("last_session_end:")
+        for key in ("session_id", "ended_at", "reason"):
+            v = last_session_end.get(key)
+            if v is None:
+                lines.append(f"  {key}: null")
+            else:
+                lines.append(f'  {key}: "{v}"')
+    else:
+        lines.append("last_session_end: null")
+
+    lines.append(
+        'warning: "Heartbeat para deteccao de sessao concorrente. Editar manualmente quebra deteccao."'
+    )
+
+    body = "\n".join(lines) + "\n"
+    try:
+        path.write_text(body, encoding="utf-8")
+    except OSError:
+        pass
+
+
+def heartbeat_concurrency_warning(prev: dict, age_seconds: float) -> str | None:
+    """Gera warning se heartbeat anterior pertence a sessao distinta e esta < 5min.
+
+    Retorna string de warning ou None se nao ha conflito.
+    """
+    if not prev:
+        return None
+    prev_session = prev.get("session_id")
+    if not prev_session:
+        return None
+    if age_seconds >= HEARTBEAT_STALENESS_WARN_SECONDS:
+        return None
+    agent = prev.get("agent_or_skill") or "desconhecido"
+    last_at = prev.get("last_heartbeat_at") or "desconhecido"
+    return (
+        f"[dimmy-dev hook | session-heartbeat | WARNING CRITICO] Detectei outra sessao do plugin "
+        f"ATIVA agora neste Brain (session_id `{prev_session}`, ultimo agente `{agent}`, "
+        f"ultimo heartbeat `{last_at}`, idade {int(age_seconds)}s < 5min). Continuar a escrever "
+        f"em paralelo pode gerar conflitos de merge no Brain, divergencias canonicas e quebra de "
+        f"`evidence.graph_snapshot.run_id`. RECOMENDACAO: verificar com o operador se ha de fato "
+        f"outra sessao em curso e, se sim, pausar uma das duas. Detectivo, nao bloqueante."
+    )
+
+
+def _resolve_rewarn_interval_seconds(brain_root: str) -> int:
+    """Resolve rewarn_interval_minutes do metadata.yaml#concurrency_policy ou default.
+
+    v1.5.0+ — fechamento de I4. Retorna interval em SEGUNDOS. 0 = warn-once legado.
+    Falha silenciosa para default (best-effort, hook nao deve quebrar por config malformada).
+    """
+    try:
+        metadata_path = os.path.join(os.path.dirname(brain_root), "metadata.yaml")
+        if not os.path.isfile(metadata_path):
+            metadata_path = os.path.join(brain_root, "metadata.yaml")
+        if not os.path.isfile(metadata_path):
+            return HEARTBEAT_REWARN_INTERVAL_DEFAULT_SECONDS
+        with open(metadata_path, "r", encoding="utf-8") as fh:
+            text = fh.read()
+        match = re.search(
+            r"^concurrency_policy\s*:\s*\n(?:[ \t]+.*\n)*?[ \t]+rewarn_interval_minutes\s*:\s*(\d+)",
+            text,
+            re.MULTILINE,
+        )
+        if not match:
+            return HEARTBEAT_REWARN_INTERVAL_DEFAULT_SECONDS
+        minutes = int(match.group(1))
+        if minutes < 0:
+            return HEARTBEAT_REWARN_INTERVAL_DEFAULT_SECONDS
+        return minutes * 60
+    except Exception:
+        return HEARTBEAT_REWARN_INTERVAL_DEFAULT_SECONDS
+
+
+def update_heartbeat_for_session(
+    brain_root: str,
+    session_id: str,
+    last_action: str,
+    agent_or_skill: str,
+    state: dict,
+) -> str | None:
+    """Atualiza heartbeat e retorna warning de concorrencia se aplicavel.
+
+    Side effect: grava o arquivo. Mantem estado por sessao (`_heartbeat_started_at`,
+    `_heartbeat_warned_at`) — v1.5.0+ usa timestamp ISO-8601 em vez de boolean,
+    permitindo re-warn periodico apos rewarn_interval_minutes (default 30min;
+    configuravel via metadata.yaml#concurrency_policy.rewarn_interval_minutes;
+    valor 0 = warn-once legado).
+
+    Migracao automatica do estado legado: se state contem `_heartbeat_warned: true`
+    (boolean), sera reinterpretado como `_heartbeat_warned_at: started_at` (warned no
+    inicio da sessao — re-warn dispara apos rewarn_interval).
+    """
+    now = now_iso()
+    now_ts = time.time()
+    pid = os.getppid() or None
+    started = state.get("_heartbeat_started_at") or now
+
+    # Migracao do estado legado boolean -> timestamp.
+    if state.get("_heartbeat_warned") is True and not state.get("_heartbeat_warned_at"):
+        state["_heartbeat_warned_at"] = started
+    if "_heartbeat_warned" in state:
+        # Limpar boolean legado para evitar logica duplicada.
+        state.pop("_heartbeat_warned", None)
+
+    prev = read_heartbeat(brain_root)
+    warning: str | None = None
+
+    if prev:
+        prev_session = prev.get("session_id")
+        same_session = prev_session == session_id
+
+        if not same_session:
+            prev_ts = parse_iso8601_to_ts(prev.get("last_heartbeat_at") or "")
+            if prev_ts is not None:
+                age = max(0.0, now_ts - prev_ts)
+                if age < HEARTBEAT_STALENESS_WARN_SECONDS:
+                    # Concorrencia ATIVA detectada. Decidir entre primeira emissao,
+                    # re-emissao apos cooling-off, ou silencio.
+                    warned_at_ts = parse_iso8601_to_ts(
+                        state.get("_heartbeat_warned_at") or ""
+                    )
+                    rewarn_interval = _resolve_rewarn_interval_seconds(brain_root)
+
+                    if warned_at_ts is None:
+                        # Primeira emissao nesta sessao.
+                        warning = heartbeat_concurrency_warning(prev, age)
+                        state["_heartbeat_warned_at"] = now
+                    elif rewarn_interval > 0 and (now_ts - warned_at_ts) >= rewarn_interval:
+                        # Re-emissao apos cooling-off.
+                        elapsed_minutes = int((now_ts - warned_at_ts) / 60)
+                        base = heartbeat_concurrency_warning(prev, age)
+                        warning = (
+                            f"[!] CRITICO RE-EMITIDO: outra sessao continua ativa apos "
+                            f"{elapsed_minutes} minutos do ultimo aviso.\n\n" + base
+                        )
+                        state["_heartbeat_warned_at"] = now
+                    # else: cooling-off — silenciar
+        else:
+            # Mesma sessao prosseguindo: limpar warned_at (concorrencia anterior deixou de existir).
+            state.pop("_heartbeat_warned_at", None)
+
+    state["_heartbeat_started_at"] = started
+
+    write_heartbeat(
+        brain_root=brain_root,
+        session_id=session_id,
+        started_at=started,
+        last_heartbeat_at=now,
+        last_action=last_action,
+        agent_or_skill=agent_or_skill,
+        pid=pid,
+        last_session_end=None,
+    )
+    return warning
+
+
+def finalize_heartbeat_session_end(brain_root: str, session_id: str, state: dict) -> None:
+    """Move current_session para last_session_end com reason=graceful."""
+    started = state.get("_heartbeat_started_at") or now_iso()
+    ended = now_iso()
+    last_end = {
+        "session_id": session_id,
+        "ended_at": ended,
+        "reason": "graceful",
+    }
+    write_heartbeat(
+        brain_root=brain_root,
+        session_id="",
+        started_at=started,
+        last_heartbeat_at=ended,
+        last_action="session-end",
+        agent_or_skill="hook:brain_reverse_link",
+        pid=None,
+        last_session_end=last_end,
+    )
+
+
+# =============================================================================
+# v1.8.0+ — core/ folder governance
+# =============================================================================
+
+CORE_FOLDER_PATTERN = re.compile(r"(^|/)core/")
+
+# v1.20.0+: pasta agregadora Strategic Mapping sibling de core/ no repo root
+STRATEGIC_FOLDER_PATTERN = re.compile(r"(^|/)_strategic/")
+
+# Regex para extrair version do briefing-mestre
+BRIEFING_VERSION_PATTERN = re.compile(r'^version\s*:\s*"?([0-9]+\.[0-9]+\.[0-9]+)"?', re.MULTILINE)
+
+
+# v1.28.0+: pastas canonicas transversais cujo nome de diretorio difere do canonical_topic
+# canonico esperado pelos schemas especializados. core/security/ mapeia para "security"
+# (pasta == canonico) e portanto NAO precisa de entrada aqui.
+CANONICAL_TOPIC_REMAP = {
+    "harness": "harness_design",
+    "system-planes": "system_planes",
+}
+
+
+def is_core_artifact(file_path: str) -> tuple[bool, str | None, str | None]:
+    """Determina se o path e um artefato `core/{tema}/*.md` (v1.8.0+).
+
+    Retorna (eligible, repo_root, canonical_topic).
+    - eligible: True se o path esta sob `{repo-root}/core/{tema}/...md`
+    - repo_root: path absoluto do diretorio raiz do monorepo (acima de core/ e do Brain)
+    - canonical_topic: nome da subpasta `{tema}` (primeiro segmento sob core/)
+
+    v1.13.0+ — Exclui paths sob `_core/` (doutrina interna do plugin) que tipicamente
+    contem segmentos `core/` aninhados (ex.: `_core/ABSTRACTION/core/`, `_core/MODELING_PORTAL/core/`).
+    Esses NAO sao artefatos `core/` do projeto materializado e nao devem receber
+    header canonico injetado pelo hook.
+    """
+    if not file_path:
+        return False, None, None
+
+    norm = file_path.replace("\\", "/")
+
+    # Aceitar apenas .md por enquanto (v1.8.0)
+    if not norm.lower().endswith(".md"):
+        return False, None, None
+
+    # v1.13.0+: excluir explicitamente paths sob `_core/` (doutrina interna do plugin).
+    # `_core/` e diretorio do plugin Dimmy Dev contendo protocolos canonicos, frameworks,
+    # taxonomias. Quando esses substratos sao fragmentados por P19, podem ter subpastas
+    # chamadas `core/` (ex.: `_core/ABSTRACTION/core/TAXONOMY.md`, `_core/MODELING_PORTAL/core/lens-NN/`).
+    # Esses paths NAO sao artefatos do `core/` do projeto e devem ser ignorados.
+    if "/_core/" in norm:
+        return False, None, None
+
+    # Localizar segmento "/core/" no path
+    match = CORE_FOLDER_PATTERN.search(norm)
+    if match is None:
+        return False, None, None
+
+    try:
+        resolved = str(Path(file_path).resolve()).replace("\\", "/")
+    except (OSError, ValueError):
+        return False, None, None
+
+    # Re-checagem apos resolve (paths simbolicos podem normalizar de forma diferente)
+    if "/_core/" in resolved:
+        return False, None, None
+
+    core_idx = resolved.find("/core/")
+    if core_idx < 0:
+        return False, None, None
+
+    repo_root = resolved[:core_idx]
+    rest = resolved[core_idx + len("/core/"):]
+    if not rest:
+        return False, repo_root, None
+
+    # canonical_topic = primeiro segmento apos core/
+    parts = rest.split("/")
+    canonical_topic = parts[0] if parts and parts[0] else None
+
+    # v1.28.0+: remapear pastas transversais cujo nome de diretorio difere do canonical_topic
+    # canonico (harness/ -> harness_design, system-planes/ -> system_planes). core/security/ ->
+    # "security" (pasta == canonico). Defesa contra header injetado com topic divergente do
+    # esperado pelos schemas especializados (harness-agent-schema, system-plane-schema).
+    if canonical_topic in CANONICAL_TOPIC_REMAP:
+        canonical_topic = CANONICAL_TOPIC_REMAP[canonical_topic]
+
+    # Excluir README.md raiz do core/ (sem tema) e arquivos diretamente em core/ sem subpasta
+    if not canonical_topic or len(parts) < 2:
+        return False, repo_root, canonical_topic
+
+    return True, repo_root, canonical_topic
+
+
+def is_strategic_artifact(file_path: str) -> tuple[bool, str | None, str | None]:
+    """Determina se o path e um artefato `_strategic/{slug-mapping}/*.md` (v1.20.0+).
+
+    Retorna (eligible, repo_root, sm_slug).
+    - eligible: True se o path esta sob `{repo-root}/_strategic/{slug-mapping}/...md`
+    - repo_root: path absoluto do diretorio raiz do monorepo (sibling de `_strategic/` e `core/`)
+    - sm_slug: nome da subpasta `{slug-mapping}` (primeiro segmento sob `_strategic/`)
+
+    Paralela a `is_core_artifact()` mas dispara em paths sob `_strategic/`. Quando eligible,
+    o handler injeta header canonico com `canonical_topic: strategic_mapping` (em vez de
+    inferir como artefato empirico).
+
+    v1.20.0+ — Pasta agregadora canonica de Strategic Mappings realocada de `core/_strategic/`
+    para `_strategic/` sibling de `core/` no repo root. Separacao semantica de Empirical Canonical.
+    """
+    if not file_path:
+        return False, None, None
+
+    norm = file_path.replace("\\", "/")
+
+    if not norm.lower().endswith(".md"):
+        return False, None, None
+
+    # Excluir paths sob `_core/` (doutrina interna do plugin).
+    if "/_core/" in norm:
+        return False, None, None
+
+    match = STRATEGIC_FOLDER_PATTERN.search(norm)
+    if match is None:
+        return False, None, None
+
+    try:
+        resolved = str(Path(file_path).resolve()).replace("\\", "/")
+    except (OSError, ValueError):
+        return False, None, None
+
+    if "/_core/" in resolved:
+        return False, None, None
+
+    strat_idx = resolved.find("/_strategic/")
+    if strat_idx < 0:
+        return False, None, None
+
+    repo_root = resolved[:strat_idx]
+    rest = resolved[strat_idx + len("/_strategic/"):]
+    if not rest:
+        return False, repo_root, None
+
+    parts = rest.split("/")
+    sm_slug = parts[0] if parts and parts[0] else None
+
+    # Excluir .gitkeep da pasta agregadora raiz e arquivos diretamente em _strategic/ sem subpasta
+    if not sm_slug or len(parts) < 2:
+        return False, repo_root, sm_slug
+
+    return True, repo_root, sm_slug
+
+
+def find_brain_root_from_repo_root(repo_root: str) -> str | None:
+    """Localiza `{slug}-brain/` adjacente ao repo_root. Retorna path absoluto ou None.
+
+    Usado pelo core/ hook para ler briefing.version do Brain irmao.
+    """
+    if not repo_root:
+        return None
+    try:
+        repo_path = Path(repo_root)
+        if not repo_path.is_dir():
+            return None
+        for child in repo_path.iterdir():
+            if child.is_dir() and child.name.endswith("-brain"):
+                return str(child).replace("\\", "/")
+    except OSError:
+        return None
+    return None
+
+
+def read_briefing_version(brain_root: str) -> str | None:
+    """Le briefing.version do {brain_root}/briefing/briefing.md. Retorna string ou None."""
+    if not brain_root:
+        return None
+    try:
+        briefing_path = Path(brain_root) / "briefing" / "briefing.md"
+        if not briefing_path.is_file():
+            return None
+        content = briefing_path.read_text(encoding="utf-8", errors="replace")
+        # Frontmatter so ate o segundo `---`
+        match = re.search(r"^---\n(.*?)\n---", content, re.DOTALL)
+        if match:
+            frontmatter = match.group(1)
+            version_match = BRIEFING_VERSION_PATTERN.search(frontmatter)
+            if version_match:
+                return version_match.group(1)
+    except OSError:
+        return None
+    return None
+
+
+def has_core_header(content: str) -> bool:
+    """Detecta se o conteudo ja tem frontmatter canonico de artefato core/.
+
+    v1.8.0: reconhecia apenas `type: core_artifact`.
+    v1.28.0+: reconhece tambem headers ESPECIALIZADOS (harness/system-planes/security)
+    que usam `canonical_topic:` / `core_artifact_id:` sem necessariamente declarar
+    `type: core_artifact` — evita o dual-header (injecao de um 2o frontmatter ACIMA do
+    header especializado escrito pelos agentes briefing-harness/system-planes/security).
+    """
+    if not content.startswith("---\n"):
+        return False
+    match = re.search(r"^---\n(.*?)\n---", content, re.DOTALL)
+    if not match:
+        return False
+    frontmatter = match.group(1)
+    if "type: core_artifact" in frontmatter or "type:core_artifact" in frontmatter:
+        return True
+    return "canonical_topic:" in frontmatter or "core_artifact_id:" in frontmatter
+
+
+def derive_core_artifact_id(file_path: str, canonical_topic: str) -> str:
+    """Deriva core_artifact_id canonico: cd-{tema}-{slug} a partir do path.
+
+    v1.20.0+: tambem reconhece paths sob `_strategic/{sm-slug}/...` quando canonical_topic
+    e `strategic_mapping`. Para esses, parts[0] e o sm-slug (analogo ao tema em core/).
+    """
+    norm = file_path.replace("\\", "/")
+    # v1.20.0+: detectar primeiro `_strategic/` (Strategic Mapping sibling de core/)
+    strat_idx = norm.find("/_strategic/")
+    if strat_idx >= 0:
+        rest = norm[strat_idx + len("/_strategic/"):]
+    else:
+        core_idx = norm.find("/core/")
+        rest = norm[core_idx + len("/core/"):] if core_idx >= 0 else norm
+    # Remover extensao
+    if rest.endswith(".md"):
+        rest = rest[:-3]
+    # Substituir / por - e normalizar
+    parts = rest.split("/")
+    # parts[0] e o tema (em core/) ou o sm-slug (em _strategic/)
+    slug_parts = parts[1:]
+    slug = "-".join(slug_parts).replace("_", "-").lower()
+    # Remover prefixo - se houver (ex: _engine-decisions-log -> engine-decisions-log)
+    slug = re.sub(r"^-+", "", slug)
+    # Para SM, prefixo do id mantem cd- mas namespace logico distingue via canonical_topic
+    if canonical_topic == "strategic_mapping":
+        # parts[0] e o sm-slug; usar como segmento do id
+        return f"cd-strategic-{parts[0]}-{slug}" if slug else f"cd-strategic-{parts[0]}"
+    return f"cd-{canonical_topic}-{slug}"
+
+
+def infer_core_kind(file_path: str, content: str) -> str:
+    """Heuristica simples para inferir core_kind. Default: freeform."""
+    norm = file_path.replace("\\", "/").lower()
+    if "decision" in norm or "decisions-log" in norm or "_decisions" in norm:
+        return "decisions_log"
+    if norm.endswith(".json"):
+        return "data_sample"
+    if "report" in norm or "relatorio" in norm or "empirical" in norm:
+        return "empirical_report"
+    if "pipeline" in norm or "mockup" in norm or "snippet" in norm:
+        return "mockup"
+    # Heuristica de conteudo: muitos blocos de codigo Python = mockup
+    if content.count("```python") >= 3 or content.count("```yaml") >= 5:
+        return "mockup"
+    return "freeform"
+
+
+def get_canonical_timestamp() -> str:
+    """Wrapper para hooks/get_timestamp.py (v1.7.0+). Fallback para datetime se helper ausente."""
+    try:
+        helper = Path(__file__).parent / "get_timestamp.py"
+        if helper.is_file():
+            import subprocess
+            result = subprocess.run(
+                ["python3", str(helper)],
+                capture_output=True, text=True, timeout=2,
+            )
+            if result.returncode == 0:
+                return result.stdout.strip()
+    except Exception:
+        pass
+    # Fallback
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+00:00")
+
+
+def inject_core_header(file_path: str, canonical_topic: str, brain_root: str | None) -> str | None:
+    """Injeta header canonico em arquivo `core/` que nao tem header. Retorna nota para o assistente ou None se falhou."""
+    try:
+        path = Path(file_path)
+        if not path.is_file():
+            return None
+        content = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+    if has_core_header(content):
+        return None  # ja tem header — outro caminho atualiza timestamp
+
+    now_iso_ts = get_canonical_timestamp()
+    briefing_version = read_briefing_version(brain_root) if brain_root else None
+    bv = briefing_version or "unknown"
+    artifact_id = derive_core_artifact_id(file_path, canonical_topic)
+    core_kind = infer_core_kind(file_path, content)
+
+    header = (
+        "---\n"
+        f"core_artifact_id: {artifact_id}\n"
+        "type: core_artifact\n"
+        f"core_kind: {core_kind}\n"
+        f"created_at: \"{now_iso_ts}\"\n"
+        f"last_updated_at: \"{now_iso_ts}\"\n"
+        f"briefing_version_at_creation: \"{bv}\"\n"
+        f"briefing_version_at_last_update: \"{bv}\"\n"
+        "pointed_from_briefing: false\n"
+        "pointed_from_anchors: []\n"
+        f"canonical_topic: {canonical_topic}\n"
+        "---\n\n"
+    )
+
+    try:
+        path.write_text(header + content, encoding="utf-8")
+        return (
+            f"[dimmy-dev hook | core-header-injected] Header canonico v1.8.0 injetado em "
+            f"`{file_path}` (core_artifact_id: `{artifact_id}`, core_kind: `{core_kind}`, "
+            f"briefing_version: `{bv}`). Ver `_core/CORE_FOLDER_PROTOCOL.md`."
+        )
+    except OSError:
+        return None
+
+
+def update_core_header_timestamp(file_path: str, brain_root: str | None) -> str | None:
+    """Atualiza last_updated_at + briefing_version_at_last_update em arquivo core/ com header existente."""
+    try:
+        path = Path(file_path)
+        if not path.is_file():
+            return None
+        content = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+    if not has_core_header(content):
+        return None  # outro caminho injeta
+
+    match = re.search(r"^---\n(.*?)\n---", content, re.DOTALL)
+    if not match:
+        return None
+
+    frontmatter = match.group(1)
+    body = content[match.end():]
+    now_iso_ts = get_canonical_timestamp()
+    briefing_version = read_briefing_version(brain_root) if brain_root else None
+
+    # Preservacao canonica de campos opcionais (v1.13.0+ EMPIRICAL_PROTOCOL, anteriormente EMPIRICO_PROTOCOL):
+    # archetype, silence_canonization_alert, silence_canonization_reason,
+    # canonization_alert_extended_until, canonization_extension_reason,
+    # previous_artifact_ids sao PRESERVADOS automaticamente porque usamos
+    # re.sub() apenas nos campos last_updated_at e briefing_version_at_last_update.
+    # Demais campos do frontmatter permanecem intactos entre updates do hook.
+
+    # Update last_updated_at
+    new_frontmatter = re.sub(
+        r'^last_updated_at\s*:\s*"[^"]*"',
+        f'last_updated_at: "{now_iso_ts}"',
+        frontmatter,
+        flags=re.MULTILINE,
+    )
+
+    # Update briefing_version_at_last_update (se conseguimos ler briefing.version)
+    if briefing_version:
+        new_frontmatter = re.sub(
+            r'^briefing_version_at_last_update\s*:\s*"[^"]*"',
+            f'briefing_version_at_last_update: "{briefing_version}"',
+            new_frontmatter,
+            flags=re.MULTILINE,
+        )
+
+    if new_frontmatter == frontmatter:
+        return None  # nada mudou
+
+    new_content = "---\n" + new_frontmatter + "\n---" + body
+    try:
+        path.write_text(new_content, encoding="utf-8")
+        return None  # update silencioso (sem ruido por edit)
+    except OSError:
+        return None
+
+
+def handle_strategic_artifact(file_path: str) -> str | None:
+    """Detecta arquivo sob `_strategic/{slug}/`, decide entre inject ou update (v1.20.0+).
+
+    Paralela a `handle_core_artifact()` mas:
+    - Dispara em paths sob `{repo-root}/_strategic/` (sibling de `core/`).
+    - Forca `canonical_topic: strategic_mapping` no header injetado.
+    - Namespace logico no grafo permanece `core:{id}` (decisao operador v1.20.0).
+    """
+    eligible, repo_root, sm_slug = is_strategic_artifact(file_path)
+    if not eligible or not sm_slug:
+        return None
+
+    brain_root = find_brain_root_from_repo_root(repo_root) if repo_root else None
+
+    try:
+        content = Path(file_path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+    if has_core_header(content):
+        update_core_header_timestamp(file_path, brain_root)
+        return None
+    else:
+        # Forcar canonical_topic: strategic_mapping
+        return inject_core_header(file_path, "strategic_mapping", brain_root)
+
+
+def handle_core_artifact(file_path: str) -> str | None:
+    """Detecta arquivo `core/`, decide entre inject ou update. Retorna nota opcional."""
+    eligible, repo_root, canonical_topic = is_core_artifact(file_path)
+    if not eligible or not canonical_topic:
+        return None
+
+    brain_root = find_brain_root_from_repo_root(repo_root) if repo_root else None
+
+    try:
+        content = Path(file_path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+    if has_core_header(content):
+        # Atualizar timestamp (silencioso)
+        update_core_header_timestamp(file_path, brain_root)
+        return None
+    else:
+        # Injetar header (notifica assistente)
+        return inject_core_header(file_path, canonical_topic, brain_root)
+
+
+# =============================================================================
+# Brain handler (preexistente)
+# =============================================================================
+
+
+def handle_post_tool_use(payload: dict, session_id: str) -> int:
+    tool_input = payload.get("tool_input") or {}
+    file_path = tool_input.get("file_path")
+
+    # v1.20.0+: _strategic/ handling (precede core/ check; paths sao disjuntos — sibling de core/)
+    strategic_note = handle_strategic_artifact(file_path)
+    if strategic_note:
+        emit({
+            "hookSpecificOutput": {
+                "hookEventName": "PostToolUse",
+                "additionalContext": strategic_note,
+            }
+        })
+        return 0
+
+    # v1.8.0+: core/ handling (precede Brain check, paths sao disjuntos)
+    core_note = handle_core_artifact(file_path)
+    if core_note:
+        emit({
+            "hookSpecificOutput": {
+                "hookEventName": "PostToolUse",
+                "additionalContext": core_note,
+            }
+        })
+        return 0
+
+    eligible, custom_root = is_brain_artifact(file_path)
+    if not eligible:
+        return 0
+
+    brain_root = custom_root or derive_brain_root_from_path(file_path)
+    track = resolve_active_track(brain_root) if brain_root else None
+
+    state = load_state(session_id)
+    paths = state.setdefault("paths", {})
+    if track and not state.get("_track"):
+        state["_track"] = track
+    elif track and state.get("_track") and state["_track"] != track:
+        # Track mudou no meio da sessao (ex.: /track switch). Atualiza para a corrente.
+        state["_track"] = track
+    now = now_ts()
+
+    custom_layout_warning: str | None = None
+    if custom_root is not None and not state.get("_warned_custom_layout"):
+        state["_warned_custom_layout"] = True
+        custom_layout_warning = build_custom_layout_warning(custom_root)
+
+    heartbeat_warning: str | None = None
+    if brain_root:
+        heartbeat_warning = update_heartbeat_for_session(
+            brain_root=brain_root,
+            session_id=session_id,
+            last_action="edit",
+            agent_or_skill="hook:brain_reverse_link",
+            state=state,
+        )
+
+    entry = paths.get(file_path)
+
+    def _compose(instruction: str) -> str:
+        prefix_parts: list[str] = []
+        if heartbeat_warning:
+            prefix_parts.append(heartbeat_warning)
+        if custom_layout_warning:
+            prefix_parts.append(custom_layout_warning)
+        if prefix_parts:
+            return "\n\n".join(prefix_parts) + "\n\n" + instruction
+        return instruction
+
+    if entry is None:
+        # Path novo — registrar e emitir instrucao isolada.
+        paths[file_path] = {
+            "first_seen": now,
+            "last_seen": now,
+            "emitted": True,
+        }
+        save_state(session_id, state)
+
+        instruction = build_consolidated_instruction([file_path], reason="post-edit", track=track)
+        emit({
+            "hookSpecificOutput": {
+                "hookEventName": "PostToolUse",
+                "additionalContext": _compose(instruction),
+            }
+        })
+        return 0
+
+    # Path conhecido. Atualizar last_seen.
+    entry["last_seen"] = now
+
+    # Dentro da janela de debounce e ja emitido — silenciar (mas emitir warnings de heartbeat/custom-layout se for o caso).
+    if entry.get("emitted") and (now - entry.get("first_seen", now)) <= DEBOUNCE_WINDOW_SECONDS:
+        save_state(session_id, state)
+        warnings: list[str] = []
+        if heartbeat_warning:
+            warnings.append(heartbeat_warning)
+        if custom_layout_warning:
+            warnings.append(custom_layout_warning)
+        if warnings:
+            emit({
+                "hookSpecificOutput": {
+                    "hookEventName": "PostToolUse",
+                    "additionalContext": "\n\n".join(warnings),
+                }
+            })
+        return 0
+
+    # Fora da janela: re-emite cobrindo apenas este path (lembra ao assistente).
+    entry["first_seen"] = now
+    entry["emitted"] = True
+
+    # Early-flush: se o batch agregou muitos paths, consolidar tudo agora.
+    distinct_paths = list(paths.keys())
+    if len(distinct_paths) >= BATCH_THRESHOLD:
+        for p in distinct_paths:
+            paths[p]["emitted"] = True
+            paths[p]["first_seen"] = now
+        save_state(session_id, state)
+        instruction = build_consolidated_instruction(distinct_paths, reason="batch-threshold", track=track)
+        emit({
+            "hookSpecificOutput": {
+                "hookEventName": "PostToolUse",
+                "additionalContext": _compose(instruction),
+            }
+        })
+        return 0
+
+    save_state(session_id, state)
+    instruction = build_consolidated_instruction([file_path], reason="re-edit-after-debounce", track=track)
+    emit({
+        "hookSpecificOutput": {
+            "hookEventName": "PostToolUse",
+            "additionalContext": _compose(instruction),
+        }
+    })
+    return 0
+
+
+def handle_session_end(session_id: str) -> int:
+    state = load_state(session_id)
+    paths_map = state.get("paths") or {}
+
+    distinct_paths = sorted(paths_map.keys()) if paths_map else []
+    track = state.get("_track")
+    resolved_brain_root: str | None = None
+    if distinct_paths:
+        if not track:
+            # Tentar resolver pela primeira vez no flush (pode ter sido editado sem brain_root resolvido em PostToolUse).
+            for p in distinct_paths:
+                brain_root = derive_brain_root_from_path(p) or find_brain_root_via_metadata(p)
+                if brain_root:
+                    resolved_brain_root = resolved_brain_root or brain_root
+                    track = resolve_active_track(brain_root)
+                    if track:
+                        break
+        else:
+            for p in distinct_paths:
+                resolved_brain_root = derive_brain_root_from_path(p) or find_brain_root_via_metadata(p)
+                if resolved_brain_root:
+                    break
+
+    if resolved_brain_root:
+        try:
+            finalize_heartbeat_session_end(resolved_brain_root, session_id, state)
+        except Exception:
+            pass
+
+    if not paths_map:
+        clear_state(session_id)
+        return 0
+
+    instruction = build_consolidated_instruction(distinct_paths, reason="session-end-flush", track=track)
+    emit({
+        "hookSpecificOutput": {
+            "hookEventName": "SessionEnd",
+            "additionalContext": instruction,
+        }
+    })
+    clear_state(session_id)
+    return 0
+
+
+def main() -> int:
+    raw = sys.stdin.read()
+    if not raw.strip():
+        return 0
+
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError:
+        return 0
+
+    session_id = payload.get("session_id") or os.environ.get("CLAUDE_SESSION_ID") or f"pid-{os.getppid()}"
+    event_name = payload.get("hook_event_name") or ""
+
+    if event_name == "SessionEnd":
+        return handle_session_end(session_id)
+
+    # Default: PostToolUse (compatibilidade com chamada sem hook_event_name).
+    return handle_post_tool_use(payload, session_id)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

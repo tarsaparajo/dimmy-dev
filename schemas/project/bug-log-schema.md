@@ -1,0 +1,96 @@
+# Schema: Log de Bugs/Fixes
+
+**Tipo:** Schema de saida estruturada
+**Consumidores:** evolving-bugfix agent, impl-reviewer, skill /fix
+**Fase:** Implementing, Evolving
+**Localizacao:** {project-slug}-brain/evolution/bug-log.md
+**Catalogo canonico de EdgeType:** `schemas/_graph/edge-schema.md` (Secao "Catalogo de Tipos") — fonte unica para todos os valores aceitos em `manual_edges[].type`.
+
+---
+
+## Estrutura
+
+```yaml
+---
+id: bug-log
+schema_version: "1.0"
+project_slug: "{project-slug}"
+last_updated: "{ISO-8601}"
+total_entries: integer
+
+# Lastro de track ativa no momento do registro (Princípio 11 — Active Track Gating).
+# Apenas para o cabecalho do bug-log; cada `entries[].active_track` registra a track
+# em que o bug foi observado, permitindo filtragem branch vs trunk.
+active_track:
+  type: trunk | branch
+  branch_slug: string | null
+
+# Frontmatter Padrao do Grafo (referenciar schemas/_graph/edge-schema.md + schemas/_graph/graph-snapshot-schema.md)
+sources: []                       # geralmente vazio — bugs vem do mundo, nao do Brain
+consumers: []                     # back-filled pelo brain-map — lentes/specs atualizadas via Rota 4
+manual_edges: []                  # cada bug pode declarar invalidates/derived_from/depends_on de artefatos do Brain afetados pela causa-raiz
+# OBRIGATORIO em v0.10.0+: para CADA entry com brain_impact.brain_update_needed: true,
+# uma entrada correspondente em manual_edges[] apontando o brain_update_ref.
+# Type: derived_from quando a entrada do bug origina atualizacao em lente/spec;
+#       invalidates quando o bug invalida regra/cenario previo.
+# Exemplo:
+#   - to: "modeling/wave-2/lens-04-behavior.md#cenario-checkout-falha-pix"
+#     type: derived_from
+#     rationale: "BUG-042 revelou que o cenario nao previa fallback de PIX indisponivel"
+#     target_section: "#cenario-checkout-falha-pix"
+---
+```
+
+> **Nota sobre o grafo.** Bugs alimentam o grafo via `manual_edges` (declarando o que invalidaram ou de onde derivaram). `consumers` e back-filled — quando uma lente/spec e atualizada por Rota 4, o `brain-map` adiciona edge `derived_from` apontando para a entrada do bug-log.
+
+## Entradas do Log
+
+```yaml
+entries:
+  - entry_id: string              # identificador unico (ex: "BUG-001")
+    date: "{ISO-8601}"            # data de registro
+    severity: critical | high | medium | low
+    status: open | investigating | fixed | verified | wont_fix
+
+    active_track:                 # v0.8.2+ — track em que o bug foi observado/registrado
+      type: trunk | branch
+      branch_slug: string | null  # preenchido se type=branch
+
+    description: string           # descricao do bug
+    reproduction_steps: string[]  # passos para reproduzir
+    expected_behavior: string     # comportamento esperado
+    actual_behavior: string       # comportamento observado
+
+    root_cause: string | null     # causa-raiz identificada
+    root_cause_category: logic | data | integration | concurrency | config | dependency | design | other | null
+
+    fix:
+      description: string | null  # descricao do fix
+      files_changed: string[]     # arquivos alterados
+      tests_added: string[]       # testes adicionados
+      commit_ref: string | null   # hash do commit
+      pr_ref: string | null       # numero/URL do PR
+
+    brain_impact:
+      lens_affected: string | null  # lente afetada (ex: "lens-04-behavior")
+      brain_update_needed: boolean  # se precisa atualizar artefato do Brain
+      brain_update_ref: string | null  # referencia ao artefato atualizado
+      propagation_route: "route-4" | null  # rota de propagacao reversa
+
+    related:
+      delivery_ref: string | null # delivery afetada
+      task_ref: string | null     # task que originou
+      regression_of: string | null  # entry_id do bug original (se regressao)
+```
+
+---
+
+## Regras de Validacao
+
+1. Todo bug com `status: fixed` deve ter `fix.description`, `fix.files_changed`, e `fix.tests_added` preenchidos.
+2. Bugs com `brain_impact.brain_update_needed: true` devem ter `brain_update_ref` preenchido apos atualizacao.
+3. Log e append-only — entradas nao sao removidas.
+4. `severity: critical` exige atencao imediata e bloqueia outras tasks do mesmo subsistema.
+5. Regressoes (`regression_of` preenchido) elevam a severidade em um nivel.
+6. **Active track obrigatorio (v0.8.2+).** Toda nova entrada deve ter `active_track` preenchido com a track corrente no momento do registro (resolvido a partir de `metadata.yaml#active_track`). Bugs registrados em branches mantem `active_track.type=branch` mesmo apos a branch ser merged ao trunk — preservando a rastreabilidade historica.
+7. **Manual edge obrigatorio para impacto no Brain (v0.10.0+).** Toda entrada com `brain_impact.brain_update_needed: true` exige entrada correspondente em `manual_edges[]` apontando `brain_update_ref` (mesmo path-ancora). Sem `manual_edges[]`, o brain-map nao consegue materializar `derived_from` (bug-log -> lente/spec) e o impacto fica orfão no grafo. Validador da skill `/fix`/`/brain-map check` bloqueia merge sem essa entrada.

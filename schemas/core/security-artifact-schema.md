@@ -1,0 +1,162 @@
+# Schema: core/security/ — Security Posture Artifact
+
+**Tipo:** Schema canonico para artefatos materializados pelo agente `briefing-security` em `core/security/`.
+**Introduzido em:** v1.27.0
+**Consumidor primario:** `briefing-security` (escritor), `lens-16-risks` + `lens-28-privacy` + `lens-20-governance` (leitores quando canonizado), `wave-reviewer` + `spec-reviewer`.
+**Skill protocolar:** `skills/security-domains/SKILL.md` (catalogo canonico de 12 dominios de seguranca + escalas).
+
+---
+
+## Header canonico (frontmatter obrigatorio)
+
+Todo arquivo em `core/security/*.md` declara header canonico:
+
+```yaml
+---
+core_artifact_id: "security-{doc-slug}"        # ex: security-readme, security-data-protection-access-control
+canonical_topic: "security"                     # canonical_topic v1.27.0+ (fixo)
+security_doc_kind: "readme | threat_model | transversal_invariants | owasp_coverage | domain"
+domain_id: "data-protection-access-control | identity-auth-session | authorization-privilege | secrets-key-management | application-transport-surface | abuse-rate-limit-fraud-dos | payments-financial-integrity | agentic-llm-security | untrusted-input-code-execution | infrastructure-network-resilience | privacy-compliance | observability-audit-incident | null"
+applicability_status: "active | not_applicable" # so docs de dominio (security_doc_kind: domain)
+enrichment_status: "listed_only | fully_enriched | canonized"
+archetype_identified: "Conversational AI assistant B2C | Agentic workflow automation B2B | Payments-bearing SaaS | Content-delivery product | null"
+created_at: "ISO-8601"
+last_updated_at: "ISO-8601"
+briefing_version_at_creation: "X.Y.Z"
+briefing_version_at_last_update: "X.Y.Z"
+pointed_from_briefing: false                    # vira true apos /canonize core/security/
+pointed_from_anchors: []
+silence_canonization_alert: false
+canonization_alert_extended_until: null
+related_lenses: ["lens-16-risks", "lens-28-privacy", "lens-20-governance"]  # minimo lens-16-risks
+canonical_description: "{1-2 linhas densas: superficie de seguranca coberta por este doc}"
+---
+```
+
+> **NOTE:** este header **especializa** `schemas/core/core-artifact-schema.md`. `canonical_topic` e fixo em `security` (nao auto-derivado por subpasta, pois a estrutura e flat). `domain_id` e `null` para os 4 docs globais (readme, threat_model, transversal_invariants, owasp_coverage); preenchido para docs tematicos (`security_doc_kind: domain`).
+
+## Estrutura canonica da pasta `core/security/`
+
+Estrutura **FLAT** por padrao — um arquivo por dominio aplicavel + 4 globais:
+
+```
+core/security/
+├── README.md                              # Visao geral (security_doc_kind: readme, domain_id: null)
+├── _threat-model.md                       # Modelo de ameaca do projeto (security_doc_kind: threat_model, domain_id: null)
+├── _transversal-invariants.md             # Invariantes de seguranca transversais (security_doc_kind: transversal_invariants, domain_id: null)
+├── _owasp-coverage.md                     # Cobertura OWASP Top 10 / ASVS (security_doc_kind: owasp_coverage, domain_id: null)
+├── data-protection-access-control.md      # Dominio (security_doc_kind: domain, domain_id: data-protection-access-control)
+├── identity-auth-session.md               # Dominio
+├── authorization-privilege.md             # Dominio
+├── secrets-key-management.md              # Dominio
+├── application-transport-surface.md       # Dominio
+├── abuse-rate-limit-fraud-dos.md          # Dominio
+├── payments-financial-integrity.md        # Dominio
+├── agentic-llm-security.md                # Dominio
+├── untrusted-input-code-execution.md      # Dominio
+├── infrastructure-network-resilience.md   # Dominio
+├── privacy-compliance.md                  # Dominio
+└── observability-audit-incident.md        # Dominio
+```
+
+- **4 docs globais** (`security_doc_kind`: `readme` / `threat_model` / `transversal_invariants` / `owasp_coverage`): `domain_id: null`. Os `_`-prefixados sao agregadores transversais.
+- **{domain}.md** (ate 12 possiveis): `security_doc_kind: domain` + `domain_id` do catalogo. Um arquivo por dominio **aplicavel** (docs `not_applicable` podem existir com justificativa, ou ser omitidos).
+- **Subpasta `domains/{id}/` OPCIONAL** — materializada **so quando o dominio e muito denso** (heuristica: > ~25 medidas declaradas+foresight). Nesse caso o `{domain}.md` raiz vira indice e os sub-arquivos descem em `domains/{id}/`. Por padrao a estrutura permanece flat.
+
+## Estrutura canonica de um doc de dominio (`{domain}.md`)
+
+```markdown
+# Security — {Titulo do dominio}
+
+**Status de enriquecimento:** {listed_only | fully_enriched | canonized}.
+**Arquetipo neste projeto:** {nome do arquetipo}.
+**Briefing:** v{X.Y.Z}.
+
+## Funcao no projeto
+
+{2-4 paragrafos densos sobre como este dominio de seguranca se manifesta no
+sistema real do projeto. Tecnico, denso, sem verbosidade. Ancora cada medida
+em uma superficie concreta do produto.}
+
+{Lista densa de MEDIDAS. Cada medida no formato canonico:}
+
+- **{Controle}** — {1-3 linhas: ameaca mitigada + contexto do sistema real} — {superficie} — [declarado|foresight, P0/P1/P2]
+- **{Controle}** — {...} — {superficie} — [declarado|foresight, P0/P1/P2]
+
+## Anti-padroes possiveis neste projeto
+
+{Recombinacao cirurgica do catalogo da skill `security-domains` com o contexto
+do projeto: erros de implementacao plausiveis dado o arquetipo + superficies.}
+
+## Cross-references com outras lentes
+
+- **Lente {N1}:** {ponto de cruzamento}.
+- **Lente {N2}:** {ponto de cruzamento}.
+
+> Para detalhamento na modelagem (Lente {N}): {pontos a destrinchar}.
+```
+
+- O campo `{superficie}` ancora a medida num componente real (ex: `endpoint /onboarding`, `tabela chart_payloads`, `chart-scraper-agent`, `PDF delivery`).
+- O par `[declarado|foresight, P0/P1/P2]` e **obrigatorio** em toda medida (ver Regras de validacao).
+
+## Escalas canonicas
+
+Reproduzidas da skill `skills/security-domains/SKILL.md` (fonte da verdade taxonomica).
+
+### Priority (`P0/P1/P2`)
+
+| Valor | Definicao |
+|-------|-----------|
+| `P0` | Critico — exploravel diretamente, perda de dados/fundos/controle, ou exigencia regulatoria Day-1. Bloqueia release se aberto. |
+| `P1` | Importante — exposicao material sob condicoes realistas; mitigacao esperada antes de escala, mas nao bloqueia MVP fechado. |
+| `P2` | Hardening — defesa em profundidade, reduz raio de impacto ou eleva custo do atacante; oportunista. |
+
+### Status (`declarado/foresight`)
+
+| Valor | Definicao |
+|-------|-----------|
+| `declarado` | Controle ja afirmado no briefing/core do projeto — o operador o descreveu explicitamente. |
+| `foresight` | Controle proposto pelo agente `briefing-security` por inferencia de arquetipo + superficie; ainda nao afirmado pelo operador. Candidato a virar `declarado` via `/evolve-briefing` ou a ser aceito na canonizacao. |
+
+## Regras de validacao
+
+1. **Header canonico obrigatorio** em todo arquivo de `core/security/`.
+2. **`domain_id` consistente com o catalogo de 12** (ou `null` para os 4 globais). Renomeacao de `domain_id` = bug bloqueante.
+3. **Cada medida marcada `[declarado|foresight, P0/P1/P2]`** — par completo. Medida sem tag = finding `security_measure_untagged` severidade `medium`.
+4. **`applicability_status: not_applicable` exige justificativa** no corpo do doc (secao "Funcao no projeto" ou nota dedicada explicando por que o dominio nao se aplica ao arquetipo). Senao bug.
+5. **`pointed_from_briefing: true` so apos `/canonize core/security/`.**
+6. **Doutrina foresight-gap:** medida `P0` com status `foresight` **nao deve ser silenciada por re-stamp** na canonizacao — `silence_canonization_alert` permanece `false`. Re-stamp de versao que apaga um P0 foresight em aberto = finding `p0_foresight_silenced` severidade `high`. (P0 foresight em aberto e lacuna real, nao ruido.)
+7. **`related_lenses[]` minimo `lens-16-risks`** em todo doc de dominio e global.
+8. **Globais obrigatorios em modo enrich:** `_threat-model.md` + `_transversal-invariants.md` + `_owasp-coverage.md` devem existir quando `enrichment_status` de qualquer dominio e `fully_enriched`. Ausencia = finding `security_global_missing` severidade `medium`.
+
+## Edges materializados pelo grafo
+
+Quando `briefing-security` aciona `/brain-map rebuild`:
+
+- `core_artifact` node para cada arquivo em `core/security/`.
+- `sibling_of` edges entre os 4 globais (README ↔ _threat-model ↔ _transversal-invariants ↔ _owasp-coverage).
+- **Sem subfolders por padrao** → **sem** `derived_from` edges. `derived_from` so materializa quando um dominio denso ganhou subpasta `domains/{id}/` (sub-arquivos -> `{domain}.md` indice).
+
+Quando `/canonize core/security/` executa:
+
+- `empirical_anchor` edges (forward) de `briefing/parts/{file}.md#secao` -> `core/security/*.md`.
+- `empirical_anchor_reverse` edges.
+- `references` edges de `lens-16-risks` (e demais `related_lenses`) para os docs de seguranca consumidos.
+
+## Compatibilidade com schemas existentes
+
+Este schema **especializa** `schemas/core/core-artifact-schema.md`:
+- Herda todos os campos base.
+- Especializa `canonical_topic` para `security` (fixo).
+- Adiciona campos especificos: `security_doc_kind`, `domain_id`, `applicability_status`, `enrichment_status`, `archetype_identified`, `canonical_description`.
+- Compativel com hook `brain_reverse_link_hook.py`.
+
+## Referencias cruzadas
+
+- **Schema pai:** `schemas/core/core-artifact-schema.md`.
+- **Skill protocolar canonica:** `skills/security-domains/SKILL.md` (12 dominios + escalas P0/P1/P2 + declarado/foresight).
+- **Agente escritor:** `agents/briefing/briefing-security.md`.
+- **Lentes consumidoras primarias:** Lente 16 (Risks), Lente 28 (Privacy), Lente 20 (Governance).
+- **Templates:** `templates/core/security-readme.md` + `templates/core/security-domain.md`.
+- **Empirical Protocol:** `_core/EMPIRICAL_PROTOCOL.md`.
+- **Canonization:** `skills/canonize/SKILL.md`.

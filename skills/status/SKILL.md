@@ -1,0 +1,189 @@
+---
+description: "Status do projeto na pipeline. Mostra fase atual, ondas concluidas, gates passados, specs e tasks pendentes, lacunas criticas."
+argument-hint: ""
+non_user_invocable: false
+protocol_skill_role: public_invocable
+allowed-tools:
+  - Read
+  - Glob
+  - Grep
+---
+
+# /status — Status do Projeto na Pipeline
+
+## Contexto
+
+O usuario quer ver o estado atual do projeto na pipeline do Dimmy Dev.
+
+## Argumentos
+
+- Sem argumento: status da **track ativa** (default).
+- `--all-tracks`: status de todas as tracks (trunk + cada branch registrada em `metadata.tracks.branches`).
+
+## Instrucoes
+
+1. Resolver o contexto do projeto lendo `metadata.yaml`.
+1.1. **Deteccao de Edicao Externa (v1.4.1+).** Apos ler `metadata.yaml`, verificar `last_external_edit_detected_at`:
+   - Se ausente ou `null`: prosseguir.
+   - Se presente e `(now - timestamp) < 24h`: emitir warning canonico exatamente como `_core/BRAIN_ROOT_RESOLUTION.md` §4.4 prescreve:
+     ```
+     [!] Edicao externa detectada no Brain em {timestamp}.
+
+     O grafo materializado pode estar defasado em relacao a edges semanticas
+     introduzidas/removidas externamente. Findings de revisao podem ser stale.
+
+     Recomendacao: rodar `/brain-map rebuild` antes de prosseguir, ou aceitar
+     leitura informativa marcando o report com `stale_run_id: true` no relatorio.
+
+     Prosseguir? (s/N)
+     ```
+   - Se presente e `(now - timestamp) >= 24h`: tratar como expirada (informativo, sem warning bloqueante).
+   - Cachear `external_edit_warned: true` na sessao para evitar repetir o warning na mesma execucao.
+2. Ler `active_track` do metadata. Se ausente: auto-migrar para `{ type: trunk, set_at: <agora>, set_by: status-skill, prior_track: null }` e avisar:
+   > "active_track ausente em metadata legado. Auto-migrei para trunk."
+3. Ler `tracks` do metadata (v0.12.0+). Se ausente: auto-migrar — copiar campos de progresso pre-existentes (qualquer combinacao de `pipeline_status.*`, `current_phase`, `current_wave`, `gates_completed`, `phase_2_completed` no root) para `tracks.trunk.<campo>`. Inicializar `tracks.branches: {}` vazio. Inicializar `tracks.trunk.last_activity_at` com `<agora>`. Avisar:
+   > "tracks ausente em metadata legado. Auto-migrei progresso para tracks.trunk."
+4. Ler frontmatter do briefing global (`briefing/briefing.md`) para `active_branches[]`. (v1.7.0+ — `briefing-consolidated.md` descontinuado; fonte unica e o trunk.)
+5. Resolver track-alvo do relatorio:
+   - Sem argumento: `tracks[<active_track resolvida>]` (default).
+   - `--all-tracks`: iterar sobre `tracks.trunk` + cada entrada em `tracks.branches`.
+6. Para cada track-alvo, coletar:
+   - **Identificacao:** trunk ou branch (slug). Se branch: `base_track`, `base_at_run`, `created_at`.
+   - **Fase atual:** valor de `tracks[<id>].current_phase`.
+   - **Ondas concluidas:** `tracks[<id>].waves_completed[]`.
+   - **DAGs concluidos:** `tracks[<id>].dag_completed[]`.
+   - **Gates passados:** `tracks[<id>].gates_completed`. Trunk: `passed | null`. Branch: `inherited | extend | reopen | null`.
+   - **Fase 2:** `tracks[<id>].phase_2_completed`. Trunk: `boolean`. Branch: `inherited | true | false`.
+   - **SDD:** `tracks[<id>].sdd_progress` (deliveries spec/planned/implemented).
+   - **Last activity:** `tracks[<id>].last_activity_at`.
+7. Coletar metricas auxiliares (read do filesystem, nao da metadata):
+   - Bugs abertos por severidade (de `evolution/bug-log.md`).
+   - Reviews pendentes (ondas completas sem `_review.md` na track).
+7.0.1. **Pending overrides com TTL (v1.4.2+, fechamento contratual de Override TTL).** Ler `metadata.yaml#pending_overrides[]` se existir (campo agregado por `/sync`):
+   - Se ausente ou vazio: campo `pending_overrides: []` no relatorio.
+   - Para cada override:
+     - Calcular `days_until_expiry = (expires_at - now) / 86400`.
+     - Se `days_until_expiry < 0`: status `expired` (sera re-emergido na proxima review).
+     - Se `0 <= days_until_expiry < 3`: status `expiring_soon` (alerta visivel).
+     - Caso contrario: status `active`.
+   - Exibir contagem por status no relatorio.
+   - **Alerta enfatico para `expiring_soon`:** para cada override expirando em <3 dias, emitir linha:
+     ```
+     [!] Override expira em {days_until_expiry}d ({expires_at}):
+         finding_id: {finding_id}
+         categoria: {category} ({severity})
+         path: {review_path}
+         justificativa original: {rationale_summary}
+
+     Acoes:
+       - Resolver o gap original e remover o override.
+       - Re-justificar via /wave-review ou /spec-review com OVERRIDE: <nova justificativa> (extends_override).
+         Limite: 3 renovacoes consecutivas.
+     ```
+   - **Alerta para `expired`:** lembrar usuario que finding sera re-emergido no proximo review:
+     ```
+     [!] Override expirado em {expires_at}: finding {finding_id} sera re-emergido no proximo /{wave-review|spec-review}.
+     ```
+
+7.0.5. **Estado v1.9.0+ do projeto (single-repo + committer canonico + CLAUDE.md vivo) — v1.9.1+:**
+
+Coletar e exibir:
+
+- **`metadata.yaml#plugin_version`** vs versao corrente do plugin (`.claude-plugin/plugin.json#version`):
+  - Match: ok
+  - Defasado: emitir alerta orientando `/migrate-project`
+- **`metadata.yaml#repositories.project`** configurado (nao null)?
+  - Configurado: comparar com `cd {repo-root} && git remote get-url origin` (se existir). Se divergem: warn nao-bloqueante.
+  - Null: alertar que operacoes Git que exigem remoto (push/PR) bloqueiam ate `/repo-config --project <url>`.
+  - **Caso legado v1.8.x:** se metadata ainda tem `repositories.app` ou `repositories.brain`, alertar enfaticamente: "Layout legado detectado — projeto precisa migrar para v1.9.0+ via `/migrate-project`."
+- **Committer canonico (v1.9.0+)** — comparar `metadata.yaml#git_author.{name,email}` com `cd {repo-root} && git config user.{name,email}`:
+  - Match: ok
+  - Divergem: alertar (nao bloquear) que proximo `/commit` ou `/push` ira auto-corrigir local config.
+- **`{repo-root}/CLAUDE.md` (v1.9.0+ vivo)** — verificar existencia:
+  - Presente: extrair `**Plugin:** vX.Y.Z` e `**Briefing atual:** vX.Y.Z` do header. Comparar com `metadata.yaml#plugin_version` e `briefing.version` reais.
+    - Match: ok (CLAUDE.md sincronizado pelo curator)
+    - Divergem: alertar e sugerir `/brain-map rebuild` para re-invocar curator.
+  - Ausente: alertar que `{repo-root}/CLAUDE.md` deveria existir em projetos v1.8.0+ — sugerir regerar a partir do template.
+- **Drift `core_drift_index` ativo (v1.8.0+)** — ler `{slug}-brain/_graph/index.yaml#core_drift_index[]`:
+  - Vazio: ok (zero drift)
+  - Nao-vazio: contar por severidade e exibir resumo:
+    ```
+    Drift Brain x core/: {N total} entradas
+      critical: {N}  high: {N}  medium: {N}  info: {N}
+    Acao sugerida: rodar /radar para detalhes ou /ingest --from-core para absorver delta.
+    ```
+
+7.1. **Estado de heartbeat de sessao (v1.4.1+, fechamento contratual de SESSION_HEARTBEAT_PROTOCOL §8).** Ler `{brain}/_graph/.session-heartbeat.yaml` se existir:
+   - Se ausente: campo `heartbeat: null` no relatorio (nao ha sessao registrada — primeiro uso do projeto ou pre-v1.3.1).
+   - Se presente: extrair `current_session.session_id`, `current_session.last_heartbeat_at`, `current_session.last_agent` via regex (padrao em `hooks/brain_reverse_link_hook.py` linhas 107-118):
+     - `^session_id:\s*(.+)$`
+     - `^last_heartbeat_at:\s*(.+)$`
+     - `^last_agent:\s*(.+)$`
+   - Calcular idade: `now - last_heartbeat_at`.
+   - Decisao:
+     - Se `idade < 5 min` E `session_id != session_id_atual`: emitir warning critico de **concorrencia ativa**:
+       ```
+       [!] Sessao concorrente ativa detectada
+           session_id: {hb.session_id}
+           last_agent: {hb.last_agent}
+           idade do heartbeat: {idade_em_segundos}s
+
+       Outra sessao do plugin Dimmy Dev esta operando neste Brain.
+       Operacoes simultaneas no mesmo projeto podem produzir conflitos de
+       merge no grafo materializado e em modelagens.
+
+       Recomendacao: aguardar a sessao concorrente terminar, ou coordenar
+       explicitamente as edicoes.
+       ```
+     - Se `idade >= 5 min` E `idade < 30 min`: tratar como **sessao anterior expirada** (informativo).
+     - Se `idade >= 30 min`: timeout — registrar como `expired` no relatorio (sem warning).
+8. Apresentar resumo visual da track ativa por default:
+   ```
+   Projeto: {project_slug}
+
+   Track ativa: {type} {(branch_slug se branch)}
+     Ativada em: {active_track.set_at}
+     Anterior: {active_track.prior_track resumido ou "nenhum"}
+     {se branch} Base: {base_track} no run {base_at_run}
+     {se branch} Criada em: {created_at}
+   Branches disponiveis (em metadata.tracks.branches): trunk (canonico), {slug-1}, {slug-2}, ...
+   Para mudar track: /track <branch-slug>  ou  /track trunk
+   Para ver todas as tracks: /status --all-tracks
+
+   Fase atual ({tracks[<active>].current_phase}):
+
+   Pipeline de Modelagem na track:
+   [x] Onda 0 (3/3 lentes) — DAG: ok
+   [x] Onda 1 (3/3 lentes) — DAG: ok
+   [x] Architecture Gate ({tracks[<active>].gates_completed.architecture})
+   [ ] Onda 2 — DAG: pendente (rode /dag 2)
+   ...
+   [tracks[<active>].gates_completed.stack] Stack Gate
+   [tracks[<active>].phase_2_completed] Fase 2
+
+   SDD:
+   Spec'd: {sdd_progress.deliveries_spec} | Planned: {sdd_progress.deliveries_planned} | Implemented: {sdd_progress.deliveries_implemented}
+
+   Bugs abertos: X (Y critical)
+   Last activity: {tracks[<active>].last_activity_at}
+
+   Heartbeat de sessao:
+   {se heartbeat ausente:} (nenhum heartbeat registrado)
+   {se heartbeat ativo da sessao atual:} ativo (last_heartbeat: {idade}s atras)
+   {se heartbeat de outra sessao < 5min:} [!] CONCORRENCIA ATIVA — sessao {sid} ({idade}s atras)
+   {se heartbeat expirado >= 5min:} sessao anterior expirada ({idade_minutos}min atras)
+
+   Overrides pendentes (TTL 14 dias):
+   {se nenhum:} (nenhum override ativo)
+   {se >0:} ativos: {N} | expirando em <3 dias: {M} | expirados (sera re-emergido): {K}
+   {para cada expiring_soon, listar linha enfatica conforme passo 7.0.1}
+   ```
+9. Se `--all-tracks`, apresentar uma secao por track no mesmo formato condensado (uma linha por progresso).
+10. Se lacunas criticas existem, sinalizar.
+11. Se onda corrente nao tem `_dag.md`, sugerir `/dag N`.
+12. Se onda completa nao foi revisada, sugerir `/wave-review N`.
+
+## Notas
+
+- **Read-only sobre `tracks`.** Esta skill NAO atualiza `tracks` — apenas le. A unica excecao e a auto-migracao de metadata legado no passo 3 (write defensivo, com aviso).
+- **Branch nao registrada em `tracks.branches`:** se `active_track.branch_slug` aponta para branch que esta em `briefing.active_branches[]` mas nao consta em `tracks.branches`, reportar inconsistencia e instruir o usuario a rodar `/track <slug>` para registrar.

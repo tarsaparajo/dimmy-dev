@@ -1,0 +1,144 @@
+# Template: Metadados do Projeto
+# Localização: {project-slug}-brain/metadata.yaml
+# Schema: schemas/project/metadata-schema.md
+
+project_slug: "{project-slug}"
+
+sibling_folders:
+  app: "{project-slug}-app"
+  brain: "{project-slug}-brain"
+
+repositories:
+  project: null  # v1.9.0+ — URL do repositorio remoto unico do projeto (cobre {repo-root}/ inteiro: brain + app + core/). Null = operacoes git que exigem remoto bloqueiam ate /repo-config --project <url> configurar. Single-repo canonico v1.9.0+ substitui esquema anterior de repos separados app/brain.
+
+git_author:
+  name: "{git-author-name}"
+  email: "{git-author-email}"
+
+created_at: "{ISO-8601}"
+plugin_version: "{plugin-version}"
+
+# Historico de versoes do plugin (v1.3.3+ — append-only).
+# Inicializado pelo project-init com action: "init". Atualizado por /migrate-project a cada migracao.
+# Detalhe completo em schemas/project/metadata-schema.md regra 22.
+plugin_version_history:
+  - version: "{plugin-version}"
+    detected_at: "{ISO-8601}"
+    action: "init"
+
+# Ultima migracao concluida (v1.3.3+). null para projetos nascidos em apenas 1 versao.
+last_successful_migration: null
+
+# Idioma do produto entregue ao usuario final (v1.0.0+ — configuracao de primeira classe).
+# Capturado no project-init. Ausencia BLOQUEIA avanco do briefing para a Onda 0
+# (briefing-radar nao libera readiness ate este bloco estar preenchido).
+# Codigos sao BCP-47 (ex.: pt-BR, en-US, es-ES, fr-FR, de-DE, zh-CN, ja-JP).
+# Propagado como pre-decided para os eixos i18n da Lente 5 (Experience) e i18n da Lente 29 (Content).
+# Expansao posterior de locales: branches com slug i18n-* declarando intent.i18n_targets[].
+product_locales:
+  primary: "{primary-bcp47}"        # idioma principal do produto (obrigatorio quando bloco presente)
+  supported:                         # locales suportados na rodada inicial (DEVE incluir primary)
+    - "{primary-bcp47}"
+  expansion_strategy: i18n_via_branches  # i18n_via_branches | i18n_in_trunk
+
+# Catalogo de aplicacoes do projeto (v1.2.0+ — Princípio 18: particao por aplicacao e cliente).
+# Capturado no project-init e expandido conforme a modelagem evolui.
+# Consumido por:
+#   - lentes do Grupo B (per-aplicacao: 22, 12, 13, 17, 23, 25, 19, 8, 21, 3) e
+#     Grupo C (per-aplicacao + per-cliente: 5, 6, 7, 29, 31) para estruturar particao
+#     `applications/{backend|frontend|services}/{services|clients}/{discriminador}.md`.
+#   - branch-manifest.md#intent.applications_in_scope para delimitar escopo de branches.
+#   - spec-reviewer / wave-reviewer para detectar `application_scope_drift`.
+# Captura humana em /init: o operador descreve a topologia esperada (mesmo que monolitica).
+# Projeto sem split de servicos backend pode declarar apenas `services: [{ id: monolith, ... }]`.
+# Aplicacoes podem ser adicionadas posteriormente via `/migrate-project` ou edicao manual com
+# nova ingestao do briefing — agentes detectam novos `id` e propagam para particao.
+applications:
+  backend:
+    services:                       # NUNCA vazio — declarar `monolith` se sem split.
+      - id: "monolith"              # identificador kebab-case
+        name: "Backend"
+        responsibilities:
+          - "{descrever responsabilidades de alto nivel}"
+  frontend:
+    clients:                        # vazio se projeto puramente backend (raro).
+      - id: "web"
+        name: "Web Client"
+        platforms: ["browser"]
+        responsibilities:
+          - "{descrever responsabilidades}"
+  services:                         # opcional — workers, schedulers, integradores
+    workers: []                     # preencher conforme demanda
+
+# Lastro ativo de track (Princípio 11 — Active Track Gating).
+# Toda escrita no Brain respeita active_track. Mudanças via skill /track.
+active_track:
+  type: trunk             # trunk | branch
+  branch_slug: null       # preenchido quando type=branch; aponta para uma das active_branches do briefing
+  set_at: "{ISO-8601}"    # quando esta track foi ativada
+  set_by: project-init    # project-init | user | router | track-skill
+  prior_track: null       # snapshot da track anterior para auditoria: { type, branch_slug, deactivated_at }
+
+# Progresso da pipeline POR TRACK (v0.12.0+).
+# Cada track (trunk + cada branch ativa) carrega seu proprio progresso.
+# Trocar `active_track` muda automaticamente a leitura de progresso.
+tracks:
+  trunk:
+    current_phase: briefing
+    current_wave: null
+    waves_completed: []
+    dag_completed: []
+    gates_completed:
+      architecture: null    # null | passed
+      stack: null           # null | passed
+    phase_2_completed: false
+    sdd_progress:
+      deliveries_spec: 0
+      deliveries_planned: 0
+      deliveries_implemented: 0
+    last_activity_at: "{ISO-8601}"
+  branches: {}             # esparso — branches sao inseridas pelo /track ou evolving-router
+    # Exemplo de entrada (gerada quando branch e criada pelo evolving-router):
+    # feat-pix:
+    #   index: 1                   # v1.7.0+ — indice cronologico zero-padded (auto-atribuido pela skill /track ou evolving-router; max_index + 1). Materializa pasta filesystem como branches/001-feat-pix/. Ver _core/BRANCH_FOLDER_NAMING.md.
+    #   created_at: "{ISO-8601}"
+    #   base_track: trunk
+    #   base_at_run: "{run-id-do-snapshot-ou-null}"
+    #   current_phase: briefing
+    #   current_wave: null
+    #   waves_completed: []
+    #   dag_completed: []
+    #   gates_completed:
+    #     architecture: inherited   # inherited | extend | reopen | null
+    #     stack: inherited
+    #   phase_2_completed: inherited # inherited | true | false
+    #   sdd_progress: null
+    #   last_activity_at: "{ISO-8601}"
+    #   # Flags de ciclo de vida (v1.3.3+) — escritos pelo evolving-router (merge) ou /track --mark-* (manual)
+    #   merged: null               # true quando branch foi mergeada de volta no trunk
+    #   merged_at: null            # ISO-8601 do merge
+    #   archived: null             # true quando branch foi abandonada sem merge
+    #   archived_at: null          # ISO-8601 do arquivamento
+
+# Thresholds de qualidade do grafo (v0.13.0+ — opcional).
+# Quando ausente, agentes consumidores (wave-reviewer, gap-radar, spec-reviewer, brain-trend)
+# usam os thresholds canonicos definidos em _core/ANCHOR_RESOLUTION_PROTOCOL.md Secao 14.7.
+# Quando presente, sobrescrevem os valores canonicos para o projeto.
+# Util para projetos com cadencia diferente do default (ex.: brain ativo em sprint quinzenal
+# vs daily) — ajustar evita criticals espurios ou mascarar drift real.
+#
+# INVARIANTE OBRIGATORIA (v0.15.0+): para cada par declarado, 0 < high < critical
+# estritamente. critical: 0 e PROIBIDO (mascara silenciosa) — para desabilitar threshold,
+# remover o subcampo. Agentes consumidores VALIDAM esta invariante no init e ABORTAM
+# se quebrada. Detalhe completo em schemas/project/metadata-schema.md regra 18.
+quality_thresholds:
+  # Stale escalation — quantos runs consecutivos com edge em status `stale`.
+  consecutive_stale_runs:
+    high: 3        # canonico v0.9.0+ — stale por 3 runs vira finding `high`
+    critical: 6    # canonico — stale por 6 runs vira finding `critical` (bloqueia spec/wave)
+  # Stale total — quantos episodios cumulativos de transicao valid->stale ja aconteceram.
+  total_stale_episodes:
+    high: 5        # canonico — 5 episodios cumulativos = ancora cronicamente instavel
+  # Broken escalation — runs consecutivos com edge em status `broken`.
+  consecutive_broken_runs:
+    critical: 2    # canonico — broken por 2 runs vira critical (bloqueia)

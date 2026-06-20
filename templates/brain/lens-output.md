@@ -1,0 +1,98 @@
+# Template: Saida de Lente
+# Localização (trunk): {project-slug}-brain/modeling/wave-{N}/lens-{NN}-{nome}.md
+# Localização (branch, v1.7.0+): {project-slug}-brain/modeling/branches/{NNN}-{branch-slug}/wave-{N}/lens-{NN}-{nome}.md (NNN = indice cronologico zero-padded — ver _core/BRANCH_FOLDER_NAMING.md)
+# Schema: schemas/modeling/lens-output-schema.md + schemas/modeling/per-lens/lens-{NN}-schema.md
+# Anchor format: paths em sources[]/manual_edges[].path/to sao SEMPRE relativos ao Brain root (sem prefixo {slug}-brain/).
+
+---
+id: "lens-{NN}-{nome}"
+lens_number: {NN}
+lens_name: "{nome}"
+wave: {N}
+phase: {phase-number}
+version: "0.1.0"
+project_slug: "{project-slug}"
+bounded_contexts_touched: []
+last_updated: "{ISO-8601}"
+active_track:
+  type: "{trunk | branch}"
+  branch_slug: "{branch-slug-or-null}"
+
+sources:
+  - path: "briefing/briefing.md"
+    type: briefing
+    description: "Briefing do projeto"
+  - path: "modeling/wave-{N}/_dag.md"
+    type: dag
+    description: "Decision Axes Gate da onda — escopo decidido para os eixos desta lente"
+
+# Famílias de anchor refs por lente (preenchidas conforme aplicável; ver _core/ANCHOR_RESOLUTION_PROTOCOL.md Tabela 1.3):
+# - domain_refs[]   (lentes que dependem de Lente 1 - Domain)
+# - behavior_refs[] (lentes que dependem de Lente 4 - Behavior)
+# - event_refs[]    (lentes que dependem de Lente 11 - Events)
+# - data_refs[]     (lentes que dependem de Lente 3 - Data)
+# - nfr_refs[]      (lentes que dependem de Lente 17 - Observability / 21 - Harness / 19 - Cost)
+# - contract_refs[] (lentes que dependem de Lente 12 - Integrations)
+# - adr_refs[]      (lentes que dependem de gates)
+# - component_refs[](lentes que dependem de Lente 7 - Components)
+# - privacy_refs[]  (lentes que dependem de Lente 28 - Privacy)
+# - threat_refs[]   (lentes que dependem de Lente 16 - Risks)
+
+consumers: []                                  # back-filled pelo brain-map
+
+manual_edges: []                               # edges declaradas explicitamente fora de sources/cross_references
+# Exemplo:
+#   - to: "modeling/wave-2/lens-04-behavior.md#cenario-X"
+#     type: depends_on
+#     rationale: "esta lente reusa o cenario X como base"
+#     target_section: "#cenario-X"
+
+# Evidence (P16 — graph-first universal, v1.2.0+)
+# Materializa o run_id de _graph/index.yaml consultado pela skill produtora ANTES do write.
+# Sem evidence, wave-reviewer bloqueia (categoria graph_evidence_missing, severidade critical).
+evidence:
+  graph_snapshot:
+    run_id: "{ULID|UUID do run_id de _graph/index.yaml}"
+    consulted_at: "{ISO-8601}"
+    stale_at_read: false                       # true se /brain-map check reportou diff e usuario optou prosseguir
+---
+
+# {Nome da Lente}
+
+## 1. Resumo Executivo
+
+**Pertinencia:** <!-- por que esta lente e pertinente ao projeto -->
+
+**Eixos recebidos do DAG:** <!-- lista referenciando _dag.md#lens-{NN} (eixos sao decididos pelo DAG, nao pela lente — Princípio 12) -->
+
+**Eixos nao pertinentes:** <!-- eixos ignorados com justificativa -->
+
+**Decisoes principais:** <!-- decisoes-chave tomadas nesta lente, dentro do escopo dos eixos decididos -->
+
+## 2. Eixos Decididos pelo DAG (read-only mirror de _dag.md)
+
+<!-- Para cada eixo recebido do _dag.md desta onda: identificador, escolha registrada no DAG, instanciação concreta na lente -->
+
+## 3. Modelagem Detalhada
+
+<!-- Conteudo especifico da lente conforme schema per-lens -->
+
+## 4. Fluxo de Dados neste Nivel
+
+<!-- Como fluxo de dados e tratado no nivel de granularidade desta lente -->
+
+## 5. Referencias Cruzadas
+
+### Alimenta
+<!-- Lentes e artefatos que esta modelagem alimenta — relação inversa de "depende de" -->
+
+### Depende de
+<!-- Lentes e artefatos dos quais esta modelagem depende -->
+
+### Tensoes
+<!-- Tensoes com outras lentes e como resolver -->
+
+## 6. Lacunas Detectadas
+
+<!-- Lacunas que devem ser devolvidas a ondas anteriores -->
+<!-- severity: blocking | important | minor -->

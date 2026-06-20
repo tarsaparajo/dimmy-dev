@@ -1,0 +1,36 @@
+---
+description: "Revisa implementacao contra spec. Aciona impl-reviewer para verificar aderencia ao contrato, detectar divergencias, e acionar reverse propagation se necessario."
+argument-hint: "[id da task ou area do codigo para revisar]"
+non_user_invocable: false
+protocol_skill_role: public_invocable
+allowed-tools:
+  - Read
+  - Glob
+  - Grep
+---
+
+# /review — Revisao de Implementacao
+
+## Contexto
+
+O usuario quer revisar uma implementacao contra a spec correspondente.
+
+## Instrucoes
+
+1. Resolver o contexto do projeto lendo `metadata.yaml`.
+2. Ler `metadata.yaml#active_track`. Resolver path de leitura/gravacao via track ativa (trunk: `{brain}/<phase>/...`; branch: `{brain}/<phase>/branches/{slug}/...` com fallback para trunk). Se ausente: auto-migrar para `{ type: trunk }` e avisar.
+3. Ler `_graph/index.yaml` e `_graph/edges.yaml` para resolver ancoras pelo grafo materializado (graph-first; nao varrer arquivos). Se snapshot ausente ou defasado, sugerir `/brain-map check` ou `/brain-map rebuild` antes de prosseguir.
+4. Interpretar o argumento:
+   - **ID da task:** Revisar a implementacao desta task contra sua spec.
+   - **Area do codigo:** Revisar o codigo desta area contra specs relevantes.
+   - **Sem argumento:** Revisar a ultima task implementada.
+5. Acionar `impl-reviewer`.
+6. O reviewer verifica:
+   - Aderencia ao contrato da spec (cenarios BDD cobertos, invariantes respeitados).
+   - Aderencia as decisoes locais.
+   - Qualidade de codigo (DRY, KISS, YAGNI, SOLID).
+   - Cobertura de testes.
+7. Se divergencia detectada:
+   - Classificar: divergencia de spec, over-engineering, under-implementation, regressao.
+   - Se divergencia revela falha na spec: acionar Rota 4 (Reverse Propagation) para atualizar Brain.
+8. Apresentar relatorio de revisao ao usuario.

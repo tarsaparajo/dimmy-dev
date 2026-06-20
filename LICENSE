@@ -1,0 +1,147 @@
+PROPRIETARY LICENSE — TODOS OS DIREITOS RESERVADOS
+
+Plugin: Dimmy Dev (dimmy-dev) para Claude Code
+Copyright (c) 2026 Tarsa Parajo. Todos os direitos reservados.
+
+Autor: Tarsa Parajo
+Contato: tarsaparajo@gmail.com
+Repositorio: https://github.com/tarsaparajo/dimmy-dev
+
+
+1. AUTORIA E TITULARIDADE
+
+Este plugin, incluindo seu codigo-fonte, arquitetura, documentacao, agentes,
+skills, schemas, templates, hooks, protocolos canonicos e quaisquer outros
+artefatos contidos nas pastas do projeto, e obra intelectual de autoria
+exclusiva de Tarsa Parajo. Toda a propriedade intelectual associada a este
+plugin pertence integralmente ao autor.
+
+
+2. DIREITOS RESERVADOS
+
+Todos os direitos sobre este plugin sao reservados ao autor. Nenhum direito
+de uso comercial, distribuicao, reproducao, sublicenciamento, modificacao
+para fins comerciais, venda ou exploracao economica em qualquer forma e
+concedido pela mera disponibilizacao do codigo, salvo autorizacao previa,
+expressa e por escrito do autor.
+
+
+3. PROIBICOES EXPRESSAS
+
+E expressamente PROIBIDO, sem autorizacao previa e por escrito do autor:
+
+  a) Reproduzir o plugin, total ou parcialmente, em qualquer forma ou meio,
+     fisico ou digital, para fins comerciais.
+
+  b) Distribuir, redistribuir, publicar, hospedar, espelhar, sublicenciar,
+     vender, alugar, ceder ou de qualquer forma transferir o plugin ou
+     partes dele a terceiros.
+
+  c) Comercializar o plugin ou derivacoes do plugin, em qualquer forma —
+     incluindo mas nao limitado a: venda direta, assinatura, licenciamento
+     a terceiros, oferta como servico (SaaS), inclusao em produtos
+     comerciais, ou monetizacao indireta.
+
+  d) Modificar o plugin e distribuir as modificacoes a terceiros, com ou
+     sem fins lucrativos.
+
+  e) Remover, alterar ou ocultar este aviso de licenca, avisos de
+     copyright, atribuicoes de autoria ou identificadores do plugin em
+     qualquer copia ou trabalho derivado.
+
+  f) Usar o nome "Dimmy Dev", o nome do autor, ou qualquer marca associada
+     ao plugin para endossar ou promover produtos ou servicos derivados,
+     sem autorizacao previa e por escrito.
+
+
+4. AUTORIZACAO EXCLUSIVA DO AUTOR
+
+A unica entidade autorizada a comercializar, distribuir, sublicenciar ou
+explorar economicamente este plugin de qualquer forma e o proprio autor,
+Tarsa Parajo. Qualquer outra parte que pretenda realizar qualquer ato
+elencado na Secao 3 deve obter, previamente, autorizacao expressa e por
+escrito do autor, sob pena de violacao desta licenca e da legislacao
+aplicavel de direitos autorais e propriedade intelectual.
+
+
+5. USO PESSOAL NAO-COMERCIAL
+
+Permite-se ao usuario final, exclusivamente para uso pessoal e
+nao-comercial em seu proprio ambiente de desenvolvimento, instalar e
+utilizar este plugin para fins de aprendizado, experimentacao ou
+desenvolvimento de projetos proprios, desde que:
+
+  a) Nao haja redistribuicao do plugin ou de partes dele a terceiros.
+
+  b) Nao haja monetizacao direta ou indireta do uso do plugin.
+
+  c) Sejam preservados integros este aviso de licenca, os avisos de
+     copyright e os identificadores de autoria.
+
+  d) O uso seja restrito ao ambiente do proprio usuario, sem extensao a
+     terceiros.
+
+
+6. AUSENCIA DE GARANTIAS
+
+ESTE PLUGIN E FORNECIDO "COMO ESTA", SEM QUALQUER GARANTIA EXPRESSA OU
+IMPLICITA, INCLUINDO, MAS NAO LIMITADO A, GARANTIAS DE COMERCIABILIDADE,
+ADEQUACAO A UM PROPOSITO ESPECIFICO E NAO-VIOLACAO DE DIREITOS DE
+TERCEIROS. EM NENHUMA HIPOTESE O AUTOR SERA RESPONSAVEL POR QUAISQUER
+DANOS DIRETOS, INDIRETOS, INCIDENTAIS, ESPECIAIS, EXEMPLARES OU
+CONSEQUENCIAIS DECORRENTES DO USO, INCAPACIDADE DE USO, OU OPERACAO DESTE
+PLUGIN, AINDA QUE O AUTOR TENHA SIDO AVISADO DA POSSIBILIDADE DE TAIS
+DANOS.
+
+
+7. LEGISLACAO APLICAVEL
+
+Esta licenca rege-se pelas leis da Republica Federativa do Brasil,
+notadamente a Lei nº 9.610/1998 (Lei de Direitos Autorais) e legislacao
+correlata aplicavel a propriedade intelectual e a programas de
+computador (Lei nº 9.609/1998). Eventuais conflitos serao dirimidos no
+foro da comarca de residencia do autor, salvo convencao em contrario.
+
+
+8. CONTATO PARA AUTORIZACOES
+
+Solicitacoes de autorizacao para qualquer uso alem do permitido na Secao 5
+(uso pessoal nao-comercial) devem ser enderecadas ao autor por escrito
+atraves do seguinte canal:
+
+  Tarsa Parajo
+  tarsaparajo@gmail.com
+
+A ausencia de resposta do autor a uma solicitacao NAO constitui
+autorizacao tacita. Qualquer uso que extrapole o permitido sem
+autorizacao expressa e por escrito constitui violacao desta licenca.
+
+
+9. RESCISAO
+
+Os direitos concedidos pela Secao 5 (uso pessoal nao-comercial) sao
+automaticamente rescindidos caso o usuario descumpra qualquer disposicao
+desta licenca, sem necessidade de notificacao previa. Em caso de
+rescisao, o usuario deve cessar imediatamente todo uso do plugin e
+remover integramente qualquer copia do plugin de seus sistemas.
+
+
+10. DISPOSICOES GERAIS
+
+  a) Caso qualquer disposicao desta licenca seja considerada invalida ou
+     inexequivel por autoridade competente, as demais disposicoes
+     permanecerao em pleno vigor e efeito.
+
+  b) A nao-exigencia, pelo autor, do cumprimento de qualquer disposicao
+     desta licenca em uma ocasiao especifica nao constitui renuncia ao
+     direito de exigi-la em ocasioes futuras.
+
+  c) Esta licenca constitui o acordo integral entre as partes em relacao
+     ao uso do plugin, substituindo quaisquer entendimentos previos.
+
+
+---
+
+Tarsa Parajo
+tarsaparajo@gmail.com
+2026

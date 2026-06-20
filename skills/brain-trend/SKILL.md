@@ -1,0 +1,182 @@
+---
+description: "Analise temporal de tendencia do grafo do Brain. Le {slug}-brain/_graph/edges.yaml + history/ + metadata.stale_history dos edges atuais e produz relatorio de tendencia: drift acelerando? edges cronicos? hot-spots por fase? velocidade de resolucao? Read-only — nao muta o grafo, apenas projeta tendencia sobre snapshots historicos."
+argument-hint: "[--last=N] [--phase=<phase>] [--top=N] [--severity=<low|medium|high|critical>] [--output=<path>]"
+non_user_invocable: false
+protocol_skill_role: public_invocable
+allowed-tools:
+  - Read
+  - Write
+  - Glob
+  - Grep
+  - Bash
+---
+
+# /brain-trend — Analise Temporal de Tendencia do Grafo
+
+## Contexto
+
+O grafo materializado captura estado em cada run de `/brain-map rebuild`. Snapshots anteriores ficam em `{slug}-brain/_graph/history/edges-{run_id}.yaml` (ate 10 ultimos). Cada edge carrega `metadata.stale_history` persistente com contadores cumulativos (`first_stale_detected_at`, `total_stale_episodes`, `consecutive_stale_runs`, `last_resolved_at`, etc — v0.8.2+).
+
+Esta skill **analisa tendencia ao longo do tempo** combinando:
+1. **Cumulativo por edge** (`metadata.stale_history` no `edges.yaml` corrente).
+2. **Trajetoria entre runs** (varredura sobre `history/`).
+
+E produz um relatorio acionavel: drift esta acelerando? quais edges sao cronicamente quebrados? qual fase concentra mais drift? velocidade media de resolucao? Hot-spots por subsistema?
+
+**Read-only.** Nao muta `_graph/`, nao toca artefatos do Brain. Saida vai para o usuario (e opcionalmente para arquivo via `--output`).
+
+## Argumentos
+
+| Filtro                | Valores                       | Efeito                                                                                          |
+|-----------------------|-------------------------------|-------------------------------------------------------------------------------------------------|
+| `--last=<N>`          | inteiro (default 5)           | Limita analise aos ultimos N runs (snapshot atual + N-1 historicos). Max 10 (limite do `history/`). |
+| `--phase=<phase>`     | `briefing` ... `reviews`      | Filtra metricas por fase canonica.                                                              |
+| `--top=<N>`           | inteiro (default 10)          | Quantos edges/nodes hot-spot reportar.                                                          |
+| `--severity=<s>`      | `low` ... `critical`          | Filtra `chronic_drift_findings` por severidade derivada de `stale_history` (thresholds canonicos em `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.7). |
+| `--output=<path>`     | path                          | Grava relatorio em arquivo markdown alem de imprimir. Default: apenas stdout.                    |
+| `--include-resolved`  | (sem valor)                   | Inclui edges que voltaram a `valid` recentemente (default: omitidos para focar em drift ativo). |
+
+Sem argumento: roda com defaults (`--last=5 --top=10`).
+
+## Quando usar
+
+- Antes de `/wave-review` ou `/spec-review` para entender contexto longitudinal de drift na fase.
+- Periodicamente (semanal/mensal) como auditoria de saude do grafo.
+- Apos onda de mudancas grandes (refactor, branch merge) para ver impacto no drift.
+- Quando `gap-radar`/`wave-reviewer`/`spec-reviewer` reportam findings cronicos repetidos — `/brain-trend` da contexto historico.
+- Para identificar fase ou subsistema "doloroso" que concentra drift.
+
+## Pre-requisitos
+
+- `metadata.yaml` com `project_slug`.
+- `{slug}-brain/_graph/edges.yaml` existe.
+- Ideal: `{slug}-brain/_graph/history/` tem ao menos 2 snapshots (caso contrario, analise se reduz a foto do estado atual sem tendencia).
+
+## Instrucoes
+
+1. Resolver `project_slug` e `active_track` em `metadata.yaml`.
+2. Validar argumentos (clamp `--last` a `[1, 10]`; `--top` >= 1; `--severity` no enum).
+3. Carregar snapshot atual `_graph/edges.yaml` + `index.yaml`.
+4. Glob `_graph/history/edges-*.yaml`. Ordenar por `generated_at` (extrair do header de cada). Selecionar ate `--last - 1` mais recentes (snapshot atual conta como 1).
+5. Para cada snapshot historico: carregar header (`generator_run_id`, `generated_at`, `totals`) e edges. Cachear em estrutura `runs[i] = { run_id, generated_at, edges_total, edges_by_status, edges_indexed_by_id }`.
+6. Computar metricas:
+
+   **6.1 Tendencia agregada (sequencia temporal sobre `--last` runs):**
+   - Serie de `edges_total` por run.
+   - Serie de `edges_by_status.broken` e `edges_by_status.stale` por run.
+   - **Velocidade de drift** (delta de stale+broken entre runs consecutivos): media e desvio. Aceleracao = ultimo delta vs media.
+   - **Velocidade de resolucao**: numero de transicoes `(stale|broken) -> valid` por run, derivada de `index.yaml#resolved_transitions[]` quando disponivel.
+
+   **6.2 Edges cronicos (cumulativo via `metadata.stale_history`):**
+   - Top `--top` edges por `total_stale_episodes` (drift recorrente).
+   - Top `--top` edges por `consecutive_stale_runs` (drift atualmente prolongado).
+   - Top `--top` edges por `consecutive_broken_runs` (broken nao resolvido — critico).
+   - Filtrar por `--severity` aplicando thresholds canonicos da Secao 14.7 do `ANCHOR_RESOLUTION_PROTOCOL.md`:
+     - `consecutive_stale_runs >= 3` -> high
+     - `consecutive_stale_runs >= 6` -> critical
+     - `total_stale_episodes >= 5` -> high
+     - `total_stale_episodes >= 5` AND `consecutive_stale_runs >= 3` -> critical
+     - `consecutive_broken_runs >= 2` -> critical
+
+   **6.3 Hot-spots por fase (apos `--phase` filter, se aplicavel):**
+   - Para cada fase canonica, contar: edges drifted (stale + broken) totais; edges drifted unicos (deduped por `id`); soma de `total_stale_episodes`; razao `drifted/total` na fase.
+   - Ranquear fases por razao decrescente — fase com maior densidade de drift e o hot-spot.
+
+   **6.4 Hot-spots por node:**
+   - Para cada `node_id` (de `index.yaml#node_index`, v0.11.0+), contar edges incoming + outgoing com `status` em [stale, broken]. Top `--top` nodes mais problematicos.
+
+   **6.5 Detectar transicoes recentes:**
+   - Diff entre snapshot atual e snapshot[-2] sobre o conjunto de edges com `metadata.stale_history.consecutive_stale_runs` ou `consecutive_broken_runs` que aumentaram. Lista de "drift novos" deste run.
+   - Edges que tiveram `last_resolved_at` no run mais recente (drift resolvidos). Incluidos apenas se `--include-resolved`.
+
+   **6.6 Ediges descobertos via `discovery_kind: revision_adr` (v0.9.0+):**
+   - Quantos edges `invalidates` foram emitidos automaticamente vs declarados manualmente. Tendencia ao longo dos runs (`--last`).
+
+   **6.7 Renomeacoes de node (v0.11.0+):**
+   - Listar `node_renames[]` do run atual e dos `--last - 1` runs anteriores (consolidando). Indica artefatos com identidade movediça.
+
+   **6.7.1 Limitacao conhecida — rename cross pre/post `node_id` (v0.15.0+):**
+   - `node_renames[]` so detecta renomeacao quando o artefato tem `id:` no frontmatter em **ambos** os snapshots (antes e depois). Renomeacoes que cruzam o limite "sem id → com id" ou "com id → sem id" ficam invisiveis: o artefato aparece como "novo" no run que ganha id e como "deletado" no run que perde id.
+   - **Tambem invisivel:** rename + mudanca de id no mesmo run (ex.: `lens-04-domain.md` → renomeado para `lens-04-behavior.md` E `id: lens-04-domain` → `id: lens-04-behavior`). Sem ancora estavel para correlacionar pre/post.
+   - **Mitigacao:** `brain-trend` exibe na secao "Renomeacoes" um sub-bloco `suspected_renames_by_path_similarity` que aplica heuristica de **distancia de Levenshtein** entre paths de artefatos `deleted` e `created` no mesmo run, com threshold default `<=0.3 * max(len(a), len(b))` (paths "muito parecidos"). Cada entrada sugere "possivel rename, verificar manualmente". Severidade `info`.
+   - **Falsos positivos esperados:** dois artefatos novos com nomes proximos (ex.: `lens-29-content-a.md` + `lens-29-content-b.md`) viram suspeita. Usuario revisa.
+   - **Como evitar a limitacao a longo prazo:** garantir que todo artefato no Brain tenha `id:` no frontmatter desde a criacao (regra ja em `schemas/project/*` desde v0.10.0). Artefatos legados pre-id sao a fonte primaria desta limitacao.
+
+7. Renderizar relatorio em markdown:
+
+   ```
+   # Brain Graph Trend — {project_slug}
+   Run analisada (mais recente): {run_id} ({generated_at})
+   Janela: ultimos {N} runs
+   Filtros: phase={phase|all}, severity={severity|all}
+
+   ## Tendencia agregada
+   | Run | generated_at | edges_total | valid | stale | broken |
+   |---|---|---|---|---|---|
+   | ... | ... | ... | ... | ... | ... |
+
+   Velocidade de drift media: {N edges/run}
+   Aceleracao: {valor} ({tendencia: estavel | acelerando | desacelerando})
+   Velocidade de resolucao: {N edges/run resolvidos}
+
+   ## Edges cronicos (top {N})
+   | edge_id | from | to | type | total_episodes | consecutive_runs | severity |
+   |---|---|---|---|---|---|---|
+   | ... | ... | ... | ... | ... | ... | ... |
+
+   ## Hot-spots por fase
+   | fase | drifted/total | densidade |
+   |---|---|---|
+   | ... | ... | ... |
+
+   ## Hot-spots por node
+   | node_id | edges_drifted | total_episodes_sum |
+   |---|---|---|
+   | ... | ... | ... |
+
+   ## Drift novos neste run
+   {lista}
+
+   ## Drift resolvidos (se --include-resolved)
+   {lista}
+
+   ## Renomeacoes de node (ultimos N runs)
+   {lista}
+
+   ## Core drift historico (v1.8.0+)
+   Lista temporal de edges `empirical_anchor` que entraram/sairam de `core_drift_index[]` ao longo dos snapshots. Computado consumindo `index.yaml#core_drift_index[]` em cada snapshot historico.
+
+   | edge_id | from (Brain) | to (core/) | severidade min | severidade max | runs em drift | resolvido em | acao sugerida |
+   |---|---|---|---|---|---|---|---|
+   | ... | ... | ... | info | critical | ... | ... ou null se ainda em drift | ... |
+
+   Tendencia agregada do drift Brain x core/: {acelerando | estavel | desacelerando}
+   Edges com drift cronico (>= 3 runs consecutivos em drift severidade medium+): {N}
+   Severidade media do `core_drift_index` corrente: {info | medium | high | critical}
+
+   ## Recomendacoes
+   - {derivadas das metricas: ex.: "fase X concentra 70% do drift — priorizar review", "edge Y broken ha 4 runs — corrigir ancora", "core/{tema}/{artefato} esta com drift critical ha 5 runs — atualizar OR absorver delta via /ingest --from-core"}
+   ```
+
+8. Imprimir relatorio. Se `--output` fornecido, gravar tambem em arquivo (cria pasta se necessario; tipicamente `{slug}-brain/operational/reports/trend-{run_id-prefix}.md`).
+9. Citar `run_id` do snapshot atual e `run_ids` dos snapshots historicos consultados em rodape para auditoria.
+
+## Notas
+
+- **Read-only.** Nenhuma operacao muta `_graph/` ou artefatos do Brain. Saida e relatorio textual; arquivo opcional vai para `operational/reports/` (fora do escopo do `brain-map`).
+- **Janela limitada por `history/`.** O brain-map mantem ate 10 snapshots em `_graph/history/`. `--last` clampa a esse limite.
+- **`metadata.stale_history` e cumulativa.** Mesmo com janela curta de `history/`, contadores como `total_stale_episodes` refletem historia inteira — tendencia cumulativa nao depende de quantos snapshots historicos sobreviveram.
+- **Severidade vem do protocolo canonico.** Thresholds em `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.7. Mudanca de threshold deve ser sincronizada com `gap-radar`/`wave-reviewer`/`spec-reviewer`.
+- **Sem snapshots historicos.** Se `history/` esta vazio (projeto novo ou primeira run apos rebuild), skill reporta "tendencia indisponivel — execute mais rebuilds para acumular historico" e produz apenas snapshot estatico (foto do estado atual com `stale_history` cumulativa).
+- **Limite de I/O.** Carregar 10 snapshots de projeto grande = O(MB) de YAML. Skill prioriza leitura unica por arquivo; nao re-le artefatos do Brain.
+- Schemas-fonte: `schemas/_graph/edge-schema.md` (`metadata.stale_history`), `schemas/_graph/graph-snapshot-schema.md` (`*_transitions[]`, `node_index`, `node_renames`). Protocolo canonico de severidade: `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.7.
+
+## Exemplos de uso
+
+```
+/brain-trend
+/brain-trend --last=10 --top=20
+/brain-trend --phase=modeling --severity=critical
+/brain-trend --include-resolved --output=trend-2026-04.md
+/brain-trend --phase=sdd --top=5
+```
