@@ -188,8 +188,10 @@ Rodar a lente de 9 dimensões p/ preencher lacunas (Observability/Control) e ava
 
 **Não tocar (verificado):** `git-ops.md` (ref ao CLAUDE.md *do plugin*), `self-improve.md` (CLAUDE.md *do plugin*), refs a `_core/CLAUDE.md`, schemas `_graph/` e o grafo (filename-agnóstico). ~73/88 menções são ao CLAUDE.md do próprio plugin/CHANGELOG — fora de escopo.
 
-### Arquivo próprio do plugin (`/dimmy-dev/CLAUDE.md`)
-Tratado **separadamente** (pass desacoplado): `mv CLAUDE.md AGENTS.md` + symlink na raiz do plugin; ajustar `self-improve.md`/`git-ops.md` p/ referenciar `AGENTS.md` como espelho operacional — assim o plugin é desenvolvido sob qualquer provider. Não bloqueia o ship do substrato.
+### Arquivos próprios do plugin (`CLAUDE.md` raiz + `_core/CLAUDE.md`) — "plugin-self pass"
+Os **dois** `CLAUDE.md` do próprio plugin (raiz e `_core/`, o espelho operacional do `_core/`) seguem a **mesma doutrina de substrato na v1.29.0**: `mv CLAUDE.md AGENTS.md` (AGENTS.md vira o real) + `ln -s AGENTS.md CLAUDE.md`, na raiz e em `_core/`. Assim o próprio plugin é desenvolvido/lido por Claude **e** OpenCode **e** Codex. Ajustar `self-improve.md`/`git-ops.md` p/ referenciar `AGENTS.md` como espelho operacional canônico.
+
+> ⚠️ **Esclarecimento de propagação canônica (reforço do operador):** quando a regra operacional diz "propagar em CHANGELOG + README + GUIDE + **CLAUDE.md** + `_core/` (Playbook + PLUGIN_BRIEFING)", o "CLAUDE.md" referido é **o arquivo de documentação do próprio plugin** — que na v1.29.0 **é `AGENTS.md` (real) + `CLAUDE.md` (symlink)**. Logo, o alvo de propagação de conteúdo é o `AGENTS.md` (raiz e `_core/`); o symlink `CLAUDE.md` resolve para ele. Todo o conteúdo das mudanças (multi-provider, AGENTS.md+symlink, drift v1.28.0 corrigido, frontmatter transforms) é propagado nesses arquivos na **mesma versão** — senão é "mudança incompleta" (Playbook §10/§11/§14). Este pass é **desacoplado do ship do substrato gerado** (pode ser último), mas é **obrigatório antes do release**.
 
 ---
 
