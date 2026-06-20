@@ -36,7 +36,8 @@ must_read_together_with:
 ├── {project-slug}-app/
 │   ├── frontend/
 │   │   └── {client}/                   # web, mobile, extension, desktop, etc.
-│   │       ├── CLAUDE.md               # Instruções globais + específicas + tree
+│   │       ├── AGENTS.md               # Instruções globais + específicas + tree (substrato real — v1.29.0+)
+│   │       ├── CLAUDE.md               # → symlink relativo p/ AGENTS.md (lido pelo Claude Code; v1.29.0+)
 │   │       ├── README.md               # Setup local, scripts, requisitos de ambiente
 │   │       ├── {deps-file}             # Dependências conforme stack (package.json, requirements.txt, pyproject.toml, Cargo.toml, etc.)
 │   │       ├── {lock-file}             # Lock file conforme stack (package-lock.json, yarn.lock, pnpm-lock.yaml, poetry.lock, etc.)
@@ -46,7 +47,8 @@ must_read_together_with:
 │   │       └── (código do projeto)
 │   └── backend/
 │       └── {service}/
-│           ├── CLAUDE.md
+│           ├── AGENTS.md               # Substrato real (v1.29.0+)
+│           ├── CLAUDE.md               # → symlink relativo p/ AGENTS.md (v1.29.0+)
 │           ├── README.md
 │           ├── {deps-file}             # Dependências conforme stack
 │           ├── {lock-file}             # Lock file conforme stack
@@ -56,8 +58,9 @@ must_read_together_with:
 │           └── (código do projeto)
 │
 └── {project-slug}-brain/
-    ├── CLAUDE.md                       # Mapa de arquitetura do Brain (árvore + descrições)
-    ├── metadata.yaml                   # Lastro: slugs, repos, git author
+    ├── AGENTS.md                       # Mapa de arquitetura do Brain (árvore + descrições) — substrato real (v1.29.0+)
+    ├── CLAUDE.md                       # → symlink relativo p/ AGENTS.md (v1.29.0+)
+    ├── metadata.yaml                   # Lastro: slugs, repos, git author, substrate_filename_mode, multiprovider_enabled
     ├── briefing/
     │   ├── briefing.md                       # Briefing estruturado do projeto (trunk). v1.7.0+: briefing-consolidated.md descontinuado.
     │   └── branches/                         # Evolution branches (criadas pelo evolving-router)
@@ -173,7 +176,7 @@ must_read_together_with:
 
 A estrutura acima do projeto **vive na raiz** `{project-slug}/`, que **a partir de v1.8.0** ganha tambem:
 
-- **`{project-slug}/CLAUDE.md`** — Mapa raiz do projeto, gerado por `/init` a partir de `templates/project-root-claude-md.md`. **v1.9.0+:** mantido vivo pelo agente `project-structure-curator` (sub-passo final do `/brain-map rebuild`). Contem: header com versao do plugin + briefing, "Estrutura do Projeto" (refletindo o estado materializado do Brain + App + core/ + `_strategic/` v1.20.0+), "Repositorios" (single-repo v1.9.0+), "Idioma do Produto", "Fontes da Verdade — Brain + core/ + `_strategic/`", "Pasta `core/` — Apontamentos Vivos" (tabela viva), "Pasta `_strategic/` — Mappings Vivos" (v1.20.0+, lazy — materializada apenas quando projeto invocou `/strategic-map`), "Track Ativa", "Fluxo de Trabalho". Operador nao edita estas secoes manualmente — automatizado pelo curator.
+- **`{project-slug}/AGENTS.md` (+ `CLAUDE.md` symlink, v1.29.0+)** — Mapa raiz do projeto, gerado por `/init` a partir de `templates/project-root-claude-md.md`. **A partir de v1.29.0**, o arquivo físico real é `AGENTS.md` e `CLAUDE.md` é um symlink relativo para ele (substrato universal multi-provider — Claude lê `CLAUDE.md`, OpenCode/Codex leem `AGENTS.md` nativo; conteúdo idêntico por construção). Esta é uma das 3 locations geradas que seguem a doutrina (repo-root, `{slug}-brain/`, `{slug}-app/{subpasta}/`); ver `_core/SUBSTRATE_FILENAME_PROTOCOL.md` (INV-1..6 + copy-mode fallback via `metadata.yaml#substrate_filename_mode`). **v1.9.0+:** mantido vivo pelo agente `project-structure-curator` (sub-passo final do `/brain-map rebuild`). Contem: header com versao do plugin + briefing, "Estrutura do Projeto" (refletindo o estado materializado do Brain + App + core/ + `_strategic/` v1.20.0+), "Repositorios" (single-repo v1.9.0+), "Idioma do Produto", "Fontes da Verdade — Brain + core/ + `_strategic/`", "Pasta `core/` — Apontamentos Vivos" (tabela viva), "Pasta `_strategic/` — Mappings Vivos" (v1.20.0+, lazy — materializada apenas quando projeto invocou `/strategic-map`), "Track Ativa", "Fluxo de Trabalho". Operador nao edita estas secoes manualmente — automatizado pelo curator.
 
 - **`{project-slug}/core/`** — Pasta canonica nova v1.8.0+ que vive **fora do Brain**, irma de `{slug}-brain/` e `{slug}-app/`. Materializa **verdade empirica complementar** ao Brain (mockups de codigo, relatorios tecnicos, decision logs, JSONs validados). Estrutura:
   ```

@@ -96,9 +96,11 @@ Para cobrir o caso de edicao direta fora das capacidades write-enabled (edicao m
 **Esquemas estruturados entram como bloco de codigo dentro do Markdown modelador.** Quando uma modelagem precisa expressar um esquema naturalmente estruturado — contrato OpenAPI, JSON Schema, payload de webhook, esquema de banco de dados, definicao de evento, configuracao de pipeline — o conteudo estruturado vive como **bloco de codigo (` ```yaml `, ` ```json `, ` ```sql `)** dentro do `.md` da lente ou ADR que o modela. **Nao se cria arquivo `.json`, `.yaml` ou `.sql` separado** para conter esse esquema dentro do Brain do projeto.
 
 **Excecoes explicitas e restritas.** Ficam fora do principio apenas arquivos puramente de **configuracao operacional do plugin ou do projeto** — nao substratos modelados:
-- `metadata.yaml` (lastro do projeto: slug, repositorios, autoria, track ativa, progresso por track).
+- `metadata.yaml` (lastro do projeto: slug, repositorios, autoria, track ativa, progresso por track, e — v1.29.0+ — `substrate_filename_mode` + `multiprovider_enabled`).
 - `mcp.json`, `hooks.json`, `plugin.json`, `settings.json` (configuracoes do plugin).
 - Arquivos de configuracao da aplicacao (gerenciadores de pacote, build, deploy) que vivem na pasta da aplicacao, nao no Brain.
+
+**Nome do substrato de instrucao — universal multi-provider (v1.29.0+).** O arquivo de instrucao gerado em cada subpasta da aplicacao, na raiz do Brain e na raiz do projeto e materializado como **`AGENTS.md`** (arquivo fisico real e canonico) com **`CLAUDE.md`** como symlink relativo para ele — um inode, dois nomes, byte-identico entre Claude Code, OpenCode e Codex CLI. Os geradores escrevem apenas `AGENTS.md`; nunca gravam diretamente em path `CLAUDE.md` no substrato gerado. A renomeacao **nao altera o grafo materializado** (filename-agnostico — nenhum `node_id` ou aresta codifica "CLAUDE.md"; o indice do Brain e output da capacidade de mapeamento, nao node indexado, e o glob de exclusao do mapeamento cobre tambem `AGENTS.md`). Protocolo canonico completo (INV-1..6 + copy-mode fallback) em `_core/SUBSTRATE_FILENAME_PROTOCOL.md`. Ver tambem "Modelo Multi-Provider e Substrato Universal" na parte 1.
 
 **Exemplo canonico — esquema OpenAPI modelado dentro da lente de Integracoes.**
 

@@ -4,6 +4,37 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.29.0] - 2026-06-20
+
+### Minor — Multi-provider (Claude Code + OpenCode + Codex CLI): substrato universal + adapters de hook
+
+Release que torna o dimmy-dev **multi-provider**: o mesmo plugin opera nativamente em **Claude Code, OpenCode e Codex CLI**, e o **substrato gerado** (Brain/App/`core/`/`_strategic/`) passa a ser **universal** — lido nativamente por qualquer provider, em qualquer ordem de transito (um projeto iniciado no OpenCode continua no Claude Code e no Codex, e volta, lendo o mesmo substrato). Decisao do operador: os tres sao providers de pleno direito (Codex elevado a co-primario apos verificacao empirica de que sua harness — hooks Claude-shaped, skills, subagents, MCP — alcanca paridade). Substrato **NUNCA** truncado/simplificado para caber em provider algum (MI-4/MI-5).
+
+#### Substrato universal — AGENTS.md-primary + CLAUDE.md symlink
+
+- **Novo protocolo canonico `_core/SUBSTRATE_FILENAME_PROTOCOL.md`** (INV-1..6): `AGENTS.md` e o arquivo fisico real e canonico; `CLAUDE.md` e um symlink relativo para ele (um inode, dois nomes). OpenCode e Codex leem `AGENTS.md` nativo; Claude le `CLAUDE.md`. Conteudo identico por construcao (MI-1).
+- **Geradores** (`project-init`, `brain-map`, `claude-md-generator`, `project-structure-curator`) escrevem SO `AGENTS.md` + garantem o symlink (INV-2: nunca `Write`/`Edit` num path `CLAUDE.md`). `ensure-symlink` idempotente (INV-3). Copy-mode fallback p/ FS sem symlink (INV-6, `metadata.yaml#substrate_filename_mode`).
+- **Grafo materializado inalterado** pela renomeacao (filename-agnostico — nenhum `node_id`/edge codifica "CLAUDE.md"; indice do Brain e output, nao node). Glob-exclude do `brain-map` ganha `AGENTS.md`.
+- **Hook** (`brain_reverse_link_hook.py`): `is_brain_artifact` pula `AGENTS.md` alem de `CLAUDE.md` no indice do Brain (smoke-tested). Correcao de label: header canonico de `core/` tem **10 campos** (estava rotulado "9" — doutrina stale corrigida).
+
+#### Adapters de hook por provider (hook canonico provider-agnostico)
+
+- **Codex** (`providers/codex/`): `plugin.json` + `hooks.json` (`PostToolUse` + `Stop`, schema identico ao Claude, path relativo) + `hooks/codex_hook_adapter.py` (casca fina que normaliza `Stop`->`SessionEnd` e delega ao MESMO `.py` canonico). Codex e **co-primario** — hook live completo.
+- **OpenCode** (`providers/opencode/`): `opencode.json` + `plugin/dimmy-dev.ts` (faz wrap do mesmo `.py` via `tool.execute.after` + `event:session.idle` usando Bun `$`). First-class com degradacao graciosa documentada na cobertura de hook.
+- **Claude Code**: `hooks/hooks.json` inalterado em mecanismo (`PostToolUse` + `SessionEnd`, `${CLAUDE_PLUGIN_ROOT}`).
+- **Conformance test verificado**: arquivo `core/` disparado como Claude (`PostToolUse` direto) e como Codex (via adapter) produz **headers byte-identicos** (10 campos). MI-1 provado empiricamente. Symlink read-through OK.
+
+#### Frontmatter por provider — "adaptar nao e copiar"
+
+- **`manifests/frontmatter-transforms.json`**: tabela canonica por-campo x por-provider. Frontmatter de agente/skill NAO e portavel as-is (schemas divergem): `tools` array->objeto/`permission` (OpenCode) / array-de-objetos em `agents/openai.yaml` (Codex); `color` nome->`#RRGGBB` (OpenCode) / `interface.brandColor` (Codex); `model` bare->`provider/model-id`; `identifier`->`name`; injetar `mode` (required no OpenCode); `argument-hint`/`allowed-tools`/`non_user_invocable`/`protocol_skill_role` sem equivalente de provider. Regra de **projecao seletiva**: skills `non_user_invocable` -> referencia consultavel, nao command exposto. **Validacao nativa do provider obrigatoria** pos-projecao.
+- **`manifests/modules.json`**: 8 modulos canonicos targeting `[claude, opencode, codex]`.
+
+#### Governanca
+
+- **P10 (autoria humana exclusiva)** documentado em `git-ops` como SOBREPONDO o default de IA-footer de QUALQUER provider. O guardrail anti `Co-Authored-By` de IA ja cobre os tres.
+- **Migracao unificada `v1.28.0-to-v1.29.0.md`** (breaking, human-gate em duas etapas, dry-run, rollback via `git tag`): converte `CLAUDE.md` gerados -> `AGENTS.md` + symlink (3 location types) + habilita OpenCode/Codex (opt-in). `metadata.yaml` ganha `substrate_filename_mode` + `multiprovider_enabled`.
+- **Plugin-self pass**: o proprio plugin adota a doutrina nos seus `CLAUDE.md` (raiz + `_core/`) -> `AGENTS.md` + symlink, para ser desenvolvido sob qualquer provider.
+
 ## [1.28.0] - 2026-06-12
 
 ### Minor — Auditoria E2E pos-`/security`: propagacao completa da trinca transversal + fix de raiz no hook

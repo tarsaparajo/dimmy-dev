@@ -1,10 +1,10 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.28.0
+**Versao do plugin:** v1.29.0
 
 ## Visao Geral
 
-Dimmy Dev e um plugin para Claude Code que muda como voce constroi software. Em vez de pular do briefing direto para o codigo, ele guia voce por cinco fases que se alimentam — cada fase produz artefatos estaveis para a proxima e pode devolver a anterior quando detecta lacuna.
+Dimmy Dev e um plugin **multi-provider** (roda nativamente em **Claude Code, OpenCode e Codex CLI** — v1.29.0+) que muda como voce constroi software. Em vez de pular do briefing direto para o codigo, ele guia voce por cinco fases que se alimentam — cada fase produz artefatos estaveis para a proxima e pode devolver a anterior quando detecta lacuna.
 
 1. **Briefing** — voce descreve o produto em linguagem natural; o plugin estrutura, sugere expansoes, detecta lacunas.
 2. **Modelagem** — **32 lentes** em 8 ondas + 2 decision gates (Architecture, Stack) modelam o produto sob multiplas dimensoes. v1.23.0+ adiciona Lente 32 Static Code Quality (cyclomatic + cognitive complexity + module size + nesting + duplication).
@@ -19,6 +19,18 @@ A regra-mae: **voce decide, o plugin propoe**. Toda decisao de produto exige apr
 ### Brain e App
 
 O **Brain** (`{slug}-brain/`) contem briefing, modelagens, ADRs, specs, planos, tasks, logs, mapa do grafo. E a verdade documental — sobrevive a reescrita do codigo. O **App** (`{slug}-app/`) contem o codigo executavel (frontend, backend, services). Toda divergencia Brain ↔ App e resolvida por propagacao bidirecional explicita com human-gate.
+
+### Multi-provider e substrato universal (v1.29.0+)
+
+O plugin roda nativamente em **tres providers de pleno direito** — **Claude Code, OpenCode e Codex CLI** (Codex co-primario). O **mesmo projeto** funciona em qualquer um deles, em qualquer ordem de transito: voce inicia no OpenCode, continua no Claude Code, passa pelo Codex e volta — sempre lendo o **mesmo substrato**, byte-a-byte identico. O substrato nunca e truncado ou simplificado por provider; o que muda e apenas **como** cada provider le e dispara, nunca **o que** o plugin grava.
+
+Isso e possivel porque os arquivos de instrucao gerados sao **universais**:
+
+- **`AGENTS.md` e o arquivo fisico real e canonico.** Em toda location de instrucao (raiz do projeto, `{slug}-brain/`, cada subpasta de `{slug}-app/`), o arquivo com bytes e `AGENTS.md`.
+- **`CLAUDE.md` e um symlink relativo para `AGENTS.md`** no mesmo diretorio — um unico inode, dois nomes. OpenCode e Codex leem `AGENTS.md` nativo; Claude le `CLAUDE.md`. O conteudo e identico por construcao.
+- **Nao edite `CLAUDE.md` "a mao" pensando que e um arquivo separado** — e o mesmo inode de `AGENTS.md`. Os geradores (`/init`, `/brain-map`, `/claude-md`) escrevem SO `AGENTS.md` e garantem o symlink. Em filesystems sem suporte a symlink (alguns Windows/CI), o plugin cai em **copy-mode** automatico (`metadata.yaml#substrate_filename_mode: symlink | copy`), re-sincronizando `CLAUDE.md` de `AGENTS.md` a cada run.
+
+O hook de reverse-link (`hooks/brain_reverse_link_hook.py`) e **unico e provider-agnostico**; cada provider so o invoca pela sua propria mecanica (Claude `hooks/hooks.json`; Codex `providers/codex/` com `codex_hook_adapter.py`; OpenCode `providers/opencode/plugin/dimmy-dev.ts`). Detalhes canonicos em `_core/SUBSTRATE_FILENAME_PROTOCOL.md`.
 
 ### Pipeline de Ondas
 
@@ -796,7 +808,7 @@ Registro do relacionamento branch ↔ trunk e feito secao por secao com **human-
 ```
 
 **Quando rodar `/brain-map rebuild`:**
-- Apos qualquer edicao externa ao Claude Code (Cursor, vim, IDE direto).
+- Apos qualquer edicao externa ao provider (Cursor, vim, IDE direto, edicao manual fora do Claude Code/OpenCode/Codex).
 - Ao iniciar sessao apos pausa longa (TTL de `/tmp` pode ter perdido estado).
 - Antes de `/spec-review`/`/wave-review`/`/plan`/`/implement` quando `/brain-map check` reporta diff.
 
@@ -826,12 +838,14 @@ Registro do relacionamento branch ↔ trunk e feito secao por secao com **human-
 
 Apos upgrade do plugin, agentes write-enabled comparam `metadata.yaml#plugin_version` vs versao corrente uma vez por sessao. Versao defasada dispara warning sugerindo `/migrate-project`. Migracoes sao idempotentes — verificam estado antes de mutar.
 
+**Migracao para multi-provider (v1.29.0).** Projetos materializados antes da v1.29.0 tem `CLAUDE.md` reais. Rode `/migrate-project` para aplicar `migrations/v1.28.0-to-v1.29.0.md` (breaking, human-gate em duas etapas): para cada location (raiz, brain, cada subpasta de app) o plugin faz `git mv CLAUDE.md AGENTS.md` (preserva conteudo + history) + cria o symlink `CLAUDE.md` -> `AGENTS.md`, seta `metadata.yaml#substrate_filename_mode` + habilita OpenCode/Codex (opt-in), e roda `/brain-map rebuild` para re-assegurar os symlinks. Verificacao automatica: `readlink CLAUDE.md == AGENTS.md`, hash de `AGENTS.md` == hash do antigo `CLAUDE.md`, grafo inalterado (a renomeacao e filename-agnostica — nenhum `node_id`/edge codifica "CLAUDE.md"). Suporta `--dry-run` e rollback via `git tag pre-migration-v1.29.0`. Depois disso, o projeto pode ser aberto indistintamente em Claude Code, OpenCode ou Codex CLI.
+
 ## Limites do PostToolUse Hook (importante operacional)
 
-O hook `hooks/brain_reverse_link_hook.py` automatiza reverse-link apos edicoes feitas via Claude Code. Tem limites que voce precisa conhecer:
+O hook `hooks/brain_reverse_link_hook.py` automatiza reverse-link apos edicoes feitas dentro do provider (Claude Code, OpenCode ou Codex CLI — o `.py` e o mesmo nos tres; muda so o adapter que o dispara). Tem limites que voce precisa conhecer:
 
-- **Edicoes externas nao disparam o hook.** Cursor, IDE direto, vim, edicao manual = grafo obsoleto silenciosamente. Rode `/brain-map rebuild` apos qualquer edicao externa.
-- **Single-session.** Duas sessoes Claude Code paralelas no mesmo projeto produzem estados conflitantes — modelo nao-recomendado. Session heartbeat protocol detecta sessao concorrente e avisa.
+- **Edicoes externas nao disparam o hook.** Cursor, IDE direto, vim, edicao manual fora do provider = grafo obsoleto silenciosamente. Rode `/brain-map rebuild` apos qualquer edicao externa.
+- **Single-session.** Duas sessoes paralelas (do mesmo provider ou de providers diferentes) no mesmo projeto produzem estados conflitantes — modelo nao-recomendado. Session heartbeat protocol detecta sessao concorrente e avisa.
 - **Janela de debounce de 30s.** Edicoes em rajada agrupam (consolidacao pretendida).
 - **Kill abrupto.** Crash/kill antes de SessionEnd nao consolida — proximo `/brain-map rebuild` cobre.
 - **TTL de `/tmp`.** Sessao com idle longa pode perder estado mesmo viva. Rode `/brain-map check` apos pausa.
@@ -851,4 +865,4 @@ O hook `hooks/brain_reverse_link_hook.py` automatiza reverse-link apos edicoes f
 - **Sempre verifique a track ativa.** Antes de comecar uma sessao, rode `/track` ou `/status` para confirmar em qual pista voce esta. Mudanca silenciosa de track e impossivel.
 - **Aceite o default no DAG quando nao tiver razao para divergir.** A recomendacao e ancorada em briefing + ondas anteriores + gates. Use o DAG para divergir conscientemente quando o contexto pede.
 - **Wave Review e Spec Review sao consultivos, nao cerimoniais.** Rode apos cada onda/spec. Se vier `critical`, decida: corrigir agora ou registrar override com justificativa. Override expira em 14 dias — `/status` alerta antes.
-- **Rode `/brain-map rebuild` apos edicao externa.** O hook nao captura edicoes feitas fora do Claude Code. Grafo obsoleto compromete `/spec-review`, `/wave-review`, `/plan` e `/implement`.
+- **Rode `/brain-map rebuild` apos edicao externa.** O hook nao captura edicoes feitas fora do provider (Claude Code/OpenCode/Codex). Grafo obsoleto compromete `/spec-review`, `/wave-review`, `/plan` e `/implement`.

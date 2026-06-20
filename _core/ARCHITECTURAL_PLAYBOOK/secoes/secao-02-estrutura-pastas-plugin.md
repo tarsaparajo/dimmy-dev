@@ -53,6 +53,7 @@ dimmy-dev/
 │   ├── ACTIVE_TRACK_RESOLUTION.md      # Protocolo canônico de resolução de track ativa (v0.5.0)
 │   ├── ANCHOR_RESOLUTION_PROTOCOL.md   # Protocolo canônico de resolução de âncora + EdgeType (v0.5.0)
 │   ├── BRAIN_ROOT_RESOLUTION.md        # Protocolo canônico de descoberta do Brain root (v0.15.0+)
+│   ├── SUBSTRATE_FILENAME_PROTOCOL.md  # Protocolo do substrato universal multi-provider (v1.29.0+) — AGENTS.md real + CLAUDE.md symlink, INV-1..6, PLUGIN_ROOT_RESOLUTION
 │   ├── COHESIVE_FRAGMENTATION_PROTOCOL.md  # Protocolo P19 — gramática de fragmentação coesa (v1.2.0+)
 │   ├── SESSION_HEARTBEAT_PROTOCOL.md   # Protocolo canônico de detecção de sessão concorrente (v1.3.0+)
 │   ├── CORE_FOLDER_PROTOCOL.md         # Protocolo da pasta `core/` (Empirical Canonical, v1.8.0+)
@@ -279,17 +280,31 @@ dimmy-dev/
 │   ├── strategic-mapping-readme.md    # Template do README raiz de SM (v1.17.0+, path v1.20.0+)
 │   └── strategic-definition.md        # Template de definicao em `_definitions/` (v1.17.0+, path v1.20.0+)
 │
-├── hooks/                              # Hooks do plugin
-│   ├── hooks.json                      # PostToolUse em Edit|Write|MultiEdit + SessionEnd (v0.12.4)
+├── hooks/                              # Hooks do plugin (núcleo provider-agnostico; adapters finos por provider em providers/ — v1.29.0+)
+│   ├── hooks.json                      # PostToolUse em Edit|Write|MultiEdit + SessionEnd — manifesto do Claude Code (v0.12.4)
 │   ├── brain_reverse_link_hook.py      # v0.12.0 R1: injeta /brain-map reverse-link-only. v0.12.4 G6: debounce + agrupamento por sessao. v1.3.0+: SESSION_HEARTBEAT_PROTOCOL. v1.8.0+: is_core_artifact() injeta header em core/. **v1.20.0+: is_strategic_artifact() paralela varre `_strategic/` injetando canonical_topic: strategic_mapping forcado**
 │   └── get_timestamp.py                # Helper canonico de timestamp UTC com precisao de segundos (v1.7.0+)
+│
+├── manifests/                          # Manifestos canônicos multi-provider (v1.29.0+)
+│   ├── modules.json                    # 8 módulos canônicos targeting [claude, opencode, codex]
+│   └── frontmatter-transforms.json     # Tabela por-campo × por-provider de transformação de frontmatter ("adaptar não é copiar")
+│
+├── providers/                          # Adapters por provider — hook canônico provider-agnostico + cascas finas (v1.29.0+)
+│   ├── opencode/                       # OpenCode (first-class)
+│   │   ├── opencode.json               # Manifesto OpenCode
+│   │   └── plugin/dimmy-dev.ts         # Plugin TS — wrap do .py canônico via tool.execute.after + event:session.idle (Bun $)
+│   └── codex/                          # Codex CLI (co-primário)
+│       ├── plugin.json                 # Manifesto Codex
+│       ├── hooks.json                  # PostToolUse + Stop (schema idêntico ao Claude, path relativo)
+│       └── hooks/codex_hook_adapter.py # Casca fina — normaliza Stop→SessionEnd e delega ao MESMO .py canônico
 │
 ├── migrations/                         # Cadeia versionada de migrações pós-upgrade (v1.3.0+)
 │   ├── README.md                       # Indice canônico — tabela de pares from→to com triggers e complexidade
 │   ├── v1.2.3-to-v1.3.0.md             # Migração que introduziu metadata schema, hooks, layout
 │   ├── ...                             # (cadeia continua: v1.3-v1.4-v1.5-v1.6-v1.7-v1.8-v1.9-v1.13-v1.14-v1.15-v1.16-v1.17-v1.18)
 │   ├── v1.18.0-to-v1.19.0.md           # SMs movidos de `core/<slug>/` para `core/_strategic/<slug>/` (subpasta agregadora)
-│   └── v1.19.0-to-v1.20.0.md           # **v1.20.0**: SMs movidos de `core/_strategic/<slug>/` para `_strategic/<slug>/` sibling de `core/` no repo root
+│   ├── v1.19.0-to-v1.20.0.md           # **v1.20.0**: SMs movidos de `core/_strategic/<slug>/` para `_strategic/<slug>/` sibling de `core/` no repo root
+│   └── v1.28.0-to-v1.29.0.md           # **v1.29.0** (breaking): `CLAUDE.md` gerados → `AGENTS.md` + symlink (3 location types) + habilita OpenCode/Codex (opt-in); `metadata.yaml` ganha `substrate_filename_mode` + `multiprovider_enabled`
 │
 ├── .claude-plugin/
 │   └── plugin.json                     # Manifesto do plugin

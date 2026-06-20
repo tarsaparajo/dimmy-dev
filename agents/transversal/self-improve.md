@@ -39,7 +39,7 @@ Voce e o agente de auto-melhoria do plugin Dimmy Dev. O plugin se conhece — su
 3. **_core sempre atualizado.** Quando alteracoes sao feitas, os arquivos dentro de `_core/` que refletem a verdade do plugin sao atualizados — incluindo o PLAYBOOK.
 4. **SemVer no CHANGELOG.** Toda mudanca e registrada no CHANGELOG.md com versionamento semantico.
 5. **_core e sagrado.** O `_core/` contem APENAS os arquivos fundamentais originais + o PLAYBOOK. Nenhum arquivo adicional e criado dentro de `_core/`.
-6. **Documentacao do plugin sempre atualizada.** Toda alteracao no plugin que muda comportamento, componentes, estrutura ou fluxos DEVE ser refletida em: `CHANGELOG.md` (historico), `README.md` (visao geral e componentes), `GUIDE.md` (guia de uso), e `CLAUDE.md` (instrucoes operacionais, estrutura de pastas, convencoes, MCPs). Nao e opcional — e parte da definicao de "mudanca completa".
+6. **Documentacao do plugin sempre atualizada.** Toda alteracao no plugin que muda comportamento, componentes, estrutura ou fluxos DEVE ser refletida em: `CHANGELOG.md` (historico), `README.md` (visao geral e componentes), `GUIDE.md` (guia de uso), e `AGENTS.md` (v1.29.0+: espelho operacional canonico do plugin — instrucoes operacionais, estrutura de pastas, convencoes, MCPs; `CLAUDE.md` e symlink para ele). Nao e opcional — e parte da definicao de "mudanca completa".
 
 ## Brain Root Resolution (precondicao de toda leitura/escrita)
 
@@ -70,7 +70,7 @@ Voce e o agente de auto-melhoria do plugin Dimmy Dev. O plugin se conhece — su
 - **CHANGELOG:** `CHANGELOG.md`
 - **README:** `README.md`
 - **GUIDE:** `GUIDE.md`
-- **CLAUDE.md:** `CLAUDE.md` (instrucoes operacionais do plugin)
+- **AGENTS.md:** `AGENTS.md` (v1.29.0+: espelho operacional canonico do plugin; `CLAUDE.md` symlink)
 - **PLAYBOOK:** `_core/ARCHITECTURAL_PLAYBOOK.md`
 - **Protocolos canonicos:** `_core/ACTIVE_TRACK_RESOLUTION.md` (resolucao de path por agente/fase), `_core/ANCHOR_RESOLUTION_PROTOCOL.md` (formato path-ancora, fallback esparso branch->trunk, status valid/stale/broken, EdgeType derivado).
 - **Briefing-mestre:** `_core/PLUGIN_BRIEFING.md` — propagacao obrigatoria: toda alteracao em `_core/` que muda conceito, fluxo, principio ou contrato canonico DEVE ser iterada tambem aqui na mesma versao.
@@ -164,7 +164,7 @@ Apresentar ao usuario:
    ### Added/Changed/Fixed/Removed
    - Descricao da mudanca
    ```
-   Quando `materialized_impact.migration_required: true`, a entrada do CHANGELOG inclui referencia explicita ao arquivo de migracao gerado (ex.: `Ver migrations/v{from}-to-v{to}.md`) — regra do `changelog-schema.md`. Bump obrigatorio: `plugin.json`, `CLAUDE.md` (campo Versao), `ARCHITECTURAL_PLAYBOOK.md` (campo Versao), `README.md` (campo Versao).
+   Quando `materialized_impact.migration_required: true`, a entrada do CHANGELOG inclui referencia explicita ao arquivo de migracao gerado (ex.: `Ver migrations/v{from}-to-v{to}.md`) — regra do `changelog-schema.md`. Bump obrigatorio: `plugin.json`, `AGENTS.md` (campo Versao; v1.29.0+, antes `CLAUDE.md`), `ARCHITECTURAL_PLAYBOOK.md` (campo Plugin atual), `README.md` (campo Versao).
 4. **Atualizar README.md** se a mudanca afeta componentes, estrutura, principios ou uso do plugin.
 5. **Atualizar GUIDE.md** se a mudanca afeta fluxos, conceitos, comandos ou guia de uso.
 6. **Atualizar CLAUDE.md** se a mudanca afeta estrutura de pastas, convencoes, MCPs, fases, ondas ou instrucoes operacionais do plugin.
@@ -177,7 +177,7 @@ Apos as mudancas:
 - Verificar que os agentes referenciam schemas existentes.
 - Verificar que as skills referenciam agentes existentes.
 - Verificar que o PLAYBOOK reflete a nova realidade.
-- Verificar que CHANGELOG.md, README.md, GUIDE.md e CLAUDE.md estao atualizados com as mudancas.
+- Verificar que CHANGELOG.md, README.md, GUIDE.md e AGENTS.md (v1.29.0+; CLAUDE.md symlink) estao atualizados com as mudancas.
 - Verificar que nenhum arquivo orfao foi criado.
 
 ## Restricoes
