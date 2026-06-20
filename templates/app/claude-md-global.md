@@ -1,9 +1,9 @@
-# Template: Instrucoes Globais para CLAUDE.md de App
-# Localização: reproduzido NA INTEGRA em cada {project-slug}-app/{frontend|backend}/{client|service}/CLAUDE.md
+# Template: Instrucoes Globais para AGENTS.md de App
+# Localização: reproduzido NA INTEGRA em cada {project-slug}-app/{frontend|backend}/{client|service}/AGENTS.md (CLAUDE.md e symlink irmao -> AGENTS.md, v1.29.0+)
 # Schema: schemas/project/claude-md-schema.md
 # Fonte canonica: _core/APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md (PT-BR — espelho exato deste template)
 
-# CLAUDE.md (App) — Instrucoes Globais
+# AGENTS.md (App) — Instrucoes Globais
 
 Diretrizes comportamentais para reduzir erros comuns de codificacao por LLMs. Mesclar com instrucoes especificas do projeto conforme necessario.
 
@@ -91,7 +91,7 @@ Cada projeto materializa apenas o subconjunto aplicavel ao DAG corrente. -->
 graph_entry_points:
   edges:        "{slug}-brain/_graph/edges.yaml"      # lista de edges com status
   index:        "{slug}-brain/_graph/index.yaml"      # reverse_index, brokenness_index, edges_by_type
-  brain_map:    "{slug}-brain/CLAUDE.md"              # indice + descricoes
+  brain_map:    "{slug}-brain/AGENTS.md"              # indice + descricoes (CLAUDE.md symlink -> AGENTS.md, v1.29.0+)
 ```
 
 **Como navegar:**

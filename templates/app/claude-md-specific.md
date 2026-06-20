@@ -1,5 +1,5 @@
-# Template: Instrucoes Especificas para CLAUDE.md de App
-# Localização: parte especifica de cada {project-slug}-app/{frontend|backend}/{client|service}/CLAUDE.md
+# Template: Instrucoes Especificas para AGENTS.md de App
+# Localização: parte especifica de cada {project-slug}-app/{frontend|backend}/{client|service}/AGENTS.md (CLAUDE.md e symlink irmao -> AGENTS.md, v1.29.0+)
 # Schema: schemas/project/claude-md-schema.md
 
 ## Contexto

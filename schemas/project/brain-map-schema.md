@@ -3,7 +3,7 @@
 **Tipo:** Schema de saida estruturada
 **Consumidores:** brain-map agent, todos os agentes (indice geral)
 **Fase:** Transversal
-**Localizacao:** {project-slug}-brain/CLAUDE.md
+**Localizacao:** {project-slug}-brain/AGENTS.md (canonical; CLAUDE.md e symlink, v1.29.0+)
 **Schemas relacionados (grafo):** schemas/_graph/edge-schema.md, schemas/_graph/graph-snapshot-schema.md
 
 ---

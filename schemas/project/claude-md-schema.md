@@ -1,4 +1,6 @@
-# Schema: CLAUDE.md por Subpasta de App
+# Schema: AGENTS.md por Subpasta de App
+
+> **Nota (v1.29.0+):** este schema descreve o arquivo fisicamente nomeado AGENTS.md; CLAUDE.md e um symlink irmao. Ver `_core/SUBSTRATE_FILENAME_PROTOCOL.md`.
 
 **Tipo:** Schema de saida estruturada
 **Consumidores:** claude-md-generator agent, skill /claude-md
@@ -22,7 +24,7 @@ sources: []                       # geralmente vazio — CLAUDE.md de subpasta n
 consumers: []                     # back-filled pelo brain-map (raro)
 manual_edges:                     # OBRIGATORIO em v0.10.0+: cada brain_pointer[] DEVE ter entrada correspondente
                                   # com type: depends_on apontando o path-ancora. Permite ao brain-map materializar
-                                  # quem aponta o que entre app e Brain.
+                                  # quem aponta o que entre app e Brain. (Arquivo gerado: AGENTS.md; CLAUDE.md e symlink irmao — v1.29.0+)
   - to: string                    # mesmo path do brain_pointers[].path
     type: depends_on
     rationale: string             # mesma justificativa de brain_pointers[].relevance
@@ -32,7 +34,7 @@ manual_edges:                     # OBRIGATORIO em v0.10.0+: cada brain_pointer[
 
 ## Camada 1: Instrucoes Globais
 
-Reproduzidas NA INTEGRA em cada CLAUDE.md. Conteudo base:
+Reproduzidas NA INTEGRA em cada AGENTS.md (CLAUDE.md symlink irmao). Conteudo base:
 
 ```markdown
 ## 1. Think Before Coding
@@ -145,6 +147,7 @@ specific_instructions:
 1. Instrucoes globais reproduzidas NA INTEGRA — sem truncar.
 2. Instrucoes especificas NAO duplicam conteudo do Brain — fazem apontamentos.
 3. `brain_pointers` deve referenciar paths existentes no Brain.
-4. Na fase Evolving, CLAUDE.md e atualizado quando novas specs/tasks surgem.
-5. Cada CLAUDE.md e autocontido — carregavel sem dependencias externas.
-6. **Espelhamento `brain_pointers` -> `manual_edges` (v0.10.0+).** Toda entrada de `brain_pointers[]` exige entrada correspondente em `manual_edges[]` (frontmatter) com `type: depends_on`, mesmo `path` em `to`, e mesma `relevance` em `rationale`. claude-md-generator emite ambos atomicamente; brain-map materializa edges `depends_on` (CLAUDE.md de subpasta -> artefato do Brain) a partir de `manual_edges`. Sem essa entrada, o ponteiro fica orfão no grafo.
+4. Na fase Evolving, AGENTS.md e atualizado quando novas specs/tasks surgem (CLAUDE.md symlink reflete automaticamente).
+5. Cada AGENTS.md e autocontido — carregavel sem dependencias externas.
+6. **Espelhamento `brain_pointers` -> `manual_edges` (v0.10.0+).** Toda entrada de `brain_pointers[]` exige entrada correspondente em `manual_edges[]` (frontmatter) com `type: depends_on`, mesmo `path` em `to`, e mesma `relevance` em `rationale`. claude-md-generator emite ambos atomicamente; brain-map materializa edges `depends_on` (AGENTS.md de subpasta -> artefato do Brain) a partir de `manual_edges`. Sem essa entrada, o ponteiro fica orfão no grafo.
+7. **Arquivo fisico AGENTS.md + symlink CLAUDE.md (v1.29.0+).** O gerador escreve APENAS AGENTS.md; CLAUDE.md e um symlink relativo no mesmo diretorio (`ln -s AGENTS.md CLAUDE.md`). Ver `_core/SUBSTRATE_FILENAME_PROTOCOL.md` (INV-1..6).

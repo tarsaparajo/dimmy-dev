@@ -27,6 +27,15 @@ git_author:
 created_at: "{ISO-8601}"          # data de criacao
 plugin_version: string            # versao do plugin atualmente registrada (atualizada por /migrate-project)
 
+# Modelo de nome do substrato de instrucao gerado (v1.29.0+ — opcional).
+# Governa COMO o plugin materializa AGENTS.md + CLAUDE.md nas locations geradas (repo-root, brain-root, app-subfolders).
+# Ausente = default `symlink`. Ver _core/SUBSTRATE_FILENAME_PROTOCOL.md (INV-1..6).
+substrate_filename_mode: symlink | copy   # opcional v1.29.0+ — symlink (default): AGENTS.md real + CLAUDE.md symlink relativo. copy: CLAUDE.md arquivo REAL re-sincronizado de AGENTS.md a cada run (fallback INV-6 para FS sem suporte a symlink; auto-downgrade quando a sondagem do project-init falha).
+
+# Providers multi-provider habilitados para este projeto (v1.29.0+ — opcional).
+# Declara quais CLIs leem o mesmo substrato AGENTS.md nativamente.
+multiprovider_enabled: array[string]      # opcional v1.29.0+ — ex.: ["claude", "opencode", "codex"]. Ausente OR vazio = apenas claude (comportamento legado).
+
 # Historico de versoes do plugin (v1.3.3+) — append-only, rastreabilidade da cadeia de migracoes.
 # Inicializado por project-init com action: "init". Atualizado por /migrate-project a cada migracao.
 plugin_version_history:           # bloco obrigatorio em v1.3.3+ (auto-inicializa para metadados legados — ver regra 22)
@@ -366,7 +375,7 @@ quality_thresholds:                 # opcional
       ```
     - **Override por artefato:** mesmo com thresholds do projeto definidos, operador pode silenciar artefato individual via `silence_canonization_alert: true` no header OR estender prazo via `canonization_alert_extended_until: "{ISO-8601}"` no header.
     - **Quem pode escrever:** apenas o operador via edicao manual. Plugin nao auto-popula este bloco.
-    - **Quem le:** `empirical-bootstrap` (modo `--status`), `project-structure-curator` (coluna Estado da tabela "Pasta core/" no CLAUDE.md raiz).
+    - **Quem le:** `empirical-bootstrap` (modo `--status`), `project-structure-curator` (coluna Estado da tabela "Pasta core/" no AGENTS.md raiz — CLAUDE.md symlink, v1.29.0+).
     - **NAO bloqueante:** avisos NUNCA forcam bloqueio operacional. Sao apenas alertas de cadencia. Detalhe em `_core/EMPIRICAL_PROTOCOL.md`.
 
 25. **`empirical_custom_archetypes` (v1.13.0+, renomeado em v1.15.0; alias preservado: `empirico_custom_archetypes`) — catalogo customizado de arquetipos do Empirical.**
@@ -379,6 +388,18 @@ quality_thresholds:                 # opcional
     - **Quem le:** `empirical-bootstrap` (passo 4.1 — carrega catalogo ao iniciar deteccao).
     - **Validacao formal:** schema em `schemas/core/empirical-archetype-schema.md` — `plugin-coherence-check` categoria P pode validar conformidade.
     - **Compatibilidade reversa:** projetos materializados v1.13.0–v1.14.0 podem ter o campo legado `empirico_custom_archetypes`. `empirical-bootstrap` aceita ambos os nomes (le primeiro `empirical_custom_archetypes`, fallback para `empirico_custom_archetypes` legado). `/migrate-project` renomeia automaticamente.
+
+26. **`substrate_filename_mode` (v1.29.0+) — bloco opcional, enum estrito.**
+    - **Valores validos:** `symlink` (default) ou `copy`. Qualquer outro valor: severidade `error_init`, mensagem "substrate_filename_mode invalido — valores aceitos: symlink | copy".
+    - **Ausente = default `symlink`:** AGENTS.md e o arquivo fisico real; CLAUDE.md e symlink relativo no mesmo diretorio. Comportamento canonico v1.29.0+.
+    - **`copy` (fallback INV-6):** para filesystems sem suporte a symlink (alguns Windows/CI, `git core.symlinks=false`, extracao de zip). CLAUDE.md vira arquivo REAL re-sincronizado de AGENTS.md a cada run. `project-init` faz auto-downgrade para `copy` quando a sondagem de symlink falha; override manual permitido.
+    - **Quem escreve:** `project-init` na inicializacao (escrita inicial, default `symlink` ou auto-downgrade `copy`); `/migrate-project` ao migrar projeto legado (`v1.28.0-to-v1.29.0`). Demais agentes: read-only.
+    - **Detalhe canonico:** `_core/SUBSTRATE_FILENAME_PROTOCOL.md`.
+
+27. **`multiprovider_enabled[]` (v1.29.0+) — bloco opcional, lista de providers.**
+    - **Estrutura:** array de strings com codigos de provider (ex.: `["claude", "opencode", "codex"]`). Ausente OR vazio = apenas `claude` (comportamento legado pre-v1.29.0).
+    - **Semantica:** declara quais CLIs leem o mesmo substrato AGENTS.md nativamente. OpenCode e Codex leem AGENTS.md nativo; Claude Code le CLAUDE.md (symlink -> AGENTS.md).
+    - **Quem escreve:** `project-init` na inicializacao; `/migrate-project` (`v1.28.0-to-v1.29.0`). Demais agentes: read-only.
 
 ---
 
@@ -458,7 +479,7 @@ Este schema e projetado para operacao **single-session**: um unico terminal de C
 # meu-saas-brain/metadata.yaml
 project_slug: meu-saas
 sibling_folders: { app: meu-saas-app, brain: meu-saas-brain }
-repositories: { app: "git@github.com:org/meu-saas-app.git", brain: "git@github.com:org/meu-saas-brain.git" }
+repositories: { project: "git@github.com:org/meu-saas.git" }   # v1.9.0+ single-repo
 git_author: { name: "Maria Souza", email: "maria@example.com" }
 created_at: "2026-01-15T10:00:00Z"
 plugin_version: "1.0.0"

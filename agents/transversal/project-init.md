@@ -1,6 +1,6 @@
 ---
 identifier: project-init
-description: "Inicializacao de projeto — cria estrutura de pastas {slug}-app e {slug}-brain, metadata.yaml, CLAUDE.md raiz, briefing vazio"
+description: "Inicializacao de projeto — cria estrutura de pastas {slug}-app e {slug}-brain, metadata.yaml, AGENTS.md raiz (+ CLAUDE.md symlink, v1.29.0+), briefing vazio"
 model: sonnet
 color: green
 tools:
@@ -153,7 +153,8 @@ Resolver tambem (sem perguntar ao usuario):
 ├── {slug}-app/                   # Codigo fonte da aplicacao
 │   └── .gitkeep
 ├── {slug}-brain/                 # Fonte da verdade documental
-│   ├── CLAUDE.md                 # Mapa do Brain (gerado pelo brain-map)
+│   ├── AGENTS.md                 # Mapa do Brain (gerado pelo brain-map; CLAUDE.md -> AGENTS.md symlink)
+│   ├── CLAUDE.md                 # symlink -> AGENTS.md (compat Claude Code)
 │   ├── briefing/
 │   │   ├── briefing.md           # Briefing trunk (congela ao avancar para Modeling)
 │   │   └── branches/             # Evolution branches (criadas pelo evolving-router como {NNN}-{slug}/)
@@ -289,13 +290,17 @@ Se null: pular este sub-step. Operador configura depois via `/repo-config --proj
 
 **Razao:** projeto inicializado com committer canonico evita commits com nome/email errado heranca do `git config global` do operador. Linhagem do projeto fica cristalina desde o primeiro commit.
 
-### 4. Criar Brain CLAUDE.md inicial
+### 4. Criar Brain AGENTS.md inicial (v1.29.0+: AGENTS.md-primary + CLAUDE.md symlink)
 
-Criar `{slug}-brain/CLAUDE.md` com mapa inicial da estrutura (sera atualizado pelo brain-map conforme artefatos surgem).
+Criar `{slug}-brain/AGENTS.md` (arquivo fisico real) com mapa inicial da estrutura (sera atualizado pelo brain-map conforme artefatos surgem). Em seguida, garantir o symlink `{slug}-brain/CLAUDE.md -> AGENTS.md` via `ensure-symlink` (INV-1..3 de `_core/SUBSTRATE_FILENAME_PROTOCOL.md`). NUNCA escrever em path `CLAUDE.md` (INV-2): escrever so o `AGENTS.md` real e criar o symlink relativo `ln -s AGENTS.md CLAUDE.md`.
 
-### 4.5. Criar CLAUDE.md raiz do projeto (v1.8.0+)
+### 4.4.5. Sondar suporte a symlink (v1.29.0+)
 
-Criar `{repo-root}/CLAUDE.md` (acima de `{slug}-brain/` e `{slug}-app/`) a partir do template `templates/project-root-claude-md.md`, substituindo placeholders (`{slug}`, `{author}`, `{repos}`, `{created_at}`, `{primary_locale}`, `{supported_locales}`, etc.). Inclui secao canonica sobre a pasta `core/` (v1.8.0+) declarando-a como verdade empirica complementar ao Brain.
+Antes de criar os pares AGENTS.md/CLAUDE.md, sondar se o filesystem suporta symlink (criar `ln -s` num arquivo temporario e verificar `readlink`). Se suportado: `metadata.yaml#substrate_filename_mode: symlink` (default). Se NAO suportado (alguns Windows/CI/`git core.symlinks=false`): `substrate_filename_mode: copy` (copy-mode, INV-6) — gerar `CLAUDE.md` como arquivo real re-sincronizado de `AGENTS.md` com linha-marcador.
+
+### 4.5. Criar AGENTS.md raiz do projeto (v1.8.0+; AGENTS.md-primary v1.29.0+)
+
+Criar `{repo-root}/AGENTS.md` (arquivo fisico real, acima de `{slug}-brain/` e `{slug}-app/`) a partir do template `templates/project-root-claude-md.md`, substituindo placeholders (`{slug}`, `{author}`, `{repos}`, `{created_at}`, `{primary_locale}`, `{supported_locales}`, etc.). Inclui secao canonica sobre a pasta `core/` (v1.8.0+) declarando-a como verdade empirica complementar ao Brain. Em seguida garantir o symlink `{repo-root}/CLAUDE.md -> AGENTS.md` via `ensure-symlink`. (INV-2: escrever so o `AGENTS.md`; o symlink resolve para Claude Code, enquanto OpenCode e Codex leem `AGENTS.md` nativo.)
 
 ### 4.6. Criar pasta `core/` vazia (v1.8.0+)
 
@@ -386,7 +391,7 @@ Apos criar todos os artefatos, invocar `/brain-map rebuild` uma vez para garanti
 
 - Motivo: agentes graph-first que comparam `run_id` com `previous_run_id` (ex.: `impl-executor`) podem quebrar ao receber o literal `"init-{ISO-8601}"` como `run_id`. O rebuild substitui pelos valores reais com ULID/UUID concreto.
 - Operacao idempotente, sem human-gate.
-- **v1.9.0+:** `/brain-map rebuild` invoca `project-structure-curator` como sub-passo final, populando a "Estrutura do Projeto" e "Pasta core/" do `{repo-root}/CLAUDE.md`.
+- **v1.9.0+:** `/brain-map rebuild` invoca `project-structure-curator` como sub-passo final, populando a "Estrutura do Projeto" e "Pasta core/" do `{repo-root}/AGENTS.md` (v1.29.0+; `CLAUDE.md` e symlink para ele).
 
 ### 8.5. Baseline commit no repositorio (v1.9.0+)
 

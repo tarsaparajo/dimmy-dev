@@ -65,7 +65,7 @@ Politica de filtragem (v0.12.5+):
      Se detectado, registrar `_warned_custom_layout: true` no estado da sessao
      (apenas um aviso por sessao, no proximo PostToolUse, instruindo o assistente
      a recomendar renomeacao para padrao canonico).
-- Ignora `_graph/`, `operational/logs/`, `CLAUDE.md` raiz do Brain.
+- Ignora `_graph/`, `operational/logs/`, `AGENTS.md`/`CLAUDE.md` raiz do Brain (v1.29.0+: AGENTS.md e o real, CLAUDE.md symlink).
 - Apenas `.md`/`.yaml`/`.yml`.
 
 Interacao com `{repo-root}/CLAUDE.md` (v1.9.0+, esclarecimento canonico v1.9.1+):
@@ -255,7 +255,11 @@ def is_brain_artifact(file_path: str) -> tuple[bool, str | None]:
     if pure.suffix.lower() not in ALLOWED_SUFFIXES:
         return False, custom_root
 
-    if pure.name == "CLAUDE.md":
+    # v1.29.0+: AGENTS.md e o arquivo real do indice do Brain; CLAUDE.md e symlink
+    # para ele. Ambos os nomes devem ser pulados (skip) no indice raiz do Brain.
+    # Com INV-1/INV-2 do SUBSTRATE_FILENAME_PROTOCOL, edicoes caem em AGENTS.md;
+    # manter CLAUDE.md por defesa (editor que escreva via symlink expoe qualquer nome).
+    if pure.name in ("AGENTS.md", "CLAUDE.md"):
         parent_str = str(pure.parent).replace("\\", "/")
         match = BRAIN_DIR_PATTERN.search(parent_str)
         if match:
@@ -263,7 +267,7 @@ def is_brain_artifact(file_path: str) -> tuple[bool, str | None]:
             if after in ("", "/"):
                 return False, custom_root
         elif custom_root is not None:
-            # CLAUDE.md raiz no layout custom: parent e o proprio brain root.
+            # AGENTS.md/CLAUDE.md raiz no layout custom: parent e o proprio brain root.
             if str(pure.parent).replace("\\", "/").rstrip("/") == custom_root.rstrip("/"):
                 return False, custom_root
 

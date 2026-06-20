@@ -29,11 +29,12 @@
 
 ```
 {repo_root}/
-├── CLAUDE.md                          # Este arquivo — mapa raiz do projeto (vivo)
+├── AGENTS.md                          # Este arquivo — mapa raiz do projeto (vivo; CLAUDE.md e symlink -> AGENTS.md, v1.29.0+)
+├── CLAUDE.md -> AGENTS.md             # Symlink para compatibilidade Claude Code (v1.29.0+)
 ├── {slug}-app/                        # Codigo executavel da aplicacao
 ├── {slug}-brain/                      # Fonte da verdade documental canonica (Brain)
 │   ├── metadata.yaml                  # Lastro canonico: slug, repo, autor, active_track, product_locales
-│   ├── CLAUDE.md                      # Mapa de navegacao do Brain (indice de artefatos)
+│   ├── AGENTS.md                      # Mapa de navegacao do Brain (indice de artefatos; CLAUDE.md symlink -> AGENTS.md, v1.29.0+)
 │   ├── briefing/                      # Briefing estruturado do produto
 │   │   └── briefing.md                # Briefing trunk (vazio na inicializacao)
 │   ├── modeling/                      # Modelagens das 31 lentes em 8 ondas (preenche conforme modela)
@@ -94,7 +95,7 @@ O projeto tem **fontes da verdade canonicas complementares** com semanticas dist
 graph_entry_points:
   edges:     "{slug}-brain/_graph/edges.yaml"
   index:     "{slug}-brain/_graph/index.yaml"
-  brain_map: "{slug}-brain/CLAUDE.md"
+  brain_map: "{slug}-brain/AGENTS.md"   # CLAUDE.md symlink -> AGENTS.md (v1.29.0+)
 ```
 
 ---
