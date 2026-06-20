@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "description": "dimmy-dev installable modules (v1.29.0+, multi-provider). Each module lists the canonical paths it owns and the provider targets[] it projects to. Substrato gerado (Brain/App/core/_strategic) e identico entre providers — AGENTS.md real + CLAUDE.md symlink. O hook canonico (hooks/) e provider-agnostico; os adapters por provider vivem em providers/.",
+  "modules": [
+    {
+      "id": "agents",
+      "kind": "agents",
+      "description": "73 agentes (briefing 7, modeling 37, sdd 4, implementing 6, evolving 3, transversal 11, quality 5). Frontmatter transformado por provider (ver manifests/frontmatter-transforms.json).",
+      "paths": ["agents"],
+      "targets": ["claude", "opencode", "codex"],
+      "dependencies": [],
+      "defaultInstall": true,
+      "cost": "heavy",
+      "stability": "stable"
+    },
+    {
+      "id": "skills",
+      "kind": "skills",
+      "description": "61 skills (SKILL.md). ~53 public-invocable -> slash command no provider; ~8 protocolares (non_user_invocable) -> skill/referencia consultavel, nao command exposto.",
+      "paths": ["skills"],
+      "targets": ["claude", "opencode", "codex"],
+      "dependencies": [],
+      "defaultInstall": true,
+      "cost": "heavy",
+      "stability": "stable"
+    },
+    {
+      "id": "schemas",
+      "kind": "rules",
+      "description": "69 schemas em 11 familias (32 por lente + core/project/sdd/gates/quality/plugin/strategic-mapping/briefing/_graph/modeling). Substrato canonico — copiado verbatim, identico entre providers.",
+      "paths": ["schemas"],
+      "targets": ["claude", "opencode", "codex"],
+      "dependencies": [],
+      "defaultInstall": true,
+      "cost": "heavy",
+      "stability": "stable"
+    },
+    {
+      "id": "hooks-canonical",
+      "kind": "hooks",
+      "description": "Hook canonico provider-agnostico (brain_reverse_link_hook.py + get_timestamp.py). Faz TODAS as escritas de disco (header core/+_strategic/, heartbeat, reverse-link, timestamps). Claude usa hooks/hooks.json (PostToolUse+SessionEnd, ${CLAUDE_PLUGIN_ROOT}); Codex usa providers/codex/hooks.json (PostToolUse+Stop, path relativo) + codex_hook_adapter.py; OpenCode usa providers/opencode/plugin/dimmy-dev.ts (tool.execute.after + event:session.idle).",
+      "paths": ["hooks"],
+      "targets": ["claude", "opencode", "codex"],
+      "dependencies": [],
+      "defaultInstall": true,
+      "cost": "light",
+      "stability": "stable"
+    },
+    {
+      "id": "templates",
+      "kind": "rules",
+      "description": "Templates de brain/app/project-root. Emitem AGENTS.md (real) + CLAUDE.md (symlink) no substrato gerado.",
+      "paths": ["templates"],
+      "targets": ["claude", "opencode", "codex"],
+      "dependencies": [],
+      "defaultInstall": true,
+      "cost": "light",
+      "stability": "stable"
+    },
+    {
+      "id": "core-doctrine",
+      "kind": "rules",
+      "description": "Verdade canonica do plugin (_core/): ARCHITECTURAL_PLAYBOOK, PLUGIN_BRIEFING, MODELING_PORTAL (64 arquivos), DECISION_AXES_BY_LENS (1505 eixos), 12 protocolos canonicos incl. SUBSTRATE_FILENAME_PROTOCOL. Referencia externa estavel (namespace plugin_core: no grafo). Identico entre providers.",
+      "paths": ["_core"],
+      "targets": ["claude", "opencode", "codex"],
+      "dependencies": [],
+      "defaultInstall": true,
+      "cost": "heavy",
+      "stability": "stable"
+    },
+    {
+      "id": "migrations",
+      "kind": "rules",
+      "description": "Cadeia de migracoes versionadas (38 + v1.28.0-to-v1.29.0 multi-provider). Provider-agnostico.",
+      "paths": ["migrations"],
+      "targets": ["claude", "opencode", "codex"],
+      "dependencies": [],
+      "defaultInstall": true,
+      "cost": "light",
+      "stability": "stable"
+    },
+    {
+      "id": "provider-adapters",
+      "kind": "engine",
+      "description": "Adapters por provider (providers/): opencode/ (plugin TS + opencode.json), codex/ (plugin.json + hooks.json + codex_hook_adapter.py). Cada um projeta SO para seu target (foreign-path guard).",
+      "paths": ["providers"],
+      "targets": ["claude", "opencode", "codex"],
+      "dependencies": ["hooks-canonical"],
+      "defaultInstall": true,
+      "cost": "light",
+      "stability": "stable"
+    }
+  ]
+}

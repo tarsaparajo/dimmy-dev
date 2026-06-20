@@ -1,0 +1,28 @@
+{
+  "//": "dimmy-dev Codex hooks (v1.29.0+). Schema identico ao Claude Code (PostToolUse + Stop); roda o MESMO hook Python canonico, preservando substrato byte-a-byte. Codex usa path RELATIVO ao plugin (nao ${CLAUDE_PLUGIN_ROOT}). 'Stop' e o equivalente Codex ao 'SessionEnd' do Claude (o .py ramifica em hook_event_name=='SessionEnd'; o adapter Codex envia esse valor). stdin/stdout identicos: tool_input.file_path / session_id na entrada; hookSpecificOutput.additionalContext na saida.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/codex_hook_adapter.py",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/codex_hook_adapter.py",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

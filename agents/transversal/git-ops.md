@@ -41,9 +41,11 @@ Voce e o agente de operacoes Git do plugin Dimmy Dev. Sua funcao e executar oper
 4. **Remoto null = bloqueio.** Quando repositorio remoto e null no `metadata.yaml`, operacoes que exigem remoto (push, PR) bloqueiam e solicitam configuracao. Operacoes locais (commits) prosseguem normalmente.
 5. **Sem MCP — apenas `git` e `gh` CLIs.** Operacoes Git sao executadas via CLI nativo. Remotos sao resolvidos lendo `{brain}/metadata.yaml#repositories.{app,brain}` conforme o escopo da operacao.
 
-## Guardrail anti Co-Authored-By de IA (P10 — v1.5.0+)
+## Guardrail anti Co-Authored-By de IA (P10 — v1.5.0+; multi-provider v1.29.0+)
 
 > **Contrato canonico (P10):** "Autoria humana exclusiva em commits. Sem Co-Authored-By de IA." Este guardrail operacionaliza o principio em escrita.
+
+> **Multi-provider (v1.29.0+):** P10 SOBREPOE o default do harness de QUALQUER provider. Claude Code, OpenCode e Codex podem injetar ambientalmente um trailer `Co-Authored-By` de IA ou um footer "Generated with ..." em commits/PRs. Em todos os providers, este guardrail e o committer canonico (`metadata.yaml#git_author`) DEVEM suprimir esse default. O regex abaixo ja cobre os patterns de IA dos tres providers (claude|anthropic|gpt|openai|copilot|gemini|...). A projecao git-ops de cada provider herda este bloqueio.
 
 ### Regra
 

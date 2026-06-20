@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "//": "dimmy-dev OpenCode config (v1.29.0+). Substrato gerado identico ao Claude/Codex (AGENTS.md real + CLAUDE.md symlink). O plugin TS em ./plugin/dimmy-dev.ts faz o wrap do mesmo hook Python (paridade de PostToolUse/SessionEnd). Agentes e skills sao descobertos das pastas projetadas; MCP condicional por stack.",
+  "instructions": [
+    "AGENTS.md",
+    "{slug}-brain/AGENTS.md"
+  ],
+  "permission": {
+    "edit": "allow",
+    "bash": "allow",
+    "webfetch": "allow"
+  }
+}

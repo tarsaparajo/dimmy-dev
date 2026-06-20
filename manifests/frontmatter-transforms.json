@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "description": "Tabela canonica de transformacao de frontmatter por-campo x por-provider (v1.29.0+). 'Adaptar nao e copiar': cada provider tem schema proprio (tipos/enums/obrigatorios). Valores confirmados na doc oficial de cada ferramenta. O CANONICO preserva o frontmatter rico integral (lossless/reversivel, MI-5); cada projecao transforma para o schema-valido do provider. Validacao NATIVA do provider e obrigatoria pos-projecao (engine compliance nao basta).",
+  "source_schema_note": "Frontmatter Claude-source real (73 agentes / 61 skills): agentes usam identifier/description/model(bare)/color(nome)/tools(array)/whenToUse; skills usam description/argument-hint/allowed-tools(array)/non_user_invocable/protocol_skill_role/name. Agentes NAO usam temperature/permission/disable.",
+  "agent_fields": {
+    "description": {
+      "claude": { "action": "keep", "as": "description" },
+      "opencode": { "action": "keep", "as": "description", "required": true },
+      "codex": { "action": "keep", "as": "description", "note": "vai para SKILL.md/agents.openai.yaml conforme empacotamento" }
+    },
+    "identifier": {
+      "claude": { "action": "keep", "as": "identifier" },
+      "opencode": { "action": "remap", "as": "name", "note": "OpenCode usa name/nome do arquivo" },
+      "codex": { "action": "remap", "as": "name", "note": "nome do skill dir / interface.display_name" }
+    },
+    "model": {
+      "claude": { "action": "keep", "as": "model", "format": "bare (opus|sonnet|haiku)" },
+      "opencode": { "action": "transform", "as": "model", "format": "provider/model-id", "map": { "opus": "anthropic/claude-opus-4-8", "sonnet": "anthropic/claude-sonnet-4-6", "haiku": "anthropic/claude-haiku-4-5-20251001" } },
+      "codex": { "action": "drop_from_frontmatter", "note": "Codex nao tem slot de model no frontmatter (runtime/config)" }
+    },
+    "color": {
+      "claude": { "action": "keep", "as": "color", "format": "nome (red|green|yellow|blue|magenta|cyan|purple|orange)" },
+      "opencode": { "action": "transform", "as": "color", "format": "#RRGGBB", "map": { "red": "#e5484d", "green": "#30a46c", "yellow": "#f5d90a", "blue": "#0091ff", "magenta": "#d6409f", "cyan": "#00bcd4", "purple": "#8e4ec6", "orange": "#f76b15" }, "note": "nome 'cyan' e INVALIDO no OpenCode; mapear para hex preserva a cor" },
+      "codex": { "action": "drop_from_frontmatter", "note": "Codex nao tem color por-agente; equivalente e interface.brandColor no plugin.json (nivel plugin)" }
+    },
+    "tools": {
+      "claude": { "action": "keep", "as": "tools", "format": "array de nomes (Read|Write|Edit|Glob|Grep|Bash)" },
+      "opencode": { "action": "transform", "as": "permission", "format": "object", "note": "tools (deprecated no OpenCode) -> derivar permission {edit,bash,...: allow}; array de nomes e INVALIDO (espera objeto)" },
+      "codex": { "action": "relocate", "as": "agents/openai.yaml#dependencies.tools", "format": "array de objetos {type,value,description}", "note": "fora do frontmatter; estrutura nativa do Codex" }
+    },
+    "whenToUse": {
+      "claude": { "action": "keep", "as": "whenToUse" },
+      "opencode": { "action": "move_to_body", "note": "sem campo equivalente; mover para o corpo do prompt/description" },
+      "codex": { "action": "move_to_body", "note": "sem campo equivalente; mover para description/corpo" }
+    },
+    "mode": {
+      "claude": { "action": "absent", "note": "Claude nao usa mode no frontmatter de agente" },
+      "opencode": { "action": "inject", "as": "mode", "required": true, "default": "subagent", "note": "OBRIGATORIO no OpenCode; orquestradores -> primary/all, demais -> subagent" },
+      "codex": { "action": "native_subagent", "note": "conceito de subagent proprio do Codex" }
+    }
+  },
+  "skill_fields": {
+    "description": {
+      "claude": { "action": "keep" },
+      "opencode": { "action": "keep", "note": "command frontmatter usa description" },
+      "codex": { "action": "keep", "required": true, "note": "SKILL.md = name + description (+ metadata)" }
+    },
+    "name": {
+      "claude": { "action": "keep_when_present" },
+      "opencode": { "action": "keep", "note": "skill name / derivar do dir" },
+      "codex": { "action": "keep", "required": true }
+    },
+    "argument-hint": {
+      "claude": { "action": "keep", "as": "argument-hint" },
+      "opencode": { "action": "move_to_body", "note": "sem equivalente; args via $ARGUMENTS/$1; mover hint p/ corpo/description" },
+      "codex": { "action": "move_to_body", "note": "sem equivalente; args via $ARGUMENTS/$1" }
+    },
+    "allowed-tools": {
+      "claude": { "action": "keep", "as": "allowed-tools", "format": "array" },
+      "opencode": { "action": "derive", "as": "agent|permission", "note": "command OpenCode usa agent/model, nao allowed-tools; nao emitir array" },
+      "codex": { "action": "drop", "note": "SKILL.md do Codex nao tem allowed-tools" }
+    },
+    "non_user_invocable": {
+      "claude": { "action": "keep", "as": "non_user_invocable" },
+      "opencode": { "action": "plugin_taxonomy", "note": "metadado do plugin, nao do provider; preservar no canonico; governa projecao seletiva (true -> referencia, nao command)" },
+      "codex": { "action": "plugin_taxonomy", "note": "idem" }
+    },
+    "protocol_skill_role": {
+      "claude": { "action": "keep", "as": "protocol_skill_role" },
+      "opencode": { "action": "plugin_taxonomy", "note": "metadado do plugin; filtra public_invocable -> command vs non_user_invocable -> referencia" },
+      "codex": { "action": "plugin_taxonomy", "note": "idem" }
+    }
+  },
+  "selective_projection_rule": "Skills com protocol_skill_role=public_invocable (~53) -> slash command no provider. Skills non_user_invocable (~8: harness-9-dimensions, harness-integration-planes, agent-evaluation-protocol, security-domains, abstraction-protocol, foresight-presentation, strategic-abstraction, strategic-mapping-folder-structure, strategic-abstraction-audit) -> skill/referencia consultavel, NAO command exposto. Um port ingenuo que emitisse todas como command exporia skills internas (anti-padrao).",
+  "validation_rule": "Apos projetar, rodar o validador de schema NATIVO de cada provider (carregar config no OpenCode; 'codex plugin'/'codex doctor' no Codex). Finding 'frontmatter_schema_invalid' bloqueia o ship. Confirmar todo valor (cores, model-ids, nomes de ferramenta, enums) na doc oficial do provider — nunca presumir que o formato da fonte e o formato oficial."
+}
