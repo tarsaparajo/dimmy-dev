@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
-last_updated: "2026-06-12"
-total_migrations: 38
+last_updated: "2026-06-20"
+total_migrations: 39
 ---
 
 # Migrations Index
@@ -57,6 +57,7 @@ total_migrations: 38
 | 1.25.0 | 1.26.0 | lens_32_phase_2_integration, phase_2_bumped_14_to_15, onda_8_narrative_includes_lens_32 | low | true |
 | 1.26.0 | 1.27.0 | security_posture_designer, core_security_folder, security_domains_protocol_skill, lens_16_consumes_security, readiness_soft_security_recommendation | low | true |
 | 1.27.0 | 1.28.0 | e2e_audit_propagation, hook_dual_header_root_fix, canonical_topic_remap, wave_reviewer_canonical_core_consumption, six_lenses_consume_system_planes, foresight_security_composition, briefing_radar_security_finding, skills_recount_61 | low | true |
+| 1.28.0 | 1.29.0 | substrate_agents_md_primary, claude_md_symlink, multiprovider_enablement, opencode_codex_adapters, frontmatter_transform_contract, substrate_filename_mode_field | moderate | true |
 
 ## Ponto de partida formal: v1.0.0
 
