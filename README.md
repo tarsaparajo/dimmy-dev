@@ -364,7 +364,7 @@ node scripts/project-dimmy.mjs --apply
 
 - [`CHANGELOG.md`](CHANGELOG.md) — histórico de versões (SemVer).
 - [`GUIDE.md`](GUIDE.md) — guia de uso, conceitos e fluxos.
-- [`CLAUDE.md`](CLAUDE.md) — instruções operacionais e arquitetura do plugin.
+- [`AGENTS.md`](AGENTS.md) — instruções operacionais e arquitetura do plugin (`CLAUDE.md` é symlink para ele).
 
 ## Licença
 
