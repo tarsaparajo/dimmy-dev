@@ -3,12 +3,7 @@ identifier: lens-32-static-code-quality
 description: "Modelagem de Static Code Quality — metricas estaticas de qualidade (cyclomatic complexity, cognitive complexity, module size, nesting depth, maintainability index, code duplication) + tooling + thresholds + gates CI"
 model: opus
 color: green
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 32 — Modelagem de Static Code Quality — na Onda 8 (Validacao, evolucao e operacao humana) da pipeline de modelagem. Lente NOVA em v1.23.0+ que formaliza metricas estaticas de qualidade de codigo como disciplina canonica do plugin, separadas das metricas dinamicas de testes (Lente 8)."
     examples:

@@ -3,13 +3,7 @@ description: "Gera spec de fatia no pipeline SDD. Aciona os agentes SDD para pro
 argument-hint: "[nome ou id da fatia]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /spec — Geracao de Spec de Fatia

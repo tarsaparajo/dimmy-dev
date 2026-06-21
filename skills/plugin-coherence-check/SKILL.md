@@ -3,10 +3,7 @@ description: "Diff entre arquivos canonicos de _core/ e PLUGIN_BRIEFING.md + aud
 argument-hint: "[--strict | --summary | --section <nome> | --structural | --full | --version-marker-audit | --orphan-skills | --migration-index-audit | --materialized-claude-md]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Glob
-  - Grep
+allowed-tools: [Read, Glob, Grep]
 ---
 
 # /plugin-coherence-check — Verificacao de Coerencia do Plugin

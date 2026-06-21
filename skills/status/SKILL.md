@@ -3,10 +3,7 @@ description: "Status do projeto na pipeline. Mostra fase atual, ondas concluidas
 argument-hint: ""
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Glob
-  - Grep
+allowed-tools: [Read, Glob, Grep]
 ---
 
 # /status — Status do Projeto na Pipeline

@@ -3,12 +3,7 @@ identifier: lens-22-systems
 description: "Modelagem de Sistemas — arquitetura de referencia, topologia, resiliencia"
 model: opus
 color: yellow
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 22 — Modelagem de Sistemas (Arquitetura de Referência) — na Onda 3 (Estrutura do sistema e dos dados) da pipeline de modelagem."
     examples:

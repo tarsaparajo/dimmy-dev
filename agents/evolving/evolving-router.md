@@ -3,12 +3,7 @@ identifier: evolving-router
 description: "Roteador de evolucao — determina onde cada item entra na pipeline: briefing, modelagem, SDD, ou fix direto. Opera sobre loops aninhados (interno SDD e externo SDD-Pipeline Macro)"
 model: opus
 color: orange
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente quando uma nova feature, fix, ou ajuste precisa ser roteado para a fase correta da pipeline. O router determina se o item entra no briefing, na modelagem, no SDD, ou como fix direto."
     examples:

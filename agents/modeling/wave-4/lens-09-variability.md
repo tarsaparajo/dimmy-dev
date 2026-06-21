@@ -3,12 +3,7 @@ identifier: lens-09-variability
 description: "Modelagem de Variabilidade — entitlements, feature flags, policies, tiering"
 model: opus
 color: cyan
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 9 — Modelagem de Variabilidade e Configuração — na Onda 4 (Abstracoes estruturais e fronteiras externas) da pipeline de modelagem."
     examples:

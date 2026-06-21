@@ -3,12 +3,7 @@ identifier: lens-06-ui-macro
 description: "Modelagem de UI Macro — arquitetura visual, rotas, renderizacao, headless"
 model: opus
 color: magenta
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 6 — Modelagem de UI — Fase 1 (Macro) — na Onda 5 (Experiencia e projecao para o usuario) da pipeline de modelagem."
     examples:

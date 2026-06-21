@@ -3,12 +3,7 @@ identifier: lens-25-release
 description: "Modelagem de Release Engineering — CI/CD, progressive delivery, DORA"
 model: opus
 color: yellow
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 25 — Modelagem de Release Engineering e Entrega Contínua — na Onda 7 (Plataforma, entrega e economia) da pipeline de modelagem."
     examples:

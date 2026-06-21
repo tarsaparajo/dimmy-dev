@@ -3,13 +3,7 @@ identifier: impl-orchestrator
 description: "Orquestrador de implementacao — coordena execucao de tasks, sequencia, dependencias, ciclo testes-codigo-verificacao"
 model: opus
 color: blue
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:
   - description: "Use este agente para coordenar a execucao de tasks de implementacao, garantindo sequencia, dependencias e o ciclo gerar testes → implementar → verificar."
     examples:

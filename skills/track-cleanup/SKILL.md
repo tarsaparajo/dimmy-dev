@@ -3,12 +3,7 @@ description: "Compacta entradas obsoletas de `metadata.yaml#tracks.branches` (br
 argument-hint: "[--keep-last N] [--dry-run] [--purge-artifacts]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Edit, Glob, Grep, Bash]
 ---
 
 # /track-cleanup — Compactacao de Branches Obsoletas

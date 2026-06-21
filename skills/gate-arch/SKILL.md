@@ -3,12 +3,7 @@ description: "Executa Architecture Decision Gate entre Onda 1 e Onda 2. Aciona o
 argument-hint: ""
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+allowed-tools: [Read, Write, Edit, Glob, Grep]
 ---
 
 # /gate-arch — Architecture Decision Gate

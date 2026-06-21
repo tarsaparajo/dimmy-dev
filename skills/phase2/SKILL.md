@@ -3,12 +3,7 @@ description: "Executa Fase 2 de lente especifica ou todas as 14 lentes que tem c
 argument-hint: "[numero da lente (ex: 3) ou 'all' para todas]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+allowed-tools: [Read, Write, Edit, Glob, Grep]
 ---
 
 # /phase2 — Fase 2 Pos-Stack Gate

@@ -3,10 +3,7 @@ description: "Versao e estado do plugin Dimmy Dev. Mostra versao atual, numero d
 argument-hint: ""
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Glob
-  - Grep
+allowed-tools: [Read, Glob, Grep]
 ---
 
 # /plugin-status — Versao e Estado do Plugin

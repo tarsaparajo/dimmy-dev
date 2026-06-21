@@ -3,12 +3,7 @@ identifier: lens-13-orchestration
 description: "Modelagem de Orquestracao — workflows, sagas, HITL, retry policies"
 model: opus
 color: blue
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 13 — Modelagem de Orquestração — na Onda 6 (Execucao, orquestracao e harness) da pipeline de modelagem."
     examples:

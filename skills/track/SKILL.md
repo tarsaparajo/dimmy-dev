@@ -3,11 +3,7 @@ description: "Lastro ativo: exibe ou muda a track ativa do Brain (trunk ou branc
 argument-hint: "[trunk | <branch-slug>]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Edit
-  - Glob
-  - Grep
+allowed-tools: [Read, Edit, Glob, Grep]
 ---
 
 # /track — Lastro Ativo de Track

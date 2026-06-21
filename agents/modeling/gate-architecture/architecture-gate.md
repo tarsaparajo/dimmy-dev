@@ -3,12 +3,7 @@ identifier: architecture-gate
 description: "Gate de Decisao Arquitetural — congela forma do sistema entre Onda 1 e Onda 2, usando as 14 camadas de STRATEGIC_ARCHITECTURAL_CHOICES.md"
 model: opus
 color: red
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente quando a Onda 1 esta completa e o projeto precisa tomar decisoes arquiteturais estrategicas antes de avancar para a Onda 2."
     examples:

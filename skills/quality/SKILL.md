@@ -3,13 +3,7 @@ description: "/quality — gera relatorio de qualidade estatica do projeto contr
 argument-hint: "[--scope=<subsystem>] [--baseline] [--ci-gate]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /quality — Static Code Quality Report

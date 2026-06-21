@@ -3,11 +3,7 @@ description: "Consulta estruturada ao grafo materializado do Brain. Le apenas {s
 argument-hint: "<query-type> [params]  | examples: consumers <path> | broken | stale [min-runs] | orphans | invalidates <adr-path> | tested-by <invariant-or-slo-path> | covers <task-id> | shadowed | by-type <edge-type>"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Grep
-  - Glob
-  - Bash
+allowed-tools: [Read, Grep, Glob, Bash]
 ---
 
 # /brain-query — Consulta ao Grafo Materializado

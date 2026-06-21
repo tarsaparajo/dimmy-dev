@@ -3,12 +3,7 @@ identifier: evolving-feature
 description: "Feature ripple — propaga feature nova pelas camadas afetadas: briefing, modelagem, specs, tasks, codigo"
 model: opus
 color: green
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente quando uma nova feature precisa ser propagada pelas camadas afetadas do produto, apos o evolving-router ter determinado o escopo de impacto."
     examples:

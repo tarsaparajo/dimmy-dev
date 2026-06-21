@@ -1,8 +1,7 @@
 ---
 description: "Postura canonica de abstracao estrategica do Strategic Mapping (v1.17.0+) — declara os 4 invariantes inviolaveis (vocabulario canonico de mercado, prosa densa, trade-offs explicitos, ancoragem em definicoes) consumidos internamente por strategic-mapper e strategic-definer antes de propor estrutura/conteudo. Skill de referencia, nao invocavel diretamente pelo operador. Paralela a foresight-presentation."
 argument-hint: ""
-allowed-tools:
-  - Read
+allowed-tools: [Read]
 non_user_invocable: true
 protocol_skill_role: internal_canonical_reference
 ---

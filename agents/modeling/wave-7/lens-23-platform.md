@@ -3,12 +3,7 @@ identifier: lens-23-platform
 description: "Modelagem de Plataforma — infra de execucao, IaC, rede, multi-regiao"
 model: opus
 color: yellow
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 23 — Modelagem de Plataforma e Infraestrutura de Execução — na Onda 7 (Plataforma, entrega e economia) da pipeline de modelagem."
     examples:

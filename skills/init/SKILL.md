@@ -3,13 +3,7 @@ description: "Inicializa projeto novo. Cria estrutura de pastas {slug}-app e {sl
 argument-hint: "[nome do projeto]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /init — Inicializacao de Projeto

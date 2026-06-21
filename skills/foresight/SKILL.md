@@ -3,10 +3,7 @@ description: "Sugestoes cirurgicas de expansao do briefing. Analisa o briefing e
 argument-hint: "[area especifica para explorar, ou vazio para analise geral]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Glob
-  - Grep
+allowed-tools: [Read, Glob, Grep]
 ---
 
 # /foresight — Foresight Cirurgico

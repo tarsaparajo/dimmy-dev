@@ -3,12 +3,7 @@ identifier: briefing-foresight
 description: "Foresight cirurgico — sugestoes de expansao horizontal e vertical do briefing"
 model: opus
 color: green
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente quando o usuario pede sugestoes de expansao do briefing, ou proativamente em momentos estrategicos apos ingestoes significativas."
     examples:

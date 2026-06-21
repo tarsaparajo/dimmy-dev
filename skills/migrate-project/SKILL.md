@@ -3,13 +3,7 @@ description: "Migracao de projeto materializado entre versoes do plugin. Detecta
 argument-hint: "[--dry-run] [--from-version X.Y.Z] [--rollback v{X}-to-v{Y}]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /migrate-project — Migracao de Projeto Materializado

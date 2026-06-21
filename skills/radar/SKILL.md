@@ -3,10 +3,7 @@ description: "Cobertura do briefing vs ondas de modelagem. Avalia o briefing a l
 argument-hint: ""
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Glob
-  - Grep
+allowed-tools: [Read, Glob, Grep]
 ---
 
 # /radar — Radar de Cobertura do Briefing

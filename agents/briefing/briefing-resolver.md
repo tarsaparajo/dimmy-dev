@@ -3,12 +3,7 @@ identifier: briefing-resolver
 description: "Resolucao de ambiguidade e prevencao de contradicao no briefing"
 model: opus
 color: red
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente quando o usuario diz algo que contradiz o briefing existente, ou quando uma ambiguidade precisa ser resolvida antes da ingestao."
     examples:

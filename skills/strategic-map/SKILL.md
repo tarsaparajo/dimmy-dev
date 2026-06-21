@@ -3,13 +3,7 @@ description: "Cria Strategic Mapping em _strategic/{slug}/ sibling de core/ no r
 argument-hint: "<slug-mapping> [--topic '<descricao>'] [--themes 'tema1,tema2,...'] [--dry-run]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /strategic-map — Criacao de Strategic Mapping em `_strategic/` (sibling de `core/`)

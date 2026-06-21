@@ -1,10 +1,7 @@
 ---
 description: "Auditor agnostico de Strategic Mapping (v1.17.0+) — audita SM contra os 4 invariantes da abstracao estrategica (vocabulario canonico, prosa densa, trade-offs explicitos, ancoragem em definicoes). Output: findings com severidade + sugestoes acionaveis. Consumida internamente por strategic-mapper no Passo 9 (pre-criacao) e disparavel por /plugin-coherence-check em auditoria E2E. Paralela a foresight-presentation."
 argument-hint: ""
-allowed-tools:
-  - Read
-  - Glob
-  - Grep
+allowed-tools: [Read, Glob, Grep]
 non_user_invocable: true
 protocol_skill_role: internal_canonical_reference
 ---

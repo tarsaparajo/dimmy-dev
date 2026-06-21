@@ -3,13 +3,7 @@ identifier: migrate-project
 description: "Migracao de projeto materializado entre versoes do plugin — le migrations/, identifica cadeia pendente entre metadata.yaml#plugin_version e versao corrente, executa cada migracao com human-gate em duas etapas, com suporte a --dry-run e rollback."
 model: opus
 color: orange
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:
   - description: "Use este agente quando o usuario aciona /migrate-project para atualizar projeto materializado a uma versao mais recente do plugin."
     examples:

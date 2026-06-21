@@ -3,13 +3,7 @@ description: "Avanca modelagem de lente especifica ou onda inteira. Aciona o age
 argument-hint: "[numero da lente (ex: 1) ou numero da onda (ex: onda 0) ou 'next' para proxima]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /model — Modelagem de Lente ou Onda

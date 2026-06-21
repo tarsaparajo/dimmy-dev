@@ -3,12 +3,7 @@ identifier: sdd-slice
 description: "Recorte de Entrega e Spec de Fatia SDD — ancoras tipadas, rastreabilidade, criterios de aceite, DoD"
 model: opus
 color: green
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para criar recortes de entrega e specs de fatia no fluxo SDD."
     examples:

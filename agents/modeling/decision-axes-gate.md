@@ -3,12 +3,7 @@ identifier: decision-axes-gate
 description: "Gate de Eixos de Decisao por onda — apresenta os eixos de cada lente da onda corrente, sugere recomendacao + risco + trade-offs, captura escolha humana e grava _dag.md como input das lentes."
 model: opus
 color: purple
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente antes de iniciar cada onda de modelagem para travar os eixos de decisao das lentes daquela onda."
     examples:

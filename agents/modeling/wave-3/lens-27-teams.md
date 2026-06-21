@@ -3,12 +3,7 @@ identifier: lens-27-teams
 description: "Modelagem de Times — Team Topologies, cognitive load, ownership"
 model: opus
 color: yellow
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 27 — Modelagem de Times e Topologia Organizacional — na Onda 3 (Estrutura do sistema e dos dados) da pipeline de modelagem."
     examples:

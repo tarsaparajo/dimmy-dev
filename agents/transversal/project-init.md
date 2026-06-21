@@ -3,13 +3,7 @@ identifier: project-init
 description: "Inicializacao de projeto — cria estrutura de pastas {slug}-app e {slug}-brain, metadata.yaml, AGENTS.md raiz (+ CLAUDE.md symlink, v1.29.0+), briefing vazio"
 model: sonnet
 color: green
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:
   - description: "Use este agente quando o usuario quer inicializar um novo projeto, ou quando o usuario aciona /init."
     examples:

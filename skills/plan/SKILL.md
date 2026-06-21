@@ -3,13 +3,7 @@ description: "Gera plano de implementacao para fatia. Aciona sdd-planner para pr
 argument-hint: "[nome ou id da fatia]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /plan — Plano de Implementacao

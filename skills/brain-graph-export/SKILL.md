@@ -3,12 +3,7 @@ description: "Exporta o grafo materializado do Brain para formato visualizavel (
 argument-hint: "<format> [filters]  | format: dot | mermaid  | filters: --phase=<phase> --edge-type=<type> --track=<trunk|branch> --root=<node-id> --depth=<N> --status=<valid|stale|broken> --output=<path>"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Glob, Grep, Bash]
 ---
 
 # /brain-graph-export — Exporta Grafo do Brain para DOT ou Mermaid

@@ -1,8 +1,7 @@
 ---
 description: "Postura canonica de apresentacao das sugestoes do briefing-foresight (v1.14.0+) — declara as 4 invariantes (schema-first, baixa verbosidade, multi-lente contextual, forma emergente) e oferece 3 cartoes arquetipicos de forma como repertorio interno do agente. Skill de referencia, nao invocavel diretamente pelo operador."
 argument-hint: ""
-allowed-tools:
-  - Read
+allowed-tools: [Read]
 non_user_invocable: true
 protocol_skill_role: internal_canonical_reference
 ---

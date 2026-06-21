@@ -3,12 +3,7 @@ identifier: lens-01-domain
 description: "Modelagem de Dominio — DDD, bounded contexts, linguagem ubiqua, Event Storming"
 model: opus
 color: green
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 1 — Modelagem de Domínio — na Onda 2 (Nucleo semantico do produto) da pipeline de modelagem."
     examples:

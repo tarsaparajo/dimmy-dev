@@ -3,13 +3,7 @@ description: "Fix com propagacao ao Brain. Registra bug em log estruturado, diag
 argument-hint: "[descricao do bug]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /fix — Fix com Propagacao ao Brain

@@ -3,12 +3,7 @@ identifier: lens-29-content
 description: "Modelagem de Conteudo — CMS, knowledge management, internacionalizacao"
 model: opus
 color: magenta
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 29 — Modelagem de Knowledge Management e Conteúdo — na Onda 5 (Experiencia e projecao para o usuario) da pipeline de modelagem."
     examples:

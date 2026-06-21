@@ -3,13 +3,7 @@ description: "Executa o Decision Axes Gate (DAG) de uma onda — trava as deciso
 argument-hint: "[<wave-number>]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /dag — Decision Axes Gate por Onda

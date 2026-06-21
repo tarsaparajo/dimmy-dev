@@ -3,11 +3,7 @@ description: "Cria Pull Request com human-gate. Aciona git-ops para criar PR com
 argument-hint: "[titulo do PR ou vazio para geracao automatica]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Glob, Grep, Bash]
 ---
 
 # /pr — Pull Request com Human-Gate

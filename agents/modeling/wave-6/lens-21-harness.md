@@ -3,12 +3,7 @@ identifier: lens-21-harness
 description: "Modelagem de Harness Engineering — RAG, evals, agentes, context engineering"
 model: opus
 color: blue
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 21 — Modelagem de Harness Engineering (AI/Agentic) — na Onda 6 (Execucao, orquestracao e harness) da pipeline de modelagem."
     examples:

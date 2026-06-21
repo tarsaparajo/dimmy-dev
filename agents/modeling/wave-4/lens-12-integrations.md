@@ -3,12 +3,7 @@ identifier: lens-12-integrations
 description: "Modelagem de Integracoes — APIs, contratos, circuit breakers, sandbox parity"
 model: opus
 color: cyan
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 12 — Modelagem de Integrações — na Onda 4 (Abstracoes estruturais e fronteiras externas) da pipeline de modelagem."
     examples:

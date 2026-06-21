@@ -3,13 +3,7 @@ description: "Canoniza artefato(s) core/{tema}/ no briefing — marca pointed_fr
 argument-hint: "<tema> | <tema>/<artefato.md>"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /canonize — Canonizar artefato core/ no briefing

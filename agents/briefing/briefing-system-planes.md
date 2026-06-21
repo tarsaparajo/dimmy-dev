@@ -3,13 +3,7 @@ identifier: briefing-system-planes
 description: "System Integration Planes Designer — detecta planes ativos no briefing, materializa core/system-planes/ com 14 Integration Planes + matriz Plane x Dimension + failure modes + anti-padroes + stack bindings (quando stack declarada). Modos list-only e enrich. Capacidade foresight cirurgica integrada."
 model: opus
 color: blue
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:
   - description: "Use este agente quando o operador quer materializar a estrutura de sistema (Integration Planes) do projeto — listando, enriquecendo com os 14 planes canonicos, ou tornando o sistema robusto via foresight cirurgico de fronteiras."
     examples:

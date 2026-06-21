@@ -3,12 +3,7 @@ identifier: lens-07-components
 description: "Modelagem de Componentes — componentizacao extrema, design tokens, storybook"
 model: opus
 color: magenta
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 7 — Modelagem de Componentes — Fase 2 (Componentização Extrema) — na Onda 5 (Experiencia e projecao para o usuario) da pipeline de modelagem."
     examples:

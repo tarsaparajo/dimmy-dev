@@ -3,12 +3,7 @@ identifier: lens-05-experience
 description: "Modelagem de Experiencia — personas, jornadas, acessibilidade, onboarding"
 model: opus
 color: magenta
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 5 — Modelagem de Experiência — na Onda 5 (Experiencia e projecao para o usuario) da pipeline de modelagem."
     examples:

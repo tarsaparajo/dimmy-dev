@@ -3,13 +3,7 @@ description: "Aposentadoria canonica de artefato do Brain (v1.25.0+) — lifecyc
 argument-hint: "<path-do-artefato> [--reason \"justificativa\"] [--successor <path-novo>] [--severity warning|info]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /deprecate — Lifecycle Terminal Canonico

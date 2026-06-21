@@ -3,12 +3,7 @@ identifier: sdd-stochastic
 description: "Fronteira Estocastico/Deterministico SDD — contratos de saida IA, golden datasets, evals, guardrails, degradacao"
 model: opus
 color: magenta
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente quando uma fatia toca componentes estocasticos (LLMs, agentes, modelos) e precisa da spec da fronteira estocastico/deterministico."
     examples:

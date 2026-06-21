@@ -3,12 +3,7 @@ identifier: lens-26-analytics
 description: "Modelagem de Dados de Produto — analytics, experimentacao, taxonomia"
 model: opus
 color: green
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 26 — Modelagem de Dados de Produto e Experimentação — na Onda 8 (Validacao, evolucao e operacao humana) da pipeline de modelagem."
     examples:

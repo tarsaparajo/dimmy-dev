@@ -3,12 +3,7 @@ identifier: lens-10-structural
 description: "Modelagem Estrutural e Semantica — MDA, CIM/PIM/PSM, transformacoes, DSLs"
 model: opus
 color: cyan
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 10 — Modelagem Estrutural e Semântica — na Onda 4 (Abstracoes estruturais e fronteiras externas) da pipeline de modelagem."
     examples:

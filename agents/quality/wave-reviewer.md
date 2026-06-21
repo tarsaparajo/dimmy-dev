@@ -3,10 +3,7 @@ identifier: wave-reviewer
 description: "Revisor semantico de onda — compara modelagem da onda na track ativa com briefing, ondas anteriores, DAG, gates e trunk canonico. Produz relatorio de gaps, incoerencias, drift de DAG e divergencias canonicas."
 model: opus
 color: yellow
-tools:
-  - Read
-  - Glob
-  - Grep
+tools: [Read, Glob, Grep]
 whenToUse:
   - description: "Use este agente apos uma onda de modelagem ser completada para revisar coerencia semantica antes de avancar."
     examples:

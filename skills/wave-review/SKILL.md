@@ -3,11 +3,7 @@ description: "Revisao semantica de uma onda de modelagem — compara conteudo da
 argument-hint: "[<wave-number>]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Glob, Grep, Bash]
 ---
 
 # /wave-review — Revisao Semantica de Onda

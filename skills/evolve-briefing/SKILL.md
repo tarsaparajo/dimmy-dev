@@ -3,12 +3,7 @@ description: "Nova iteracao de briefing na fase Evolving. Reusa agentes de brief
 argument-hint: "[novo conteudo ou contexto para o briefing]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+allowed-tools: [Read, Write, Edit, Glob, Grep]
 ---
 
 # /evolve-briefing — Nova Iteracao de Briefing (Evolving)

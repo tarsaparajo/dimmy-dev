@@ -3,12 +3,7 @@ identifier: lens-02-requirements
 description: "Modelagem de Requisitos — NFRs, rastreabilidade, priorizacao, escopo"
 model: opus
 color: blue
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 2 — Modelagem de Requisitos — na Onda 0 (Enquadramento) da pipeline de modelagem."
     examples:

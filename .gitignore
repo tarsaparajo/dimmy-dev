@@ -7,3 +7,7 @@ __pycache__/
 # Caches locais de geracao (nao versionar)
 .gen-enrichment-cache.json
 .gen-rich-portal-cache.json
+
+# Projecoes geradas por scripts/project.js (regeneraveis a partir do canonico + manifests)
+.opencode/
+.codex/

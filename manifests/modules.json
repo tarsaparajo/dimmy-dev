@@ -82,11 +82,11 @@
     {
       "id": "provider-adapters",
       "kind": "engine",
-      "description": "Adapters por provider (providers/): opencode/ (plugin TS + opencode.json), codex/ (plugin.json + hooks.json + codex_hook_adapter.py). Cada um projeta SO para seu target (foreign-path guard).",
-      "paths": ["providers"],
-      "targets": ["claude", "opencode", "codex"],
+      "description": "Adapters por provider em providers/ (opencode/: plugin TS + opencode.json; codex/: plugin.json + hooks.json + codex_hook_adapter.py). NAO e um modulo projetavel por copy generico — paths vazio para o engine nao copiar providers/ em todos os targets. A etapa de projecao roteia cada adapter para o root do SEU provider (providers/opencode/* -> .opencode/, providers/codex/* -> .codex/), respeitando foreign-path. Source canonico permanece em providers/.",
+      "paths": [],
+      "targets": [],
       "dependencies": ["hooks-canonical"],
-      "defaultInstall": true,
+      "defaultInstall": false,
       "cost": "light",
       "stability": "stable"
     }

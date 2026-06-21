@@ -3,12 +3,7 @@ description: "Regenera CLAUDE.md de subpasta do app. Aciona claude-md-generator.
 argument-hint: "[subpasta | --check [subpasta] | --refresh-canonized [subpasta]]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+allowed-tools: [Read, Write, Edit, Glob, Grep]
 ---
 
 # /claude-md — Regeneracao de CLAUDE.md de App

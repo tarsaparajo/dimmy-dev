@@ -3,8 +3,7 @@ description: "Protocolo canonico de consulta a taxonomia de abstracao (v1.10.0+)
 argument-hint: ""
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
+allowed-tools: [Read]
 ---
 
 # /abstraction-protocol — Protocolo Canonico de Consulta a Taxonomia de Abstracao

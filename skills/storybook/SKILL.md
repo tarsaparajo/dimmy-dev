@@ -3,13 +3,7 @@ description: "Gera storybook de componentes. Cria stories para componentes da de
 argument-hint: "[nome do componente ou 'all' para todos os pendentes]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /storybook — Geracao de Storybook

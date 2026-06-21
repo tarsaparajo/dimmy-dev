@@ -3,11 +3,7 @@ description: "Configura ou atualiza metadata.yaml#repositories.project (v1.9.0+ 
 argument-hint: "[--project <url>] [--clear-project]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Edit
-  - Bash
-  - Glob
+allowed-tools: [Read, Edit, Bash, Glob]
 ---
 
 # /repo-config — Configuracao de Repositorio Git (single-repo v1.9.0+)

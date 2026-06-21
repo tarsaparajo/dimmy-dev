@@ -3,10 +3,7 @@ identifier: impl-backend
 description: "Enriquecimento de contexto backend — dominio, dados, integracoes, contratos, padroes"
 model: opus
 color: cyan
-tools:
-  - Read
-  - Glob
-  - Grep
+tools: [Read, Glob, Grep]
 whenToUse:
   - description: "Use este agente para enriquecer contexto backend antes da implementacao — dominio, dados, integracoes."
     examples:

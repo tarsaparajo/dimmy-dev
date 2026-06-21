@@ -3,11 +3,7 @@ description: "Revisao semantica de uma spec SDD — compara delivery-cut/slice-s
 argument-hint: "[<spec-id>]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Glob, Grep, Bash]
 ---
 
 # /spec-review — Revisao Semantica de Spec SDD

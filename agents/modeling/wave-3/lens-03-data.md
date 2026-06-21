@@ -3,12 +3,7 @@ identifier: lens-03-data
 description: "Modelagem de Dados — persistencia, schemas, CDC, vector stores, lineage"
 model: opus
 color: yellow
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 3 — Modelagem de Dados — na Onda 3 (Estrutura do sistema e dos dados) da pipeline de modelagem."
     examples:

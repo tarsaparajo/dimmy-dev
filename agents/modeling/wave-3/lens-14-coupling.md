@@ -3,12 +3,7 @@ identifier: lens-14-coupling
 description: "Modelagem de Acoplamento — dependencias, blast radius, composable, fronteiras"
 model: opus
 color: yellow
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 14 — Modelagem de Acoplamento — na Onda 3 (Estrutura do sistema e dos dados) da pipeline de modelagem."
     examples:

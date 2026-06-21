@@ -24,9 +24,28 @@ import subprocess
 import sys
 from pathlib import Path
 
-# providers/codex/hooks/ -> sobe 3 niveis ate a raiz do plugin -> hooks/.
-PLUGIN_ROOT = Path(__file__).resolve().parents[3]
-CANONICAL_HOOK = PLUGIN_ROOT / "hooks" / "brain_reverse_link_hook.py"
+# Resolucao agnostica de instalacao (PLUGIN_ROOT_RESOLUTION):
+# este adapter pode viver em DUAS locations:
+#   1. source canonico:  providers/codex/hooks/codex_hook_adapter.py
+#   2. instalacao Codex:  .codex/hooks/codex_hook_adapter.py
+# Em ambas, o hook canonico brain_reverse_link_hook.py e copiado para hooks/ no
+# mesmo install. Procurar o hook subindo a arvore ate achar um hooks/ irmao com o
+# .py — robusto independente da profundidade.
+def _find_canonical_hook() -> Path | None:
+    here = Path(__file__).resolve()
+    # Caso comum 1: irmao direto (.codex/hooks/brain_reverse_link_hook.py).
+    sibling = here.parent / "brain_reverse_link_hook.py"
+    if sibling.is_file():
+        return sibling
+    # Caso comum 2 + fallback: subir ate 6 niveis procurando hooks/<hook>.
+    for parent in here.parents:
+        candidate = parent / "hooks" / "brain_reverse_link_hook.py"
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+CANONICAL_HOOK = _find_canonical_hook()
 
 
 def main() -> int:
@@ -42,7 +61,7 @@ def main() -> int:
     if event == "Stop":
         payload["hook_event_name"] = "SessionEnd"
 
-    if not CANONICAL_HOOK.is_file():
+    if CANONICAL_HOOK is None or not CANONICAL_HOOK.is_file():
         return 0
 
     try:

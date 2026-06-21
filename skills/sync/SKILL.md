@@ -3,13 +3,7 @@ description: "Sincroniza Brain e App. Resolve active_track, invoca freshness gat
 argument-hint: "[area especifica | full | --all-tracks]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /sync — Sincronizacao Brain ↔ App

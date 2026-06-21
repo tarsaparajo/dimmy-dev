@@ -3,12 +3,7 @@ identifier: lens-15-opportunities
 description: "Modelagem de Oportunidades — expansao, optionality, platform plays"
 model: opus
 color: blue
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 15 — Modelagem de Oportunidades — na Onda 0 (Enquadramento) da pipeline de modelagem."
     examples:

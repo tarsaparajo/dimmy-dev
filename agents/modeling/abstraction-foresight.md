@@ -3,12 +3,7 @@ identifier: abstraction-foresight
 description: "Abstraction Foresight Gate — gate ondular que decide abstracoes estrategicas antes do DAG da onda. Detecta abstracao (explicita / quase-explicita / implicita / estrategica-recomendada) no briefing e grava abstraction-decisions.md como input do DAG."
 model: opus
 color: cyan
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente antes do DAG de cada onda que tipicamente materializa abstracao (Onda 0, 2, 3, 4, 6, 7). Decide o que sera abstraido antes de eixos serem travados."
     examples:

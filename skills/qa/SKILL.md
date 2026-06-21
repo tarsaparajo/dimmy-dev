@@ -3,13 +3,7 @@ description: "Executa ciclo de QA estruturado para uma fatia, feature, set de fa
 argument-hint: "<scope>  | examples: feature <delivery-id> | regression <delivery-id-or-area> | smoke | task <task-id>"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /qa — Ciclo de QA Estruturado

@@ -3,13 +3,7 @@ description: "Nova feature na pipeline. Aciona evolving-router para determinar o
 argument-hint: "[descricao da feature]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /feature — Nova Feature na Pipeline

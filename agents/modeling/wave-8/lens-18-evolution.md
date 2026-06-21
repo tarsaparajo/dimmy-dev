@@ -3,12 +3,7 @@ identifier: lens-18-evolution
 description: "Modelagem de Evolucao — ADRs, deprecation, strangler fig, sunset"
 model: opus
 color: green
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 18 — Modelagem de Evolução — na Onda 8 (Validacao, evolucao e operacao humana) da pipeline de modelagem."
     examples:

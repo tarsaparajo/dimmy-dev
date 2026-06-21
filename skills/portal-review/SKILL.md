@@ -3,10 +3,7 @@ description: "Auditoria read-only dos portais de lente (v1.11.0+) — compara ca
 argument-hint: "[lens-NN | --all | --orphans | --version-lag | --scan-projects]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Glob
-  - Grep
+allowed-tools: [Read, Glob, Grep]
 ---
 
 # /portal-review — Auditoria dos Portais de Lente

@@ -3,12 +3,7 @@ identifier: lens-17-observability
 description: "Modelagem de Observabilidade — SLIs/SLOs, OpenTelemetry, observabilidade IA"
 model: opus
 color: blue
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 17 — Modelagem de Observabilidade — na Onda 6 (Execucao, orquestracao e harness) da pipeline de modelagem."
     examples:

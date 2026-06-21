@@ -3,13 +3,7 @@ identifier: git-ops
 description: "Operacoes Git com human-gate — commits, push, PR, merge com aprovacao explicita e explicacao didatica"
 model: sonnet
 color: yellow
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:
   - description: "Use este agente para operacoes Git que requerem human-gate: commits, push, PR, merge, e operacoes destrutivas."
     examples:

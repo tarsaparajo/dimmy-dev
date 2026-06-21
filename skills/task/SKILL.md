@@ -3,13 +3,7 @@ description: "Decompoem fatia em tasks de implementacao. Gera tasks individuais 
 argument-hint: "[nome ou id da fatia, ou 'next' para proxima task pendente]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /task — Decomposicao em Tasks

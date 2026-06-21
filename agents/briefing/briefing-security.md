@@ -3,13 +3,7 @@ identifier: briefing-security
 description: "Security Posture Designer — analisa briefing + core/ inteiros (incl. harness + system-planes) como senior cybersecurity foresight analyst, materializa core/security/ com 12 Security Domains applicability-gated + threat model + invariantes transversais + cobertura OWASP + anti-padroes. Modos list e enrich. Foresight cirurgico integrado."
 model: opus
 color: red
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:
   - description: "Use este agente quando o operador quer materializar a postura de seguranca transversal do projeto — listando o que o briefing descreve, enriquecendo com os 12 Security Domains canonicos + threat model + cobertura OWASP, ou tornando o sistema robusto via foresight cirurgico de seguranca sobre harness + planes + a app web."
     examples:

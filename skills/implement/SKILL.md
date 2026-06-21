@@ -3,13 +3,7 @@ description: "Executa task de implementacao seguindo o ciclo testes-codigo-verif
 argument-hint: "[id da task ou 'next' para proxima task pendente]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /implement — Execucao de Task de Implementacao

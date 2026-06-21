@@ -3,10 +3,7 @@ identifier: gap-radar
 description: "Radar de lacunas entre fases — identifica gaps de completude, referencia cruzada, alinhamento Brain-codigo"
 model: opus
 color: red
-tools:
-  - Read
-  - Glob
-  - Grep
+tools: [Read, Glob, Grep]
 whenToUse:
   - description: "Use este agente para identificar lacunas entre fases da pipeline: completude de ondas, referencias cruzadas, alinhamento Brain-codigo, tasks sem ancora, specs sem cobertura."
     examples:

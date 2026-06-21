@@ -3,12 +3,7 @@ identifier: lens-24-positioning
 description: "Modelagem de Posicionamento — proposta de valor, moats, go-to-market"
 model: opus
 color: blue
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 24 — Modelagem de Posicionamento e Narrativa de Produto — na Onda 0 (Enquadramento) da pipeline de modelagem."
     examples:

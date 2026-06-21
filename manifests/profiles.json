@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "description": "dimmy-dev install profiles. A profile is a named set of modules; the resolver expands it (with transitive deps) into the concrete module set to project. 'full' = the complete plugin on every provider.",
+  "profiles": {
+    "full": {
+      "description": "Plugin completo em todos os providers: agentes, skills, schemas, hook + adapters, templates, _core, migrations.",
+      "modules": ["agents", "skills", "schemas", "hooks-canonical", "templates", "core-doctrine", "migrations", "provider-adapters"]
+    },
+    "core": {
+      "description": "Nucleo operacional: agentes, skills, schemas, hook, _core.",
+      "modules": ["agents", "skills", "schemas", "hooks-canonical", "core-doctrine"]
+    }
+  }
+}

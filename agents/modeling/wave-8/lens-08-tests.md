@@ -3,12 +3,7 @@ identifier: lens-08-tests
 description: "Modelagem de Testes — piramide, contract testing, gates CI, evals IA"
 model: opus
 color: green
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 8 — Modelagem de Testes e Validação — na Onda 8 (Validacao, evolucao e operacao humana) da pipeline de modelagem."
     examples:

@@ -3,12 +3,7 @@ description: "Cria/atualiza definicao em _strategic/{slug-mapping}/_definitions/
 argument-hint: "<slug-mapping> <termo> [--source '<referencia>'] [--aliases '<a1>,<a2>']"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+allowed-tools: [Read, Write, Edit, Glob, Grep]
 ---
 
 # /strategic-def — Definicao em `_strategic/{slug-mapping}/_definitions/` (sibling de `core/`)

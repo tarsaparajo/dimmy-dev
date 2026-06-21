@@ -3,13 +3,7 @@ description: "Inicia sessao de prova empirica em core/{tema}/ — detecta arquet
 argument-hint: "<descricao narrativa> | --status | --archetype=<code> <descricao> | --dry-run <descricao>"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /empirical — Bootstrap de Prova Empirica em core/

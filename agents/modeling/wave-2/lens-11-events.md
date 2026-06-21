@@ -3,12 +3,7 @@ identifier: lens-11-events
 description: "Modelagem de Eventos — event-driven, sagas, outbox, CQRS, causalidade"
 model: opus
 color: green
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 11 — Modelagem de Eventos e Causalidade — na Onda 2 (Nucleo semantico do produto) da pipeline de modelagem."
     examples:

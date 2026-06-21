@@ -1,8 +1,7 @@
 ---
 description: "Heuristica canonica de decomposicao em subpastas tematicas do Strategic Mapping (v1.17.0+) — declara faixas de densidade alvo <8kB / 8-20kB / >20kB e a regra de subdivisao em cada faixa. Consumida internamente por strategic-mapper antes de propor estrutura tripartite. Skill de referencia, nao invocavel diretamente."
 argument-hint: ""
-allowed-tools:
-  - Read
+allowed-tools: [Read]
 non_user_invocable: true
 protocol_skill_role: internal_canonical_reference
 ---

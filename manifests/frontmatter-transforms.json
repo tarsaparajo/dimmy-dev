@@ -14,13 +14,15 @@
       "codex": { "action": "remap", "as": "name", "note": "nome do skill dir / interface.display_name" }
     },
     "model": {
-      "claude": { "action": "keep", "as": "model", "format": "bare (opus|sonnet|haiku)" },
-      "opencode": { "action": "transform", "as": "model", "format": "provider/model-id", "map": { "opus": "anthropic/claude-opus-4-8", "sonnet": "anthropic/claude-sonnet-4-6", "haiku": "anthropic/claude-haiku-4-5-20251001" } },
+      "engine_truth": "v0.5.x DROPA model em TODOS os targets (incl. claude) — model e escolha de CLI/runtime, nunca preset num agente projetado. Esta e a fonte da verdade (engine/frontmatter.js); a tabela abaixo descreve a intencao, mas o engine sobrepoe: drop universal.",
+      "claude": { "action": "drop_from_frontmatter", "note": "engine dropa model tambem no claude (defense-in-depth); canonico nao deve carregar model preset" },
+      "opencode": { "action": "drop_from_frontmatter", "note": "engine dropa model; OpenCode herda o model global quando omitido" },
       "codex": { "action": "drop_from_frontmatter", "note": "Codex nao tem slot de model no frontmatter (runtime/config)" }
     },
     "color": {
+      "engine_truth": "engine/frontmatter.js mapeia nome->hex (CLAUDE_TO_OPENCODE_COLOR: red #EF4444, orange #F97316, yellow #EAB308, green #22C55E, blue #3B82F6, cyan #06B6D4, purple #A855F7, magenta #D946EF, pink #EC4899) e DROPA nomes desconhecidos. NOTA: o engine emite o hex SEM aspas (color: #RRGGBB), o que o YAML le como comentario -> a projecao pos-processa quotando (color: \"#RRGGBB\") para preservar a cor. Fonte da verdade do MAP e o engine.",
       "claude": { "action": "keep", "as": "color", "format": "nome (red|green|yellow|blue|magenta|cyan|purple|orange)" },
-      "opencode": { "action": "transform", "as": "color", "format": "#RRGGBB", "map": { "red": "#e5484d", "green": "#30a46c", "yellow": "#f5d90a", "blue": "#0091ff", "magenta": "#d6409f", "cyan": "#00bcd4", "purple": "#8e4ec6", "orange": "#f76b15" }, "note": "nome 'cyan' e INVALIDO no OpenCode; mapear para hex preserva a cor" },
+      "opencode": { "action": "transform", "as": "color", "format": "\"#RRGGBB\" (quotado pela projecao)", "note": "engine mapeia nome->hex; nome 'cyan' e INVALIDO no OpenCode as-is; hex quotado preserva a cor" },
       "codex": { "action": "drop_from_frontmatter", "note": "Codex nao tem color por-agente; equivalente e interface.brandColor no plugin.json (nivel plugin)" }
     },
     "tools": {

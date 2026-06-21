@@ -3,12 +3,7 @@ description: "Analise temporal de tendencia do grafo do Brain. Le {slug}-brain/_
 argument-hint: "[--last=N] [--phase=<phase>] [--top=N] [--severity=<low|medium|high|critical>] [--output=<path>]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Glob, Grep, Bash]
 ---
 
 # /brain-trend — Analise Temporal de Tendencia do Grafo

@@ -3,12 +3,7 @@ identifier: lens-28-privacy
 description: "Modelagem de Privacy Engineering — Privacy by Design, DPIA, consentimento"
 model: opus
 color: red
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 28 — Modelagem de Privacy Engineering — na Onda 1 (Moldura de risco e restricoes externas) da pipeline de modelagem."
     examples:

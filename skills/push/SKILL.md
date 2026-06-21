@@ -3,11 +3,7 @@ description: "Push com human-gate. Aciona git-ops para push com aprovacao explic
 argument-hint: "[branch ou vazio para branch atual]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Glob, Grep, Bash]
 ---
 
 # /push — Push com Human-Gate

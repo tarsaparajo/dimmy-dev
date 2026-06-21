@@ -3,13 +3,7 @@ identifier: briefing-harness
 description: "Cognitive Harness Designer — detecta agentes mencionados no briefing, materializa core/harness/ com 9 Harness Dimensions + 11 mecanismos transversais + anti-padroes possiveis. Modos list-only e enrich. Capacidade foresight cirurgica integrada."
 model: opus
 color: green
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:
   - description: "Use este agente quando o operador quer materializar a estrutura de harness (cognitive environment) dos agentes IA descritos no briefing — listando, enriquecendo com as 9 Harness Dimensions, ou tornando-os robustos via foresight cirurgico."
     examples:

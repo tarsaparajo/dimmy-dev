@@ -3,10 +3,7 @@ description: "Revisa implementacao contra spec. Aciona impl-reviewer para verifi
 argument-hint: "[id da task ou area do codigo para revisar]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Glob
-  - Grep
+allowed-tools: [Read, Glob, Grep]
 ---
 
 # /review — Revisao de Implementacao

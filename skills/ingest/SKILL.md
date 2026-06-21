@@ -3,12 +3,7 @@ description: "Ingere conteudo do usuario no briefing estruturado. Aciona o agent
 argument-hint: "[texto do briefing OU --from-core <path-relativo-ao-repo-root>]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+allowed-tools: [Read, Write, Edit, Glob, Grep]
 ---
 
 # /ingest — Ingestao de Briefing

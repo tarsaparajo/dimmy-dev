@@ -3,11 +3,7 @@ identifier: qa-orchestrator
 description: "Orquestrador de QA — planeja ciclos de teste, coordena execucao, consolida resultados"
 model: opus
 color: yellow
-tools:
-  - Read
-  - Write
-  - Glob
-  - Grep
+tools: [Read, Write, Glob, Grep]
 whenToUse:
   - description: "Use este agente para planejar e coordenar ciclos de QA — feature testing, regression, smoke tests."
     examples:

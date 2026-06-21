@@ -3,12 +3,7 @@ description: "Auto-melhoria do plugin. Analisa o plugin, identifica oportunidade
 argument-hint: "[area especifica para melhorar ou vazio para analise geral]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+allowed-tools: [Read, Write, Edit, Glob, Grep]
 ---
 
 # /self-improve — Auto-Melhoria do Plugin

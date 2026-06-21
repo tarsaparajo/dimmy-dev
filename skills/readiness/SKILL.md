@@ -3,10 +3,7 @@ description: "Avalia prontidao para qualquer transicao de fase: briefing->modeli
 argument-hint: "[escopo: 'briefing' (default), 'wave-N', 'gate-arch', 'gate-stack', 'phase2', 'sdd', ou 'next' para detectar automaticamente]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Glob
-  - Grep
+allowed-tools: [Read, Glob, Grep]
 ---
 
 # /readiness — Avaliacao de Prontidao para Transicao

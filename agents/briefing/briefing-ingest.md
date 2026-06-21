@@ -3,13 +3,7 @@ identifier: briefing-ingest
 description: "Ingestao incremental de briefing em linguagem natural para documento estruturado"
 model: opus
 color: blue
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:
   - description: "Use este agente quando o usuario fornece conteudo de briefing para ser ingerido no documento estruturado do projeto."
     examples:

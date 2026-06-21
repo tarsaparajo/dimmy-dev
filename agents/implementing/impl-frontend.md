@@ -3,10 +3,7 @@ identifier: impl-frontend
 description: "Enriquecimento de contexto frontend — componentizacao, design system, padroes, tokens, hierarquia"
 model: opus
 color: magenta
-tools:
-  - Read
-  - Glob
-  - Grep
+tools: [Read, Glob, Grep]
 whenToUse:
   - description: "Use este agente para enriquecer contexto frontend antes da implementacao — componentizacao, design system, padroes."
     examples:

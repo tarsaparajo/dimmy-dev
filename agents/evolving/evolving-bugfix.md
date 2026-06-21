@@ -3,13 +3,7 @@ identifier: evolving-bugfix
 description: "Fix com propagacao ao Brain — registra bug em log estruturado, propaga correcao para specs e artefatos afetados"
 model: opus
 color: red
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:
   - description: "Use este agente quando um bug precisa ser corrigido com propagacao ao Brain, garantindo que a correcao seja registrada e que specs e artefatos afetados sejam atualizados."
     examples:

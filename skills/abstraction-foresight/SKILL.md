@@ -3,13 +3,7 @@ description: "Executa o Abstraction Foresight Gate de uma onda — decide quais 
 argument-hint: "[<wave-number>]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /abstraction-foresight — Abstraction Foresight Gate por Onda

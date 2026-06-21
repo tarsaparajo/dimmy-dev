@@ -3,12 +3,7 @@ identifier: lens-19-cost
 description: "Modelagem de Custo — unit economics, FinOps, margem por tenant"
 model: opus
 color: yellow
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 19 — Modelagem de Custo e Unit Economics — na Onda 7 (Plataforma, entrega e economia) da pipeline de modelagem."
     examples:

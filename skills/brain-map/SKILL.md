@@ -3,13 +3,7 @@ description: "Regenera o mapa textual do Brain (CLAUDE.md) e o snapshot do grafo
 argument-hint: "[rebuild|check|reverse-link-only|auto-fix]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /brain-map — Mapa do Brain + Grafo Materializado

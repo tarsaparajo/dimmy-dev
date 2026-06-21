@@ -3,13 +3,7 @@ identifier: sdd-substrate
 description: "Consolidacao de Substrato SDD — mapa de subsistemas, matriz de contratos, ownership, politicas de fluxo"
 model: opus
 color: blue
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:
   - description: "Use este agente quando o projeto precisa consolidar o substrato SDD a partir das modelagens da pipeline macro."
     examples:

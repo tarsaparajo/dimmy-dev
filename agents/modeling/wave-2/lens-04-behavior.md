@@ -3,12 +3,7 @@ identifier: lens-04-behavior
 description: "Modelagem de Comportamento — BDD, maquinas de estado, cenarios, idempotencia"
 model: opus
 color: green
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 4 — Modelagem de Comportamento — na Onda 2 (Nucleo semantico do produto) da pipeline de modelagem."
     examples:

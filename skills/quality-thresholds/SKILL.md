@@ -3,9 +3,7 @@ description: "Configura ou ajusta `metadata.yaml#quality_thresholds` — overrid
 argument-hint: "[--show | --set <subcampo> high=N critical=M | --reset]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Edit
+allowed-tools: [Read, Edit]
 ---
 
 # /quality-thresholds — Configuracao de Thresholds de Qualidade

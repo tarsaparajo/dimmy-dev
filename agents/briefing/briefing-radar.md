@@ -3,10 +3,7 @@ identifier: briefing-radar
 description: "Radar de cobertura do briefing vs ondas de modelagem — identifica brechas de produto"
 model: opus
 color: yellow
-tools:
-  - Read
-  - Glob
-  - Grep
+tools: [Read, Glob, Grep]
 whenToUse:
   - description: "Use este agente quando o usuario quer avaliar a cobertura do briefing, antes de iniciar a modelagem, ou quando a skill /readiness e acionada."
     examples:

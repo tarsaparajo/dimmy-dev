@@ -3,12 +3,7 @@ identifier: lens-30-support
 description: "Modelagem de Suporte — operacao humana, customer success, HITL"
 model: opus
 color: green
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 30 — Modelagem de Suporte, Operação Humana e Success — na Onda 8 (Validacao, evolucao e operacao humana) da pipeline de modelagem."
     examples:

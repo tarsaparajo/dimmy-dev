@@ -3,12 +3,7 @@ identifier: lens-16-risks
 description: "Modelagem de Riscos — STRIDE, guardrails, defense in depth, guardrails IA"
 model: opus
 color: red
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 16 — Modelagem de Riscos e Guardrails — na Onda 1 (Moldura de risco e restricoes externas) da pipeline de modelagem."
     examples:

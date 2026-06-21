@@ -3,12 +3,7 @@ identifier: sdd-planner
 description: "Planejamento de Implementacao SDD — ADRs locais, fatias, tasks, testes, verificacao, armadilhas"
 model: opus
 color: yellow
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para criar planos de implementacao, decompor em fatias e tasks, e gerar testes a partir da spec."
     examples:

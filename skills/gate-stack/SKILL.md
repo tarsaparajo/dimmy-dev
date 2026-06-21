@@ -3,12 +3,7 @@ description: "Executa Stack Decision Gate entre Onda 7 e Fase 2/Onda 8. Aciona o
 argument-hint: ""
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+allowed-tools: [Read, Write, Edit, Glob, Grep]
 ---
 
 # /gate-stack — Stack Decision Gate

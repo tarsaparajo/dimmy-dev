@@ -3,13 +3,7 @@ identifier: qa-executor
 description: "Executor de testes QA — executa planos de teste, captura evidencias, reporta resultados"
 model: opus
 color: green
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
-  - Bash
+tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:
   - description: "Use este agente para executar planos de teste de QA, capturar evidencias e reportar resultados."
     examples:

@@ -3,12 +3,7 @@ identifier: lens-31-surfaces
 description: "Modelagem de Superficies — multi-superficie, distribuicao, ciclo de vida"
 model: opus
 color: magenta
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 31 — Modelagem de Superfícies de Cliente, Distribuição e Ciclo de Vida — na Onda 5 (Experiencia e projecao para o usuario) da pipeline de modelagem."
     examples:

@@ -3,11 +3,7 @@ description: "Commit com human-gate. Aciona git-ops para criar commit com aprova
 argument-hint: "[mensagem de commit ou vazio para geracao automatica]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Glob
-  - Grep
-  - Bash
+allowed-tools: [Read, Glob, Grep, Bash]
 ---
 
 # /commit — Commit com Human-Gate

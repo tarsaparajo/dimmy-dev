@@ -3,10 +3,7 @@ description: "Auditoria read-only de evidencia canonica de lentes modeladas em p
 argument-hint: "[wave-N | lens-NN | --all | --strict]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools:
-  - Read
-  - Glob
-  - Grep
+allowed-tools: [Read, Glob, Grep]
 ---
 
 # /lens-evidence-audit — Auditoria de Evidencia Canonica de Lentes

@@ -3,12 +3,7 @@ identifier: stack-gate
 description: "Stack Decision Gate — congela materia do sistema entre Onda 7 e Onda 8, decidindo tecnologias concretas para 14 lentes"
 model: opus
 color: red
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente quando a Onda 7 esta completa e o projeto precisa decidir tecnologias concretas antes de avancar para a Onda 8."
     examples:

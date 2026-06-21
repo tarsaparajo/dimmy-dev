@@ -3,12 +3,7 @@ identifier: lens-20-governance
 description: "Modelagem de Governanca — LGPD, GDPR, compliance, auditoria, RACI"
 model: opus
 color: red
-tools:
-  - Read
-  - Write
-  - Edit
-  - Glob
-  - Grep
+tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
   - description: "Use este agente para modelar a Lente 20 — Modelagem de Governança e Compliance — na Onda 1 (Moldura de risco e restricoes externas) da pipeline de modelagem."
     examples:
