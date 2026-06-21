@@ -1,7 +1,7 @@
 ---
 name: project-structure-curator
 description: Mantem AGENTS.md raiz do projeto vivo (arquivo real; CLAUDE.md e symlink, v1.29.0+) — estrutura do projeto + apontamentos core/ + tabela viva em briefing parts/{part}.md. Read-from-snapshot-only — consome apenas _graph/index.yaml + {slug}-brain/AGENTS.md + {repo-root}/AGENTS.md. NUNCA le arquivos individuais do Brain/core/. Token-efficient (~3 reads, ~100kB por disparo). Invocado como sub-passo do /brain-map rebuild.
-tools: Read, Edit, Glob, Grep, Bash
+tools: [Read, Edit, Glob, Grep, Bash]
 model: sonnet
 ---
 

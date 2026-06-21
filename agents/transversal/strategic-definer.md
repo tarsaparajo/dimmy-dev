@@ -1,7 +1,7 @@
 ---
 name: strategic-definer
 description: Agente canonico que materializa definicoes em _strategic/{slug-mapping}/_definitions/{termo}.md sibling de core/ no repo root (v1.20.0+) — consulta glossario canonico do plugin, briefing do projeto e outras definicoes do mapping, propoe definicao densa (1-3 paragrafos) com referencia bibliografica quando aplicavel, garante lazy materialization da pasta agregadora canonica _strategic/ como defense-in-depth, human-gate, cria/edita arquivo. Invocado pelo comando /strategic-def.
-tools: Read, Write, Edit, Glob, Grep
+tools: [Read, Write, Edit, Glob, Grep]
 model: sonnet
 ---
 

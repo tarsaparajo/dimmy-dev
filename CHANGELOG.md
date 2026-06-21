@@ -4,6 +4,21 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.30.1] - 2026-06-21
+
+### Patch — Fix de carregamento OpenCode: `tools` em string crua derrubava o config inteiro
+
+Ao instalar o dimmy-dev no OpenCode, o OpenCode **se recusava a abrir** com `Configuration is invalid at .../agents/transversal/strategic-definer.md ↳ Expected object | undefined, got "Read, Write, Edit, Glob, Grep"`. **Sem mudanca de substrato, sem migracao de projetos** — fix de fonte canonica + hardening de engine, ambos plugin-side. Claude Code e Codex nunca foram afetados (Claude le a arvore canonica direto, onde a string e YAML valido; Codex dropa `tools` do frontmatter).
+
+#### Fixed
+
+- **3 agentes com `tools` em string crua (sem colchetes) vazavam VERBATIM para o OpenCode.** `agents/transversal/strategic-definer.md`, `strategic-mapper.md` e `project-structure-curator.md` declaravam `tools: Read, Write, Edit, Glob, Grep` (escalar separado por virgula) em vez da forma de array `tools: [Read, ...]` usada pelos outros 70 agentes. O `engine/frontmatter.js` so transformava `tools` quando o valor era um inline array (`decodeInlineArray` exige `[...]`); a string crua escapava do guard, passava intacta para a projecao OpenCode e o schema de agente do OpenCode (que espera um **objeto** `{ read: true, ... }` ou ausencia) rejeitava o config **inteiro**, impedindo o load. **Fix:** normalizados os 3 arquivos para a forma de array canonica. Zero mudanca de capacidade — as mesmas ferramentas, agora no formato que projeta para `{ read: true, write: true, ... }`. Auditoria de paridade per-agente (73 agentes): **0 mismatches** entre tools concedidas no Claude canonico e no OpenCode projetado.
+- **Engine endurecido (defense-in-depth) — `decodeBareList`.** `engine/frontmatter.js` agora aceita, no ramo `tools` do target OpenCode, **tanto** a forma inline array (`[a, b]`) **quanto** a forma crua hand-authored (`a, b, c` ou ate `a` solo), via `decodeInlineArray(raw) || decodeBareList(raw)`. `decodeBareList` retorna `null` para qualquer valor ja estruturado (comeca com `[`, `{`, aspas) ou com trap de mapping (`: `), garantindo que (a) os 69 agentes em array sao byte-estaveis (o array trunca o `||` por short-circuit), (b) re-rodar `adapt()` e idempotente, e (c) um futuro `tools:` mal-escrito nunca mais derruba o OpenCode silenciosamente. Validado por teste unitario do `adapt()` (array / bare-multi / single-bare / empty-array / idempotencia) e por `opencode agent list` real (CLI 1.17.9) carregando o config limpo com os 3 agentes presentes.
+
+#### Acao do usuario apos upgrade
+
+- Regenerar e recopiar o dotfolder do OpenCode: `node scripts/project-dimmy.mjs --apply`, depois `cp -R .opencode/. ~/.config/opencode/` (ou copiar so os 3 agentes corrigidos de `.opencode/agents/transversal/`). O Codex nao precisa de acao (nunca foi afetado).
+
 ## [1.30.0] - 2026-06-21
 
 ### Minor — Namespacing: infra nao-padrao vai para o bundle privado `_dimmy-dev/`

@@ -115,6 +115,35 @@ function decodeInlineArray(raw) {
   return inner.split(',').map(part => part.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
 }
 
+// Decode a BARE (unbracketed) tools list — defense-in-depth for a hand-authored
+// `tools: a, b, c` (or even a single `tools: a`) that skipped the canonical
+// inline-array form. Without this, such a value leaks VERBATIM into an OpenCode
+// agent file, which rejects it ("Expected object, got <string>") and refuses to
+// load the entire config. Returns string[] ONLY when raw is a plain scalar that is
+// NOT already structured: it must not start with [ (inline array), { (inline
+// object — e.g. an ALREADY-rewritten OpenCode tools map), or a quote (quoted
+// scalar), and must not contain a `: ` mapping trap (real tool names never do).
+// Anything else -> null, so this can NEVER fire on a correctly-projected agent and
+// re-running adapt() stays idempotent (the array path's [..] short-circuits the
+// `||`, and a leading `{`/`[`/quote is rejected here). Single bare value is handled
+// too: "Read" -> ["Read"] -> { read: true }, since a bare scalar is just as invalid
+// for OpenCode's tools schema as a multi-item bare list.
+function decodeBareList(raw) {
+  const t = String(raw).trim();
+  if (!t) {
+    return null;
+  }
+  const head = t[0];
+  if (head === '[' || head === '{' || head === '"' || head === "'") {
+    return null; // inline array / object / quoted scalar — not a bare list.
+  }
+  if (/:(\s|$)/.test(t)) {
+    return null; // contains a mapping-value trap; not a plain tools list.
+  }
+  const parts = t.split(',').map(s => s.trim()).filter(Boolean);
+  return parts.length ? parts : null;
+}
+
 // Strip surrounding quotes from a scalar raw value.
 function decodeScalar(raw) {
   return raw.trim().replace(/^["']|["']$/g, '');
@@ -261,7 +290,12 @@ function rewriteEntries(entries, target, opts = {}) {
 
     if (target === 'opencode') {
       if (key === 'tools') {
-        const arr = decodeInlineArray(entry.raw);
+        // Accept BOTH the canonical inline-array form ([Read, Write]) AND a
+        // hand-authored bare comma/single form (Read, Write / Read) via the
+        // defense-in-depth decodeBareList fallback. For a real [..] array
+        // decodeInlineArray returns a (truthy) array and short-circuits the `||`,
+        // so the 69 array agents are byte-stable and decodeBareList never runs.
+        const arr = decodeInlineArray(entry.raw) || decodeBareList(entry.raw);
         if (arr) {
           // Claude array of names -> OpenCode object of name:true (enable-only;
           // omission already means "inherit", and a deny is expressed via
