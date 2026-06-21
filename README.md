@@ -93,37 +93,37 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 | `architecture-gate` | Architecture Decision Gate — congela a forma. |
 | `stack-gate` | Stack Decision Gate — congela a stack tecnológica. |
 | `phase-2-orchestrator` | Reprocessa as lentes pós-Stack Gate. |
-| `lens-24-positioning` | Lente 24 — posicionamento. |
-| `lens-02-requirements` | Lente 02 — requisitos. |
-| `lens-15-opportunities` | Lente 15 — oportunidades. |
-| `lens-20-governance` | Lente 20 — governança. |
-| `lens-28-privacy` | Lente 28 — privacy. |
-| `lens-16-risks` | Lente 16 — riscos. |
 | `lens-01-domain` | Lente 01 — domínio. |
-| `lens-04-behavior` | Lente 04 — comportamento. |
-| `lens-11-events` | Lente 11 — eventos. |
-| `lens-22-systems` | Lente 22 — sistemas. |
-| `lens-14-coupling` | Lente 14 — acoplamento. |
+| `lens-02-requirements` | Lente 02 — requisitos. |
 | `lens-03-data` | Lente 03 — dados. |
-| `lens-27-teams` | Lente 27 — times. |
-| `lens-10-structural` | Lente 10 — estrutural. |
-| `lens-12-integrations` | Lente 12 — integrações. |
-| `lens-09-variability` | Lente 09 — variabilidade. |
+| `lens-04-behavior` | Lente 04 — comportamento. |
 | `lens-05-experience` | Lente 05 — experiência. |
-| `lens-31-surfaces` | Lente 31 — superfícies. |
 | `lens-06-ui-macro` | Lente 06 — UI macro. |
 | `lens-07-components` | Lente 07 — componentes. |
-| `lens-29-content` | Lente 29 — conteúdo. |
-| `lens-13-orchestration` | Lente 13 — orquestração. |
-| `lens-21-harness` | Lente 21 — harness AI/agentic. |
-| `lens-17-observability` | Lente 17 — observabilidade. |
-| `lens-23-platform` | Lente 23 — plataforma. |
-| `lens-25-release` | Lente 25 — release. |
-| `lens-19-cost` | Lente 19 — custo. |
 | `lens-08-tests` | Lente 08 — testes. |
+| `lens-09-variability` | Lente 09 — variabilidade. |
+| `lens-10-structural` | Lente 10 — estrutural. |
+| `lens-11-events` | Lente 11 — eventos. |
+| `lens-12-integrations` | Lente 12 — integrações. |
+| `lens-13-orchestration` | Lente 13 — orquestração. |
+| `lens-14-coupling` | Lente 14 — acoplamento. |
+| `lens-15-opportunities` | Lente 15 — oportunidades. |
+| `lens-16-risks` | Lente 16 — riscos. |
+| `lens-17-observability` | Lente 17 — observabilidade. |
 | `lens-18-evolution` | Lente 18 — evolução. |
+| `lens-19-cost` | Lente 19 — custo. |
+| `lens-20-governance` | Lente 20 — governança. |
+| `lens-21-harness` | Lente 21 — harness AI/agentic. |
+| `lens-22-systems` | Lente 22 — sistemas. |
+| `lens-23-platform` | Lente 23 — plataforma. |
+| `lens-24-positioning` | Lente 24 — posicionamento. |
+| `lens-25-release` | Lente 25 — release. |
 | `lens-26-analytics` | Lente 26 — analytics. |
+| `lens-27-teams` | Lente 27 — times. |
+| `lens-28-privacy` | Lente 28 — privacy. |
+| `lens-29-content` | Lente 29 — conteúdo. |
 | `lens-30-support` | Lente 30 — suporte. |
+| `lens-31-surfaces` | Lente 31 — superfícies. |
 | `lens-32-static-code-quality` | Lente 32 — static code quality. |
 
 #### SDD
