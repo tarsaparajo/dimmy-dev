@@ -92,6 +92,15 @@ if (sharpProbe.status === 0) {
   if (run('npx', ['--no-install', 'node', '-e', code])) { log(`PNG gerado: ${PNG}`); process.exit(0); }
 }
 
+// fallback: cairosvg (Python)
+for (const py of ['python3', 'python']) {
+  if (spawnSync(py, ['-c', 'import cairosvg'], { stdio: 'ignore' }).status === 0) {
+    log(`convertendo com cairosvg (${py})...`);
+    const code = `import cairosvg;cairosvg.svg2png(url=r'${SVG}',write_to=r'${PNG}',output_width=${WIDTH},output_height=${HEIGHT})`;
+    if (run(py, ['-c', code])) { log(`PNG gerado: ${PNG}`); process.exit(0); }
+  }
+}
+
 fail(
   'nenhum conversor SVG->PNG encontrado. Instale UM destes e rode de novo:\n' +
   '  - rsvg-convert   (brew install librsvg / apt install librsvg2-bin)\n' +
@@ -99,5 +108,6 @@ fail(
   '  - inkscape       (brew install inkscape)\n' +
   '  - imagemagick    (brew install imagemagick — fornece magick/convert)\n' +
   '  - sharp          (npm i -g sharp)\n' +
+  '  - cairosvg       (pip install cairosvg)\n' +
   'O hero.svg permanece valido e versionado — o README pode apontar para o SVG enquanto isso.'
 );

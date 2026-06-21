@@ -2,7 +2,7 @@
 
 # Dimmy Dev
 
-![Dimmy Dev](assets/hero.svg)
+![Dimmy Dev](assets/hero.png)
 
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
