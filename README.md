@@ -2,7 +2,7 @@
 
 # Dimmy Dev
 
-![Dimmy Dev](assets/hero.png)
+![Dimmy Dev](assets/hero.svg)
 
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
@@ -31,15 +31,15 @@ Briefing → Modeling (8 ondas + 2 gates) → SDD → Implementing → Evolving
 
 ### Fases
 
-| Fase | O que faz |
-|------|-----------|
-| **Briefing** | Captura a visão do produto em linguagem natural. |
-| **Modeling** | 32 lentes em 8 ondas + 2 decision gates. |
-| **SDD** | Spec-Driven Development: specs, planos, tasks. |
-| **Implementing** | Execução test-first (TDD) + Eval-Driven Development. |
-| **Quality** | Revisão de ondas e specs + ciclo de QA estruturado. |
-| **Evolving** | Features, fixes e ajustes com propagação controlada. |
-| **Transversal** | Brain, Git, grafo, init, migração e auto-melhoria. |
+| Fase | O que faz | Agentes |
+|------|-----------|---------|
+| **Briefing** | Captura a visão do produto em linguagem natural. | 7 |
+| **Modeling** | 32 lentes em 8 ondas + 2 decision gates. | 37 |
+| **SDD** | Spec-Driven Development: specs, planos, tasks. | 4 |
+| **Implementing** | Execução test-first (TDD) + Eval-Driven Development. | 6 |
+| **Quality** | Revisão de ondas e specs + ciclo de QA estruturado. | 5 |
+| **Evolving** | Features, fixes e ajustes com propagação controlada. | 3 |
+| **Transversal** | Brain, Git, grafo, init, migração e auto-melhoria. | 11 |
 
 ### Pipeline de modelagem
 
@@ -61,25 +61,119 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 
 ## Componentes
 
-| Tipo | Quantidade |
-|------|-----------|
-| Agentes | **73** |
-| Skills | **61** |
-| Schemas | **69** |
-| Templates | 20 |
-| Migrations | **40** |
+| Tipo | Quantidade | Localização |
+|------|-----------|------------|
+| Agentes | **73** | `agents/` |
+| Skills | **61** | `skills/` |
+| Schemas | **69** | `schemas/` |
+| Templates | 20 | `templates/` |
+| Migrations | **40** | `migrations/` |
+| Core | 23 | `_core/` |
+| Manifests | 2 | `manifests/` |
+| Providers | 3 | `providers/` |
 
 ### Agentes
 
-| Fase | Agentes |
-|------|---------|
-| **Briefing** | `ingest` · `foresight` · `radar` · `resolver` · `harness` · `system-planes` · `security` |
-| **Modeling** | 32 agentes de lente · `decision-axes-gate` · `abstraction-foresight` · `gate-architecture` · `gate-stack` · `phase-2-orchestrator` |
-| **SDD** | `substrate` · `slice` · `planner` · `stochastic` |
-| **Implementing** | `orchestrator` · `frontend` · `backend` · `executor` · `reviewer` · `eval-executor` |
-| **Quality** | `qa-orchestrator` · `qa-executor` · `wave-reviewer` · `spec-reviewer` · `portal-reviewer` |
-| **Evolving** | `router` · `feature` · `bugfix` |
-| **Transversal** | `brain-map` · `claude-md-generator` · `git-ops` · `gap-radar` · `self-improve` · `project-init` · `migrate-project` · `project-structure-curator` · `empirical-bootstrap` · `strategic-mapper` · `strategic-definer` |
+#### Briefing
+| Agente | Descrição |
+|--------|-----------|
+| `briefing-ingest` | Incorpora texto em linguagem natural ao briefing estruturado. |
+| `briefing-foresight` | Sugere expansões cirúrgicas do briefing. |
+| `briefing-radar` | Mede cobertura do briefing vs. ondas e detecta brechas. |
+| `briefing-resolver` | Resolve contradições detectadas na ingestão. |
+| `briefing-harness` | Cognitive Harness Designer — 9 Harness Dimensions. |
+| `briefing-system-planes` | System Integration Planes Designer — 14 planes. |
+| `briefing-security` | Security Posture Designer — 12 Security Domains. |
+
+#### Modeling
+| Agente | Descrição |
+|--------|-----------|
+| `decision-axes-gate` | Trava os eixos de decisão das lentes de cada onda (DAG). |
+| `abstraction-foresight` | Decide as abstrações estratégicas antes do DAG. |
+| `architecture-gate` | Architecture Decision Gate — congela a forma. |
+| `stack-gate` | Stack Decision Gate — congela a stack tecnológica. |
+| `phase-2-orchestrator` | Reprocessa as lentes pós-Stack Gate. |
+| `lens-24-positioning` | Lente 24 — posicionamento. |
+| `lens-02-requirements` | Lente 02 — requisitos. |
+| `lens-15-opportunities` | Lente 15 — oportunidades. |
+| `lens-20-governance` | Lente 20 — governança. |
+| `lens-28-privacy` | Lente 28 — privacy. |
+| `lens-16-risks` | Lente 16 — riscos. |
+| `lens-01-domain` | Lente 01 — domínio. |
+| `lens-04-behavior` | Lente 04 — comportamento. |
+| `lens-11-events` | Lente 11 — eventos. |
+| `lens-22-systems` | Lente 22 — sistemas. |
+| `lens-14-coupling` | Lente 14 — acoplamento. |
+| `lens-03-data` | Lente 03 — dados. |
+| `lens-27-teams` | Lente 27 — times. |
+| `lens-10-structural` | Lente 10 — estrutural. |
+| `lens-12-integrations` | Lente 12 — integrações. |
+| `lens-09-variability` | Lente 09 — variabilidade. |
+| `lens-05-experience` | Lente 05 — experiência. |
+| `lens-31-surfaces` | Lente 31 — superfícies. |
+| `lens-06-ui-macro` | Lente 06 — UI macro. |
+| `lens-07-components` | Lente 07 — componentes. |
+| `lens-29-content` | Lente 29 — conteúdo. |
+| `lens-13-orchestration` | Lente 13 — orquestração. |
+| `lens-21-harness` | Lente 21 — harness AI/agentic. |
+| `lens-17-observability` | Lente 17 — observabilidade. |
+| `lens-23-platform` | Lente 23 — plataforma. |
+| `lens-25-release` | Lente 25 — release. |
+| `lens-19-cost` | Lente 19 — custo. |
+| `lens-08-tests` | Lente 08 — testes. |
+| `lens-18-evolution` | Lente 18 — evolução. |
+| `lens-26-analytics` | Lente 26 — analytics. |
+| `lens-30-support` | Lente 30 — suporte. |
+| `lens-32-static-code-quality` | Lente 32 — static code quality. |
+
+#### SDD
+| Agente | Descrição |
+|--------|-----------|
+| `sdd-substrate` | Consolida o substrato base para a spec. |
+| `sdd-slice` | Gera a spec de comportamento de uma fatia. |
+| `sdd-planner` | Decompõe a fatia em sequência de tasks. |
+| `sdd-stochastic` | Especifica componentes estocásticos (LLM, agentes). |
+
+#### Implementing
+| Agente | Descrição |
+|--------|-----------|
+| `impl-orchestrator` | Coordena o ciclo de implementação da task. |
+| `impl-frontend` | Enriquece o contexto de frontend/cliente. |
+| `impl-backend` | Enriquece o contexto de backend/serviço. |
+| `impl-executor` | Executa a implementação test-first (TDD). |
+| `impl-eval-executor` | Executa o ciclo Eval-Driven Development (EDD). |
+| `impl-reviewer` | Revisa a implementação contra a spec. |
+
+#### Quality
+| Agente | Descrição |
+|--------|-----------|
+| `qa-orchestrator` | Planeja o ciclo de QA a partir da spec. |
+| `qa-executor` | Executa os testes e captura evidências. |
+| `wave-reviewer` | Revisão semântica de uma onda de modelagem. |
+| `spec-reviewer` | Revisão semântica de uma spec SDD. |
+| `portal-reviewer` | Auditoria dos portais de lente. |
+
+#### Evolving
+| Agente | Descrição |
+|--------|-----------|
+| `evolving-router` | Decide onde a demanda entra (rota ou branch). |
+| `evolving-feature` | Propaga uma nova feature pelas camadas afetadas. |
+| `evolving-bugfix` | Corrige defeito e propaga ao Brain. |
+
+#### Transversal
+| Agente | Descrição |
+|--------|-----------|
+| `brain-map` | Regenera o mapa do Brain e o grafo materializado. |
+| `claude-md-generator` | Gera os CLAUDE.md contextuais do app. |
+| `git-ops` | Executa operações git com human-gate. |
+| `gap-radar` | Detecta lacunas e drift entre Brain e código. |
+| `self-improve` | Auto-melhoria do plugin com versionamento. |
+| `project-init` | Inicializa a estrutura do projeto. |
+| `migrate-project` | Aplica a cadeia de migrações entre versões. |
+| `project-structure-curator` | Mantém vivo o CLAUDE.md raiz do projeto. |
+| `empirical-bootstrap` | Estrutura provas empíricas em `core/`. |
+| `strategic-mapper` | Materializa Strategic Mappings em `_strategic/`. |
+| `strategic-definer` | Define o vocabulário controlado do mapping. |
 
 ### Skills (slash commands)
 
