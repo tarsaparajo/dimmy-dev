@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.29.0
+**Versao do plugin:** v1.29.1
 
 ## Visao Geral
 
@@ -31,6 +31,8 @@ Isso e possivel porque os arquivos de instrucao gerados sao **universais**:
 - **Nao edite `CLAUDE.md` "a mao" pensando que e um arquivo separado** — e o mesmo inode de `AGENTS.md`. Os geradores (`/init`, `/brain-map`, `/claude-md`) escrevem SO `AGENTS.md` e garantem o symlink. Em filesystems sem suporte a symlink (alguns Windows/CI), o plugin cai em **copy-mode** automatico (`metadata.yaml#substrate_filename_mode: symlink | copy`), re-sincronizando `CLAUDE.md` de `AGENTS.md` a cada run.
 
 O hook de reverse-link (`hooks/brain_reverse_link_hook.py`) e **unico e provider-agnostico**; cada provider so o invoca pela sua propria mecanica (Claude `hooks/hooks.json`; Codex `providers/codex/` com `codex_hook_adapter.py`; OpenCode `providers/opencode/plugin/dimmy-dev.ts`). Detalhes canonicos em `_core/SUBSTRATE_FILENAME_PROTOCOL.md`.
+
+**Invocacao namespaced no OpenCode/Codex (v1.29.1+).** Para evitar colisao com outros plugins, as capabilities projetadas para **OpenCode** e **Codex** sao prefixadas com `dimmy-dev` — voce invoca `/dimmy-dev-init`, `/dimmy-dev-ingest`, `/dimmy-dev-model`, etc. (padrao `/dimmy-dev-<cmd>`), as descricoes ganham prefixo `[dimmy-dev]` e os agentes Codex ficam agrupados sob `### dimmy-dev` no `.codex/AGENTS.md`. **No Claude Code os comandos continuam sem prefixo** (`/init`, `/ingest`, ...). O namespacing muda apenas as strings de invocacao — o substrato gerado e identico. A engine de projecao `global-plugins` 0.8.1 vem bundlada no plugin (auto-suficiente, sem cache externo); para re-projetar os dotfolders `.opencode/` + `.codex/` apos editar o canonico, rode `node scripts/project-dimmy.mjs --apply`.
 
 ### Pipeline de Ondas
 

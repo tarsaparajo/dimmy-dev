@@ -298,13 +298,21 @@ dimmy-dev/
 │       ├── hooks.json                  # PostToolUse + Stop (schema idêntico ao Claude, path relativo)
 │       └── hooks/codex_hook_adapter.py # Casca fina — normaliza Stop→SessionEnd e delega ao MESMO .py canônico
 │
+├── engine/                             # Engine global-plugins 0.8.1 BUNDLADA (v1.29.1+) — plugin auto-suficiente e portável (sem path absoluto de cache)
+├── adapters/                           # Registro de providers + contratos da engine (v1.29.1+)
+├── scripts/                            # Drivers de projeção (v1.29.1+)
+│   ├── evolve/project.mjs              # Driver de projeção da engine
+│   └── project-dimmy.mjs              # Driver dimmy (engine + 3 post-steps)
+├── templates/prompt-defense-baseline.md  # Baseline de prompt defense bundlado pela engine (v1.29.1+)
+│
 ├── migrations/                         # Cadeia versionada de migrações pós-upgrade (v1.3.0+)
 │   ├── README.md                       # Indice canônico — tabela de pares from→to com triggers e complexidade
 │   ├── v1.2.3-to-v1.3.0.md             # Migração que introduziu metadata schema, hooks, layout
 │   ├── ...                             # (cadeia continua: v1.3-v1.4-v1.5-v1.6-v1.7-v1.8-v1.9-v1.13-v1.14-v1.15-v1.16-v1.17-v1.18)
 │   ├── v1.18.0-to-v1.19.0.md           # SMs movidos de `core/<slug>/` para `core/_strategic/<slug>/` (subpasta agregadora)
 │   ├── v1.19.0-to-v1.20.0.md           # **v1.20.0**: SMs movidos de `core/_strategic/<slug>/` para `_strategic/<slug>/` sibling de `core/` no repo root
-│   └── v1.28.0-to-v1.29.0.md           # **v1.29.0** (breaking): `CLAUDE.md` gerados → `AGENTS.md` + symlink (3 location types) + habilita OpenCode/Codex (opt-in); `metadata.yaml` ganha `substrate_filename_mode` + `multiprovider_enabled`
+│   ├── v1.28.0-to-v1.29.0.md           # **v1.29.0** (breaking): `CLAUDE.md` gerados → `AGENTS.md` + symlink (3 location types) + habilita OpenCode/Codex (opt-in); `metadata.yaml` ganha `substrate_filename_mode` + `multiprovider_enabled`
+│   └── (v1.29.1 PATCH — re-baseline da projeção na engine 0.8.1 + owner-identity; NENHUMA migração, mudanças são plugin-side projection)
 │
 ├── .claude-plugin/
 │   └── plugin.json                     # Manifesto do plugin

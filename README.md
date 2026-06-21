@@ -1,6 +1,6 @@
 # Dimmy Dev
 
-Sistema operacional de documentacao, evolucao arquitetural e implementacao de codigo **multi-provider** — roda nativamente em **Claude Code, OpenCode e Codex CLI** (v1.29.0+). Opera como agente schema-driven e spec-driven com harness completo: feedforward, feedback, separacao de papeis e autorregulacao.
+Sistema operacional de documentacao, evolucao arquitetural e implementacao de codigo **multi-provider** — roda nativamente em **Claude Code, OpenCode e Codex CLI** (v1.29.1+). Opera como agente schema-driven e spec-driven com harness completo: feedforward, feedback, separacao de papeis e autorregulacao.
 
 ## O que e
 
@@ -14,6 +14,7 @@ O plugin roda nativamente em **tres providers de pleno direito** — **Claude Co
 - **Hook canonico provider-agnostico + adapters finos por provider.** O hook de reverse-link (`hooks/brain_reverse_link_hook.py`) e unico e nao depende de variavel de provider. Cada provider o invoca pela sua propria mecanica: **Claude Code** via `hooks/hooks.json` (`PostToolUse` + `SessionEnd`); **Codex** (co-primario) via `providers/codex/hooks.json` (`PostToolUse` + `Stop`, schema identico ao Claude) + `codex_hook_adapter.py` (casca fina que normaliza `Stop`->`SessionEnd` e delega ao MESMO `.py` canonico); **OpenCode** via `providers/opencode/plugin/dimmy-dev.ts` (wrap do mesmo `.py` por `tool.execute.after` + `event:session.idle`). Conformance test verificado: arquivo `core/` disparado como Claude e como Codex produz headers byte-identicos.
 - **Frontmatter adaptado por provider — "adaptar nao e copiar".** Frontmatter de agente/skill nao e portavel as-is (schemas divergem entre providers): `manifests/frontmatter-transforms.json` declara a tabela canonica por-campo x por-provider (`tools` array->objeto/`permission`; `color` nome->`#RRGGBB`/`brandColor`; `model` bare->`provider/model-id`; etc.) e `manifests/modules.json` lista os 8 modulos canonicos targeting `[claude, opencode, codex]`.
 - **Migracao para projetos existentes.** Projetos materializados antes da v1.29.0 (com `CLAUDE.md` reais) convertem via `/migrate-project` (`migrations/v1.28.0-to-v1.29.0.md`): `git mv CLAUDE.md AGENTS.md` + symlink em cada location, com human-gate em duas etapas, dry-run e rollback. **P10 (autoria humana exclusiva)** sobrepoe o default de IA-footer de QUALQUER provider — nenhum `Co-Authored-By` de IA nos tres.
+- **Invocacao namespaced no OpenCode/Codex + engine bundlada (v1.29.1+).** Para evitar colisao com outros plugins, as capabilities projetadas para OpenCode e Codex sao **namespaced** com o prefixo `dimmy-dev`: a invocacao muda de `/init` para `/dimmy-dev-init` (e idem para todos os comandos — `/dimmy-dev-model`, `/dimmy-dev-ingest`, etc.), as descricoes ganham prefixo `[dimmy-dev]` e o `.codex/AGENTS.md` agrupa os agentes sob `### dimmy-dev`. **No Claude Code a invocacao permanece `/init`** — o namespacing afeta apenas OpenCode/Codex. O substrato gerado **nao muda** (so as strings de invocacao). A **engine de projecao `global-plugins` 0.8.1 agora vem bundlada no plugin** (`engine/` + `adapters/` + `scripts/`), tornando-o auto-suficiente e portavel — re-projetar nao depende de cache externo. Driver de projecao: `node scripts/project-dimmy.mjs --apply`.
 
 ## Pipeline
 
@@ -153,10 +154,13 @@ Fase 2 (**15 lentes** contextualizadas em v1.26.0+) + Onda 8: DAG → Testes →
    ```bash
    # Claude Code
    claude --plugin-dir /caminho/para/dimmy-dev
-   ```
-   OpenCode carrega o plugin via `providers/opencode/` (`opencode.json` + `plugin/dimmy-dev.ts`); Codex CLI via `providers/codex/` (`plugin.json` + `hooks.json`). O substrato gerado e identico nos tres — um projeto transita entre providers sem reconversao.
 
-2. Inicialize um projeto:
+   # Codex CLI (engine 0.8.1 — merge no ~/.codex existente, sem aninhar)
+   mkdir -p ~/.codex && cp -R .codex/. ~/.codex/
+   ```
+   OpenCode carrega o plugin via `providers/opencode/` (`opencode.json` + `plugin/dimmy-dev.ts`); Codex CLI via `providers/codex/` (`plugin.json` + `hooks.json`) e o dotfolder projetado `.codex/`. O substrato gerado e identico nos tres — um projeto transita entre providers sem reconversao. Re-projetar os dotfolders: `node scripts/project-dimmy.mjs --apply`.
+
+2. Inicialize um projeto (no OpenCode/Codex a invocacao e **namespaced** — `/dimmy-dev-init` em vez de `/init`):
    ```
    /init
    ```
@@ -277,7 +281,7 @@ Fase 2 (**15 lentes** contextualizadas em v1.26.0+) + Onda 8: DAG → Testes →
 
 ## Versao
 
-v1.29.0
+v1.29.1
 
 ## Autor
 

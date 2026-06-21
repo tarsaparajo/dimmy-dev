@@ -2,7 +2,7 @@
 ## Re-baseline na engine global-plugins 0.8.1 (v1.29.0 → v1.29.1)
 
 > **Continuação do `MULTIPROVIDER_IMPLEMENTATION_PLAN.md` (Parte 1).** A Parte 1 entregou a adaptação multi-provider (substrato AGENTS.md+symlink, adapters de hook, migração unificada, projeção via engine 0.5.1). Esta Parte 2 **re-baselina a projeção na engine 0.8.1**, trazendo fixes/features que a engine implementou desde então — **apenas o que aprimora, nunca o que deteriora**.
-> **Status:** PLANEJAMENTO — execução em auto mode após este documento.
+> **Status:** ✅ CONCLUÍDO (commits `908fc55` re-baseline + propagação canônica). Verificação E2E toda verde.
 > **Natureza:** TEMPORÁRIO e PERSISTENTE — só o operador exclui.
 > **Versão-alvo:** `v1.29.0 → v1.29.1` (patch — fixes de projeção + owner-identity; sem tocar substrato; sem migração).
 

@@ -4,6 +4,35 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.29.1] - 2026-06-21
+
+### Patch — Re-baseline da projecao na engine global-plugins 0.8.1 (fixes de projecao + owner-identity)
+
+Re-baseline da projecao OpenCode/Codex na engine `global-plugins` **v0.8.1** (a Parte 1 usou v0.5.1). Traz **apenas** o que aprimora/corrige — **nunca** o que deteriora (principio do operador). **Sem mudanca de substrato** (MI-1 preservado) e **sem migracao de projetos materializados** (todas as mudancas sao plugin-side projection).
+
+#### Fixed (bugs de projecao corrigidos nativamente pela engine)
+
+- **Codex `config.toml`: `[prompt_defense]` table** (era `prompt_defense_baseline = """..."""` bare root key, que vazava para `[desktop]` ao mergear no `~/.codex` do usuario). Verificado via `tomllib` (append apos `[desktop]` sintetico -> baseline no root, sem leak).
+- **3 skills Codex que eram puladas** (`harness`, `security`, `system-planes`): `description:` com `: ` interno nao-quotada falhava no parse YAML -> Codex pulava silenciosamente. Agora double-quotada (strict PyYAML: 61/61 skills Codex parseiam).
+- **OpenCode hex colors quotados nativamente** (`color: "#RRGGBB"`, 70 agentes) — removido o post-step redundante hand-patchado na Parte 1.
+- **Engine nao copia mais dirs de infra** para os dotfolders (model dropado; engine/manifests nao vazam).
+
+#### Added
+
+- **Owner-identity (engine 0.8.0):** capabilities namespaced para evitar colisao (Codex issue #22626). Prefixo `[dimmy-dev]` nas descricoes (OpenCode + Codex), nomes `/dimmy-dev-<cmd>` no OpenCode (63 agentes + 53 skills), agrupamento `### dimmy-dev` no `.codex/AGENTS.md` + 73 `[agents.*]` prefixados. **Muda strings de invocacao OpenCode/Codex** (`/init` -> `/dimmy-dev-init`) — nao afeta substrato gerado.
+- **Engine 0.8.1 bundlada** (`engine/` + `adapters/` + `scripts/evolve/project.mjs` + `templates/prompt-defense-baseline.md`) — plugin auto-suficiente e portavel (sem path absoluto de cache). Novo driver `scripts/project-dimmy.mjs` (engine + 3 post-steps).
+
+#### Preserved (nao deteriorar — decisao do operador)
+
+- **Doutrina co-localizada:** `_core/`, `schemas/`, `templates/`, `migrations/` re-colocados em `.opencode/` e `.codex/` via post-step (a engine 0.7.0 os dropa; os 73 agentes os referenciam por nome — remover quebraria o funcionamento).
+- **`non_user_invocable`:** 8 skills protocolares (harness-9-dimensions, harness-integration-planes, agent-evaluation-protocol, security-domains, foresight-presentation, strategic-abstraction, strategic-abstraction-audit, strategic-mapping-folder-structure) realocadas para `skills/_knowledge/` (referencia consultavel, nao command exposto) nos dois providers.
+- **Adapters de hook** (`providers/opencode/*.ts`, `providers/codex/*`) re-colocados; `codex_hook_adapter.py` agora resolve o hook canonico de forma location-agnostic.
+- **Substrato byte-identico** (MI-1): conformance test re-confirmado com o adapter PROJETADO em `.codex/` (Claude == Codex, headers 10 campos). Paridade 73/73/73 agentes + 61/61/61 skills.
+
+#### Migracao
+
+- **NENHUMA.** Todas as mudancas sao plugin-side projection; o substrato gerado (`{slug}-brain/`+`{slug}-app/`, AGENTS.md+symlink) nao muda. Projetos materializados nao precisam migrar. (Nota: invocacao OpenCode/Codex agora e namespaced `/dimmy-dev-<cmd>`.)
+
 ## [1.29.0] - 2026-06-20
 
 ### Minor — Multi-provider (Claude Code + OpenCode + Codex CLI): substrato universal + adapters de hook
