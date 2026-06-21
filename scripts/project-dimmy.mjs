@@ -43,11 +43,17 @@ const LABEL = helpers.pluginLabel(ROOT); // 'dimmy-dev'
 function isLink(p) {
   try { return lstatSync(p).isSymbolicLink(); } catch { return false; }
 }
+// OS junk that must never reach a projected dotfolder (macOS Finder metadata +
+// AppleDouble resource forks + Windows thumbnails). Skipped alongside __pycache__.
+function isJunk(name) {
+  return name === '.DS_Store' || name.startsWith('._') || name === 'Thumbs.db';
+}
 function copyTree(src, dst, { skipPyc = true } = {}) {
   if (!existsSync(src)) return 0;
   let n = 0;
   for (const e of readdirSync(src, { withFileTypes: true })) {
     if (skipPyc && (e.name === '__pycache__' || e.name.endsWith('.pyc'))) continue;
+    if (isJunk(e.name)) continue;
     const s = join(src, e.name), d = join(dst, e.name);
     if (e.isDirectory()) { mkdirSync(d, { recursive: true }); n += copyTree(s, d, { skipPyc }); }
     else { mkdirSync(dirname(d), { recursive: true }); copyFileSync(s, d); n++; }
@@ -84,6 +90,21 @@ if (!apply) {
   const rows = projector.renderPropagationPlan(plans);
   process.stdout.write(`${JSON.stringify({ mode: 'dry-run', targets, rows }, null, 2)}\n`);
   process.exit(0);
+}
+
+// Pre-apply (v1.29.4+): WIPE os dirs de componente que a engine projeta via
+// merge file-a-file (defaultCopy NAO substitui o destino — so mapeia source->op).
+// Sem isso, renomeacoes de layout entre versoes deixam lixo: a v1.29.2 trocou
+// agents de owner-prefixed (dimmy-dev-briefing/) para canonico (briefing/), mas
+// os dirs antigos nunca eram removidos -> 146 agentes (73 x 2), projecao nao
+// idempotente. Limpar ANTES do applyPlan garante mirror exato do canonico.
+// (plugin/dist/skills sao limpos no post-step D pos-apply pois sao relocacoes.)
+let preCleaned = 0;
+for (const dot of ['.opencode', '.codex']) {
+  for (const comp of ['agents', 'commands']) {
+    const dir = join(ROOT, dot, comp);
+    if (existsSync(dir) || isLink(dir)) { rmSync(dir, { recursive: true, force: true }); preCleaned++; }
+  }
 }
 
 // Passo engine: aplicar planos (fixes 0.6-0.8.1 nativos).
@@ -158,6 +179,7 @@ const ok = results.every((r) => r.ok);
 process.stdout.write(`${JSON.stringify({
   mode: 'apply', ok, label: LABEL,
   engine_applied: results.map(r => ({ target: r.target, ops: (r.results || []).length, ok: r.ok })),
+  merge_target_dirs_pre_wiped: preCleaned,
   legacy_layout_cleaned: cleaned,
   doctrine_files_placed: placedDoctrine,
   non_invocable_skills_files_placed: relocated,

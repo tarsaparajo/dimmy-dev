@@ -302,7 +302,7 @@ dimmy-dev/
 ├── adapters/                           # Registro de providers + contratos da engine (v1.29.1+)
 ├── scripts/                            # Drivers de projeção (v1.29.1+)
 │   ├── evolve/project.mjs              # Driver de projeção da engine
-│   └── project-dimmy.mjs              # Driver dimmy (engine + 3 post-steps)
+│   └── project-dimmy.mjs              # Driver dimmy (engine + post-steps). v1.29.4+: PRE-APPLY wipe dos dirs projetados por merge (agents/commands) antes do applyPlan -> projeção IDEMPOTENTE (mirror exato do canônico; sem dups de renomeação de layout). Engine + driver filtram lixo de OS (.DS_Store/._*/Thumbs.db) no enumerador.
 ├── templates/prompt-defense-baseline.md  # Baseline de prompt defense bundlado pela engine (v1.29.1+)
 │
 ├── migrations/                         # Cadeia versionada de migrações pós-upgrade (v1.3.0+)

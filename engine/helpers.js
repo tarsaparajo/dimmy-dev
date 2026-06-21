@@ -67,6 +67,17 @@ function buildValidationIssue(severity, code, message, extra = {}) {
   return { severity, code, message, ...extra };
 }
 
+// OS junk that must never be projected into a provider dotfolder: macOS Finder
+// metadata (.DS_Store) and AppleDouble resource forks (._*). These leak through
+// a plain directory walk and, while OpenCode/Codex globs ignore them at load
+// time, they pollute the projected mirror and can even get owner-prefixed
+// (e.g. dimmy-dev-.DS_Store). Filtered at this single chokepoint so every copy
+// strategy (defaultCopy, ownerPrefixedCopy) and the coverage/orphan checks that
+// consume listRelativeFiles() stay clean.
+function isProjectionJunk(name) {
+  return name === '.DS_Store' || name.startsWith('._') || name === 'Thumbs.db';
+}
+
 // Recursively list files under dirPath as normalized relative paths.
 function listRelativeFiles(dirPath, prefix = '') {
   if (!fs.existsSync(dirPath)) {
@@ -76,6 +87,9 @@ function listRelativeFiles(dirPath, prefix = '') {
     .sort((a, b) => a.name.localeCompare(b.name));
   const files = [];
   for (const entry of entries) {
+    if (isProjectionJunk(entry.name)) {
+      continue;
+    }
     const entryPrefix = prefix ? path.posix.join(prefix, entry.name) : entry.name;
     const absolutePath = path.join(dirPath, entry.name);
     if (entry.isDirectory()) {

@@ -4,6 +4,25 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.29.4] - 2026-06-21
+
+### Patch — Projecao idempotente: fim da duplicacao de agentes + filtro de lixo de OS
+
+Auditoria multi-agente (4 dimensoes, cada finding verificado adversarialmente) da projecao `.opencode/`/`.codex/` apos os fixes v1.29.2/v1.29.3. **Sem mudanca de substrato, sem migracao** — plugin-side projection.
+
+#### Fixed
+
+- **Duplicacao de agentes (146 = 73 × 2) -> projecao nao idempotente.** `.opencode/agents/` tinha 73 agentes DUPLICADOS: cada categoria existia tanto sem prefixo (`briefing/`) quanto com prefixo legado (`dimmy-dev-briefing/`). **Causa-raiz:** a v1.29.2 trocou o handler de agentes de `ownerPrefixedCopy` para `defaultCopy` (correto — agentes nao sao `/comandos`), mas `defaultCopy` faz **merge** (nao substitui o destino) e o `project-dimmy.mjs` so limpava `plugin/dist/skills` — nunca `agents/`. Os dirs `dimmy-dev-*` da era v1.29.1 persistiam a cada re-projecao. **Fix:** `scripts/project-dimmy.mjs` agora faz **pre-apply wipe** de `.opencode/agents`/`.codex/agents` (+ `commands/`) ANTES do `executor.applyPlan`, garantindo mirror exato do canonico. Verificado idempotente: duas execucoes consecutivas de `--apply` produzem arvore byte-identica (73 agentes, 53 comandos, 0 duplicatas).
+- **Lixo de OS (`.DS_Store`/`._*`/`Thumbs.db`) vazando para a projecao** (incl. um `dimmy-dev-.DS_Store` que o owner-prefix gerou). `engine/helpers.js#listRelativeFiles()` e `scripts/project-dimmy.mjs#copyTree()` agora pulam esses arquivos no unico chokepoint de enumeracao — cobre `defaultCopy`, `ownerPrefixedCopy` e os copies de doutrina. (Nao quebrava o load — os globs do OpenCode/Codex filtram por `.md` — mas poluia o mirror.)
+
+#### Verificado (nao-bug, confirmado pela auditoria)
+
+- **Aninhamento de agentes/comandos e CORRETO.** O OpenCode descobre `{agent,agents}/**/*.md` e `{command,commands}/**/*.md` **recursivamente** (confirmado no source `sst/opencode`), preservando o subdir no nome. A estrutura `modeling/wave-N/lens-*.md` e valida — nao precisa ser achatada.
+
+#### Acao do usuario apos upgrade
+
+- `node scripts/project-dimmy.mjs --apply` + recopiar o dotfolder. Se ja instalou v1.29.1-v1.29.3, remova os dirs `dimmy-dev-*` legados do install antes de recopiar (o `cp -R` faz merge): `rm -rf ~/.config/opencode/agents/dimmy-dev-*` (sao projecao stale do dimmy-dev, seguro).
+
 ## [1.29.3] - 2026-06-21
 
 ### Patch — Fix: OpenCode rejeitava `opencode.json` por causa da chave `"//"`
