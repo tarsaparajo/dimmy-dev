@@ -83,27 +83,102 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 
 ### Skills (slash commands)
 
-**Briefing** — `/ingest` · `/foresight` · `/radar` · `/readiness` · `/abstraction-foresight` · `/abstraction-protocol`
+#### Briefing
+| Comando | O que faz |
+|---------|-----------|
+| `/ingest` | Ingere conteúdo no briefing estruturado (modo `--from-core` absorve a pasta `core/`). |
+| `/foresight` | Sugestões cirúrgicas de expansão do briefing. |
+| `/radar` | Cobertura do briefing vs. ondas de modelagem. |
+| `/readiness` | Avalia prontidão para a próxima transição de fase. |
+| `/abstraction-foresight` | Decide quais abstrações estratégicas materializar antes do DAG da onda. |
+| `/abstraction-protocol` | Consulta a taxonomia canônica de abstração. |
 
-**Modeling** — `/dag` · `/model` · `/wave-review` · `/portal-review` · `/gate-arch` · `/gate-stack` · `/phase2`
+#### Modeling
+| Comando | O que faz |
+|---------|-----------|
+| `/dag` | Decision Axes Gate da onda — trava os eixos de decisão das lentes. |
+| `/model` | Avança a modelagem de uma lente ou onda inteira. |
+| `/wave-review` | Revisão semântica de uma onda completa. |
+| `/portal-review` | Auditoria read-only dos portais de lente. |
+| `/gate-arch` | Architecture Decision Gate (entre Onda 1 e 2). |
+| `/gate-stack` | Stack Decision Gate (entre Onda 7 e 8). |
+| `/phase2` | Reprocessamento das lentes pós-Stack Gate. |
 
-**SDD** — `/spec` · `/spec-review` · `/plan` · `/task`
+#### SDD
+| Comando | O que faz |
+|---------|-----------|
+| `/spec` | Gera a spec de uma fatia. |
+| `/spec-review` | Revisão semântica de uma spec SDD. |
+| `/plan` | Gera o plano de implementação da fatia. |
+| `/task` | Decompõe a fatia em tasks. |
 
-**Implementing** — `/implement` · `/review` · `/storybook` · `/qa`
+#### Implementing
+| Comando | O que faz |
+|---------|-----------|
+| `/implement` | Executa uma task no ciclo testes → código → verificação. |
+| `/review` | Revisa a implementação contra a spec. |
+| `/storybook` | Gera o storybook dos componentes. |
+| `/qa` | Ciclo de QA estruturado (feature, regression, smoke, task). |
 
-**Evolving** — `/feature` · `/fix` · `/evolve-briefing`
+#### Evolving
+| Comando | O que faz |
+|---------|-----------|
+| `/feature` | Nova feature na pipeline (com evolution branch se exigir modelagem). |
+| `/fix` | Fix com propagação ao Brain. |
+| `/evolve-briefing` | Nova iteração de briefing num projeto em andamento. |
 
-**Empirical & Strategic** — `/empirical` · `/canonize` · `/strategic-map` · `/strategic-def`
+#### Empirical & Strategic
+| Comando | O que faz |
+|---------|-----------|
+| `/empirical` | Bootstrap de prova empírica em `core/{tema}/` (detecta arquétipo). |
+| `/canonize` | Canoniza artefato de `core/` no briefing. |
+| `/strategic-map` | Cria um Strategic Mapping em `_strategic/{slug}/`. |
+| `/strategic-def` | Cria/atualiza definições no mapping. |
 
-**Harness & Security** — `/harness` · `/system-planes` · `/security`
+#### Harness & Security
+| Comando | O que faz |
+|---------|-----------|
+| `/harness` | Cognitive Harness Designer — materializa as 9 Harness Dimensions em `core/harness/`. |
+| `/system-planes` | System Integration Planes Designer — 14 Integration Planes em `core/system-planes/`. |
+| `/security` | Security Posture Designer — 12 Security Domains + threat model em `core/security/`. |
 
-**Brain & grafo** — `/brain-map` · `/brain-query` · `/brain-graph-export` · `/brain-trend` · `/sync`
+#### Brain & grafo
+| Comando | O que faz |
+|---------|-----------|
+| `/brain-map` | Regenera o mapa do Brain + o grafo materializado. |
+| `/brain-query` | Consulta estruturada ao grafo (read-only). |
+| `/brain-graph-export` | Exporta o grafo para Graphviz DOT ou Mermaid. |
+| `/brain-trend` | Análise temporal de tendência do grafo. |
+| `/sync` | Sincroniza Brain ↔ App e detecta drift. |
 
-**Git** — `/commit` · `/push` · `/pr` · `/repo-config`
+#### Git
+| Comando | O que faz |
+|---------|-----------|
+| `/commit` | Commit com human-gate. |
+| `/push` | Push com human-gate. |
+| `/pr` | Cria Pull Request com human-gate. |
+| `/repo-config` | Configura o remoto git do projeto. |
 
-**Projeto** — `/init` · `/status` · `/track` · `/track-cleanup` · `/quality` · `/quality-thresholds` · `/claude-md` · `/migrate-project` · `/deprecate` · `/lens-evidence-audit`
+#### Projeto
+| Comando | O que faz |
+|---------|-----------|
+| `/init` | Inicializa o projeto (estrutura, metadata, grafo). |
+| `/status` | Status do projeto na pipeline. |
+| `/track` | Exibe ou muda a track ativa (trunk ou branch). |
+| `/track-cleanup` | Compacta entradas obsoletas de branches. |
+| `/quality` | Static Code Quality Report (Lente 32). |
+| `/quality-thresholds` | Configura os thresholds de escalada de findings. |
+| `/claude-md` | Regenera o CLAUDE.md de uma subpasta do app. |
+| `/migrate-project` | Aplica a cadeia de migrações entre versões. |
+| `/deprecate` | Aposenta um artefato do Brain (lifecycle terminal). |
+| `/lens-evidence-audit` | Audita a evidência canônica das lentes modeladas. |
 
-**Plugin** — `/self-improve` · `/plugin-coherence-check` · `/plugin-status`
+#### Plugin
+| Comando | O que faz |
+|---------|-----------|
+| `/self-improve` | Auto-melhoria do plugin com versionamento SemVer. |
+| `/plugin-coherence-check` | Verifica a coerência documental e estrutural do plugin. |
+| `/plugin-status` | Versão e estado do plugin. |
 
 ## Instalação
 
