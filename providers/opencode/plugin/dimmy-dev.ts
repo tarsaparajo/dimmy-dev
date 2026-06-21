@@ -23,12 +23,29 @@
 import type { Plugin } from "@opencode-ai/plugin"
 import { join, dirname } from "node:path"
 import { fileURLToPath } from "node:url"
+import { existsSync } from "node:fs"
 
-// Resolve a raiz do plugin de forma agnostica (PLUGIN_ROOT_RESOLUTION):
-// este arquivo vive em providers/opencode/plugin/, o hook em hooks/.
+// Resolucao agnostica de instalacao do hook canonico (PLUGIN_ROOT_RESOLUTION).
+// Este arquivo pode viver em DUAS locations:
+//   1. source canonico:  providers/opencode/plugin/dimmy-dev.ts   (hook 3 niveis acima)
+//   2. instalacao:       ~/.config/opencode/plugins/dimmy-dev.ts  (hook em ../hooks/)
+// Em ambas, brain_reverse_link_hook.py e co-instalado em um hooks/ ancestral.
+// Subir a arvore ate achar hooks/brain_reverse_link_hook.py — robusto a profundidade.
+function findCanonicalHook(start: string): string {
+  let dir = start
+  for (let i = 0; i < 8; i++) {
+    const candidate = join(dir, "hooks", "brain_reverse_link_hook.py")
+    if (existsSync(candidate)) return candidate
+    const parent = dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+  // Fallback determinístico para o layout instalado (plugins/ -> ../hooks/).
+  return join(start, "..", "hooks", "brain_reverse_link_hook.py")
+}
+
 const __dirname_local = dirname(fileURLToPath(import.meta.url))
-const PLUGIN_ROOT = join(__dirname_local, "..", "..", "..")
-const HOOK_PY = join(PLUGIN_ROOT, "hooks", "brain_reverse_link_hook.py")
+const HOOK_PY = findCanonicalHook(__dirname_local)
 
 // Eventos de ferramenta que correspondem a uma escrita/edicao de arquivo.
 const WRITE_TOOLS = new Set(["write", "edit", "patch", "multiedit"])

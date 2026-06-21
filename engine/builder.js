@@ -166,6 +166,45 @@ const generators = {
       ...(rules ? ['', rules] : []),
     ].join('\n');
   },
+  // OpenCode reads AGENTS.md natively as the plugin's full instruction substrate
+  // (unlike Codex, OpenCode does NOT re-express agents into config tables — it
+  // reads agent .md files from agents/ AND the full AGENTS.md as rules). So this
+  // generator emits the canonical root AGENTS.md VERBATIM — byte-identical to
+  // what Claude reads (MI-1). The executor injects the Prompt Defense Baseline
+  // (op.carriesPromptDefense) idempotently. Falls back to a thin capability
+  // index only if the plugin ships no root AGENTS.md.
+  'opencode:agents-md'(op, ctx) {
+    const fs = require('fs');
+    const path = require('path');
+    const canonical = path.join(ctx.repoRoot, 'AGENTS.md');
+    try {
+      return fs.readFileSync(canonical, 'utf8');
+    } catch {
+      const rules = foldedRules(ctx.repoRoot);
+      return [
+        '# Agents',
+        '',
+        capabilityIndex(ctx.repoRoot, { bodyDir: '.opencode' }),
+        ...(rules ? ['', rules] : []),
+      ].join('\n');
+    }
+  },
+  // Minimal package.json so OpenCode's startup `bun install` resolves the plugin
+  // TS adapter's `@opencode-ai/plugin` import. OpenCode loads plugins directly
+  // from plugins/ (TS/JS), so there is no build/dist — only the dependency.
+  'opencode:package-json'(op, ctx) {
+    const label = pluginLabel(ctx.repoRoot) || 'plugin';
+    const pkg = {
+      name: `${label}-opencode`,
+      private: true,
+      description: `OpenCode projection of the ${label} plugin (provides the plugins/ TS adapter dependency).`,
+      type: 'module',
+      dependencies: {
+        '@opencode-ai/plugin': 'latest',
+      },
+    };
+    return `${JSON.stringify(pkg, null, 2)}\n`;
+  },
 };
 
 module.exports = { buildProjectionPlan, generators };

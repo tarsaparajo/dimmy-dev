@@ -53,18 +53,13 @@
         "global-plugins-install-state.json"
       ],
       "nativeRootRelativePath": ".opencode",
-      "buildStep": {
-        "command": "node engine/build-opencode.js",
-        "requires": [
-          ".opencode/dist/index.js",
-          ".opencode/dist/plugins/",
-          ".opencode/dist/tools/"
-        ]
-      },
       "transforms": [
         "copy-path",
         "frontmatter-adapt:rewrite",
-        "compiled-plugin:dist",
+        "skills->commands",
+        "emit:AGENTS.md",
+        "emit:package.json",
+        "plugin->plugins/",
         "inject-prompt-defense"
       ],
       "stability": "stable"

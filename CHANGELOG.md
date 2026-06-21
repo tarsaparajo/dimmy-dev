@@ -4,6 +4,39 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.29.2] - 2026-06-21
+
+### Patch — Fix de instalacao OpenCode (e Codex): projecao alinhada ao discovery real de cada provider
+
+**Sintoma:** instalar o plugin no OpenCode seguindo o README clonava/copiava o repo mas **nao instalava nada** (sem instrucoes, sem comandos, sem hook). Causa-raiz: o dotfolder projetado `.opencode/` nao seguia o layout que o OpenCode realmente varre (verificado contra opencode.ai/docs e developers.openai.com/codex). **Sem mudanca de substrato** (MI-1 preservado) e **sem migracao de projetos materializados** — todas as mudancas sao plugin-side projection (engine/manifests/providers/scripts). **Sem alterar a doutrina canonica** em `_core/` — apenas a forma de projetar.
+
+#### Fixed — OpenCode (5 falhas independentes, cada uma suficiente para "instalar nada")
+
+- **`AGENTS.md` ausente no dotfolder.** `opencode.json#instructions` apontava para `AGENTS.md`, mas `.opencode/AGENTS.md` nunca era emitido. Agora a engine (`opencode-home.js` + generator `opencode:agents-md`) emite o **AGENTS.md canonico completo VERBATIM** (66KB, byte-identico ao que o Claude le — MI-1) + symlink `CLAUDE.md` -> `AGENTS.md` (INV-1/INV-3 do `SUBSTRATE_FILENAME_PROTOCOL`).
+- **Plugin no dir errado: `plugin/` (singular) -> `plugins/` (plural).** O OpenCode varre `plugins/` (plural); o TS adapter agora aterrissa em `.opencode/plugins/dimmy-dev.ts`.
+- **Comandos no dir errado: `skills/` -> `commands/`.** As 53 skills invocaveis agora sao re-expressas como `.opencode/commands/dimmy-dev-<nome>.md` (nome do arquivo = comando; corpo = prompt) — e isso que popula o palette `/`. As 8 skills `non_user_invocable` viram `skills/_knowledge/` (doutrina lida por agentes, nunca comando).
+- **Build placeholder removido + `package.json` adicionado.** O build escrevia barris CommonJS vazios em `.opencode/dist/` que o OpenCode nem lia. O OpenCode carrega plugins TS direto de `plugins/` e roda `bun install` para deps — agora a engine emite `.opencode/package.json` declarando `@opencode-ai/plugin` (generator `opencode:package-json`); `dist/` e o `buildStep` foram removidos do `adapters/registry.json`; `engine/build-opencode.js` virou no-op deprecado.
+- **`PLUGIN_ROOT` do TS adapter corrigido.** Resolvia o hook Python como `../../../hooks/...` (layout do source canonico); no dotfolder instalado o hook fica em `../hooks/`. Agora `providers/opencode/plugin/dimmy-dev.ts` sobe a arvore procurando `hooks/brain_reverse_link_hook.py` (robusto a profundidade, espelha o padrao do adapter Codex).
+- **Frontmatter de comando limpo:** `allowed-tools`/`non_user_invocable`/`protocol_skill_role` (Claude/dimmy-only, sem slot no OpenCode) agora sao dropados na adaptacao (`engine/frontmatter.js`), alem de `argument-hint`/`model` ja dropados.
+- **`opencode.json#instructions`** reduzido a `["AGENTS.md"]` (o placeholder `{slug}-brain/AGENTS.md` nunca resolvia no config global; o AGENTS.md do Brain do projeto e lido nativamente pelo file-walk ascendente do OpenCode).
+
+#### Fixed — Codex
+
+- **Hook nunca executava: path relativo -> absoluto.** `hooks.json` usava `python3 ./hooks/codex_hook_adapter.py`. O Codex roda hooks com o **cwd da sessao** (diretorio do projeto), nao o do `hooks.json` — entao `./hooks/...` resolvia contra o projeto do usuario e nunca achava o adapter. Agora `python3 "$HOME/.codex/hooks/codex_hook_adapter.py"` (absoluto). Hooks ficam no `hooks.json` standalone (sem inline `[hooks]` no `config.toml`: hooks sao default-on e duplicar na mesma layer dispara merge-warning).
+- **Trust documentado:** hook user-level non-managed exige trust unico via `/hooks` (ou `--dangerously-bypass-hook-trust` em CI) — documentado no README. Codex ja estava correto em `AGENTS.md` raiz, `[agents.*]` em `config.toml` e `[prompt_defense]` (nao alterados).
+
+#### Fixed — fluxo de instalacao (ambos)
+
+- **`.opencode/`/`.codex/` sao gitignored (projecoes regeneraveis) — o `git clone` pode nao traze-las.** O README mandava `git clone` -> `cp -R .opencode/. ...` sem gerar o dotfolder antes: num clone sem os dotfolders versionados, o `cp` copiava nada (outra causa de "clonado mas nada instalado"). Os blocos OpenCode e Codex agora incluem `node scripts/project-dimmy.mjs --apply` antes do `cp`, materializando o dotfolder a partir do canonico. Robusto independente de o repo publicado versionar ou nao os dotfolders.
+
+#### Docs
+
+- **README:** blocos **OpenCode** (gera dotfolder + sem build; `plugins/`+`commands/`+`AGENTS.md`; explica o "clonado mas nao instalado") e **Codex** (gera dotfolder + trust do hook via `/hooks`; nota de versao sobre `~/.codex/skills` vs `~/.agents/skills`) reescritos. Contrato `adapters/providers/opencode-home.md` atualizado para o discovery real.
+
+#### Self-contained (esclarecimento, nao mudanca)
+
+- `_core/`/`schemas/`/`templates/`/`migrations/` permanecem co-projetados em ambos os dotfolders: 45+ skills leem `_core/`+`schemas/` em runtime — o dotfolder e intencionalmente auto-contido (nao e "ruido").
+
 ## [1.29.1] - 2026-06-21
 
 ### Patch — Re-baseline da projecao na engine global-plugins 0.8.1 (fixes de projecao + owner-identity)

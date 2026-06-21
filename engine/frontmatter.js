@@ -32,6 +32,8 @@ const { prefixDescription } = require('./helpers');
 //   model          DROP                  DROP                          DROP (CLI/runtime choice; never preset)
 //   color (named)  keep (named enum)     rewrite -> hex #RRGGBB         DROP (native: openai.yaml interface.brand_color)
 //   argument-hint  keep                  DROP (commands use template)  DROP (SKILL.md = name+description only)
+//   allowed-tools  keep                  DROP (not in command schema)  DROP (not in SKILL.md schema)
+//   non_user_invocable / protocol_skill_role (dimmy-only) keep | DROP (opencode) | DROP (codex)
 //   (unknown)      keep                  keep                          DROP unless name/description
 
 // Claude named color -> OpenCode hex "#RRGGBB". OpenCode's `color` schema
@@ -282,6 +284,13 @@ function rewriteEntries(entries, target, opts = {}) {
       }
       // argument-hint: not part of OpenCode's command schema -> drop.
       else if (key === 'argument-hint') {
+        entry.raw = null;
+      }
+      // Claude/dimmy-only command/skill fields with NO OpenCode frontmatter slot.
+      // OpenCode's command schema is description/agent/model/subtask/template and
+      // its agent schema does not define these; drop them so the emitted file
+      // carries only fields OpenCode understands (cleaner, avoids confusion).
+      else if (key === 'allowed-tools' || key === 'non_user_invocable' || key === 'protocol_skill_role') {
         entry.raw = null;
       }
       continue;

@@ -167,30 +167,39 @@ claude --plugin-dir dimmy-dev
 
 ### Codex
 
-Codex nao tem marketplace para este plugin: clone o repo e funda o dotfolder projetado `.codex/` no seu `~/.codex/` existente (engine 0.8.1 bundlada — merge sem aninhar):
+Codex nao tem marketplace para este plugin: clone o repo, **gere o dotfolder** `.codex/` (e regeneravel — fica fora do versionamento) e funda-o no seu `~/.codex/` existente (engine 0.8.1 bundlada — merge sem aninhar):
 
 ```bash
 git clone https://github.com/tarsaparajo/dimmy-dev
 cd dimmy-dev
+node scripts/project-dimmy.mjs --apply   # gera .codex/ (e .opencode/) a partir do canonico
 mkdir -p ~/.codex
 cp -R .codex/. ~/.codex/
 ```
 
-> Note o `/.` final — ele funde o **conteudo** de `.codex/` no `~/.codex/` ja existente, sem criar `~/.codex/.codex/`. O Codex descobre os agentes (`AGENTS.md`), skills (`skills/`) e hooks (`hooks.json` `PostToolUse`/`Stop` + `hooks/codex_hook_adapter.py`) automaticamente. Adapter fino canonico em `providers/codex/`.
+> **Por que gerar antes do `cp`:** `.codex/` e `.opencode/` sao **projecoes regeneraveis** (gitignored) — um `git clone` pode nao traze-las. `node scripts/project-dimmy.mjs --apply` as materializa a partir da fonte canonica (`agents/`, `skills/`, `_core/`, `manifests/`) pela engine bundlada. Sem esse passo o `cp` pode copiar nada.
+>
+> Note o `/.` final — ele funde o **conteudo** de `.codex/` no `~/.codex/` ja existente, sem criar `~/.codex/.codex/`. O Codex descobre os agentes (`config.toml` `[agents.<name>]` + indice em `AGENTS.md`), skills (`skills/`) e hooks (`hooks.json` `PostToolUse`/`Stop` -> `hooks/codex_hook_adapter.py`) automaticamente. Adapter fino canonico em `providers/codex/`.
+>
+> **Trust do hook (v1.29.2+ — obrigatorio).** O hook do Codex e *non-managed* (instalado pelo usuario, nao por um plugin gerenciado): o Codex o carrega mas **so o executa apos voce confia-lo uma vez** via `/hooks` dentro do Codex (em CI/headless use `--dangerously-bypass-hook-trust`). Editar o `hooks.json` depois revoga o trust (e por hash) — re-confie via `/hooks`. Sem esse passo o reverse-link/heartbeat nao roda (mas o substrato gravado pelos agentes permanece intacto — o hook e detectivo, nao bloqueante).
+>
+> **Skills (nota de versao do Codex).** O `cp` acima coloca as skills em `~/.codex/skills/`. Versoes recentes do Codex podem varrer skills de `~/.agents/skills/` em vez de `~/.codex/skills/`. Se as skills nao aparecerem (`/skills`), espelhe-as: `mkdir -p ~/.agents/skills && cp -R ~/.codex/skills/. ~/.agents/skills/`. O smoke test (digite `/` e procure por `/dimmy-dev-*`) confirma qual caminho a sua versao usa.
 
 ### OpenCode
 
-OpenCode tambem nao tem marketplace: clone, rode o build do payload TS e funda o dotfolder projetado `.opencode/` no seu `~/.config/opencode/` (note: `~/.config/opencode`, nao `~/.opencode/`):
+OpenCode tambem nao tem marketplace: clone, **gere o dotfolder** `.opencode/` (regeneravel — fica fora do versionamento) e funda-o no seu `~/.config/opencode/` (note: `~/.config/opencode`, nao `~/.opencode/`):
 
 ```bash
 git clone https://github.com/tarsaparajo/dimmy-dev
 cd dimmy-dev
-node engine/build-opencode.js
+node scripts/project-dimmy.mjs --apply   # gera .opencode/ (e .codex/) a partir do canonico
 mkdir -p ~/.config/opencode
 cp -R .opencode/. ~/.config/opencode/
 ```
 
-> O passo de build e **obrigatorio antes do uso** — compila a superficie TS do plugin em `.opencode/dist/{index.js,plugins/,tools/}`. O hook Python canonico e envolvido pelo plugin TS (`plugin/dimmy-dev.ts`) via `tool.execute.after` + `event:session.idle` (paridade `PostToolUse`/`SessionEnd`). Config + permissoes em `providers/opencode/opencode.json`.
+> **Gere antes do `cp`:** `.opencode/` e uma projecao regeneravel (gitignored) — gere-a com `node scripts/project-dimmy.mjs --apply` a partir do canonico antes de copiar. **Sem passo de build (v1.29.2+).** O OpenCode carrega o plugin TS direto de `plugins/dimmy-dev.ts` (pasta PLURAL que o OpenCode varre) e roda `bun install` para a dependencia declarada em `.opencode/package.json` (`@opencode-ai/plugin`) no startup — nao ha `dist/` no modelo do OpenCode. O hook Python canonico e envolvido pelo plugin TS via `tool.execute.after` + `event:session.idle` (paridade `PostToolUse`/`SessionEnd`). O OpenCode descobre: **instrucoes** em `AGENTS.md` (doutrina canonica completa, byte-identica ao que o Claude le; `CLAUDE.md` e symlink), **comandos** em `commands/dimmy-dev-*.md` (palette `/`), **agentes** em `agents/`. Config + permissoes em `opencode.json`.
+>
+> **Por que o repo "clonado mas nao instalado" antes da v1.29.2:** o dotfolder projetado nao seguia o layout que o OpenCode varre — faltava `AGENTS.md`, os comandos estavam em `skills/` (em vez de `commands/`), o plugin em `plugin/` (singular, nao varrido) e um build placeholder gerava um `dist/` vazio que o OpenCode nem lia. A v1.29.2 alinha cada saida ao discovery real do OpenCode.
 
 ### Re-projetar os dotfolders
 
@@ -327,7 +336,7 @@ node scripts/project-dimmy.mjs --apply
 
 ## Versao
 
-v1.29.1
+v1.29.2
 
 ## Autor
 

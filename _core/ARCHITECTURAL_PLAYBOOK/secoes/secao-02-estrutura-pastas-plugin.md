@@ -290,9 +290,9 @@ dimmy-dev/
 │   └── frontmatter-transforms.json     # Tabela por-campo × por-provider de transformação de frontmatter ("adaptar não é copiar")
 │
 ├── providers/                          # Adapters por provider — hook canônico provider-agnostico + cascas finas (v1.29.0+)
-│   ├── opencode/                       # OpenCode (first-class)
-│   │   ├── opencode.json               # Manifesto OpenCode
-│   │   └── plugin/dimmy-dev.ts         # Plugin TS — wrap do .py canônico via tool.execute.after + event:session.idle (Bun $)
+│   ├── opencode/                       # OpenCode (first-class) — FONTE; projetado para .opencode/ pela engine
+│   │   ├── opencode.json               # Manifesto OpenCode (instructions: [AGENTS.md]) → .opencode/opencode.json
+│   │   └── plugin/dimmy-dev.ts         # Plugin TS — wrap do .py canônico via tool.execute.after + event:session.idle (Bun $). v1.29.2+: projetado para .opencode/PLUGINS/ (plural — pasta varrida pelo OpenCode), NÃO plugin/ (singular). PLUGIN_ROOT resolve o hook subindo a árvore.
 │   └── codex/                          # Codex CLI (co-primário)
 │       ├── plugin.json                 # Manifesto Codex
 │       ├── hooks.json                  # PostToolUse + Stop (schema idêntico ao Claude, path relativo)

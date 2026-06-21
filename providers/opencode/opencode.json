@@ -1,9 +1,8 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "//": "dimmy-dev OpenCode config (v1.29.0+). Substrato gerado identico ao Claude/Codex (AGENTS.md real + CLAUDE.md symlink). O plugin TS em ./plugin/dimmy-dev.ts faz o wrap do mesmo hook Python (paridade de PostToolUse/SessionEnd). Agentes e skills sao descobertos das pastas projetadas; MCP condicional por stack.",
+  "//": "dimmy-dev OpenCode config (v1.29.2+). instructions aponta para o AGENTS.md irmao (doutrina canonica completa do plugin, byte-identica ao que o Claude le). O AGENTS.md do Brain de um projeto e lido nativamente pelo OpenCode via file-walk ascendente a partir do cwd — nao precisa estar listado aqui (e o placeholder {slug}-brain nao resolve no config global). O plugin TS em ./plugins/dimmy-dev.ts (PLURAL — pasta varrida pelo OpenCode) faz o wrap do mesmo hook Python (paridade de PostToolUse/SessionEnd via tool.execute.after + event:session.idle). Agentes sao descobertos de agents/, comandos de commands/; MCP condicional por stack.",
   "instructions": [
-    "AGENTS.md",
-    "{slug}-brain/AGENTS.md"
+    "AGENTS.md"
   ],
   "permission": {
     "edit": "allow",
