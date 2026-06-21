@@ -1,5 +1,4 @@
 {
-  "//": "dimmy-dev Codex hooks (v1.29.2+). Schema identico ao Claude Code (PostToolUse + Stop); roda o MESMO hook Python canonico, preservando substrato byte-a-byte. IMPORTANTE (v1.29.2): o command usa path ABSOLUTO via $HOME — o Codex executa hooks com o cwd da SESSAO (diretorio do projeto), NAO o diretorio do hooks.json; um path relativo (./hooks/...) resolveria contra o projeto do usuario e nunca acharia o adapter. 'Stop' e o equivalente Codex ao 'SessionEnd' do Claude (o .py ramifica em hook_event_name=='SessionEnd'; o adapter Codex envia esse valor). stdin/stdout identicos: tool_input.file_path / session_id na entrada; hookSpecificOutput.additionalContext na saida. NOTA: hook user-level non-managed exige trust unico via /hooks no Codex (ou --dangerously-bypass-hook-trust em CI).",
   "hooks": {
     "PostToolUse": [
       {

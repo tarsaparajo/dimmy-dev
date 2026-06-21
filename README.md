@@ -200,6 +200,8 @@ cp -R .opencode/. ~/.config/opencode/
 > **Gere antes do `cp`:** `.opencode/` e uma projecao regeneravel (gitignored) — gere-a com `node scripts/project-dimmy.mjs --apply` a partir do canonico antes de copiar. **Sem passo de build (v1.29.2+).** O OpenCode carrega o plugin TS direto de `plugins/dimmy-dev.ts` (pasta PLURAL que o OpenCode varre) e roda `bun install` para a dependencia declarada em `.opencode/package.json` (`@opencode-ai/plugin`) no startup — nao ha `dist/` no modelo do OpenCode. O hook Python canonico e envolvido pelo plugin TS via `tool.execute.after` + `event:session.idle` (paridade `PostToolUse`/`SessionEnd`). O OpenCode descobre: **instrucoes** em `AGENTS.md` (doutrina canonica completa, byte-identica ao que o Claude le; `CLAUDE.md` e symlink), **comandos** em `commands/dimmy-dev-*.md` (palette `/`), **agentes** em `agents/`. Config + permissoes em `opencode.json`.
 >
 > **Por que o repo "clonado mas nao instalado" antes da v1.29.2:** o dotfolder projetado nao seguia o layout que o OpenCode varre — faltava `AGENTS.md`, os comandos estavam em `skills/` (em vez de `commands/`), o plugin em `plugin/` (singular, nao varrido) e um build placeholder gerava um `dist/` vazio que o OpenCode nem lia. A v1.29.2 alinha cada saida ao discovery real do OpenCode.
+>
+> **Troubleshooting — `Configuration is invalid ... Unrecognized key: //` (corrigido em v1.29.3):** o `opencode.json` da v1.29.2 carregava uma chave `"//"` (comentario) que o schema strict do OpenCode rejeita, derrubando o load. Se voce instalou a v1.29.2, atualize o repo (`git pull`), **regenere e recopie**: `node scripts/project-dimmy.mjs --apply && cp -R .opencode/. ~/.config/opencode/` — o `opencode.json` novo nao tem mais a chave.
 
 ### Re-projetar os dotfolders
 
@@ -336,7 +338,7 @@ node scripts/project-dimmy.mjs --apply
 
 ## Versao
 
-v1.29.2
+v1.29.3
 
 ## Autor
 

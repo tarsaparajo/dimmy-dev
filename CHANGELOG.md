@@ -4,6 +4,22 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.29.3] - 2026-06-21
+
+### Patch — Fix: OpenCode rejeitava `opencode.json` por causa da chave `"//"`
+
+**Sintoma:** apos instalar a v1.29.2 e resetar o OpenCode: `Configuration is invalid at ~/.config/opencode/opencode.json ↳ Unrecognized key: //`. **Causa-raiz** (confirmada contra opencode.ai/docs + sst/opencode#6145): o `opencode.json` e validado com **Zod `.strict()`** — qualquer chave top-level fora do schema falha o **config inteiro**. A v1.29.2 carregava uma chave `"//"` como "comentario" JSON; JSON nao tem comentarios e uma *chave* `"//"` nao e um comentario JSONC, entao o schema a rejeitava e o OpenCode parava antes de carregar instrucoes/comandos/agentes/plugin. **Sem mudanca de substrato, sem migracao** — plugin-side projection.
+
+#### Fixed
+
+- **Removida a chave `"//"` de `providers/opencode/opencode.json`.** Resultado: so chaves validas do schema (`$schema`, `instructions: ["AGENTS.md"]`, `permission: { edit/bash/webfetch: "allow" }`) — todas confirmadas validas contra o schema oficial. A anotacao migrou para o contrato `adapters/providers/opencode-home.md`.
+- **Removida a chave `"//"` de `providers/codex/hooks.json`** por consistencia. (O Codex NAO era afetado — seu `config.schema.json` nao define `additionalProperties: false` no root/`HooksToml`, entao tolerava a chave; removida mesmo assim para nao depender da permissividade do schema.)
+- `adapters/providers/opencode-home.md`: nota canonica — `opencode.json` e strict; nunca emitir chave `"//"`/`$comment`; comentario real exige `.jsonc` (nao adotado).
+
+#### Acao do usuario apos upgrade
+
+- Regenerar e recopiar o dotfolder: `node scripts/project-dimmy.mjs --apply` -> `cp -R .opencode/. ~/.config/opencode/`. Senao o `~/.config/opencode/opencode.json` antigo (com `"//"`) continua quebrando o load.
+
 ## [1.29.2] - 2026-06-21
 
 ### Patch — Fix de instalacao OpenCode (e Codex): projecao alinhada ao discovery real de cada provider
