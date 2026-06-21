@@ -45,13 +45,18 @@ const version = JSON.parse(readFileSync(MANIFEST, 'utf8')).version;
 if (!version) fail('plugin.json sem campo "version"');
 
 let svg = readFileSync(SVG, 'utf8');
-const chipRe = />v\d+\.\d+\.\d+</;
-const current = (svg.match(/>v(\d+\.\d+\.\d+)</) || [])[1];
+// A chip e ">vX.Y.Z<" com um sufixo OPCIONAL " · ..." antes do "<" (ex.:
+// ">v1.30.1 · Jun 2026<"). Capturamos a versao (g1) e o sufixo (g2) para
+// preservar o sufixo na substituicao — so o numero da versao muda.
+const chipRe = />v(\d+\.\d+\.\d+)(\s·[^<]*)?</;
+const m = svg.match(chipRe);
+const current = m ? m[1] : undefined;
+const suffix = m && m[2] ? m[2] : '';
 
 if (current !== version) {
   if (CHECK) fail(`drift de versao no hero: SVG tem v${current ?? '?'}, plugin.json tem v${version}. Rode: node scripts/render-hero.mjs`);
-  if (!chipRe.test(svg)) fail('chip de versao nao encontrada no hero.svg (esperado ">vX.Y.Z<")');
-  svg = svg.replace(chipRe, `>v${version}<`);
+  if (!m) fail('chip de versao nao encontrada no hero.svg (esperado ">vX.Y.Z<")');
+  svg = svg.replace(chipRe, `>v${version}${suffix}<`);
   writeFileSync(SVG, svg);
   log(`versao sincronizada no hero.svg: v${current ?? '?'} -> v${version}`);
 } else {
