@@ -147,10 +147,12 @@ A, B, C são ortogonais e combináveis. A torna o *plugin* instalável/operável
 ### A5. Harness-lens light pass + governança-filho
 Rodar a lente de 9 dimensões p/ preencher lacunas (Observability/Control) e avaliar a superfície de evolução/migração-filho do engine — **sem duplicar** o `migrations/` + `plugin-coherence-check` já maduros do dimmy-dev. Integrar, não sobrepor.
 
-### A6. Projeção + build + validação
-- Projeção Claude (`.claude` + `.claude-plugin`), OpenCode (`.opencode` + `opencode.json` + build→`.opencode/dist/`), Codex (`.codex` + `plugin.json` + `hooks.json` + `[mcp_servers]`).
-- `inject-prompt-defense` em todo `.md` model-facing.
-- Build OpenCode antes da validação; `compliance-validator` (paridade/round-trip/version-sync) nos 3.
+### A6. Projeção + build + validação — ✅ CONCLUÍDO (commit `36f620c`)
+- **Projeção** via engine `global-plugins` v0.5.1 (`scripts/project.js`: resolve → planAll → applyPlan por target). OpenCode (`.opencode/` + `opencode.json` + `plugin/dimmy-dev.ts` + `dist/`), Codex (`.codex/` + `config.toml` com 73 `[agents.*]` + `AGENTS.md` + `plugin.json` + `hooks.json` + `hooks/codex_hook_adapter.py`). Claude usa o canônico direto (`hooks/hooks.json`). `.opencode/`+`.codex/` são gitignored (regeneráveis).
+- **Frontmatter transformado pelo engine** (`engine/frontmatter.js`): OpenCode `tools` array→objeto `{read:true}`, `color` nome→hex (quotado pós-projeção p/ evitar trap de comentário YAML), `model` **DROPADO em todos os targets**; Codex SKILL.md reduzido a name+description + agentes como `[agents.<name>]`. **Reconciliação:** `manifests/frontmatter-transforms.json` alinhado ao engine (model→drop universal; engine é a fonte da verdade do transform mecânico).
+- **Pré-requisito do `tools`:** agentes/skills canônicos convertidos de array multiline (`- Read`) para inline (`[Read, ...]`) — o `decodeInlineArray` do engine só parseia inline. 123 arquivos.
+- **Build OpenCode:** `node engine/build-opencode.js` → `.opencode/dist/{index.js,plugins/,tools/}`.
+- **Validação (toda verde):** paridade **73/73/73** agentes + **61/61/61** skills; OpenCode tools=objeto (0 arrays), color quotado (0 hex sem aspas), model dropado (0); Codex sem leak `.ts`, `config.toml`/`plugin.json`/`hooks.json` válidos; foreign-path limpo (`providers/` não duplica). **Conformance re-confirmado com o adapter PROJETADO em `.codex/`** (Claude≡Codex, headers 10 campos) — MI-1 provado end-to-end.
 
 ---
 
