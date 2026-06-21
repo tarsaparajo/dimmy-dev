@@ -28,7 +28,9 @@ const SVG = join(ROOT, 'assets', 'hero.svg');
 const PNG = join(ROOT, 'assets', 'hero.png');
 const MANIFEST = join(ROOT, '.claude-plugin', 'plugin.json');
 const WIDTH = 1280;
-const HEIGHT = 360;
+// HEIGHT e DERIVADO do aspect ratio do viewBox do SVG (calculado abaixo, apos
+// ler o SVG) — NUNCA hardcoded. Forcar uma altura fixa que nao bate com a razao
+// do viewBox ACHATA/distorce o hero (ex.: 1280x360 sobre um SVG 2400x1350 16:9).
 
 const args = new Set(process.argv.slice(2));
 const CHECK = args.has('--check');
@@ -45,6 +47,14 @@ const version = JSON.parse(readFileSync(MANIFEST, 'utf8')).version;
 if (!version) fail('plugin.json sem campo "version"');
 
 let svg = readFileSync(SVG, 'utf8');
+
+// Deriva a altura do aspect ratio do viewBox para nao achatar o hero. Usa o
+// viewBox (ou width/height do <svg>) como fonte da proporcao; HEIGHT = WIDTH / ratio.
+const vb = (svg.match(/viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/)
+  || svg.match(/width="(\d+(?:\.\d+)?)"\s+height="(\d+(?:\.\d+)?)"/));
+const ratio = vb ? Number(vb[1]) / Number(vb[2]) : (1280 / 360);
+const HEIGHT = Math.round(WIDTH / ratio);
+
 // A chip e ">vX.Y.Z<" com um sufixo OPCIONAL " · ..." antes do "<" (ex.:
 // ">v1.30.1 · Jun 2026<"). Capturamos a versao (g1) e o sufixo (g2) para
 // preservar o sufixo na substituicao — so o numero da versao muda.
