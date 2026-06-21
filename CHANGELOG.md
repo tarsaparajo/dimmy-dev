@@ -10,6 +10,10 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o ve
 
 Re-baseline da projecao OpenCode/Codex na engine `global-plugins` **v0.8.1** (a Parte 1 usou v0.5.1). Traz **apenas** o que aprimora/corrige — **nunca** o que deteriora (principio do operador). **Sem mudanca de substrato** (MI-1 preservado) e **sem migracao de projetos materializados** (todas as mudancas sao plugin-side projection).
 
+#### Docs
+
+- **README: secao de instalacao reescrita per-provider.** A antiga secao "Como Comecar" (instalacao monolitica em um unico bloco) foi substituida por **Instalacao** com subsecoes dedicadas por provider — **Claude Code** (`git clone` + `claude --plugin-dir`), **Codex** (`cp -R .codex/. ~/.codex/`, com nota sobre o `/.` final e merge sem aninhar) e **OpenCode** (`node engine/build-opencode.js` + `cp -R .opencode/. ~/.config/opencode/`, com nota sobre o build obrigatorio e o path `~/.config/opencode`) — mais um bloco **Re-projetar os dotfolders** (`node scripts/project-dimmy.mjs --apply`). Os "Primeiros passos" (`/init` -> `/ingest` -> `/readiness` -> `/model onda 0`) foram destacados em secao propria, com lembrete da invocacao namespaced (`/dimmy-dev-<cmd>`) no OpenCode/Codex. Apenas documentacao — sem mudanca de comportamento, comandos ou substrato.
+
 #### Fixed (bugs de projecao corrigidos nativamente pela engine)
 
 - **Codex `config.toml`: `[prompt_defense]` table** (era `prompt_defense_baseline = """..."""` bare root key, que vazava para `[desktop]` ao mergear no `~/.codex` do usuario). Verificado via `tomllib` (append apos `[desktop]` sintetico -> baseline no root, sem leak).

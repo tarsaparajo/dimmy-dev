@@ -148,34 +148,80 @@ Fase 2 (**15 lentes** contextualizadas em v1.26.0+) + Onda 8: DAG → Testes →
 | `/plugin-coherence-check` | Verificacao de coerencia: documental (_core ↔ PLUGIN_BRIEFING) + estrutural (referencias entre agentes, skills, schemas, templates, migrations); modos `--strict`, `--summary`, `--structural`, `--full` |
 | `/plugin-status` | Versao e estado do plugin |
 
-## Como Comecar
+## Instalacao
 
-1. Instale o plugin no seu provider (Claude Code, OpenCode ou Codex CLI):
-   ```bash
-   # Claude Code
-   claude --plugin-dir /caminho/para/dimmy-dev
+Cada provider tem seu **dotfolder projetado** ja versionado no repo (`.codex/`, `.opencode/`) — artefato real e pronto para uso, regenerado por re-projecao (`node scripts/project-dimmy.mjs --apply`), nunca editado a mao. O **substrato gerado** (Brain, App, `core/`, `_strategic/`) e identico nos tres providers: um projeto iniciado em qualquer um continua nos outros sem reconversao. Escolha seu provider abaixo.
 
-   # Codex CLI (engine 0.8.1 — merge no ~/.codex existente, sem aninhar)
-   mkdir -p ~/.codex && cp -R .codex/. ~/.codex/
-   ```
-   OpenCode carrega o plugin via `providers/opencode/` (`opencode.json` + `plugin/dimmy-dev.ts`); Codex CLI via `providers/codex/` (`plugin.json` + `hooks.json`) e o dotfolder projetado `.codex/`. O substrato gerado e identico nos tres — um projeto transita entre providers sem reconversao. Re-projetar os dotfolders: `node scripts/project-dimmy.mjs --apply`.
+> **Invocacao namespaced (v1.29.1+):** no **OpenCode** e no **Codex** os comandos sao prefixados — `/dimmy-dev-init`, `/dimmy-dev-ingest`, `/dimmy-dev-model`, etc. No **Claude Code** a invocacao permanece sem prefixo (`/init`, `/ingest`, `/model`). Os exemplos da secao "Primeiros passos" usam a forma do Claude Code.
 
-2. Inicialize um projeto (no OpenCode/Codex a invocacao e **namespaced** — `/dimmy-dev-init` em vez de `/init`):
+### Claude Code
+
+Claude Code carrega o plugin direto da pasta clonada — sem build, sem copia:
+
+```bash
+git clone https://github.com/tarsaparajo/dimmy-dev
+claude --plugin-dir dimmy-dev
+```
+
+> A flag `--plugin-dir` aponta o Claude Code para a raiz do repo; os comandos `/plugin` sao exclusivos do Claude Code. O hook canonico (`hooks/hooks.json` + `hooks/brain_reverse_link_hook.py`) e ativado automaticamente.
+
+### Codex
+
+Codex nao tem marketplace para este plugin: clone o repo e funda o dotfolder projetado `.codex/` no seu `~/.codex/` existente (engine 0.8.1 bundlada — merge sem aninhar):
+
+```bash
+git clone https://github.com/tarsaparajo/dimmy-dev
+cd dimmy-dev
+mkdir -p ~/.codex
+cp -R .codex/. ~/.codex/
+```
+
+> Note o `/.` final — ele funde o **conteudo** de `.codex/` no `~/.codex/` ja existente, sem criar `~/.codex/.codex/`. O Codex descobre os agentes (`AGENTS.md`), skills (`skills/`) e hooks (`hooks.json` `PostToolUse`/`Stop` + `hooks/codex_hook_adapter.py`) automaticamente. Adapter fino canonico em `providers/codex/`.
+
+### OpenCode
+
+OpenCode tambem nao tem marketplace: clone, rode o build do payload TS e funda o dotfolder projetado `.opencode/` no seu `~/.config/opencode/` (note: `~/.config/opencode`, nao `~/.opencode/`):
+
+```bash
+git clone https://github.com/tarsaparajo/dimmy-dev
+cd dimmy-dev
+node engine/build-opencode.js
+mkdir -p ~/.config/opencode
+cp -R .opencode/. ~/.config/opencode/
+```
+
+> O passo de build e **obrigatorio antes do uso** — compila a superficie TS do plugin em `.opencode/dist/{index.js,plugins/,tools/}`. O hook Python canonico e envolvido pelo plugin TS (`plugin/dimmy-dev.ts`) via `tool.execute.after` + `event:session.idle` (paridade `PostToolUse`/`SessionEnd`). Config + permissoes em `providers/opencode/opencode.json`.
+
+### Re-projetar os dotfolders
+
+Os dotfolders `.codex/` e `.opencode/` sao **gerados** a partir da fonte canonica (`agents/`, `skills/`, `schemas/`, `_core/`, `manifests/`) pela engine bundlada. Para regenera-los apos qualquer mudanca na fonte:
+
+```bash
+node scripts/project-dimmy.mjs --apply
+```
+
+> A engine `global-plugins` 0.8.1 vem bundlada (`engine/` + `adapters/` + `scripts/`), tornando o plugin auto-suficiente e portavel — re-projetar nao depende de cache externo. Transformacao de frontmatter por-campo x por-provider em `manifests/frontmatter-transforms.json`; modulos canonicos em `manifests/modules.json`.
+
+## Primeiros passos
+
+> No OpenCode/Codex, prefixe os comandos com `dimmy-dev-` (ex.: `/dimmy-dev-init`). No Claude Code, use a forma abaixo.
+
+1. Inicialize um projeto:
    ```
    /init
    ```
 
-3. Ingira o briefing:
+2. Ingira o briefing:
    ```
    /ingest [descricao do seu produto]
    ```
 
-4. Verifique readiness:
+3. Verifique readiness:
    ```
    /readiness
    ```
 
-5. Comece a modelar:
+4. Comece a modelar:
    ```
    /model onda 0
    ```
