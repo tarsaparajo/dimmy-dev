@@ -4,6 +4,29 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.30.0] - 2026-06-21
+
+### Minor — Namespacing: infra nao-padrao vai para o bundle privado `_dimmy-dev/`
+
+Adocao do principio de namespacing do global-plugins 1.0.0 (per-plugin private bundle). A migracao literal `1.0.0` do global-plugins so nomeia `_engine/`/`dist/` (que o dimmy-dev nunca projetou), mas o **principio** e mais amplo: *qualquer* pasta nao-padrao que o plugin inventa — e que o provider NAO descobre nativamente — deve viver dentro de `_<slug>/`, nao solta na raiz do dotfolder. Auditoria multi-agente (classificacao SHARED vs PRIVATE por provider, cada veredito verificado adversarialmente) confirmou que o dimmy-dev despejava `_core/`, `schemas/`, `templates/`, `migrations/`, scripts de `hooks/` e `_knowledge/` soltos na raiz de `.opencode/` e `.codex/` — exatamente o anti-padrao que causa colisao quando dois plugins compartilham o mesmo provider home. **Breaking para installs OpenCode/Codex existentes** (layout muda) — migracao `v1.29.4-to-v1.30.0` inclusa. Claude Code nao afetado (usa a arvore canonica direto, sem dotfolder de infra).
+
+#### Changed
+
+- **Toda infra PRIVATE -> bundle `_dimmy-dev/` em cada provider home.** `scripts/project-dimmy.mjs` agora coloca `_core/`, `schemas/`, `templates/`, `migrations/`, scripts de `hooks/` e skills `_knowledge/` dentro de `.opencode/_dimmy-dev/` e `.codex/_dimmy-dev/`, em vez de soltos na raiz. Classificacao canonica:
+  - **STANDARD/SHARED (fica na raiz — provider le nativamente):** OpenCode `agents/` `commands/` `skills/` `plugins/` `AGENTS.md` `CLAUDE.md` `opencode.json` `package.json`; Codex `skills/` `AGENTS.md` `config.toml`.
+  - **PRIVATE (vai para `_dimmy-dev/`):** `_core/` `schemas/` `templates/` `migrations/` `hooks/` (scripts) `skills/_knowledge/` + Codex `plugin.json` (metadata nao lida pelo Codex).
+- **Codex `hooks.json` PERMANECE na raiz (excecao deliberada).** O Codex auto-varre `~/.codex/hooks.json` em path FIXO (confirmado contra developers.openai.com/codex/hooks) — nao ha chave para apontar subpasta; mover quebraria a descoberta de hook **silenciosamente**. O `hooks.json` na raiz aponta para `$HOME/.codex/_dimmy-dev/hooks/codex_hook_adapter.py` (so os *scripts* migram para o bundle).
+- **Resolvers de hook ensinados sobre o bundle.** `providers/opencode/plugin/dimmy-dev.ts#findCanonicalHook()` agora testa `<dir>/_dimmy-dev/hooks/brain_reverse_link_hook.py` em cada nivel do tree-walk (o hook virou sibling-DOWN de `plugins/`, nao ancestral) + fallback `../_dimmy-dev/hooks/`. O `codex_hook_adapter.py` ja resolve o hook canonico como irmao direto (case 1 de `_find_canonical_hook`) — funciona inalterado no novo `_dimmy-dev/hooks/`, so a docstring foi atualizada.
+- **`scripts/project-dimmy.mjs` Post-steps reescritos:** A doutrina -> bundle; B `_knowledge` -> `_dimmy-dev/skills/_knowledge/` (e remove protocolares de `.codex/skills/` raiz); C hooks/config -> bundle (exceto `opencode.json`/`plugins/` na raiz e `.codex/hooks.json` na raiz); D limpa os dirs que a engine projeta na raiz (`_core/schemas/templates/migrations/hooks`) + `.codex/plugin.json` stale + layout legado. Pre-apply wipe estendido para o bundle inteiro. **Verificado idempotente** (duas execucoes consecutivas de `--apply` -> arvore byte-identica nos dois providers) e sem leaks na raiz.
+
+#### Migrations
+
+- `migrations/v1.29.4-to-v1.30.0.md` — move dirs soltos (`_core/schemas/templates/migrations/hooks` + `plugin.json` no Codex) para `_dimmy-dev/` em installs OpenCode/Codex existentes; reescreve o command path de `~/.codex/hooks.json`; re-trust via `/hooks` no Codex. Com `--dry-run` e rollback.
+
+#### Acao do usuario apos upgrade
+
+- Regenerar e recopiar o dotfolder: `node scripts/project-dimmy.mjs --apply`, depois `cp -R .opencode/. ~/.config/opencode/` e `cp -R .codex/. ~/.codex/`. Em seguida **remover os dirs soltos legados** do install (o `cp -R` faz merge, nao remove): `rm -rf ~/.config/opencode/{_core,schemas,templates,migrations,hooks}` e `rm -rf ~/.codex/{_core,schemas,templates,migrations,hooks,plugin.json}` (sao projecao stale do dimmy-dev, seguro — a doutrina nova vive em `_dimmy-dev/`). **No Codex, re-rode `/hooks`** para confiar no novo command path (`$HOME/.codex/_dimmy-dev/hooks/codex_hook_adapter.py`). Ou rode `/dimmy-dev-migrate-project` (Codex/OpenCode) / `/migrate-project` (Claude) para aplicar a migracao com human-gate.
+
 ## [1.29.4] - 2026-06-21
 
 ### Patch — Projecao idempotente: fim da duplicacao de agentes + filtro de lixo de OS

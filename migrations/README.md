@@ -58,6 +58,9 @@ total_migrations: 39
 | 1.26.0 | 1.27.0 | security_posture_designer, core_security_folder, security_domains_protocol_skill, lens_16_consumes_security, readiness_soft_security_recommendation | low | true |
 | 1.27.0 | 1.28.0 | e2e_audit_propagation, hook_dual_header_root_fix, canonical_topic_remap, wave_reviewer_canonical_core_consumption, six_lenses_consume_system_planes, foresight_security_composition, briefing_radar_security_finding, skills_recount_61 | low | true |
 | 1.28.0 | 1.29.0 | substrate_agents_md_primary, claude_md_symlink, multiprovider_enablement, opencode_codex_adapters, frontmatter_transform_contract, substrate_filename_mode_field | moderate | true |
+| 1.29.4 | 1.30.0 | private_bundle_namespacing, opencode_install_layout_change, codex_install_layout_change, codex_hook_command_path_rewrite | simple | false |
+
+> **Nota (v1.30.0):** as versoes v1.29.1–v1.29.4 foram fixes plugin-side de projecao (sem migracao de projeto materializado); a cadeia salta de v1.29.0 para v1.29.4 como ponto de partida da migracao de namespacing. A migracao `v1.29.4-to-v1.30.0` tem `scope: provider_install` / `affects_materialized_projects: false` — muda o **layout do dotfolder instalado** (OpenCode/Codex), nao o Brain do projeto. Aplicavel via os passos no proprio arquivo de migracao (ou `/migrate-project`, que a reconhece como cadeia pendente quando `metadata.yaml#plugin_version < 1.30.0`).
 
 ## Ponto de partida formal: v1.0.0
 

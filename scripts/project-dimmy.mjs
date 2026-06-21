@@ -3,18 +3,38 @@
 // Reusa a engine (resolve -> planAll -> applyPlan) com TODOS os fixes 0.6-0.8.1
 // nativos (config.toml [prompt_defense] table, SKILL.md colon-quoting, color
 // quoting, model-drop, owner-identity, skip de dirs nao-tratados), e adiciona
-// post-steps que preservam o que a engine nao cobre (decisoes do operador):
-//   A. re-colocar doutrina (_core/schemas/templates/migrations) — agentes leem
-//      _core/ + schemas/ em runtime, entao a projecao e self-contained
-//   B. filtro non_user_invocable — 8 skills protocolares viram _knowledge
-//   C. re-colocar adapters de hook + config dos providers
-//      - OpenCode: opencode.json -> .opencode/ ; plugin TS -> .opencode/plugins/
-//        (PLURAL — pasta que o OpenCode varre). package.json + AGENTS.md +
-//        commands/ ja sao emitidos pela engine (opencode-home + generators).
-//      - Codex: providers/codex/* -> .codex/ (hooks.json + adapter). O registro
-//        do hook em config.toml + AGENTS.md vem da engine (codex:config-toml).
-//   D. limpeza de layout legado (pre v1.29.2): .opencode/plugin (singular),
-//      .opencode/dist, .opencode/skills (skills viraram commands).
+// post-steps que preservam o que a engine nao cobre (decisoes do operador).
+//
+// v1.30.0+ NAMESPACING (per-plugin private bundle `_dimmy-dev/`): toda infra
+// NAO-PADRAO (que o provider NAO descobre nativamente) vai para o bundle privado
+// `_dimmy-dev/` em cada provider home, em vez de solta na raiz do dotfolder.
+// Razao: a engine 0.8.1 e frozen pre-1.0.0 (sem privateBundleDir/payloadBasePath),
+// entao o driver materializa o namespacing manualmente. Sem isso, instalar dois
+// plugins no mesmo ~/.config/opencode ou ~/.codex faz a doutrina/schemas/hooks de
+// um colidir com a do outro. Classificacao SHARED vs PRIVATE (namespacing 1.0.0):
+//   STANDARD/SHARED (fica na RAIZ — provider le nativamente ou e compartilhado):
+//     OpenCode: agents/ commands/ skills/ plugins/ AGENTS.md CLAUDE.md
+//               opencode.json package.json
+//     Codex:    skills/ AGENTS.md config.toml  + hooks.json (Codex auto-varre
+//               ~/.codex/hooks.json em path FIXO — NAO pode ir pro bundle, senao
+//               a descoberta de hook quebra silenciosamente; ver memoria
+//               codex-hooksjson-fixed-path)
+//   PRIVATE (vai para `_dimmy-dev/` — provider NAO descobre, e so do dimmy-dev):
+//     _core/ schemas/ templates/ migrations/ hooks/ (scripts) skills/_knowledge/
+//     + Codex plugin.json (metadata lida so pela tooling dimmy/global-plugins).
+//
+// Post-steps:
+//   A. doutrina (_core/schemas/templates/migrations) -> {dot}/_dimmy-dev/
+//   B. filtro non_user_invocable — 8 skills protocolares viram _dimmy-dev/skills/_knowledge
+//   C. adapters de hook + config dos providers:
+//      - OpenCode: opencode.json -> raiz ; plugin TS -> plugins/ (raiz, discovery) ;
+//        hooks/ (scripts) -> _dimmy-dev/hooks/ (o plugins/dimmy-dev.ts resolve o
+//        hook canonico via tree-walk + candidato ../_dimmy-dev/hooks/).
+//      - Codex: hooks.json -> RAIZ (path fixo do Codex), apontando para
+//        $HOME/.codex/_dimmy-dev/hooks/codex_hook_adapter.py ; hooks/ (scripts) +
+//        plugin.json -> _dimmy-dev/. config.toml + AGENTS.md vem da engine.
+//   D. limpeza de layout legado: dirs soltos pre-v1.30.0 (_core/schemas/templates/
+//      migrations/hooks na RAIZ) + pre-v1.29.2 (.opencode/plugin singular, dist, skills).
 //
 // Uso: node scripts/project-dimmy.mjs [--dry-run|--apply]
 
@@ -38,6 +58,9 @@ const { generators } = require(join(enginePath, 'builder.js'));
 const helpers = require(join(enginePath, 'helpers.js'));
 
 const LABEL = helpers.pluginLabel(ROOT); // 'dimmy-dev'
+// Per-plugin private bundle dir (namespacing 1.0.0): `_${slug}`. Toda infra
+// nao-padrao do dimmy-dev vive aqui, dentro de cada provider home.
+const BUNDLE = `_${LABEL}`; // '_dimmy-dev'
 
 // ---- helpers de filesystem ----
 function isLink(p) {
@@ -101,8 +124,19 @@ if (!apply) {
 // (plugin/dist/skills sao limpos no post-step D pos-apply pois sao relocacoes.)
 let preCleaned = 0;
 for (const dot of ['.opencode', '.codex']) {
+  // Componentes que a engine projeta via merge file-a-file (precisam wipe).
   for (const comp of ['agents', 'commands']) {
     const dir = join(ROOT, dot, comp);
+    if (existsSync(dir) || isLink(dir)) { rmSync(dir, { recursive: true, force: true }); preCleaned++; }
+  }
+  // v1.30.0+: wipe do bundle privado inteiro (idempotencia da projecao namespaceada).
+  const bundleDir = join(ROOT, dot, BUNDLE);
+  if (existsSync(bundleDir) || isLink(bundleDir)) { rmSync(bundleDir, { recursive: true, force: true }); preCleaned++; }
+  // v1.30.0+: limpeza do layout LEGADO solto na raiz (doutrina + hooks scripts que
+  // pre-v1.30.0 ficavam em {dot}/_core, {dot}/schemas, etc.). Em .codex/, hooks.json
+  // NAO entra aqui — ele permanece na raiz (path fixo do Codex).
+  for (const stale of ['_core', 'schemas', 'templates', 'migrations', 'hooks']) {
+    const dir = join(ROOT, dot, stale);
     if (existsSync(dir) || isLink(dir)) { rmSync(dir, { recursive: true, force: true }); preCleaned++; }
   }
 }
@@ -113,76 +147,107 @@ for (const plan of plans) {
   results.push({ target: plan.adapter.target, ...executor.applyPlan(plan, { repoRoot: ROOT, generators }) });
 }
 
-// Post-step D (limpeza): remover layout legado antes de re-colocar (pre v1.29.2).
-// .opencode/plugin (singular -> agora plugins/), .opencode/dist (sem build),
-// .opencode/skills (skills viraram commands/ no OpenCode). Idempotente.
+// Post-step D (limpeza): remover layout legado e dirs que a engine projeta na
+// RAIZ mas que sob namespacing v1.30.0+ devem viver no bundle privado.
+//   - pre v1.29.2: .opencode/plugin (singular -> plugins/), .opencode/dist, .opencode/skills.
+//   - v1.30.0+: a engine projeta os modulos core-doctrine/schemas/templates/
+//     migrations/hooks-canonical (paths) para a RAIZ de .opencode/ + .codex/. Sob
+//     namespacing esses sao PRIVATE -> removemos da raiz; o Post-step A/C re-coloca
+//     no bundle (_dimmy-dev/). A applicability (provider PRECISA da doutrina) fica
+//     no manifesto (targets); a PLACEMENT (onde, no home) e responsabilidade aqui.
+//     Idempotente. (.codex/hooks.json NAO entra — fica na raiz, path fixo do Codex.)
 let cleaned = 0;
-for (const stale of [
+const ENGINE_ROOT_PRIVATE = ['_core', 'schemas', 'templates', 'migrations', 'hooks'];
+const staleTargets = [
   join(ROOT, '.opencode', 'plugin'),
   join(ROOT, '.opencode', 'dist'),
   join(ROOT, '.opencode', 'skills'),
-]) {
+  // v1.30.0+: plugin.json do Codex agora vive no bundle (metadata nao lida pelo
+  // Codex). Remover a copia stale na raiz de projecoes pre-v1.30.0.
+  join(ROOT, '.codex', 'plugin.json'),
+];
+for (const dot of ['.opencode', '.codex']) {
+  for (const comp of ENGINE_ROOT_PRIVATE) staleTargets.push(join(ROOT, dot, comp));
+}
+for (const stale of staleTargets) {
   if (existsSync(stale) || isLink(stale)) { rmSync(stale, { recursive: true, force: true }); cleaned++; }
 }
 
-// Post-step A: re-colocar doutrina (agentes leem _core/ + schemas/ em runtime —
-// a projecao precisa ser self-contained em ambos os providers).
+// Post-step A: doutrina -> BUNDLE PRIVADO `_dimmy-dev/` (v1.30.0+). Os agentes
+// leem _core/ + schemas/ em runtime relativo ao plugin_root (= local de instalacao,
+// que inclui o bundle), entao um segmento de path a mais nao quebra nada. Nenhum
+// provider descobre _core/schemas/templates/migrations nativamente -> PRIVATE.
 const DOCTRINE = ['_core', 'schemas', 'templates', 'migrations'];
 let placedDoctrine = 0;
 for (const dot of ['.opencode', '.codex']) {
   for (const d of DOCTRINE) {
-    placedDoctrine += copyTree(join(ROOT, d), join(ROOT, dot, d));
+    placedDoctrine += copyTree(join(ROOT, d), join(ROOT, dot, BUNDLE, d));
   }
 }
 
 // Post-step B: skills non_user_invocable sao DOUTRINA (lidas por agentes), nunca
-// comandos. No OpenCode a engine ja as exclui de commands/ — copiar para
-// .opencode/skills/_knowledge/ para ficarem disponiveis a leitura. No Codex elas
-// sao copiadas como skills/<name> pela engine; movem-se para skills/_knowledge/.
+// comandos. Vao para o bundle privado `_dimmy-dev/skills/_knowledge/` em ambos os
+// providers — nao sao superficie discoverable (skills/ na raiz e so para skills
+// INVOCAVEIS; as _knowledge sao referencia, infra privada).
 const protocolar = nonInvocableSkills();
 let relocated = 0;
-// OpenCode: copiar (nao mover — a engine nao as projetou) para skills/_knowledge.
-const ocKnowledge = join(ROOT, '.opencode', 'skills', '_knowledge');
-for (const name of protocolar) {
-  const from = join(ROOT, 'skills', name);
-  if (existsSync(from) && statSync(from).isDirectory()) {
-    relocated += copyTree(from, join(ocKnowledge, name));
+for (const dot of ['.opencode', '.codex']) {
+  const knowledge = join(ROOT, dot, BUNDLE, 'skills', '_knowledge');
+  for (const name of protocolar) {
+    const from = join(ROOT, 'skills', name);
+    if (existsSync(from) && statSync(from).isDirectory()) {
+      relocated += copyTree(from, join(knowledge, name));
+    }
   }
 }
-// Codex: mover skills/<name> (ou owner-prefixado) para skills/_knowledge/.
+// Codex: a engine projeta TODAS as skills (incl. as non_user_invocable) para
+// .codex/skills/<name> na raiz. Remover as protocolares da raiz — elas vivem so no
+// bundle agora. (No OpenCode a engine nao projeta skills/ p/ raiz — viram commands/.)
 const cxSkillsRoot = join(ROOT, '.codex', 'skills');
 if (existsSync(cxSkillsRoot)) {
   for (const name of protocolar) {
     for (const cand of [name, `${LABEL}-${name}`]) {
-      const from = join(cxSkillsRoot, cand);
-      if (existsSync(from) && statSync(from).isDirectory()) {
-        const knowledgeDir = join(cxSkillsRoot, '_knowledge');
-        mkdirSync(knowledgeDir, { recursive: true });
-        const to = join(knowledgeDir, name);
-        rmSync(to, { recursive: true, force: true });
-        renameSync(from, to);
-      }
+      const stale = join(cxSkillsRoot, cand);
+      if (existsSync(stale)) { rmSync(stale, { recursive: true, force: true }); }
     }
   }
+  // Limpar um _knowledge/ legado solto na raiz do skills do Codex (pre-v1.30.0).
+  const staleKnowledge = join(cxSkillsRoot, '_knowledge');
+  if (existsSync(staleKnowledge)) { rmSync(staleKnowledge, { recursive: true, force: true }); }
 }
 
-// Post-step C: re-colocar config + adapters de hook dos providers (a engine nao
-// os gera). OpenCode: opencode.json -> raiz ; plugin TS -> plugins/ (PLURAL).
+// Post-step C: config + adapters de hook dos providers (a engine nao os gera).
+// OpenCode: opencode.json -> RAIZ (provider config) ; plugin TS -> plugins/ (RAIZ,
+// dir de discovery do OpenCode) ; hooks/ (scripts) -> BUNDLE _dimmy-dev/hooks/
+// (o plugins/dimmy-dev.ts resolve o hook via ../_dimmy-dev/hooks/).
 mkdirSync(join(ROOT, '.opencode', 'plugins'), { recursive: true });
 copyFileSync(join(ROOT, 'providers', 'opencode', 'opencode.json'), join(ROOT, '.opencode', 'opencode.json'));
-const nOc = 1 + copyTree(join(ROOT, 'providers', 'opencode', 'plugin'), join(ROOT, '.opencode', 'plugins'));
-// Codex: hooks.json + adapter + plugin.json -> .codex/ (config.toml + AGENTS.md
-// vem da engine via codex:config-toml / codex:agents-md).
-const nCx = copyTree(join(ROOT, 'providers', 'codex'), join(ROOT, '.codex'));
+let nOc = 1 + copyTree(join(ROOT, 'providers', 'opencode', 'plugin'), join(ROOT, '.opencode', 'plugins'));
+// OpenCode hooks scripts (brain_reverse_link_hook.py + get_timestamp.py) -> bundle.
+nOc += copyTree(join(ROOT, 'hooks'), join(ROOT, '.opencode', BUNDLE, 'hooks'));
+// Codex: hooks.json -> RAIZ (path FIXO que o Codex auto-varre — NAO pode ir pro
+// bundle, ou a descoberta de hook quebra silenciosamente). Ele aponta para
+// $HOME/.codex/_dimmy-dev/hooks/codex_hook_adapter.py. Os scripts de hook
+// (adapter + brain hook + get_timestamp) e o plugin.json -> bundle privado.
+copyFileSync(join(ROOT, 'providers', 'codex', 'hooks.json'), join(ROOT, '.codex', 'hooks.json'));
+let nCx = 1;
+nCx += copyTree(join(ROOT, 'providers', 'codex', 'hooks'), join(ROOT, '.codex', BUNDLE, 'hooks'));
+// Co-instalar o hook canonico + get_timestamp junto do adapter no bundle (sibling).
+nCx += copyTree(join(ROOT, 'hooks'), join(ROOT, '.codex', BUNDLE, 'hooks'));
+if (existsSync(join(ROOT, 'providers', 'codex', 'plugin.json'))) {
+  mkdirSync(join(ROOT, '.codex', BUNDLE), { recursive: true });
+  copyFileSync(join(ROOT, 'providers', 'codex', 'plugin.json'), join(ROOT, '.codex', BUNDLE, 'plugin.json'));
+  nCx += 1;
+}
 
 const ok = results.every((r) => r.ok);
 process.stdout.write(`${JSON.stringify({
-  mode: 'apply', ok, label: LABEL,
+  mode: 'apply', ok, label: LABEL, bundle: BUNDLE,
   engine_applied: results.map(r => ({ target: r.target, ops: (r.results || []).length, ok: r.ok })),
   merge_target_dirs_pre_wiped: preCleaned,
   legacy_layout_cleaned: cleaned,
-  doctrine_files_placed: placedDoctrine,
-  non_invocable_skills_files_placed: relocated,
+  doctrine_files_placed_in_bundle: placedDoctrine,
+  non_invocable_skills_files_placed_in_bundle: relocated,
   non_invocable_skills: protocolar,
   hook_adapters: { opencode: nOc, codex: nCx },
 }, null, 2)}\n`);

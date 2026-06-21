@@ -26,22 +26,33 @@ import { fileURLToPath } from "node:url"
 import { existsSync } from "node:fs"
 
 // Resolucao agnostica de instalacao do hook canonico (PLUGIN_ROOT_RESOLUTION).
-// Este arquivo pode viver em DUAS locations:
+// Este arquivo pode viver em TRES locations:
 //   1. source canonico:  providers/opencode/plugin/dimmy-dev.ts   (hook 3 niveis acima)
-//   2. instalacao:       ~/.config/opencode/plugins/dimmy-dev.ts  (hook em ../hooks/)
-// Em ambas, brain_reverse_link_hook.py e co-instalado em um hooks/ ancestral.
-// Subir a arvore ate achar hooks/brain_reverse_link_hook.py — robusto a profundidade.
+//   2. instalacao legada (<=v1.29.x): ~/.config/opencode/plugins/dimmy-dev.ts
+//      com o hook solto em ~/.config/opencode/hooks/
+//   3. instalacao namespaceada (v1.30.0+): plugins/ permanece dir de discovery do
+//      OpenCode, mas o hook vive no bundle privado ~/.config/opencode/_dimmy-dev/hooks/
+//      (sibling-DOWN de plugins/, NUNCA um ancestral) — por isso o tree-walk UP nao
+//      o acha; precisa do candidato explicito ../_dimmy-dev/hooks/.
+// Estrategia: para cada nivel da arvore, testar tanto hooks/ quanto _dimmy-dev/hooks/.
+const BUNDLE_DIR = "_dimmy-dev" // = `_${slug}` (P: per-plugin private bundle, namespacing 1.0.0)
 function findCanonicalHook(start: string): string {
   let dir = start
   for (let i = 0; i < 8; i++) {
-    const candidate = join(dir, "hooks", "brain_reverse_link_hook.py")
-    if (existsSync(candidate)) return candidate
+    // v1.30.0+ namespaceado: bundle privado sibling-down deste nivel.
+    const namespaced = join(dir, BUNDLE_DIR, "hooks", "brain_reverse_link_hook.py")
+    if (existsSync(namespaced)) return namespaced
+    // Legado (<=v1.29.x) e source canonico: hooks/ solto no nivel.
+    const legacy = join(dir, "hooks", "brain_reverse_link_hook.py")
+    if (existsSync(legacy)) return legacy
     const parent = dirname(dir)
     if (parent === dir) break
     dir = parent
   }
-  // Fallback determinístico para o layout instalado (plugins/ -> ../hooks/).
-  return join(start, "..", "hooks", "brain_reverse_link_hook.py")
+  // Fallback determinístico para o layout instalado namespaceado
+  // (plugins/ -> ../_dimmy-dev/hooks/). Cobre o caso em que existsSync falha por
+  // permissao mas o layout canonico v1.30.0+ esta garantido.
+  return join(start, "..", BUNDLE_DIR, "hooks", "brain_reverse_link_hook.py")
 }
 
 const __dirname_local = dirname(fileURLToPath(import.meta.url))

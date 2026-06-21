@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$HOME/.codex/hooks/codex_hook_adapter.py\"",
+            "command": "python3 \"$HOME/.codex/_dimmy-dev/hooks/codex_hook_adapter.py\"",
             "timeout": 30
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$HOME/.codex/hooks/codex_hook_adapter.py\"",
+            "command": "python3 \"$HOME/.codex/_dimmy-dev/hooks/codex_hook_adapter.py\"",
             "timeout": 30
           }
         ]

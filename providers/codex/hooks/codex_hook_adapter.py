@@ -25,12 +25,14 @@ import sys
 from pathlib import Path
 
 # Resolucao agnostica de instalacao (PLUGIN_ROOT_RESOLUTION):
-# este adapter pode viver em DUAS locations:
-#   1. source canonico:  providers/codex/hooks/codex_hook_adapter.py
-#   2. instalacao Codex:  .codex/hooks/codex_hook_adapter.py
-# Em ambas, o hook canonico brain_reverse_link_hook.py e copiado para hooks/ no
-# mesmo install. Procurar o hook subindo a arvore ate achar um hooks/ irmao com o
-# .py — robusto independente da profundidade.
+# este adapter pode viver em TRES locations:
+#   1. source canonico:        providers/codex/hooks/codex_hook_adapter.py
+#   2. instalacao legada:      ~/.codex/hooks/codex_hook_adapter.py        (<=v1.29.x)
+#   3. instalacao namespaceada: ~/.codex/_dimmy-dev/hooks/codex_hook_adapter.py (v1.30.0+)
+# Em TODAS, o hook canonico brain_reverse_link_hook.py e copiado para o MESMO
+# hooks/ deste adapter (irmao direto) — entao o caso comum 1 (sibling) resolve
+# qualquer layout. O tree-walk UP cobre profundidades inesperadas. O bundle
+# privado _dimmy-dev/ (namespacing 1.0.0) nao muda a relacao irma adapter<->hook.
 def _find_canonical_hook() -> Path | None:
     here = Path(__file__).resolve()
     # Caso comum 1: irmao direto (.codex/hooks/brain_reverse_link_hook.py).
