@@ -91,15 +91,59 @@ function skillsToCommands({ repoRoot, targetRoot, module, sourceRelativePath, ad
   return ops;
 }
 
+// Owner-prefix agent FILES so OpenCode shows them with the plugin identity, the
+// SAME way skills->commands are prefixed (commands/<label>-<name>.md). Without
+// this, `@` (agents) listed bare names while `/` (commands) listed `<label>-…` —
+// an inconsistency. dimmy-dev agents are NESTED (agents/<phase>/<agent>.md, up to
+// two levels), so we prefix the FILE BASENAME and PRESERVE the subpath:
+//   agents/modeling/wave-8/lens-32.md -> agents/modeling/wave-8/<label>-lens-32.md
+// nameOverride carries the prefixed name to the executor, which writes the agent's
+// `name:` field (remapping `identifier:` -> `name:` for OpenCode; see
+// engine/frontmatter.js). Idempotent: an already-prefixed basename is left alone.
+function agentsToPrefixed({ repoRoot, targetRoot, module, sourceRelativePath, adapter }, label) {
+  if (!label) {
+    return defaultCopy({ repoRoot, targetRoot, module, sourceRelativePath, adapter });
+  }
+  const absSource = path.join(repoRoot, sourceRelativePath);
+  const marker = `${label}-`;
+  const ops = [];
+  for (const rel of listRelativeFiles(absSource)) {
+    if (path.posix.basename(rel) === 'README.md') {
+      // Non-capability doc — copy verbatim, no prefix, no frontmatter rewrite.
+      ops.push(opCopyPath({
+        moduleId: module.id,
+        sourceRelativePath: path.posix.join(sourceRelativePath, rel),
+        destinationPath: path.join(targetRoot, sourceRelativePath, rel),
+      }));
+      continue;
+    }
+    const dir = path.posix.dirname(rel); // '' for a flat agent, else the subpath
+    const file = path.posix.basename(rel);
+    const ext = path.posix.extname(file);
+    const base = file.slice(0, file.length - ext.length);
+    const prefixedBase = base.startsWith(marker) ? base : `${marker}${base}`;
+    const destRel = dir === '.' || dir === '' ? `${prefixedBase}${ext}` : path.posix.join(dir, `${prefixedBase}${ext}`);
+    ops.push(opCopyPath({
+      moduleId: module.id,
+      sourceRelativePath: path.posix.join(sourceRelativePath, rel),
+      destinationPath: path.join(targetRoot, sourceRelativePath, destRel),
+      // model-facing markdown: adapt frontmatter to OpenCode + carry the owner
+      // label; nameOverride rewrites the agent name field (identifier/name).
+      frontmatterTarget: adapter.target,
+      nameOverride: prefixedBase,
+    }));
+  }
+  return ops;
+}
+
 function planOperations(planInput, adapter) {
   const label = pluginLabel(planInput.repoRoot);
   const targetRoot = adapter.resolveRoot(planInput);
 
   const ops = planFromModules(planInput, adapter, {
-    // Agents copy verbatim into agents/ (OpenCode reads agent .md files there).
-    // OpenCode discovers agents by FILENAME, so we keep canonical names (no owner
-    // prefix on agent files — they are not invocable as `/` commands).
-    agents: defaultCopy,
+    // Agents are owner-prefixed (file basename + `name:` field) so OpenCode's `@`
+    // listing shows the plugin identity, consistent with skills->commands.
+    agents: ctx => agentsToPrefixed(ctx, label),
     // skills/ canonical dir is re-expressed as OpenCode commands/.
     skills: ctx => skillsToCommands(ctx, label),
     commands: defaultCopy,
@@ -136,4 +180,4 @@ function planOperations(planInput, adapter) {
   return ops;
 }
 
-module.exports = { planOperations, validate, skillsToCommands, isInvocableSkill };
+module.exports = { planOperations, validate, skillsToCommands, agentsToPrefixed, isInvocableSkill };

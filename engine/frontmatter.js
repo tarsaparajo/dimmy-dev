@@ -257,10 +257,23 @@ function rewriteEntries(entries, target, opts = {}) {
     const { key } = entry;
 
     if (key === 'name') {
-      // Keep everywhere; opts.nameOverride (owner-prefixed OpenCode skills) sets
-      // the SKILL.md `name:` to match its renamed directory.
+      // Keep everywhere; opts.nameOverride (owner-prefixed OpenCode skills/agents)
+      // sets the `name:` to match its renamed file/directory.
       if (opts.nameOverride && entry.raw != null) {
         entry.raw = opts.nameOverride;
+      }
+      continue;
+    }
+
+    if (key === 'identifier') {
+      // dimmy-dev agents carry `identifier:` (Claude shape). OpenCode discovers an
+      // agent by its `name:` field, so remap the KEY identifier -> name for
+      // OpenCode and apply the owner-prefixed nameOverride (set when the agent file
+      // was owner-prefixed). Claude keeps `identifier:` as-is (canonical shape);
+      // Codex drops it below (agents become [agents.<name>] config.toml tables).
+      if (target === 'opencode' && entry.raw != null) {
+        entry.key = 'name';
+        if (opts.nameOverride) entry.raw = opts.nameOverride;
       }
       continue;
     }

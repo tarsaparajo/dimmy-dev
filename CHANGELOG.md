@@ -4,6 +4,22 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.30.2] - 2026-06-21
+
+### Patch — Owner-prefix nos agentes OpenCode (`@` consistente com `/`)
+
+No OpenCode, ao digitar `@` (lista de agentes) os nomes apareciam **sem** o prefixo `dimmy-dev-`, enquanto ao digitar `/` (lista de comandos) apareciam **com** `dimmy-dev-`. Inconsistencia de nomeacao: a doutrina canonica do global-plugins (`opencode-harness.md` / `provider-matrix.md`) exige que, no OpenCode (que NAO tem namespacing nativo como o Claude `/plugin:cmd`), o **nome invocavel** de agentes/skills/commands carregue o owner-prefix — os proprios agentes do global-plugins instalados no OpenCode ja seguem isso (`global-plugins-capability-extractor`). **Sem mudanca de substrato, sem migracao de projetos** — fix plugin-side na engine bundlada. Claude e Codex nao foram afetados.
+
+#### Fixed
+
+- **Agentes OpenCode agora levam o owner-prefix `dimmy-dev-` no nome do arquivo E no campo `name:`.** A engine bundlada projetava agentes via `agents: defaultCopy` (bare) enquanto skills->commands ja eram prefixados via `skillsToCommands` — a origem da assimetria. Causa raiz: a engine bundlada do dimmy-dev estava **atras** do padrao canonico do upstream (nem importava `ownerPrefixedCopy`). **Fix cirurgico** (import-only-improvements; sem swap total da engine, que regrediria o modelo skills->commands / sem-dist / namespacing deliberados do dimmy): novo handler `agentsToPrefixed` em `engine/providers/opencode-home.js` que prefixa o **basename** do arquivo **preservando a subpasta** do agente (dimmy usa agentes aninhados ate 2 niveis: `agents/modeling/wave-8/dimmy-dev-lens-32-static-code-quality.md`) e carrega `nameOverride` para o executor. Idempotente.
+- **Remap `identifier` -> `name` no target OpenCode.** As fontes dimmy declaram o nome do agente em `identifier:` (69 agentes) ou `name:` (4); o OpenCode descobre o agente pelo campo `name:`. `engine/frontmatter.js` agora, no target OpenCode, renomeia a chave `identifier` -> `name` e aplica o valor owner-prefixed. Claude mantem `identifier:` (forma canonica); Codex dropa do frontmatter (agentes viram tabelas `[agents.<nome>]`).
+- **Auditoria pos-projecao:** 73/73 agentes OpenCode com filename `dimmy-dev-*` + `name: dimmy-dev-<agente>`; 0 com `identifier:` residual. Comandos OpenCode (`dimmy-dev-*`) e descricoes (`[dimmy-dev]`) **intactos** (sem regressao). **Codex inalterado** — tabelas `[agents.<nome>]` bare (correto: Codex identifica por tabela, prefixo de owner so na descricao + grupo `### dimmy-dev` no AGENTS.md), skills bare. Projecao idempotente (re-apply estavel em 73, sem duplicacao).
+
+#### Acao do usuario apos upgrade
+
+- Regenerar e recopiar o dotfolder do OpenCode: `node scripts/project-dimmy.mjs --apply`, depois `cp -R .opencode/. ~/.config/opencode/`. O Codex nao precisa de acao (nunca foi afetado).
+
 ## [1.30.1] - 2026-06-21
 
 ### Patch — Fix de carregamento OpenCode: `tools` em string crua derrubava o config inteiro
