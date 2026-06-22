@@ -1,0 +1,28 @@
+# Evolution Ledger — dimmy-dev
+
+Ledger append-only de evolucoes do plugin alinhadas a convencoes do global-plugins (a fonte canonica de "como um plugin multi-provider deve evoluir"). Cada entrada registra a versao, a data, o que foi alinhado/adotado da doutrina upstream, e a fronteira de excecao quando o dimmy-dev diverge deliberadamente do default upstream.
+
+Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Changelog). Este ledger e estreito: so o que toca **conformidade multi-provider e namespacing** vs global-plugins.
+
+> Convencao herdada do global-plugins: edits fluem da fonte canonica; o delta e re-projetado a cada provider com paridade, bump SemVer, CHANGELOG e este ledger. Ver `_core/NAMESPACING_EXCEPTION_PROTOCOL.md`.
+
+---
+
+## [1.31.0] - 2026-06-22
+
+**Alinhamento a convencoes recentes do global-plugins (1.1.0 / 2.0.0), seguro e aditivo — sem degradar funcionalidade.**
+
+Adotado (aditivo, sem tocar paths funcionais):
+- **Provenance stamp (global-plugins 2.0.0).** `scripts/project-dimmy.mjs` passa a emitir `install-state.json` no bundle privado de cada provider (`.opencode/_dimmy-dev/install-state.json`, `.codex/_dimmy-dev/install-state.json`) com `schemaVersion` (versao do install — chave de gating de migracao) e `generatedWith` (`dimmy-dev@<versao>` — release que autorou o install). Habilita rastreabilidade e futura migracao version-gated. Lido de `VERSION`.
+- **Arquivo `VERSION` (governanca de child global-plugins).** Espelha `.claude-plugin/plugin.json#version`. Fonte do `schemaVersion` do provenance stamp.
+- **Este `EVOLUTION.md` (governanca de child global-plugins).** Ledger de evolucao que todo child global-plugins carrega.
+
+Fronteira de excecao formalizada (`_core/NAMESPACING_EXCEPTION_PROTOCOL.md`):
+- **Underscores semanticos do dimmy-dev (`_core/`, `_graph/`, `_strategic/`, `_dag.md`, `_definitions/`, `_review.md`, `_mode.md`) NAO sao migrados.** Sao doutrina funcional referenciada por agentes por path literal e materializada no Brain do usuario — a convencao "clean bundle-member names" 2.0.0 nem os tocaria (`classifyTopLevelDir` so reposiciona, nunca renomeia; `_core` ja esta correto em `_dimmy-dev/_core/`).
+- **Destino do bundle CORRIGIDO para `knowledge/` limpo; relocacao da FONTE canonical fica DIFERIDA.** A doutrina nao-invocavel agora projeta para `_dimmy-dev/knowledge/` (nome limpo, raiz do bundle, como o global-plugins 2.0.0) — antes ia para `_dimmy-dev/skills/_knowledge/` (errado: `skills/` dentro do bundle + underscore aninhado). A FONTE canonical permanece em `skills/<nome>/` ate o dimmy-dev migrar para engine >=2.0.0 com reescritor G5 (o Claude whole-repo le de `skills/`).
+
+### Verificacao upstream (global-plugins 2.0.0)
+
+- O global-plugins **2.0.0 NAO** projeta uma pasta `knowledge`/`skills_knowledge` em plugin filho que nao a tem. Sua projecao e **source-scan-based** (`namespacePrivateFolders` so itera pastas que existem na fonte; `generate` so semeia `nonStandardFolders[]` se o plano declarou; `adapt` re-homeia so o que a fonte ja tem; o template `templates/child/` nao traz `knowledge/`). O `skills/_knowledge` que existia no dimmy-dev foi auto-introduzido pelo `project-dimmy.mjs` a mao (engine 0.8.1 frozen que hardcoda `_knowledge` no canal de skills) — NAO e defeito do global-plugins 2.0.0. **Etapa futura:** ao evoluir o proprio global-plugins, verificar/blindar a regra "so move para o bundle o que existe e nao e superficie padrao" contra regressao (ver memoria do projeto).
+
+Escopo: `provider_install` / `affects_materialized_projects: false`. Claude Code nao afetado. Migracao: `migrations/v1.30.2-to-v1.31.0.md` (auto-aplicavel, idempotente, com rollback).

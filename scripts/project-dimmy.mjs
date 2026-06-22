@@ -20,12 +20,14 @@
 //               a descoberta de hook quebra silenciosamente; ver memoria
 //               codex-hooksjson-fixed-path)
 //   PRIVATE (vai para `_dimmy-dev/` — provider NAO descobre, e so do dimmy-dev):
-//     _core/ schemas/ templates/ migrations/ hooks/ (scripts) skills/_knowledge/
+//     _core/ schemas/ templates/ migrations/ hooks/ (scripts) knowledge/
 //     + Codex plugin.json (metadata lida so pela tooling dimmy/global-plugins).
 //
 // Post-steps:
 //   A. doutrina (_core/schemas/templates/migrations) -> {dot}/_dimmy-dev/
-//   B. filtro non_user_invocable — 8 skills protocolares viram _dimmy-dev/skills/_knowledge
+//   B. filtro non_user_invocable — 8 skills protocolares viram _dimmy-dev/knowledge/
+//      (nome LIMPO na RAIZ do bundle, como o global-plugins 2.0.0 projeta `_<slug>/knowledge/`;
+//       NUNCA um `skills/` dentro do bundle — skills/ e superficie padrao da RAIZ do home)
 //   C. adapters de hook + config dos providers:
 //      - OpenCode: opencode.json -> raiz ; plugin TS -> plugins/ (raiz, discovery) ;
 //        hooks/ (scripts) -> _dimmy-dev/hooks/ (o plugins/dimmy-dev.ts resolve o
@@ -35,10 +37,19 @@
 //        plugin.json -> _dimmy-dev/. config.toml + AGENTS.md vem da engine.
 //   D. limpeza de layout legado: dirs soltos pre-v1.30.0 (_core/schemas/templates/
 //      migrations/hooks na RAIZ) + pre-v1.29.2 (.opencode/plugin singular, dist, skills).
+//   E. (v1.31.0+) provenance stamp — install-state.json no bundle privado de cada
+//      provider (_dimmy-dev/install-state.json) com schemaVersion + generatedWith
+//      (convencao global-plugins 2.0.0). schemaVersion = chave de gating de migracao;
+//      generatedWith = dimmy-dev@<versao> (release que autorou o install). Lido de
+//      VERSION (fallback .claude-plugin/plugin.json#version). Aditivo, idempotente.
+//
+// Excecao a "clean bundle-member names" do global-plugins 2.0.0: os underscores
+// SEMANTICOS do dimmy-dev (_core/_graph/_strategic/_dag.md/...) NAO sao renomeados —
+// ver _core/NAMESPACING_EXCEPTION_PROTOCOL.md. So o bundle _dimmy-dev/ e namespacing.
 //
 // Uso: node scripts/project-dimmy.mjs [--dry-run|--apply]
 
-import { readFileSync, existsSync, readdirSync, mkdirSync, copyFileSync, rmSync, renameSync, statSync, lstatSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, copyFileSync, rmSync, renameSync, statSync, lstatSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { createRequire } from 'node:module';
 
@@ -96,6 +107,22 @@ function nonInvocableSkills() {
     if (/^non_user_invocable:\s*true\s*$/m.test(txt)) out.push(e.name);
   }
   return out;
+}
+
+// Versao do plugin (provenance stamp v1.31.0+): VERSION e a fonte; fallback
+// .claude-plugin/plugin.json#version. Usada como schemaVersion (chave de gating
+// de migracao) e em generatedWith (dimmy-dev@<versao>).
+function pluginVersion() {
+  const vf = join(ROOT, 'VERSION');
+  if (existsSync(vf)) {
+    const v = readFileSync(vf, 'utf8').trim();
+    if (v) return v;
+  }
+  try {
+    const j = JSON.parse(readFileSync(join(ROOT, '.claude-plugin', 'plugin.json'), 'utf8'));
+    if (j && typeof j.version === 'string') return j.version;
+  } catch { /* fall through */ }
+  return '0.0.0';
 }
 
 // ---- main ----
@@ -186,13 +213,17 @@ for (const dot of ['.opencode', '.codex']) {
 }
 
 // Post-step B: skills non_user_invocable sao DOUTRINA (lidas por agentes), nunca
-// comandos. Vao para o bundle privado `_dimmy-dev/skills/_knowledge/` em ambos os
-// providers — nao sao superficie discoverable (skills/ na raiz e so para skills
-// INVOCAVEIS; as _knowledge sao referencia, infra privada).
+// comandos. Vao para `_dimmy-dev/knowledge/` (nome LIMPO, na RAIZ do bundle, sibling
+// de _core/schemas/templates/migrations/hooks) em ambos os providers — exatamente
+// como o global-plugins 2.0.0 projeta sua doutrina em `_<slug>/knowledge/`. NUNCA um
+// `skills/` dentro do bundle: `skills/` e superficie PADRAO (reserved) que o provider
+// descobre na RAIZ do home — coloca-la no bundle e anti-padrao. A doutrina knowledge/
+// e referencia consultavel, infra privada; nenhum agente a referencia por esse path
+// (agentes leem `skills/<nome>/SKILL.md`, lido pelo Claude whole-repo direto de skills/).
 const protocolar = nonInvocableSkills();
 let relocated = 0;
 for (const dot of ['.opencode', '.codex']) {
-  const knowledge = join(ROOT, dot, BUNDLE, 'skills', '_knowledge');
+  const knowledge = join(ROOT, dot, BUNDLE, 'knowledge');
   for (const name of protocolar) {
     const from = join(ROOT, 'skills', name);
     if (existsSync(from) && statSync(from).isDirectory()) {
@@ -211,7 +242,9 @@ if (existsSync(cxSkillsRoot)) {
       if (existsSync(stale)) { rmSync(stale, { recursive: true, force: true }); }
     }
   }
-  // Limpar um _knowledge/ legado solto na raiz do skills do Codex (pre-v1.30.0).
+  // Limpar um _knowledge/ legado solto na RAIZ do skills do Codex (pre-v1.30.0) — local
+  // DIFERENTE do bundle. O bundle inteiro (incl. um skills/_knowledge/ legado de projecoes
+  // pre-v1.31.0) ja e destruido pelo wipe pre-apply de `_dimmy-dev/` acima.
   const staleKnowledge = join(cxSkillsRoot, '_knowledge');
   if (existsSync(staleKnowledge)) { rmSync(staleKnowledge, { recursive: true, force: true }); }
 }
@@ -240,9 +273,30 @@ if (existsSync(join(ROOT, 'providers', 'codex', 'plugin.json'))) {
   nCx += 1;
 }
 
+// Post-step E (v1.31.0+): provenance stamp — install-state.json no bundle privado
+// de cada provider (convencao global-plugins 2.0.0). schemaVersion = versao deste
+// install (chave de gating de migracao); generatedWith = release que autorou o
+// install. Aditivo, idempotente (re-emite byte-identico). NAO toca os underscores
+// semanticos (ver _core/NAMESPACING_EXCEPTION_PROTOCOL.md).
+const VERSION = pluginVersion();
+let stamps = 0;
+const stampTargets = [['.opencode', 'opencode'], ['.codex', 'codex']];
+for (const [dot, provider] of stampTargets) {
+  const bundleDir = join(ROOT, dot, BUNDLE);
+  mkdirSync(bundleDir, { recursive: true });
+  const stamp = {
+    plugin: LABEL,
+    schemaVersion: VERSION,
+    generatedWith: `${LABEL}@${VERSION}`,
+    provider,
+  };
+  writeFileSync(join(bundleDir, 'install-state.json'), `${JSON.stringify(stamp, null, 2)}\n`);
+  stamps++;
+}
+
 const ok = results.every((r) => r.ok);
 process.stdout.write(`${JSON.stringify({
-  mode: 'apply', ok, label: LABEL, bundle: BUNDLE,
+  mode: 'apply', ok, label: LABEL, bundle: BUNDLE, version: VERSION,
   engine_applied: results.map(r => ({ target: r.target, ops: (r.results || []).length, ok: r.ok })),
   merge_target_dirs_pre_wiped: preCleaned,
   legacy_layout_cleaned: cleaned,
@@ -250,5 +304,6 @@ process.stdout.write(`${JSON.stringify({
   non_invocable_skills_files_placed_in_bundle: relocated,
   non_invocable_skills: protocolar,
   hook_adapters: { opencode: nOc, codex: nCx },
+  provenance_stamps_written: stamps,
 }, null, 2)}\n`);
 process.exit(ok ? 0 : 1);

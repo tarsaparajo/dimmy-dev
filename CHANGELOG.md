@@ -4,6 +4,37 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.31.0] - 2026-06-22
+
+### Minor — Alinhamento a convencoes recentes do global-plugins (1.1.0 / 2.0.0), aditivo e sem degradar funcionalidade
+
+O dimmy-dev e re-semeado segundo as convencoes recentes do global-plugins **no que e seguro e aditivo**, e formaliza a **fronteira de excecao** dos seus underscores semanticos. Toda mudanca e plugin-side aditiva — **sem mudanca de substrato (MI-1 preservado), sem degradar nenhuma funcionalidade**. Escopo `provider_install` / `affects_materialized_projects: false`; **Claude Code nao afetado**. A engine 0.8.1 bundlada permanece **frozen e intocada**.
+
+#### Added
+
+- **Provenance stamp (convencao global-plugins 2.0.0).** `scripts/project-dimmy.mjs` ganha o **Post-step E**: emite `install-state.json` no bundle privado de cada provider (`.opencode/_dimmy-dev/install-state.json`, `.codex/_dimmy-dev/install-state.json`) com `schemaVersion` (versao deste install — chave de gating de migracao), `generatedWith` (`dimmy-dev@<versao>` — release que autorou o install), `plugin` e `provider`. Lido de `VERSION` (fallback `.claude-plugin/plugin.json#version`). Aditivo, idempotente (re-emite byte-identico). Habilita rastreabilidade e futura migracao version-gated.
+- **`VERSION`** — arquivo de uma linha (`1.31.0`) espelhando `.claude-plugin/plugin.json#version`; fonte do `schemaVersion` do provenance stamp. Governanca de child global-plugins que faltava.
+- **`EVOLUTION.md`** — ledger append-only de evolucoes alinhadas a convencoes do global-plugins (estreito: so namespacing/conformidade multi-provider). Primeira entrada = v1.31.0. Governanca de child global-plugins.
+- **`_core/NAMESPACING_EXCEPTION_PROTOCOL.md`** — protocolo canonico que declara a fronteira entre **underscore semantico** (doutrina funcional do dimmy: `_core/` ~293 refs, `_graph/` ~123, `_strategic/` ~28, `_dag.md` ~59, `_definitions/`, `_review.md`, `_mode.md` — referenciados por path literal e materializados no Brain do usuario) e **underscore de namespacing** (so o bundle `_dimmy-dev/`). Formaliza por que o dimmy-dev e excecao a "clean bundle-member names" 2.0.0.
+
+#### Fixed
+
+- **Destino de projecao da doutrina nao-invocavel: `_dimmy-dev/skills/_knowledge/` -> `_dimmy-dev/knowledge/`.** O `scripts/project-dimmy.mjs` (Post-step B) projetava as 8 skills `non_user_invocable` para `_dimmy-dev/skills/_knowledge/<nome>/` — errado de **duas** formas: (1) criava um `skills/` DENTRO do bundle privado, mas `skills/` e superficie PADRAO (reserved) que o provider descobre na RAIZ do home, nunca no bundle; (2) usava `_knowledge` aninhado com underscore redundante. Agora projeta para **`_dimmy-dev/knowledge/<nome>/`** — nome LIMPO, na RAIZ do bundle, sibling de `_core/`/`schemas/`/`templates/`/`migrations/`/`hooks/` — exatamente como o global-plugins 2.0.0 projeta sua doutrina em `_<slug>/knowledge/` (verificado: `ls _<slug>/` do GP = `engine install-state.json knowledge`, sem `skills/`). Fix de **uma linha** no Post-step B (destino `join(BUNDLE, 'skills', '_knowledge')` -> `join(BUNDLE, 'knowledge')`); **nenhum agente referencia esse path** (a doutrina e lida como `skills/<nome>/SKILL.md`, do canonical, pelo Claude whole-repo), entao a correcao nao quebra nada. O wipe pre-apply do bundle inteiro elimina qualquer `skills/_knowledge/` stale de projecoes anteriores. **Origem do bug:** o `project-dimmy.mjs` (escrito a mao sobre a engine 0.8.1 frozen) herdou o padrao legado `skills/_knowledge` da engine 0.8.x; o global-plugins 2.0.0 ja corrigiu isso para `knowledge/` top-level. **NAO e um defeito do global-plugins 2.0.0** — a projecao dele e source-scan-based e nunca cria pasta ausente da fonte.
+
+#### Excecao formalizada (nao migrado — preserva funcionalidade)
+
+- **Underscores semanticos NAO sao renomeados nem movidos.** A convencao 2.0.0 nem os tocaria: `classifyTopLevelDir` so decide PLACEMENT (raiz vs bundle), nunca renomeia — `_core` ja esta correto em `_dimmy-dev/_core/`. Renomear quebraria 293+ referencias de agentes e o Brain de projetos materializados.
+- **Destino do bundle = `knowledge/` limpo (corrigido acima); relocacao da FONTE canonical `skills/<nome>` fica DIFERIDA.** A fonte canonical das 8 skills protocolares permanece em `skills/<nome>/` ate o dimmy-dev migrar para engine global-plugins >=2.0.0 com reescritor G5 — o Claude (whole-repo) le a doutrina de `skills/` direto e os agentes referenciam `skills/<nome>/SKILL.md`, entao mover a FONTE quebraria o Claude. Isto e independente do destino no bundle (ja corrigido para `knowledge/`).
+- **`_engine` -> `engine` da 2.0.0 e no-op** — o dimmy-dev nunca projeta `_engine`/`dist` (a engine vive so no repo; OpenCode carrega o plugin TS de `plugins/`).
+
+#### Migrations
+
+- **[migrations/v1.30.2-to-v1.31.0.md](migrations/v1.30.2-to-v1.31.0.md)** — aditiva (`breaking_changes: false`, `auto_applicable: true`, `rollback_supported: true`), `scope: provider_install`. Adiciona o `install-state.json` ao bundle de provider; nao renomeia nem move nenhum path funcional. Detection idempotente; rollback remove apenas o stamp. Registrada na tabela de `migrations/README.md` (`total_migrations` 39 -> 40). Claude Code nao afetado.
+
+#### Acao do usuario apos upgrade
+
+- Regenerar e recopiar os dotfolders: `node scripts/project-dimmy.mjs --apply`, depois `cp -R .opencode/. ~/.config/opencode/` e `cp -R .codex/. ~/.codex/`. Sem re-trust de hook (o `command` do Codex nao mudou). Projetos materializados nao precisam de acao (`affects_materialized_projects: false`).
+
 ## [1.30.2] - 2026-06-21
 
 ### Patch — Owner-prefix nos agentes OpenCode (`@` consistente com `/`)
