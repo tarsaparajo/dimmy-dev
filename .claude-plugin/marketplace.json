@@ -1,0 +1,38 @@
+{
+  "name": "dimmy-dev",
+  "owner": {
+    "name": "Tarsa Parajo",
+    "email": "tarsaparajo@gmail.com"
+  },
+  "metadata": {
+    "description": "Sistema operacional schema-driven e spec-driven multi-provider (Claude Code + OpenCode + Codex CLI) para documentacao, evolucao arquitetural e implementacao."
+  },
+  "plugins": [
+    {
+      "name": "dimmy-dev",
+      "source": "./",
+      "description": "Conduz um produto do briefing em linguagem natural a implementacao: modelagem multi-lente (32 lentes / 8 ondas / 2 gates), decisoes arquiteturais, congelamento de stack, SDD e evolucao incremental. MULTI-PROVIDER.",
+      "version": "1.31.0",
+      "author": {
+        "name": "Tarsa Parajo",
+        "email": "tarsaparajo@gmail.com"
+      },
+      "homepage": "https://github.com/tarsaparajo/dimmy-dev#readme",
+      "repository": "https://github.com/tarsaparajo/dimmy-dev",
+      "license": "Proprietary",
+      "keywords": [
+        "architecture",
+        "documentation",
+        "modeling",
+        "schema-driven",
+        "spec-driven",
+        "sdd",
+        "multi-provider",
+        "harness",
+        "security"
+      ],
+      "category": "developer-tools",
+      "strict": true
+    }
+  ]
+}
