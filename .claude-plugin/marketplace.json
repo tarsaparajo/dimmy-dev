@@ -27,9 +27,21 @@
         "schema-driven",
         "spec-driven",
         "sdd",
-        "multi-provider",
+        "brain",
+        "briefing",
         "harness",
-        "security"
+        "agentic",
+        "eval-driven",
+        "edd",
+        "static-code-quality",
+        "cyclomatic-complexity",
+        "maintainability",
+        "strategic-mapping",
+        "agnose",
+        "security",
+        "owasp",
+        "threat-modeling",
+        "multi-provider"
       ],
       "category": "developer-tools",
       "strict": true
