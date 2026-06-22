@@ -8,20 +8,31 @@
 //   1. Le a versao canonica de .claude-plugin/plugin.json e sincroniza a chip
 //      "vX.Y.Z" dentro do hero.svg — assim um bump de versao reflete no hero
 //      sem edicao manual. (--check apenas reporta drift, nao escreve.)
-//   2. Converte hero.svg -> hero.png usando o primeiro conversor disponivel no
-//      ambiente (sem dependencia npm obrigatoria): rsvg-convert, resvg, inkscape,
-//      magick/convert, ou sharp via `npx --no-install`. Se nenhum existir, falha
-//      com instrucoes claras (o SVG continua valido e versionado de qualquer forma).
+//   2. Converte hero.svg -> hero.png pelo padrao SEM-DEPENDENCIAS do global-plugins:
+//      um fallback escalonado que NAO baixa nada e NUNCA falha duro — tenta, em
+//      ordem, o primeiro que funcionar:
+//        a. `sharp`            (require guardado em try/catch — so se ja instalado)
+//        b. `@resvg/resvg-js`  (require guardado em try/catch — so se ja instalado)
+//        c. browser headless ja presente na maquina (Chrome / Chromium / Edge) via
+//           `--headless=new --screenshot` sobre um HTML temporario que embute o SVG
+//        d. senao, imprime o passo manual e sai com sucesso (exit 0) — o hero.svg
+//           segue valido e versionado; o PNG e best-effort.
+//      Nenhum `require` e dependencia dura (ambos guardados); o caminho do browser
+//      usa apenas o que ja existe. Sem librsvg/cairosvg/inkscape/imagemagick.
 //
 // Uso:
 //   node scripts/render-hero.mjs            # sincroniza versao + gera PNG
 //   node scripts/render-hero.mjs --check    # so reporta drift de versao (read-only, exit!=0 se drift)
 //   node scripts/render-hero.mjs --svg-only # so sincroniza a versao no SVG, nao gera PNG
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync, existsSync, mkdtempSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SVG = join(ROOT, 'assets', 'hero.svg');
@@ -76,53 +87,63 @@ if (current !== version) {
 if (CHECK) { log('check ok — sem drift de versao'); process.exit(0); }
 if (SVG_ONLY) { log('--svg-only: PNG nao gerado'); process.exit(0); }
 
-// 2. converte SVG -> PNG com o primeiro conversor disponivel
-function has(bin) { return spawnSync(bin, ['--version'], { stdio: 'ignore' }).status === 0; }
-function run(bin, argv) {
-  const r = spawnSync(bin, argv, { stdio: ['ignore', 'inherit', 'inherit'] });
-  return r.status === 0;
-}
+// 2. converte SVG -> PNG pelo padrao SEM-DEPENDENCIAS (global-plugins):
+//    sharp -> @resvg/resvg-js -> browser headless -> passo manual. Best-effort,
+//    nunca falha duro. O hero ja foi sincronizado no disco; o PNG e a saida final.
+const svgBuf = readFileSync(SVG);
 
-const converters = [
-  { bin: 'rsvg-convert', argv: ['-w', String(WIDTH), '-h', String(HEIGHT), '-o', PNG, SVG] },
-  { bin: 'resvg', argv: ['-w', String(WIDTH), SVG, PNG] },
-  { bin: 'inkscape', argv: [SVG, '--export-type=png', `--export-filename=${PNG}`, `--export-width=${WIDTH}`] },
-  { bin: 'magick', argv: ['-background', 'none', '-density', '144', SVG, '-resize', `${WIDTH}x${HEIGHT}`, PNG] },
-  { bin: 'convert', argv: ['-background', 'none', '-density', '144', SVG, '-resize', `${WIDTH}x${HEIGHT}`, PNG] },
-];
+// a. sharp (require guardado — dependencia NAO declarada)
+try {
+  const sharp = require('sharp');
+  await sharp(svgBuf).resize(WIDTH, HEIGHT).png().toFile(PNG);
+  log(`PNG gerado: ${PNG} (sharp)`);
+  process.exit(0);
+} catch { /* sharp ausente — proximo */ }
 
-for (const c of converters) {
-  if (has(c.bin)) {
-    log(`convertendo com ${c.bin}...`);
-    if (run(c.bin, c.argv)) { log(`PNG gerado: ${PNG}`); process.exit(0); }
-    fail(`${c.bin} falhou na conversao`);
+// b. @resvg/resvg-js (require guardado — dependencia NAO declarada)
+try {
+  const { Resvg } = require('@resvg/resvg-js');
+  const png = new Resvg(svgBuf.toString('utf8'), { fitTo: { mode: 'width', value: WIDTH } }).render().asPng();
+  writeFileSync(PNG, png);
+  log(`PNG gerado: ${PNG} (@resvg/resvg-js)`);
+  process.exit(0);
+} catch { /* resvg-js ausente — proximo */ }
+
+// c. browser headless ja presente na maquina (Chrome / Chromium / Edge).
+//    Embute o SVG como <img> num HTML temporario e tira um screenshot do
+//    viewport ${WIDTH}x${HEIGHT} — fundo transparente, sem GPU, escala 1:1.
+try {
+  const tmp = mkdtempSync(join(tmpdir(), 'dimmy-hero-'));
+  const htmlPath = join(tmp, 'p.html');
+  writeFileSync(join(tmp, 'hero.svg'), svgBuf);
+  writeFileSync(
+    htmlPath,
+    `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:transparent}` +
+    `img{display:block;width:${WIDTH}px;height:${HEIGHT}px}</style><img src="hero.svg">`
+  );
+  const candidates = [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    'google-chrome', 'chromium', 'chromium-browser', 'msedge',
+  ];
+  for (const bin of candidates) {
+    try {
+      execFileSync(bin, [
+        '--headless=new', '--disable-gpu', '--hide-scrollbars',
+        '--force-device-scale-factor=1', '--default-background-color=00000000',
+        `--window-size=${WIDTH},${HEIGHT}`, `--screenshot=${PNG}`, `file://${htmlPath}`,
+      ], { stdio: 'ignore' });
+      if (existsSync(PNG)) { log(`PNG gerado: ${PNG} (chrome headless: ${bin})`); process.exit(0); }
+    } catch { /* tenta o proximo browser */ }
   }
-}
+} catch { /* nenhum browser disponivel */ }
 
-// fallback: sharp via npx, sem instalar nada permanentemente
-const sharpProbe = spawnSync('npx', ['--no-install', 'sharp', '--version'], { stdio: 'ignore' });
-if (sharpProbe.status === 0) {
-  log('convertendo com sharp (npx)...');
-  const code = `import sharp from 'sharp';await sharp('${SVG}').resize(${WIDTH},${HEIGHT}).png().toFile('${PNG}');`;
-  if (run('npx', ['--no-install', 'node', '-e', code])) { log(`PNG gerado: ${PNG}`); process.exit(0); }
-}
-
-// fallback: cairosvg (Python)
-for (const py of ['python3', 'python']) {
-  if (spawnSync(py, ['-c', 'import cairosvg'], { stdio: 'ignore' }).status === 0) {
-    log(`convertendo com cairosvg (${py})...`);
-    const code = `import cairosvg;cairosvg.svg2png(url=r'${SVG}',write_to=r'${PNG}',output_width=${WIDTH},output_height=${HEIGHT})`;
-    if (run(py, ['-c', code])) { log(`PNG gerado: ${PNG}`); process.exit(0); }
-  }
-}
-
-fail(
-  'nenhum conversor SVG->PNG encontrado. Instale UM destes e rode de novo:\n' +
-  '  - rsvg-convert   (brew install librsvg / apt install librsvg2-bin)\n' +
-  '  - resvg          (cargo install resvg)\n' +
-  '  - inkscape       (brew install inkscape)\n' +
-  '  - imagemagick    (brew install imagemagick — fornece magick/convert)\n' +
-  '  - sharp          (npm i -g sharp)\n' +
-  '  - cairosvg       (pip install cairosvg)\n' +
-  'O hero.svg permanece valido e versionado — o README pode apontar para o SVG enquanto isso.'
+// d. nenhum rasterizador disponivel — imprime o passo manual e SAI COM SUCESSO.
+//    O hero.svg ja esta valido e versionado; o PNG e best-effort.
+log(`hero.svg pronto e versionado; nenhum rasterizador encontrado (sharp / @resvg/resvg-js / Chrome headless).`);
+log(
+  `Para produzir o ${PNG}: instale UM rasterizador opcional (npm i -D sharp) e rode de novo, ` +
+  `ou abra o hero.svg num browser/editor vetorial e exporte hero.png em ${WIDTH}x${HEIGHT}.`
 );
+process.exit(0);

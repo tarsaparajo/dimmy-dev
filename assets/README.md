@@ -20,7 +20,11 @@ A versão exibida na chip do hero (`>vX.Y.Z · Mês Ano<`) é lida de
 `.claude-plugin/plugin.json` — um bump de versão é refletido no hero ao rodar o
 script. O sufixo opcional `· Mês Ano` é **preservado** na sincronização.
 
-## Conversão SVG → PNG
+## Conversão SVG → PNG (padrão **sem dependências**)
+
+A conversão segue o padrão sem-dependências do `global-plugins`: **não baixa
+nada** e **nunca falha duro**. O `hero.svg` é a fonte da verdade; o `hero.png` é
+best-effort. O motor de render é apenas o conversor — o **design do SVG não muda**.
 
 ### Dimensões (preservar o aspect ratio — não achatar)
 
@@ -30,43 +34,35 @@ WIDTH / ratio`, com `WIDTH = 1280` e `ratio = 2400/1350 = 1.778`, resultando em
 `1280×360` sobre um SVG 16:9) **achata/distorce** o hero. Se o `viewBox` do
 `hero.svg` mudar, a altura recalcula sozinha.
 
-### Cadeia de conversores (fallback automático)
+### Cadeia de rasterização (fallback escalonado, zero-instalação)
 
-O script não embute conversor — procura o **primeiro disponível** no ambiente,
-nesta ordem, e usa-o:
+O script tenta, **em ordem**, o primeiro que funcionar — sem instalar nada:
 
-| Ordem | Conversor | Instalação |
-|-------|-----------|------------|
-| 1 | `rsvg-convert` (librsvg) | `brew install librsvg` · `apt install librsvg2-bin` |
-| 2 | `resvg` | `cargo install resvg` |
-| 3 | `inkscape` | `brew install inkscape` |
-| 4 | `magick` (ImageMagick) | `brew install imagemagick` |
-| 5 | `convert` (ImageMagick legado) | idem |
-| 6 | `sharp` (via `npx --no-install`) | só se já estiver no cache npm |
-| 7 | `cairosvg` (Python) | ver nota abaixo |
+| Ordem | Rasterizador | Como é usado | Instalação |
+|-------|--------------|--------------|------------|
+| 1 | `sharp` | `require('sharp')` guardado em `try/catch` | opcional (`npm i -D sharp`); só se já presente |
+| 2 | `@resvg/resvg-js` | `require('@resvg/resvg-js')` guardado em `try/catch` | opcional; só se já presente |
+| 3 | **browser headless** (Chrome / Chromium / Edge) | `--headless=new --screenshot` sobre um HTML temporário que embute o SVG como `<img>` | **nenhuma** — usa o browser que já existe na máquina |
+| 4 | passo manual | imprime instrução e **sai com sucesso** (`exit 0`) | — |
 
-Se **nenhum** existir, o script falha com instruções de instalação e o `hero.svg`
-segue válido e versionado (o README pode apontar para o SVG enquanto isso).
+Os dois `require` (`sharp`, `@resvg/resvg-js`) são **guardados** — o projeto
+**não declara dependência dura** de nenhum deles. O caminho do browser usa só o
+que já está instalado (Chrome/Chromium/Edge são quase sempre presentes em máquina
+de dev). Se nada existir, o script imprime o passo manual e **sai com sucesso** —
+o `hero.svg` permanece válido e versionado (o README pode apontar para o SVG
+enquanto isso). **Não há mais** dependência de `librsvg`/`cairosvg`/`inkscape`/
+`imagemagick`/Python.
 
-### cairosvg (conversor #7) — nota de ambiente
+### Produção manual do PNG (passo 4)
 
-`cairosvg` é um módulo Python. Em sistemas com Python gerenciado pelo Homebrew
-(macOS) o `pip install` global é bloqueado por [PEP 668](https://peps.python.org/pep-0668/)
-(`externally-managed-environment`), e `--user` não basta. Use um **virtualenv**
-isolado — sem tocar no Python do sistema:
+Se nenhum rasterizador for encontrado, abra o `assets/hero.svg` num browser ou
+editor vetorial e exporte `assets/hero.png` em **1280×720** — ou instale um
+rasterizador opcional e rode de novo:
 
 ```bash
-python3 -m venv /tmp/cairosvg-venv
-/tmp/cairosvg-venv/bin/pip install cairosvg
-# gerar respeitando o aspect ratio (1280×720):
-/tmp/cairosvg-venv/bin/python -c "import cairosvg; cairosvg.svg2png(\
-url='assets/hero.svg', write_to='assets/hero.png', output_width=1280, output_height=720)"
+npm i -D sharp && node scripts/render-hero.mjs
 ```
 
-Para o script detectar o `cairosvg` do venv automaticamente, ative-o
-(`source /tmp/cairosvg-venv/bin/activate`) antes de rodar `node scripts/render-hero.mjs`,
-ou instale `cairosvg` num Python que esteja no `PATH` como `python3`/`python`.
-
-> Referência fiel para SVG: `rsvg-convert` e `cairosvg` produzem rasterização de
-> alta qualidade (Cairo). O `hero.png` canônico atual (~135 KB, 1280×720) foi
-> gerado por `cairosvg`.
+> O `hero.png` canônico (1280×720) é gerado pelo primeiro rasterizador disponível
+> na cadeia acima; em macOS com Google Chrome instalado, o caminho do **browser
+> headless** já resolve sem nenhuma instalação adicional.
