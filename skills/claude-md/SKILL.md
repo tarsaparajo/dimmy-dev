@@ -1,24 +1,24 @@
 ---
-description: "Regenera CLAUDE.md de subpasta do app. Aciona claude-md-generator. v1.22.0+: principios de qualidade resolvidos dinamicamente via DAG + apontamentos canonized + TDD/EDD. Suporta modos --check (read-only diff) e --refresh-canonized (apos /canonize)."
+description: "Regenera AGENTS.md de subpasta do app (substrato real; CLAUDE.md e symlink). Aciona claude-md-generator. v1.22.0+: principios de qualidade resolvidos dinamicamente via DAG + apontamentos canonized + TDD/EDD. Suporta modos --check (read-only diff) e --refresh-canonized (apos /canonize)."
 argument-hint: "[subpasta | --check [subpasta] | --refresh-canonized [subpasta]]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Write, Edit, Glob, Grep]
 ---
 
-# /claude-md — Regeneracao de CLAUDE.md de App
+# /claude-md — Regeneracao de AGENTS.md de App (CLAUDE.md symlink)
 
 ## Contexto
 
-O usuario quer gerar, regenerar, auditar ou refresh canonized pointers do CLAUDE.md de uma subpasta do app.
+O usuario quer gerar, regenerar, auditar ou refresh canonized pointers do AGENTS.md (substrato real; CLAUDE.md e symlink) de uma subpasta do app.
 
 ## Instrucoes
 
 1. Resolver o contexto do projeto lendo `metadata.yaml`.
 2. Interpretar o argumento:
-   - **Caminho da subpasta (sem flag):** Gerar/regenerar CLAUDE.md desta subpasta com resolucao completa.
+   - **Caminho da subpasta (sem flag):** Gerar/regenerar AGENTS.md (com CLAUDE.md symlink) desta subpasta com resolucao completa.
    - **Sem argumento:** Listar subpastas do app e perguntar qual regenerar, ou regenerar todas.
-   - **`--check [subpasta]` (v1.22.0+):** Modo **read-only** — reporta diff entre CLAUDE.md atual e o que seria gerado com DAG corrente. Nao escreve em disco. Util para auditoria sem disruption.
+   - **`--check [subpasta]` (v1.22.0+):** Modo **read-only** — reporta diff entre AGENTS.md atual (substrato real; CLAUDE.md e symlink) e o que seria gerado com DAG corrente. Nao escreve em disco. Util para auditoria sem disruption.
    - **`--refresh-canonized [subpasta]` (v1.22.0+):** Reexecuta apenas passo 4.6 do agente (canonized pointers). Util apos `/canonize core/{tema}/` para materializar apontamento sem refazer toda a resolucao.
 3. Acionar `claude-md-generator` com modo apropriado.
 
@@ -27,15 +27,15 @@ O usuario quer gerar, regenerar, auditar ou refresh canonized pointers do CLAUDE
 ### Modo padrao (regeneracao completa)
 
 ```bash
-/claude-md frontend/web              # regenera CLAUDE.md de uma subpasta
-/claude-md                           # regenera CLAUDE.md de TODAS as subpastas
+/claude-md frontend/web              # regenera AGENTS.md de uma subpasta (CLAUDE.md symlink)
+/claude-md                           # regenera AGENTS.md de TODAS as subpastas (CLAUDE.md symlink)
 ```
 
 Executa passos 0-7 do `claude-md-generator`:
 - Resolucao dinamica de principios via DAG (passo 4.5, v1.22.0+).
 - Resolucao de canonized pointers via grafo (passo 4.6, v1.22.0+).
 - Resolucao de disciplinas TDD+EDD (passo 4.7, v1.22.0+).
-- Materializa CLAUDE.md com frontmatter rastreavel (`claude_md_template_version`, `code_quality_catalog_version`, `dag_snapshot_run_id`, `resolved_principles`, `canonized_pointers`, `validation_disciplines`).
+- Materializa AGENTS.md (substrato real; CLAUDE.md e symlink) com frontmatter rastreavel (`claude_md_template_version`, `code_quality_catalog_version`, `dag_snapshot_run_id`, `resolved_principles`, `canonized_pointers`, `validation_disciplines`).
 
 ### Modo `--check` (v1.22.0+)
 
@@ -74,7 +74,7 @@ Reexecuta apenas passo 4.6 do agente. Preserva resolved_principles e validation_
 
 ## Pos-condicoes
 
-- CLAUDE.md materializado em `{slug}-app/<subpasta>/CLAUDE.md` com frontmatter rastreavel (modos padrao e `--refresh-canonized`).
+- AGENTS.md materializado em `{slug}-app/<subpasta>/AGENTS.md` (com CLAUDE.md symlink -> AGENTS.md) com frontmatter rastreavel (modos padrao e `--refresh-canonized`).
 - Relatorio estruturado de diff no terminal (modo `--check`, sem escrita em disco).
 
 ## Referencias

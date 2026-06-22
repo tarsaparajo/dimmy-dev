@@ -1,6 +1,6 @@
 ---
-description: "Diff entre arquivos canonicos de _core/ e PLUGIN_BRIEFING.md + auditoria estrutural cruzada entre _core/, agentes, skills, schemas, templates e migrations/. Read-only — reporta dissonancias, nao altera arquivos. v1.25.0+ ganha modos: --version-marker-audit (drift entre plugin.json/CLAUDE.md/PLAYBOOK/README/GUIDE), --orphan-skills (detectar skills mortas sem consumidor), --migration-index-audit (drift README.md migrations vs arquivos fisicos), --materialized-claude-md (drift entre CLAUDE.md de projeto e Brain real)."
-argument-hint: "[--strict | --summary | --section <nome> | --structural | --full | --version-marker-audit | --orphan-skills | --migration-index-audit | --materialized-claude-md]"
+description: "Diff entre arquivos canonicos de _core/ e PLUGIN_BRIEFING.md + auditoria estrutural cruzada entre _core/, agentes, skills, schemas, templates e migrations/. Read-only — reporta dissonancias, nao altera arquivos. v1.25.0+ ganha modos: --version-marker-audit (drift entre plugin.json/VERSION/codex plugin.json/CLAUDE.md/PLAYBOOK/README/GUIDE/hero — bump-targets de _core/BUMP_PROTOCOL.md), --orphan-skills (detectar skills mortas sem consumidor), --migration-index-audit (drift README.md migrations vs arquivos fisicos), --materialized-claude-md (drift entre CLAUDE.md de projeto e Brain real). v1.31.0+ ganha --substrate-filename (findings substrate_filename_violation + substrate_filename_doc_drift — Principio do Output Unico AGENTS.md)."
+argument-hint: "[--strict | --summary | --section <nome> | --structural | --full | --version-marker-audit | --orphan-skills | --migration-index-audit | --materialized-claude-md | --substrate-filename]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Glob, Grep]
@@ -27,7 +27,8 @@ Read-only. Nao altera arquivos. Apenas reporta.
 - `--version-marker-audit` (v1.25.0+): audita drift entre marcadores de versao em `plugin.json#version`, `CLAUDE.md#Versao`, `_core/ARCHITECTURAL_PLAYBOOK.md#Plugin atual`, `README.md` linhas de contagem com label de versao, `GUIDE.md#Versao do plugin`. Finding novo `plugin_version_marker_drift` quando qualquer um diverge. Suporta `--auto-fix` (v1.26.0+ — nao implementado em v1.25.0).
 - `--orphan-skills` (v1.25.0+): detecta skills publicas (`non_user_invocable: false`) sem consumidor em agentes, sem mencao em CLAUDE.md/PLAYBOOK, sem ser invocada por outras skills. Finding novo `orphan_skill_marker`. Exceto skills protocolares (`non_user_invocable: true` + `protocol_skill_role: internal_canonical_reference`) que sao consumo agente-side por construcao.
 - `--migration-index-audit` (v1.25.0+): detecta drift entre `migrations/README.md` indice e arquivos fisicos. Findings novos `migration_file_orphan` (arquivo `v{X}-to-v{Y}.md` sem entry no README) e `migration_index_orphan` (entry no README sem arquivo fisico). Estende Categoria G existente.
-- `--materialized-claude-md` (v1.25.0+): finding novo `materialized_claude_md_drift` — audita CLAUDE.md de projeto materializado (mantido pelo `project-structure-curator`) contra estado real do Brain (`metadata.yaml#plugin_version` vs linha "Plugin: dimmy-dev vX.Y.Z"; `briefing/briefing.md#frontmatter.version` vs linha "Briefing atual: vX.Y.Z (iteracao N)"; estrutura de pastas declarada vs real via Glob). Exige projeto materializado disponivel.
+- `--materialized-claude-md` (v1.25.0+): finding novo `materialized_claude_md_drift` — audita CLAUDE.md de projeto materializado (mantido pelo `project-structure-curator`) contra estado real do Brain (`metadata.yaml#plugin_version` vs linha "Plugin: dimmy-dev vX.Y.Z"; `briefing/briefing.md#frontmatter.version` vs linha "Briefing atual: vX.Y.Z (iteracao N)"; estrutura de pastas declarada vs real via Glob). Exige projeto materializado disponivel. **(v1.31.0+)** ganha tambem o guard `substrate_filename_violation` por location (ver Categoria V).
+- `--substrate-filename` (v1.31.0+): findings `substrate_filename_violation` (write-hole de codigo/procedimento: CLAUDE.md arquivo regular onde se espera symlink, ou agente write-enabled com Write/Edit em path CLAUDE.md) + `substrate_filename_doc_drift` (residuo de prosa: doc/skill/schema que nomeia CLAUDE.md como output gerado sem qualificador "symlink"/"AGENTS.md real"). Enforcement do **Principio do Output Unico — AGENTS.md** (`_core/SUBSTRATE_FILENAME_PROTOCOL.md`). Ver Categoria V.
 - (vazio): relatorio documental completo, sem flag de falha.
 
 ## Instrucoes
@@ -349,22 +350,28 @@ Categoria reflexiva ao plugin (audita projetos materializados) + estrutural (aud
 
 ### R) Version-marker drift (v1.25.0+) — `--version-marker-audit`
 
-Detecta drift entre marcadores de versao do plugin em arquivos canonicos vivos. Origem do gap: `_core/ARCHITECTURAL_PLAYBOOK.md` declarava versao defasada enquanto `plugin.json` ja bumpou (gap C1-G1/G2/C4-G6 da auditoria E2E v1.24.1).
+Detecta drift entre marcadores de versao do plugin em arquivos canonicos vivos. Origem do gap: `_core/ARCHITECTURAL_PLAYBOOK.md` declarava versao defasada enquanto `plugin.json` ja bumpou (gap C1-G1/G2/C4-G6 da auditoria E2E v1.24.1). **(v1.31.0+)** O conjunto auditado e o catalogo canonico de bump-targets A-E declarado em `_core/BUMP_PROTOCOL.md` — esta categoria e o enforcement desse protocolo (estendida em v1.31.0 com `VERSION`, `providers/codex/plugin.json` e a chip do hero).
 
-1. **Fontes a comparar:**
-   - `plugin.json#version` (canonico — fonte da verdade)
-   - `CLAUDE.md` raiz linha `**Versao:** X.Y.Z` (espelho operacional)
+1. **Fontes a comparar (bump-targets canonicos — ver `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-10-versionamento.md`):**
+   - `.claude-plugin/plugin.json#version` (canonico — fonte da verdade)
+   - `VERSION` (arquivo de uma linha; fonte do `schemaVersion` do provenance stamp) — **(v1.31.0+)**
+   - `providers/codex/plugin.json#version` (metadata do bundle Codex) — **(v1.31.0+)**
+   - `CLAUDE.md`/`AGENTS.md` raiz linha `**Versao:** X.Y.Z` (espelho operacional; `CLAUDE.md` e symlink)
    - `_core/ARCHITECTURAL_PLAYBOOK.md` linha `**Plugin atual:** X.Y.Z` (verdade tecnica)
-   - `README.md` cabecalho e tabela de contagem (label `(vX.Y.Z+)`)
+   - `README.md` badge `versão-X.Y.Z-green` + tabela de contagem (label `(vX.Y.Z+)`)
    - `GUIDE.md` linha `**Versao do plugin:** vX.Y.Z`
+   - `assets/hero.svg` chip/pill `vX.Y.Z` (superficie visual) — **(v1.31.0+)**; equivalente a `node scripts/render-hero.mjs --check`
 
-2. **Finding `plugin_version_marker_drift`:** qualquer arquivo da lista tem versao diferente de `plugin.json#version`. Severidade `high` (drift de contrato canonico — qualquer agente que consume marker fora de plugin.json opera sobre realidade fictícia).
+2. **Finding `plugin_version_marker_drift`:** qualquer arquivo da lista tem versao diferente de `plugin.json#version`. Severidade `high` (drift de contrato canonico — qualquer agente/usuario que consome marker fora de plugin.json opera sobre realidade fictícia).
 
 3. **Sub-categorias:**
-   - `version_drift_claude_md`: CLAUDE.md raiz vs plugin.json.
+   - `version_drift_version_file`: `VERSION` vs plugin.json — **(v1.31.0+)**.
+   - `version_drift_codex_plugin_json`: `providers/codex/plugin.json` vs plugin.json — **(v1.31.0+)**.
+   - `version_drift_claude_md`: CLAUDE.md/AGENTS.md raiz vs plugin.json.
    - `version_drift_playbook`: ARCHITECTURAL_PLAYBOOK.md vs plugin.json.
-   - `version_drift_readme`: README.md (tabela componentes, cabecalho de fases) vs plugin.json.
+   - `version_drift_readme`: README.md (badge, tabela componentes, cabecalho de fases) vs plugin.json.
    - `version_drift_guide`: GUIDE.md vs plugin.json.
+   - `version_drift_hero`: `assets/hero.svg` chip vs plugin.json — **(v1.31.0+)**; rode `node scripts/render-hero.mjs` para sincronizar.
 
 4. **Heuristica:** ignorar mencoes historicas em texto livre (ex: "introduzido em v1.21.0+"). Auditar apenas marcadores de versao **vigente** (CABECALHO, frontmatter, tabela de label de versao).
 
@@ -417,6 +424,19 @@ Audita CLAUDE.md de projeto materializado contra estado real do Brain. Pre-requi
 
 3. **Mensagem orientativa:** "CLAUDE.md raiz do projeto e auto-curado pelo `project-structure-curator` (sub-passo do `/brain-map rebuild`). Drift indica que rebuild nao rodou apos ultima mudanca, OU agente curator tem bug. Acao: rodar `/brain-map rebuild` e revalidar."
 
+### V) Substrate filename — Principio do Output Unico AGENTS.md (v1.31.0+) — `--substrate-filename`
+
+Enforcement do **Principio do Output Unico — AGENTS.md** (`_core/SUBSTRATE_FILENAME_PROTOCOL.md`): todo arquivo de instrucao gerado e `AGENTS.md` (real) + `CLAUDE.md` (symlink); nomear `CLAUDE.md` como output e anti-padrao (write-hole se executado, doc-drift se so prosa). Dois findings:
+
+1. **Finding `substrate_filename_violation`** (severidade `critical`) — write-hole de codigo/procedimento:
+   - **Plugin self (`--structural` tambem dispara):** varre o repo do plugin por qualquer `CLAUDE.md` que seja **arquivo regular** (nao symlink). Excecoes (allowlist): o `CLAUDE.md` raiz do plugin e `_core/CLAUDE.md` quando forem symlink (sao); copy-mode marcado.
+   - **Corpos de agente write-enabled:** qualquer passo que faca `Write`/`Edit` num path literal terminando em `CLAUDE.md` no substrato gerado — EXCETO o padrao guard INV-3 ("Se D/CLAUDE.md e arquivo REAL ... NAO sobrescrever"). Flagra regressoes estilo brain-map Step 15 e prosa-que-define-agente (ex.: "Escreve apenas em {repo-root}/CLAUDE.md").
+   - **Projeto materializado (sob `--materialized-claude-md`):** para cada location esperada (`{repo-root}`, `{slug}-brain/`, cada `{slug}-app/<sub>/`), assertar `readlink CLAUDE.md == AGENTS.md` OU (`metadata.yaml#substrate_filename_mode == copy` E 1a linha de `CLAUDE.md` == marker canonico de copy-mode — ver INV-6). Senao, violacao. Distingue o copy-mode sancionado de uma regressao.
+
+2. **Finding `substrate_filename_doc_drift`** (severidade `medium`) — residuo de prosa/doc: varre `_core/`, `templates/`, `schemas/` e descricoes/corpos de `SKILL.md` por frases-padrao onde `CLAUDE.md` e nomeado como **output gerado** sem o qualificador adjacente "symlink" / "AGENTS.md real" / "(real)". Padroes: `CLAUDE.md de cada subpasta`, `CLAUDE.md de app`, `gera/regenera CLAUDE.md`, `cria {repo-root}/CLAUDE.md`, `{slug}-brain/CLAUDE.md`, `CLAUDE.md raiz do projeto`. **Allowlist (nao flagrar):** arquivos do proprio plugin (`CLAUDE.md` raiz, `_core/CLAUDE.md`), nomes de template/componente (`claude-md-generator`, `skills/claude-md/`, `claude-md-schema.md`, `templates/*claude-md*.md`), guards INV-3 pre-migracao, e mencoes a Principios Inviolaveis 17-19 / indice do plugin.
+
+3. **Mensagem orientativa:** "O Principio do Output Unico (`_core/SUBSTRATE_FILENAME_PROTOCOL.md`) exige AGENTS.md real + CLAUDE.md symlink. Violacao de codigo (`substrate_filename_violation`) = corrigir o agente/passo para escrever AGENTS.md + ensure-symlink. Drift de prosa (`substrate_filename_doc_drift`) = reescrever o wording para 'AGENTS.md (com CLAUDE.md symlink)'."
+
 ### Estrutura do relatorio estrutural
 
 ```yaml
@@ -460,6 +480,8 @@ plugin_structural_audit:
     migration_file_orphan: []                    # NOVO em v1.25.0 (Categoria T — migration-index-audit)
     migration_index_orphan: []                   # NOVO em v1.25.0 (Categoria T — migration-index-audit)
     materialized_claude_md_drift: []             # NOVO em v1.25.0 (Categoria U — materialized-claude-md)
+    substrate_filename_violation: []             # NOVO em v1.31.0 (Categoria V — substrate-filename; write-hole, severidade critical)
+    substrate_filename_doc_drift: []             # NOVO em v1.31.0 (Categoria V — substrate-filename; residuo de prosa, severidade medium)
     tdd_edd_duplication: []                      # NOVO em v1.25.0 (Categoria B — wave-reviewer cross-lens Lens 8/Lens 21)
   totals:
     by_category: { ... }

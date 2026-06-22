@@ -46,7 +46,7 @@ improvement_analysis:
       - anchor_format                     # mudanca em ANCHOR_RESOLUTION_PROTOCOL (formato path-ancora, EdgeType)
       - brain_root_resolution             # mudanca em BRAIN_ROOT_RESOLUTION (caminho rapido, ancestor walk)
       - hook_contract                     # mudanca em hooks.json ou brain_reverse_link_hook.py
-      - app_layout                        # mudanca em estrutura de {slug}-app/ ou em CLAUDE.md de aplicacao
+      - app_layout                        # mudanca em estrutura de {slug}-app/ ou em AGENTS.md de aplicacao
       - chain_continuity_bump             # release plugin-interna sem mutacao obrigatoria, migracao bump-only para preservar cadeia continua de /migrate-project
       - other                             # categoria fora do checklist — exige campo `other_category_description`
     other_category_description: string | null   # obrigatorio quando "other" presente

@@ -74,7 +74,7 @@ Total: **40 skills** (v1.3.0). Acompanha 31 lentes + 8 ondas + 2 gates + DAG + r
 | commit | `/commit` | Transversal | Commit com human-gate (autoria humana exclusiva, sem Co-Authored-By IA) |
 | push | `/push` | Transversal | Push com human-gate |
 | pr | `/pr` | Transversal | Cria PR com human-gate |
-| claude-md | `/claude-md` | Transversal | Regenera CLAUDE.md de subpasta |
+| claude-md | `/claude-md` | Transversal | Regenera AGENTS.md (com CLAUDE.md symlink) de subpasta |
 | brain-map | `/brain-map` | Transversal | Regenera mapa do Brain + grafo materializado. Modos: `rebuild` (default), `check` (dry-run), `reverse-link-only` (back-fill `consumers[]`). |
 | brain-query | `/brain-query` | Transversal | **v0.10.0.** Consulta read-only ao grafo via 15 query-types canônicos (forward-reach, reverse-reach, path-between, orphans, broken, stale-critical, orphan-invariants, slo-without-spec, divergent-canonical, shadowed-in-branch, edges-by-type, artifacts-by-lens, consumers-of, sources-of, etc.). |
 | brain-graph-export | `/brain-graph-export` | Transversal | **v0.11.0.** Exporta grafo (filtrável por track/tipo/subgrafo) para Graphviz DOT ou Mermaid. Saída em `operational/exports/`. |

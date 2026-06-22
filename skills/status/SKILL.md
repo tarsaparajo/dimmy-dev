@@ -82,7 +82,7 @@ O usuario quer ver o estado atual do projeto na pipeline do Dimmy Dev.
      [!] Override expirado em {expires_at}: finding {finding_id} sera re-emergido no proximo /{wave-review|spec-review}.
      ```
 
-7.0.5. **Estado v1.9.0+ do projeto (single-repo + committer canonico + CLAUDE.md vivo) — v1.9.1+:**
+7.0.5. **Estado v1.9.0+ do projeto (single-repo + committer canonico + AGENTS.md vivo; CLAUDE.md e symlink) — v1.9.1+:**
 
 Coletar e exibir:
 
@@ -96,11 +96,11 @@ Coletar e exibir:
 - **Committer canonico (v1.9.0+)** — comparar `metadata.yaml#git_author.{name,email}` com `cd {repo-root} && git config user.{name,email}`:
   - Match: ok
   - Divergem: alertar (nao bloquear) que proximo `/commit` ou `/push` ira auto-corrigir local config.
-- **`{repo-root}/CLAUDE.md` (v1.9.0+ vivo)** — verificar existencia:
+- **`{repo-root}/AGENTS.md` (v1.9.0+ vivo; substrato real, CLAUDE.md e symlink)** — verificar existencia:
   - Presente: extrair `**Plugin:** vX.Y.Z` e `**Briefing atual:** vX.Y.Z` do header. Comparar com `metadata.yaml#plugin_version` e `briefing.version` reais.
-    - Match: ok (CLAUDE.md sincronizado pelo curator)
+    - Match: ok (AGENTS.md sincronizado pelo curator; CLAUDE.md symlink)
     - Divergem: alertar e sugerir `/brain-map rebuild` para re-invocar curator.
-  - Ausente: alertar que `{repo-root}/CLAUDE.md` deveria existir em projetos v1.8.0+ — sugerir regerar a partir do template.
+  - Ausente: alertar que `{repo-root}/AGENTS.md` (com CLAUDE.md symlink) deveria existir em projetos v1.8.0+ — sugerir regerar a partir do template.
 - **Drift `core_drift_index` ativo (v1.8.0+)** — ler `{slug}-brain/_graph/index.yaml#core_drift_index[]`:
   - Vazio: ok (zero drift)
   - Nao-vazio: contar por severidade e exibir resumo:

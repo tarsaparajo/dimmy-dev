@@ -41,8 +41,8 @@ cross_lens_invariants:
     relationship: consumer
     invariant: |
       Quando esta lente decide static_analysis_tool != none, o catalogo de principios em
-      `_core/CODE_QUALITY_PRINCIPLES_CATALOG.md` materializa o principio `static_quality_gates` no CLAUDE.md
-      de app — com parametros resolvidos dinamicamente a partir desta lente (cyclomatic, module size, nesting,
+      `_core/CODE_QUALITY_PRINCIPLES_CATALOG.md` materializa o principio `static_quality_gates` no AGENTS.md
+      de app (CLAUDE.md symlink) — com parametros resolvidos dinamicamente a partir desta lente (cyclomatic, module size, nesting,
       duplication). claude-md-generator consome esta lente para preencher principio.
 ```
 
@@ -96,7 +96,7 @@ Para cada eixo, a lente:
 
 ## Cross com CODE_QUALITY_PRINCIPLES_CATALOG (v1.22.0+)
 
-Quando esta lente decide `static_analysis_tool != none`, o principio canonico `static_quality_gates` (declarado em `_core/CODE_QUALITY_PRINCIPLES_CATALOG.md`) e **materializado dinamicamente** no CLAUDE.md de app pelo `claude-md-generator` (passo 4.5). Parametros resolvidos via DAG:
+Quando esta lente decide `static_analysis_tool != none`, o principio canonico `static_quality_gates` (declarado em `_core/CODE_QUALITY_PRINCIPLES_CATALOG.md`) e **materializado dinamicamente** no AGENTS.md de app (CLAUDE.md symlink) pelo `claude-md-generator` (passo 4.5). Parametros resolvidos via DAG:
 - `{N}` ← `cyclomatic_complexity_threshold` (extracao do numero do enum)
 - `{LOC}` ← `module_size_threshold`
 - `{D}` ← `nesting_depth_threshold`
@@ -135,4 +135,4 @@ Esta lente **requer Fase 2** apos Stack Decision Gate. Em v1.26.0+ Lens 32 entro
 3. Referencias cruzadas esperadas devem ser verificadas quando as lentes referenciadas existirem.
 4. **Cross com Lente 8 (v1.23.0+):** quando Lente 32 decide `code_duplication_threshold` strict, validar se Lente 8 tem `test_fixtures` extensos — sem exclude paths configurados gera warning `duplication_threshold_without_fixture_exclusion`.
 5. **Cross com Lente 22:** `threshold_strategy: per_layer | per_subsystem` exige Lente 22 declarar architecture_style com boundaries identificaveis. `monolith_homogeneous` + per_layer = `incompatible_threshold_strategy`.
-6. **Cross com CODE_QUALITY_PRINCIPLES_CATALOG (v1.22.0+):** quando `static_analysis_tool != none`, principio `static_quality_gates` materializa no CLAUDE.md de app via passo 4.5 do `claude-md-generator` com parametros resolvidos via DAG desta lente.
+6. **Cross com CODE_QUALITY_PRINCIPLES_CATALOG (v1.22.0+):** quando `static_analysis_tool != none`, principio `static_quality_gates` materializa no AGENTS.md de app (CLAUDE.md symlink) via passo 4.5 do `claude-md-generator` com parametros resolvidos via DAG desta lente.

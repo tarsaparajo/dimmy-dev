@@ -311,7 +311,7 @@ core_drift_index:
 
 ### Campo `canonical_description` no `node_index` (v1.9.0+)
 
-Descricao enxuta de uma linha por artefato, populada pelo `brain-map` durante o rebuild. **Consumida pelo `project-structure-curator`** para renderizar a "Estrutura do Projeto" do `{repo-root}/CLAUDE.md` sem precisar reabrir arquivos individuais — token-efficient (curator opera read-from-snapshot-only).
+Descricao enxuta de uma linha por artefato, populada pelo `brain-map` durante o rebuild. **Consumida pelo `project-structure-curator`** para renderizar a "Estrutura do Projeto" do `{repo-root}/AGENTS.md` (CLAUDE.md symlink) sem precisar reabrir arquivos individuais — token-efficient (curator opera read-from-snapshot-only).
 
 **Cascata canonica de extracao (brain-map):**
 

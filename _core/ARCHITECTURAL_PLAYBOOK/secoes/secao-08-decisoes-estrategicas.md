@@ -112,7 +112,7 @@ A convenção opera em **três níveis distintos**, cada um com regra própria:
 
 **Nível 3 — Conteúdo destinado ao produto final.** Copy de páginas, microcopy, mensagens de sistema do produto, prompts de agentes-do-produto, traduções i18n, conteúdo CMS, glossários voltados ao usuário final. Texto produzido **no idioma e ortografia corretos do locale-alvo**, com acentos, diacríticos e convenções ortográficas completas do locale.
 
-**Configuração canônica.** Idioma principal e locales suportados ficam em `metadata.yaml#product_locales` — capturados no `project-init`, propagados como pre-decided para os eixos de DAG das Lentes 5 (Experience) e 29 (Content), refletidos nos CLAUDE.md de cada cliente/serviço pelo `claude-md-generator`. Expansão de locales acontece via branches `i18n-*` reconhecidas pelo `evolving-router`, com manifesto declarando `intent.i18n_targets[]` (lista BCP-47 de locales adicionados na expansão).
+**Configuração canônica.** Idioma principal e locales suportados ficam em `metadata.yaml#product_locales` — capturados no `project-init`, propagados como pre-decided para os eixos de DAG das Lentes 5 (Experience) e 29 (Content), refletidos nos AGENTS.md (com CLAUDE.md symlink) de cada cliente/serviço pelo `claude-md-generator`. Expansão de locales acontece via branches `i18n-*` reconhecidas pelo `evolving-router`, com manifesto declarando `intent.i18n_targets[]` (lista BCP-47 de locales adicionados na expansão).
 
 ### 8.6. Identificadores dinâmicos
 
@@ -275,7 +275,7 @@ Quando a implementação descobre divergência ou melhoria que impacta a modelag
 Nenhum agente precisa "adivinhar" onde está um artefato. O caminho é sempre:
 1. **Task/Spec tem campo com referência explícita** (path relativo ao Brain root).
 2. **Artefato referenciado tem frontmatter** com `sources[]` e `consumers[]` para navegação em profundidade.
-3. **Brain CLAUDE.md** (atualizado pelo `brain-map`) serve como índice geral quando o agente precisa descobrir artefatos que não foram referenciados diretamente.
+3. **Brain AGENTS.md** (indice, atualizado pelo `brain-map`; CLAUDE.md symlink) serve como índice geral quando o agente precisa descobrir artefatos que não foram referenciados diretamente.
 
 Referência que aponta para artefato inexistente é **bug detectável**: o agente valida existência antes de navegar, e reporta âncora quebrada ao `gap-radar`.
 

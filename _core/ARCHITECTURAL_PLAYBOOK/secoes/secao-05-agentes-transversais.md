@@ -35,7 +35,7 @@ must_read_together_with:
 
 Gestão de **dois artefatos** que andam juntos:
 
-1. **Mapa textual** (`{slug}-brain/CLAUDE.md`) — árvore completa do Brain com descrição de uma linha por artefato. Atualizado dinamicamente conforme novas modelagens, schemas e documentos surgem.
+1. **Mapa textual** (`{slug}-brain/AGENTS.md`, com `CLAUDE.md` symlink) — árvore completa do Brain com descrição de uma linha por artefato. Atualizado dinamicamente conforme novas modelagens, schemas e documentos surgem.
 2. **Grafo materializado** (`{slug}-brain/_graph/edges.yaml` + `_graph/index.yaml`) — snapshot determinístico de toda relação entre artefatos derivada de `sources[]`, `consumers[]`, `manual_edges[]`, `anchor_refs.{kind}_refs[]`, `invariant_refs[]` e `slo_refs[]`. Indices auxiliares: `forward_index`, `reverse_index`, `brokenness_index.{valid,stale,broken}`, `edges_by_type`, `orphan_artifacts`, `canonical_divergences_index`. Snapshot anterior preservado em `_graph/history/edges-{run_id}.yaml` (até 10 históricos) — base para análise de tendência (`/brain-trend`).
 
 Brain-map é **emissor primário** de edges — implementa diretamente as Seções 2 (resolução de path com fallback esparso), 4 (status `valid`/`stale`/`broken`), 5 (normalização + hash determinístico para `edge.id`), 6 (cardinalidade), 7 (manual_edges) e 10 (casos de borda) do `_core/ANCHOR_RESOLUTION_PROTOCOL.md`. Demais agentes (`spec-reviewer`, `wave-reviewer`, `gap-radar`, `impl-executor`, `impl-reviewer`) consomem o snapshot — brain-map computa.
@@ -47,7 +47,7 @@ Brain-map é **emissor primário** de edges — implementa diretamente as Seçõ
 **Stale_history e escalada de severidade (v0.9.0 R4):** edges com status `stale` carregam `stale_history[]` — append-log de quantos rebuilds consecutivos a aresta permaneceu stale. Thresholds canônicos: 3 runs → severidade `medium`, 5 runs → `high`, 8 runs → `critical`. Skills consumidoras (`/sync`, `/wave-review`, `/spec-review`, `/gap-radar`) usam o threshold para decidir bloqueio de avanço vs. warning. Stale crônico é dívida técnica documental visível, não ruído.
 
 Três modos de operação (skill `/brain-map`):
-- `rebuild` (default): varre Brain inteiro, regenera CLAUDE.md + edges.yaml + index.yaml. Idempotente.
+- `rebuild` (default): varre Brain inteiro, regenera AGENTS.md (indice do Brain, com CLAUDE.md symlink) + edges.yaml + index.yaml. Idempotente.
 - `check` (dry-run): computa o que seria o snapshot novo, **não grava**, reporta diff. Recomendado em CI/pré-commit e como **freshness gate** antes de toda skill consumidora do snapshot.
 - `reverse-link-only`: apenas back-fill de `consumers[]` em frontmatters de artefatos-alvo dos edges descobertos desde o último run. Mais barato.
 
@@ -69,7 +69,7 @@ Capacidade **read-only** de análise temporal do grafo. Acionada pela skill `/br
 
 ### 5.2. claude-md-generator
 
-Gerador de `CLAUDE.md` por subpasta de `{slug}-app`. Produz saída estruturada com duas camadas:
+Gerador de `AGENTS.md` (com `CLAUDE.md` symlink) por subpasta de `{slug}-app`. Produz saída estruturada com duas camadas:
 
 **Instruções globais:** Carregar na íntegra o conteúdo de `_core/APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md` e adaptar para a realidade do plugin. Incluir:
 - Think Before Coding, Simplicity First, Surgical Changes, Goal-Driven Execution — na íntegra, sem truncar.
@@ -79,7 +79,7 @@ Gerador de `CLAUDE.md` por subpasta de `{slug}-app`. Produz saída estruturada c
 
 **Instruções específicas:** Contextuais à subpasta. Padrões de pasta, convenções locais, mapa da árvore local, dependências, padrões de teste. Apontamentos estratégicos para o Brain (fonte da verdade) e Specs (contrato de execução) — sem reescrever conteúdos que já estão lá, mas contextualizando e direcionando.
 
-**Decisão estratégica:** O Brain já tem schemas e specs detalhados. O CLAUDE.md da subpasta NÃO duplica esses conteúdos. Cria schemas estratégicos e faz apontamentos importantes para o Brain e Specs, contextualizando. Na fase Evolving, atualiza também.
+**Decisão estratégica:** O Brain já tem schemas e specs detalhados. O AGENTS.md da subpasta NÃO duplica esses conteúdos. Cria schemas estratégicos e faz apontamentos importantes para o Brain e Specs, contextualizando. Na fase Evolving, atualiza também.
 
 ### 5.3. git-ops
 
@@ -108,15 +108,15 @@ Auto-melhoria do plugin. O plugin se conhece — sua própria arquitetura, seus 
 Inicialização de projeto. Quando o usuário abre o terminal na pasta do projeto e aciona `/init`:
 1. Cria estrutura de pastas `{slug}-app` e `{slug}-brain`.
 2. Cria `metadata.yaml` com campos preenchidos interativamente — **v0.12.4: popula `active_track` + `tracks.trunk` integral via template `templates/brain/metadata.yaml`** (não nasce ausente nem incompleto). **v1.9.0+:** `repositories.project` (single-repo, substituiu `repositories.app/brain`).
-3. Cria `CLAUDE.md` raiz do Brain.
+3. Cria `AGENTS.md` raiz do Brain (+ `CLAUDE.md` symlink).
 4. **v1.9.0+:** `git init` no `{repo-root}/` + aplica committer canonico (`git config user.*` lido de `metadata.yaml#git_author`) + cria `.gitignore` com convencoes do plugin + configura `remote origin` se `repositories.project` foi fornecido.
-5. **v1.8.0+:** cria `{repo-root}/CLAUDE.md` raiz do projeto a partir de `templates/project-root-claude-md.md`.
+5. **v1.8.0+:** cria `{repo-root}/AGENTS.md` (+ `CLAUDE.md` symlink) raiz do projeto a partir de `templates/project-root-claude-md.md`.
 6. **v1.8.0+:** cria `core/` vazia com `.gitkeep` + `README.md` a partir de `templates/core-folder-readme.md`.
 7. Cria `briefing/briefing.md` vazio pronto para ingestão. (v1.7.0+ — `briefing-consolidated.md` descontinuado.)
 8. Cria `evolution/bug-log.md` vazio.
 9. **v0.12.4: cria `branches/.gitkeep` esparsos** em todas as fases com pista paralela (`briefing/`, `modeling/`, `gates/`, `reviews/`, `sdd/`, `specs/`). Antes desse bump, essas pastas só nasciam implicitamente quando `evolving-router` criasse a primeira branch — o que rompia a promessa do Princípio 11 (pista paralela esparsa pré-existente) entre `/init` e o primeiro `/feature`.
 10. Cria `_graph/edges.yaml`, `_graph/index.yaml` (cabeçalho mínimo) e `_graph/history/.gitkeep` — contrato graph-first estável mesmo antes do primeiro rebuild.
-11. Snapshot inicial idempotente: `/brain-map check` (dry-run, valida cabeçalho conformante) seguido de `/brain-map rebuild` (substitui `run_id` literal `"init-{ISO}"` por valor concreto e popula índices vazios). **v1.9.0+:** rebuild invoca `project-structure-curator` no passo final, populando "Estrutura do Projeto" e "Pasta core/ — Apontamentos Vivos" no `{repo-root}/CLAUDE.md`.
+11. Snapshot inicial idempotente: `/brain-map check` (dry-run, valida cabeçalho conformante) seguido de `/brain-map rebuild` (substitui `run_id` literal `"init-{ISO}"` por valor concreto e popula índices vazios). **v1.9.0+:** rebuild invoca `project-structure-curator` no passo final, populando "Estrutura do Projeto" e "Pasta core/ — Apontamentos Vivos" no `{repo-root}/AGENTS.md` (substrato real).
 12. **v1.9.0+:** baseline commit no `.git/` do `{repo-root}/` cobrindo todos os artefatos iniciais — ponto de restauracao para futuras migracoes.
 
 **Detecção automática de contexto:** O plugin detecta em qual projeto está operando lendo `metadata.yaml` na pasta corrente ou em ancestrais. A partir do metadata, resolve slugs, repos, autor Git, e escopo do projeto. Se o plugin é acionado fora de um projeto inicializado, sugere `/init`. Se acionado dentro de subpasta de `{slug}-app` ou `{slug}-brain`, resolve o projeto-pai automaticamente. Toda operação do plugin valida o contexto antes de executar.
@@ -144,9 +144,9 @@ Aplicação canônica da **cadeia de migrações** quando um projeto materializa
 
 ### 5.7.5. project-structure-curator (v1.9.0)
 
-Agente que mantem o `{repo-root}/CLAUDE.md` (mapa raiz do projeto) **vivo** — sincronizado com o estado real do projeto materializado. Invocado como **sub-passo final do `/brain-map rebuild`** (e portanto disparado por toda skill que invoca rebuild — `/model`, `/spec`, `/plan`, `/task`, `/implement`, `/gate-arch`, `/gate-stack`, `/ingest --from-core`, `/migrate-project`, etc.).
+Agente que mantem o `{repo-root}/AGENTS.md` (com `CLAUDE.md` symlink — mapa raiz do projeto) **vivo** — sincronizado com o estado real do projeto materializado. Invocado como **sub-passo final do `/brain-map rebuild`** (e portanto disparado por toda skill que invoca rebuild — `/model`, `/spec`, `/plan`, `/task`, `/implement`, `/gate-arch`, `/gate-stack`, `/ingest --from-core`, `/migrate-project`, etc.).
 
-**Read-from-snapshot-only (token-efficient):** curator consome **apenas 3 fontes ja materializadas** — `{slug}-brain/_graph/index.yaml` (snapshot fresco), `{slug}-brain/CLAUDE.md` (mapa textual ja regenerado pelo brain-map), `{repo-root}/CLAUDE.md` (alvo). **Nao re-le arquivos individuais** do Brain/core/. Custo: ~3 reads, ~100kB por disparo (vs ~50 reads, ~500kB se varresse filesystem).
+**Read-from-snapshot-only (token-efficient):** curator consome **apenas 3 fontes ja materializadas** — `{slug}-brain/_graph/index.yaml` (snapshot fresco), `{slug}-brain/AGENTS.md` (mapa textual ja regenerado pelo brain-map), `{repo-root}/AGENTS.md` (alvo; `CLAUDE.md` e symlink). **Nao re-le arquivos individuais** do Brain/core/. Custo: ~3 reads, ~100kB por disparo (vs ~50 reads, ~500kB se varresse filesystem).
 
 **Mantem 4 elementos vivos:**
 1. Linha `**Plugin:** dimmy-dev vX.Y.Z` (sincronizada com `metadata.yaml#plugin_version`).
@@ -156,11 +156,11 @@ Agente que mantem o `{repo-root}/CLAUDE.md` (mapa raiz do projeto) **vivo** — 
 
 **Modo `from-core` adicional:** quando invocado por `/ingest --from-core`, sincroniza tambem a tabela viva dentro do bloco "Apontamento Canonico para `core/{tema}/`" no `briefing/parts/<part>.md` correspondente.
 
-**Modo `migration`:** quando invocado por `/migrate-project` no passo final, garante que `{repo-root}/CLAUDE.md` reflita `metadata.yaml#plugin_version` apos a cadeia de migracoes concluir (historicamente migracoes esqueciam de atualizar essa linha — v1.9.0+ canoniza o passo).
+**Modo `migration`:** quando invocado por `/migrate-project` no passo final, garante que `{repo-root}/AGENTS.md` (com `CLAUDE.md` symlink) reflita `metadata.yaml#plugin_version` apos a cadeia de migracoes concluir (historicamente migracoes esqueciam de atualizar essa linha — v1.9.0+ canoniza o passo).
 
-**Read-only do Brain.** Escreve **apenas** em `{repo-root}/CLAUDE.md` e `briefing/parts/<part>.md` (modo from-core). Edit cirurgico — preserva customizacoes do operador fora das secoes alvo. Idempotente. Trunk-only (em branch, reporta que `{repo-root}/CLAUDE.md` reflete trunk canonico).
+**Read-only do Brain.** Escreve **apenas** em `{repo-root}/AGENTS.md` (e garante o symlink `CLAUDE.md` via ensure-symlink, INV-2) e `briefing/parts/<part>.md` (modo from-core). Edit cirurgico — preserva customizacoes do operador fora das secoes alvo. Idempotente. Trunk-only (em branch, reporta que `{repo-root}/AGENTS.md` reflete trunk canonico).
 
-**v1.20.0+:** curator ganha 5o bloco canonico no `{repo-root}/CLAUDE.md` — **secao "Pasta `_strategic/` — Mappings Vivos"** paralela a "Pasta `core/` — Apontamentos Vivos". Materializa tabela viva com SMs detectados no `node_index` (filtro `canonical_topic: strategic_mapping`), colunas: slug, densidade (do `sm_estimated_density`), estado (`canonical`/`pre-canonical`), apontado em. Secao **suprimida totalmente** quando `_strategic/` nao existe no projeto (lazy — zero ruido para quem nao usa SM).
+**v1.20.0+:** curator ganha 5o bloco canonico no `{repo-root}/AGENTS.md` (substrato real) — **secao "Pasta `_strategic/` — Mappings Vivos"** paralela a "Pasta `core/` — Apontamentos Vivos". Materializa tabela viva com SMs detectados no `node_index` (filtro `canonical_topic: strategic_mapping`), colunas: slug, densidade (do `sm_estimated_density`), estado (`canonical`/`pre-canonical`), apontado em. Secao **suprimida totalmente** quando `_strategic/` nao existe no projeto (lazy — zero ruido para quem nao usa SM).
 
 ### 5.8. empirical-bootstrap (v1.13.0+, renomeado em v1.15.0)
 
@@ -233,7 +233,7 @@ Cores no frontmatter dos agentes (`color:`) seguem **mapeamento canônico por fa
 | Transversal — gap-radar            | `red`      | Diagnóstico de lacunas — alerta                                     |
 | Transversal — git-ops              | `yellow`   | Operações de git                                                    |
 | Transversal — migrate-project      | `orange`   | Transição versionada — cor "transição"                              |
-| Transversal — project-structure-curator (v1.9.0) | `purple`   | Manutencao do CLAUDE.md raiz vivo — cor "transversal" (mesmo grupo do claude-md-generator) |
+| Transversal — project-structure-curator (v1.9.0) | `purple`   | Manutencao do AGENTS.md raiz vivo (com CLAUDE.md symlink) — cor "transversal" (mesmo grupo do claude-md-generator) |
 | Transversal — project-init         | `green`    | Bootstrap                                                           |
 | Transversal — self-improve         | `orange`   | Auto-evolução — cor "transição"                                     |
 

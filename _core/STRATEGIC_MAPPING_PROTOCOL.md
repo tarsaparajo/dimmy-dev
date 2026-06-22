@@ -60,7 +60,7 @@ Strategic Mapping vive em `{repo-root}/_strategic/{slug-mapping}/` **sibling de 
 
 ```
 {repo-root}/
-├── CLAUDE.md                       ← Mapa raiz do projeto
+├── AGENTS.md (real) + CLAUDE.md (symlink)  ← Mapa raiz do projeto
 ├── {slug}-brain/                   ← Substrato canonico do projeto
 ├── {slug}-app/                     ← Codigo executavel do projeto
 ├── core/                           ← Verdade empirica do projeto (candidata a canonizacao)

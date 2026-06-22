@@ -10,7 +10,7 @@
 
 ## Filosofia
 
-Templates de CLAUDE.md de app declaram **principios de qualidade de codigo** que orientam o `impl-executor` e o `impl-reviewer`. Listar principios estaticamente e anti-padrao: principios que sao **anti-padrao para o stack/arquitetura escolhida** no DAG poluem o contexto + treinam o agente a aplicar regra errada. Listar principios so como nomes curtos com diretiva de 1 linha entrega densidade maxima com token waste minimo.
+Templates de AGENTS.md de app (CLAUDE.md e symlink irmao) declaram **principios de qualidade de codigo** que orientam o `impl-executor` e o `impl-reviewer`. Listar principios estaticamente e anti-padrao: principios que sao **anti-padrao para o stack/arquitetura escolhida** no DAG poluem o contexto + treinam o agente a aplicar regra errada. Listar principios so como nomes curtos com diretiva de 1 linha entrega densidade maxima com token waste minimo.
 
 Este catalogo declara cada principio canonico com:
 1. **Aplicabilidade** (`universal | conditional | specialized`).
@@ -215,7 +215,7 @@ versao_introducao: v1.23.0+
 
 ### Regra 1 — Default `universal`
 
-Principios `universal` sao incluidos no CLAUDE.md de cada subpasta **por default**, exceto quando `triggers_exclusao` ativo.
+Principios `universal` sao incluidos no AGENTS.md de cada subpasta (substrato real; CLAUDE.md e symlink) **por default**, exceto quando `triggers_exclusao` ativo.
 
 ### Regra 2 — Inclusao `conditional`/`specialized`
 
@@ -281,7 +281,7 @@ Toda mudanca neste catalogo (adicao, alteracao de triggers, deprecation de princ
    - Se principio passa: **resolver parametros dinamicos** (regra 6) se aplicaveis.
 4. **Materializar Secao 5** apenas com principios resultantes.
 5. **Materializar Secao 2** (Simplicity First) com linha condicional sobre abstracao conforme `lens-10.abstraction_strategy`.
-6. **Registrar racional interno** (evidence) em comentario YAML no frontmatter do CLAUDE.md gerado.
+6. **Registrar racional interno** (evidence) em comentario YAML no frontmatter do AGENTS.md gerado (o gerador escreve AGENTS.md; CLAUDE.md e symlink, INV-2).
 
 ### Fallback heuristico
 

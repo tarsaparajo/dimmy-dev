@@ -280,13 +280,13 @@ Quando ativado com `--from-core <path>`:
      - Materializar edges `empirical_anchor` no grafo
      - Popular `canonical_description` no node_index para os artefatos `core/` tocados
      - **Invocar `project-structure-curator` no modo `from-core`** (sub-passo final do rebuild) que:
-       - Atualiza `{repo-root}/CLAUDE.md` (estrutura + tabela "Pasta `core/` — Apontamentos Vivos")
+       - Atualiza `{repo-root}/AGENTS.md` (curator writes AGENTS.md; CLAUDE.md symlink) (estrutura + tabela "Pasta `core/` — Apontamentos Vivos")
        - Atualiza tabela viva dentro do bloco "Apontamento Canonico para `core/{tema}/`" no `briefing/parts/<part>.md` correspondente
 7. **Output canonico para o operador:**
    - Resumo do que foi absorvido no briefing
    - Caminho do bloco "Apontamento Canonico" gerado
    - Confirmacao do back-link bidirecional no header do `core/`
-   - Confirmacao de que `{repo-root}/CLAUDE.md` foi atualizado automaticamente pelo curator (v1.9.0+)
+   - Confirmacao de que `{repo-root}/AGENTS.md` (curator writes AGENTS.md; CLAUDE.md symlink) foi atualizado automaticamente pelo curator (v1.9.0+)
    - Sem instrucao manual de `/brain-map rebuild` — ja foi invocado no passo 6 automaticamente
 
 ## Detecao de Sessao Concorrente

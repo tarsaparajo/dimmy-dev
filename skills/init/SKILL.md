@@ -1,5 +1,5 @@
 ---
-description: "Inicializa projeto novo. Cria estrutura de pastas {slug}-app e {slug}-brain, metadata.yaml com active_track + tracks.trunk + product_locales populados, CLAUDE.md raiz, briefing vazio, pastas esparsas branches/ por fase prontas para evolving-router, e snapshot inicial do grafo."
+description: "Inicializa projeto novo. Cria estrutura de pastas {slug}-app e {slug}-brain, metadata.yaml com active_track + tracks.trunk + product_locales populados, AGENTS.md raiz (+ CLAUDE.md symlink), briefing vazio, pastas esparsas branches/ por fase prontas para evolving-router, e snapshot inicial do grafo."
 argument-hint: "[nome do projeto]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
@@ -27,11 +27,11 @@ O usuario quer iniciar um novo projeto com a estrutura do Dimmy Dev. Esta skill 
    - `{slug}-app/`
    - `{slug}-brain/` com subpastas (briefing, modeling, gates, sdd, specs, reviews, evolution, roadmap, operational, _graph).
    - **Pistas paralelas esparsas (v0.12.4+):** dentro de cada fase com pista paralela criar `branches/.gitkeep` desde a init — `briefing/branches/`, `modeling/branches/`, `gates/branches/`, `reviews/branches/`, `sdd/branches/`, `specs/branches/`. As pastas nascem vazias e sao preenchidas dinamicamente quando o `evolving-router` cria branch ou quando o usuario roda `/track <slug>`. Antes de v0.12.4 essas pastas so nasciam ao criar a primeira branch, o que rompia a promessa do Princípio 11 entre `/init` e `/feature` inicial.
-   - `{slug}-brain/CLAUDE.md` (mapa inicial).
+   - `{slug}-brain/AGENTS.md` (mapa inicial; CLAUDE.md symlink -> AGENTS.md).
    - `{slug}-brain/briefing/briefing.md` (vazio). (v1.7.0+ — `briefing-consolidated.md` descontinuado.)
    - `{slug}-brain/evolution/bug-log.md` (log vazio).
    - `{slug}-brain/_graph/` com `edges.yaml`, `index.yaml` (cabecalho minimo) e `history/.gitkeep` — contrato estavel para agentes graph-first mesmo antes do primeiro rebuild.
-   - **CLAUDE.md raiz (v1.8.0+):** `{repo-root}/CLAUDE.md` gerado a partir de `templates/project-root-claude-md.md` — declara a estrutura `{slug}-app/` + `{slug}-brain/` + `core/` e cita a doutrina canonica das duas fontes da verdade (Brain narrativo + core/ empirico).
+   - **AGENTS.md raiz (v1.8.0+):** `{repo-root}/AGENTS.md` (substrato real; + CLAUDE.md symlink -> AGENTS.md) gerado a partir de `templates/project-root-claude-md.md` — declara a estrutura `{slug}-app/` + `{slug}-brain/` + `core/` e cita a doutrina canonica das duas fontes da verdade (Brain narrativo + core/ empirico).
    - **Pasta core/ (v1.8.0+):** `{repo-root}/core/` criada com `.gitkeep` + `README.md` a partir de `templates/core-folder-readme.md`. Nasce vazia — operador adiciona subpastas (`core/{tema}/`) conforme demanda via conversa com chat. Convencao detalhada em `_core/CORE_FOLDER_PROTOCOL.md`.
 4. **Track ativa + progresso inicial (v0.12.0+, reforcado v0.12.4+):** o agente popula `metadata.yaml` a partir do template `templates/brain/metadata.yaml`, garantindo:
    - `active_track: { type: trunk, set_at: <agora>, set_by: project-init, prior_track: null }`.

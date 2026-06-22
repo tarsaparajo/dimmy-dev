@@ -22,19 +22,51 @@ Um unico inode, dois nomes. Cada provider le seu nome nativo; o conteudo e ident
 
 **INV-1 — Arquivo canonico fisico.** Em toda location gerada, o arquivo real com bytes e `AGENTS.md`. `CLAUDE.md` e um symlink RELATIVO no mesmo diretorio: `ln -s AGENTS.md CLAUDE.md`. Relativo (nao absoluto) para sobreviver a move/rename/clone.
 
-**INV-2 — Escrever-so-o-real.** Geradores (`project-init`, `brain-map`, `claude-md-generator`, `project-structure-curator`) escrevem/editam APENAS `AGENTS.md`. NUNCA fazem `Write`/`Edit` num path que termina em `CLAUDE.md` no substrato gerado. Apos escrever `AGENTS.md`, chamam a rotina idempotente `ensure-symlink`. (Escrever ambos os paths separadamente faria divergir; proibir escrita em `CLAUDE.md` torna a falha irrepresentavel.)
+**INV-2 — Escrever-so-o-real (binda TODO agente write-enabled — lista nao-exaustiva por construcao).** **TODO agente ou skill que escreve ou nomeia arquivo de instrucao** no substrato gerado escreve/edita APENAS `AGENTS.md` (atualmente os geradores conhecidos sao `project-init`, `brain-map`, `claude-md-generator`, `project-structure-curator` — **lista nao-exaustiva: a regra binda qualquer agente write-enabled, presente ou futuro, nao so estes quatro nomeados**). Checklist obrigatorio de todo gerador:
+- (a) **NUNCA** fazer `Write`/`Edit` num path que termina em `CLAUDE.md` no substrato gerado (proibir a escrita em `CLAUDE.md` torna a divergencia irrepresentavel).
+- (b) **Apos** escrever `AGENTS.md`, chamar a rotina canonica unica `ensure-symlink` (INV-3).
+- (c) **Copy-mode** so via `metadata.yaml#substrate_filename_mode: copy` com a linha-marcador canonica (INV-6).
 
-**INV-3 — `ensure-symlink` idempotente.** Dado o diretorio `D`:
+Um novo agente write-enabled herda a regra por construcao — nao precisa ser adicionado a uma lista. Violacao (corpo que escreve `CLAUDE.md`, ou prosa-que-define-agente afirmando que ele escreve em `CLAUDE.md`) e detectada pelo guard `substrate_filename_violation` do `/plugin-coherence-check` (Categoria V).
+
+**INV-3 — `ensure-symlink` (rotina canonica UNICA, idempotente).** Esta e a **fonte unica** da rotina — geradores a **referenciam por nome** ("chamar `ensure-symlink` conforme `_core/SUBSTRATE_FILENAME_PROTOCOL.md` INV-3"), NUNCA re-inlinam a logica (re-inlinar gera drift entre copias — foi a causa-raiz de furos historicos). Dado o diretorio `D`:
 - Se `D/CLAUDE.md` ja e symlink -> `AGENTS.md`: no-op.
-- Se `D/CLAUDE.md` e symlink para outro alvo: re-apontar para `AGENTS.md`.
+- Se `D/CLAUDE.md` e symlink para outro alvo: re-apontar para `AGENTS.md` (`ln -sf AGENTS.md CLAUDE.md`).
 - Se `D/CLAUDE.md` e arquivo REAL (projeto pre-migracao, ou editor materializou o link): NAO sobrescrever. Em geradores, emitir aviso instruindo `/migrate-project`; na migracao, executar a consolidacao `git mv` (Secao 5).
 - Se `D/AGENTS.md` ausente mas `D/CLAUDE.md` e arquivo real: projeto nao-migrado -> mesmo caminho de aviso.
+- Em copy-mode (INV-6): em vez do symlink, re-sincronizar `D/CLAUDE.md` (arquivo real com marker) a partir de `D/AGENTS.md`.
+
+> Implementacao de referencia (shell, idempotente): `D=<dir>; if [ -L "$D/CLAUDE.md" ] || [ ! -e "$D/CLAUDE.md" ]; then ln -sf AGENTS.md "$D/CLAUDE.md"; else echo "CLAUDE.md real em $D — rode /migrate-project"; fi`. (Opcional materializar como `scripts/ensure-symlink.sh` invocavel via Bash; o contrato canonico e esta rotina referenciada por nome.)
 
 **INV-4 — Edicao via symlink cai no real.** Qualquer ferramenta que abre `CLAUDE.md` le/escreve `AGENTS.md` (mesmo inode). O hook trata o nome como nao-evento nas locations de indice (Secao 4).
 
 **INV-5 — Conteudo substantivo identico.** A renomeacao muda so o modelo de nome. O conteudo de instrucao e identico entre providers. Apenas mencoes auto-referenciais ao nome do arquivo (ex.: "este CLAUDE.md") sao atualizadas, por clareza — nao por necessidade, ja que ambos os nomes resolvem ao mesmo inode.
 
-**INV-6 — Copy-mode fallback.** Em filesystems sem suporte a symlink (alguns Windows/CI/`git core.symlinks=false`/extracao de zip), o gerador escreve `CLAUDE.md` como arquivo REAL, re-sincronizado de `AGENTS.md` a cada run, com uma primeira linha-marcador de arquivo-gerado. Controlado por `metadata.yaml#substrate_filename_mode: symlink | copy` (default `symlink`; auto-downgrade quando a sondagem do `project-init` falha; override manual permitido).
+**INV-6 — Copy-mode fallback.** Em filesystems sem suporte a symlink (alguns Windows/CI/`git core.symlinks=false`/extracao de zip), o gerador escreve `CLAUDE.md` como arquivo REAL, re-sincronizado de `AGENTS.md` a cada run, com a **linha-marcador canonica de arquivo-gerado como primeira linha**:
+
+```
+<!-- GENERATED-COPY-OF: AGENTS.md — substrate_filename_mode=copy. NAO editar; edite AGENTS.md (_core/SUBSTRATE_FILENAME_PROTOCOL.md INV-6). -->
+```
+
+Controlado por `metadata.yaml#substrate_filename_mode: symlink | copy` (default `symlink`; auto-downgrade quando a sondagem do `project-init` falha; override manual permitido). **A linha-marcador e o que distingue um `CLAUDE.md` copy-mode LEGAL de uma regressao ILEGAL** (arquivo real sem marker) — o guard `substrate_filename_violation` (Categoria V do `/plugin-coherence-check`) so aceita um `CLAUDE.md` arquivo-real quando `substrate_filename_mode == copy` E a primeira linha bate com este marker canonico.
+
+---
+
+## 2.5. Principio do Output Unico — AGENTS.md (v1.31.0+, normativo)
+
+**A partir de v1.29.0 (reafirmado, auditado e canonizado em v1.31.0), TODO local do plugin — agente, skill, template, doc de `_core/`, schema — que nomeia o arquivo de instrucao GERADO o nomeia como `AGENTS.md` (real) + `CLAUDE.md` (symlink relativo), NUNCA como `CLAUDE.md` solto.** Nomear `CLAUDE.md` como output gerado e **anti-padrao**:
+- Se o local e um **passo executavel** de agente (Write/Edit), e **write-hole** — produz um `CLAUDE.md` fisico que diverge do `AGENTS.md` e quebra o substrato universal.
+- Se o local e **prosa/doc** (descricao de skill, narrativa de `_core/`, comentario de schema), e **doc-drift** — engana quem le e arrisca reintroduzir o write-hole se um agente for regenerado a partir daquela descricao.
+
+**Excecoes explicitas (NAO sao violacao — devem nomear `CLAUDE.md`):**
+1. Arquivos do **proprio plugin**: `CLAUDE.md` raiz do repo e `_core/CLAUDE.md` (sao symlinks reais do plugin, parte do "plugin-self pass").
+2. **Nomes de template/componente**: `agents/transversal/claude-md-generator.md`, `skills/claude-md/`, `schemas/project/claude-md-schema.md`, `templates/*claude-md*.md` — sao nomes-semente; o CONTEUDO que produzem cai em `AGENTS.md`.
+3. **Guards INV-3 pre-migracao**: passos que detectam "se `D/CLAUDE.md` e arquivo real, NAO sobrescrever" PRECISAM nomear `CLAUDE.md`.
+4. Mencoes a **Principios Inviolaveis 17-19** / indice do plugin / skip-list do hook que se referem ao `CLAUDE.md` do proprio plugin.
+
+**Enforcement:** guards `substrate_filename_violation` (write-hole) + `substrate_filename_doc_drift` (prosa) do `/plugin-coherence-check` (Categoria V) com allowlist para as excecoes acima.
+
+**Evidencia de saneamento (v1.31.0):** fechado o write-hole ativo do `brain-map` Step 15 (mandava "Regenerar CLAUDE.md textual") e saneados 53 residuos de wording em `_core/` (CODE_QUALITY_PRINCIPLES_CATALOG, APP_GLOBAL_INSTRUCTIONS_TEMPLATE, CORE_FOLDER/EMPIRICAL/STRATEGIC_MAPPING protocols, secao-04/05/06/08 do Playbook), skills (`claude-md`, `init`, `brain-map`, `status`, `migrate-project`), agentes (`briefing-ingest`) e schemas. Propagado no `ARCHITECTURAL_PLAYBOOK` e no `PLUGIN_BRIEFING`.
 
 ---
 

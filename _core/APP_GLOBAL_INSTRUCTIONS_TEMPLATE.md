@@ -1,6 +1,6 @@
-# Instrucoes Globais para CLAUDE.md de App (Template Canonico)
+# Instrucoes Globais para AGENTS.md de App (com CLAUDE.md symlink) (Template Canonico)
 
-Este arquivo eh a **fonte canonica** das instrucoes globais reproduzidas em cada `{project-slug}-app/{frontend|backend}/{client|service}/CLAUDE.md` pelo agente `claude-md-generator`. O template em `templates/app/claude-md-global.md` reproduz este conteudo NA INTEGRA — qualquer alteracao aqui deve ser propagada para o template.
+Este arquivo eh a **fonte canonica** das instrucoes globais reproduzidas em cada `{project-slug}-app/{frontend|backend}/{client|service}/AGENTS.md` (+ CLAUDE.md symlink) pelo agente `claude-md-generator` (escreve so AGENTS.md, INV-2). O template em `templates/app/claude-md-global.md` reproduz este conteudo NA INTEGRA — qualquer alteracao aqui deve ser propagada para o template.
 
 Diretrizes comportamentais para reduzir erros comuns de codificacao por LLMs. Mesclar com instrucoes especificas do projeto conforme necessario.
 
@@ -93,7 +93,7 @@ Para tarefas multi-passo, declarar plano breve:
 graph_entry_points:
   edges:        "{slug}-brain/_graph/edges.yaml"      # lista de edges com status (valid|stale|broken)
   index:        "{slug}-brain/_graph/index.yaml"      # reverse_index, brokenness_index, edges_by_type, node_index
-  brain_map:    "{slug}-brain/CLAUDE.md"              # indice + descricoes de cada artefato
+  brain_map:    "{slug}-brain/AGENTS.md"              # indice + descricoes de cada artefato
 ```
 
 **Como navegar (cirurgico):**

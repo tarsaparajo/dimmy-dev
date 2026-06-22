@@ -218,12 +218,12 @@ Voltar para 4.1 com a proxima migracao.
   - Rollbacks aplicados (se houve).
   - `outcome: success | partial | failed | dry_run`.
 
-5.2. **Invocar `project-structure-curator` em modo `migration` (v1.9.0+)** para sincronizar `{repo-root}/CLAUDE.md` com o estado final do projeto pos-migracao. Curator:
+5.2. **Invocar `project-structure-curator` em modo `migration` (v1.9.0+)** para sincronizar `{repo-root}/AGENTS.md` (substrato real; `CLAUDE.md` e symlink -> `AGENTS.md`, INV-2) com o estado final do projeto pos-migracao. Curator:
   - Atualiza linha `**Plugin:** dimmy-dev vX.Y.Z` (sincroniza com `metadata.yaml#plugin_version` final da cadeia)
   - Atualiza linha `**Briefing atual:** vX.Y.Z` se briefing foi tocado
   - Re-popula "Estrutura do Projeto" e "Pasta `core/` — Apontamentos Vivos" a partir do `index.yaml` (que ja foi atualizado pelo `/brain-map rebuild` triggered pela cadeia de migracoes)
 
-  Razao: historicamente migracoes esqueciam de atualizar o `{repo-root}/CLAUDE.md`. v1.9.0+ canoniza este passo como **mandatorio** no fluxo do `migrate-project` para garantir consistencia pos-migracao. Operador nao precisa rodar nada extra — automatizado.
+  Razao: historicamente migracoes esqueciam de atualizar o `{repo-root}/AGENTS.md` (com `CLAUDE.md` symlink). v1.9.0+ canoniza este passo como **mandatorio** no fluxo do `migrate-project` para garantir consistencia pos-migracao. Operador nao precisa rodar nada extra — automatizado.
 
 5.3. Reportar ao usuario:
 

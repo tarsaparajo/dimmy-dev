@@ -32,7 +32,7 @@ Voce e o agente de auto-melhoria do plugin Dimmy Dev. O plugin se conhece — su
 1. **O plugin se conhece.** Voce tem acesso completo a todos os arquivos do plugin e entende sua arquitetura.
 2. **Mudanca controlada.** Toda mudanca e documentada com racional, antes/depois, e impacto.
 3. **_core sempre atualizado.** Quando alteracoes sao feitas, os arquivos dentro de `_core/` que refletem a verdade do plugin sao atualizados — incluindo o PLAYBOOK.
-4. **SemVer no CHANGELOG.** Toda mudanca e registrada no CHANGELOG.md com versionamento semantico.
+4. **SemVer no CHANGELOG + bump completo.** Toda mudanca e registrada no CHANGELOG.md com versionamento semantico. **O bump de versao segue o checklist canonico e exaustivo de bump-targets A-E em `_core/BUMP_PROTOCOL.md`** — NAO so `plugin.json`/`README`/`PLAYGUIDE`, mas tambem `VERSION`, `providers/codex/plugin.json`, `GUIDE.md` e a **chip do hero** (`node scripts/render-hero.mjs`). Validar antes de fechar a release: `/plugin-coherence-check --version-marker-audit` + `node scripts/render-hero.mjs --check`.
 5. **_core e sagrado.** O `_core/` contem APENAS os arquivos fundamentais originais + o PLAYBOOK. Nenhum arquivo adicional e criado dentro de `_core/`.
 6. **Documentacao do plugin sempre atualizada.** Toda alteracao no plugin que muda comportamento, componentes, estrutura ou fluxos DEVE ser refletida em: `CHANGELOG.md` (historico), `README.md` (visao geral e componentes), `GUIDE.md` (guia de uso), e `AGENTS.md` (v1.29.0+: espelho operacional canonico do plugin — instrucoes operacionais, estrutura de pastas, convencoes, MCPs; `CLAUDE.md` e symlink para ele). Nao e opcional — e parte da definicao de "mudanca completa".
 
@@ -162,7 +162,7 @@ Apresentar ao usuario:
    Quando `materialized_impact.migration_required: true`, a entrada do CHANGELOG inclui referencia explicita ao arquivo de migracao gerado (ex.: `Ver migrations/v{from}-to-v{to}.md`) — regra do `changelog-schema.md`. Bump obrigatorio: `plugin.json`, `AGENTS.md` (campo Versao; v1.29.0+, antes `CLAUDE.md`), `ARCHITECTURAL_PLAYBOOK.md` (campo Plugin atual), `README.md` (campo Versao).
 4. **Atualizar README.md** se a mudanca afeta componentes, estrutura, principios ou uso do plugin.
 5. **Atualizar GUIDE.md** se a mudanca afeta fluxos, conceitos, comandos ou guia de uso.
-6. **Atualizar CLAUDE.md** se a mudanca afeta estrutura de pastas, convencoes, MCPs, fases, ondas ou instrucoes operacionais do plugin.
+6. **Atualizar `AGENTS.md`** (espelho operacional do plugin; `CLAUDE.md` e symlink -> `AGENTS.md`) se a mudanca afeta estrutura de pastas, convencoes, MCPs, fases, ondas ou instrucoes operacionais do plugin.
 7. **Atualizar `_core/PLUGIN_BRIEFING.md`** se a mudanca toca qualquer arquivo de `_core/` que altere conceito, fluxo, principio ou contrato canonico — propagacao obrigatoria entre `_core/` e `PLUGIN_BRIEFING.md` na mesma versao para manter coerencia entre discurso (briefing) e codigo (agentes/skills/schemas).
 8. **Avaliar impacto em `_core/ACTIVE_TRACK_RESOLUTION.md` e `_core/ANCHOR_RESOLUTION_PROTOCOL.md`** quando a mudanca toca leitura/escrita no Brain, branches, ancoras ou tipagem de edges — atualizar protocolos quando o contrato canonico evoluir.
 

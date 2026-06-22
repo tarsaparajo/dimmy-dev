@@ -497,28 +497,30 @@ Para cada edge novo (criado neste run, nao no anterior) com reverso natural `con
 
 **Cuidado:** preservar formatting YAML existente; nao reescrever frontmatter inteiro.
 
-### 15. Regenerar CLAUDE.md textual
+### 15. Regenerar AGENTS.md textual (+ symlink CLAUDE.md)
 
-Construir `{brain}/CLAUDE.md` conforme `schemas/project/brain-map-schema.md`. Incluir:
+Construir `{brain}/AGENTS.md` conforme `schemas/project/brain-map-schema.md`. **Escrever APENAS `AGENTS.md`** (arquivo real); NUNCA fazer `Write`/`Edit` num path que termina em `CLAUDE.md` (viola INV-2 de `_core/SUBSTRATE_FILENAME_PROTOCOL.md`). Incluir:
 - Frontmatter com `graph_snapshot:` apontando para edges.yaml e index.yaml + estatisticas.
 - Secao "Status do Grafo" no inicio do corpo.
 - Arvore completa.
 - Descricoes de uma linha por artefato (extraidas de frontmatter `description`, primeira linha do corpo, ou inferidas — reuso da `canonical_description` ja populada no passo 4.6).
 
+**Apos escrever `{brain}/AGENTS.md`, garantir o symlink** `CLAUDE.md` -> `AGENTS.md` via a rotina canonica `ensure-symlink` de `_core/SUBSTRATE_FILENAME_PROTOCOL.md` (INV-2/INV-3, idempotente: se ja e symlink correto, no-op; se arquivo real legado, NAO sobrescrever — avisar `/migrate-project`; copy-mode via `metadata.yaml#substrate_filename_mode`).
+
 ### 15.5. Invocar `project-structure-curator` (v1.9.0+)
 
-Apos `{brain}/CLAUDE.md` regenerado, invocar o agente `project-structure-curator` em modo `default`:
+Apos `{brain}/AGENTS.md` regenerado (+ symlink CLAUDE.md), invocar o agente `project-structure-curator` em modo `default`:
 
-- Curator le `index.yaml` (acabou de ser materializado neste rebuild) + `{brain}/CLAUDE.md` (idem) + `{repo-root}/CLAUDE.md` (alvo a atualizar)
-- Curator re-popula:
+- Curator le `index.yaml` (acabou de ser materializado neste rebuild) + `{brain}/AGENTS.md` (idem) + `{repo-root}/AGENTS.md` (alvo a atualizar; `CLAUDE.md` e symlink -> `AGENTS.md`)
+- Curator re-popula (escrevendo no `{repo-root}/AGENTS.md` real, INV-2):
   - Linha `**Plugin:** dimmy-dev vX.Y.Z` sincronizada com `metadata.yaml#plugin_version`
   - Linha `**Briefing atual:** vX.Y.Z` sincronizada com `briefing.md#version`
-  - Secao "Estrutura do Projeto" do `{repo-root}/CLAUDE.md` com estado atual (Brain + App + core/ apontado)
+  - Secao "Estrutura do Projeto" do `{repo-root}/AGENTS.md` com estado atual (Brain + App + core/ apontado)
   - Secao "Pasta `core/` — Apontamentos Vivos" com artefatos `core/` apontados pelo briefing
 - **Read-from-snapshot-only:** curator nao re-le arquivos individuais — consome apenas o `index.yaml` ja materializado (token-efficient).
-- **Idempotente:** rebuild em projeto inalterado produz `{repo-root}/CLAUDE.md` byte-identico.
+- **Idempotente:** rebuild em projeto inalterado produz `{repo-root}/AGENTS.md` byte-identico.
 
-**Pular silenciosamente em modo branch:** curator opera apenas em `active_track.type=trunk` (branches nao geram CLAUDE.md raiz separado).
+**Pular silenciosamente em modo branch:** curator opera apenas em `active_track.type=trunk` (branches nao geram AGENTS.md raiz separado).
 
 **Pular silenciosamente em modo `check`:** modo dry-run nao chama curator (validar via diff antes de comprometer).
 
@@ -577,7 +579,7 @@ Conjuntos coesos P19 (v1.3.0+, severidade `notice` em v1.3.2+):
 Arquivos gerados:
   _graph/edges.yaml
   _graph/index.yaml
-  CLAUDE.md
+  AGENTS.md (+ symlink CLAUDE.md)
 ```
 
 ## Fluxo de Operacao — Modo `check`
@@ -585,7 +587,7 @@ Arquivos gerados:
 Identico ao modo `rebuild` ate o passo 11 (computar tudo em memoria), mas:
 
 - **NAO** move snapshot anterior.
-- **NAO** grava edges.yaml, index.yaml, CLAUDE.md.
+- **NAO** grava edges.yaml, index.yaml, AGENTS.md (+ symlink CLAUDE.md).
 - **NAO** faz back-fill de consumers[].
 - Reporta apenas o **diff** vs snapshot atual no disco:
   - Edges que seriam adicionados.
@@ -604,7 +606,7 @@ Modo cirurgico para apos um agente escrever artefato com novos `sources[]`/`anch
 2. Aceitar input opcional `--target <path>` (artefato recem-escrito) para limitar escopo. Se nao fornecido, varrer todos os artefatos.
 3. Para o(s) artefato(s) alvo: extrair `sources[]` e `anchor_refs[]`.
 4. Para cada referencia, abrir frontmatter do artefato apontado e fazer back-fill de `consumers[]` se ausente.
-5. NAO regenerar edges.yaml/index.yaml/CLAUDE.md.
+5. NAO regenerar edges.yaml/index.yaml/AGENTS.md.
 6. Reportar quantos back-fills foram feitos.
 
 Esse modo e destinado a ser invocado por hook PostToolUse ou no final do fluxo de outros agentes (sdd-slice, lens agents, etc.).
@@ -802,7 +804,7 @@ Sem rebuild, snapshot continua refletindo estado pre-correcao.
 ## Cuidados
 
 - **Nao omitir arquivos.** Mapa e grafo devem cobrir 100% do Brain (exceto `_graph/` e `operational/logs/`).
-- **Nao inventar descricoes.** Ler conteudo real (frontmatter `description` ou primeira linha do corpo) para descrever no CLAUDE.md.
+- **Nao inventar descricoes.** Ler conteudo real (frontmatter `description` ou primeira linha do corpo) para descrever no AGENTS.md (substrato real; CLAUDE.md e symlink).
 - **Manter conciso.** Descricoes de uma linha. Mapa e para navegacao.
 - **Nao editar edges.yaml/index.yaml fora do fluxo de rebuild.** Edits manuais sao sobrescritos.
 - **Edges manuais sao first-class.** `manual_edges:` no frontmatter sobrevivem rebuilds; nunca remova.

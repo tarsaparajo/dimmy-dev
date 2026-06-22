@@ -297,7 +297,7 @@ A lente acima vive em `lens-12-integrations.md` (ou subpasta dedicada). O OpenAP
 - Exemplo: `{slug}-brain/modeling/wave-2/lens-01-domain.md#bounded-context-pedidos`
 
 ### Versionamento
-- **Plugin:** SemVer (MAJOR.MINOR.PATCH) obrigatorio. NUNCA usar `[Unreleased]` no CHANGELOG — toda entrada recebe versao concreta com data. Bump aplicado em: `plugin.json`, `CLAUDE.md`, `ARCHITECTURAL_PLAYBOOK.md`, `README.md`.
+- **Plugin:** SemVer (MAJOR.MINOR.PATCH) obrigatorio. NUNCA usar `[Unreleased]` no CHANGELOG. **Checklist canonico de bump (todos os bump-targets A-E, na mesma release):** `_core/BUMP_PROTOCOL.md` — auditado por `/plugin-coherence-check --version-marker-audit` + `node scripts/render-hero.mjs --check`. Esquecer a hero (B7), `providers/codex/plugin.json` (A3), `VERSION` (A2) ou `GUIDE.md` (C10) e bump incompleto.
 - **Projeto:** SemVer gerenciado pelo plugin. Conventional Commits. Autoria humana exclusiva.
 
 ### Convencao de cores nos agentes (frontmatter `color:`) (v1.5.0+)
@@ -469,6 +469,7 @@ Detalhamento operacional canonico em `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-
 | ANCHOR_RESOLUTION_PROTOCOL.md | spec-reviewer, wave-reviewer, gap-radar, impl-executor, impl-reviewer, brain-map, sdd-slice + schemas slice/delivery/edge | Protocolo canonico — formato path-ancora, fallback esparso branch->trunk, status valid/stale/broken, EdgeType derivado, normalizacao para hash, casos de borda |
 | BRAIN_ROOT_RESOLUTION.md (v0.15.0+) | Todos os agentes e skills que leem/escrevem no Brain | Protocolo canonico — caminho rapido `{slug}-brain/` + ancestor walk via `metadata.yaml#project_slug` (ate 6 niveis). Tolerancia sistemica a custom Brain layouts. Ordem: brain root -> active track -> anchors. |
 | SESSION_HEARTBEAT_PROTOCOL.md (v1.3.0+) | Todos os agentes write-enabled + extensao recomendada do hook PostToolUse | Protocolo canonico de deteccao de sessao concorrente — arquivo `{brain}/_graph/.session-heartbeat.yaml` (gitignored). Staleness <5min = sessao concorrente ativa (warning critico); >=5min = timeout (toma lock). Detectivo, nao bloqueante. |
+| BUMP_PROTOCOL.md (v1.31.0+) | self-improve, plugin-coherence-check (Categoria R `--version-marker-audit`), render-hero.mjs, project-dimmy.mjs | Catalogo UNICO e exaustivo de bump-targets A-E (fontes de versao / superficies visuais incl. hero / docs narrativas incl. GUIDE / cadeia de migracao / reprojecao). §10 do Playbook e `AGENTS.md` §Versionamento so apontam — sem duplicar. |
 
 ---
 

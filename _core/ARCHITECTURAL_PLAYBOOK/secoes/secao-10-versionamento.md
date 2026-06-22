@@ -33,9 +33,15 @@ must_read_together_with:
 
 ### Plugin
 
-SemVer (MAJOR.MINOR.PATCH) obrigatório. NUNCA usar `[Unreleased]` no CHANGELOG — toda entrada recebe versão concreta com data. Bump aplicado em: `plugin.json`, `CLAUDE.md`, `ARCHITECTURAL_PLAYBOOK.md`, `README.md`. CHANGELOG.md, README.md, GUIDE.md e CLAUDE.md atualizados a cada release. Auto-melhoria via `/self-improve` dispara versionamento.
+SemVer (MAJOR.MINOR.PATCH) obrigatório. NUNCA usar `[Unreleased]` no CHANGELOG — toda entrada recebe versão concreta com data. Auto-melhoria via `/self-improve` dispara versionamento.
+
+#### Checklist de bump
+
+O catálogo **exaustivo** de bump-targets (A. fontes de versão / B. superfícies visuais — incl. a **hero** via `render-hero.mjs` / C. docs narrativas — incl. `GUIDE.md` / D. cadeia de migração / E. reprojeção) vive em **`_core/BUMP_PROTOCOL.md`** — fonte única. Esta seção mantém a **doutrina** de versionamento e o **catálogo de releases** abaixo; não duplica o checklist. Auditoria: `/plugin-coherence-check --version-marker-audit` + `node scripts/render-hero.mjs --check`.
 
 **Catalogo de releases recentes (v1.8.0+):**
+
+- **v1.31.0** (2026-06-22) — minor: alinhamento a convencoes recentes do global-plugins (1.1.0/2.0.0) + fechamento de furos doutrinarios, plugin-side. CREATE: `_core/NAMESPACING_EXCEPTION_PROTOCOL.md` (fronteira underscore semantico vs namespacing), `_core/BUMP_PROTOCOL.md` (checklist canonico de bump-targets A-E — fonte unica), `VERSION`, `EVOLUTION.md` (governanca de child global-plugins), `migrations/v1.30.2-to-v1.31.0.md`. EDIT: **provenance stamp** (`project-dimmy.mjs` Post-step E emite `install-state.json` no bundle com `schemaVersion`+`generatedWith`); **fix do destino da doutrina nao-invocavel** `_dimmy-dev/skills/_knowledge/` -> `_dimmy-dev/knowledge/` (nome limpo na raiz do bundle, como o GP 2.0.0 — antes criava um `skills/` dentro do bundle); **fix do furo CLAUDE.md->symlink** no `brain-map` Step 15 (escrevia CLAUDE.md fisico, agora AGENTS.md + ensure-symlink — INV-2); **Principio do Output Unico — AGENTS.md** canonizado no `SUBSTRATE_FILENAME_PROTOCOL` (INV-2 endurecido para lista nao-exaustiva + INV-3 rotina unica + INV-6 marker) e saneamento de 53 residuos de wording `CLAUDE.md`-como-output em `_core/`/skills/schemas; 2 guards novos no `/plugin-coherence-check` (`substrate_filename_violation` + `substrate_filename_doc_drift`); Categoria R `--version-marker-audit` estendida (VERSION/codex plugin.json/hero chip). Affects materialized projects: NAO (doutrina/agente plugin-side; migracao `scope: provider_install`/`affects_materialized_projects: false`). Migration: `migrations/v1.30.2-to-v1.31.0.md` (aditiva, auto_applicable).
 
 - **v1.8.0** (2026-05-27) — minor: pasta `core/` canonizada como verdade empirica complementar ao Brain. CREATE: `_core/CORE_FOLDER_PROTOCOL.md`, `schemas/core/core-artifact-schema.md`, `templates/project-root-claude-md.md`, `templates/core-folder-readme.md`. EDIT: hook estendido para `core/` (injecao automatica de header canonico v1.8.0), brain-map varredura seletiva de `core/`, edge type novo `empirical_anchor` + `empirical_anchor_reverse`, namespace `core:` no `node_index`, modo `--from-core` no `/ingest`, finding `core_drift` no `/radar`. Migration: `migrations/v1.7.0-to-v1.8.0.md` (medium).
 

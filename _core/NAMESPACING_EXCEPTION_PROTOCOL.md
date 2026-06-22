@@ -65,6 +65,10 @@ O classificador de diretorios do global-plugins (1.1.0+) decide apenas **PLACEME
 4. **Destino do bundle = `knowledge/` limpo (v1.31.0+); fonte canonical fica em `skills/<nome>/`.** As 8 skills protocolares sao projetadas para `_dimmy-dev/knowledge/` (raiz do bundle, nome limpo); a FONTE permanece em `skills/<nome>/` ate o dimmy-dev rodar uma engine >=2.0.0 com reescritor G5 (mover a fonte quebraria o Claude, que le de `skills/`). Nunca um `skills/` dentro do bundle.
 5. **Auditoria respeita a excecao.** `self-improve` e `plugin-coherence-check`, ao comparar o dimmy-dev com convencoes upstream do global-plugins, tratam os itens §1.1 como excecao documentada — nunca emitem finding pedindo rename desses paths.
 
+## 3.5. Nota — Codex projection omite o symlink CLAUDE.md (parity gap conhecido, baixo impacto)
+
+Na projecao do **proprio plugin** para os dotfolders, o `engine/providers/opencode-home.js` emite o par `AGENTS.md` (real) + `CLAUDE.md` (symlink); o `engine/providers/codex-home.js` emite **apenas** `AGENTS.md` (sem `opSymlink` do CLAUDE.md). Resultado: `.opencode/` ganha o par symlink, `.codex/` ganha so `AGENTS.md`. **Impacto baixo e deliberadamente aceito por ora:** o Codex le `AGENTS.md` nativo (nao precisa de `CLAUDE.md`), e a engine 0.8.1 bundlada e frozen — adicionar o `opSymlink` ao adapter Codex toca a engine, fora do escopo de uma release plugin-side. Registrado aqui como divergencia conhecida de INV-1 nas projecoes de provider; fechavel em release futura que mexa na engine (ou documentar como omissao permanente, ja que Codex nao consome `CLAUDE.md`). NAO afeta o substrato gerado em projetos do usuario (la INV-1 e integral).
+
 ---
 
 ## 4. Referencias

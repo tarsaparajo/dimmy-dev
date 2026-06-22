@@ -191,7 +191,7 @@ dimmy-dev/
 │   ├── commit/SKILL.md                # /commit — commit com human-gate
 │   ├── push/SKILL.md                  # /push — push com human-gate
 │   ├── pr/SKILL.md                    # /pr — cria PR com human-gate
-│   ├── claude-md/SKILL.md             # /claude-md — regenera CLAUDE.md de subpasta
+│   ├── claude-md/SKILL.md             # /claude-md — regenera AGENTS.md de subpasta (CLAUDE.md symlink)
 │   ├── brain-map/SKILL.md             # /brain-map — regenera mapa do Brain + grafo materializado (v0.5.0)
 │   ├── brain-query/SKILL.md           # /brain-query — consulta estruturada ao grafo (v0.10.0, read-only, 15 query-types canônicos)
 │   ├── brain-graph-export/SKILL.md    # /brain-graph-export — exporta grafo para Graphviz DOT ou Mermaid (v0.11.0, read-only)

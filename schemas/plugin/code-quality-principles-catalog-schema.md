@@ -111,7 +111,7 @@ code_quality_principles:
 
 | Finding | Severidade | Quando dispara |
 |---------|------------|----------------|
-| `code_quality_principle_drift` | `medium` | CLAUDE.md materializado tem principio que DAG corrente suprimiria via trigger_exclusao |
+| `code_quality_principle_drift` | `medium` | AGENTS.md materializado tem principio que DAG corrente suprimiria via trigger_exclusao |
 | `principle_id_conflict` | `critical` | `metadata.yaml#code_quality_principles.custom[].id` colide com canonico |
 | `directive_too_long` | `medium` | `diretiva_1_linha` > 150 caracteres |
 | `universal_with_inclusion_triggers` | `high` | Principio `universal` declara `triggers_inclusao` |

@@ -175,11 +175,11 @@ Invocar agente `migrate-project` (definido em `agents/transversal/migrate-projec
 ### 6. Apos cadeia completa
 
 6.1. **Invocar `project-structure-curator` em modo `migration` (v1.9.0+, sub-passo final canonico).** Apos toda a cadeia de migracoes concluir, o agente `migrate-project` invoca o curator (Step 5.2 do agent `agents/transversal/migrate-project.md`) que:
-- Atualiza linha `**Plugin:** dimmy-dev vX.Y.Z` no `{repo-root}/CLAUDE.md` (sincronizada com `metadata.yaml#plugin_version` final da cadeia)
+- Atualiza linha `**Plugin:** dimmy-dev vX.Y.Z` no `{repo-root}/AGENTS.md` (curator escreve AGENTS.md per INV-2; CLAUDE.md symlink) (sincronizada com `metadata.yaml#plugin_version` final da cadeia)
 - Atualiza linha `**Briefing atual:** vX.Y.Z` se briefing foi tocado durante alguma migracao
 - Re-popula "Estrutura do Projeto" e "Pasta `core/` — Apontamentos Vivos" a partir do `index.yaml` (que ja foi atualizado pelo `/brain-map rebuild` triggered pela cadeia)
 
-Razao: historicamente migracoes esqueciam de atualizar o `{repo-root}/CLAUDE.md`. v1.9.0+ canoniza este passo como **mandatorio** no fluxo. Operador nao precisa rodar nada extra — automatizado.
+Razao: historicamente migracoes esqueciam de atualizar o `{repo-root}/AGENTS.md` (curator escreve AGENTS.md per INV-2; CLAUDE.md symlink). v1.9.0+ canoniza este passo como **mandatorio** no fluxo. Operador nao precisa rodar nada extra — automatizado.
 
 6.2. Apresentar bloco final:
 
@@ -188,7 +188,7 @@ Cadeia de migracoes concluida.
   De {current_version} para {target_version}: {N} migracoes aplicadas.
 
 Recomendacoes pos-migracao:
-  - Rodar `/brain-map rebuild` para reconciliar grafo materializado com novos campos/schemas (e re-invocar curator para sincronizar {repo-root}/CLAUDE.md).
+  - Rodar `/brain-map rebuild` para reconciliar grafo materializado com novos campos/schemas (e re-invocar curator para sincronizar {repo-root}/AGENTS.md, com CLAUDE.md symlink).
   - Rodar `/status` para verificar coerencia geral do projeto.
   - Se qualquer migracao introduziu novos campos opcionais (ex.: cohesive_set_calculated_id, canonical_description v1.9.0+), rebuild popula valores ausentes.
 

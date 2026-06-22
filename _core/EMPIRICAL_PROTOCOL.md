@@ -689,7 +689,7 @@ previous_artifact_ids: array[string] | null     # IDs antigos preservados em ren
     - reverse: core/partner-discovery/07-linkedin/pipeline.md -> briefing/parts/04-monetization.md
 
 11. project-structure-curator atualiza:
-    - {repo-root}/CLAUDE.md secao "Pasta core/" (status: canonizado)
+    - {repo-root}/AGENTS.md secao "Pasta core/" (curator updates real AGENTS.md, INV-2; CLAUDE.md symlink) (status: canonizado)
     - briefing/parts/04-monetization.md secao "Apontamento Canonico" (tabela atualizada)
 ```
 

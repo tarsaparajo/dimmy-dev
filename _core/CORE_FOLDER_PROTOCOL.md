@@ -12,7 +12,8 @@ O briefing carrega a **narrativa canonica**; o `core/` carrega o **lastro operac
 
 ```
 {repo-root}/                              # raiz do projeto (acima do Brain e App)
-├── CLAUDE.md                             # mapa raiz do projeto (gerado por /init)
+├── AGENTS.md                             # mapa raiz (gerado por /init, real)
+├── CLAUDE.md -> AGENTS.md                # symlink
 ├── {slug}-brain/                         # Brain — verdade documental canonica
 ├── {slug}-app/                           # codigo executavel
 └── core/                                 # verdade empirica complementar (v1.8.0+)
@@ -111,9 +112,9 @@ Esta secao do briefing apresenta {tema} de forma narrativa e organizada (canonic
 `{listar estrutura especifica do tema}`
 ```
 
-## CLAUDE.md raiz do projeto
+## AGENTS.md raiz do projeto (com CLAUDE.md symlink)
 
-O `{repo-root}/CLAUDE.md` (gerado por `/init`) declara `core/` na "Estrutura do Projeto" + tem secao "Pasta `core/` — Conteudo Atual" enxuta com tabela de temas registrados.
+O `{repo-root}/AGENTS.md` (gerado por `/init`, com CLAUDE.md symlink) declara `core/` na "Estrutura do Projeto" + tem secao "Pasta `core/` — Conteudo Atual" enxuta com tabela de temas registrados.
 
 Template canonico em `templates/project-root-claude-md.md`.
 
