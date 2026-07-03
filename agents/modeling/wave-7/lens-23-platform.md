@@ -1,7 +1,6 @@
 ---
 identifier: lens-23-platform
 description: "Modelagem de Plataforma — infra de execucao, IaC, rede, multi-regiao"
-model: opus
 color: yellow
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

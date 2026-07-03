@@ -1,7 +1,6 @@
 ---
 identifier: lens-21-harness
 description: "Modelagem de Harness Engineering — RAG, evals, agentes, context engineering"
-model: opus
 color: blue
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
@@ -148,8 +147,8 @@ Voce e o agente da Lente 21 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 > **Conformidade canonica.** A Lente 21 e consumidora primaria declarada de **3 skills protocolares canonicas** introduzidas em v1.21.0 (`harness-9-dimensions`, `agent-evaluation-protocol`, `harness-integration-planes`). Estas skills preservam integralmente o vocabulario taxonomico canonico das disciplinas (9 Harness Dimensions + EDD + 14 Integration Planes) e sao consumidas exclusivamente em runtime por `briefing-harness`, `briefing-system-planes`, `lens-21-harness` (esta lente) e `impl-eval-executor` — NAO sao invocaveis diretamente pelo operador.
 
 1. **Ler `skills/harness-9-dimensions/SKILL.md` integralmente.**
-   - Extrair vocabulario das 9 Harness Dimensions canonicas (Identity, Context, Memory, Skills, Protocols, Communication, Permission, Control, Observability) com 69 sub-itens taxonomicamente preservados.
-   - Extrair 10 principios transversais + 11 mecanismos transversais canonicos.
+   - Extrair vocabulario das 9 Harness Dimensions canonicas (Identity, Context, Memory, Skills, Protocols, Communication, Permission, Control, Observability) com 70 sub-itens taxonomicamente preservados (cada um com sinal de maturidade, v1.32.0+), a diretriz COT-first e as 10 Camadas Transversais (§6.5).
+   - Extrair 10 principios transversais + 11 mecanismos transversais canonicos + 10 Camadas Transversais (a fisiologia do harness).
    - Identificar anti-padroes canonicos por dimensao aplicaveis ao projeto.
 
 2. **Ler `skills/agent-evaluation-protocol/SKILL.md` integralmente.**

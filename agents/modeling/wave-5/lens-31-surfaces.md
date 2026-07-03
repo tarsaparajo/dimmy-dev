@@ -1,7 +1,6 @@
 ---
 identifier: lens-31-surfaces
 description: "Modelagem de Superficies — multi-superficie, distribuicao, ciclo de vida"
-model: opus
 color: magenta
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

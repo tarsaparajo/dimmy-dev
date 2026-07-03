@@ -1,7 +1,6 @@
 ---
 identifier: briefing-system-planes
 description: "System Integration Planes Designer — detecta planes ativos no briefing, materializa core/system-planes/ com 14 Integration Planes + matriz Plane x Dimension + failure modes + anti-padroes + stack bindings (quando stack declarada). Modos list-only e enrich. Capacidade foresight cirurgica integrada."
-model: opus
 color: blue
 tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:

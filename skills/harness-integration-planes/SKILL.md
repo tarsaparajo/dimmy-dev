@@ -35,6 +35,18 @@ Um plane bem desenhado cumpre **quatro propriedades canonicas**:
 
 Sistemas mal decompostos misturam planes, e o sintoma caracteristico e *"nao sei onde esse bug mora"*.
 
+### Por que tratar planes como camada a parte (framing canonico)
+
+Os planes existem como **camada transversal propria** — nao sao "so" um agrupamento de dimensoes — por tres razoes que se reforcam:
+
+- **Uma mesma Harness Dimension se manifesta de forma diferente em cada plane.** Permission no plane de Identity & Tenancy (autz de tenant) nao e a Permission do plane de Action via Protocols (autz de tool com side-effect). Projetar Permission/Observability "em geral", sem instancia-la em cada fronteira concreta, e anti-padrao (`dimensao sem plane`).
+- **Failure modes sao especificos do plane.** Um plane de eventos falha por reordenacao/duplicacao/perda; um plane de dados falha por inconsistencia/lock; um plane de retrieval falha por recuperacao obsoleta/envenenada. Um plane sem failure mode mapeado e surpresa garantida em producao (anti-padrao `failure-mode orfao`).
+- **Decisoes de stack sao ancoradas no plane** (qual fila, qual gateway, qual store) — o binding de tecnologia so faz sentido no nivel do plane, nao no nivel da dimensao.
+
+### Sinal de maturidade (por plane)
+
+Um plane esta maduro quando tem, simultaneamente: **contrato de fronteira declarado** (input/output/side-outputs), **failure modes catalogados** com mitigacao, **binding de stack decidido** (quando a stack ja foi congelada), e **uma linha explicita na matriz Plane x Dimension** (§5). Ter essa matriz **explicita** — saber, por exemplo, como Observability (09) se materializa no Event Plane vs no Tool Execution Plane — e o que separa um sistema "que integra" de um sistema "que sabe onde cada bug mora". Anti-padroes canonicos da imaturidade: **plane implicito** (integracao que existe mas nao foi nomeada como plane — ninguem conhece seus contratos nem failure modes) e **failure-mode orfao** (plane sem modo de falha mapeado).
+
 ---
 
 ## 2. Legenda canonica
@@ -709,6 +721,9 @@ Anti-padroes que cruzam planes — mais perigosos porque a deteccao exige correl
 4. **Permission distribuida sem politica central** — cada plane decide auth proprio. Mitigacao: Policy engine central no Identity + Cross-Cutting.
 5. **Tenant_id perdido em algum plane** — vazamento entre tenants. Mitigacao: invariante cross-plane com fail-closed em qualquer plane sem tenant_id.
 6. **Retencao desalinhada por plane** — Channel guarda 30d, Persistence guarda 7y. Mitigacao: retention policy declarada em Cross-Cutting + Persistence enforcement.
+7. **Plane implicito** — uma integracao que existe mas nunca foi nomeada como plane; ninguem conhece seus contratos nem seus failure modes ate quebrar. Mitigacao: nomear toda fronteira funcional como plane + linha na matriz Plane x Dimension.
+8. **Dimensao sem plane** — projetar Permission/Observability "em geral", sem instancia-la em cada fronteira concreta. Mitigacao: para cada dimensao critica, declarar como ela se materializa em CADA plane que a toca (a matriz §5 forca isso).
+9. **Failure-mode orfao** — um plane sem modo de falha mapeado -> surpresa em producao. Mitigacao: `failure-modes.md` obrigatorio por plane materializado; plane sem failure mode e finding de imaturidade.
 
 ---
 

@@ -1,7 +1,6 @@
 ---
 identifier: lens-10-structural
 description: "Modelagem Estrutural e Semantica — MDA, CIM/PIM/PSM, transformacoes, DSLs"
-model: opus
 color: cyan
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

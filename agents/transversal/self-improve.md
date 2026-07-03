@@ -1,7 +1,6 @@
 ---
 identifier: self-improve
 description: "Auto-melhoria do plugin — o plugin se conhece, modifica seus proprios agentes, skills, schemas, templates e atualiza _core"
-model: opus
 color: orange
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

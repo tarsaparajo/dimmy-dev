@@ -1,7 +1,6 @@
 ---
 identifier: lens-18-evolution
 description: "Modelagem de Evolucao — ADRs, deprecation, strangler fig, sunset"
-model: opus
 color: green
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

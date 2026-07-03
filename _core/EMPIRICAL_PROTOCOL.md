@@ -458,7 +458,7 @@ Alem dos arquetipos A-M (que cobrem temas empiricos genericos), v1.21.0 introduz
 
 **Agente materializador:** `briefing-harness` (acionado via skill `/harness`).
 
-**Skill protocolar:** `harness-9-dimensions` (taxonomia canonica de 9 Harness Dimensions + 69 sub-itens + 11 mecanismos transversais + anti-padroes).
+**Skill protocolar:** `harness-9-dimensions` (taxonomia canonica de 9 Harness Dimensions + 70 sub-itens + 11 mecanismos transversais + 10 Camadas Transversais + anti-padroes).
 
 **Schema:** `schemas/core/harness-agent-schema.md`.
 

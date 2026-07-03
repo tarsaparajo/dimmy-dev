@@ -1,7 +1,6 @@
 ---
 identifier: claude-md-generator
 description: "Gerador de AGENTS.md por subpasta de {slug}-app (arquivo real; CLAUDE.md e symlink, v1.29.0+) — instrucoes globais adaptadas + instrucoes especificas contextuais"
-model: opus
 color: purple
 tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:

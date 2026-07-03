@@ -1,7 +1,6 @@
 ---
 identifier: spec-reviewer
 description: "Revisor semantico de spec SDD — compara delivery-cut/slice-spec com briefing, modelagens ancoradas, gates, trunk canonico e branch-manifest.intent. Produz relatorio de coverage gaps, incoerencias internas, divergencias canonicas, modeling drift, branch intent drift e ubiquitous language drift."
-model: opus
 color: yellow
 tools: [Read, Glob, Grep]
 whenToUse:

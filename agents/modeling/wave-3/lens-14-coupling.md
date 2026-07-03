@@ -1,7 +1,6 @@
 ---
 identifier: lens-14-coupling
 description: "Modelagem de Acoplamento — dependencias, blast radius, composable, fronteiras"
-model: opus
 color: yellow
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

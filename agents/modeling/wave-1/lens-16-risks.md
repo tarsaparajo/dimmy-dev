@@ -1,7 +1,6 @@
 ---
 identifier: lens-16-risks
 description: "Modelagem de Riscos — STRIDE, guardrails, defense in depth, guardrails IA"
-model: opus
 color: red
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

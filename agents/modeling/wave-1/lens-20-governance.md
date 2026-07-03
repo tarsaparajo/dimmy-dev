@@ -1,7 +1,6 @@
 ---
 identifier: lens-20-governance
 description: "Modelagem de Governanca — LGPD, GDPR, compliance, auditoria, RACI"
-model: opus
 color: red
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

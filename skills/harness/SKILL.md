@@ -17,9 +17,11 @@ O operador quer materializar, listar ou enriquecer a estrutura de **harness em t
 2. Interpretar argumentos:
    - **`list`** (sem argumentos extras): materializa apenas o que ja existe descrito no briefing sobre agentes — listagem + diagrama Mermaid de relacoes + 9 dimensoes preenchidas apenas com o que o briefing diz, `Nao descrito.` no resto. Sem sugestoes, sem foresight, sem anti-padroes.
    - **`enrich`**: materializa **listagem + diagrama + sistematizacao com foresight cirurgico para fechar lacunas das 9 dimensoes**. Inclui:
-     - Sugestoes cirurgicas para cada dimensao ausente baseadas em arquetipo detectado.
+     - Sugestoes cirurgicas para cada dimensao ausente baseadas em arquetipo detectado (com **sinais de maturidade** por sub-item).
+     - Diretriz **COT-first** com hierarquia estrita (reasoning nativo = ultimo recurso): `cot_explicit_native_off` (DEFAULT — CoT explicito no harness, nativo OFF) > `direct_no_cot_native_off` (tarefa simples, nativo OFF) > `native_reasoning_on` (excecao rara, `reasoning_native_rationale` obrigatorio). Anti-caixa-preta, ancorado em Identity + Observability (9.6) + Determinism Boundary + Loop Engineering. PAUSA se `native_reasoning_on` sem rationale em agente auditavel/compliance.
      - Anti-padroes possiveis para cada agente neste projeto (linhas gerais).
      - Mecanismos transversais aplicaveis ao projeto.
+     - **Camadas Transversais** (Loop, System Planes, Security, Trust & Provenance, Determinism Boundary, Failure & Resilience, Cost, Evaluation & QA, Governance, Evolution) apontadas por agente para nao escaparem da modelagem.
      - Lacunas adjacentes detectadas (sugere acionar `briefing-foresight` quando extrapola harness).
    - **`enrich --agent=<id>`**: enriquecimento seletivo apenas do agente especificado.
    - **`refresh`**: re-leitura do briefing + diff com `core/harness/` existente. Atualiza apenas o que mudou, com human-gate em duas etapas. Nunca destroi customizacoes humanas.

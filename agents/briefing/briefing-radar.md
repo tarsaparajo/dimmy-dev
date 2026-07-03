@@ -1,7 +1,6 @@
 ---
 identifier: briefing-radar
 description: "Radar de cobertura do briefing vs ondas de modelagem — identifica brechas de produto"
-model: opus
 color: yellow
 tools: [Read, Glob, Grep]
 whenToUse:

@@ -1,7 +1,6 @@
 ---
 identifier: lens-32-static-code-quality
 description: "Modelagem de Static Code Quality — metricas estaticas de qualidade (cyclomatic complexity, cognitive complexity, module size, nesting depth, maintainability index, code duplication) + tooling + thresholds + gates CI"
-model: opus
 color: green
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

@@ -1,7 +1,6 @@
 ---
 identifier: lens-04-behavior
 description: "Modelagem de Comportamento — BDD, maquinas de estado, cenarios, idempotencia"
-model: opus
 color: green
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

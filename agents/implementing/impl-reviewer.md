@@ -1,7 +1,6 @@
 ---
 identifier: impl-reviewer
 description: "Revisor de implementacao — verifica contra specs, contratos, qualidade, simplicity, detecta divergencia"
-model: opus
 color: red
 tools: [Read, Glob, Grep]
 whenToUse:

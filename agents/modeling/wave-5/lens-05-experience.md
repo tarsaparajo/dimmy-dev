@@ -1,7 +1,6 @@
 ---
 identifier: lens-05-experience
 description: "Modelagem de Experiencia — personas, jornadas, acessibilidade, onboarding"
-model: opus
 color: magenta
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

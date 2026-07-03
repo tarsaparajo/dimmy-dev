@@ -1,7 +1,6 @@
 ---
 identifier: impl-eval-executor
 description: "Executor de Eval-Driven Development (EDD) — escreve evaluators stack-aware, golden datasets, judges, user simulators; roda eval suite (offline + online); reporta resultados ao impl-orchestrator. Paralelo ao impl-executor (TDD), acionado quando task tem evaluation_required: true. Le agent-evaluation-protocol SKILL como fonte da verdade taxonomica."
-model: opus
 color: magenta
 tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:

@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
-last_updated: "2026-06-22"
-total_migrations: 40
+last_updated: "2026-07-03"
+total_migrations: 41
 ---
 
 # Migrations Index
@@ -60,10 +60,13 @@ total_migrations: 40
 | 1.28.0 | 1.29.0 | substrate_agents_md_primary, claude_md_symlink, multiprovider_enablement, opencode_codex_adapters, frontmatter_transform_contract, substrate_filename_mode_field | moderate | true |
 | 1.29.4 | 1.30.0 | private_bundle_namespacing, opencode_install_layout_change, codex_install_layout_change, codex_hook_command_path_rewrite | simple | false |
 | 1.30.2 | 1.31.0 | namespacing_exception_doc, provenance_stamp_install_state, version_evolution_ledger | simple | true |
+| 1.31.0 | 1.32.0 | chain_continuity_bump | trivial | true |
 
 > **Nota (v1.30.0):** as versoes v1.29.1–v1.29.4 foram fixes plugin-side de projecao (sem migracao de projeto materializado); a cadeia salta de v1.29.0 para v1.29.4 como ponto de partida da migracao de namespacing. A migracao `v1.29.4-to-v1.30.0` tem `scope: provider_install` / `affects_materialized_projects: false` — muda o **layout do dotfolder instalado** (OpenCode/Codex), nao o Brain do projeto. Aplicavel via os passos no proprio arquivo de migracao (ou `/migrate-project`, que a reconhece como cadeia pendente quando `metadata.yaml#plugin_version < 1.30.0`).
 
 > **Nota (v1.31.0):** as versoes v1.30.1–v1.30.2 foram fixes plugin-side de projecao (owner-prefix OpenCode, tools-como-objeto) sem migracao; a cadeia salta de v1.30.0 para v1.30.2 como ponto de partida. A migracao `v1.30.2-to-v1.31.0` tem `scope: provider_install` / `affects_materialized_projects: false` e e **aditiva** (`breaking_changes: false`, `auto_applicable: true`) — adiciona o provenance stamp (`install-state.json`) no bundle de provider e formaliza a fronteira de excecao dos underscores semanticos (`_core/NAMESPACING_EXCEPTION_PROTOCOL.md`). NAO renomeia nem move nenhum path funcional. Claude Code nao afetado.
+
+> **Nota (v1.32.0):** a migracao `v1.31.0-to-v1.32.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) — a release adiciona a capacidade Council (materializa `core/{request-slug}/` so sob demanda), remove `model:` so da FONTE do plugin (a projecao ja o omitia) e enriquece doutrina canonica (harness + Portal Lente 21) lida em runtime. Nenhum substrato materializado muda; a migracao so preserva a continuidade da cadeia.
 
 ## Ponto de partida formal: v1.0.0
 

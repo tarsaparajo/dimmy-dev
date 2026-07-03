@@ -187,6 +187,7 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 | canonical_topic | Pasta canonica | Materializado por | Lentes consumidoras primarias |
 |-----------------|----------------|-------------------|-------------------------------|
 | `empirical_proof` / `freeform` | `core/{tema}/` | `/empirical` ou criacao manual | Variavel por tema |
+| `freeform` (folder livre) | `core/{request-slug}/` (**Council**, v1.32.0+) | `/council` ou `/council-idea` | Variavel por solicitacao (a entrega vive na raiz; `heuristics/` e a metodologia). **Sem tratamento especial de topic — canoniza como qualquer tema livre.** |
 | **`harness_design` (v1.21.0+)** | **`core/harness/`** | **`/harness enrich`** | **Lente 21 (Harness Engineering AI/Agentic)** |
 | **`system_planes` (v1.21.0+)** | **`core/system-planes/`** | **`/system-planes enrich`** | **Lente 22 (Systems), Lente 12 (Integrations), Lente 13 (Orchestration), Lente 17 (Observability), Lente 23 (Platform), Lente 28 (Privacy)** |
 | **`security` (v1.27.0+)** | **`core/security/`** | **`/security enrich`** | **Lente 16 (Risks) — primaria; Lente 28 (Privacy), Lente 20 (Governance), Lente 17 (Observability), Lente 12 (Integrations), Lente 14 (Coupling), Lente 23 (Platform), Lente 21 (Harness)** |

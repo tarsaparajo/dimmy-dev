@@ -1,7 +1,6 @@
 ---
 identifier: evolving-bugfix
 description: "Fix com propagacao ao Brain — registra bug em log estruturado, propaga correcao para specs e artefatos afetados"
-model: opus
 color: red
 tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:

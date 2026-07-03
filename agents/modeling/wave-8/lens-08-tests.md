@@ -1,7 +1,6 @@
 ---
 identifier: lens-08-tests
 description: "Modelagem de Testes — piramide, contract testing, gates CI, evals IA"
-model: opus
 color: green
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

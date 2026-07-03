@@ -5,11 +5,12 @@ lens_number: 21
 lens_slug: "harness"
 lens_name: "Modelagem de Harness Engineering (AI/Agentic)"
 wave: 6
-portal_version: "1.2.0"
-last_updated_at: "2026-06-02"
+portal_version: "1.3.0"
+last_updated_at: "2026-07-03"
 plugin_introduced_at: "1.13.0"
 plugin_compatible_since: "1.13.0"
 v1_21_0_additions: ["9_harness_dimensions_complete", "eval_driven_development_canonical"]
+v1_32_0_additions: ["reasoning_control_cot_axis", "transversal_layers_coverage_axis"]
 ---
 
 # Portal Axis-Cross — Lente 21: Modelagem de Harness Engineering
@@ -88,6 +89,8 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 21). Arquetipos
 | **Streaming responses (v1.13.0+)** | nao / SSE Server-Sent Events / + chunked tool calls / + websockets bidirectional |
 | **JSON Mode/Structured Outputs (v1.13.0+)** | nao / opt-in / sistemic (JSON Schema validation + retry on invalid) |
 | **Context window management (v1.13.0+)** | nao / max tokens hard cap / + summarization fallback / + sliding window / + map-reduce for long docs |
+| **Reasoning control / COT (v1.32.0+)** | Hierarquia de preferencia (nativo = ultimo recurso): `cot_explicit_native_off` (DEFAULT forte — CoT explicito no harness, reasoning nativo desligado, cada passo = ponto de controle) / `direct_no_cot_native_off` (tarefa simples — sem CoT, nativo AINDA OFF) / `native_reasoning_on` (EXCECAO rara — rationale OBRIGATORIO). **Mecanismo:** AVISAR por default; PAUSAR quando `native_reasoning_on` sem rationale em produto auditavel/compliance (ver R31). Ancora Determinism Boundary + Identity + Observability 9.6 + Loop Engineering. |
+| **Transversal layers coverage / blindagem (v1.32.0+)** | checklist obrigatorio das 10 Camadas Transversais (Loop / System Planes / Security / Trust & Provenance / Determinism Boundary / Failure & Resilience / Cost / Evaluation & QA / Governance / Evolution) — cada uma `modeled` (instanciada) / `anchored` (na lente-lar) / `not_applicable` (com justificativa). Silenciar sem justificativa = finding `transversal_layer_gap`. Ver `taxonomy.md#camadas-transversais` + `harness-9-dimensions` §6.5. |
 
 **Atualizacao:** quando catalogo canonico mudar, este bloco precisa refletir. Responsabilidade do `portal-reviewer` E do agente que enriquecer (sincronia bidirecional Portal ↔ DAG, conforme `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`).
 
@@ -583,6 +586,11 @@ Aplicavel a: MVPs agentic, validacao de hipotese, primeiros 6-12 meses do produt
 - **Padrao:** `hitl_required == true AND communication_posture in ["none", "clarification_only"]`
 - **Acao:** AVISAR. HITL precisa de handoff_escalation explicito.
 
+### R31 — Reasoning nativo ligado sem rationale em produto auditavel (v1.32.0+)
+- **Padrao:** `reasoning_control == "native_reasoning_on" AND reasoning_native_rationale is empty AND (audit_trail_required OR compliance_required OR determinism_required)`
+- **Acao:** **PAUSAR** (human-gate). O reasoning nativo e caixa-preta nao-inspecionavel — em produto que exige auditabilidade/determinismo/compliance so e admissivel com justificativa registrada. Operador deve preencher `reasoning_native_rationale` OU trocar para `cot_explicit_native_off`/`direct_no_cot_native_off`.
+- **Nota:** fora de produto auditavel, `native_reasoning_on` sem rationale gera apenas AVISAR (recomendacao forte de CoT-first), nao PAUSAR.
+
 ---
 
 ## Referencias cruzadas
@@ -599,3 +607,4 @@ Aplicavel a: MVPs agentic, validacao de hipotese, primeiros 6-12 meses do produt
 | 1.0.0 | 2026-05-27 | Versao inicial (template generico). |
 | 1.1.0 | 2026-05-28 | Materializacao completa (axis-cross 24kB+). Termos taxonomicos canonicos em ingles. 7 arquetipos (A=Prompt-Only LLM Auxiliary UI, B=RAG Mainstream Chatbot, C=Multi-Agent System AutoGen/CrewAI, D=Hybrid Self-Hosted + Commercial, E=Production-Grade Evals SRE-Driven, F=Computer Use Agentic Anthropic, G=Multimodal Vision+Audio+Video). 10 categorias anti-padroes cruzados. 8 categorias heuristicas. 22 regras invalidas R1-R22. |
 | 1.2.0 | 2026-06-02 | v1.21.0 — fechamento das 9 Harness Dimensions (Communication, Permission, Control, Observability) via 4 eixos novos + formalizacao da disciplina Eval-Driven Development (EDD) canonica via 5 eixos novos (evaluation_dimensions, judge_strategy, golden_dataset_governance, online_evaluation_posture, enrichment_loop). 2 arquetipos novos (H=Production-Grade EDD, I=Lean Startup Agentic). 8 regras invalidas novas R23-R30. Consumo obrigatorio de `core/harness/` quando canonizado via `/canonize`. Cross-reference com skill protocolar `harness-9-dimensions` + `agent-evaluation-protocol`. |
+| 1.3.0 | 2026-07-03 | v1.32.0 — 2 eixos novos: `reasoning_control` (COT-first, hierarquia estrita de 3 niveis `cot_explicit_native_off` > `direct_no_cot_native_off` > `native_reasoning_on` com rationale obrigatorio — reasoning nativo e o ultimo recurso; ancorado em Determinism Boundary + Identity + Observability 9.6 + Loop Engineering) + `transversal_layers_coverage` (checklist de blindagem das 10 Camadas Transversais da fisiologia do harness, cada uma modeled/anchored/not_applicable). Nova regra invalida **R31** (native_reasoning_on sem rationale em produto auditavel -> PAUSAR). Sincronizado com `harness-9-dimensions` §6.5 + `DECISION_AXES_BY_LENS.md` (Lente 21) + `taxonomy.md#camadas-transversais`. Aditivo. |

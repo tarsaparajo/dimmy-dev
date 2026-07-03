@@ -1,7 +1,6 @@
 ---
 identifier: lens-26-analytics
 description: "Modelagem de Dados de Produto — analytics, experimentacao, taxonomia"
-model: opus
 color: green
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

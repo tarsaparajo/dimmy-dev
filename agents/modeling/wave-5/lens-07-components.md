@@ -1,7 +1,6 @@
 ---
 identifier: lens-07-components
 description: "Modelagem de Componentes — componentizacao extrema, design tokens, storybook"
-model: opus
 color: magenta
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

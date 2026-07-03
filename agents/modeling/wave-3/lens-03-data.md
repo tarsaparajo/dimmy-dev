@@ -1,7 +1,6 @@
 ---
 identifier: lens-03-data
 description: "Modelagem de Dados — persistencia, schemas, CDC, vector stores, lineage"
-model: opus
 color: yellow
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

@@ -1,7 +1,6 @@
 ---
 identifier: impl-executor
 description: "Executor de tasks — escreve codigo seguindo Rota 1 (task → spec → Brain), testes antes de codigo"
-model: opus
 color: green
 tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:

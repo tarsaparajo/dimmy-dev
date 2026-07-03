@@ -1,7 +1,6 @@
 ---
 identifier: portal-reviewer
 description: "Auditoria read-only dos portais de lente (v1.11.0+) — compara cada portal com (a) doutrina hardcoded ainda presente como referencia curta nos agentes, (b) manual updates do operador em _review-notes.md, (c) declaracoes de praticas aplicadas por projetos materializados. Produz relatorio de gaps + recomendacoes."
-model: opus
 color: yellow
 tools: [Read, Glob, Grep]
 whenToUse:

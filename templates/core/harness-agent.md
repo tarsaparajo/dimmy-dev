@@ -46,15 +46,23 @@ Termos canonicos em negrito.}
 - **Continuity of identity:** {diretrizes}.
 - **Distinguibilidade vs outros agentes:** {diretrizes}.
 
+### Reasoning control (COT-first)
+- **Postura:** `{cot_explicit_native_off (DEFAULT) | direct_no_cot_native_off | native_reasoning_on}`.
+  - `cot_explicit_native_off` — CoT explicito construido no harness (passos de raciocinio nomeados no system prompt), reasoning nativo DESLIGADO; cada passo = ponto de controle. Anti-caixa-preta.
+  - `direct_no_cot_native_off` — tarefa simples, sem CoT elaborado, reasoning nativo ainda OFF.
+  - `native_reasoning_on` — EXCECAO rara. **Exige `reasoning_native_rationale` preenchido** (senao finding `unmitigated_blackbox_reasoning`; PAUSA na modelagem se o agente e auditavel/compliance — R31).
+- **reasoning_native_rationale:** {obrigatorio SO quando native_reasoning_on — justificativa do motivo especifico}.
+- Reasoning nativo e o ULTIMO recurso, nunca o caminho facil. Cross Observability 9.6 + Determinism Boundary + Loop Engineering.
+
 > Para detalhamento na modelagem (Lente 21):
 > - {ponto 1}.
-> - {ponto 2}.
+> - Eixo `reasoning_control` (COT explicito vs. reasoning nativo).
 
 ---
 
 ## 2. Context
 
-{Mesma estrutura para 8 sub-itens de Context.}
+{Mesma estrutura para 9 sub-itens de Context — inclui Cross-model context (v1.32.0+).}
 
 ---
 
@@ -129,3 +137,21 @@ que cross-referencia `skills/agent-evaluation-protocol/SKILL.md` para EDD.}
 - **Caching:** {como aplica}.
 - **Retry+idempotencia:** {como aplica}.
 - **Embeddings+vector store:** {como aplica}.
+
+---
+
+## Camadas transversais (fisiologia — checklist de nao-escape, modo enrich)
+
+{As 10 Camadas Transversais da skill `harness-9-dimensions` §6.5. Para cada uma:
+como este agente a instancia OU em qual lente-lar ancora, OU `not_applicable` + justificativa.}
+
+- **Loop Engineering:** {instancia | ancora Lente 13 | not_applicable}.
+- **System Planes:** {ancora /system-planes + Lente 22 | ...}.
+- **Security & Threat Modeling:** {ancora /security + Lente 16 | ...}.
+- **Trust & Provenance Spine:** {instancia | ancora Lente 16/28 | ...}.
+- **Determinism Boundary:** {instancia (inclui COT-first) | ancora Lente 10 + sdd-stochastic | ...}.
+- **Failure & Resilience:** {ancora Lente 22/14/12 | ...}.
+- **Cost & Unit Economics:** {ancora Lente 19 | ...}.
+- **Evaluation & QA:** {ancora agent-evaluation-protocol + Lente 08/17 | ...}.
+- **Governance & Compliance:** {ancora Lente 20/28 | ...}.
+- **Evolution & Lifecycle:** {ancora Lente 18/25 | ...}.

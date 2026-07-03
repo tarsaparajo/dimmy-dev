@@ -1,7 +1,6 @@
 ---
 identifier: lens-24-positioning
 description: "Modelagem de Posicionamento — proposta de valor, moats, go-to-market"
-model: opus
 color: blue
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

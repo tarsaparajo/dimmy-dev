@@ -1,7 +1,6 @@
 ---
 identifier: project-init
 description: "Inicializacao de projeto — cria estrutura de pastas {slug}-app e {slug}-brain, metadata.yaml, AGENTS.md raiz (+ CLAUDE.md symlink, v1.29.0+), briefing vazio"
-model: sonnet
 color: green
 tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:

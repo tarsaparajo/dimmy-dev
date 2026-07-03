@@ -1,7 +1,6 @@
 ---
 identifier: brain-map
 description: "Gestao do mapa do Brain e do grafo materializado de informacao. Mantem {slug}-brain/AGENTS.md (indice + descricoes; CLAUDE.md e symlink, v1.29.0+) e {slug}-brain/_graph/edges.yaml + index.yaml (snapshot do grafo de edges). Modos: rebuild (default), check (dry-run), reverse-link-only (back-fill consumers), auto-fix (v1.5.0+ — corrige quebras mecanicas com human-gate por correcao)."
-model: sonnet
 color: blue
 tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:

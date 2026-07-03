@@ -1,7 +1,6 @@
 ---
 identifier: evolving-feature
 description: "Feature ripple — propaga feature nova pelas camadas afetadas: briefing, modelagem, specs, tasks, codigo"
-model: opus
 color: green
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

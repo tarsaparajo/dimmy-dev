@@ -107,6 +107,20 @@ axes_consumed_from_dag:
   - axis_id: enrichment_loop
     options_catalog: "none | manual_promotion | semi_automatic | fully_automated_with_human_gate"
     edd_pillar: true
+
+  # Eixos v1.32.0+ — controle de raciocinio (COT-first) + blindagem transversal
+  - axis_id: reasoning_control
+    options_catalog: "cot_explicit_native_off | direct_no_cot_native_off | native_reasoning_on"
+    hierarchy: "cot_explicit_native_off (DEFAULT forte) > direct_no_cot_native_off > native_reasoning_on (excecao rara)"
+    anchors_layer: "Determinism Boundary + Loop Engineering"
+    anchors_dimensions: ["Identity", "Observability", "Control"]
+    required_field_when_native: "reasoning_native_rationale (obrigatorio quando native_reasoning_on)"
+    invalid_combination: "R31 — native_reasoning_on sem rationale em produto auditavel/compliance -> PAUSAR"
+    note: "Reasoning nativo e o ultimo recurso, nunca o caminho facil. Default cot_explicit_native_off."
+  - axis_id: transversal_layers_coverage
+    options_catalog: "checklist: cada uma das 10 Camadas Transversais = modeled | anchored | not_applicable"
+    layers: ["Loop Engineering", "System Planes", "Security", "Trust & Provenance", "Determinism Boundary", "Failure & Resilience", "Cost & Unit Economics", "Evaluation & QA", "Governance & Compliance", "Evolution & Lifecycle"]
+    finding_on_silent_gap: "transversal_layer_gap"
 ```
 
 Para cada eixo, a lente:
@@ -130,7 +144,26 @@ A Lente 21 cobre integralmente as **9 Harness Dimensions** apos v1.21.0:
 | **Communication** | `communication_posture` (v1.21.0+) |
 | **Permission** | `permission_model` (v1.21.0+) |
 | **Control** | `control_limits` (v1.21.0+) |
-| **Observability** | `observability_depth` (v1.21.0+) + `evaluation_dimensions`, `judge_strategy`, `golden_dataset_governance`, `online_evaluation_posture`, `enrichment_loop` (EDD) |
+| **Observability** | `observability_depth` (v1.21.0+) + `evaluation_dimensions`, `judge_strategy`, `golden_dataset_governance`, `online_evaluation_posture`, `enrichment_loop` (EDD) + `reasoning_control` (COT-first — chain-of-thought visibility 9.6, v1.32.0+) |
+
+## Blindagem transversal — 10 Camadas Transversais (v1.32.0+)
+
+Alem das 9 dimensoes, a Lente 21 **percorre obrigatoriamente as 10 Camadas Transversais** (a fisiologia do harness) da skill `harness-9-dimensions` §6.5, via o eixo `transversal_layers_coverage`. Cada camada e `modeled` (instanciada na lente), `anchored` (na lente-lar canonica) ou `not_applicable` (com justificativa):
+
+| Camada transversal | Lente-lar (ancora, nao duplica) |
+|--------------------|----------------------------------|
+| Loop Engineering | Lente 13 (Orchestration) |
+| System Planes | `/system-planes` + Lente 22 (Systems) |
+| Security & Threat Modeling | `/security` + Lente 16 (Risks) |
+| Trust & Provenance Spine | Lente 16 + Lente 28 (Privacy) |
+| Determinism Boundary | Lente 10 (Structural) + `sdd-stochastic` (inclui `reasoning_control`/COT) |
+| Failure & Resilience | Lente 22 + Lente 14 (Coupling) + Lente 12 (Integrations) |
+| Cost & Unit Economics | Lente 19 (Cost) |
+| Evaluation & QA | `agent-evaluation-protocol` + Lente 08 (Tests) + Lente 17 (Observability) |
+| Governance & Compliance | Lente 20 (Governance) + Lente 28 (Privacy) |
+| Evolution & Lifecycle | Lente 18 (Evolution) + Lente 25 (Release) |
+
+Camada silenciada sem justificativa = finding `transversal_layer_gap` (severidade `medium`) no `wave-reviewer`.
 
 ## Modelagem Detalhada
 

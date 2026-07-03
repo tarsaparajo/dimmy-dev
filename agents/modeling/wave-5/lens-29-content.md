@@ -1,7 +1,6 @@
 ---
 identifier: lens-29-content
 description: "Modelagem de Conteudo — CMS, knowledge management, internacionalizacao"
-model: opus
 color: magenta
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

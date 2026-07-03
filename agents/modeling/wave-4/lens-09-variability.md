@@ -1,7 +1,6 @@
 ---
 identifier: lens-09-variability
 description: "Modelagem de Variabilidade — entitlements, feature flags, policies, tiering"
-model: opus
 color: cyan
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

@@ -8,6 +8,15 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.32.0] - 2026-07-03
+
+**Conformidade multi-provider de frontmatter: `model:` removido da FONTE dos 74 agentes.**
+
+- **Alinhamento fonte<->engine (aditivo, byte-estavel).** A engine (`engine/frontmatter.js`) ja dropava `model:` em TODOS os targets (Claude/OpenCode/Codex — model e escolha de CLI/runtime, nunca preset) e `engine/compliance.js` ja emitia `error` para qualquer `model:` que vazasse a uma projecao. Faltava a fonte estar consistente: os 74 agentes ainda carregavam `model:` (66 `opus` + 7 `sonnet`). Agora a fonte nao carrega mais — o drop na projecao passa a ser defense-in-depth puro contra um `model:` autoral desgarrado. `manifests/frontmatter-transforms.json#source_schema_note` e a entrada `model` atualizados para refletir a fonte model-free.
+- **Sem breaking change.** Claude com fonte sem `model:` percorre o caminho no-op de `adapt()` (byte-estavel); OpenCode/Codex ja omitiam. Projetos materializados nao afetados.
+
+> As demais mudancas da v1.32.0 (capacidade Council; enriquecimento aditivo de `harness-9-dimensions` / `harness-integration-planes` / Portal da Lente 21 com Camadas Transversais + COT-first) sao **feature/doutrina do proprio plugin**, fora do escopo estreito deste ledger — ver `CHANGELOG.md` [1.32.0].
+
 ## [1.31.0] - 2026-06-22
 
 **Alinhamento a convencoes recentes do global-plugins (1.1.0 / 2.0.0), seguro e aditivo — sem degradar funcionalidade.**

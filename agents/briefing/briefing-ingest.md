@@ -1,7 +1,6 @@
 ---
 identifier: briefing-ingest
 description: "Ingestao incremental de briefing em linguagem natural para documento estruturado"
-model: opus
 color: blue
 tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:

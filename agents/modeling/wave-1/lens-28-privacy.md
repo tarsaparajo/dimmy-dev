@@ -1,7 +1,6 @@
 ---
 identifier: lens-28-privacy
 description: "Modelagem de Privacy Engineering — Privacy by Design, DPIA, consentimento"
-model: opus
 color: red
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

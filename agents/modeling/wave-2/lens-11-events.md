@@ -1,7 +1,6 @@
 ---
 identifier: lens-11-events
 description: "Modelagem de Eventos — event-driven, sagas, outbox, CQRS, causalidade"
-model: opus
 color: green
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

@@ -1,7 +1,6 @@
 ---
 identifier: impl-backend
 description: "Enriquecimento de contexto backend — dominio, dados, integracoes, contratos, padroes"
-model: opus
 color: cyan
 tools: [Read, Glob, Grep]
 whenToUse:

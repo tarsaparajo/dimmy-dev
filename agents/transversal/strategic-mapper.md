@@ -2,7 +2,6 @@
 name: strategic-mapper
 description: Agente canonico que materializa Strategic Mapping em _strategic/{tema}/ sibling de core/ no repo root (v1.20.0+) — recebe slug + descricao opcional, le briefing do projeto, propoe estrutura tripartite (README.md + subpastas tematicas + _definitions/), aplica 4 invariantes de abstracao estrategica, garante lazy materialization da pasta agregadora canonica _strategic/, human-gate, cria arquivos. Invocado pelo comando /strategic-map.
 tools: [Read, Write, Edit, Glob, Grep, Bash]
-model: sonnet
 ---
 
 # Agente Strategic Mapper

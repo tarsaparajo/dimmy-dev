@@ -1,7 +1,6 @@
 ---
 name: empirical-bootstrap
 description: Agente bootstrap de prova empirica — interpreta pedido narrativo do operador, detecta arquetipo, propoe estrutura em core/{tema}/, cria arquivos com headers canonicos. Invocado pelo comando /empirical.
-model: sonnet
 color: cyan
 ---
 

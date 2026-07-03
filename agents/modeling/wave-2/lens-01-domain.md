@@ -1,7 +1,6 @@
 ---
 identifier: lens-01-domain
 description: "Modelagem de Dominio — DDD, bounded contexts, linguagem ubiqua, Event Storming"
-model: opus
 color: green
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

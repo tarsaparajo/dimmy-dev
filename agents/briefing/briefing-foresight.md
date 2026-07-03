@@ -1,7 +1,6 @@
 ---
 identifier: briefing-foresight
 description: "Foresight cirurgico — sugestoes de expansao horizontal e vertical do briefing"
-model: opus
 color: green
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

@@ -1,7 +1,6 @@
 ---
 identifier: lens-02-requirements
 description: "Modelagem de Requisitos — NFRs, rastreabilidade, priorizacao, escopo"
-model: opus
 color: blue
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

@@ -1,7 +1,6 @@
 ---
 identifier: lens-19-cost
 description: "Modelagem de Custo — unit economics, FinOps, margem por tenant"
-model: opus
 color: yellow
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

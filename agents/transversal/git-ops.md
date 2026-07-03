@@ -1,7 +1,6 @@
 ---
 identifier: git-ops
 description: "Operacoes Git com human-gate — commits, push, PR, merge com aprovacao explicita e explicacao didatica"
-model: sonnet
 color: yellow
 tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:

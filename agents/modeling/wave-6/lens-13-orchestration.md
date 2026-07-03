@@ -1,7 +1,6 @@
 ---
 identifier: lens-13-orchestration
 description: "Modelagem de Orquestracao — workflows, sagas, HITL, retry policies"
-model: opus
 color: blue
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "description": "Tabela canonica de transformacao de frontmatter por-campo x por-provider (v1.29.0+). 'Adaptar nao e copiar': cada provider tem schema proprio (tipos/enums/obrigatorios). Valores confirmados na doc oficial de cada ferramenta. O CANONICO preserva o frontmatter rico integral (lossless/reversivel, MI-5); cada projecao transforma para o schema-valido do provider. Validacao NATIVA do provider e obrigatoria pos-projecao (engine compliance nao basta).",
-  "source_schema_note": "Frontmatter Claude-source real (73 agentes / 61 skills): agentes usam identifier/description/model(bare)/color(nome)/tools(array)/whenToUse; skills usam description/argument-hint/allowed-tools(array)/non_user_invocable/protocol_skill_role/name. Agentes NAO usam temperature/permission/disable.",
+  "source_schema_note": "Frontmatter Claude-source real (74 agentes / 64 skills): agentes usam identifier/description/color(nome)/tools(array)/whenToUse; skills usam description/argument-hint/allowed-tools(array)/non_user_invocable/protocol_skill_role/name. Agentes NAO carregam model (removido da fonte em v1.32.0 — model e escolha de CLI/runtime, a engine ja dropava em todos os targets), NAO usam temperature/permission/disable.",
   "agent_fields": {
     "description": {
       "claude": { "action": "keep", "as": "description" },
@@ -14,8 +14,8 @@
       "codex": { "action": "remap", "as": "name", "note": "nome do skill dir / interface.display_name" }
     },
     "model": {
-      "engine_truth": "v0.5.x DROPA model em TODOS os targets (incl. claude) — model e escolha de CLI/runtime, nunca preset num agente projetado. Esta e a fonte da verdade (engine/frontmatter.js); a tabela abaixo descreve a intencao, mas o engine sobrepoe: drop universal.",
-      "claude": { "action": "drop_from_frontmatter", "note": "engine dropa model tambem no claude (defense-in-depth); canonico nao deve carregar model preset" },
+      "engine_truth": "v0.5.x DROPA model em TODOS os targets (incl. claude) — model e escolha de CLI/runtime, nunca preset num agente projetado. Esta e a fonte da verdade (engine/frontmatter.js); a tabela abaixo descreve a intencao, mas o engine sobrepoe: drop universal. v1.32.0+: a FONTE canonica tambem nao carrega mais `model` (removido dos 73 agentes) — o drop na projecao vira defense-in-depth puro contra um `model:` autoral desgarrado.",
+      "claude": { "action": "drop_from_frontmatter", "note": "engine dropa model tambem no claude (defense-in-depth); canonico nao carrega model preset (removido da fonte em v1.32.0)" },
       "opencode": { "action": "drop_from_frontmatter", "note": "engine dropa model; OpenCode herda o model global quando omitido" },
       "codex": { "action": "drop_from_frontmatter", "note": "Codex nao tem slot de model no frontmatter (runtime/config)" }
     },

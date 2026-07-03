@@ -1,7 +1,6 @@
 ---
 identifier: lens-17-observability
 description: "Modelagem de Observabilidade — SLIs/SLOs, OpenTelemetry, observabilidade IA"
-model: opus
 color: blue
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

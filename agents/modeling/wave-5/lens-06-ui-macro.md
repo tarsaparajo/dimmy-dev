@@ -1,7 +1,6 @@
 ---
 identifier: lens-06-ui-macro
 description: "Modelagem de UI Macro — arquitetura visual, rotas, renderizacao, headless"
-model: opus
 color: magenta
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

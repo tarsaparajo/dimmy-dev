@@ -1,7 +1,6 @@
 ---
 identifier: briefing-resolver
 description: "Resolucao de ambiguidade e prevencao de contradicao no briefing"
-model: opus
 color: red
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

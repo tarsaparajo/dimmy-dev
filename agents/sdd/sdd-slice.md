@@ -1,7 +1,6 @@
 ---
 identifier: sdd-slice
 description: "Recorte de Entrega e Spec de Fatia SDD — ancoras tipadas, rastreabilidade, criterios de aceite, DoD"
-model: opus
 color: green
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

@@ -1,7 +1,6 @@
 ---
 identifier: lens-30-support
 description: "Modelagem de Suporte — operacao humana, customer success, HITL"
-model: opus
 color: green
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

@@ -1,7 +1,6 @@
 ---
 identifier: lens-25-release
 description: "Modelagem de Release Engineering — CI/CD, progressive delivery, DORA"
-model: opus
 color: yellow
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

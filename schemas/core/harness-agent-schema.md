@@ -56,16 +56,27 @@ Glossario Taxonomico Canonico + Taxonomia de Abstracao com termos canonicos
 em negrito.}
 
 ### Sub-itens das 9 dimensoes — diretrizes para modelagem
-{Para cada sub-item aplicavel da skill `harness-9-dimensions` (8 sub-itens em Identity):
+{Para cada sub-item aplicavel da skill `harness-9-dimensions` (8 sub-itens em Identity),
+com o respectivo sinal de **Maturidade**:
 2-4 linhas tecnicas do que precisa estar no system prompt, persona,
 escopo, etc. NAO escreve system prompt na integra — declara diretrizes ricas.}
 
+### Reasoning control (COT-first)
+{Declarar a postura de reasoning deste agente seguindo a hierarquia canonica (reasoning
+nativo e o ultimo recurso): `cot_explicit_native_off` (DEFAULT forte — CoT explicito
+construido no harness, passos de raciocinio nomeados no system prompt, reasoning nativo
+desligado; cada passo = ponto de controle) | `direct_no_cot_native_off` (tarefa simples,
+sem CoT, nativo ainda OFF) | `native_reasoning_on` (EXCECAO rara — exige campo
+`reasoning_native_rationale` preenchido). Anti-caixa-preta. Cross Observability 9.6 +
+Determinism Boundary + Loop Engineering. Regra: `native_reasoning_on` sem rationale em
+agente auditavel/compliance -> a modelagem (Lente 21, R31) PAUSA.}
+
 > Para detalhamento na modelagem (Lente 21):
 > - {ponto 1 a destrinchar}.
-> - {ponto 2 a destrinchar}.
+> - Eixo `reasoning_control` (COT explicito vs. reasoning nativo).
 
 ## Dimensao 2 — Context
-{idem 8 sub-itens}
+{idem 9 sub-itens — inclui Cross-model context (v1.32.0+)}
 
 ## Dimensao 3 — Memory
 {idem 7 sub-itens}
@@ -87,7 +98,8 @@ escopo, etc. NAO escreve system prompt na integra — declara diretrizes ricas.}
 
 ## Dimensao 9 — Observability
 {idem 9 sub-itens — inclui sub-item evaluation que cross-referencia
-agent-evaluation-protocol SKILL para detalhamento EDD}
+agent-evaluation-protocol SKILL para detalhamento EDD; e o sub-item 9.6
+chain-of-thought visibility, tornado nativamente auditavel pela postura COT-first}
 
 ## Anti-padroes possiveis neste projeto
 
@@ -107,6 +119,16 @@ agent-evaluation-protocol SKILL para detalhamento EDD}
 {Apenas os aplicaveis a este agente: hooks, tracing distribuido, schemas, sandbox,
 audit log, feature flags, queues, secrets vault, caching, retry+idempotencia,
 embeddings+vector store. Cada um com 2-3 linhas de como aplica a este agente.}
+
+## Camadas transversais (fisiologia — checklist de nao-escape)
+
+{As 10 Camadas Transversais da skill `harness-9-dimensions` §6.5 aplicadas a este
+agente: Loop Engineering, System Planes, Security, Trust & Provenance Spine,
+Determinism Boundary, Failure & Resilience, Cost & Unit Economics, Evaluation & QA,
+Governance & Compliance, Evolution & Lifecycle. Para cada uma: como este agente a
+instancia OU em qual lente-lar ancora (L13/systemplanes/L16/L28/L10/L22-14-12/L19/
+agent-evaluation-protocol+L08-17/L20-28/L18-25), OU `not_applicable` com justificativa.
+Marcado tipicamente no `_meta-analysis.md` quando em modo enrich.}
 ```
 
 ## Sub-arquivos por dimensao (opcional, quando densidade alta)
@@ -126,6 +148,7 @@ herda do master mas com `file_kind: "harness_dimension_detail"` e
 6. **`pointed_from_briefing: true` so apos `/canonize core/harness/`.** Edicao manual deste campo = finding `unauthorized_canonization` severidade `critical`.
 7. **Anti-padroes secao obrigatoria em modo enrich.** Modo list-only nao tem essa secao.
 8. **`related_lenses[]` minimo:** lens-21-harness sempre. Outras lentes conforme aplicabilidade.
+9. **Reasoning posture declarada (v1.32.0+).** A secao "Reasoning control (COT-first)" da dimensao Identity declara `cot_explicit_native_off` (default) | `direct_no_cot_native_off` | `native_reasoning_on`. Quando `native_reasoning_on`, o campo `reasoning_native_rationale` e **obrigatorio** — ausencia = finding `unmitigated_blackbox_reasoning` severidade `high` (severidade `critical` quando o agente e auditavel/compliance, espelhando R31 da Lente 21).
 
 ## Edges materializados pelo grafo
 

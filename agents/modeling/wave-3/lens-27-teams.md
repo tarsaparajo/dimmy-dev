@@ -1,7 +1,6 @@
 ---
 identifier: lens-27-teams
 description: "Modelagem de Times — Team Topologies, cognitive load, ownership"
-model: opus
 color: yellow
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

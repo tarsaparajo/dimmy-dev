@@ -1,7 +1,6 @@
 ---
 identifier: phase-2-orchestrator
 description: "Orquestrador de Fase 2 — coordena a producao do delta de Fase 2 das 15 lentes (v1.26.0+) pos-Stack Gate"
-model: opus
 color: cyan
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

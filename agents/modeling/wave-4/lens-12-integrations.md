@@ -1,7 +1,6 @@
 ---
 identifier: lens-12-integrations
 description: "Modelagem de Integracoes — APIs, contratos, circuit breakers, sandbox parity"
-model: opus
 color: cyan
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

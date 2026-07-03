@@ -1,7 +1,6 @@
 ---
 identifier: lens-22-systems
 description: "Modelagem de Sistemas — arquitetura de referencia, topologia, resiliencia"
-model: opus
 color: yellow
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

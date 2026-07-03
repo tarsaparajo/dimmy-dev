@@ -1,7 +1,6 @@
 ---
 identifier: sdd-stochastic
 description: "Fronteira Estocastico/Deterministico SDD — contratos de saida IA, golden datasets, evals, guardrails, degradacao"
-model: opus
 color: magenta
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:

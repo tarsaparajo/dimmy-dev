@@ -1,7 +1,6 @@
 ---
 identifier: sdd-planner
 description: "Planejamento de Implementacao SDD — ADRs locais, fatias, tasks, testes, verificacao, armadilhas"
-model: opus
 color: yellow
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
