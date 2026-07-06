@@ -33,14 +33,17 @@ Ha um espectro de orquestracao, do mais deterministico ao mais adaptativo:
 
 **Recomendacao canonica de baseline (ecossistema LangChain+LangGraph):** hoje a arquitetura minima viavel e **workflow com estado** (quando o caminho e conhecido, deterministico) OU **agente com tools** (quando a entrada e variavel e requer interpretacao). Chatbot puro chamando LLM, chains rigidas e automacao sem estado sao pecas de museu como baseline. O ponto nao e decorar nomes — e reconhecer o tipo de controle que o problema pede.
 
-| Situacao | Primeira escolha | Sinal para evoluir |
-|----------|------------------|--------------------|
-| Regra estavel, calculo, consulta estruturada | Automacao/API (sem LLM) | Linguagem ambigua |
-| Texto livre com transformacao simples | LLM simples | Precisa de evidencia/tools |
-| Pergunta baseada em documentos | RAG (como tool, ver §5) | Vira processo operacional |
-| Processo conhecido com IA em etapas | Workflow LLM/RAG | Muitas ramificacoes |
-| Estados, loops, checkpoints, revisao | **Workflow com estado/grafo** | Tools dinamicas |
-| Tarefa aberta e multi-ferramenta | **Agente com tools** | Acao sensivel -> humano no loop |
+> **Nem todo problema precisa de agente — usar agente onde bastava menos e overengineering.** Este e o principio inaugural: existe coisa simples que **uma unica chamada de LLM** resolve (resumir, classificar, extrair, reescrever texto livre quando o contexto cabe no prompt e nao ha acao externa), e existe coisa que **nem LLM precisa** — regra estavel, dado estruturado, calculo, consulta: **automacao/API deterministica**. Colocar um agente (ou multi-agente) nesses casos so adiciona incerteza probabilistica, custo, latencia e dificuldade de debug **sem necessidade**. Evite agente quando o problema pede **determinismo**. A pergunta certa nao e "como faco um agente pra isso?", e "qual e o menor nivel da escada que resolve com controle?".
+
+| Situacao | Primeira escolha | Sinal para evoluir | Risco de comecar por agente (overengineering) |
+|----------|------------------|--------------------|-----------------------------------------------|
+| Regra estavel, calculo, consulta estruturada | Automacao/API (sem LLM) | Linguagem ambigua | Incerteza probabilistica sem necessidade num problema deterministico |
+| Texto livre com transformacao simples (resumir/classificar/extrair/reescrever) | LLM simples (uma chamada) | Precisa de evidencia/tools | Overengineering — custo, latencia e debug de agente sem ganho |
+| Pergunta baseada em documentos | RAG (como tool, ver §5) | Vira processo operacional | Agente mascara retrieval ruim |
+| Processo conhecido com IA em etapas | Workflow LLM/RAG | Muitas ramificacoes | Variabilidade onde o fluxo deveria ser controlado |
+| Estados, loops, checkpoints, revisao | **Workflow com estado/grafo** | Tools dinamicas | Complexidade extra sem estado real |
+| Tarefa aberta e multi-ferramenta | **Agente com tools** | Acao sensivel -> humano no loop | Acao errada / debug dificil quando faltava controle |
+| Decisao de alto impacto | Humano no loop | Metricas provam seguranca | Automatizar sem governanca |
 
 ## 2. Workflow com estado — o headline
 
@@ -100,10 +103,12 @@ Problema fechado (inicio, meio e fim conhecidos) -> workflow. Problema aberto, m
 
 ## 7. Anti-padroes
 
+- **Overengineering — agente onde bastava uma chamada simples de LLM (ou automacao).** Colocar um agente num problema deterministico ou numa transformacao de texto que uma unica chamada resolveria adiciona incerteza, custo, latencia e debug sem ganho. "Quero um agente" antes do problema e a red flag de origem.
 - Comecar por agente/multi-agente antes de definir o problema.
 - Grafo sem limite de loop (custo/latencia descontrolados).
 - Estado incorreto (uma flag que deveria ser verdadeira ficou falsa — bug de grafo).
 - Multi-agente como primeira escolha ("forca bruta" — mais caro, menos mensuravel).
 - Contexto crescendo sem poda entre nos (degradacao silenciosa do modelo).
+- Usar agente onde o problema pede determinismo (RAG mascarando documento ruim; agente onde bastava workflow).
 
 > **Para detalhamento na modelagem (Lente 21, camada stack-refinement):** a topologia concreta do grafo, os nomes atuais das primitivas de estado/no/aresta/subgrafo e os limites concretos de loop entram na modelagem via Context7. Esta parte fixa os **conceitos** de workflow com estado; a modelagem fixa a **forma concreta**.
