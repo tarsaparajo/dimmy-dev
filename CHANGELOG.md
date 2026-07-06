@@ -4,6 +4,30 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.35.0] - 2026-07-06
+
+### Minor — Derivacao total Portal → DAG (o DAG plano vira artefato 100% derivado; fim da 5a superficie de desync)
+
+Fecha na raiz a **ultima superficie de desync do plugin** (Portal ↔ DAG). O `_core/DECISION_AXES_BY_LENS.md` (o DAG plano — a lista consolidada eixo-a-eixo das 32 lentes, ~1500 eixos, navegada pelo `decision-axes-gate` antes de cada onda) deixa de ser **espelhado a mao** dos `axis-cross.md` do Portal e passa a ser um artefato **100% DERIVADO** deles — gerado por um passo deterministico (`DAG = generate(Portal)`). Mesmo principio "no reverse writes" que v1.34.0 aplicou ao grafo SQLite: nao ha mais duas copias para divergir. **Escopo:** plugin-interno; doutrina lida em runtime; `affects_materialized_projects: false` (`chain_continuity_bump`). Contagens: **75 agentes, 66 skills**. Verificacao: **32/32 lentes derivam byte-identicas** (drift zero).
+
+#### Added
+
+- **Contrato de derivacao `_core/DAG_DERIVATION_CONTRACT.md`** (analogo de `schemas/_graph/sqlite-schema.md`) — declara a fonte da verdade (32 `axis-cross.md`), o contrato de parse (regra "tabela cujo header 1a-coluna e `Eixo`" — sobrevive a todas as variacoes de header + H3 sub-tabelas + ignora tabelas de arquetipos; col1 verbatim; coluna `Nota` opcional), o contrato de emit (bullet `- **nome:** opcoes[ — nota]`), o frame template (preambulo + nomes/ordem de onda + gates + blockquotes + trailers) e a verificacao (human-gated three-way diff).
+- **Agente `dag-derive`** (`agents/transversal/dag-derive.md`) + **skill `/derive-dag`** (`skills/dag-derive/SKILL.md`) — deriva o DAG do Portal. Modos `rebuild` (deriva + human-gate no `dag_corrected_from_portal` antes de escrever) e `check` (dry-run read-only — afirma `DAG == generate(Portal)`).
+- **Gerador `hooks/derive_dag.py`** — Python 3 stdlib, zero dependencia externa (frontmatter por regex, sem PyYAML). Deterministico e idempotente.
+
+#### Changed
+
+- **`_core/DECISION_AXES_BY_LENS.md` agora e GERADO** — o header declara "artefato DERIVADO (v1.35.0+) — NAO editar a mao". Espacamento inter-lente normalizado (o hand-editing tinha inconsistencias). Zero mudanca de conteudo de eixo.
+- **Absorcao de conteudo DAG-only no Portal (Rota A — Portal vira fonte 100% completa):** coluna `Nota` adicionada na Lente 32 (prosa por-eixo) e na Lente 21 (explicacao dos 10 eixos v1.21.0+); **Lente 21 reordenada** (os 10 eixos `(v1.21.0+, fecha 9 dimensoes/EDD)` promovidos para logo apos `Postura LLM`, com `Dimensao fechada`/`Pilar EDD` absorvidos no nome do eixo); **Lente 8** corrigida (drift real `Testes de IA` → `Mocks para componentes estocasticos`); **Lente 24** higienizada (bold removido de 5 opcoes — o DAG nunca usou bold em opcao).
+- **`_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` reescrito in-place** para **protocolo de derivacao** (`protocol_id` + path preservados como refs estaveis). Workflow bidirecional + sufixo `[PORTAL_SYNC_PENDING]` ABOLIDOS; workflow unico Portal→DAG (`/derive-dag rebuild`). Historico 3.0.0.
+- **`/plugin-coherence-check` categoria O** narrada de deteccao-de-drift multi-sub-categoria para **verificacao unica** `dag_not_derived` (`high`, bloqueia bump) — roda `hooks/derive_dag.py check`. Roadmap v1.35.0 (que estava na propria categoria O) removido — esta e a sua realizacao.
+- **`self-improve`** passa a editar **so o Portal** + `/derive-dag rebuild` (antes editava ambos os lados a mao). `decision-axes-gate` reframeado ("fonte unica" → "projecao derivada do Portal"; continua leitor puro do mesmo arquivo). Propagacao de "derivado" em `MODELING_AND_STACK_PIPELINE`, `secao-02` do PLAYBOOK, `taxonomy.template`, `decision-axes-gate-schema`, `_core/AGENTS.md`. Cleanup "31 lentes"→"32" nas refs vivas.
+
+#### Migration
+
+- **`migrations/v1.34.0-to-v1.35.0.md`** (`affects_materialized_projects: false`, `chain_continuity_bump`, `auto_applicable: true`, `complexity: trivial`): bump-only. O DAG vive no `_core/` do plugin, consumido read-only por projetos em runtime (path inalterado) — nenhum substrato materializado muda.
+
 ## [1.34.0] - 2026-07-06
 
 ### Minor — Grafo do Brain em SQLite (indice derivado) + fim do desync de contadores + git-ops endurecido

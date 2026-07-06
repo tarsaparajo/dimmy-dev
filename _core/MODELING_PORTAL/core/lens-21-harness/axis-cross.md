@@ -23,20 +23,29 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 21). Arquetipos
 
 ## Eixos de decisao (cross-reference)
 
-| Eixo | Opcoes principais |
-|------|-------------------|
-| **Postura LLM** | sem LLM / auxiliar UI / pipeline / agente / orquestrador Master Agent / pipeline de processamento / orquestrador (Master Agent) |
-| **Estrategia fundamentacao** | prompt-only / RAG / fine-tuning / RAG+FT / tool use sem RAG / agente memoria+RAG+tool use |
-| **Modelo agentes** | single agent / multiagent colaborativo / hierarquico Master / mediacao schema-driven / enxame |
-| **Postura provedor** | lock-in / abstracao adapter / self-hosted / hibrido / lock-in deliberado / modelo aberto self-hosted |
-| **Estrategia evals** | sem evals / manuais ad hoc / automatizados CI / continuos producao / + ground truth dataset |
-| **Postura MCP** | sem MCP / consumer / server / ambos |
-| **Contexto e memoria** | sem memoria / curto prazo apenas / curto + longo via vector / estruturada via banco / hibrida fatos+contexto |
-| **Orquestracao agentes** | sincrono / workflow duravel / event-driven / Saga compensacao cross-domain / Saga com compensacao |
-| **System prompt artefato** | hard-coded / arquivo versionado / + testes contra evals / + revisao+rollout+ownership |
-| **RAG** | nao / RAG simples / + hybrid search + re-ranking / + query rewriting + HyDE + multi-query / simples |
-| **Tool use** | nao / basicas / + schema validation + sandbox + observabilidade / + caps iteracao+custo |
-| **Estrategia de contexto e memoria** | sem memoria / curto prazo / + longo via vector / estruturada via banco / hibrida |
+| Eixo | Opcoes principais | Nota |
+|------|-------------------|------|
+| **Postura LLM** | sem LLM / auxiliar UI / pipeline / agente / orquestrador Master Agent / pipeline de processamento / orquestrador (Master Agent) | |
+| **Communication posture (v1.21.0+, fecha 9 dimensoes — Communication)** | none / clarification_only / full_handoff_escalation / multi_agent_messaging | declara como agente clarifica ambiguidade, escala para humano, coordena com outros agentes, reporta progresso, adapta tom, recusa+explica e confirma instrucoes importantes. |
+| **Permission model (v1.21.0+, fecha 9 dimensoes — Permission)** | sandboxing_only / hitl_gates / capability_scoping / full_least_privilege_with_audit | declara nivel de protecao de blast radius: sandboxing minimo, gates HITL para acoes irreversiveis, scoping por contexto/tenant, ou suite completa com least privilege + audit trail. |
+| **Control limits (v1.21.0+, fecha 9 dimensoes — Control)** | none / timeout_only / recursion_plus_cost / full_circuit_breakers_with_killswitch | declara limites operacionais: recursion bounds, cost ceilings, timeout, rate limiting, concurrency limits, backpressure, graceful degradation paths. |
+| **Observability depth (v1.21.0+, fecha 9 dimensoes — Observability)** | logs_only / structured_traces / plus_drift_detection / full_with_cost_attribution_and_alerting | declara profundidade da observabilidade: logs simples, traces OTel GenAI Semantic Conventions, drift detection automatica, suite completa com cost attribution + SLO alerting + replay-fidelity. |
+| **Evaluation dimensions (v1.21.0+, EDD canonico)** | none / output_only / trajectory_plus_output / all_four_dimensions | declara quais das 4 dimensoes canonicas (Trajectory + Tool-Call + Final Output + Operational) sao avaliadas. Sub-conjuntos validos: only output (gabarito deterministico), trajectory+output, ou completo. Bloqueia merge em CI se regression > threshold. |
+| **Judge strategy (v1.21.0+, EDD)** | none / single_judge / multi_judge_majority / calibrated_against_humans | declara modo de julgamento LLM-as-a-Judge. Multi-judge N=3 familias distintas e o sweet spot canonico para mitigar Position Bias + Self-Preference Bias + Verbosity Bias. Calibrated_against_humans inclui calibration set periodico contra anotacao humana. |
+| **Golden dataset governance (v1.21.0+, EDD)** | none / versioned_files / full_lifecycle_with_rbac | declara nivel de governanca dos golden datasets. RBAC distingue eval_owner (autoridade final), eval_contributor (sugere via review), eval_consumer (le). Lifecycle inclui curation, versioning, deprecation, migration, sunset. |
+| **Online evaluation posture (v1.21.0+, EDD)** | none / sampling_only / shadow / canary / shadow_plus_canary | declara nivel de avaliacao em producao. Shadow = variante nova roda silenciosamente em paralelo. Canary = exposicao crescente (1% -> 5% -> 25% -> 100%) com aborto automatico em regression. Sampling estratificado (1-5% para evaluators caros, 100% para baratos). |
+| **Enrichment loop (v1.21.0+, EDD)** | none / manual_promotion / semi_automatic / fully_automated_with_human_gate | declara como traces interessantes de producao viram exemplos novos no golden dataset offline. Manual = eval_owner aprova um por um. Semi-automatic = orquestrador propoe, humano aprova. Fully automated = pipeline propoe + eval_owner aprova em batch. |
+| **Estrategia fundamentacao** | prompt-only / RAG / fine-tuning / RAG+FT / tool use sem RAG / agente memoria+RAG+tool use | |
+| **Modelo agentes** | single agent / multiagent colaborativo / hierarquico Master / mediacao schema-driven / enxame | |
+| **Postura provedor** | lock-in / abstracao adapter / self-hosted / hibrido / lock-in deliberado / modelo aberto self-hosted | |
+| **Estrategia evals** | sem evals / manuais ad hoc / automatizados CI / continuos producao / + ground truth dataset | |
+| **Postura MCP** | sem MCP / consumer / server / ambos | |
+| **Contexto e memoria** | sem memoria / curto prazo apenas / curto + longo via vector / estruturada via banco / hibrida fatos+contexto | |
+| **Orquestracao agentes** | sincrono / workflow duravel / event-driven / Saga compensacao cross-domain / Saga com compensacao | |
+| **System prompt artefato** | hard-coded / arquivo versionado / + testes contra evals / + revisao+rollout+ownership | |
+| **RAG** | nao / RAG simples / + hybrid search + re-ranking / + query rewriting + HyDE + multi-query / simples | |
+| **Tool use** | nao / basicas / + schema validation + sandbox + observabilidade / + caps iteracao+custo | |
+| **Estrategia de contexto e memoria** | sem memoria / curto prazo / + longo via vector / estruturada via banco / hibrida | |
 
 ## Eixos novos v1.13.0+
 
@@ -89,8 +98,8 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 21). Arquetipos
 | **Streaming responses (v1.13.0+)** | nao / SSE Server-Sent Events / + chunked tool calls / + websockets bidirectional |
 | **JSON Mode/Structured Outputs (v1.13.0+)** | nao / opt-in / sistemic (JSON Schema validation + retry on invalid) |
 | **Context window management (v1.13.0+)** | nao / max tokens hard cap / + summarization fallback / + sliding window / + map-reduce for long docs |
-| **Reasoning control / COT (v1.32.0+)** | Hierarquia de preferencia (nativo = ultimo recurso): `cot_explicit_native_off` (DEFAULT forte — CoT explicito no harness, reasoning nativo desligado, cada passo = ponto de controle) / `direct_no_cot_native_off` (tarefa simples — sem CoT, nativo AINDA OFF) / `native_reasoning_on` (EXCECAO rara — rationale OBRIGATORIO). **Mecanismo:** AVISAR por default; PAUSAR quando `native_reasoning_on` sem rationale em produto auditavel/compliance (ver R31). Ancora Determinism Boundary + Identity + Observability 9.6 + Loop Engineering. |
-| **Transversal layers coverage / blindagem (v1.32.0+)** | checklist obrigatorio das 10 Camadas Transversais (Loop / System Planes / Security / Trust & Provenance / Determinism Boundary / Failure & Resilience / Cost / Evaluation & QA / Governance / Evolution) — cada uma `modeled` (instanciada) / `anchored` (na lente-lar) / `not_applicable` (com justificativa). Silenciar sem justificativa = finding `transversal_layer_gap`. Ver `taxonomy.md#camadas-transversais` + `harness-9-dimensions` §6.5. |
+| **Reasoning control / COT (v1.32.0+)** | hierarquia canonica de preferencia (reasoning nativo e SEMPRE o ultimo recurso) — `cot_explicit_native_off` (DEFAULT forte: Chain-of-Thought explicito construido no harness, passos de raciocinio nomeados e observaveis, reasoning nativo do modelo DESLIGADO — controle granular anti-caixa-preta; cada passo vira ponto de controle) / `direct_no_cot_native_off` (tarefa simples: execucao direta sem CoT elaborado, reasoning nativo AINDA OFF — a ausencia de CoT nao liga o thinking nativo) / `native_reasoning_on` (EXCECAO rara: reasoning nativo ligado so quando extremamente necessario, com `reasoning_native_rationale` OBRIGATORIO). Mecanismo AVISAR (recomendacao forte) por default; PAUSAR (human-gate) quando `native_reasoning_on` sem rationale em produto que exige auditabilidade/determinismo/compliance. Ancora Determinism Boundary + Identity + Observability 9.6 + Loop Engineering |
+| **Transversal layers coverage (v1.32.0+)** | checklist obrigatorio das 10 Camadas Transversais (Loop / System Planes / Security / Trust & Provenance / Determinism Boundary / Failure & Resilience / Cost / Evaluation & QA / Governance / Evolution) — cada uma modeled (instanciada) / anchored (na lente-lar L13/systemplanes+L22/L16/L28/L10/L22-14-12/L19/agent-evaluation-protocol+L08-17/L20/L18-25) / not_applicable (com justificativa). Silenciar sem justificativa = finding transversal_layer_gap. Ver skill harness-9-dimensions §6.5 + Portal taxonomy#camadas-transversais |
 
 **Atualizacao:** quando catalogo canonico mudar, este bloco precisa refletir. Responsabilidade do `portal-reviewer` E do agente que enriquecer (sincronia bidirecional Portal ↔ DAG, conforme `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`).
 
@@ -503,24 +512,9 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 21). Arquetipos
 
 A Lente 21 ganhou em v1.21.0 cobertura integral das **9 Harness Dimensions canonicas** (skill `harness-9-dimensions`) + disciplina canonica de **Eval-Driven Development** (skill `agent-evaluation-protocol`). Quatro eixos novos fecham as dimensoes ausentes (Communication, Permission, Control, Observability) e cinco eixos novos formalizam a disciplina EDD.
 
-### Eixos que fecham 9 Harness Dimensions
+> **Nota (v1.35.0+):** os 10 eixos v1.21.0+ (4 que fecham as dimensoes Communication/Permission/Control/Observability + 5 da disciplina EDD) vivem agora na tabela `## Eixos de decisao (cross-reference)` no topo deste arquivo — foram promovidos para la (logo apos `Postura LLM`) na v1.35.0 quando o DAG (`_core/DECISION_AXES_BY_LENS.md`) passou a ser DERIVADO deste Portal (contrato `_core/DAG_DERIVATION_CONTRACT.md`), com a `Dimensao fechada` absorvida no nome do eixo e a explicacao na coluna `Nota`. Esta secao permanece como narrativa doutrinaria (racional das 9 Harness Dimensions + EDD); os eixos NAO sao mais listados aqui como tabela para nao duplicar a fonte.
 
-| Eixo | Opcoes | Dimensao fechada |
-|------|--------|------------------|
-| **Communication posture** | none / clarification_only / full_handoff_escalation / multi_agent_messaging | Communication |
-| **Permission model** | sandboxing_only / hitl_gates / capability_scoping / full_least_privilege_with_audit | Permission |
-| **Control limits** | none / timeout_only / recursion_plus_cost / full_circuit_breakers_with_killswitch | Control |
-| **Observability depth** | logs_only / structured_traces / plus_drift_detection / full_with_cost_attribution_and_alerting | Observability |
-
-### Eixos da disciplina EDD canonica
-
-| Eixo | Opcoes | Pilar EDD |
-|------|--------|-----------|
-| **Evaluation dimensions** | none / output_only / trajectory_plus_output / all_four_dimensions | 4 dimensoes ortogonais (Trajectory + Tool-Call + Final Output + Operational) |
-| **Judge strategy** | none / single_judge / multi_judge_majority / calibrated_against_humans | LLM-as-a-Judge com mitigacoes de vieses |
-| **Golden dataset governance** | none / versioned_files / full_lifecycle_with_rbac | Lifecycle + RBAC (eval_owner/contributor/consumer) |
-| **Online evaluation posture** | none / sampling_only / shadow / canary / shadow_plus_canary | Avaliacao em producao |
-| **Enrichment loop** | none / manual_promotion / semi_automatic / fully_automated_with_human_gate | Online -> Offline feedback loop |
+**Mapa eixo -> dimensao/pilar fechado** (referencia): Communication posture -> Communication; Permission model -> Permission; Control limits -> Control; Observability depth -> Observability; Evaluation dimensions -> 4 dimensoes ortogonais (Trajectory + Tool-Call + Final Output + Operational); Judge strategy -> LLM-as-a-Judge com mitigacoes de vieses; Golden dataset governance -> Lifecycle + RBAC (eval_owner/contributor/consumer); Online evaluation posture -> Avaliacao em producao; Enrichment loop -> Online -> Offline feedback loop.
 
 ### Cobertura final da Lente 21 (apos v1.21.0)
 

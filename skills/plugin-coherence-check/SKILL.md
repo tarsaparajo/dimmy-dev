@@ -255,34 +255,25 @@ Detecta timestamps gravados com hora fake `00:00:00Z` ou com data muito anterior
 
 4. **Tolerancia:** este finding e probabilistico (timestamps validos podem ocasionalmente cair em `00:00:00`). Severidade fica `warning` ate evidencia stronger — operador pode acknowledgear sem alterar.
 
-### O) Sincronia bidirecional Portal ↔ DAG (v1.13.0+)
+### O) Derivacao Portal → DAG (v1.35.0 — de deteccao de drift para verificacao de derivacao)
 
-Detecta drift entre os 31 arquivos `_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md` e o catalogo consolidado `_core/DECISION_AXES_BY_LENS.md`. Sincronia bidirecional formalizada em `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`.
+A partir de v1.35.0 o `_core/DECISION_AXES_BY_LENS.md` (DAG plano) e um **artefato 100% DERIVADO** dos 32 `_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md` (principio "no reverse writes"). Nao ha mais duas copias mantidas a mao para divergir. A categoria O deixa de detectar drift bidirecional multi-sub-categoria e passa a ser uma **verificacao unica de igualdade**.
 
-1. **Escopo:** para cada lente NN, comparar lista de eixos extraidos de:
-   - `_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md` (secoes `## Eixos de decisao (cross-reference)` + `## Eixos novos v1.13.0+`)
-   - `_core/DECISION_AXES_BY_LENS.md` (secao `### Lente NN`)
+1. **Escopo:** afirmar que o DAG committed e identico a `generate(Portal)`.
 
-2. **Finding `portal_dag_sync_drift`** com sub-categorias:
-   - **`portal_only_axis`:** eixo aparece no Portal mas nao no DAG (severidade `high`)
-   - **`dag_only_axis`:** eixo aparece no DAG mas nao no Portal (severidade `high`)
-   - **`name_mismatch`:** eixo com mesma identidade conceitual mas nomes textualmente divergentes (ex: `Estrategia de X` vs `X`). Severidade `medium`
-   - **`options_mismatch`:** eixo com mesma identidade mas listas de opcoes divergentes (severidade `medium`)
-   - **`missing_v113_marker`:** eixo novo introduzido apos v1.13.0 sem marcador `(v1.13.0+)` (severidade `low`)
-   - **`portal_sync_pending`:** sufixo `[PORTAL_SYNC_PENDING]` no DAG por mais de uma rodada (severidade `medium`)
-   - **`version_drift`:** `last_updated_at` defasado entre os dois lados em mais de 30 dias (severidade `low`)
+2. **Como rodar:**
+   ```bash
+   python3 hooks/derive_dag.py check
+   ```
+   Exit 0 = DAG sincronizado (`DECISION_AXES_BY_LENS.md == generate(Portal)`, ignorando linhas em branco). Exit 2 = divergente.
 
-3. **Heuristica de normalizacao** para comparar nomes:
-   - Lowercase, remover `(v1.13.0+)`, remover `(cross lens-NN)`, normalizar espacos
-   - Considerar match apos normalizacao para nao gerar falsos positivos por redacao trivial
+3. **Finding `dag_not_derived`** (severidade `high`): o DAG committed nao e a derivacao atual do Portal. Resolve-se rodando `/derive-dag rebuild` (human-gate no `dag_corrected_from_portal` se houver correcao de conteudo do Portal). **Nao ha override** — a resolucao e sempre regenerar do Portal, nunca editar o DAG a mao.
 
-4. **Override TTL 14 dias** aplicavel via `metadata.yaml#pending_overrides[]` — operador pode adiar resolucao por ate 14 dias com justificativa.
+4. **Sub-categorias retiradas:** as antigas `portal_only_axis`, `dag_only_axis`, `name_mismatch`, `options_mismatch`, `missing_v113_marker`, `portal_sync_pending`, `version_drift` foram removidas — pressupunham duas copias mantidas a mao, que nao existem mais. O contrato de derivacao (`_core/DAG_DERIVATION_CONTRACT.md`) garante que eixos/opcoes/notas do Portal viram bullets do DAG mecanicamente.
 
-5. **Gate no bump (v1.34.0):** este check DEVE rodar como parte da validacao de bump (`/self-improve` etapa de validacao + `_core/BUMP_PROTOCOL.md`). Um `portal_dag_sync_drift` de severidade `high` **bloqueia** o bump ate reconciliacao — o Portal e o DAG sao "duas faces da mesma fonte da verdade" (`_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`) e nao devem divergir numa release. Isto fecha a 5a superficie de desync do plugin (Portal↔DAG) no nivel de deteccao+gate.
+5. **Gate no bump:** este check DEVE rodar como parte da validacao de bump (`/self-improve` etapa de validacao + `_core/BUMP_PROTOCOL.md`). Um `dag_not_derived` **bloqueia** o bump ate `/derive-dag rebuild`. Isto fecha a 5a superficie de desync do plugin (Portal↔DAG) na raiz — nao ha o que reconciliar porque so existe uma fonte.
 
-> **ROADMAP (v1.35.0) — derivacao total (mata o drift na raiz).** O check acima DETECTA o drift; nao o PREVINE. A solucao estrutural (o mesmo principio "no reverse writes" aplicado a doutrina do plugin) e tornar o `_core/DECISION_AXES_BY_LENS.md` (o DAG plano) **DERIVADO** dos `axis-cross.md` do Portal — gerado por um passo, nunca mantido a mao. Assim nao havera duas copias para divergir, e este check (categoria O) vira apenas uma verificacao de que a derivacao rodou. Diferido para v1.35.0 para nao inflar a release do SQLite (v1.34.0); ate la, o gate acima (item 5) segura o drift. Ver relatorio de desync (`RELATORIO-DESYNC` §5.5) para o racional.
-
-5. **NAO bloqueante por default** — drift residual de redacao e divida tecnica conhecida (documentada em v1.13.0 commit follow-up). Severidade `critical` apenas se eixo inteiro ausente em um lado.
+6. **Anti-padrao detectado:** `_core/DECISION_AXES_BY_LENS.md` editado a mao (qualquer edicao manual do DAG). O `check` pega isso automaticamente (a edicao manual faz o DAG divergir de `generate(Portal)`). A doutrina esta em `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (reescrito em v1.35.0 para protocolo de derivacao) + `_core/DAG_DERIVATION_CONTRACT.md`.
 
 ### P) Empirical Canonical — coerencia EMPIRICAL_PROTOCOL (v1.13.0+, renomeado em v1.15.0)
 

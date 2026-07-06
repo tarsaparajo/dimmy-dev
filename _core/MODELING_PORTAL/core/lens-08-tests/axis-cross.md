@@ -28,7 +28,7 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 8). Arquetipos 
 | **Posicao contract testing** | nao / consumer-driven Pact / spec-first OpenAPI+AsyncAPI mocks |
 | **Cobertura minima** | sem / linha / branch / mutation testing |
 | **Postura SAST/DAST** | dependency audit / SAST em CI / + DAST / + SBOM |
-| **Testes de IA** | sem evals / manuais ad hoc / automatizados CI / continuos producao |
+| **Mocks para componentes estocasticos (v1.21.0+, ex-Testes de IA — movido para Lente 21)** | sem mocks / record-replay de respostas reais / deterministic seed quando provedor suporta / mock models para unit tests / hybrid record-replay + mock fallback |
 | **Fixtures** | factories codigo / factory_bot / dataset referencia versionado |
 | **Testes de caos** | nao / staging periodico / producao continuo / em producao como pratica continua |
 | **Estrategia por superficie** | cross lens-31 |

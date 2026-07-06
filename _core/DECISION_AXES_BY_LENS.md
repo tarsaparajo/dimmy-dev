@@ -1,12 +1,10 @@
 # Eixos de Decisao por Lente
 
-**Tipo:** Catalogo canonico (DAG canonico do plugin)
-**Fonte canonica v1.13.0+:** `_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md` (sincronia bidirecional — cada lente do Portal lista os mesmos eixos + arquetipos + regras invalidas. Eixos v1.13.0+ deste arquivo correspondem 1:1 aos eixos da tabela "Eixos novos v1.13.0+" do `axis-cross.md` de cada lente).
-**Fonte historica (DEPRECATED em v1.13.0):** `_core/MODELING_FRAMEWORK.md` — preservado para referencia historica (sunset em v2.0.0). Eixos canonicos pre-v1.13.0 vieram dos blocos `**Eixos de Decisao.**` deste substrato legado.
-**Consumidores:** `decision-axes-gate.md`, skill `/dag`, 31 agentes de lente (input estruturado), MODELING_PORTAL (sincronia)
-**Atualizacao:** Quando MODELING_PORTAL evolui (taxonomy adiciona termo + axis-cross adiciona eixo) ou quando o operador adiciona/modifica eixos diretamente neste arquivo. Mudanca em um lado deve ser sincronizada no outro, conforme protocolo em `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`.
-
-**Sincronia bidirecional canonica em v1.16.0+, estendida em v1.23.0:** auditoria E2E pos-v1.15.0 detectou drift residual entre as 31 lentes pre-existentes do DAG e seus respectivos `axis-cross.md` no MODELING_PORTAL (~860 findings). v1.16.0 fechou a divida tecnica integralmente: **1.492 eixos sincronizados** entre DAG e Portal nas 31 lentes pre-existentes (drift global zero). **Em v1.23.0** Lente 32 Static Code Quality adicionada com 13 eixos novos espelhados perfeitamente entre Portal e DAG no momento da introducao — total agregado preserva drift zero. Padrao canonico de nomes: prosa operacional em portugues sem acentos + termos taxonomicos em ingles. Detalhes em `migrations/v1.15.0-to-v1.16.0.md` + `migrations/v1.22.0-to-v1.23.0.md`.
+**Tipo:** Catalogo canonico (DAG canonico do plugin) — **artefato DERIVADO (v1.35.0+)**.
+**Fonte da verdade:** `_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md` (32 arquivos). Este arquivo e GERADO por `/derive-dag` a partir deles + o frame de `_core/DAG_DERIVATION_CONTRACT.md`. **NAO editar a mao** — editar o `axis-cross.md` da lente e rodar `/derive-dag rebuild`.
+**Gerado por:** `agents/transversal/dag-derive.md` (modo `rebuild`).
+**Consumidores:** `decision-axes-gate.md`, skill `/dag`, 32 agentes de lente (input estruturado).
+**Contrato de derivacao:** `_core/DAG_DERIVATION_CONTRACT.md`. Protocolo: `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`.
 
 ---
 
@@ -14,8 +12,8 @@
 
 Cada lente lista seus **eixos de decisao**. Cada eixo tem:
 - **Nome** — sintese do eixo.
-- **Opcoes** — posicoes possiveis extraidas literalmente do framework.
-- **Liga com** (quando aplicavel) — outras lentes que dependem ou alimentam esta decisao.
+- **Opcoes** — posicoes possiveis extraidas literalmente do Portal.
+- **Nota** (quando aplicavel) — prosa explicativa do eixo, absorvida do `axis-cross.md`.
 
 O agente `decision-axes-gate` apresenta cada eixo ao usuario com:
 - Recomendacao + risco + trade-offs ancorados no briefing/ondas anteriores.
@@ -52,6 +50,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Tecnica de descoberta predominante (v1.13.0+):** user research direto / Event Storming colaborativo / Impact Mapping / Outcome-Driven Innovation / Opportunity Solution Tree / engenharia reversa de feedback / mistura per dominio.
 - **Tratamento de hipoteses (v1.13.0+):** sem hipoteses formais (requirements tratados como certos) / Lean Hypothesis Canvas com criterio + timeframe / pre-mortem antes de virar requirement / spike + timebox para investigar antes.
 - **Granularidade de agrupamento (v1.13.0+):** apenas stories (sem hierarquia) / stories + epics / themes + epics + stories / portfolio + theme + epic + story (escala plena SAFe).
+
 ### Lente 15 — Oportunidades
 - **Horizonte modelado:** apenas curto — proximas 1-2 releases / curto + medio / curto + medio + longo com cenarios / Three Horizons (H1+H2+H3) com investimento ponderado por horizonte (v1.13.0+).
 - **Tipos de oportunidade explicitamente catalogados:** feature plays apenas / + platform plays / + adjacent possibles / + ecosystem plays (produto vira plataforma para terceiros construirem).
@@ -80,6 +79,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Continuous Control Monitoring (CCM) (v1.13.0+):** nao (snapshot annual) / parcial em controles automatizaveis / sistemica via GRC platform.
 - **DPO + CISO presence (v1.13.0+):** nenhum formal / CISO apenas / DPO apenas / ambos / + advisory board compliance.
 - **Politica de retention (v1.13.0+):** informal / por categoria de dado / + legal hold capability / Information Lifecycle Management formal.
+
 ### Lente 28 — Privacy Engineering
 - **Adocao de Privacy by Design:** reativa / proativa parcial / sistemica.
 - **Granularidade de consent:** binario opt-in geral / por categoria / por finalidade / por finalidade + destinatario + tempo.
@@ -128,6 +128,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Vendor training prohibition (v1.13.0+):** vendor default applies / contractual no-training clause / self-hosted LLMs eliminates risk.
 - **Sub-processor management (v1.13.0+):** ad-hoc / list maintained / + DPA per sub-processor + notification of changes + right-to-object completo.
 - **Schrems II per-sub-processor evaluation (v1.13.0+):** nao / opt-in para criticos / sistemico cross-border transfer adequacy.
+
 ### Lente 16 — Riscos e Guardrails
 - **Threat modeling:** nao / STRIDE em fluxos criticos / STRIDE sistemico + abuse cases + misuse cases / threat modeling continuo com revisao a cada feature / PASTA OR OCTAVE em produtos enterprise (v1.13.0+) / continuo com revisao por feature.
 - **Defense in depth:** validacao em uma camada / em duas camadas — cliente + servidor / em tres camadas — cliente + servidor + banco / completa — cliente + servidor + banco + policy engine + monitoramento / Zero Trust Architecture com mTLS + identity-aware proxy (v1.13.0+) / uma camada / cliente + servidor / + banco / + policy engine + monitoramento.
@@ -203,6 +204,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Event Storming workshop steps (v1.13.0+):** ad-hoc / 9-step canonical Brandolini (Chaotic Exploration → Walkthrough).
 - **Legacy Refactoring approach (v1.13.0+):** ad-hoc / Working Effectively (Feathers) / Mikado Method (Brolund-Ellnestam) / Boy Scout Rule (Martin) / Refactoring Catalog (Fowler) / Characterization Tests (Feathers).
 - **Hotspot Resolution Protocol (v1.13.0+):** ad-hoc / Brandolini orange post-it parking + owner+due-date.
+
 ### Lente 4 — Modelagem de Comportamento
 - **BDD coverage:** nenhum / amostral / sistemico.
 - **Cenario format:** ad-hoc / Gherkin / executavel via Cucumber.
@@ -263,6 +265,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Agent Autonomy Level (v1.13.0+):** Level 0 (no autonomy).
 - **Agent Decision Matrix (v1.13.0+):** nao / action class A/B/C explicit / + confirmation patterns + escalation patterns + interruption signals + reprocessing strategies.
 - **Coverage matrix per criticality (v1.13.0+):** Happy only / Happy + Edge / Happy + Edge + Failure / + Degradation scenarios.
+
 ### Lente 11 — Eventos e Causalidade
 - **EDA adoption:** request-response only / event-augmented / event-first.
 - **Event Sourcing depth:** nao / per-aggregate critico / sistemico.
@@ -406,6 +409,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Modos de falha distincao (v1.13.0+):** nao distingue / falha local vs sistemica reconhecida / + cascading failure analysis + blast radius quantified.
 - **Cosmovisao MACH (v1.13.0+):** partial theatrical / set adoption (all 4 elementos coerentes: lens-6 + lens-12 + lens-14 + lens-23).
 - **Reference Architecture per industry (v1.13.0+):** nao usa / customized industry-specific (MACH/FHIR/HL7/Open Banking/IoT/AI-Native).
+
 ### Lente 14 — Acoplamento
 - **Tipos monitorados:** estrutural / +temporal / +dado / +deploy / completo.
 - **Coupling target:** minimize content/common/control / message-coupled / functional-cohesion sistemica.
@@ -470,6 +474,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Per-PBC Fallback Pattern (v1.13.0+):** nao / cache stale-while-revalidate / default response / degraded mode / provider failover / queue+retry.
 - **Per-PBC SLA monitoring (v1.13.0+):** nao / opt-in / sistemico (vendor SLA tracked + alerts).
 - **Vendor change tracking (v1.13.0+):** nao / opt-in (release notes monitoring) / sistemico (vendor change → impact analysis automated).
+
 ### Lente 3 — Modelagem de Dados
 - **Paradigma primario:** relacional / document / KV / wide-column / graph / time-series / search / vector / poliglota.
 - **Normalizacao:** 3NF baseline / denormalizado para read / 6NF data vault.
@@ -546,6 +551,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Chunking strategy RAG (v1.13.0+):** nao / Fixed-size / Recursive (LangChain RecursiveCharacterTextSplitter) / Semantic (LLM-based) / Document-level / Sentence-level / Sliding Window / Hierarchical.
 - **Re-embed strategy (v1.13.0+):** nao planejada / Full re-embed (all docs) / Incremental (new docs only) / Dual-write (both versions during transition).
 - **Embedding model versioning detailed (v1.13.0+):** nao / opt-in / sistemico (track embedding model version per vector).
+
 ### Lente 27 — Times e Topologia Organizacional
 - **Adocao de Team Topologies:** informal / vocabulario adotado / + classificacao explicita / + revisao periodica.
 - **Modalidades de interacao:** informal / declaradas por par de times / + revisao por evolucao / + revisao por evolucao do problema.
@@ -642,6 +648,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Software Factories adoption (v1.13.0+):** nao / Greenfield-Short 2004 Microsoft.
 - **Feature-Oriented Programming (FOP) (v1.13.0+):** nao / opt-in.
 - **Aspect-Oriented Programming (AspectJ) (v1.13.0+):** nao / opt-in / sistemico em cross-cutting.
+
 ### Lente 12 — Integracoes
 - **Disciplina contract-first:** nao / parcial / sistemico / parcial em integracoes publicas.
 - **Estilo predominante de API:** REST / GraphQL / gRPC / tRPC / multiplos / multiplos por consumidor.
@@ -705,6 +712,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Provider failover strategy (v1.13.0+):** none / retry + backoff / + circuit breaker / + multi-vendor failover / + Hedged Requests.
 - **OWASP API Security Top 10 awareness (v1.13.0+):** none / opt-in / sistemic compliance.
 - **Standards bodies adherence (v1.13.0+):** ad-hoc / IETF RFCs / + W3C / + OASIS / + OpenAPI Initiative + AsyncAPI Initiative + GraphQL Foundation.
+
 ### Lente 9 — Variabilidade e Configuracao
 - **Separacao entitlements/flags/policies:** sem distincao / distincao logica mesma ferramenta / distincao fisica ferramentas diferentes.
 - **Hierarquia de precedencia:** unica global / global→tenant / global→tenant→user→context.
@@ -836,6 +844,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Web Vitals JS library (v1.13.0+):** nao / opt-in / sistemic em production (Google).
 - **Aha Moment definition (v1.13.0+):** nao / opt-in / sistemic identified per persona (Sean Ellis GrowthHackers).
 - **Conversational UX framework (AI) (v1.13.0+):** nao / chat basic / + Microsoft HAX Toolkit Amershi 2019 18 guidelines / + Streaming UI token-by-token + Explainability + Confidence indicators / + Multi-modal voice+text+visual.
+
 ### Lente 31 — Superficies de Cliente, Distribuicao e Ciclo de Vida
 - **Mapa de superficies:** web / mobile nativo / mobile hibrido / extensao / desktop em variantes / plugin WordPress / webhook receivers / outras via template.
 - **Autenticacao unificada:** OAuth+OIDC com PKCE per surface / federacao identidade / tokens longa duracao / tokens curtos+refresh.
@@ -921,6 +930,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Webhook management UI/API (v1.13.0+):** nao / API-only / + UI for customer to register URLs / + CLI.
 - **Surface Analytics + Crash Reporting (v1.13.0+):** nao / Sentry (cross-surface error tracking + RUM) / Crashlytics Firebase (mobile-focused) / Bugsnag cross-platform / AppCenter (sunset Mar 2025) / Datadog Mobile RUM enterprise / New Relic Mobile / Embrace mobile observability / Instabug mobile feedback+bugs.
 - **Web Bluetooth / Web USB / Web NFC API (v1.13.0+):** nao / opt-in para hardware integration.
+
 ### Lente 6 — UI Macro
 - **Modelo de renderizacao:** SPA puro / SSR / SSG / ISR / RSC / Streaming SSR / Islands Architecture.
 - **Postura headless:** acoplado / single-head / multi-head.
@@ -968,6 +978,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **App Shell Pattern adoption (v1.13.0+):** nao / opt-in / sistemic (Google pattern).
 - **Layout Shell library (v1.13.0+):** custom / Mantine AppShell / Chakra UI Layout / Tailwind patterns / shadcn/ui / MUI Drawer+AppBar.
 - **Routing features advanced (v1.13.0+):** basic / + Nested routes Remix / + Layout routes / + Parallel routes Next.js 13+ / + Intercepting routes Next.js 13+.
+
 ### Lente 7 — Componentes
 - **Hierarquia de composicao:** Atomic Design classico / sem hierarquia formal / propria adaptada.
 - **Padroes de composicao privilegiados:** props drilling / compound components com context / headless components / hooks / render props / hooks como inversao de controle.
@@ -1011,6 +1022,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Token categories canonical (v1.13.0+):** ad-hoc / Color+Typography+Dimension / + Duration+Number+Boolean+Cubic Bezier+Asset+Composite (W3C DTCG categories).
 - **Capacitor/Cordova Web→Mobile bridge (v1.13.0+):** nao / Capacitor (Ionic) / Cordova (legacy).
 - **ARIA per component verified (v1.13.0+):** best effort / role+aria minimo / + WCAG AA verified em CI (Storybook a11y axe-core) / + AAA em primitivos criticos.
+
 ### Lente 29 — Knowledge Management e Conteudo
 - **CMS:** sem (conteudo no codigo) / tradicional acoplado / headless / + multi-tenant white-label / sem CMS / + multi-tenant para branco-rotulado.
 - **Content model:** informal / objetos com schema / + relacoes / + variantes persona/locale / objetos editoriais com schema.
@@ -1112,6 +1124,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Pivot Step identification (v1.13.0+):** nao / per saga critical / sistemic.
 - **Airflow ecosystem (v1.13.0+):** nao / Apache Airflow 2.x / Astronomer managed / MWAA AWS Managed Workflows for Apache Airflow / Cloud Composer GCP / Custom Operators.
 - **iPaaS platform adoption (v1.13.0+):** nao / n8n self-hosted open source / Pipedream developer-focused / Zapier SMB / Make.com (formerly Integromat) visual / Tray.io enterprise / Workato enterprise iPaaS / MuleSoft Salesforce enterprise / Boomi Dell enterprise iPaaS.
+
 ### Lente 21 — Harness Engineering (AI/Agentic)
 - **Postura LLM:** sem LLM / auxiliar UI / pipeline / agente / orquestrador Master Agent / pipeline de processamento / orquestrador (Master Agent).
 - **Communication posture (v1.21.0+, fecha 9 dimensoes — Communication):** none / clarification_only / full_handoff_escalation / multi_agent_messaging — declara como agente clarifica ambiguidade, escala para humano, coordena com outros agentes, reporta progresso, adapta tom, recusa+explica e confirma instrucoes importantes.
@@ -1183,6 +1196,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Context window management (v1.13.0+):** nao / max tokens hard cap / + summarization fallback / + sliding window / + map-reduce for long docs.
 - **Reasoning control / COT (v1.32.0+):** hierarquia canonica de preferencia (reasoning nativo e SEMPRE o ultimo recurso) — `cot_explicit_native_off` (DEFAULT forte: Chain-of-Thought explicito construido no harness, passos de raciocinio nomeados e observaveis, reasoning nativo do modelo DESLIGADO — controle granular anti-caixa-preta; cada passo vira ponto de controle) / `direct_no_cot_native_off` (tarefa simples: execucao direta sem CoT elaborado, reasoning nativo AINDA OFF — a ausencia de CoT nao liga o thinking nativo) / `native_reasoning_on` (EXCECAO rara: reasoning nativo ligado so quando extremamente necessario, com `reasoning_native_rationale` OBRIGATORIO). Mecanismo AVISAR (recomendacao forte) por default; PAUSAR (human-gate) quando `native_reasoning_on` sem rationale em produto que exige auditabilidade/determinismo/compliance. Ancora Determinism Boundary + Identity + Observability 9.6 + Loop Engineering.
 - **Transversal layers coverage (v1.32.0+):** checklist obrigatorio das 10 Camadas Transversais (Loop / System Planes / Security / Trust & Provenance / Determinism Boundary / Failure & Resilience / Cost / Evaluation & QA / Governance / Evolution) — cada uma modeled (instanciada) / anchored (na lente-lar L13/systemplanes+L22/L16/L28/L10/L22-14-12/L19/agent-evaluation-protocol+L08-17/L20/L18-25) / not_applicable (com justificativa). Silenciar sem justificativa = finding transversal_layer_gap. Ver skill harness-9-dimensions §6.5 + Portal taxonomy#camadas-transversais.
+
 ### Lente 17 — Observabilidade
 - **Pilares cobertos:** apenas logs / + metrics / + traces / + profiles + events (completo) / completo (logs + metricas + traces + profiles + events).
 - **Padrao instrumentation:** proprio / OpenTelemetry / vendor-specific (Datadog/New Relic agents).
@@ -1302,6 +1316,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **RPO/RTO documented (v1.13.0+):** nao / opt-in / sistemic mandatory em multi-region.
 - **Cost observability maturity (cross lens-19) (v1.13.0+):** nao / showback informal / chargeback / + unit economics tracking + anomaly detection sistemic.
 - **GitOps maturity (v1.13.0+):** Manual sync / Auto sync / + Drift detection / + Progressive Delivery Flagger+Argo Rollouts.
+
 ### Lente 25 — Release Engineering e Entrega Continua
 - **Branching strategy:** trunk-based / GitHub Flow / GitFlow / release-branch.
 - **Cadencia:** continuous deployment / multiplas por dia / diario / semanal / mensal / release train.
@@ -1353,6 +1368,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Build provenance attestation (v1.13.0+):** nao / opt-in / sistemic (in-toto + Tekton Chains + Sigstore Rekor).
 - **Auto-rollback policy (v1.13.0+):** nao / opt-in / sistemic (SLO burn rate threshold triggers automatic rollback).
 - **Release notes automation (v1.13.0+):** nao / manual / semantic-release automated / Release Please Google / Changesets monorepo.
+
 ### Lente 19 — Custo e Unit Economics
 - **Granularidade unit economics:** custo total / por request / por tenant / por feature / por jornada / por jornada de usuario.
 - **Postura FinOps:** sem / showback informal / chargeback / sem disciplina.
@@ -1479,6 +1495,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Eval gates in CI (cross lens-21+25) (v1.13.0+):** nao / regression / + toxicity / + cost / + latency.
 - **Penetration testing (v1.13.0+):** nao / opt-in annual / sistemic + bug bounty programs (HackerOne+Bugcrowd) / sistemic + bug bounty programs HackerOne+Bugcrowd.
 - **Test smells review Meszaros 2007 (v1.13.0+):** nao / opt-in / sistemic (Obscure test + Conditional test logic + Test code duplication + Test logic in production + Erratic test + Slow test + Mystery guest).
+
 ### Lente 18 — Evolucao
 - **ADRs como pratica:** nao / informais wiki / versionados repo / + revisao obrigatoria + linkados / + revisao obrigatoria + linkados a stories e codigo.
 - **Politica deprecation:** sem / 30 dias / 90 dias com Sunset+Deprecation / negociada por consumidor / sem janela formal.
@@ -1522,6 +1539,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Schema versioning per row (v1.13.0+):** nao / opt-in (schema_version column) / sistemic in event-sourced.
 - **Reusable Protobuf field numbers (v1.13.0+):** sempre reusar ANTI / nunca reusar + reserved fields (Google Protobuf guidelines) / nunca reusar + reserved fields Google Protobuf guidelines.
 - **Refactoring sprint allocation (v1.13.0+):** 0% ANTI / 5% minimal / 10% baseline / 15-20% mature healthy / 30%+ excessive.
+
 ### Lente 26 — Dados de Produto e Experimentacao
 - **Taxonomia eventos:** informal / convencao documentada / schema + governanca / + versionamento + deprecation.
 - **Coleta:** apenas client-side / + server-side / + CDP / + reverse ETL.
@@ -1573,6 +1591,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Personalization engines (v1.13.0+):** nao / Dynamic Yield / Algolia Recommend / Constructor.io search+discovery.
 - **Causal inference platform (v1.13.0+):** nao / Microsoft EconML Python causal ML / CausalML Uber Python / DoWhy Microsoft OS / ASOS Causal Inference retail.
 - **Per-surface event taxonomy consistency (cross lens-31) (v1.13.0+):** nao / shared schema cross-surface / + identity stitching cross-surface / + cross-surface taxonomy validation in CI.
+
 ### Lente 30 — Suporte, Operacao Humana e Success
 - **Modelo de suporte:** apenas reactive / + proactive success tier alto / + implementation enterprise / + operacao interna negocio.
 - **Ferramentas internas:** ad hoc / console basico / + visao 360 / + impersonation auditada / + macros versionadas + workflows ticket.

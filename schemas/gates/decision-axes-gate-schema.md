@@ -3,7 +3,7 @@
 **Tipo:** Schema de saida estruturada
 **Consumidores:** decision-axes-gate agent, skill /dag, agentes de lente (input)
 **Fase:** Modeling (antes de cada onda)
-**Fonte canonica:** `_core/DECISION_AXES_BY_LENS.md` (DAG canonico — v1.13.0+ sincronizado bidirecionalmente com `_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md`. Substrato `_core/MODELING_FRAMEWORK.md` foi deprecated em v1.13.0 — preservado para referencia historica, sunset em v2.0.0.)
+**Fonte canonica:** `_core/DECISION_AXES_BY_LENS.md` (DAG canonico — **v1.35.0+ artefato DERIVADO** dos `_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md` via `/derive-dag`, nunca editado a mao; ver `_core/DAG_DERIVATION_CONTRACT.md`. Substrato `_core/MODELING_FRAMEWORK.md` foi deprecated em v1.13.0 — preservado para referencia historica, sunset em v2.0.0.)
 **Catalogo canonico de EdgeType:** `schemas/_graph/edge-schema.md` (Secao "Catalogo de Tipos") — fonte unica para todos os valores aceitos em `manual_edges[].type`.
 
 > **Convencao canonica de paths de branch (v1.7.0+):** todos os paths `branches/{slug}/`, `branches/{branch-slug}/` ou `branches/{branch_slug}/` referenciados neste schema devem ser interpretados como `branches/{NNN}-{slug}/` no filesystem real (NNN = indice cronologico zero-padded). O `branch_slug` canonico (sem prefixo) e a identidade. Path resolution via `metadata.yaml#tracks.branches[{slug}].index` ou glob `branches/*-{slug}/`. Ver `_core/BRANCH_FOLDER_NAMING.md`.

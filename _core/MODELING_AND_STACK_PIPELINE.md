@@ -51,7 +51,7 @@ O DAG separa esses dois atos cognitivos. Antes de cada onda:
 
 **Append-log para mudancas.** Mudanca em eixo ja decidido nao reescreve a entrada anterior — vira append em `## Append-log de mudancas` no `_dag.md` com timestamp e justificativa.
 
-**Catalogo de eixos.** `_core/DECISION_AXES_BY_LENS.md` (DAG canonico — v1.13.0+ sincronizado bidirecionalmente com `_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md`. Substrato `MODELING_FRAMEWORK.md` foi deprecated em v1.13.0). Schema de saida: `schemas/gates/decision-axes-gate-schema.md`. Template: `templates/brain/decision-axes.md`. Agente: `agents/modeling/decision-axes-gate.md`. Skill: `/dag`.
+**Catalogo de eixos.** `_core/DECISION_AXES_BY_LENS.md` (DAG canonico — **v1.35.0+ artefato DERIVADO** dos `_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md` via `/derive-dag`, nunca editado a mao; ver `_core/DAG_DERIVATION_CONTRACT.md`. Substrato `MODELING_FRAMEWORK.md` foi deprecated em v1.13.0). Schema de saida: `schemas/gates/decision-axes-gate-schema.md`. Template: `templates/brain/decision-axes.md`. Agente: `agents/modeling/decision-axes-gate.md`. Skill: `/dag`.
 
 ## Wave Review por onda
 

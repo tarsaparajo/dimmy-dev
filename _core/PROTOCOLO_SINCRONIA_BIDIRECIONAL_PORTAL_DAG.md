@@ -3,124 +3,103 @@ type: canonical_protocol
 substrate_status: monolith
 protocol_id: PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG
 introduced_in: "1.13.0"
-last_updated_at: "2026-05-28"
+last_updated_at: "2026-07-06"
 consumers:
   - agents/modeling/decision-axes-gate.md
-  - 31 agentes de lente (agents/modeling/wave-*/lens-*.md)
+  - 32 agentes de lente (agents/modeling/wave-*/lens-*.md)
   - agents/transversal/self-improve.md
+  - agents/transversal/dag-derive.md
   - skills/plugin-coherence-check/SKILL.md
 ---
 
-# Protocolo Canonico de Sincronia Bidirecional Portal ↔ DAG
+# Protocolo Canonico de Derivacao Portal → DAG
+
+> **v1.35.0 — de sincronia bidirecional para derivacao unidirecional.** Ate v1.34.0 este protocolo governava um **espelhamento bidirecional manual** entre o Portal e o DAG — mecanismo que, por depender de disciplina humana, garantia drift ao longo das versoes (a 5a superficie de desync do plugin). A partir de v1.35.0 o DAG e um **artefato 100% DERIVADO** do Portal (principio "no reverse writes", o mesmo que v1.34.0 aplicou ao grafo SQLite). Nao ha mais duas copias para divergir. O `protocol_id` e o path deste arquivo sao preservados (refs estaveis); o conteudo abaixo foi reescrito para o modelo de derivacao. As secoes historicas de sincronia bidirecional ficam preservadas no `## Historico` para referencia.
 
 ## Visao
 
-O **MODELING_PORTAL** (`_core/MODELING_PORTAL/core/lens-NN-{slug}/`) e o **DAG canonico** (`_core/DECISION_AXES_BY_LENS.md`) sao **duas faces da mesma fonte da verdade** sobre os eixos de decisao das **32 lentes** do plugin (v1.13.0+, estendido em v1.23.0+ com Lente 32 Static Code Quality). Este protocolo formaliza como mudancas em um lado se propagam ao outro de forma controlada, auditavel e human-gated.
+O **MODELING_PORTAL** (`_core/MODELING_PORTAL/core/lens-NN-{slug}/`) e a **FONTE DA VERDADE UNICA** sobre os eixos de decisao das **32 lentes** do plugin. O **DAG canonico** (`_core/DECISION_AXES_BY_LENS.md`) e uma **PROJECAO DERIVADA** dele — gerado por `/derive-dag` (agente `dag-derive`, `hooks/derive_dag.py`), nunca editado a mao. Contrato de derivacao: `_core/DAG_DERIVATION_CONTRACT.md`.
 
-**Por que duas faces.** O Portal carrega a narrativa rica (termos taxonomicos canonicos, filosofia, heuristicas, arquetipos, regras invalidas, anti-padroes, bibliografia) — cada lente tem dois artefatos (`taxonomy.md` + `axis-cross.md`) de ~46-50kB. O DAG carrega o sumario consolidado eixo-a-eixo (uma lista plana navegavel por lente) — todos os eixos de todas as **32 lentes** em um unico arquivo navegavel pelo `decision-axes-gate` antes de cada onda.
+**Por que uma fonte e uma projecao.** O Portal carrega a narrativa rica (termos taxonomicos canonicos, filosofia, heuristicas, arquetipos, regras invalidas, anti-padroes, bibliografia) — cada lente tem dois artefatos (`taxonomy.md` + `axis-cross.md`). Os **eixos + opcoes + notas** vivem nas tabelas `## Eixos ...` do `axis-cross.md`. O DAG e o sumario plano navegavel por lente que o `decision-axes-gate` le antes de cada onda — e ele e GERADO das tabelas do Portal, achatando-as por lente na ordem das ondas (`_core/MODELING_AND_STACK_PIPELINE.md`) e embrulhando com o frame de `_core/DAG_DERIVATION_CONTRACT.md`.
 
-**Por que sincronia bidirecional.** Sem sincronia formal, os dois lados drift-am: novos eixos surgem em um lado sem espelho no outro, opcoes mudam de redacao, vocabulario diverge, ferramentas novas aparecem em um e nao no outro. O resultado e ruido para o operador e fonte de bugs canonicos. Este protocolo garante que toda mudanca em um lado dispara espelho no outro, com schema explicito e auditoria.
+**Por que derivacao (e nao mais sincronia).** Sincronia bidirecional manual garante drift: novos eixos surgem em um lado sem espelho no outro, opcoes mudam de redacao, vocabulario diverge. A solucao estrutural e nao ter dois lados: o DAG e funcao do Portal (`DAG = generate(Portal)`), computado por um passo deterministico. Editar um eixo/opcao/nota acontece SO no `axis-cross.md` da lente; depois roda-se `/derive-dag rebuild`. Impossivel divergir de si mesmo.
 
-## Modelo de sincronia
+## Modelo de derivacao (v1.35.0+)
 
-### Camadas de sincronia
+### O que deriva e o que nao deriva
 
-| Camada | Onde vive no Portal (axis-cross.md) | Onde vive no DAG (DECISION_AXES_BY_LENS.md) | Direcao canonica de mudanca |
-|--------|-------------------------------------|---------------------------------------------|-----------------------------|
-| **Eixos canonicos** (originais do framework legado) | Tabela "Eixos de decisao (cross-reference)" no axis-cross | Bullets sob a secao `### Lente NN — {Nome}` (sem marcador `(v1.13.0+)`) | Foram extraidos do MODELING_FRAMEWORK em v1.13.0 → DAG canonical. Hoje, mudanca surge no DAG primeiro, espelha em axis-cross |
-| **Eixos novos v1.13.0+** | Tabela "Eixos novos v1.13.0+" no axis-cross | Bullets com marcador `(v1.13.0+)` na mesma secao da lente | Mudanca pode surgir em qualquer lado; sempre espelha o outro com marcador `(v1.13.0+)` |
-| **Arquetipos canonicos A-G** | Secao "Arquetipos canonicos" no axis-cross (combinacoes de eixos) | Nao vivem no DAG | Existem so no Portal (DAG e plano, sem arquetipos) |
-| **Regras invalidas R1-RN** | Secao "Regras de combinacao invalida" no axis-cross | Nao vivem no DAG | Existem so no Portal (DAG e plano, sem regras) |
-| **Termos taxonomicos** | taxonomy.md (secao "Termos canonicos" + categorias) | Aparecem como **opcoes** dos eixos no DAG (lista pos ":" em cada bullet) | Termo novo na taxonomy → opcao nova no eixo do DAG (com nome consistente) |
+| Conteudo | Onde vive no Portal (axis-cross.md) | Vai para o DAG? | Como |
+|----------|-------------------------------------|-----------------|------|
+| **Eixos + opcoes** | Tabelas `## Eixos ...` cujo header 1a-coluna e `Eixo` (cross-reference + "Eixos novos v1.13.0+" + variantes por lente + H3 sub-tabelas) | **SIM (derivado)** | Cada linha `\| **Nome** \| opts \|` vira bullet `- **Nome:** opts.` sob `### Lente NN`, agrupada por onda |
+| **Nota por-eixo** | Coluna opcional `Nota` na tabela de eixos | **SIM (derivado)** | Sufixo ` — {nota}` apos as opcoes no bullet |
+| **Arquetipos canonicos** | Secao "Arquetipos canonicos" no axis-cross | Nao | Existem so no Portal (DAG e plano) |
+| **Regras invalidas R1-RN** | Secao "Regras de combinacao invalida" | Nao | Existem so no Portal |
+| **Termos taxonomicos** | taxonomy.md | Indiretamente | Aparecem como opcoes nas tabelas de eixos do axis-cross, que sao a fonte derivada |
+| **Frame / chrome do DAG** (preambulo, nomes/ordem de onda, gates, blockquotes, trailers) | Nao vive no Portal | — | Vem do frame template de `_core/DAG_DERIVATION_CONTRACT.md` (doutrina estavel do documento) |
 
-### Direcao default da mudanca
+### Workflow canonico UNICO (Portal → DAG, sempre)
 
-**Workflow canonico (sentido Portal → DAG):**
+1. Operador identifica eixo novo, opcao nova ou nota nova (durante modelagem de projeto OU self-improve do plugin).
+2. Materializa a mudanca **SO no Portal**:
+   - Eixo/opcao/nota novo: adicionar/editar a linha na tabela de eixos apropriada do `_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md` (cross-reference, "Eixos novos v1.13.0+", ou coluna `Nota`).
+   - Termo/ferramenta/bibliografia/arquetipo/regra: `taxonomy.md` ou secoes narrativas do `axis-cross.md` conforme o caso.
+3. Bump `portal_version` + `last_updated_at` no frontmatter do `axis-cross.md` afetado; atualizar `Historico` da lente.
+4. **Rodar `/derive-dag rebuild`** (agente `dag-derive`). O DAG e regenerado do Portal. Human-gate no `dag_corrected_from_portal` se houver correcao de conteudo.
+5. **NUNCA editar `_core/DECISION_AXES_BY_LENS.md` a mao.** Nao ha mais "espelhar no DAG" — o DAG e derivado.
 
-1. Operador identifica termo novo, ferramenta nova, arquetipo novo ou regra nova durante modelagem de um projeto OU durante self-improve do plugin
-2. Materializa a mudanca primeiro no Portal:
-   - Se for termo/ferramenta/bibliografia/anti-padrao: adicionar em `_core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy.md` na categoria apropriada
-   - Se for eixo novo ou opcao nova de eixo existente: adicionar em `_core/MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md` na tabela "Eixos novos v1.13.0+"
-   - Se for arquetipo novo ou regra invalida nova: adicionar em axis-cross secao apropriada
-3. Bump `portal_version` no frontmatter do(s) arquivo(s) do Portal afetado(s)
-4. **Espelhar no DAG** (`_core/DECISION_AXES_BY_LENS.md`) na secao `### Lente NN` correspondente, com marcador `(v1.13.0+)` na linha do eixo novo
-5. Bump `last_updated_at` em ambos os lados na mesma data
-6. Atualizar `Historico` em axis-cross com versao + descricao da mudanca
+> **O antigo "workflow inverso" (DAG → Portal, hotfix direto no DAG com sufixo `[PORTAL_SYNC_PENDING]`) esta ABOLIDO em v1.35.0.** Editar o DAG a mao e anti-padrao. Todo hotfix acontece no `axis-cross.md` da lente + `rebuild`. O sufixo `[PORTAL_SYNC_PENDING]` nao e mais usado.
 
-**Workflow inverso (sentido DAG → Portal):**
+### Regras invariantes (v1.35.0+)
 
-1. Operador adiciona eixo novo ou opcao nova diretamente no DAG (caso de hotfix rapido durante modelagem de projeto)
-2. **Marcar o eixo no DAG** com `(v1.13.0+)` e ate sincronia, com sufixo `[PORTAL_SYNC_PENDING]` para auditoria
-3. Em ate uma rodada subsequente, **espelhar no Portal** na tabela "Eixos novos v1.13.0+" do axis-cross da lente afetada
-4. Remover sufixo `[PORTAL_SYNC_PENDING]` apos espelho completo
-5. Bump `last_updated_at` e `portal_version` no Portal
+1. **Uma fonte, uma projecao.** O Portal e a fonte; o DAG e `generate(Portal)`. Impossivel divergir.
+2. **DAG nunca editado a mao.** Escrito apenas pelo gerador (`hooks/derive_dag.py` via `/derive-dag`).
+3. **Opcoes verbatim.** A col1 da tabela do Portal e copiada para o bullet do DAG sem strip (bare-`/` preservado; sem bold em opcao individual — ver contrato R4).
+4. **Marcador `(v1.13.0+)` / `(vX.Y.Z+)` dentro do nome do eixo** — copiado verbatim da col0 do Portal.
+5. **Idempotencia.** `rebuild` 2x sobre Portal inalterado = DAG byte-identico.
+6. **Ordem = ondas + document-order.** Lentes agrupam por `wave:` e ordenam por `_core/MODELING_AND_STACK_PIPELINE.md`; eixos dentro da lente seguem a ordem de documento do `axis-cross.md`.
 
-### Regras invariantes
-
-1. **Nomes de eixos identicos entre os dois lados.** Se o eixo no DAG e `**LLM provider primary (v1.13.0+):**`, o eixo na tabela do Portal e `LLM provider primary (v1.13.0+)`. Sem variacao de nome.
-2. **Lista de opcoes textualmente identica entre os dois lados.** As opcoes em uma linha do DAG (separadas por ` / `) batem com as opcoes na celula da tabela do Portal (separadas por ` / `).
-3. **Ordem de eixos preservada quando possivel.** Adicao no DAG vai ao final da secao da lente; espelho no Portal mantem mesma ordem.
-4. **Marcador `(v1.13.0+)` mandatorio para eixos novos.** Eixos sem marcador sao eixos canonicos pre-v1.13.0 (vindos do framework legado deprecated).
-5. **Bump de versao sincronizado.** Se Portal `portal_version: 1.1.0`, o `last_updated_at` em ambos os lados deve refletir a mesma janela temporal (mesma sessao ideal).
-6. **Adicao retroativa de marcador.** Se um eixo canonico antigo ganha opcoes novas em v1.13.0+, marca-se apenas as novas opcoes adicionadas com sufixo `(v1.13.0+ extension)` na propria linha — nao se reclassifica o eixo todo.
+Regras detalhadas de parse/emit/frame: `_core/DAG_DERIVATION_CONTRACT.md`.
 
 ## Auditoria e drift detection
 
-### Categoria de finding canonica (implementada em `plugin-coherence-check` Categoria O — v1.13.0+)
+### Categoria de finding canonica (v1.35.0 — de deteccao de drift para verificacao de derivacao)
 
 ```yaml
-finding_type: portal_dag_sync_drift
-severity: high | medium | low
+finding_type: dag_not_derived
+severity: high
 detected_by: plugin-coherence-check categoria O (--structural ou --full)
-categories:
-  - portal_only_axis: eixo aparece no Portal axis-cross mas nao no DAG (severidade high)
-  - dag_only_axis: eixo aparece no DAG mas nao no Portal axis-cross (severidade high)
-  - name_mismatch: eixo com mesma identidade conceitual mas nomes textualmente divergentes apos normalizacao (severidade medium)
-  - options_mismatch: eixo com mesma identidade mas listas de opcoes divergentes (severidade medium)
-  - version_drift: `last_updated_at` defasado entre os dois lados em mais de 30 dias (severidade low)
-  - missing_v113_marker: eixo novo (introduzido apos v1.13.0) sem marcador `(v1.13.0+)` (severidade low)
-  - portal_sync_pending: sufixo `[PORTAL_SYNC_PENDING]` no DAG por mais de uma rodada de modelagem (severidade medium)
+verificacao: DECISION_AXES_BY_LENS.md == generate(Portal)  # via `python3 hooks/derive_dag.py check`
 ```
 
-**Implementacao real (v1.13.0+):**
+**Implementacao real (v1.35.0+):**
 
-- **plugin-coherence-check categoria O** detecta todas as sub-categorias acima durante `--structural` ou `--full`. Detalhes em `skills/plugin-coherence-check/SKILL.md#o-sincronia-bidirecional-portal-dag-v1130`.
-- **wave-reviewer e spec-reviewer NAO duplicam** esta categoria — drift de sincronia Portal-DAG e responsabilidade do coherence-check do plugin (estrutural), nao dos reviewers de projeto (semantico de modelagem). Reviewers focam em coverage_gaps + internal_incoherences + canonical_divergences + dag_drift (sintoma diferente).
-- **Override TTL 14 dias** aplicavel via `metadata.yaml#pending_overrides[]` quando operador aceita drift residual como divida tecnica documentada.
+- A categoria O agora e uma **verificacao unica de igualdade**: roda `hooks/derive_dag.py check` e afirma que o DAG committed e identico a `generate(Portal)`. Um unico finding `dag_not_derived` (`high`, bloqueia bump) quando o DAG committed nao e a derivacao atual do Portal. As antigas sub-categorias de drift bidirecional (`portal_only_axis`, `dag_only_axis`, `name_mismatch`, `options_mismatch`, `missing_v113_marker`, `portal_sync_pending`, `version_drift`) foram **retiradas** — nao existem mais duas copias mantidas a mao para divergir.
+- **wave-reviewer e spec-reviewer NAO duplicam** esta categoria — derivacao Portal→DAG e responsabilidade do coherence-check do plugin (estrutural), nao dos reviewers de projeto.
+- **Sem override TTL** — `dag_not_derived` se resolve rodando `/derive-dag rebuild`, nao adiando.
 
-### Auditoria humana
-
-Operador pode rodar auditoria manual via:
+### Auditoria (verificacao de derivacao)
 
 ```bash
-# Listar todos eixos do Portal por lente
-grep -c "^| \*\*" _core/MODELING_PORTAL/core/lens-NN-*/axis-cross.md
-
-# Listar todos eixos do DAG por lente
-awk '/^### Lente NN/,/^### Lente/' _core/DECISION_AXES_BY_LENS.md | grep -c "^- \*\*"
-
-# Comparar contagens — devem ser identicas
+# Afirma que o DAG committed e a derivacao atual do Portal (exit 0 = OK, exit 2 = dag_not_derived)
+python3 hooks/derive_dag.py check
 ```
 
-### Politicas de resolucao de drift
+### Politicas de resolucao
 
-1. **Drift detectado em wave-review ou plugin-coherence-check** → notifica operador com finding `portal_dag_sync_drift`
-2. **Severidade `high`** se eixo existe em um lado mas nao no outro
-3. **Severidade `medium`** se nome ou opcoes divergem
-4. **Override TTL 14 dias** aplicavel (`overrides[]` em `metadata.yaml#pending_overrides`) — operador pode adiar resolucao por ate 14 dias mediante justificativa
-5. **Resolucao automatica nao permitida** — toda mudanca exige human-gate explicito porque pode envolver mudanca de semantica
+1. **`dag_not_derived` detectado** → rodar `/derive-dag rebuild` (human-gate no `dag_corrected_from_portal` se houver correcao de conteudo do Portal).
+2. **Nunca editar o DAG a mao para "resolver"** — a resolucao e sempre regenerar do Portal.
 
-## Sub-protocolo: extensao do Portal com nova lente (futuro)
+## Sub-protocolo: extensao do Portal com nova lente
 
-Se em algum momento futuro o plugin ganhar uma 32a lente (improvavel mas formalizado):
+Se o plugin ganhar uma lente nova (33a):
 
-1. Adicionar `_core/MODELING_PORTAL/core/lens-32-{slug}/{taxonomy,axis-cross}.md` seguindo os 2 templates moldes
-2. Adicionar secao `### Lente 32 — {Nome}` em `_core/DECISION_AXES_BY_LENS.md`
-3. Adicionar agente `agents/modeling/wave-{N}/lens-32-{slug}.md` (escolher onda apropriada)
-4. Adicionar schema `schemas/modeling/per-lens/lens-32-schema.md`
-5. Atualizar todas as referencias ao numero "31 lentes" para "32 lentes" em PLUGIN_BRIEFING, README, GUIDE, CLAUDE.md, secoes do ARCHITECTURAL_PLAYBOOK
-6. Atualizar `must_read_together_with[]` dos 33 outros fragmentos do `cs-modeling-framework` legado (se ainda nao sunset) OU explicitar que a nova lente nao tem espelho no legado deprecated
-7. Bump versao do plugin (MINOR ou MAJOR conforme impacto)
+1. Adicionar `_core/MODELING_PORTAL/core/lens-NN-{slug}/{taxonomy,axis-cross}.md` com o frontmatter correto (`lens_number`, `lens_slug`, `lens_name`, `wave`).
+2. Adicionar a lente ao frame de `_core/DAG_DERIVATION_CONTRACT.md` (mapa `LENS_HDR`/nome curto de header + ordem na onda em `_core/MODELING_AND_STACK_PIPELINE.md`). **Nao** editar o DAG a mao — `/derive-dag rebuild` o regenera.
+3. Adicionar agente `agents/modeling/wave-{N}/lens-NN-{slug}.md`.
+4. Adicionar schema `schemas/modeling/per-lens/lens-NN-schema.md`.
+5. Atualizar as referencias de contagem de lentes (32→33) em PLUGIN_BRIEFING, README, GUIDE, AGENTS.md, secoes do ARCHITECTURAL_PLAYBOOK.
+6. `/derive-dag rebuild` para materializar a lente nova no DAG.
+7. Bump versao do plugin (MINOR ou MAJOR conforme impacto).
 8. Materializar migration `migrations/v{atual}-to-v{novo}.md`
 
 ## Sub-protocolo: refinamento per-plataforma (modo agentico v1.13.0+)
@@ -137,37 +116,32 @@ Quando agentes de lente geram deltas per-plataforma em `{slug}-brain/modeling/wa
 
 `agents/transversal/self-improve.md` segue este protocolo quando propoe mudancas em modelagem de lente:
 
-1. Identifica mudanca proposta (termo, eixo, opcao, arquetipo, regra)
-2. Propoe ao operador onde aplicar primariamente (Portal ou DAG)
-3. Apos aprovacao, aplica em ambos os lados no mesmo ciclo
-4. Atualiza `Historico` em axis-cross e bump `portal_version`
-5. Roda `plugin-coherence-check` para validar ausencia de drift
+1. Identifica mudanca proposta (termo, eixo, opcao, nota, arquetipo, regra)
+2. Aplica a mudanca **SO no Portal** (`axis-cross.md` da lente + `taxonomy.md` se for termo)
+3. Atualiza `Historico` em axis-cross e bump `portal_version`
+4. **Roda `/derive-dag rebuild`** para regenerar o DAG do Portal (human-gate no `dag_corrected_from_portal`)
+5. Roda `plugin-coherence-check` categoria O para validar `dag_not_derived == 0`
 
 ## Workflow do operador durante modelagem de projeto
 
 Durante modelagem de um projeto especifico, operador pode identificar gap:
 
 1. Modelagem revela que opcao `X` deveria existir no eixo `Y` da lente `NN`
-2. Operador faz hotfix direto no DAG (mais rapido para nao bloquear modelagem)
-3. DAG marca o eixo afetado com sufixo `[PORTAL_SYNC_PENDING]` na linha
-4. Modelagem do projeto prossegue
-5. Ao final da rodada de modelagem (ou imediatamente apos), operador propaga ao Portal com axis-cross.md da lente afetada
-6. Bump `portal_version` e `last_updated_at` em ambos os lados
-7. Remove sufixo `[PORTAL_SYNC_PENDING]` do DAG
+2. Operador edita o `axis-cross.md` da lente `NN` (adiciona a opcao na tabela de eixos) — **nunca o DAG a mao**
+3. Bump `portal_version` e `last_updated_at` no `axis-cross.md`
+4. Roda `/derive-dag rebuild` — o DAG e regenerado com a opcao nova
+5. Modelagem do projeto prossegue com o DAG atualizado
 
-## Tooling futuro (v1.13.1+ ou v1.14.0)
+## Tooling (v1.35.0+)
 
-Considerar:
-
-- **Agente `portal-dag-sync`** — varre Portal e DAG, compara entradas, produz relatorio de drift, opcionalmente aplica correcoes simples mediante human-gate
-- **Skill `/sync-portal-dag`** — invoca o agente acima para uma lente especifica ou para todas as 31
-
-Por enquanto (v1.13.0), o protocolo e executado manualmente pelo operador com auxilio de `plugin-coherence-check`.
+- **Agente `dag-derive`** (`agents/transversal/dag-derive.md`) + **skill `/derive-dag`** — deriva o DAG do Portal (modos `rebuild`/`check`). Gerador: `hooks/derive_dag.py` (stdlib, zero-dep). Este e o tooling que a nota "Tooling futuro" antecipava — agora realizado como derivacao total.
 
 ## Conexoes com outros protocolos
 
-- **`_core/COHESIVE_FRAGMENTATION_PROTOCOL.md` (P19):** protocolo geral de fragmentacao de substratos do Brain — este protocolo Portal/DAG e uma instancia especifica de sincronia entre dois substratos relacionados
-- **`_core/MODELING_FRAMEWORK/DEPRECATED.md`:** declara o framework legado como deprecated e aponta para este protocolo como o caminho canonico de evolucao da modelagem
+- **`_core/DAG_DERIVATION_CONTRACT.md`:** o contrato canonico da derivacao (regras de parse/emit/frame). Este protocolo aponta para ele para a mecanica.
+- **`schemas/_graph/sqlite-schema.md`:** o precedente "no reverse writes" (v1.34.0, grafo SQLite) — mesma doutrina aplicada aqui a doutrina de modelagem.
+- **`_core/COHESIVE_FRAGMENTATION_PROTOCOL.md` (P19):** protocolo geral de fragmentacao de substratos do Brain.
+- **`_core/MODELING_FRAMEWORK/DEPRECATED.md`:** declara o framework legado como deprecated e aponta para o MODELING_PORTAL + este protocolo como o caminho canonico de evolucao da modelagem
 - **`_core/MODELING_PORTAL/README.md`:** descreve a arquitetura do Portal e referencia este protocolo
 - **`schemas/plugin/migration-impact-schema.md`:** migracoes que afetam modelagem citam este protocolo no campo `migration_protocol`
 
@@ -179,3 +153,4 @@ Por enquanto (v1.13.0), o protocolo e executado manualmente pelo operador com au
 | 2.0.0 | 2026-05-29 | **v1.16.0:** Divida tecnica de drift residual declarada em v1.13.0 follow-up fechada integralmente. Auditoria E2E pos-v1.15.0 detectou ~860 findings de drift (482 nomes ausentes em um dos lados + 376 opcoes divergentes + 19 marcadores v1.13.0+ ausentes no Portal). Sincronizacao em 4 tiers executada com script `audit_dag_portal.py` + `auto_sync_v3.py` (portal-wins-fuzzy normalization + union de opcoes + dedup intra-portal). Resultado: **1.492 eixos sincronizados perfeitamente** nas 31 lentes pre-existentes. Drift global zero. Padrao canonico de nomes consolidado: prosa operacional em portugues sem acentos + termos taxonomicos consolidados em ingles. Caso especial L31 preservado via script dedicado. Detalhes da migracao em `migrations/v1.15.0-to-v1.16.0.md`. |
 | 2.1.0 | 2026-06-02 | **v1.23.0:** Lente 32 — Static Code Quality adicionada conforme sub-protocolo "Adicao de Lente Nova". 13 eixos novos materializados simultaneamente em `_core/MODELING_PORTAL/core/lens-32-static-code-quality/{taxonomy,axis-cross}.md` e em `_core/DECISION_AXES_BY_LENS.md` secao `### Lente 32 — Static Code Quality`. Sincronia validada no momento da introducao via auditoria estrutural: nomes identicos, opcoes identicas, marcador `(v1.13.0+)` aplicado, bump sincronizado. **Sync log Lente 32 explicito:** 13 eixos canonicos espelhados perfeitamente — 8 thresholds (cyclomatic_complexity_threshold, cognitive_complexity_threshold, module_size_threshold, function_size_threshold, nesting_depth_threshold, maintainability_index, code_duplication_threshold, static_analysis_tool) + 5 estendidos (threshold_strategy, new_code_period_policy, hotspot_detection, static_quality_owner, trend_dashboard). Resultado agregado preserva drift global zero — 1.492 eixos pre-existentes + 13 novos = 1.505 eixos sincronizados. **Auditoria via `plugin-coherence-check` Categoria `portal_dag_sync_drift` confirma Lente 32 sincronizada.** Detalhes em `migrations/v1.22.0-to-v1.23.0.md`. |
 | 2.2.0 | 2026-06-02 | **v1.24.0:** Doutrina retificada do `_core/STRATEGIC_MAPPING_PROTOCOL.md` (v2.0.0). Sem impacto direto neste protocolo, mas referencia cruzada: Strategic Mapping nunca participa de sincronia Portal-DAG porque SM nao tem eixos de decisao do projeto — e camada paralela transversal agnostica. Lente 21 (Harness) v1.24.0+ consome skills protocolares canonicas (`harness-9-dimensions`, `agent-evaluation-protocol`) alem do Portal — sub-protocolo de Adicao de Lente Nova nao alterado (skills protocolares sao referenciadas no `agent` da lente, nao no `axis-cross.md`). |
+| 3.0.0 | 2026-07-06 | **v1.35.0 — DERIVACAO TOTAL (fim do espelhamento bidirecional).** O DAG (`_core/DECISION_AXES_BY_LENS.md`) deixa de ser espelhado a mao e passa a ser um artefato **100% DERIVADO** do Portal (`generate(Portal)`), computado por `hooks/derive_dag.py` via agente `dag-derive` + skill `/derive-dag`. Principio "no reverse writes" (o mesmo de v1.34.0 no grafo SQLite) aplicado a doutrina de modelagem — nao ha mais duas copias para divergir; a 5a superficie de desync do plugin fecha na raiz. Contrato de derivacao novo em `_core/DAG_DERIVATION_CONTRACT.md` (regra "1a-coluna=Eixo" para o parser + col1 verbatim + coluna `Nota` opcional + frame template). **Rota A (Portal como fonte 100% completa):** conteudo antes DAG-only absorvido no Portal — coluna `Nota` na Lente 32 (prosa por-eixo); Lente 21 reordenada (10 eixos v1.21.0+ promovidos apos `Postura LLM`, `Dimensao fechada`/`Pilar EDD` absorvidos no nome do eixo); Lente 8 corrigida (drift real `Testes de IA` -> `Mocks para componentes estocasticos`); Lente 24 higienizada (bold removido de 5 opcoes). Verificacao: 32/32 lentes derivam byte-identicas (drift zero). Categoria O do `plugin-coherence-check` narrada de deteccao-de-drift multi-sub-categoria para verificacao unica `dag_not_derived` (`DAG == generate(Portal)`). Workflow bidirecional + sufixo `[PORTAL_SYNC_PENDING]` ABOLIDOS. `self-improve` passa a editar so o Portal + `/derive-dag rebuild`. Migracao `v1.34.0-to-v1.35.0` (chain_continuity, `affects_materialized_projects: false`). |

@@ -40,10 +40,10 @@ Eixos do DAG da Lente 24 nao existem isoladamente — eles se compoem em combina
 |------|-------------------|
 | **Estrategia go-to-market** | sales-led / product-led / community-led / hibrido por segmento |
 | **Categoria competitiva** | compete em categoria existente / cria categoria nova (category design) / reframing |
-| **Moats principais** | efeito de rede / custo de mudanca / dados proprietarios / marca / economia de escala / integracao / IP / mistura / **counter-positioning (Helmer)** (v1.13.0+) / **process power (Helmer)** (v1.13.0+) / **cornered resource (Helmer)** (v1.13.0+) |
-| **Modelo de pricing** | flat / por seat / por usage / por tier com bundling / freemium / mistura crescente / **land-and-expand** (v1.13.0+) |
+| **Moats principais** | efeito de rede / custo de mudanca / dados proprietarios / marca / economia de escala / integracao / IP / mistura / counter-positioning (Helmer) (v1.13.0+) / process power (Helmer) (v1.13.0+) / cornered resource (Helmer) (v1.13.0+) |
+| **Modelo de pricing** | flat / por seat / por usage / por tier com bundling / freemium / mistura crescente / land-and-expand (v1.13.0+) |
 | **Canais predominantes** | auto-servico web / app stores / marketplaces / parceiros / direct sales / mistura |
-| **Persona de compra** | mesma da persona de uso / distinta (buyer vs user) / multiplas por segmento / **ICP formal com firmographics + technographics + behaviors** (v1.13.0+) |
+| **Persona de compra** | mesma da persona de uso / distinta (buyer vs user) / multiplas por segmento / ICP formal com firmographics + technographics + behaviors (v1.13.0+) |
 | **Estrategia SEO/organica** | paid-only / SEO basico / content-led com cadencia / programmatic SEO em escala |
 | **Identidade verbal** | informal / brand voice document / + vocabulario preferido e proibido / + glossario cruzado com linguagem ubiqua (liga com Lente 1) |
 

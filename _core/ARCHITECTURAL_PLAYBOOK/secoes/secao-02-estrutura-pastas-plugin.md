@@ -44,7 +44,7 @@ dimmy-dev/
 │   │       └── _templates/             # Templates para materializacao das 186 variacoes per-plataforma
 │   ├── MODELING_FRAMEWORK.md           # [DEPRECATED em v1.13.0 — sunset v2.0.0] Indice — 31 lentes pre-existentes (fragmentado por P19 em v1.2.2). Lente 32 v1.23.0+ NAO existe neste substrato.
 │   ├── MODELING_FRAMEWORK/             # [DEPRECATED em v1.13.0] 34 fragmentos: preambulo + 31 lentes + 2 posfacios. Substituido pelo MODELING_PORTAL acima.
-│   ├── DECISION_AXES_BY_LENS.md        # Catálogo de eixos por lente (input do DAG) — v1.13.0+ sincronizado bidirecionalmente com MODELING_PORTAL/core/*/axis-cross.md
+│   ├── DECISION_AXES_BY_LENS.md        # Catálogo de eixos por lente (input do DAG) — v1.35.0+ DERIVADO de MODELING_PORTAL/core/*/axis-cross.md via /derive-dag (nunca editado a mao; ver DAG_DERIVATION_CONTRACT.md)
 │   ├── MODELING_AND_STACK_PIPELINE.md  # 8 ondas + 2 gates
 │   ├── SDD_PIPELINE.md                 # Spec-Driven Development
 │   ├── STRATEGIC_ARCHITECTURAL_CHOICES.md  # Indice — 14 camadas de decisão (fragmentado por P19 em v1.2.2)

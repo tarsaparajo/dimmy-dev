@@ -129,7 +129,7 @@ O que **NAO** pertence a esta lente. Granularidade que pertence a outras lentes 
 - **Axis-cross desta lente:** `_core/MODELING_PORTAL/core/lens-{NN}-{slug}/axis-cross.md`
 - **Refinamentos por plataforma (v1.14+):** `_core/MODELING_PORTAL/platforms/{plataforma}/lens-{NN}/`
 - **Framework integral:** [DEPRECATED em v1.13.0 — preservado para referencia historica] `_core/MODELING_FRAMEWORK/lentes/lens-{NN}-{slug}.md`
-- **Eixos canonicos:** `_core/DECISION_AXES_BY_LENS.md` (secao da lente — sincronizado bidirecionalmente com axis-cross)
+- **Eixos canonicos:** `_core/DECISION_AXES_BY_LENS.md` (secao da lente — **v1.35.0+ DERIVADO** deste axis-cross via `/derive-dag`; editar o eixo aqui, nao no DAG)
 - **Agente da lente:** `agents/modeling/wave-{N}/lens-{NN}-{slug}.md`
 - **Schema de output:** `schemas/modeling/per-lens/lens-{NN}-schema.md`
 

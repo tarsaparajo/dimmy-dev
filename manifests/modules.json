@@ -38,7 +38,7 @@
     {
       "id": "hooks-canonical",
       "kind": "hooks",
-      "description": "Hook canonico provider-agnostico (brain_reverse_link_hook.py + get_timestamp.py). Faz TODAS as escritas de disco (header core/+_strategic/, heartbeat, reverse-link, timestamps). Claude usa hooks/hooks.json (PostToolUse+SessionEnd, ${CLAUDE_PLUGIN_ROOT}); Codex usa providers/codex/hooks.json (PostToolUse+Stop, path relativo) + codex_hook_adapter.py; OpenCode usa providers/opencode/plugin/dimmy-dev.ts (tool.execute.after + event:session.idle).",
+      "description": "Hook canonico provider-agnostico (brain_reverse_link_hook.py + get_timestamp.py + brain_drift_check_hook.py). Faz TODAS as escritas de disco (header core/+_strategic/, heartbeat, reverse-link, timestamps) + check Stop de drift. Claude usa hooks/hooks.json (PostToolUse+SessionEnd+Stop, ${CLAUDE_PLUGIN_ROOT}); Codex usa providers/codex/hooks.json (PostToolUse+Stop, path relativo) + codex_hook_adapter.py; OpenCode usa providers/opencode/plugin/dimmy-dev.ts (tool.execute.after + event:session.idle). NOTA (v1.35.0): hooks/derive_dag.py e ferramenta de MANUTENCAO do plugin (gerador do DAG derivado, rodado na fonte canonica via /derive-dag) — NAO e hook de evento (nao entra em hooks.json nem nos adapters); projeta como membro do dir por paridade mas nunca e disparado por evento.",
       "paths": ["hooks"],
       "targets": ["claude", "opencode", "codex"],
       "dependencies": [],

@@ -21,26 +21,26 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 32). 8 eixos no
 
 ## Eixos de decisao (cross-reference)
 
-| Eixo | Opcoes principais |
-|------|-------------------|
-| **Cyclomatic Complexity Threshold** | none / warning_at_10 / hard_block_at_15 / progressive_warning_5_block_15 |
-| **Cognitive Complexity Threshold** | none / warning_at_15 / hard_block_at_25 / progressive_warning_10_block_20 |
-| **Module Size Threshold** | none / warning_at_300_loc / hard_block_at_500_loc / progressive_warning_200_block_500 |
-| **Function Size Threshold** | none / warning_at_30_loc / hard_block_at_50_loc / progressive_warning_20_block_40 |
-| **Nesting Depth Threshold** | none / warning_at_4 / hard_block_at_5 / progressive_warning_3_block_5 |
-| **Maintainability Index** | none / warning_below_65 / hard_block_below_50 / track_only |
-| **Code Duplication Threshold** | none / warning_at_3pct / hard_block_at_5pct / track_only |
-| **Static Analysis Tool** | none / linter_only / sonarqube / codeclimate / codescene / qodana_jetbrains / custom_pmd_eslint / hybrid |
+| Eixo | Opcoes principais | Nota |
+|------|-------------------|------|
+| **Cyclomatic Complexity Threshold** | none / warning_at_10 / hard_block_at_15 / progressive_warning_5_block_15 | limite de complexidade ciclomatica (McCabe 1976) por funcao/metodo. |
+| **Cognitive Complexity Threshold** | none / warning_at_15 / hard_block_at_25 / progressive_warning_10_block_20 | refinamento SonarSource mais alinhado a percepcao humana (incrementa por break no fluxo linear; nao pune ternarios curtos). |
+| **Module Size Threshold** | none / warning_at_300_loc / hard_block_at_500_loc / progressive_warning_200_block_500 | tamanho maximo de arquivo/modulo em LOC. |
+| **Function Size Threshold** | none / warning_at_30_loc / hard_block_at_50_loc / progressive_warning_20_block_40 | tamanho maximo de funcao/metodo em LOC. |
+| **Nesting Depth Threshold** | none / warning_at_4 / hard_block_at_5 / progressive_warning_3_block_5 | profundidade maxima de aninhamento de blocos. |
+| **Maintainability Index** | none / warning_below_65 / hard_block_below_50 / track_only | Maintainability Index (Microsoft 1994) — agregado de Halstead + cyclomatic + LOC normalizado 0-100. |
+| **Code Duplication Threshold** | none / warning_at_3pct / hard_block_at_5pct / track_only | percentual maximo de codigo duplicado (medido por SonarQube/jscpd/PMD CPD). |
+| **Static Analysis Tool** | none / linter_only / sonarqube / codeclimate / codescene / qodana_jetbrains / custom_pmd_eslint / hybrid | plataforma de analise estatica para enforcement. |
 
 ## Eixos estendidos (v1.23.0+ — extras frequentemente uteis)
 
-| Eixo | Opcoes |
-|------|--------|
-| **Threshold Strategy** | global / per_layer / per_subsystem |
-| **New Code Period Policy** | none / sonar_new_code_period_30d / sonar_new_code_period_per_release / strict_baseline_freeze |
-| **Hotspot Detection** | none / churn_x_complexity_codescene / wily_python / custom_git_analysis |
-| **Static Quality Owner** | none / tech_lead / per_subsystem_owner / quality_chapter / SRE |
-| **Trend Dashboard** | none / sonarqube_history / grafana_custom / wily_dashboard / linkedin_developer_dashboard |
+| Eixo | Opcoes | Nota |
+|------|--------|------|
+| **Threshold Strategy** | global / per_layer / per_subsystem | granularidade. Per-layer permite "Frontend max 10, Backend logic max 6". Per_subsystem exige Lente 22 declarar boundaries. |
+| **New Code Period Policy** | none / sonar_new_code_period_30d / sonar_new_code_period_per_release / strict_baseline_freeze | "novo codigo deve passar" para legados. Apenas SonarQube/SonarCloud suportam nativamente. |
+| **Hotspot Detection** | none / churn_x_complexity_codescene / wily_python / custom_git_analysis | combina frequencia de alteracao com complexity para identificar hotspots reais (codigo que muda muito + complexo). |
+| **Static Quality Owner** | none / tech_lead / per_subsystem_owner / quality_chapter / SRE | ownership formal das metricas. Sem owner = warnings se acumulam, gates ignorados (anti-padrao "Threshold sem owner"). |
+| **Trend Dashboard** | none / sonarqube_history / grafana_custom / wily_dashboard / linkedin_developer_dashboard | visibilidade de tendencia agregada. Hotspot detection sem trend dashboard = analise sem visibilidade. |
 
 ## Arquetipos canonicos
 

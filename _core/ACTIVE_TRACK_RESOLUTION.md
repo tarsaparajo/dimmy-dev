@@ -291,7 +291,7 @@ A intencao e: cada agente repete apenas o que e especifico ao seu papel, e deleg
 | Categoria | Agentes/Skills | Tipo |
 |---|---|---|
 | Briefing | briefing-ingest, briefing-foresight, briefing-radar, briefing-resolver | write-enabled (radar e read-only) |
-| Modeling — lentes | 31 agentes de lente (wave-0 a wave-8) | write-enabled |
+| Modeling — lentes | 32 agentes de lente (wave-0 a wave-8) | write-enabled |
 | Modeling — gates | architecture-gate, stack-gate, decision-axes-gate, phase-2-orchestrator | write-enabled |
 | SDD | sdd-substrate, sdd-slice, sdd-planner, sdd-stochastic | write-enabled |
 | Implementing | impl-orchestrator, impl-frontend, impl-backend, impl-executor, impl-reviewer | mixed (executor escreve no App; reviewer read-only no Brain) |
