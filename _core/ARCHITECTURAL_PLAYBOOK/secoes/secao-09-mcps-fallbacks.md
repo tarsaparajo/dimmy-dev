@@ -90,4 +90,12 @@ Quando uma evolution branch introduz stack nova (ex: branch "app-mobile" adicion
 - Os agentes de lente em remodelagem de branch usam os MCPs da stack expandida.
 - Exemplo: Branch "app-mobile" com React Native → Context7 consultado para docs React Native durante modelagem e implementação dessa branch.
 
+### 9.6. Refinamentos de Modelagem Stack-Condicionais + Context7 para Termos de API (v1.33.0+)
+
+Certos refinamentos de doutrina de modelagem são **stack-condicionais**: ativam apenas quando a stack decidida no Stack Gate inclui um ecossistema específico. A verificação segue a mesma mecânica da ativação condicional de MCP (§9.2 — ler os ADRs do Stack Gate em `{slug}-brain/gates/stack/`).
+
+O caso canônico introduzido em v1.33.0 é o refinamento **LangChain+LangGraph** da Lente 21 (Harness): quando `stack_adr.category: framework` nomeia LangChain+LangGraph, o `lens-21-harness` (passo 4.6.10, condicional) e o `phase-2-orchestrator` (Step 2.3) consultam a camada de refinamento `_core/MODELING_PORTAL/stack-refinements/langchain-langgraph/lens-21-harness/` + a skill protocolar `skills/langchain-langgraph-practices/SKILL.md`.
+
+**Divisão de responsabilidade doutrina estável vs. termos de API (canônica):** a doutrina do ecossistema (skill + refinamento) é mantida **agnóstica de termos exatos de API** — no nível arquitetural amplo (conceitos como `tool`, `human-in-the-loop`, `workflow com estado`, `checkpoint/persistência`, `structured output`), nunca nomes literais de API que datam. Os **nomes concretos e atuais** da API são resolvidos em **runtime** pelo agente consumidor via **Context7** (prioridade alta; fallback `web_fetch`+`web_search`), no momento da materialização/modelagem, com escopo restrito por consulta. Assim a doutrina não desatualiza quando a API do ecossistema evolui, e o agente sempre confere se surgiu termo/capacidade novo. Esta divisão é generalizável a futuras stacks com refinamento materializado.
+
 ---

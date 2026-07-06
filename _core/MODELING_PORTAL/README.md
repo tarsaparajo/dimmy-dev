@@ -18,7 +18,8 @@ O **Portal por Lente** resolve os tres: doutrina vira **dado canonico vivo** em 
 
 A partir de **v1.13.0**, a estrutura ganha simetria com `_core/ABSTRACTION/`:
 - **`core/`** — doutrina agnostica de plataforma por lente (31 lentes, riqueza canonica determinista).
-- **`platforms/`** — refinamentos especificos por superficie + lente, materializados incrementalmente conforme necessidade real (vazio em v1.13.0; ganha conteudo em v1.13.x).
+- **`platforms/`** — refinamentos especificos por **superficie** (`client_surfaces`) + lente, roteados no Architecture Gate, materializados incrementalmente conforme necessidade real.
+- **`stack-refinements/`** (NOVO em **v1.33.0**) — refinamentos especificos por **STACK decidida no Stack Gate** + lente, roteados por **ADR de Stack Gate** (`stack_adr.category` + `stack_adr.decision`), tipicamente ativados em **Fase 2** pos-Stack-Gate. Distinto de `platforms/`: aquele roteia por superficie no Architecture Gate; este roteia por stack no Stack Gate. Primeiro refinamento materializado: `stack-refinements/langchain-langgraph/lens-21-harness/` (LangChain+LangGraph, Lente 21 Harness). Refina, nao substitui; recomendacoes, nunca hardcoded. Os termos concretos de API sao resolvidos em runtime via Context7 (a doutrina fica agnostica de API-literal).
 
 A doutrina do `_core/MODELING_FRAMEWORK/` foi **migrada para `core/`** em v1.13.0 (paragrafo doutrinario + bloco "Eixos de Decisao" + enriquecimento canonico). O framework permanece como **redirect historico** ate v2.0.0.
 
@@ -48,6 +49,14 @@ _core/MODELING_PORTAL/
 │   ├── desktop-native/
 │   ├── cli-tool/
 │   └── embedded-iot/
+├── stack-refinements/                 # NOVO em v1.33.0 — refinamentos per-STACK per-lente (roteado por ADR de Stack Gate)
+│   ├── _templates/
+│   │   ├── stack-refinement-lens-taxonomy.template.md
+│   │   └── stack-refinement-lens-axis-cross.template.md
+│   └── langchain-langgraph/           # primeiro refinamento de stack (v1.33.0)
+│       └── lens-21-harness/           # estrutura: lens-NN-{slug}/{taxonomy.md, axis-cross.md}
+│           ├── taxonomy.md
+│           └── axis-cross.md
 └── _templates/                        # Templates do core (usados em v1.11.0; mantidos)
     ├── taxonomy.template.md
     └── axis-cross.template.md
@@ -72,6 +81,11 @@ Adicionado ao fluxo de operacao de cada uma das 31 lentes:
   - **Se existe `_core/MODELING_PORTAL/platforms/{platform}/lens-{NN}/taxonomy.md`**, ler integralmente.
   - **Se existe `_core/MODELING_PORTAL/platforms/{platform}/lens-{NN}/axis-cross.md`**, ler integralmente.
   - Aplicar **em adicao** ao core (nao substituir — refina).
+- **Detectar refinamentos por STACK (v1.33.0+, condicional)** lendo os ADRs do Stack Gate em `{slug}-brain/gates/stack/`. Para cada stack decidida (`stack_adr.category` + `stack_adr.decision`) que tenha refinamento materializado:
+  - **Se existe `_core/MODELING_PORTAL/stack-refinements/{stack-slug}/lens-{NN}-{slug}/taxonomy.md`**, ler integralmente + ler a skill protocolar referenciada integralmente.
+  - **Se existe `_core/MODELING_PORTAL/stack-refinements/{stack-slug}/lens-{NN}-{slug}/axis-cross.md`**, ler integralmente.
+  - **Consultar Context7** (fallback `web_fetch`+`web_search`, conforme §9 do Playbook) para os termos concretos e atuais da API do ecossistema — e conferir se surgiu termo/capacidade novo. Os refinamentos sao agnosticos de API-literal por design; os nomes concretos entram aqui, em runtime.
+  - Aplicar **em adicao** ao core (nao substituir — refina). Recomendacoes, nunca hardcoded. Tipicamente em Fase 2 (em Fase 1 nao ha ADR de stack ainda).
 - **Aplicar gatilhos de deteccao** do taxonomy.md sobre briefing + DAG + modelagens anteriores.
 - **Cruzar escolhas do DAG com axis-cross:**
   - Identificar arquetipo canonico que melhor descreve o projeto (operador confirma via human-gate se ambiguo).
@@ -86,9 +100,11 @@ Adicionado ao fluxo de operacao de cada uma das 31 lentes:
   - `axis_combination_coherence: coherent | acceptable | antipattern | invalid_override`
   - `archetype_identified: {nome do arquetipo}`
   - `platforms_consulted: [core, ou core + lista de platforms]`
+  - `stack_refinements_consulted: [lista de stacks refinadas, ou []]` (v1.33.0+)
 - **Declarar edges `consults_canonical`** no output (`provenance.consults_canonical[]`):
   - Edges para core (taxonomy + axis-cross) com `consultation_kind: lens_portal_taxonomy / lens_portal_axis_cross`.
   - Edges adicionais para platforms consultados, com `platform: {nome}` no metadata.
+  - Edges adicionais para stack-refinements consultados (v1.33.0+), com `consultation_kind: lens_stack_refinement_taxonomy / lens_stack_refinement_axis_cross` e `stack: {stack-slug}` no metadata; + edge `protocol_skill` para a skill protocolar da stack (ex.: `skills/langchain-langgraph-practices/SKILL.md`).
 ```
 
 ---

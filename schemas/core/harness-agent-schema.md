@@ -28,8 +28,11 @@ pointed_from_anchors: []                 # paths de briefing/parts/{file}.md#sec
 silence_canonization_alert: false        # heranca core_artifact-schema
 canonization_alert_extended_until: null  # idem
 related_lenses: ["lens-21-harness", "lens-16-risks", "lens-17-observability"]  # lentes que consomem
-file_kind: "harness_master | harness_dimension_detail"  # _harness.md vs {dimension}.md
+file_kind: "harness_master | harness_dimension_detail | harness_langchain_langgraph_overlay"  # _harness.md vs {dimension}.md vs langchain-langgraph.md (overlay)
 dimension_covered: "identity | context | memory | skills | protocols | communication | permission | control | observability | null"  # apenas para file_kind=harness_dimension_detail
+# NOVO v1.33.0+ (overlay condicional de stack LangChain+LangGraph):
+stack_lens: "langchain_langgraph | null"          # null nos arquivos agnosticos; langchain_langgraph nos arquivos de overlay
+stack_lens_status: "active | not_applicable | null"  # active = operador confirmou a stack; not_applicable = perguntado e declinado; null = agnostico (nao perguntado)
 ---
 ```
 
@@ -138,6 +141,30 @@ arquivo separado: `core/harness/agents/{agent-id}/{dimension}.md`. Frontmatter
 herda do master mas com `file_kind: "harness_dimension_detail"` e
 `dimension_covered: "<dimension>"`.
 
+## Overlay LangChain+LangGraph (v1.33.0+) — projecao paralela condicional
+
+Quando o operador confirma, no gate de stack-lens do `/harness enrich`, que a stack
+agentic e **LangChain + LangGraph** (ou passa `--stack-lens=langchain-langgraph`),
+o `briefing-harness` materializa uma projecao **PARALELA** — nunca reescreve o
+`_harness.md` agnostico. Dois tipos de artefato de overlay:
+
+- **Global:** `core/harness/_langchain-langgraph-lens.md` — overlay de projeto (`_`-prefixado,
+  irmao de `_cross-cutting-mechanisms.md`). Header com `file_kind: harness_langchain_langgraph_overlay`,
+  `harness_agent_id: null`, `stack_lens: langchain_langgraph`, `stack_lens_status: active`.
+- **Por agente:** `core/harness/agents/{agent-id}/langchain-langgraph.md` — overlay do agente,
+  renderizando o crosswalk das 9 dimensoes (skill `langchain-langgraph-practices` parte 06)
+  como **recomendacoes** contra o conteudo agnostico daquele agente. Header herda do master
+  mas com `file_kind: harness_langchain_langgraph_overlay`, `stack_lens: langchain_langgraph`,
+  `stack_lens_status: active`.
+
+**Invariante agnostico-first:** o overlay e ADITIVO. Ele **referencia** as dimensoes
+agnosticas do `_harness.md`, nunca as reescreve. Toda pratica e recomendacao (nunca
+prescricao hardcoded). Os termos concretos de API do ecossistema NAO sao cravados —
+o agente os resolve via Context7 em runtime (ver skill `langchain-langgraph-practices` §4).
+
+Fonte da verdade taxonomica do overlay: `skills/langchain-langgraph-practices/SKILL.md`
+(conjunto coeso — lido integralmente). Template: `templates/core/harness-langchain-langgraph.md`.
+
 ## Regras de validacao
 
 1. **Header canonico obrigatorio** — sem frontmatter, hook `brain_reverse_link_hook.py` rejeita o arquivo.
@@ -149,6 +176,11 @@ herda do master mas com `file_kind: "harness_dimension_detail"` e
 7. **Anti-padroes secao obrigatoria em modo enrich.** Modo list-only nao tem essa secao.
 8. **`related_lenses[]` minimo:** lens-21-harness sempre. Outras lentes conforme aplicabilidade.
 9. **Reasoning posture declarada (v1.32.0+).** A secao "Reasoning control (COT-first)" da dimensao Identity declara `cot_explicit_native_off` (default) | `direct_no_cot_native_off` | `native_reasoning_on`. Quando `native_reasoning_on`, o campo `reasoning_native_rationale` e **obrigatorio** — ausencia = finding `unmitigated_blackbox_reasoning` severidade `high` (severidade `critical` quando o agente e auditavel/compliance, espelhando R31 da Lente 21).
+10. **Overlay LangChain+LangGraph e aditivo, nunca substitutivo (v1.33.0+).** Arquivos `file_kind: harness_langchain_langgraph_overlay` DEVEM carregar `stack_lens: langchain_langgraph` + `stack_lens_status: active`. Regras:
+   - Overlay presente com `stack_lens_status: not_applicable` (ou `null`) = finding `stack_overlay_status_mismatch` severidade `medium`.
+   - Overlay que **reescreve/sobrescreve** o conteudo agnostico das 9 dimensoes do `_harness.md` (em vez de referencia-lo e adicionar recomendacoes) = finding `harness_overlay_agnostic_override` severidade `medium`. O `_harness.md` agnostico permanece a fonte canonica.
+   - Overlay que crava termos literais de API do ecossistema como doutrina fixa (em vez de resolve-los via Context7) = finding `stack_overlay_api_literal_hardcoded` severidade `low` — a API muda; o overlay carrega conceitos, os termos vem em runtime.
+   - `stack_lens` e `stack_lens_status` sao `null` (ou ausentes) nos arquivos agnosticos (`harness_master`, `harness_dimension_detail`) — nao ha overlay implicito.
 
 ## Edges materializados pelo grafo
 
@@ -158,6 +190,7 @@ Quando `briefing-harness` aciona `/brain-map rebuild` apos materializar:
 - `derived_from` edges entre `{agent-id}/{dimension}.md` -> `{agent-id}/_harness.md`.
 - `sibling_of` edges entre arquivos da mesma pasta `{agent-id}/`.
 - `cohesive_sets[cs-harness-{agent-id}]` quando dimensoes fragmentadas em sub-arquivos.
+- **(v1.33.0+) Overlay LangChain+LangGraph:** `derived_from` edge de `{agent-id}/langchain-langgraph.md` -> `{agent-id}/_harness.md` (o overlay deriva do master agnostico) + `consults_canonical` edge de `{agent-id}/langchain-langgraph.md` -> `skills/langchain-langgraph-practices/SKILL.md` (`consultation_kind: protocol_skill`). O global `_langchain-langgraph-lens.md` recebe `sibling_of` com os demais globais `_`-prefixados + `consults_canonical` para a skill.
 
 Quando `/canonize core/harness/` executa:
 

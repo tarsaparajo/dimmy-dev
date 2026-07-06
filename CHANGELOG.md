@@ -4,6 +4,37 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.33.0] - 2026-07-06
+
+### Minor — Lente condicional LangChain+LangGraph no Harness (briefing + modelagem)
+
+Uma **lente paralela e condicional** que otimiza a modelagem de harness para o ecossistema **LangChain+LangGraph** quando essa e a stack agentic do projeto — no briefing (`/harness`) e na modelagem (Lente 21). Aditivo, sem breaking change. **Escopo:** plugin-side; nenhuma mudanca de substrato do Brain; `affects_materialized_projects: false`. Contagens recalibradas: **74 agentes, 65 skills**. **Nenhum agente novo** (reutiliza `briefing-harness` + `lens-21-harness`).
+
+#### Added
+
+- **Skill protocolar canonica `langchain-langgraph-practices`** (`skills/langchain-langgraph-practices/SKILL.md` + `parts/01..06.md`; `non_user_invocable`; conjunto coeso `cs-langchain-langgraph-practices`). As melhores praticas do ecossistema — tools (contrato minimo, read/write split, ACL, autorizacao em codigo duro), workflow com estado/grafo (loops, subgrafos, nos de verificacao), human-in-the-loop + persistencia/checkpoint, guardrails 3 camadas + prompt injection direto/indireto + MCP como tool registry, eval/observabilidade/golden signals + golden datasets (~50) + LLM-as-judge + lock de modelo, e um **crosswalk** das 9 Harness Dimensions + 10 Camadas Transversais + COT-first. **Nivel arquitetural amplo, AGNOSTICO de termos exatos de API** — a doutrina carrega conceitos duradouros (o maximo e o termo generico "tools"); os nomes concretos e atuais da API sao resolvidos em **runtime via Context7** (fallback web) pelos agentes consumidores, para a skill nunca desatualizar. Fonte da verdade UNICA para os dois lados (briefing + modelagem).
+- **Gate de stack-lens no `/harness enrich`.** O agente `briefing-harness` (novo step 8.1b) pergunta se a stack e LangChain+LangGraph; se sim (ou `--stack-lens=langchain-langgraph`), materializa (novo step 8.8, apos consultar Context7 pelos termos atuais) um **overlay PARALELO** — `core/harness/_langchain-langgraph-lens.md` (global) + `core/harness/agents/{id}/langchain-langgraph.md` (por agente) — applicability-gated por `stack_lens_status`, que **NUNCA sobrescreve** o `_harness.md` agnostico. Novo Principio 14 + Cuidado "NAO decide stack" emendado (o gate declara uma projecao paralela opcional, nao uma decisao de stack — o Stack Gate segue autoridade).
+- **Camada de refinamento por stack na modelagem** (`_core/MODELING_PORTAL/stack-refinements/langchain-langgraph/lens-21-harness/{taxonomy,axis-cross}.md` + `stack-refinements/_templates/`). Tree **irmao de `platforms/`** mas roteado por **ADR de Stack Gate** (`stack_adr.category: framework` nomeando LangChain+LangGraph), nao por `client_surfaces`; ativado tipicamente em **Fase 2**. Consultado por `lens-21-harness` (novo passo 4.6.10 condicional + Context7) e `phase-2-orchestrator` (Step 2.3) **em adicao** ao portal core — recomendacoes, nunca hardcoded.
+- **Template** `templates/core/harness-langchain-langgraph.md` (overlay por agente + global).
+
+#### Changed
+
+- **`schemas/core/harness-agent-schema.md`** — novo `file_kind: harness_langchain_langgraph_overlay` + campos `stack_lens`/`stack_lens_status` + regra de validacao 10 (findings `harness_overlay_agnostic_override`, `stack_overlay_status_mismatch`, `stack_overlay_api_literal_hardcoded`) + edges do overlay.
+- **`schemas/_graph/edge-schema.md`** — novos `consultation_kind` `lens_stack_refinement_taxonomy`/`lens_stack_refinement_axis_cross` + `protocol_skill` (explicito) + metadata `stack:` (paralelo a `platform:`).
+- **`schemas/modeling/per-lens/lens-21-schema.md`** — Fase 2 ganha `phase_2_delta.stack_refinement_applied` + `stack_refinement_recommendations`.
+- **`_core/MODELING_PORTAL/README.md`** — documenta o tree `stack-refinements/` (distinto de `platforms/`) + passo 4.6.x condicional por stack + edges.
+- **`_core/CLAUDE.md`** — namespace `plugin_core:modeling-portal-stack-refinements-*` + entrada da skill.
+- **`_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-09-mcps-fallbacks.md`** — novo §9.6 formaliza a divisao **doutrina estavel (agnostica de API) vs. termos de API resolvidos em runtime via Context7** para refinamentos stack-condicionais.
+- **secao-06-skills-mapeamento.md**, **secao-10-versionamento.md**, **PLUGIN_BRIEFING parte 05** — propagacao canonica da feature.
+
+#### Invariantes
+
+- **Agnostico-first:** o harness agnostico permanece a fonte canonica; o overlay e ADITIVO e nunca muta as 9 dimensoes agnosticas.
+- **Recomendacoes, nunca hardcoded:** melhores praticas travadas como repertorio, sem rigidificar projetos.
+- **Autocontido + agnostico de API-literal:** a skill nao referencia fonte externa e nao crava nomes literais de API.
+
+Migration: `migrations/v1.32.0-to-v1.33.0.md` (`chain_continuity_bump`, `affects_materialized_projects: false`, auto_applicable).
+
 ## [1.32.0] - 2026-07-03
 
 ### Minor — Council (capacidade transversal nova) + limpeza de `model:` + enriquecimento aditivo Harness/Modelagem

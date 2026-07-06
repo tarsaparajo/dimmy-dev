@@ -8,6 +8,14 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.33.0] - 2026-07-06
+
+**Sem mudanca de conformidade multi-provider ou namespacing.**
+
+- A lente condicional LangChain+LangGraph no Harness (nova skill protocolar `langchain-langgraph-practices`, gate de stack-lens no `/harness`, overlay paralelo em `core/harness/`, camada de refinamento de modelagem `stack-refinements/langchain-langgraph/lens-21-harness/`) e **feature/doutrina do proprio plugin** — projetada identica em Claude/OpenCode/Codex pela maquinaria existente (skill nova segue a mesma projecao das demais skills protocolares `non_user_invocable`; nao introduz superficie nao-padrao nem underscore de namespacing).
+- **Fronteira de excecao inalterada.** O tree `_core/MODELING_PORTAL/stack-refinements/` fica sob `_core/` (ja no bundle privado `_dimmy-dev/_core/` por provider) — underscore semantico existente, nao namespacing novo. Nenhum ajuste em `project-dimmy.mjs` alem da reprojecao rotineira.
+- Fora do escopo estreito deste ledger — detalhes em `CHANGELOG.md` [1.33.0].
+
 ## [1.32.0] - 2026-07-03
 
 **Conformidade multi-provider de frontmatter: `model:` removido da FONTE dos 74 agentes.**

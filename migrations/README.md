@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
-last_updated: "2026-07-03"
-total_migrations: 41
+last_updated: "2026-07-06"
+total_migrations: 42
 ---
 
 # Migrations Index
@@ -61,6 +61,7 @@ total_migrations: 41
 | 1.29.4 | 1.30.0 | private_bundle_namespacing, opencode_install_layout_change, codex_install_layout_change, codex_hook_command_path_rewrite | simple | false |
 | 1.30.2 | 1.31.0 | namespacing_exception_doc, provenance_stamp_install_state, version_evolution_ledger | simple | true |
 | 1.31.0 | 1.32.0 | chain_continuity_bump | trivial | true |
+| 1.32.0 | 1.33.0 | chain_continuity_bump | trivial | true |
 
 > **Nota (v1.30.0):** as versoes v1.29.1–v1.29.4 foram fixes plugin-side de projecao (sem migracao de projeto materializado); a cadeia salta de v1.29.0 para v1.29.4 como ponto de partida da migracao de namespacing. A migracao `v1.29.4-to-v1.30.0` tem `scope: provider_install` / `affects_materialized_projects: false` — muda o **layout do dotfolder instalado** (OpenCode/Codex), nao o Brain do projeto. Aplicavel via os passos no proprio arquivo de migracao (ou `/migrate-project`, que a reconhece como cadeia pendente quando `metadata.yaml#plugin_version < 1.30.0`).
 

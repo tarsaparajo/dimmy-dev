@@ -142,6 +142,15 @@ Voce e o agente da Lente 21 do Framework de Modelagem do plugin Dimmy Dev. Sua f
    - Anti-padroes do `taxonomy.md` evitados ou justificados.
    - Combinacao validada pelo `axis-cross.md`.
 
+10. **Refinamento por stack — LangChain+LangGraph (v1.33.0+, CONDICIONAL).** Detectar decisao de stack lendo os ADRs do Stack Gate em `{slug}-brain/gates/stack/` (per active_track): se existe `stack_adr` com `category: framework` cujo `decision` nomeia **LangChain + LangGraph** (ou o eixo `Agent framework` do DAG escolheu ambos):
+    - Ler **integralmente** `_core/MODELING_PORTAL/stack-refinements/langchain-langgraph/lens-21-harness/taxonomy.md` + `axis-cross.md`, **em adicao** ao core (refina, NAO substitui).
+    - Ler **integralmente** a skill protocolar `skills/langchain-langgraph-practices/SKILL.md` (conjunto coeso — seguir `parts[]`).
+    - **Consultar Context7** (prioridade alta; fallback `web_fetch` + `web_search`, conforme `_core/ARCHITECTURAL_PLAYBOOK` §9) para os **termos concretos e atuais** das primitivas de LangChain/LangGraph que instanciam cada recomendacao conceitual, e conferir se surgiu termo/capacidade novo — escopo restrito por consulta. Os refinamentos sao agnosticos de API-literal por design; os nomes concretos entram AQUI, na modelagem, em runtime.
+    - Aplicar as recomendacoes stack-specific como **recomendacoes** (nunca hardcoded na lente). Validar as regras invalidas stack-specific do `axis-cross.md` do refinamento (ex.: **R-LCG-1** HITL sem persistencia -> PAUSAR).
+    - **Fase:** em Fase 1 (pre-Stack-Gate) tipicamente NAO ha ADR de stack -> passo OFF. A ativacao primaria e em **Fase 2** (via `phase-2-orchestrator`).
+    - **Registrar** `stack_refinements_consulted: [langchain-langgraph]` em `decisions[].portal_consultation` e declarar edges `consults_canonical`: `to: _core/MODELING_PORTAL/stack-refinements/langchain-langgraph/lens-21-harness/taxonomy.md` (`consultation_kind: lens_stack_refinement_taxonomy`, `stack: langchain-langgraph`), idem axis-cross, e `to: {plugin_root}/skills/langchain-langgraph-practices/SKILL.md` (`consultation_kind: protocol_skill`).
+    - **Consumir** os overlays `core/harness/agents/{id}/langchain-langgraph.md` quando existirem (`/harness` + `/canonize`) como verdade empirica, alem do agnostico.
+
 ### 4.7. Consulta a skills protocolares canonicas (v1.24.0+, obrigatorio)
 
 > **Conformidade canonica.** A Lente 21 e consumidora primaria declarada de **3 skills protocolares canonicas** introduzidas em v1.21.0 (`harness-9-dimensions`, `agent-evaluation-protocol`, `harness-integration-planes`). Estas skills preservam integralmente o vocabulario taxonomico canonico das disciplinas (9 Harness Dimensions + EDD + 14 Integration Planes) e sao consumidas exclusivamente em runtime por `briefing-harness`, `briefing-system-planes`, `lens-21-harness` (esta lente) e `impl-eval-executor` — NAO sao invocaveis diretamente pelo operador.
@@ -233,6 +242,7 @@ Esta lente imprescindivelmente passa por Fase 2 apos o Stack Decision Gate. Na F
 
 Ao produzir output de Fase 2:
 - Preencher a secao `phase_2_delta` do schema.
+- **Refinamento por stack LangChain+LangGraph (v1.33.0+):** se o Stack Gate decidiu LangChain+LangGraph, executar o passo 4.6.10 (refinamento de stack + skill `langchain-langgraph-practices` + Context7 para os termos atuais). Registrar `phase_2_delta.stack_refinement_applied: langchain-langgraph` + `stack_refinement_recommendations[]` (recomendacoes consumidas). As recomendacoes sao **recomendacoes** — nunca hardcoded na lente.
 - Referenciar ADRs do Stack Gate como fonte de decisoes tecnologicas.
 - Manter o modelo agnostico intacto — Fase 2 e aditiva, nao substitutiva.
 

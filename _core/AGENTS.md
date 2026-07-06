@@ -80,6 +80,8 @@ Documentos canonicos por lente vivendo em `_core/MODELING_PORTAL/lens-{NN}-{slug
 
 **Namespace no grafo:** edges `consults_canonical` apontando para portais usam `to_node_id` no formato `plugin_core:modeling-portal-lens-{NN}-{slug}-taxonomy` e `plugin_core:modeling-portal-lens-{NN}-{slug}-axis-cross`.
 
+**Refinamentos por STACK (v1.33.0+):** alem de `core/` e `platforms/`, o MODELING_PORTAL ganhou o tree `stack-refinements/{stack-slug}/lens-{NN}-{slug}/{taxonomy,axis-cross}.md` — refinamentos condicionais roteados por **ADR de Stack Gate** (distinto de `platforms/`, roteado por `client_surfaces`). Primeiro materializado: `stack-refinements/langchain-langgraph/lens-21-harness/`. Consumido por `lens-21-harness` (passo 4.6.10, condicional) e `phase-2-orchestrator` (Step 2.3). Edges usam `consultation_kind: lens_stack_refinement_taxonomy | lens_stack_refinement_axis_cross` + metadata `stack:`. Namespace: `plugin_core:modeling-portal-stack-refinements-{stack-slug}-lens-{NN}-{slug}-{taxonomy|axis-cross}`. Os refinamentos sao agnosticos de API-literal; os termos concretos sao resolvidos em runtime via Context7 pelos agentes consumidores. Skill protocolar companheira: `skills/langchain-langgraph-practices/SKILL.md`.
+
 **Versionamento independente (F5):** cada portal carrega `portal_version` proprio em SemVer no frontmatter. Edges carregam `portal_version_at_consultation` para auditoria longitudinal.
 
 **Detalhes operacionais:** `_core/MODELING_PORTAL/README.md` (protocolo) + `_core/MODELING_PORTAL/_templates/` (taxonomy.template.md + axis-cross.template.md).
