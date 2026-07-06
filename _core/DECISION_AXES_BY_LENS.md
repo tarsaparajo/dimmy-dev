@@ -1426,24 +1426,6 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 
 ## Onda 8 — Validacao e Continuidade
 
-### Lente 32 — Static Code Quality (v1.23.0+, lente NOVA)
-
-> Cobre metricas ESTATICAS de qualidade de codigo (medidas no source sem rodar). Distinta da Lente 8 (Tests) que cobre metricas DINAMICAS (coverage, mutation testing — exigem execucao). Mutation testing e coverage permanecem na Lente 8.
-
-- **Cyclomatic Complexity Threshold:** none / warning_at_10 / hard_block_at_15 / progressive_warning_5_block_15 — limite de complexidade ciclomatica (McCabe 1976) por funcao/metodo.
-- **Cognitive Complexity Threshold:** none / warning_at_15 / hard_block_at_25 / progressive_warning_10_block_20 — refinamento SonarSource mais alinhado a percepcao humana (incrementa por break no fluxo linear; nao pune ternarios curtos).
-- **Module Size Threshold:** none / warning_at_300_loc / hard_block_at_500_loc / progressive_warning_200_block_500 — tamanho maximo de arquivo/modulo em LOC.
-- **Function Size Threshold:** none / warning_at_30_loc / hard_block_at_50_loc / progressive_warning_20_block_40 — tamanho maximo de funcao/metodo em LOC.
-- **Nesting Depth Threshold:** none / warning_at_4 / hard_block_at_5 / progressive_warning_3_block_5 — profundidade maxima de aninhamento de blocos.
-- **Maintainability Index:** none / warning_below_65 / hard_block_below_50 / track_only — Maintainability Index (Microsoft 1994) — agregado de Halstead + cyclomatic + LOC normalizado 0-100.
-- **Code Duplication Threshold:** none / warning_at_3pct / hard_block_at_5pct / track_only — percentual maximo de codigo duplicado (medido por SonarQube/jscpd/PMD CPD).
-- **Static Analysis Tool:** none / linter_only / sonarqube / codeclimate / codescene / qodana_jetbrains / custom_pmd_eslint / hybrid — plataforma de analise estatica para enforcement.
-- **Threshold Strategy:** global / per_layer / per_subsystem — granularidade. Per-layer permite "Frontend max 10, Backend logic max 6". Per_subsystem exige Lente 22 declarar boundaries.
-- **New Code Period Policy:** none / sonar_new_code_period_30d / sonar_new_code_period_per_release / strict_baseline_freeze — "novo codigo deve passar" para legados. Apenas SonarQube/SonarCloud suportam nativamente.
-- **Hotspot Detection:** none / churn_x_complexity_codescene / wily_python / custom_git_analysis — combina frequencia de alteracao com complexity para identificar hotspots reais (codigo que muda muito + complexo).
-- **Static Quality Owner:** none / tech_lead / per_subsystem_owner / quality_chapter / SRE — ownership formal das metricas. Sem owner = warnings se acumulam, gates ignorados (anti-padrao "Threshold sem owner").
-- **Trend Dashboard:** none / sonarqube_history / grafana_custom / wily_dashboard / linkedin_developer_dashboard — visibilidade de tendencia agregada. Hotspot detection sem trend dashboard = analise sem visibilidade.
-
 ### Lente 8 — Testes e Validacao
 - **Piramide de testes:** classica / diamante / inversa contract-heavy / trofeu / inversa (pesado em e2e via contract).
 - **Camadas obrigatorias:** unit / + integration / + contract / + e2e + visual + a11y.
@@ -1646,6 +1628,24 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Friccoes-as-roadmap pipeline (v1.13.0+):** nao monitoradas ANTI / monitoradas em retros / + roadmap formal alimentado por suporte / + ticket pattern analysis + friction scoring + roadmap integration.
 - **Customer identity resolution cross-surface (cross lens-26+31) (v1.13.0+):** nao / Same user across web+mobile+plugin tickets / + Identity graph email+user ID+tenant.
 - **Per-surface support taxonomy (cross lens-31) (v1.13.0+):** nao / shared severity matrix cross-surface / + identity resolution cross-surface / + per-surface context capture (app version+OS+browser+plugin host) / + cross-surface support coordination.
+
+### Lente 32 — Static Code Quality (v1.23.0+, lente NOVA)
+
+> Cobre metricas ESTATICAS de qualidade de codigo (medidas no source sem rodar). Distinta da Lente 8 (Tests) que cobre metricas DINAMICAS (coverage, mutation testing — exigem execucao). Mutation testing e coverage permanecem na Lente 8.
+
+- **Cyclomatic Complexity Threshold:** none / warning_at_10 / hard_block_at_15 / progressive_warning_5_block_15 — limite de complexidade ciclomatica (McCabe 1976) por funcao/metodo.
+- **Cognitive Complexity Threshold:** none / warning_at_15 / hard_block_at_25 / progressive_warning_10_block_20 — refinamento SonarSource mais alinhado a percepcao humana (incrementa por break no fluxo linear; nao pune ternarios curtos).
+- **Module Size Threshold:** none / warning_at_300_loc / hard_block_at_500_loc / progressive_warning_200_block_500 — tamanho maximo de arquivo/modulo em LOC.
+- **Function Size Threshold:** none / warning_at_30_loc / hard_block_at_50_loc / progressive_warning_20_block_40 — tamanho maximo de funcao/metodo em LOC.
+- **Nesting Depth Threshold:** none / warning_at_4 / hard_block_at_5 / progressive_warning_3_block_5 — profundidade maxima de aninhamento de blocos.
+- **Maintainability Index:** none / warning_below_65 / hard_block_below_50 / track_only — Maintainability Index (Microsoft 1994) — agregado de Halstead + cyclomatic + LOC normalizado 0-100.
+- **Code Duplication Threshold:** none / warning_at_3pct / hard_block_at_5pct / track_only — percentual maximo de codigo duplicado (medido por SonarQube/jscpd/PMD CPD).
+- **Static Analysis Tool:** none / linter_only / sonarqube / codeclimate / codescene / qodana_jetbrains / custom_pmd_eslint / hybrid — plataforma de analise estatica para enforcement.
+- **Threshold Strategy:** global / per_layer / per_subsystem — granularidade. Per-layer permite "Frontend max 10, Backend logic max 6". Per_subsystem exige Lente 22 declarar boundaries.
+- **New Code Period Policy:** none / sonar_new_code_period_30d / sonar_new_code_period_per_release / strict_baseline_freeze — "novo codigo deve passar" para legados. Apenas SonarQube/SonarCloud suportam nativamente.
+- **Hotspot Detection:** none / churn_x_complexity_codescene / wily_python / custom_git_analysis — combina frequencia de alteracao com complexity para identificar hotspots reais (codigo que muda muito + complexo).
+- **Static Quality Owner:** none / tech_lead / per_subsystem_owner / quality_chapter / SRE — ownership formal das metricas. Sem owner = warnings se acumulam, gates ignorados (anti-padrao "Threshold sem owner").
+- **Trend Dashboard:** none / sonarqube_history / grafana_custom / wily_dashboard / linkedin_developer_dashboard — visibilidade de tendencia agregada. Hotspot detection sem trend dashboard = analise sem visibilidade.
 ---
 
 ## Phase 2 (pos-Stack Gate) — Lentes que reabrem com stack concreta

@@ -76,7 +76,7 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 28). Arquetipos
 | **Sub-processor management (v1.13.0+)** | ad-hoc / list maintained / + DPA per sub-processor + notification of changes + right-to-object completo |
 | **Schrems II per-sub-processor evaluation (v1.13.0+)** | nao / opt-in para criticos / sistemico cross-border transfer adequacy |
 
-**Atualizacao:** quando catalogo canonico mudar, este bloco precisa refletir. Responsabilidade do `portal-reviewer` E do agente que enriquecer (sincronia bidirecional Portal ↔ DAG, conforme `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`).
+**Atualizacao (v1.35.0+):** este axis-cross e a FONTE da verdade dos eixos; o DAG (`_core/DECISION_AXES_BY_LENS.md`) e DERIVADO dele via `/derive-dag` (nunca editado a mao). Editar um eixo/opcao/nota AQUI e rodar `/derive-dag rebuild`. Ver `_core/DAG_DERIVATION_CONTRACT.md` + `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (protocolo de derivacao).
 
 ## Arquetipos canonicos
 

@@ -79,7 +79,7 @@ Os **eixos de decisao** em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 1) sao 
 | **Legacy Refactoring approach (v1.13.0+)** | ad-hoc / Working Effectively (Feathers) / Mikado Method (Brolund-Ellnestam) / Boy Scout Rule (Martin) / Refactoring Catalog (Fowler) / Characterization Tests (Feathers) |
 | **Hotspot Resolution Protocol (v1.13.0+)** | ad-hoc / Brandolini orange post-it parking + owner+due-date |
 
-**Atualizacao:** quando catalogo canonico mudar, este bloco precisa refletir. Responsabilidade do `portal-reviewer` E do agente que enriquecer (sincronia bidirecional Portal ↔ DAG, conforme `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`).
+**Atualizacao (v1.35.0+):** este axis-cross e a FONTE da verdade dos eixos; o DAG (`_core/DECISION_AXES_BY_LENS.md`) e DERIVADO dele via `/derive-dag` (nunca editado a mao). Editar um eixo/opcao/nota AQUI e rodar `/derive-dag rebuild`. Ver `_core/DAG_DERIVATION_CONTRACT.md` + `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (protocolo de derivacao).
 
 ## Arquetipos canonicos (combinacoes coerentes)
 

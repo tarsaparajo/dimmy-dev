@@ -8,6 +8,10 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.35.1] - 2026-07-06
+
+**Sem mudanca de conformidade multi-provider ou namespacing.** Patch de coerencia pos-auditoria: fix da ordem da Lente 32 na Onda 8 (reordenacao no `hooks/derive_dag.py` + regeneracao do DAG), sweep de linguagem "sincronia bidirecional" obsoleta → derivacao (30 axis-cross + 2 docs de `_core/`), e stragglers doc do v1.34.0 (GUIDE/brain-trend/brain-map). Tudo doutrina/tooling do plugin, projetado identico pela maquinaria existente. Reprojetado via `node scripts/project-dimmy.mjs --apply`. Fora do escopo estreito deste ledger — detalhes em `CHANGELOG.md` [1.35.1].
+
 ## [1.35.0] - 2026-07-06
 
 **Novo agente + skill + contrato de doutrina — projetados aos 3 providers; sem mudanca de namespacing.** A release da derivacao total Portal → DAG adiciona o agente `dag-derive` (projetado como os demais agentes transversais), a skill `/derive-dag` (owner-prefixada nos providers como as demais: `dimmy-dev-derive-dag` no OpenCode/Codex), o contrato `_core/DAG_DERIVATION_CONTRACT.md` (sob `_core/`, ja no bundle privado `_dimmy-dev/_core/` por provider — underscore semantico existente, nao namespacing novo) e o gerador `hooks/derive_dag.py`. O gerador e **ferramenta de manutencao do plugin** (roda na fonte canonica para regenerar o DAG), NAO um hook de evento — nao entra em `hooks.json` nem nos adapters de hook de provider; e projetado como membro do modulo `hooks` (copia verbatim) para paridade, mas nao e disparado por evento. A fronteira de excecao dos underscores semanticos permanece intacta. Reprojetado via `node scripts/project-dimmy.mjs --apply`.

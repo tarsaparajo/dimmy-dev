@@ -285,7 +285,7 @@ Para fechar, segue um passo-a-passo da pipeline, do briefing à entrega:
 
 **Etapa 10 (Stack Decision Gate):** consolidar inputs das Ondas 0-7. Decidir tecnologias concretas para cada lente que precisa de fase 2 (15 lentes (v1.26.0+)). Output: conjunto de ADRs tecnológicos amarrados aos arquiteturais.
 
-**Etapa 11 (Onda 8):** modelar Testes, Evolução, Analytics, Suporte, agora com tecnologias concretas. Output: validação, evolução e operação.
+**Etapa 11 (Onda 8):** modelar Testes, Evolução, Analytics, Suporte e Static Code Quality (Lente 32), agora com tecnologias concretas. Output: validação, evolução, operação e qualidade estática. Ordem canônica da onda: 8 → 18 → 26 → 30 → 32.
 
 **Saída:** sistema modelado em duas camadas (agnóstica + concreta) com dois conjuntos de ADRs (arquiteturais + tecnológicos) e modelagens completas de 31 lentes, estruturadas em 8 ondas, com gates explícitos protegendo as transições mais sensíveis.
 

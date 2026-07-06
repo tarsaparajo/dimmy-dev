@@ -80,7 +80,7 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 13). Arquetipos
 | **Airflow ecosystem (v1.13.0+)** | nao / Apache Airflow 2.x / Astronomer managed / MWAA AWS Managed Workflows for Apache Airflow / Cloud Composer GCP / Custom Operators |
 | **iPaaS platform adoption (v1.13.0+)** | nao / n8n self-hosted open source / Pipedream developer-focused / Zapier SMB / Make.com (formerly Integromat) visual / Tray.io enterprise / Workato enterprise iPaaS / MuleSoft Salesforce enterprise / Boomi Dell enterprise iPaaS |
 
-**Atualizacao:** quando catalogo canonico mudar, este bloco precisa refletir. Responsabilidade do `portal-reviewer` E do agente que enriquecer (sincronia bidirecional Portal ↔ DAG, conforme `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`).
+**Atualizacao (v1.35.0+):** este axis-cross e a FONTE da verdade dos eixos; o DAG (`_core/DECISION_AXES_BY_LENS.md`) e DERIVADO dele via `/derive-dag` (nunca editado a mao). Editar um eixo/opcao/nota AQUI e rodar `/derive-dag rebuild`. Ver `_core/DAG_DERIVATION_CONTRACT.md` + `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (protocolo de derivacao).
 
 ## Arquetipos canonicos
 

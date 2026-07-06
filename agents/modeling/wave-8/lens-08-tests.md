@@ -170,7 +170,7 @@ Salvar em `{slug}-brain/modeling/wave-8/lens-08-tests.md`.
 1. Ler `metadata.yaml#active_track` (ja resolvido no passo 2 — reusar).
 2. Atualizar `tracks[<active>].current_phase: modeling`.
 3. Atualizar `tracks[<active>].current_wave: 8`.
-4. **Verificar se esta e a ultima lente da Onda 8:** checar via Glob se as demais lentes da onda existem na track ativa: `{slug}-brain/modeling/wave-8/lens-18-*.md`, `{slug}-brain/modeling/wave-8/lens-26-*.md`, `{slug}-brain/modeling/wave-8/lens-30-*.md`. Se todas existirem: adicionar `8` em `tracks[<active>].waves_completed[]` (sem duplicar).
+4. **Verificar se a Onda 8 esta completa:** checar via Glob se as demais lentes da onda existem na track ativa: `{slug}-brain/modeling/wave-8/lens-18-*.md`, `{slug}-brain/modeling/wave-8/lens-26-*.md`, `{slug}-brain/modeling/wave-8/lens-30-*.md`, `{slug}-brain/modeling/wave-8/lens-32-*.md` (ordem canonica da onda: 8 → 18 → 26 → 30 → 32; a Lente 32 Static Code Quality e a ultima). Se todas existirem: adicionar `8` em `tracks[<active>].waves_completed[]` (sem duplicar).
 5. Atualizar `tracks[<active>].last_activity_at = <agora>`.
 6. Se `tracks` ausente em metadata legado: auto-migrar conforme regra 7 do schema antes de escrever (mover progresso pre-existente para `tracks.trunk`, inicializar `tracks.branches: {}`, avisar usuario).
 

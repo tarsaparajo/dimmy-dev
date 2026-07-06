@@ -53,7 +53,7 @@ Eixos do DAG da Lente 15 nao existem isoladamente — eles se compoem em combina
 | **Modo de validacao de oportunidade (v1.13.0+)** | apenas research / Pretotyping (fake door, mechanical turk) / MVP construido / concierge service / wizard-of-oz |
 | **Postura sobre platform play (v1.13.0+)** | nao se aplica (produto single-sided) / API publica sem ecosystem / platform play com network effect concreto / multi-sided market com cross-side effects |
 
-**Atualizacao:** quando catalogo canonico mudar, este bloco precisa refletir. Responsabilidade do `portal-reviewer` E do agente que enriquecer (sincronia bidirecional Portal ↔ DAG, conforme `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`).
+**Atualizacao (v1.35.0+):** este axis-cross e a FONTE da verdade dos eixos; o DAG (`_core/DECISION_AXES_BY_LENS.md`) e DERIVADO dele via `/derive-dag` (nunca editado a mao). Editar um eixo/opcao/nota AQUI e rodar `/derive-dag rebuild`. Ver `_core/DAG_DERIVATION_CONTRACT.md` + `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (protocolo de derivacao).
 
 ## Arquetipos canonicos
 

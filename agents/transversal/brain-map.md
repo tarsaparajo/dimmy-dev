@@ -473,15 +473,15 @@ Para cada edge tipo `empirical_anchor` materializado neste run:
 Antes de mover snapshot anterior:
 
 1. **Ler `previous_snapshot.schema_version`** (se existir).
-2. **Comparar com `current_canonical_schema_version`** (definido em `schemas/_graph/graph-snapshot-schema.md`, v1.3.0+ = `1.1`).
+2. **Comparar com `current_canonical_schema_version`** (definido em `schemas/_graph/graph-snapshot-schema.md`, **v1.34.0+ = `1.3`** — grafo em SQLite).
 3. **Casos**:
    - `previous == current`: continuar normalmente.
    - `previous == null` E ambos `_graph/edges.yaml` e `_graph/index.yaml` **ausentes** (primeiro run real): registrar `schema_version_initialized: <current>` em `index.yaml`. Continuar.
-   - `previous == null` MAS `_graph/edges.yaml` e/ou `_graph/index.yaml` **existem** com conteudo nao-vazio (snapshot pre-1.3.0 sem campo `schema_version`): **assumir `schema_version: "1.0"` implicito** (v1.3.2+, ajuste de seguranca apos auditoria). Aplicar regra de `previous < current` abaixo (bump implicito 1.0 -> 1.1) com warning destacado:
+   - `previous == null` MAS `_graph/edges.yaml` e/ou `_graph/index.yaml` **existem** com conteudo nao-vazio (snapshot pre-1.3.0 sem campo `schema_version`): **assumir `schema_version: "1.0"` implicito** (v1.3.2+, ajuste de seguranca apos auditoria). Aplicar regra de `previous < current` abaixo (bump implicito 1.0 -> canonico atual, hoje `1.3`) com warning destacado:
      ```
      [warning] Snapshot existente sem campo schema_version explicito.
-     Inferindo schema_version: "1.0" (snapshot pre-v1.3.0). Bumping implicitamente para 1.1.
-     Recomenda-se rodar /migrate-project para aplicar v1.2.3-to-v1.3.0.md (Step 4 popula schema_version explicitamente).
+     Inferindo schema_version: "1.0" (snapshot pre-v1.3.0). Bumping implicitamente para o canonico atual (1.3).
+     Recomenda-se rodar /migrate-project para aplicar a cadeia de migracao (popula schema_version explicitamente + migra o grafo para brain.db em v1.34.0).
      ```
      **Razao da regra:** sem essa inferencia, brain-map v1.3.0+ tratava snapshot pre-1.3.0 como "primeiro run", sobrescrevendo o snapshot existente sem registrar transicao em `schema_version_history[]` — perda de auditoria.
    - `previous < current` (bump aceitavel): registrar transicao em `index.yaml#schema_version_history[]`:

@@ -4,6 +4,23 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.35.1] - 2026-07-06
+
+### Patch — fix da ordem da Lente 32 na Onda 8 + sweep de coerencia pos-auditoria (v1.34.0/v1.35.0)
+
+Auditoria de conformidade das duas releases anteriores. Corrige um drift de ordem e limpa stragglers declarativos. Sem mudanca de comportamento arquitetural. `affects_materialized_projects: false` (`chain_continuity_bump`).
+
+#### Fixed
+
+- **Ordem da Lente 32 (Static Code Quality) na Onda 8** — o DAG gerava a Onda 8 como `32, 8, 18, 26, 30` (L32 primeiro), contradizendo **13 fontes canonicas** que declaram `8, 18, 26, 30, 32` (L32 ultimo) — incluindo a autoridade nomeada (`_core/MODELING_AND_STACK_PIPELINE.md`), o proprio `_core/DAG_DERIVATION_CONTRACT.md`, a tabela de ondas do `AGENTS.md`/`CLAUDE.md`, o playbook, o README e o CHANGELOG v1.26.0. Raiz: um `WAVE_ORDER[8]` hardcodado em `hooks/derive_dag.py` (introduzido na v1.35.0 para bater byte-a-byte com o DAG hand-maintained antigo, que tinha a L32 no inicio por artefato de hand-editing, sem racional). Fix: `WAVE_ORDER[8]` → `[8,18,26,30,32]` + `/derive-dag rebuild` (a L32 desce para o fim; diff cirurgico, so a Onda 8 reordena; `check` exit 0). Tambem: `phase-2-orchestrator` (Etapa 11 passa a listar a L32) e `lens-08-tests` (completeness check da Onda 8 inclui `lens-32-*`).
+- **Sweep "sincronia bidirecional Portal↔DAG" → derivacao (v1.35.0 straggler)** — 30 `axis-cross.md` (nota `**Atualizacao:**`) + `_core/AGENTS.md` (row MODELING_PORTAL) + `secao-13-referencia-cruzada.md` ainda descreviam o DAG como bidirecionalmente sincronizado em voz ativa. Reescritos para refletir a derivacao (o `axis-cross.md` e a fonte; o DAG e `generate(Portal)` via `/derive-dag`).
+- **`hooks/derive_dag.py` — col1 verbatim** — removido `.strip()` redundante (a celula ja vem trimada pelo split anterior) para o codigo honrar literalmente o contrato "col1 verbatim, sem strip".
+- **Stragglers do v1.34.0 (doc)** — `GUIDE.md` secao "Grafo materializado" atualizada para o modelo SQLite (`brain.db` = fonte derivada; YAML = projecao read-only; incremental SHA-256; contadores derivados); `skills/brain-trend/SKILL.md` notas corrigidas (janela ilimitada via tabela `snapshots`, fim do cap de 10); `agents/transversal/brain-map.md` `current_canonical_schema_version` alinhado de `1.1` para `1.3` (o valor canonico v1.34.0 do `graph-snapshot-schema.md`).
+
+#### Migration
+
+- **`migrations/v1.35.0-to-v1.35.1.md`** (`chain_continuity_bump`, `affects_materialized_projects: false`, `auto_applicable: true`, `complexity: trivial`): bump-only. Os fixes vivem no `_core/`/`agents/`/`skills/`/`hooks/` do plugin (doutrina + tooling lidos em runtime); nenhum substrato materializado muda.
+
 ## [1.35.0] - 2026-07-06
 
 ### Minor — Derivacao total Portal → DAG (o DAG plano vira artefato 100% derivado; fim da 5a superficie de desync)

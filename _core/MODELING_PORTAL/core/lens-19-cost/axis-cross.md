@@ -75,7 +75,7 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 19). Arquetipos
 | **Hosting commissions cost cross lens-31 (v1.13.0+)** | nao / Apple App Store 15-30% / Google Play 15-30% / WordPress.org free / Chrome Web Store $5 dev fee / desktop installer signing fees |
 | **Spot adoption strategy (v1.13.0+)** | nao / AWS Spot up to 90% interruptible / Spot Fleet diversification / GCP Preemptible+Spot VMs up to 91% / Azure Spot VMs / Karpenter K8s autoscaler spot / Spot.io algorithmic orchestration / Zesty automation |
 
-**Atualizacao:** quando catalogo canonico mudar, este bloco precisa refletir. Responsabilidade do `portal-reviewer` E do agente que enriquecer (sincronia bidirecional Portal ↔ DAG, conforme `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`).
+**Atualizacao (v1.35.0+):** este axis-cross e a FONTE da verdade dos eixos; o DAG (`_core/DECISION_AXES_BY_LENS.md`) e DERIVADO dele via `/derive-dag` (nunca editado a mao). Editar um eixo/opcao/nota AQUI e rodar `/derive-dag rebuild`. Ver `_core/DAG_DERIVATION_CONTRACT.md` + `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (protocolo de derivacao).
 
 ## Arquetipos canonicos
 

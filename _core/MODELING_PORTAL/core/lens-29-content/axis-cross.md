@@ -73,7 +73,7 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 29). Arquetipos
 | **Content Modeling principles (v1.13.0+)** | ad-hoc / Designing Connected Content (Hane-Atherton 2017 10 principles) / + Channel-Agnostic Content |
 | **Knowledge graph for content (v1.13.0+)** | nao / Schema.org / Wikidata IDs canonical entity linking / Entity Linking |
 
-**Atualizacao:** quando catalogo canonico mudar, este bloco precisa refletir. Responsabilidade do `portal-reviewer` E do agente que enriquecer (sincronia bidirecional Portal ↔ DAG, conforme `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`).
+**Atualizacao (v1.35.0+):** este axis-cross e a FONTE da verdade dos eixos; o DAG (`_core/DECISION_AXES_BY_LENS.md`) e DERIVADO dele via `/derive-dag` (nunca editado a mao). Editar um eixo/opcao/nota AQUI e rodar `/derive-dag rebuild`. Ver `_core/DAG_DERIVATION_CONTRACT.md` + `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (protocolo de derivacao).
 
 ## Arquetipos canonicos
 

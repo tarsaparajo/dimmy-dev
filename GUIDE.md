@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.35.0
+**Versao do plugin:** v1.35.1
 
 ## Visao Geral
 
@@ -120,7 +120,7 @@ O fluxo nao e linha reta — sao dois loops:
 
 ### Grafo materializado do Brain
 
-Toda relacao entre artefatos do Brain (`sources[]`, `consumers[]`, `manual_edges[]`, `anchor_refs[]`) e materializada como edge tipado em `{slug}-brain/_graph/edges.yaml`, com indices em `_graph/index.yaml`. Agentes consomem o snapshot uma unica vez para responder "quem consome lens-04?", "ancoras quebradas?", "artefatos orfaos?", "qual o sombreamento branch x trunk?" — sem reabrir todos os artefatos.
+**v1.34.0+ — indice SQLite derivado.** Toda relacao entre artefatos do Brain (`sources[]`, `consumers[]`, `manual_edges[]`, `anchor_refs[]`) e materializada como edge tipado num **indice SQLite** `{slug}-brain/_graph/brain.db` (um por projeto, versionado). A **fonte da verdade sao os `.md` do Brain**; o `.db` e SEMPRE reconstruivel a partir do frontmatter, nunca editado a mao (principio "no reverse writes"). Dele o `brain-map` projeta os arquivos textuais read-only `_graph/edges.yaml` (snapshot enxuto) + `_graph/index.yaml` (indices) — que os ~50 consumidores graph-first continuam lendo sem mudanca para responder "quem consome lens-04?", "ancoras quebradas?", "artefatos orfaos?", "qual o sombreamento branch x trunk?". Contadores (ex.: `sdd_progress.deliveries_*`) sao derivados (`SELECT count(*)` — impossivel divergir); a ingestao e **incremental por SHA-256** (so re-parseia arquivos com hash mudado); e o historico de snapshots vive na tabela `snapshots` do `.db` (janela ilimitada). O `brain-map check` emite `counter_drift` se um contador mantido a mao divergir do grafo. Ver `schemas/_graph/sqlite-schema.md`.
 
 `broken` (artefato/secao destino nao existe) **bloqueia** spec-reviewer/wave-reviewer/impl-executor. `stale` (destino mudou apos criacao do edge) sinaliza `modeling_drift`.
 

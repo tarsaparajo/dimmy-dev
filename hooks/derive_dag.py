@@ -32,7 +32,7 @@ WAVE_HDR = {0:"Enquadramento",1:"Restricoes Externas",2:"Nucleo Semantico do Pro
  3:"Estrutura",4:"Abstracoes e Fronteiras",5:"Experiencia",6:"Execucao",
  7:"Plataforma e Economia",8:"Validacao e Continuidade"}
 WAVE_ORDER = {0:[24,2,15],1:[20,28,16],2:[1,4,11],3:[22,14,3,27],4:[10,12,9],
- 5:[5,31,6,7,29],6:[13,21,17],7:[23,25,19],8:[32,8,18,26,30]}
+ 5:[5,31,6,7,29],6:[13,21,17],7:[23,25,19],8:[8,18,26,30,32]}
 # per-lens opening blockquote (frame)
 LENS_BLOCKQUOTE = {
  32:"> Cobre metricas ESTATICAS de qualidade de codigo (medidas no source sem rodar). Distinta da Lente 8 (Tests) que cobre metricas DINAMICAS (coverage, mutation testing — exigem execucao). Mutation testing e coverage permanecem na Lente 8.",
@@ -103,7 +103,7 @@ def parse_axes(txt):
                     d=[c.strip() for c in lines[i].strip().strip("|").split("|")]
                     if len(d)>=2 and not re.match(r"^[\s:\-]+$", d[0]):
                         name=re.sub(r"^\*\*(.*)\*\*$",r"\1",d[0]).strip()
-                        opts=d[1].strip()
+                        opts=d[1]   # col1 verbatim (contrato R2/R4 — a celula ja vem trimada pela linha 103; sem strip adicional)
                         nt=d[2].strip() if (note_col and len(d)>=3 and d[2].strip()) else None
                         axes.append((name,opts,nt))
                     i+=1

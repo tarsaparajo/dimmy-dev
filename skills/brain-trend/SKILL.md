@@ -10,7 +10,7 @@ allowed-tools: [Read, Write, Glob, Grep, Bash]
 
 ## Contexto
 
-O grafo materializado captura estado em cada run de `/brain-map rebuild`. Snapshots anteriores ficam em `{slug}-brain/_graph/history/edges-{run_id}.yaml` (ate 10 ultimos). Cada edge carrega `metadata.stale_history` persistente com contadores cumulativos (`first_stale_detected_at`, `total_stale_episodes`, `consecutive_stale_runs`, `last_resolved_at`, etc — v0.8.2+).
+O grafo materializado captura estado em cada run de `/brain-map rebuild`. **v1.34.0+:** os snapshots anteriores vivem na tabela `snapshots` do `{slug}-brain/_graph/brain.db` (janela ilimitada; substitui o antigo cap de 10 arquivos em `_graph/history/`). Cada edge carrega `metadata.stale_history` persistente com contadores cumulativos (`first_stale_detected_at`, `total_stale_episodes`, `consecutive_stale_runs`, `last_resolved_at`, etc — v0.8.2+).
 
 Esta skill **analisa tendencia ao longo do tempo** combinando:
 1. **Cumulativo por edge** (`metadata.stale_history` no `edges.yaml` corrente).
@@ -159,11 +159,11 @@ Sem argumento: roda com defaults (`--last=5 --top=10`).
 ## Notas
 
 - **Read-only.** Nenhuma operacao muta `_graph/` ou artefatos do Brain. Saida e relatorio textual; arquivo opcional vai para `operational/reports/` (fora do escopo do `brain-map`).
-- **Janela limitada por `history/`.** O brain-map mantem ate 10 snapshots em `_graph/history/`. `--last` clampa a esse limite.
-- **`metadata.stale_history` e cumulativa.** Mesmo com janela curta de `history/`, contadores como `total_stale_episodes` refletem historia inteira — tendencia cumulativa nao depende de quantos snapshots historicos sobreviveram.
+- **Janela ilimitada (v1.34.0+).** O historico de snapshots vive na tabela `snapshots` do `{slug}-brain/_graph/brain.db` (janela ilimitada — sem o antigo cap de 10 arquivos em `_graph/history/`). `--last N` limita a serie aos N mais recentes via `LIMIT N`; sem `--last`, usa toda a serie. Fallback (sem `.db`): glob `_graph/history/edges-*.yaml`.
+- **`metadata.stale_history` e cumulativa.** Contadores como `total_stale_episodes` refletem historia inteira — tendencia cumulativa nao depende de quantos snapshots sobreviveram.
 - **Severidade vem do protocolo canonico.** Thresholds em `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.7. Mudanca de threshold deve ser sincronizada com `gap-radar`/`wave-reviewer`/`spec-reviewer`.
-- **Sem snapshots historicos.** Se `history/` esta vazio (projeto novo ou primeira run apos rebuild), skill reporta "tendencia indisponivel — execute mais rebuilds para acumular historico" e produz apenas snapshot estatico (foto do estado atual com `stale_history` cumulativa).
-- **Limite de I/O.** Carregar 10 snapshots de projeto grande = O(MB) de YAML. Skill prioriza leitura unica por arquivo; nao re-le artefatos do Brain.
+- **Sem snapshots historicos.** Se a tabela `snapshots` tem so uma linha (projeto novo ou primeira run apos rebuild), skill reporta "tendencia indisponivel — execute mais rebuilds para acumular historico" e produz apenas snapshot estatico (foto do estado atual com `stale_history` cumulativa).
+- **I/O eficiente.** A serie vem de um unico `SELECT` no `.db` (nao de N arquivos YAML). Skill prioriza leitura unica; nao re-le artefatos do Brain.
 - Schemas-fonte: `schemas/_graph/edge-schema.md` (`metadata.stale_history`), `schemas/_graph/graph-snapshot-schema.md` (`*_transitions[]`, `node_index`, `node_renames`). Protocolo canonico de severidade: `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.7.
 
 ## Exemplos de uso

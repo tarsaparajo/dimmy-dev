@@ -71,7 +71,7 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 18). Arquetipos
 | **Reusable Protobuf field numbers (v1.13.0+)** | sempre reusar ANTI / nunca reusar + reserved fields (Google Protobuf guidelines) / nunca reusar + reserved fields Google Protobuf guidelines |
 | **Refactoring sprint allocation (v1.13.0+)** | 0% ANTI / 5% minimal / 10% baseline / 15-20% mature healthy / 30%+ excessive |
 
-**Atualizacao:** quando catalogo canonico mudar, este bloco precisa refletir. Responsabilidade do `portal-reviewer` E do agente que enriquecer (sincronia bidirecional Portal ↔ DAG, conforme `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`).
+**Atualizacao (v1.35.0+):** este axis-cross e a FONTE da verdade dos eixos; o DAG (`_core/DECISION_AXES_BY_LENS.md`) e DERIVADO dele via `/derive-dag` (nunca editado a mao). Editar um eixo/opcao/nota AQUI e rodar `/derive-dag rebuild`. Ver `_core/DAG_DERIVATION_CONTRACT.md` + `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (protocolo de derivacao).
 
 ## Arquetipos canonicos
 
