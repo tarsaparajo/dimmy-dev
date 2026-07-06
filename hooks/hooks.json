@@ -1,5 +1,5 @@
 {
-  "description": "Dimmy Dev hooks. PostToolUse em Edit/Write/MultiEdit detecta edicoes em (a) artefatos do Brain (sob {slug}-brain/, exceto _graph/, operational/logs/ e AGENTS.md/CLAUDE.md raiz — v1.29.0+: AGENTS.md e o real, CLAUDE.md symlink) e injeta instrucao de reverse-link com debounce por path (janela de 30s) + agrupamento por sessao; (b) v1.8.0+: artefatos da pasta core/ (sob {repo-root}/core/{tema}/*.md) e injeta automaticamente o header canonico (10 campos — ver schemas/core/core-artifact-schema.md) quando ausente, OU atualiza last_updated_at + briefing_version_at_last_update quando ja existente; (c) v1.20.0+: artefatos da pasta _strategic/ sibling de core/ no repo root (sob {repo-root}/_strategic/{slug-mapping}/*.md) e injeta header canonico forcando canonical_topic: strategic_mapping (mesmo schema do core/, distincao apenas no campo canonical_topic). Strategic Mapping e camada paralela transversal a Empirical Canonical. SessionEnd dispara flush consolidado final cobrindo todos os paths agregados na sessao. Garante consumers[] reverso atualizado + headers core/+_strategic/ sincronizados sem ruido por edicao em ondas inteiras de modelagem.",
+  "description": "Dimmy Dev hooks. PostToolUse em Edit/Write/MultiEdit detecta edicoes em (a) artefatos do Brain (sob {slug}-brain/, exceto _graph/, operational/logs/ e AGENTS.md/CLAUDE.md raiz — v1.29.0+: AGENTS.md e o real, CLAUDE.md symlink) e injeta instrucao de reverse-link com debounce por path (janela de 30s) + agrupamento por sessao; (b) v1.8.0+: artefatos da pasta core/ (sob {repo-root}/core/{tema}/*.md) e injeta automaticamente o header canonico (10 campos — ver schemas/core/core-artifact-schema.md) quando ausente, OU atualiza last_updated_at + briefing_version_at_last_update quando ja existente; (c) v1.20.0+: artefatos da pasta _strategic/ sibling de core/ no repo root (sob {repo-root}/_strategic/{slug-mapping}/*.md) e injeta header canonico forcando canonical_topic: strategic_mapping (mesmo schema do core/, distincao apenas no campo canonical_topic). Strategic Mapping e camada paralela transversal a Empirical Canonical. SessionEnd dispara flush consolidado final cobrindo todos os paths agregados na sessao. Stop (v1.34.0) roda brain_drift_check_hook.py: um check READ-ONLY e barato do grafo (brain.db) que ALERTA counter_drift (metadata vs contadores derivados) + broken/stale, sugerindo /brain-map rebuild — NUNCA executa rebuild automatico (evita 'pegar o cache da sessao'). No-op silencioso se o .db nao existe. Garante consumers[] reverso atualizado + headers core/+_strategic/ sincronizados + deteccao de drift ao fim do turno, sem ruido.",
   "hooks": {
     "PostToolUse": [
       {
@@ -18,6 +18,16 @@
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/brain_reverse_link_hook.py\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/brain_drift_check_hook.py\""
           }
         ]
       }

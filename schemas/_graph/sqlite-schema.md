@@ -1,0 +1,314 @@
+# Schema: `brain.db` — Grafo do Brain em SQLite (fonte derivada)
+
+**Tipo:** Schema do índice derivado materializado (substrato do grafo do Brain)
+**Introduzido em:** v1.34.0
+**Gerado por:** `brain-map` (agente, modo `rebuild`)
+**Localização:** `{project-slug}-brain/_graph/brain.db` (um `.db` por projeto, versionado no repo do projeto)
+**Referências canônicas:** `schemas/_graph/edge-schema.md` (campos por edge), `schemas/_graph/graph-snapshot-schema.md` (índices + header), `_core/ANCHOR_RESOLUTION_PROTOCOL.md` (resolução de path, status, hash determinista)
+
+---
+
+## Propósito e doutrina
+
+A partir de v1.34.0 o grafo do Brain é materializado como um **índice SQLite derivado dos `.md`** — `{brain}/_graph/brain.db`. Ele substitui a fonte-de-verdade dos contadores/índices que antes viviam à mão em `edges.yaml`/`index.yaml`.
+
+**Contrato canônico (inviolável):**
+
+1. **Fonte da verdade = os `.md` do Brain.** O `.db` é **sempre reconstruível** a partir do frontmatter dos artefatos; nunca é editado à mão. (Princípio "no reverse writes" — o índice nunca escreve na fonte.)
+2. **`.db` = fonte derivada; `edges.yaml` + `index.yaml` = projeção read-only.** O `brain-map` gera os dois YAMLs **a partir do `.db`** para preservar (a) diffabilidade no git e (b) a interface de leitura dos ~50 consumidores graph-first do plugin, que continuam lendo `edges.yaml`/`index.yaml` sem mudança. Só `brain-map` (gerador) e as skills `brain-query`/`brain-trend`/`brain-graph-export` consultam o `.db` via SQL.
+3. **Contadores derivados.** Toda contagem (`edges_total`, `deliveries_*`, `edges_by_type`, ...) é `SELECT count(*)` — impossível divergir de si mesma. Elimina o drift de contadores mantidos à mão.
+4. **Incremental por SHA-256.** A ingestão só re-parseia arquivos cujo hash mudou (tabela `files`). Rebuild deixa de reprocessar o Brain inteiro a cada vez.
+5. **History ilimitado no `.db`.** Snapshots por run vivem na tabela `snapshots` (não mais rotação de 10 YAMLs em `_graph/history/`).
+
+**Versionamento:** o `.db` é binário e versionado no repo do projeto (sobe junto com o Brain). Um `.gitattributes` (`*.db binary linguist-generated`) garante diffs/merges sãos. Os YAMLs projetados continuam versionados ao lado (diffabilidade textual). Em conflito de merge do `.db`, a resolução canônica é `rebuild` (regenera do `.md` — a fonte).
+
+**Runtime:** `sqlite3` CLI (universal em macOS/Linux) OU Python `sqlite3` stdlib. Zero dependência externa. WAL mode habilitado (`PRAGMA journal_mode=WAL`) para robustez de concorrência; o `_core/SESSION_HEARTBEAT_PROTOCOL.md` continua protegendo a edição concorrente dos artefatos `.md` (não do `.db`, que tem lock próprio).
+
+---
+
+## DDL canônico
+
+```sql
+-- ===========================================================================
+-- brain.db — schema canônico v1.34.0
+-- Todas as datas são ISO-8601 TEXT. Booleanos são INTEGER 0/1.
+-- ===========================================================================
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+
+-- Metadados do snapshot corrente (1 linha; espelha o header YAML) -----------
+CREATE TABLE meta (
+  k TEXT PRIMARY KEY,            -- schema_version | generator_run_id | generated_at
+  v TEXT NOT NULL                -- | active_track_type | active_track_branch_slug
+);                               -- | project_slug | plugin_version | previous_run_id
+
+-- Arquivos varridos: HABILITA incremental (sha256) + status (mtime) ---------
+CREATE TABLE files (
+  path TEXT PRIMARY KEY,         -- path relativo ao Brain root
+  sha256 TEXT NOT NULL,          -- hash do conteúdo (incremental: só re-parseia se mudou)
+  mtime TEXT NOT NULL,           -- last_modified ISO-8601 (base do cálculo de status)
+  last_seen_run_id TEXT NOT NULL,
+  is_core INTEGER NOT NULL DEFAULT 0  -- 1 se sob {repo-root}/core/ (fora do Brain root)
+);
+
+-- Nodes semânticos (node_index) ---------------------------------------------
+CREATE TABLE nodes (
+  node_id TEXT PRIMARY KEY,      -- "{phase}:{frontmatter.id}" | "core:{id}" | "plugin_core:{slug}"
+  current_path TEXT NOT NULL,
+  namespace TEXT NOT NULL,       -- briefing|modeling|sdd|gate|core|plugin_core|reviews|...
+  track TEXT NOT NULL DEFAULT 'trunk',
+  branch_slug TEXT,
+  last_seen_run_id TEXT NOT NULL,
+  canonical_description TEXT     -- OPCIONAL (v1.34.0: só quando o path não basta; ver Verbosidade)
+);
+
+CREATE TABLE node_previous_paths (   -- previous_paths[] (máx 5, FIFO) — sobrevive renames
+  node_id TEXT NOT NULL REFERENCES nodes(node_id) ON DELETE CASCADE,
+  path TEXT NOT NULL,
+  ord INTEGER NOT NULL,          -- 0 = mais recente
+  renamed_at_run_id TEXT,
+  renamed_at TEXT,
+  PRIMARY KEY (node_id, ord)
+);
+
+CREATE TABLE node_core_meta (        -- 15 campos extras do namespace core: (só is_core nodes)
+  node_id TEXT PRIMARY KEY REFERENCES nodes(node_id) ON DELETE CASCADE,
+  core_artifact_id TEXT,
+  core_kind TEXT,                -- mockup|empirical_report|decisions_log|data_sample|freeform
+  canonical_topic TEXT,
+  created_at TEXT,
+  last_updated_at TEXT,
+  briefing_version_at_creation TEXT,
+  briefing_version_at_last_update TEXT,
+  pointed_from_briefing INTEGER, -- 0/1
+  incoming_anchors_count INTEGER DEFAULT 0,
+  outgoing_anchors_count INTEGER DEFAULT 0,
+  validation_errors TEXT,        -- JSON array
+  validation_warnings TEXT       -- JSON array
+);
+CREATE TABLE node_pointed_from_anchors (  -- pointed_from_anchors[] do header core/
+  node_id TEXT NOT NULL REFERENCES nodes(node_id) ON DELETE CASCADE,
+  anchor_path TEXT NOT NULL,
+  PRIMARY KEY (node_id, anchor_path)
+);
+
+-- Edges: a tabela central (1 linha por edge) --------------------------------
+CREATE TABLE edges (
+  id TEXT PRIMARY KEY,           -- "edge-" + sha256("{from_node_id}|{to_node_id}|{type}|{source_section}")[:12]
+  from_path TEXT NOT NULL,       -- (fallback "{from}|{to}|{type}|{source_section}" quando node_id null)
+  to_path TEXT NOT NULL,
+  from_node_id TEXT,             -- nullable (artefato sem frontmatter id)
+  to_node_id TEXT,
+  type TEXT NOT NULL,            -- ver CHECK abaixo (catálogo EdgeType)
+  source_section TEXT,
+  target_section TEXT,
+  bidirectional_pair TEXT,       -- id do edge reverso; null p/ 1-via
+  created_at TEXT NOT NULL,      -- preservado entre runs (idempotência)
+  last_verified_at TEXT NOT NULL,
+  status TEXT NOT NULL,          -- valid | broken | stale
+  stale_reason TEXT,             -- null | 'phase2_reprocessing' (sub-status benigno §4.1)
+  discovery_kind TEXT NOT NULL,  -- frontmatter|anchor_refs|revision_adr|inline_link|manual
+  discovered_in TEXT NOT NULL,
+  track TEXT NOT NULL DEFAULT 'trunk',
+  branch_slug TEXT,
+  CHECK (from_path <> to_path),  -- Regra 6: sem auto-edge
+  CHECK (type IN (
+    'source','consumer','domain_ref','behavior_ref','data_ref','contract_ref',
+    'adr_ref','component_ref','event_ref','nfr_ref','privacy_ref','threat_ref',
+    'invariant_ref','slo_ref','depends_on','invalidates','supersedes','covers',
+    'tested_by','derived_from','sibling_of','empirical_anchor',
+    'empirical_anchor_reverse','consults_canonical'
+  )),
+  CHECK (status IN ('valid','broken','stale'))
+);
+CREATE INDEX idx_edges_from ON edges(from_path);
+CREATE INDEX idx_edges_to   ON edges(to_path);
+CREATE INDEX idx_edges_type ON edges(type);
+CREATE INDEX idx_edges_status ON edges(status);
+
+-- stale_history por edge (persistente entre runs — auditoria longitudinal) ---
+CREATE TABLE edge_stale_history (
+  edge_id TEXT PRIMARY KEY REFERENCES edges(id) ON DELETE CASCADE,
+  first_stale_detected_at TEXT,
+  last_stale_detected_at TEXT,
+  first_broken_detected_at TEXT,
+  last_broken_detected_at TEXT,
+  last_resolved_at TEXT,
+  consecutive_stale_runs INTEGER DEFAULT 0,
+  consecutive_broken_runs INTEGER DEFAULT 0,
+  total_stale_episodes INTEGER DEFAULT 0,
+  total_broken_episodes INTEGER DEFAULT 0
+);
+
+-- Metadados condicionais por tipo -------------------------------------------
+CREATE TABLE edge_empirical_meta (   -- só type IN (empirical_anchor, empirical_anchor_reverse)
+  edge_id TEXT PRIMARY KEY REFERENCES edges(id) ON DELETE CASCADE,
+  core_artifact_briefing_version_at_last_update TEXT,
+  briefing_version_current TEXT,
+  drift_detected INTEGER,        -- 0/1
+  drift_magnitude TEXT,
+  drift_severity TEXT            -- info|medium|high|critical|null
+);
+CREATE TABLE edge_consults_meta (    -- só type = consults_canonical
+  edge_id TEXT PRIMARY KEY REFERENCES edges(id) ON DELETE CASCADE,
+  consultation_context TEXT,
+  outcome TEXT,                  -- modeled|deferred|discarded
+  approved_at TEXT,
+  plugin_version_at_consultation TEXT,
+  consultation_kind TEXT,        -- ver §sub-tipos em edge-schema.md
+  portal_version_at_consultation TEXT,
+  archetype_identified TEXT,
+  axis_combination_coherence TEXT,  -- coherent|acceptable|antipattern|invalid_override|null
+  stack TEXT                     -- v1.33.0+ slug da stack; null fora de stack-refinement
+);
+
+-- notes / raw_snippet: auditoria ON-DEMAND (Verbosidade: fora do YAML enxuto) -
+CREATE TABLE edge_audit (
+  edge_id TEXT PRIMARY KEY REFERENCES edges(id) ON DELETE CASCADE,
+  raw_snippet TEXT,              -- excerto que comprova o edge — NÃO projetado no edges.yaml enxuto
+  notes TEXT
+);
+
+-- Conjuntos coesos P19 (recursivo) ------------------------------------------
+CREATE TABLE cohesive_sets (
+  cohesive_set_id TEXT PRIMARY KEY,   -- "cs-" + sha256("{index-path}|{split_axis}")[:12]
+  parent TEXT NOT NULL,
+  split_axis TEXT NOT NULL,      -- applications|clients|phases|parts
+  total_parts INTEGER NOT NULL,
+  detected_in_run_id TEXT NOT NULL,
+  last_seen_in_run_id TEXT NOT NULL
+);
+CREATE TABLE cohesive_set_parts (
+  cohesive_set_id TEXT NOT NULL REFERENCES cohesive_sets(cohesive_set_id) ON DELETE CASCADE,
+  part_path TEXT NOT NULL,
+  ord INTEGER NOT NULL,
+  PRIMARY KEY (cohesive_set_id, part_path)
+);
+
+-- Snapshots por run (HISTORY ILIMITADO — substitui _graph/history/*.yaml) ----
+CREATE TABLE snapshots (
+  run_id TEXT PRIMARY KEY,
+  generated_at TEXT NOT NULL,
+  active_track_type TEXT NOT NULL,
+  active_track_branch_slug TEXT,
+  totals_json TEXT NOT NULL,     -- {edges_total, edges_by_type{}, edges_by_status{}, artifacts_indexed, ...}
+  metrics_json TEXT              -- métricas agregadas p/ brain-trend (drift velocity, hot-spots, ...)
+);
+
+-- Transições de status (delta por run — informativo p/ brain-trend) ---------
+CREATE TABLE transitions (
+  run_id TEXT NOT NULL,
+  edge_id TEXT NOT NULL,
+  kind TEXT NOT NULL,            -- stale|broken|resolved
+  transition TEXT NOT NULL,      -- 'valid -> stale' | 'valid -> broken' | 'stale -> valid' | ...
+  previous_status TEXT,
+  previous_run_id TEXT,
+  cause TEXT,                    -- section_not_found|artifact_not_found (broken)
+  detected_at TEXT NOT NULL,
+  PRIMARY KEY (run_id, edge_id, kind)
+);
+
+-- Detector briefing↔grafo (5.3 — molde de core_drift) -----------------------
+CREATE TABLE briefing_graph_drift (
+  briefing_path TEXT PRIMARY KEY,  -- part do briefing que mudou sem o grafo re-materializar
+  briefing_version_current TEXT,
+  graph_reflects_version TEXT,     -- versão que o grafo reflete p/ essa part
+  drift_severity TEXT,             -- info|medium|high|critical
+  detected_at_run_id TEXT
+);
+```
+
+### VIEWs — os índices derivados (queries, não tabelas-fonte)
+
+```sql
+-- forward_index / reverse_index
+CREATE VIEW v_forward_index AS
+  SELECT from_path AS artifact, id AS edge_id, to_path AS "to", type FROM edges;
+CREATE VIEW v_reverse_index AS
+  SELECT to_path AS artifact, id AS edge_id, from_path AS "from", type FROM edges;
+
+-- brokenness_index
+CREATE VIEW v_brokenness AS
+  SELECT from_path AS artifact, id AS edge_id, to_path AS "to", status,
+         CASE WHEN status='broken' THEN 'artifact_or_section_not_found' END AS cause
+  FROM edges WHERE status IN ('broken','stale');
+
+-- edges_by_type (+ contagem)
+CREATE VIEW v_edges_by_type AS
+  SELECT type, count(*) AS count,
+         sum(status='valid')  AS valid,
+         sum(status='stale')  AS stale,
+         sum(status='broken') AS broken
+  FROM edges GROUP BY type;
+
+-- orphan_artifacts (sem incoming edge)
+CREATE VIEW v_orphans AS
+  SELECT f.path AS artifact FROM files f
+  WHERE f.is_core = 0
+    AND NOT EXISTS (SELECT 1 FROM edges e WHERE e.to_path = f.path);
+
+-- core_drift_index (empirical_anchor com drift)
+CREATE VIEW v_core_drift AS
+  SELECT e.id AS edge_id, e.from_path AS "from", e.source_section AS from_section,
+         e.to_path AS "to", e.to_node_id,
+         m.briefing_version_current, m.core_artifact_briefing_version_at_last_update,
+         m.drift_magnitude, m.drift_severity
+  FROM edges e JOIN edge_empirical_meta m ON m.edge_id = e.id
+  WHERE e.type = 'empirical_anchor' AND m.drift_detected = 1;
+
+-- contadores canônicos (derivados — impossível divergir)
+CREATE VIEW v_totals AS
+  SELECT (SELECT count(*) FROM edges) AS edges_total,
+         (SELECT count(*) FROM edges WHERE status='valid')  AS valid,
+         (SELECT count(*) FROM edges WHERE status='stale')  AS stale,
+         (SELECT count(*) FROM edges WHERE status='broken') AS broken,
+         (SELECT count(*) FROM files WHERE is_core=0) AS artifacts_indexed;
+```
+
+---
+
+## Cálculo de status em SQL (de `ANCHOR_RESOLUTION_PROTOCOL.md` §4)
+
+O status depende do **mtime do filesystem** (não é derivável só do relacional) — por isso a tabela `files` persiste `mtime`. Na ingestão, para cada edge:
+
+- **`broken`** — `to_path` não existe em `files` (artefato ausente) OU `target_section` não encontrada no `to_path` (a checagem de seção é feita na ingestão, gravando o resultado).
+- **`stale`** — `to_path` existe + seção existe, MAS `files.mtime(to) > files.mtime(from)` (destino mudou depois do edge).
+  - **sub-status `stale_reason='phase2_reprocessing'`** (§4.1, benigno): quando o `to` é uma das 14 lentes Phase-2-elegíveis e o delta veio de reprocessamento Phase 2. Recompute na ingestão; não escala severidade.
+- **`valid`** — `to_path` existe + seção existe + `mtime(to) <= mtime(from)`.
+
+`consults_canonical` NÃO computa `stale` por mtime (o `_core/` do plugin evolui por SemVer) — é `valid` se o `to` existe no plugin instalado, `broken` se removido.
+
+Regras preservadas: id determinista (sha256[:12]); `from_path <> to_path` (CHECK); track-aware (`track`/`branch_slug`); idempotência (mesmo estado → mesmo `.db` módulo timestamps).
+
+---
+
+## Manutenção de `stale_history` (idêntica à doutrina atual)
+
+A cada rebuild, o `brain-map` atualiza `edge_stale_history` deterministicamente conforme `edge-schema.md:151-161` (valid→stale, stale→broken preservando `first_stale`/`total_stale`, →valid zerando consecutivos mas preservando `total_*`). Persistente entre runs (independe de quantos snapshots sobrevivem).
+
+---
+
+## Contrato de projeção `.db → YAML` (o que o `brain-map` gera)
+
+Após materializar o `.db`, o `brain-map` **projeta**:
+
+- **`edges.yaml`** (enxuto) — 1 entrada por edge com **apenas** os campos que os consumidores usam em runtime: `id`, `from`, `to`, `from_node_id`, `to_node_id`, `type`, `source_section`, `target_section`, `bidirectional_pair`, `created_at`, `last_verified_at`, `status`, `metadata.{track,branch_slug}`. **Removidos do YAML** (vivem só no `.db`): `evidence.raw_snippet`, `metadata.notes` (tabela `edge_audit`, auditoria on-demand), `stale_history` verboso por edge (tabela `edge_stale_history` — o brain-trend lê do `.db`).
+- **`index.yaml`** (enxuto) — os mesmos índices de hoje (`node_index`, `forward_index`, `reverse_index`, `brokenness_index`, `edges_by_type`, `orphan_artifacts`, `cohesive_sets`, `core_drift_index`, `*_transitions`, `totals`), projetados das VIEWs. `canonical_description` só onde presente (opcional). **`edges_by_type_index` (o bloco rico com `diff_hint`) deixa de ser materializado no YAML** — passa a ser query no `.db` quando o brain-trend precisa; o `index.yaml` mantém o `edges_by_type` simples (mapa type→lista de ids) para os consumidores.
+
+Os dois YAMLs continuam sendo **projeção read-only** — nenhum agente os edita. São regenerados do `.db` a cada rebuild, e o `.db` é regenerado dos `.md`. Cadeia: `.md` (fonte) → `brain.db` (índice derivado) → `edges.yaml`/`index.yaml` (projeção diffável).
+
+---
+
+## Verbosidade (cortes v1.34.0 — o critério token)
+
+- **`canonical_description` passa a OPCIONAL** (antes obrigatória por node). Só materializada quando o path do artefato não é auto-explicativo. Reduz narrativa `O(nodes)`.
+- **`raw_snippet` / `notes` saem do YAML** (vão para `edge_audit` no `.db`, consultável on-demand). Reduz narrativa `O(edges)`.
+- **`AGENTS.md` do Brain sem história append-only** — a árvore fica; a história (deltas por iteração, `★`, "DONE") vai para a tabela `snapshots` do `.db` + git. Este é o maior ganho de token (a história era ~50% de um AGENTS.md de ~281 KB em projeto grande).
+
+---
+
+## Compatibilidade e migração
+
+- Projetos materializados pré-v1.34.0 (que têm `edges.yaml`/`index.yaml` verbosos, sem `brain.db`) migram via `migrations/v1.33.0-to-v1.34.0.md` (`affects_materialized_projects: true`): o `brain-map rebuild` gera o `.db` a partir do frontmatter atual e projeta os YAMLs enxutos. Nada se perde — o `.db` é derivado dos mesmos `.md`.
+- `_graph/history/*.yaml` é aposentado (migrado para a tabela `snapshots`); pode ser mantido como export opcional durante um período de transição.
+- `.gitattributes` novo (`templates/brain/.gitattributes`) é adicionado para o `.db` binário. `templates/brain/.gitignore` é atualizado para declarar que `_graph/brain.db` é versionado.

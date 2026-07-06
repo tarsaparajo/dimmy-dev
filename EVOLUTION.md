@@ -8,6 +8,10 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.34.0] - 2026-07-06
+
+**Novo hook `Stop` + novo schema — projetados aos 3 providers.** A release adiciona o hook `Stop` (`hooks/brain_drift_check_hook.py`, check read-only de drift do grafo) e o `schemas/_graph/sqlite-schema.md` (fonte canonica do `brain.db`). Ambos entram na projecao multi-provider: o hook via o adapter de hook de cada provider (Claude `hooks.json`, OpenCode `plugin/dimmy-dev.ts`, Codex `hooks/codex_hook_adapter.py`); o schema como copia verbatim (targets `[claude, opencode, codex]`). Sem mudanca de namespacing. A fronteira de excecao dos underscores semanticos permanece intacta (`_graph/brain.db` e substrato de projeto, nao do plugin). Reprojetado via `node scripts/project-dimmy.mjs --apply`.
+
 ## [1.33.0] - 2026-07-06
 
 **Sem mudanca de conformidade multi-provider ou namespacing.**

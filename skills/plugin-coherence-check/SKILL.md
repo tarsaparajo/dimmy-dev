@@ -278,6 +278,10 @@ Detecta drift entre os 31 arquivos `_core/MODELING_PORTAL/core/lens-NN-{slug}/ax
 
 4. **Override TTL 14 dias** aplicavel via `metadata.yaml#pending_overrides[]` — operador pode adiar resolucao por ate 14 dias com justificativa.
 
+5. **Gate no bump (v1.34.0):** este check DEVE rodar como parte da validacao de bump (`/self-improve` etapa de validacao + `_core/BUMP_PROTOCOL.md`). Um `portal_dag_sync_drift` de severidade `high` **bloqueia** o bump ate reconciliacao — o Portal e o DAG sao "duas faces da mesma fonte da verdade" (`_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`) e nao devem divergir numa release. Isto fecha a 5a superficie de desync do plugin (Portal↔DAG) no nivel de deteccao+gate.
+
+> **ROADMAP (v1.35.0) — derivacao total (mata o drift na raiz).** O check acima DETECTA o drift; nao o PREVINE. A solucao estrutural (o mesmo principio "no reverse writes" aplicado a doutrina do plugin) e tornar o `_core/DECISION_AXES_BY_LENS.md` (o DAG plano) **DERIVADO** dos `axis-cross.md` do Portal — gerado por um passo, nunca mantido a mao. Assim nao havera duas copias para divergir, e este check (categoria O) vira apenas uma verificacao de que a derivacao rodou. Diferido para v1.35.0 para nao inflar a release do SQLite (v1.34.0); ate la, o gate acima (item 5) segura o drift. Ver relatorio de desync (`RELATORIO-DESYNC` §5.5) para o racional.
+
 5. **NAO bloqueante por default** — drift residual de redacao e divida tecnica conhecida (documentada em v1.13.0 commit follow-up). Severidade `critical` apenas se eixo inteiro ausente em um lado.
 
 ### P) Empirical Canonical — coerencia EMPIRICAL_PROTOCOL (v1.13.0+, renomeado em v1.15.0)

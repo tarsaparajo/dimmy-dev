@@ -409,8 +409,13 @@ Apos integrar todos os fragmentos:
 - Verificar que **nenhuma secao ficou vazia** apos a operacao (sem paragrafo, so com placeholder ou comentario HTML). Se ficou, e bug — toda secao tem paragrafo inicial.
 
 ### 6. Atualizar metadados
-- Incrementar a versao do briefing (trunk ou branch) no frontmatter.
-- Adicionar entrada no apendice **`## Historico de Iteracoes`** em prosa (formato sugerido: "**Iteracao N — {ISO-8601} — action: ingest.** Sumario do que mudou. Secoes afetadas: lista descritiva."). Append-only: nunca remover entradas anteriores.
+- **Bump de `version` do briefing — REGRA OWNED (v1.34.0).** O `briefing-ingest` e o **dono** do bump de `briefing.version` (junto com `/evolve-briefing`). O bump segue SemVer **por magnitude da mudanca desta ingestao** (nao mais "incrementar" vago — que deixava a versao estagnar e cegava o `core_drift_index`):
+  - **MAJOR** (`X+1.0.0`): mudanca de escopo/direcao do produto — remocao ou reinterpretacao de secao macro, pivot, contradicao resolvida que muda premissa.
+  - **MINOR** (`X.Y+1.0`): conteudo substantivo NOVO — nova secao `##`, nova capability, novo eixo de dominio (o caso comum de `/ingest` de material novo).
+  - **PATCH** (`X.Y.Z+1`): refinamento pontual — reescrita de paragrafo, correcao, detalhamento de secao existente sem novo eixo.
+  - Aplicar o bump no frontmatter `version:` do briefing-alvo (trunk ou branch). Documentado em `schemas/briefing/briefing-schema.md`.
+  - **Por que importa:** `briefing.version` alimenta o `core_drift_index` (drift briefing↔core). Se a versao nao avanca quando o corpo muda, o unico detector de drift que funciona fica cego. Esta regra fecha a falha de "versao orfa" (ver relatorio de desync).
+- Adicionar entrada no apendice **`## Historico de Iteracoes`** em prosa (formato sugerido: "**Iteracao N — {ISO-8601} — action: ingest — vX.Y.Z.** Sumario do que mudou. Secoes afetadas: lista descritiva."). Incluir a nova `version` na entrada. Append-only: nunca remover entradas anteriores.
 - Em modo branch: incluir referencia a branch (`{branch-ref}`) na entrada de iteracao.
 - Atualizar `last_updated` no frontmatter.
 - **Atualizar `metadata.yaml#tracks` (v0.12.0+):**

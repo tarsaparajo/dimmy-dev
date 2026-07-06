@@ -61,7 +61,7 @@ O plugin opera sob 19 principios inviolaveis. Sao restricoes duras — violacoes
 
 **9. Operacoes Git sensiveis com aprovacao humana.** Push, merge, abertura de PR, branches sensiveis — todas exigem aprovacao explicita com explicacao didatica do efeito.
 
-**10. Autoria humana exclusiva em commits.** O plugin nao adiciona Co-Authored-By apontando para LLM/AI. Autoria de commits e do humano.
+**10. Autoria humana exclusiva em commits (regra dura).** O committer e sempre o `metadata.yaml#git_author` (unico committer oficial, trava dura v1.34.0). O plugin nao adiciona nenhum credito de IA ao historico Git — nem Co-Authored-By apontando para LLM/AI, nem footer de sessao (Claude-Session:), nem "Generated with ...". Autoria de commits e do humano; override do operador nao aplica.
 
 **11. Active track gating.** Em qualquer instante existe uma e apenas uma track ativa (trunk ou branch), declarada em metadado canonico. Toda escrita resolve seu caminho via track ativa antes de tocar disco. Toda leitura comparativa usa track ativa como pista corrente e trunk como canonico. Branches sao **pistas paralelas em todas as fases** — briefing, modelagem, gates, revisoes, especificacao, specs. Cada pasta de branch e **esparsa**: so contem o que a branch tocou; leitura de artefato nao tocado faz fallback ao trunk canonico. Mudanca de track e operacao explicita do usuario; nenhum outro agente altera track ativa. Quando metadado legado nao tem track declarada, agentes que escrevem auto-migram para `trunk` e avisam; agentes read-only nao auto-migram — apontam pre-requisito faltante.
 

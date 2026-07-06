@@ -57,34 +57,34 @@ Sem argumento: imprimir esta tabela com exemplos.
 ## Pre-requisitos
 
 - `metadata.yaml` existe e tem `project_slug`.
-- `{slug}-brain/_graph/index.yaml` existe (gerado por `/brain-map rebuild` em algum momento).
-- Snapshot deve estar fresco — se `last_verified_at` do snapshot e mais antigo que `last_modified` de qualquer artefato, recomendar `/brain-map check` antes de confiar no resultado.
+- `{slug}-brain/_graph/brain.db` existe (gerado por `/brain-map rebuild` — v1.34.0). Fallback: `{slug}-brain/_graph/index.yaml` (projecao) se o `.db` ainda nao existe.
+- Snapshot deve estar fresco — se algum artefato e mais novo que o snapshot, recomendar `/brain-map check` antes de confiar no resultado.
 
 ## Instrucoes
 
 1. Resolver `project_slug` e `active_track` lendo `metadata.yaml`.
-2. Verificar existencia de `{slug}-brain/_graph/index.yaml`. Se ausente: instruir o usuario a rodar `/brain-map rebuild` primeiro e abortar a query.
-3. Carregar `index.yaml` (uma unica leitura). Capturar `generator_run_id` e `generated_at` para citar no relatorio.
-4. **Heuristica de freshness:** comparar `generated_at` do snapshot com `last_modified` do mais novo .md dentro de `{slug}-brain/` (excluindo `_graph/`). Se algum artefato e mais recente que o snapshot, anexar warning `snapshot_potentially_stale` no comeco do relatorio e sugerir `/brain-map check`. Continuar a query mesmo assim — operacao read-only nao bloqueia.
+2. **Fonte de consulta (v1.34.0):** verificar `{slug}-brain/_graph/brain.db`. Se existe -> consultar via SQL (`sqlite3` CLI ou Python stdlib). Se ausente -> **fallback** para `{slug}-brain/_graph/index.yaml` (projecao). Se AMBOS ausentes: instruir `/brain-map rebuild` e abortar.
+3. Ler `meta` do `.db` (ou header do `index.yaml`): capturar `generator_run_id` e `generated_at` para citar no relatorio.
+4. **Heuristica de freshness:** comparar `generated_at` do snapshot com `last_modified` do mais novo .md dentro de `{slug}-brain/` (excluindo `_graph/`). Se algum artefato e mais recente, anexar warning `snapshot_potentially_stale` e sugerir `/brain-map check`. Continuar (read-only nao bloqueia).
 5. Validar `query-type` contra a tabela. Tipo invalido: imprimir tabela e abortar.
 6. Validar params do `query-type` (path-ancora obrigatorio para `consumers`, `sources`, `invalidates`, `tested-by`, `covers`, `derived-from`; min-runs/min-episodes opcionais com default).
-7. Resolver path-ancora se aplicavel via `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 2 (active_track + fallback esparso branch->trunk). Path nao existente nao bloqueia — apenas gera resultado vazio com nota.
-8. Executar a leitura sobre `index.yaml`:
-   - **`consumers <path>`:** `index.yaml#reverse_index[<path>]` -> lista de `{from, type, status, source_section}`.
-   - **`sources <path>`:** `index.yaml#forward_index[<path>]` -> lista de `{to, type, status, target_section}`.
-   - **`broken`:** `index.yaml#brokenness_index.broken[]` -> lista de edges com causa (`artifact_not_found` vs `section_not_found`).
-   - **`stale [min-runs]`:** `index.yaml#brokenness_index.stale[]` -> filtrar por `metadata.stale_history.consecutive_stale_runs >= min-runs` (default 1). Ordenar desc por `consecutive_stale_runs`.
-   - **`orphans`:** `index.yaml#orphan_artifacts[]`.
-   - **`invalidates <adr-path>`:** `index.yaml#edges_by_type.invalidates` -> filtrar `to == <adr-path>` -> lista de `from` (revision-ADRs).
-   - **`invalidations`:** `index.yaml#edges_by_type.invalidates` -> lista completa com `from`, `to`, `metadata.branch_slug`, `discovery_kind`.
-   - **`tested-by <path>`:** `index.yaml#edges_by_type.tested_by` -> filtrar `to == <path>` -> lista de tasks/specs em `from`.
-   - **`covers <task-id>`:** `index.yaml#edges_by_type.covers` -> filtrar `from` apontando task com id matching -> lista de invariantes/SLOs/cenarios em `to`.
-   - **`shadowed`:** `index.yaml#canonical_divergences_index.shadowed_in_branch[]`.
-   - **`by-type <edge-type>`:** `index.yaml#edges_by_type[<edge-type>]` integral. Validar que `<edge-type>` pertence ao catalogo em `schemas/_graph/edge-schema.md` — type fora do catalogo: erro com sugestao do mais proximo.
-   - **`chronic-drift [min-episodes]`:** varrer `edges.yaml` (necessario aqui, nao apenas `index.yaml`) coletando edges com `metadata.stale_history.total_stale_episodes >= min-episodes` ou `consecutive_stale_runs >= min-episodes`. Ordenar desc.
-   - **`derived-from <path>`:** `index.yaml#edges_by_type.derived_from` -> filtrar `to == <path>` -> lista de artefatos derivados.
-   - **`node <node-id>` (v0.11.0+):** `index.yaml#node_index[<node-id>]` -> retornar `current_path`, `previous_paths[]`, `track`, `branch_slug`, `last_seen_run_id`. Quando o input e path-ancora (formato com `/`), resolver para node_id consultando `node_index` reverso (varredura linear sobre valores).
-   - **`renames` (v0.11.0+):** `index.yaml#node_renames[]` -> lista de `{node_id, from_path, to_path, detected_at_run_id}`. Mostra apenas renomeacoes do ultimo run; runs anteriores ficam em `_graph/history/`.
+7. Resolver path-ancora se aplicavel via `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 2 (active_track + fallback esparso branch->trunk). Path nao existente nao bloqueia — resultado vazio com nota.
+8. Executar a query. **Via `.db` (v1.34.0): cada query-type = 1 `SELECT`.** (Fallback via `index.yaml`: os mesmos indices projetados, entre parenteses.)
+   - **`consumers <path>`:** `SELECT "from", type, status, source_section FROM v_reverse_index WHERE artifact=?` (fallback: `index.yaml#reverse_index[<path>]`).
+   - **`sources <path>`:** `SELECT "to", type, status, target_section FROM v_forward_index WHERE artifact=?` (fallback: `forward_index[<path>]`).
+   - **`broken`:** `SELECT * FROM v_brokenness WHERE status='broken'` (fallback: `brokenness_index.broken[]`).
+   - **`stale [min-runs]`:** `SELECT e.*, h.consecutive_stale_runs FROM edges e JOIN edge_stale_history h ON h.edge_id=e.id WHERE e.status='stale' AND h.consecutive_stale_runs>=? ORDER BY h.consecutive_stale_runs DESC` (fallback: `brokenness_index.stale[]`).
+   - **`orphans`:** `SELECT artifact FROM v_orphans` (fallback: `orphan_artifacts[]`).
+   - **`invalidates <adr-path>`:** `SELECT from_path FROM edges WHERE type='invalidates' AND to_path=?` (fallback: `edges_by_type.invalidates` filtrado).
+   - **`invalidations`:** `SELECT from_path, to_path, branch_slug, discovery_kind FROM edges WHERE type='invalidates'`.
+   - **`tested-by <path>`:** `SELECT from_path FROM edges WHERE type='tested_by' AND to_path=?`.
+   - **`covers <task-id>`:** `SELECT to_path FROM edges WHERE type='covers' AND from_node_id LIKE ?` (task id).
+   - **`shadowed`:** `SELECT * FROM canonical_divergences ...` (fallback: `canonical_divergences_index.shadowed_in_branch[]`).
+   - **`by-type <edge-type>`:** `SELECT * FROM edges WHERE type=?`. Validar `<edge-type>` contra o catalogo (`schemas/_graph/edge-schema.md`).
+   - **`chronic-drift [min-episodes]`:** `SELECT e.id, e.from_path, e.to_path, h.total_stale_episodes, h.consecutive_stale_runs FROM edges e JOIN edge_stale_history h ON h.edge_id=e.id WHERE h.total_stale_episodes>=? OR h.consecutive_stale_runs>=? ORDER BY h.total_stale_episodes DESC`. **(v1.34.0: agora trivial no `.db` — antes exigia varrer edges.yaml inteiro.)**
+   - **`derived-from <path>`:** `SELECT from_path FROM edges WHERE type='derived_from' AND to_path=?`.
+   - **`node <node-id>` (v0.11.0+):** `SELECT * FROM nodes WHERE node_id=?` (+ `node_previous_paths`). Input path-ancora -> `SELECT node_id FROM nodes WHERE current_path=?`.
+   - **`renames` (v0.11.0+):** `SELECT * FROM node_renames WHERE detected_at_run_id=(SELECT generator_run_id FROM meta ...)`. Runs anteriores: tabela `snapshots`/`node_previous_paths` no `.db` (nao mais `_graph/history/`).
 9. Renderizar resultado em formato compacto:
    - Cabecalho com `query`, `params`, `snapshot_run_id`, `generated_at`, `freshness_warning` (se aplicavel).
    - Tabela ou lista enumerada conforme tipo da query.
@@ -94,10 +94,10 @@ Sem argumento: imprimir esta tabela com exemplos.
 
 ## Notas
 
-- **Read-only.** Nenhuma operacao de `/brain-query` muta arquivos. E modo seguro de exploracao do grafo.
-- **`index.yaml` e fonte unica.** Nao reabrir lentes/specs/tasks individuais para obter informacao que ja esta no snapshot — esse e exatamente o anti-padrao que o grafo materializado eliminou.
-- **Excecao para `chronic-drift`:** essa query precisa varrer `edges.yaml` para acessar `metadata.stale_history` por edge (nao agregado em `index.yaml`). Ainda assim e leitura unica, sem abrir artefatos do Brain.
-- **Caching trivial:** dentro de uma sessao, snapshots sao imutaveis ate `/brain-map rebuild` rodar. Resultado de `/brain-query` permanece valido ate o snapshot mudar.
+- **Read-only.** Nenhuma operacao de `/brain-query` muta arquivos (nem o `.db`). E modo seguro de exploracao do grafo. As consultas SQL sao SELECT puro.
+- **`brain.db` e a fonte (v1.34.0).** Cada query e 1 `SELECT`. Nao reabrir lentes/specs/tasks individuais — o grafo materializado eliminou esse anti-padrao. Fallback para `index.yaml` (projecao) quando o `.db` nao existe.
+- **`chronic-drift` deixou de ser excecao (v1.34.0):** antes exigia varrer o `edges.yaml` inteiro para o `stale_history`; agora e um JOIN trivial no `.db` (tabela `edge_stale_history`).
+- **Caching trivial:** dentro de uma sessao, o `.db` e imutavel ate `/brain-map rebuild` rodar. Resultado de `/brain-query` permanece valido ate o snapshot mudar.
 - **Cite sempre `generator_run_id`.** Auditoria depende de saber qual snapshot respondeu a query.
 - **Schemas-fonte:** `schemas/_graph/edge-schema.md` (catalogo de EdgeType), `schemas/_graph/graph-snapshot-schema.md` (estrutura de `index.yaml`). Protocolo de active_track: `_core/ACTIVE_TRACK_RESOLUTION.md`. Protocolo de ancora: `_core/ANCHOR_RESOLUTION_PROTOCOL.md`.
 - **Quando o usuario pede algo fora do catalogo:** se a pergunta nao mapeia para um query-type da tabela, sugerir o mais proximo e explicar o que ele retorna. Nao inventar query-type novo sem atualizar este SKILL.md.

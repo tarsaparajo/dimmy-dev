@@ -157,7 +157,7 @@ Em modo `list`:
 - Diagrama Mermaid macro (agentes + relacoes).
 - Lista de agentes com link para `agents/{id}/_harness.md`.
 
-7.2. Materializar `core/harness/_agents-graph.md` (Mermaid).
+7.2. Materializar `core/harness/_agents-graph.md` (Mermaid) — **LAZY (v1.34.0):** so gerar quando o operador pedir explicitamente (flag `--with-diagram` ou pedido direto). E visualizacao humana write-only (nenhum agente a le de volta); nao materializar por rotina para nao gastar token a toa. O README ja carrega o Mermaid macro essencial (7.1); este `_agents-graph.md` e o diagrama expandido opcional.
 
 7.3. Materializar `core/harness/_agents-inventory.md` (tabela: nome, proposito, owner, status `listed_only`).
 

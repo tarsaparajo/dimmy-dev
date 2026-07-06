@@ -111,7 +111,7 @@ Toda operacao Git que afeta o estado remoto ou que pode prejudicar historico exi
 
 ## Autoria humana exclusiva
 
-A autoria de commits e exclusivamente humana, lida do arquivo de metadados do projeto. O plugin nunca adiciona rastros do tipo *Co-Authored-By* apontando para LLM/AI.
+A autoria de commits e exclusivamente humana. O committer e SEMPRE o `metadata.yaml#git_author` declarado na inicializacao do projeto — **trava dura (v1.34.0)**: nao ha override nem heranca do git config global, e o operador nao precisa solicitar manualmente. O plugin nunca adiciona rastros de credito de IA ao historico Git — nem *Co-Authored-By* apontando para LLM/AI, nem footer de sessao (*Claude-Session:*), nem *"Generated with ..."*. O git-ops bloqueia preventivamente (regra dura, sem override do operador) e nao gera nenhum desses por conta propria.
 
 # MCPs e Fallbacks
 
@@ -252,3 +252,7 @@ Capacidades dedicadas mantem a saude operacional do projeto sem exigir edicao ma
 | **Camada dedicada de qualidade** | Revisao pos-onda, revisao pos-especificacao e validacao funcional como papeis distintos das capacidades produtoras |
 | **Tipologia de capacidades** | Quem escreve auto-migra metadado; quem so le nao auto-migra; mutacao da track ativa e operacao explicita |
 | **Harness completo** | Feedforward + feedback + separacao de papeis + autorregulacao |
+
+## Release v1.34.0 — grafo em SQLite + anti-desync + git-ops endurecido
+
+O grafo materializado do Brain passa a viver em `{slug}-brain/_graph/brain.db` (SQLite, indice derivado dos `.md`, um por projeto, versionado). Os contadores (`sdd_progress`) sao derivados (fim do drift), o rebuild e incremental, o `AGENTS.md` do Brain perde a historia append-only (vai para o `.db`/git), e o `edges.yaml`/`index.yaml` viram projecoes read-only (os consumidores graph-first nao mudam). Novo hook `Stop` alerta `counter_drift`/broken/stale (read-only). O bump de `briefing.version` vira regra OWNED (SemVer por magnitude), fechando a versao orfa que cegava o `core_drift_index`. O git-ops ganha regra dura: committer = `metadata.yaml#git_author` (trava dura) e guardrail anti-credito-de-IA ampliado (Co-Authored-By + Claude-Session + Generated-with). Migracao `v1.33.0-to-v1.34.0` (affects_materialized_projects: true).

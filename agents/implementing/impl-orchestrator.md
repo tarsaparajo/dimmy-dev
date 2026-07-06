@@ -122,7 +122,7 @@ Quando task e parte de mudanca coordenada, respeitar politica de fluxo declarada
 ### 5. Atualizar progresso da track (v0.12.0+)
 
 Quando a ultima task de uma fatia for marcada concluida, atualizar `metadata.yaml#tracks`:
-- `tracks[<active>].sdd_progress.deliveries_implemented += 1`.
+- **`sdd_progress.deliveries_implemented` NAO e mais incrementado a mao (v1.34.0).** DERIVADO pelo `brain-map` (conta deliveries cujas tasks estao todas `done`), escrito em `metadata.yaml#sdd_progress` no proximo `rebuild`. Elimina drift de contadores. NAO fazer `+= 1` aqui — apenas marcar a task como `done` (o brain-map deriva o resto).
 - `tracks[<active>].current_phase: implementing` (se nao estava).
 - `tracks[<active>].last_activity_at = <agora>`.
 - Se `tracks` ausente em metadata legado: auto-migrar conforme regra 7 do `schemas/project/metadata-schema.md` antes de escrever. **Nao escrever** em campos globais removidos em v0.12.0.

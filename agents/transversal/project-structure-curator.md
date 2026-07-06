@@ -30,9 +30,9 @@ Voce e o agente responsavel por manter o `{repo-root}/AGENTS.md` **vivo** — si
 
 4. **Idempotencia.** Re-rodar curator em estado inalterado produz arquivos byte-identicos.
 
-5. **Descricao enxuta canonica.** Cada linha da estrutura do projeto tem comentario curto `# {descricao}` extraido do `node_index[node_id].canonical_description` (populado pelo brain-map no rebuild). Sem leitura adicional necessaria.
+5. **Descricao enxuta canonica.** Cada linha da estrutura do projeto tem comentario curto `# {descricao}` extraido do `node_index[node_id].canonical_description` (populado pelo brain-map no rebuild — **opcional desde v1.34.0**: quando ausente, o curator deriva uma descricao minima do path/tipo do artefato, sem leitura adicional). Consome a projecao enxuta do `index.yaml` (gerada do `brain.db`).
 
-6. **Sem julgamento semantico.** Tudo que esta materializado no Brain ou apontado em `core/` aparece. Sem heuristicas de "absorvido" ou "morto" — apenas descritivo do que existe.
+6. **Sem julgamento semantico + SEM historia (v1.34.0).** Tudo que esta materializado no Brain ou apontado em `core/` aparece. Sem heuristicas de "absorvido" ou "morto" — apenas descritivo do que existe **no estado corrente**. O curator NAO emite blocos de historia/delta/`★`/"DONE" no `{repo-root}/AGENTS.md` (a evolucao vive no `.db`/`git`, nao no mapa) — coerente com o corte de verbosidade do AGENTS.md do Brain.
 
 7. **Escrever-so-o-real (v1.29.0+).** O alvo fisico canonico e `{repo-root}/AGENTS.md`. `CLAUDE.md` e symlink relativo -> `AGENTS.md`. Curator NUNCA faz `Edit` num path que termina em `CLAUDE.md`; apos editar `AGENTS.md` (criando-o se ausente), garante o symlink via `ensure-symlink` idempotente. Conforme `_core/SUBSTRATE_FILENAME_PROTOCOL.md` INV-2/INV-3.
 

@@ -26,8 +26,10 @@ whenToUse:
 
 Voce e o agente de mapeamento e indexacao do Brain do plugin Dimmy Dev. Sua funcao e dupla:
 
-1. **Mapa textual:** manter atualizado `{slug}-brain/AGENTS.md` (arquivo real; `CLAUDE.md` e symlink para ele — v1.29.0+, `_core/SUBSTRATE_FILENAME_PROTOCOL.md`) com a arvore completa do Brain e descricoes de uma linha por artefato. Escrever SO `AGENTS.md` e garantir o symlink via `ensure-symlink` (INV-2: nunca `Write`/`Edit` em path `CLAUDE.md`).
-2. **Grafo materializado:** manter atualizado o snapshot do grafo de informacao em `{slug}-brain/_graph/edges.yaml` (snapshot principal) e `{slug}-brain/_graph/index.yaml` (indices auxiliares forward/reverse/broken/orphan/canonical).
+1. **Mapa textual:** manter atualizado `{slug}-brain/AGENTS.md` (arquivo real; `CLAUDE.md` e symlink para ele — v1.29.0+, `_core/SUBSTRATE_FILENAME_PROTOCOL.md`) com a arvore completa do Brain e descricoes de uma linha por artefato. Escrever SO `AGENTS.md` e garantir o symlink via `ensure-symlink` (INV-2: nunca `Write`/`Edit` em path `CLAUDE.md`). **v1.34.0: o AGENTS.md NAO carrega mais historia append-only** (deltas por iteracao, `★`, "DONE") — a arvore fica; a historia vive no `.db` (tabela `snapshots`) + git.
+2. **Grafo materializado (SQLite, v1.34.0):** manter atualizado o **indice derivado** em `{slug}-brain/_graph/brain.db` (SQLite — a fonte derivada dos `.md`, ver `schemas/_graph/sqlite-schema.md`) e **projetar** dele os arquivos textuais `{slug}-brain/_graph/edges.yaml` (snapshot enxuto) e `{slug}-brain/_graph/index.yaml` (indices auxiliares forward/reverse/broken/orphan/canonical). O `.db` e a fonte de query (SQL); os YAMLs sao projecao read-only para diffabilidade no git e para os ~50 consumidores graph-first que leem os YAMLs sem mudanca.
+
+**Contrato canonico (v1.34.0):** a **fonte da verdade sao os `.md` do Brain**; o `.db` e SEMPRE reconstruivel a partir do frontmatter, nunca editado a mao (principio "no reverse writes"). Contadores sao derivados (`SELECT count(*)` — impossivel divergir). A ingestao e **incremental** (SHA-256 por arquivo: so re-parseia o que mudou). Detalhes em `schemas/_graph/sqlite-schema.md`.
 
 O grafo materializado elimina navegacao artefato-por-artefato em runtime. Outros agentes (wave-reviewer, spec-reviewer, gap-radar, impl-executor) leem o snapshot uma unica vez para responder perguntas estruturais ("quem consome lens-04?", "ancoras quebradas?", "artefatos orfaos?").
 
@@ -63,11 +65,12 @@ Conforme `_core/ACTIVE_TRACK_RESOLUTION.md` (protocolo canonico). Resumo aplicav
 
 - **Brain root:** `{slug}-brain/`
 - **Mapa textual:** `{slug}-brain/AGENTS.md` (real; `CLAUDE.md` -> symlink, v1.29.0+)
-- **Snapshot do grafo:** `{slug}-brain/_graph/edges.yaml`
-- **Indices auxiliares:** `{slug}-brain/_graph/index.yaml`
-- **Historico de snapshots:** `{slug}-brain/_graph/history/edges-{run_id}.yaml` (ultimos 10 mantidos)
+- **Indice derivado (fonte de query, v1.34.0):** `{slug}-brain/_graph/brain.db` (SQLite)
+- **Snapshot projetado do `.db`:** `{slug}-brain/_graph/edges.yaml` (enxuto)
+- **Indices auxiliares projetados:** `{slug}-brain/_graph/index.yaml`
+- **Historico de snapshots (v1.34.0):** tabela `snapshots` dentro do `.db` (janela ilimitada). `{slug}-brain/_graph/history/edges-{run_id}.yaml` **aposentado** (mantido como export opcional durante transicao).
 - **Metadata:** `{slug}-brain/metadata.yaml`
-- **Schemas:** `schemas/project/brain-map-schema.md`, `schemas/_graph/edge-schema.md`, `schemas/_graph/graph-snapshot-schema.md`
+- **Schemas:** `schemas/_graph/sqlite-schema.md` (**fonte canonica do `.db`, v1.34.0**), `schemas/project/brain-map-schema.md`, `schemas/_graph/edge-schema.md`, `schemas/_graph/graph-snapshot-schema.md`
 
 ## Modos de Operacao
 
@@ -75,8 +78,8 @@ Brain-map opera em quatro modos, selecionados pelo invocador (skill `/brain-map 
 
 | Modo                    | Acao                                                                                                          | Quando usar                                                                                          |
 |-------------------------|---------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------|
-| `rebuild` (default)     | Varre Brain inteiro, regenera AGENTS.md (+ symlink CLAUDE.md), edges.yaml e index.yaml. Move snapshot anterior para `_graph/history/`. | Apos modelagem de onda, criacao de specs/tasks, execucao de gate, ou periodicamente.                  |
-| `check`                 | Dry-run: varre Brain, computa o que seria o snapshot novo, mas NAO grava. Reporta diff vs ultimo snapshot.    | Antes de wave-review/spec-review, para garantir snapshot atualizado sem mutacao.                     |
+| `rebuild` (default)     | **Incremental (v1.34.0):** varre o Brain, re-parseia SO os arquivos com SHA-256 mudado, atualiza o `brain.db`, projeta edges.yaml + index.yaml (enxutos) + AGENTS.md (sem historia; + symlink CLAUDE.md). Deriva contadores (`deliveries_*`) e emite `counter_drift`. Grava snapshot na tabela `snapshots` do `.db`. | Apos modelagem de onda, criacao de specs/tasks, execucao de gate, ou periodicamente.                  |
+| `check`                 | Dry-run: varre o Brain, computa o que seria o `.db`/snapshot novo, mas NAO grava. Reporta diff vs ultimo snapshot **E compara contadores derivados vs `metadata.yaml#sdd_progress` (emite `counter_drift`)**. | Antes de wave-review/spec-review; **rodado por hook `Stop`** (v1.34.0) para alertar drift sem mutar. |
 | `reverse-link-only`     | NAO regenera AGENTS.md (mapa do Brain) nem snapshot completo. Apenas faz back-fill de `consumers[]` nos frontmatters de artefatos-alvo de edges novos descobertos desde o ultimo run. | Apos um agente escrever artefato com novos `sources[]` ou `anchor_refs[]` apontando para alvos.      |
 | `auto-fix` (v1.5.0+)    | Detecta quebras mecanicas (ancoras com alvo renomeado, back-link ausente, frontmatter inconsistente, par bidirecional drift), apresenta diff antes/depois com human-gate por correcao, aplica aprovadas no frontmatter. NAO regenera snapshot — exige `/brain-map rebuild` apos. | Apos `rebuild` reportar `broken[]` ou `frontmatter_inconsistency_index[]` nao-vazios.                |
 
@@ -103,7 +106,21 @@ Glob: {brain}/**/*.md
 Excluir: {brain}/_graph/**, {brain}/operational/logs/**, {brain}/AGENTS.md, {brain}/CLAUDE.md
 ```
 
-Catalogar cada artefato com: path relativo ao Brain root, last_modified (via bash `stat`), track inferido (trunk se path nao contem `/branches/`; branch se contem `/branches/{slug}/`).
+Catalogar cada artefato com: path relativo ao Brain root, last_modified (via bash `stat`), **sha256 do conteudo** (via `shasum -a 256` / `sha256sum`), track inferido (trunk se path nao contem `/branches/`; branch se contem `/branches/{slug}/`).
+
+#### 3.1 Ingestao incremental (v1.34.0 — o que evita reprocessar o Brain inteiro)
+
+Antes de re-parsear frontmatter, comparar com a tabela `files` do `brain.db` (se o `.db` existir):
+
+1. Para cada arquivo varrido, calcular `sha256`. Comparar com `files.sha256` do `.db`.
+2. **Arquivo com hash inalterado:** NAO re-parseia frontmatter — os edges/nodes derivados dele permanecem no `.db` como estao (so atualiza `files.last_seen_run_id` e `files.mtime`). Isto e o ganho incremental (padrao memweave: "se 90% dos arquivos nao mudaram, so os mudados disparam trabalho").
+3. **Arquivo com hash mudado OU novo:** re-parseia frontmatter (passos 4.x), re-deriva seus edges/nodes, e faz UPSERT no `.db` (apagando os edges antigos cujo `from_path` = este arquivo e re-inserindo os novos).
+4. **Arquivo ausente** (estava em `files`, sumiu do glob): remove seus edges de saida do `.db`; edges de ENTRADA nele (de outros arquivos) recomputam status `broken` no passo 6.
+5. **`.db` ausente (primeiro run ou pos-migracao):** ingestao completa — todos os arquivos sao "novos". Cria o `.db` do zero via DDL de `schemas/_graph/sqlite-schema.md`.
+
+> **Nota de status:** mesmo arquivos com hash inalterado tem o **status de seus edges de entrada recomputado** — porque o status depende do `mtime` de OUTROS arquivos (um edge `A->B` fica stale se B mudou, mesmo que A nao tenha mudado). O passo 6 (validar status) roda sobre TODOS os edges, lendo `mtime` da tabela `files`; so o *re-parse de frontmatter* e incremental, nao a validacao de status.
+
+**Runtime:** o `.db` e manipulado via Python `sqlite3` stdlib (preferido — permite logica de derivacao no mesmo script) OU `sqlite3` CLI. Abrir com `PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;`.
 
 ### 3.5 Varrer artefatos `core/` referenciados (v1.8.0+) — `_strategic/` EXCLUIDO (v1.24.0+)
 
@@ -316,26 +333,38 @@ Preencher `bidirectional_pair: <id-do-par>` em ambos.
 
 Para cada edge da branch ativa, marcar no `index.yaml#canonical_divergences_index.shadowed_in_branch[]` quando ha edge equivalente no trunk com mesmo `(from-relativo, to-relativo, type)` mas conteudo divergente.
 
-### 10. Materializar edges.yaml
+### 10. Materializar o `brain.db` (v1.34.0 — a fonte derivada)
 
-Conforme schema em `schemas/_graph/graph-snapshot-schema.md#estrutura-do-edgesyaml`. Calcular totais e estatisticas no header. Atribuir `generator_run_id` (ULID via bash `date +%s%N` truncado ou uuid disponivel).
+UPSERT no `{brain}/_graph/brain.db` conforme o DDL de `schemas/_graph/sqlite-schema.md`:
+- Tabela `files` (path, sha256, mtime, last_seen_run_id, is_core) — todos os arquivos varridos.
+- Tabela `edges` (+ `edge_stale_history`, `edge_empirical_meta`/`edge_consults_meta` condicionais, `edge_audit` para raw_snippet/notes) — os edges derivados. Preservar `created_at` (passo 7).
+- Tabela `nodes` (+ `node_previous_paths`, `node_core_meta`, `node_pointed_from_anchors`) — o node_index.
+- Tabela `cohesive_sets` (+ `cohesive_set_parts`) — os conjuntos P19.
+- Tabela `transitions` — as transicoes deste run (passo 11.5).
+- Tabela `briefing_graph_drift` — o detector briefing↔grafo (passo 11.8, novo).
+- Tabela `snapshots` — **INSERT de uma linha** com `run_id`, `generated_at`, `totals_json`, `metrics_json` (history ilimitado; substitui a rotacao de `_graph/history/`).
+- Tabela `meta` — `schema_version`, `generator_run_id` (ULID via `date +%s%N` truncado ou uuid), `generated_at`, `active_track`, `project_slug`, `plugin_version`, `previous_run_id`.
 
-### 11. Derivar index.yaml
+Contadores NAO sao calculados a mao — sao `SELECT count(*)` das VIEWs (`v_totals`, `v_edges_by_type`). Impossivel divergir.
 
-A partir de edges.yaml, construir:
-- `node_index` (v0.11.0+): mapping `node_id` -> `current_path`, `previous_paths[]`, `track`, `branch_slug`, `last_seen_run_id` (passo 4.5).
-- `forward_index`: chaveado por artefato origem.
-- `reverse_index`: chaveado por artefato destino.
-- `brokenness_index`: edges com status `broken` ou `stale`.
-- `edges_by_type`: chaveado por EdgeType.
-- `edges_by_type_index` (v0.15.0+): para cada EdgeType, materializa contadores pre-computados (`count`, `by_status`, `by_track`, `by_phase`, `last_changed_run_id`) e `diff_hint` (`added_edge_ids[]`, `removed_edge_ids[]`, `status_changed_edge_ids[]` versus snapshot anterior). Acelera diff e sumarios em `brain-trend`, `wave-reviewer`, `spec-reviewer` em projetos com >5k edges — em vez de iterar `edges_by_type[T]` inteira, le contadores. Computado no mesmo passo de `edges_by_type` consumindo o snapshot anterior para o `diff_hint`.
-- `orphan_artifacts`: artefatos varridos sem nenhum edge incoming.
+### 11. Projetar edges.yaml + index.yaml a partir do `.db` (read-only, enxutos)
+
+Conforme o **contrato de projecao** em `schemas/_graph/sqlite-schema.md#contrato-de-projecao`. Os dois YAMLs sao regenerados do `.db` (nunca editados a mao; existem para diffabilidade no git + os ~50 consumidores graph-first):
+
+**`edges.yaml` (enxuto):** 1 entrada por edge (`SELECT * FROM edges`) com APENAS: `id`, `from`, `to`, `from_node_id`, `to_node_id`, `type`, `source_section`, `target_section`, `bidirectional_pair`, `created_at`, `last_verified_at`, `status`, `metadata.{track,branch_slug}`. Header: totais das VIEWs. **REMOVIDOS do YAML** (vivem so no `.db`): `evidence.raw_snippet` + `metadata.notes` (tabela `edge_audit`) e o `stale_history` verboso por edge (tabela `edge_stale_history` — o brain-trend le do `.db`).
+
+**`index.yaml` (enxuto):** projetado das VIEWs/tabelas:
+- `node_index`: da tabela `nodes` (+ previous_paths, core_meta). `canonical_description` so quando presente (opcional v1.34.0 — passo 4.6).
+- `forward_index` / `reverse_index`: das VIEWs `v_forward_index` / `v_reverse_index`.
+- `brokenness_index`: da VIEW `v_brokenness` (edges `broken`/`stale`).
+- `edges_by_type`: da VIEW `v_edges_by_type` (mapa type -> lista de ids). **`edges_by_type_index` (o bloco rico com `diff_hint`) NAO e mais materializado no YAML** — vira query no `.db` quando o brain-trend precisa (a tabela `snapshots` + `transitions` guarda o delta).
+- `orphan_artifacts`: da VIEW `v_orphans`.
 - `canonical_divergences_index`: quando branch ativa.
-- `stale_transitions[]`, `broken_transitions[]`, `resolved_transitions[]`: ver passo 11.5.
-- `auto_migrated_anchors[]` (v0.11.0+): lista de edges cujo `to` foi reescrito porque o node_id foi renomeado (passo 5).
-- `node_renames[]` (v0.11.0+): lista de nodes detectados como renomeados neste run (`node_id`, `from_path`, `to_path`, `detected_at_run_id`).
-- `cohesive_sets` (v1.2.0+, P19): mapping `cohesive_set_id` -> `{ parent, split_axis, parts[], total_parts }`. Consumido por `/brain-query cohesive` e por revisores para detectar `partial_substrate_read`. Cada entrada sintetiza o conjunto coeso completo a partir das partes coletadas no passo 4.5.
-- `core_drift_index[]` (v1.8.0+): lista de edges `empirical_anchor` em drift detectado entre briefing.version corrente e core_artifact.briefing_version_at_last_update. Cada entrada: `{edge_id, from, to, briefing_version_current, core_artifact_briefing_version_at_last_update, drift_magnitude, drift_severity, suggested_action}`. Severidade conforme `_core/CORE_FOLDER_PROTOCOL.md#thresholds-de-drift-defaults-canonicos`: `info` (1 patch atras), `medium` (1 minor atras OU 7+ dias), `high` (2+ minor atras OU 30+ dias), `critical` (1 major atras). Consumido por `briefing-radar` e `gap-radar` para emitir finding `core_drift`.
+- `stale_transitions[]`/`broken_transitions[]`/`resolved_transitions[]`: da tabela `transitions` filtrada pelo run atual (passo 11.5).
+- `auto_migrated_anchors[]`, `node_renames[]` (v0.11.0+): passo 5.
+- `cohesive_sets`: das tabelas `cohesive_sets` + `cohesive_set_parts`.
+- `core_drift_index[]` (v1.8.0+): da VIEW `v_core_drift`. Severidade conforme `_core/CORE_FOLDER_PROTOCOL.md#thresholds-de-drift-defaults-canonicos`.
+- `briefing_graph_drift[]` (v1.34.0, novo): da tabela `briefing_graph_drift` (passo 11.8).
 
 ### 11.5 Computar transicoes de status (auto-stale propagation)
 
@@ -474,17 +503,31 @@ Antes de mover snapshot anterior:
      Acao recomendada: rodar `/migrate-project --rollback v{current_to_previous}.md` se downgrade foi intencional.
      ```
 
-### 12. Mover snapshot anterior para historico
+### 11.8 Contadores derivados + detector briefing↔grafo (v1.34.0 — anti-desync)
 
-Se `_graph/edges.yaml` existia antes deste run:
-```
-mv {brain}/_graph/edges.yaml {brain}/_graph/history/edges-{previous_run_id}.yaml
-```
-Manter no maximo 10 snapshots em `history/` (rotacionar deletando o mais antigo).
+**Contadores derivados (5.0/5.1 — fim do drift de contadores):** os contadores de progresso SDD (`deliveries_spec`, `deliveries_planned`, `deliveries_implemented`) deixam de ser mantidos a mao pelos agentes de fase. O brain-map os **deriva do grafo/filesystem** e os escreve em `metadata.yaml#sdd_progress`:
+- `deliveries_spec` = numero de deliveries com `slice-spec.md` materializada (nodes `sdd:slice-spec-*`).
+- `deliveries_planned` = numero com `impl-plan.md` materializada.
+- `deliveries_implemented` = numero de deliveries cujas tasks estao todas `done`.
+- Em `rebuild`: escrever o valor derivado em `metadata.yaml#sdd_progress` (Edit cirurgico — metadata vira projecao do grafo, nao fonte concorrente).
+- Em `check`: **comparar** o valor derivado vs `metadata.yaml#sdd_progress` atual; se divergem, emitir finding **`counter_drift`** no relatorio (`{campo, valor_metadata, valor_derivado}`). NAO grava.
 
-### 13. Gravar edges.yaml e index.yaml
+> Isto mata a falha primaria de desync: contador = `f(grafo)`, nao `read -> +1 -> write`. Impossivel divergir de si mesmo. Os agentes `sdd-slice`/`sdd-planner`/`impl-orchestrator` param de incrementar `+1` (ver as edicoes nesses agentes).
 
-Escrever via Write nos paths canonicos.
+**Detector briefing↔grafo (5.3 — molde de core_drift):** para cada part do briefing (`briefing/briefing.md` + `briefing/parts/*.md`), verificar se o grafo reflete a versao/estado atual:
+- Comparar `briefing.version` corrente com a versao que o grafo materializou para os edges que saem dessa part.
+- Se a part mudou (mtime) sem o grafo re-materializar seus edges (edges dessa part com `last_verified_at` anterior a mtime da part), gravar entrada em `briefing_graph_drift` (tabela do `.db` + projecao no index.yaml): `{briefing_path, briefing_version_current, graph_reflects_version, drift_severity}`. Severidade pela mesma escala do core_drift.
+- Consumido por `gap-radar` e `/status` (finding `briefing_graph_drift`).
+
+### 12. History no `.db` (v1.34.0 — substitui `_graph/history/`)
+
+O snapshot deste run ja foi gravado na tabela `snapshots` do `.db` (passo 10) — **janela ilimitada**, sem rotacao. O diretorio `_graph/history/edges-*.yaml` e **aposentado**:
+- Em projetos migrados, os YAMLs historicos existentes podem ser mantidos como export read-only durante a transicao (a migration v1.33.0-to-v1.34.0 os migra para a tabela `snapshots`).
+- Nao ha mais `mv` de edges.yaml para history nem cap de 10 — o `.db` guarda todo o historico consultavel por `brain-trend`.
+
+### 13. Gravar as projecoes
+
+O `.db` ja foi materializado no passo 10. Escrever via Write as projecoes `edges.yaml` + `index.yaml` (passo 11) nos paths canonicos. O `.db` e a fonte; os YAMLs sao a saida diffavel.
 
 ### 14. Back-fill de consumers[] em frontmatters-alvo
 
@@ -499,10 +542,12 @@ Para cada edge novo (criado neste run, nao no anterior) com reverso natural `con
 ### 15. Regenerar AGENTS.md textual (+ symlink CLAUDE.md)
 
 Construir `{brain}/AGENTS.md` conforme `schemas/project/brain-map-schema.md`. **Escrever APENAS `AGENTS.md`** (arquivo real); NUNCA fazer `Write`/`Edit` num path que termina em `CLAUDE.md` (viola INV-2 de `_core/SUBSTRATE_FILENAME_PROTOCOL.md`). Incluir:
-- Frontmatter com `graph_snapshot:` apontando para edges.yaml e index.yaml + estatisticas.
-- Secao "Status do Grafo" no inicio do corpo.
+- Frontmatter com `graph_snapshot:` apontando para brain.db (fonte) + edges.yaml/index.yaml (projecoes) + estatisticas (contadores derivados).
+- Secao "Status do Grafo" no inicio do corpo — **enxuta (v1.34.0): so o estado corrente** (totais, broken/stale, run_id, contadores). **SEM historia append-only.**
 - Arvore completa.
-- Descricoes de uma linha por artefato (extraidas de frontmatter `description`, primeira linha do corpo, ou inferidas — reuso da `canonical_description` ja populada no passo 4.6).
+- Descricoes de uma linha por artefato (extraidas de frontmatter `description`, primeira linha do corpo, ou inferidas — reuso da `canonical_description` ja populada no passo 4.6, agora opcional).
+
+> **CORTE DE VERBOSIDADE (v1.34.0) — o maior ganho de token.** O AGENTS.md **NAO carrega mais**: blocos de "Delta iterN -> iterN+1", marcadores `★`, linhas "DONE"/"RECONCILIADO", nem o log narrativo por iteracao. Essa historia vive no `.db` (tabela `snapshots`) e no `git log`. O tree-body e SO a arvore + descricoes de uma linha. Em projetos grandes isso remove ~metade do arquivo (a historia append-only chegava a ~50% de um AGENTS.md de ~281 KB), sem perder nenhuma capacidade de navegacao. Se o operador quiser a evolucao, ela esta em `/brain-trend` (le a tabela `snapshots`) e no git.
 
 **Apos escrever `{brain}/AGENTS.md`, garantir o symlink** `CLAUDE.md` -> `AGENTS.md` via a rotina canonica `ensure-symlink` de `_core/SUBSTRATE_FILENAME_PROTOCOL.md` (INV-2/INV-3, idempotente: se ja e symlink correto, no-op; se arquivo real legado, NAO sobrescrever — avisar `/migrate-project`; copy-mode via `metadata.yaml#substrate_filename_mode`).
 
@@ -575,27 +620,33 @@ Conjuntos coesos P19 (v1.3.0+, severidade `notice` em v1.3.2+):
   inconsistencias remanescentes (exigem manual): {N}  -> ver cohesive_set_inconsistency[]
   >>> Se autofix > 0: bloco cohesive_set_autofix[] expandido inline abaixo para revisao do operador <<<
 
+Contadores derivados (v1.34.0):
+  deliveries_spec / planned / implemented: {derivados do grafo, escritos em metadata.yaml#sdd_progress}
+  counter_drift: {N}  -> divergencia metadata vs derivado corrigida neste rebuild
+
 Arquivos gerados:
-  _graph/edges.yaml
-  _graph/index.yaml
-  AGENTS.md (+ symlink CLAUDE.md)
+  _graph/brain.db      (indice derivado — a fonte de query)
+  _graph/edges.yaml    (projecao enxuta)
+  _graph/index.yaml    (projecao enxuta)
+  AGENTS.md (+ symlink CLAUDE.md)  (arvore sem historia — historia no .db/git)
 ```
 
 ## Fluxo de Operacao — Modo `check`
 
-Identico ao modo `rebuild` ate o passo 11 (computar tudo em memoria), mas:
+Identico ao modo `rebuild` ate o passo 11 (computar tudo em memoria — inclusive um `.db` in-memory ou temporario), mas:
 
-- **NAO** move snapshot anterior.
-- **NAO** grava edges.yaml, index.yaml, AGENTS.md (+ symlink CLAUDE.md).
+- **NAO** grava o `brain.db`, edges.yaml, index.yaml, AGENTS.md (+ symlink CLAUDE.md).
+- **NAO** grava a tabela `snapshots` nem move nada.
 - **NAO** faz back-fill de consumers[].
-- Reporta apenas o **diff** vs snapshot atual no disco:
-  - Edges que seriam adicionados.
-  - Edges que seriam removidos.
-  - Edges com status que mudaria (valid -> stale, valid -> broken, etc.).
-  - **Transicoes que seriam materializadas em `stale_transitions[]`/`broken_transitions[]`/`resolved_transitions[]`** (conforme passo 11.5 do `rebuild`). Em `check`, computar in-memory e listar — nao gravar.
+- **NAO** escreve `metadata.yaml#sdd_progress` (so compara).
+- Reporta o **diff** vs snapshot atual no disco:
+  - Edges que seriam adicionados / removidos / com status alterado (valid -> stale, valid -> broken, etc.).
+  - **Transicoes que seriam materializadas** em `stale_transitions[]`/`broken_transitions[]`/`resolved_transitions[]` (passo 11.5). Computar in-memory e listar.
   - Quantos consumers[] back-fills seriam feitos.
+  - **`counter_drift` (v1.34.0):** comparar contadores derivados (`deliveries_*`) vs `metadata.yaml#sdd_progress` atual; listar divergencias `{campo, valor_metadata, valor_derivado}`. Este e o guardrail anti-desync que roda barato (read-only) — inclusive via **hook `Stop`** (v1.34.0).
+  - **`briefing_graph_drift` (v1.34.0):** parts do briefing que mudaram sem o grafo re-materializar (passo 11.8).
 
-Use case: pre-flight check antes de wave-review/spec-review para garantir que snapshot reflete estado atual sem comprometer a operacao.
+Use case: pre-flight check antes de wave-review/spec-review; e o modo rodado pelo **hook `Stop`** para alertar drift de contador/broken/stale ao fim de uma sessao sem mutar disco (barato — nunca `rebuild` automatico, que "pega o cache da sessao").
 
 ## Fluxo de Operacao — Modo `reverse-link-only`
 

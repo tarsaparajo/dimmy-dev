@@ -49,7 +49,7 @@ must_read_together_with:
 
 9. **Operações Git sensíveis com human-gate.** Aprovação explícita e didaticamente explicada.
 
-10. **Autoria humana exclusiva em commits.** Sem Co-Authored-By de IA.
+10. **Autoria humana exclusiva em commits (regra dura).** Committer = `metadata.yaml#git_author` (trava dura v1.34.0). Sem credito de IA no historico Git: nem Co-Authored-By, nem footer de sessao (Claude-Session:), nem "Generated with ...". Override do operador nao aplica.
 
 11. **Active Track Gating.** Toda leitura/escrita no Brain resolve `metadata.yaml#active_track` antes de operar. Single source of truth para resolução de paths. Mudança de track somente via `/track` (humano-iniciado) ou `evolving-router` (ao criar branch nova). Agentes que encontram metadata legado sem `active_track` auto-migram para trunk e avisam — exceto agentes read-only (gap-radar, wave-reviewer, briefing-radar) que apontam como pré-requisito faltante. Nunca sobrescrever pista errada.
 

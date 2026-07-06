@@ -159,7 +159,7 @@ Para cada plane ativo, aplicar matriz canonica + customizar com decisoes especif
 - Diagrama Mermaid macro (planes ativos + flow nominal).
 - Tabela de planes ativos / nao-aplicaveis.
 
-8.2. Materializar `core/system-planes/_planes-map.md` (Mermaid macro).
+8.2. Materializar `core/system-planes/_planes-map.md` — a **tabela de planes ativos/nao-aplicaveis com flags** (conteudo estrutural, sempre gerado). O **diagrama Mermaid macro** dentro dele e **LAZY (v1.34.0):** so incluir quando o operador pedir explicitamente (flag `--with-diagram` ou pedido direto) — e visualizacao humana que nenhum agente le de volta; nao gastar token com o diagrama por rotina. A tabela de planes permanece (e consultada).
 
 8.3. Materializar `core/system-planes/_plane-dimension-matrix.md` (matriz aplicada ao projeto).
 

@@ -58,17 +58,17 @@ Sem argumento: imprimir esta tabela com exemplos.
 ## Instrucoes
 
 1. Resolver `project_slug` e `active_track` em `metadata.yaml`.
-2. Verificar existencia de `{slug}-brain/_graph/edges.yaml` e `index.yaml`. Ausente: instruir `/brain-map rebuild` e abortar.
+2. **Fonte (v1.34.0):** verificar `{slug}-brain/_graph/brain.db`. Se existe -> consultar via SQL. Fallback: `edges.yaml`+`index.yaml`. Ausentes ambos: instruir `/brain-map rebuild` e abortar.
 3. Validar `<format>`: deve ser `dot` ou `mermaid`. Outro: imprimir tabela e abortar.
-4. Parsear filtros. Validar valores conforme tabela acima — filtro com valor invalido (ex.: `--phase=foo`) aborta com erro indicando opcoes validas.
-5. Ler `edges.yaml` (uma unica leitura). Cachear `generator_run_id` e `generated_at`.
-6. Aplicar filtros sequencialmente sobre a lista de edges:
-   1. **`--phase`**: filtrar por prefixo de path em `from` ou `to`.
-   2. **`--edge-type`**: filtrar por `type` no(s) valor(es) indicados.
-   3. **`--track` / `--branch`**: filtrar por `metadata.track` / `metadata.branch_slug`.
-   4. **`--status`**: filtrar por `status`.
-   5. **`--root` + `--depth`**: BFS a partir do node-raiz (resolver path-ancora ou node_id via `index.yaml#node_index`). Coletar edges alcançaveis ate profundidade N. Operacao executada **apos** os filtros anteriores (subgrafo + raiz + profundidade).
-   6. **`--include-orphans`**: se presente, ler `index.yaml#orphan_artifacts[]` e adicionar como nodes isolados.
+4. Parsear filtros. Validar valores conforme tabela acima — filtro invalido (ex.: `--phase=foo`) aborta com erro indicando opcoes validas.
+5. Ler `meta` do `.db` (ou header do `edges.yaml`): cachear `generator_run_id` e `generated_at`.
+6. **Aplicar filtros como `WHERE`/CTE no `.db`** (v1.34.0 — os filtros viram uma unica query; fallback: filtragem sequencial sobre `edges.yaml`):
+   1. **`--phase`**: `WHERE from_path LIKE 'phase/%' OR to_path LIKE 'phase/%'`.
+   2. **`--edge-type`**: `WHERE type IN (...)`.
+   3. **`--track` / `--branch`**: `WHERE track=? / branch_slug=?`.
+   4. **`--status`**: `WHERE status IN (...)`.
+   5. **`--root` + `--depth`**: **CTE recursivo** (BFS) a partir do node-raiz ate profundidade N — `WITH RECURSIVE reach(node, d) AS (SELECT ?,0 UNION SELECT e.to_path, r.d+1 FROM edges e JOIN reach r ON e.from_path=r.node WHERE r.d < ?) SELECT * FROM edges WHERE from_path IN (SELECT node FROM reach)`. Resolver raiz (path-ancora ou node_id via tabela `nodes`). Aplicado **apos** os filtros anteriores.
+   6. **`--include-orphans`**: `SELECT artifact FROM v_orphans` -> adicionar como nodes isolados.
 7. Construir grafo de saida:
    - **Nodes:** uniao de `from` e `to` dos edges filtrados. Cada node usa `node_id` como label primario quando resolvivel (via `index.yaml#node_index`); cai para path-ancora quando node_id null. **v1.8.0+:** nodes do namespace `core:` (artefatos sob `{repo-root}/core/`) tem path-anchor relativo ao `{repo-root}` (formato `core/{tema}/...md`), distinto dos paths do Brain. Label canonico = `core_artifact_id` quando resolvivel.
    - **Edges:** mantém `type` como label da aresta. Estilo opcional: cor por `status` (verde valid, amarelo stale, vermelho broken; v1.8.0+: laranja para edges `empirical_anchor` com `metadata.drift_severity >= medium`); estilo de linha por `discovery_kind` (solido frontmatter/anchor_refs, tracejado manual/inline_link, ponto-traco revision_adr).

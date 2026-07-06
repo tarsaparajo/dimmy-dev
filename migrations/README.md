@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
 last_updated: "2026-07-06"
-total_migrations: 42
+total_migrations: 43
 ---
 
 # Migrations Index
@@ -62,12 +62,15 @@ total_migrations: 42
 | 1.30.2 | 1.31.0 | namespacing_exception_doc, provenance_stamp_install_state, version_evolution_ledger | simple | true |
 | 1.31.0 | 1.32.0 | chain_continuity_bump | trivial | true |
 | 1.32.0 | 1.33.0 | chain_continuity_bump | trivial | true |
+| 1.33.0 | 1.34.0 | graph_schema, metadata_yaml_schema, folder_layout | complex | false |
 
 > **Nota (v1.30.0):** as versoes v1.29.1–v1.29.4 foram fixes plugin-side de projecao (sem migracao de projeto materializado); a cadeia salta de v1.29.0 para v1.29.4 como ponto de partida da migracao de namespacing. A migracao `v1.29.4-to-v1.30.0` tem `scope: provider_install` / `affects_materialized_projects: false` — muda o **layout do dotfolder instalado** (OpenCode/Codex), nao o Brain do projeto. Aplicavel via os passos no proprio arquivo de migracao (ou `/migrate-project`, que a reconhece como cadeia pendente quando `metadata.yaml#plugin_version < 1.30.0`).
 
 > **Nota (v1.31.0):** as versoes v1.30.1–v1.30.2 foram fixes plugin-side de projecao (owner-prefix OpenCode, tools-como-objeto) sem migracao; a cadeia salta de v1.30.0 para v1.30.2 como ponto de partida. A migracao `v1.30.2-to-v1.31.0` tem `scope: provider_install` / `affects_materialized_projects: false` e e **aditiva** (`breaking_changes: false`, `auto_applicable: true`) — adiciona o provenance stamp (`install-state.json`) no bundle de provider e formaliza a fronteira de excecao dos underscores semanticos (`_core/NAMESPACING_EXCEPTION_PROTOCOL.md`). NAO renomeia nem move nenhum path funcional. Claude Code nao afetado.
 
 > **Nota (v1.32.0):** a migracao `v1.31.0-to-v1.32.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) — a release adiciona a capacidade Council (materializa `core/{request-slug}/` so sob demanda), remove `model:` so da FONTE do plugin (a projecao ja o omitia) e enriquece doutrina canonica (harness + Portal Lente 21) lida em runtime. Nenhum substrato materializado muda; a migracao so preserva a continuidade da cadeia.
+
+> **Nota (v1.34.0):** a migracao `v1.33.0-to-v1.34.0` **AFETA projetos materializados** (`affects_materialized_projects: true`, `complexity: complex`, `auto_applicable: false` — exige human-gate). Migra o grafo do Brain de YAML mantido a mao para um **indice SQLite derivado** (`{slug}-brain/_graph/brain.db`, um por projeto, versionado): gera o `.db` do frontmatter atual, re-projeta `edges.yaml`/`index.yaml` enxutos, enxuga o `AGENTS.md` do Brain (remove historia append-only — vai para a tabela `snapshots` do `.db` + git), deriva `metadata.yaml#sdd_progress` (fim do drift de contadores) e migra `_graph/history/*.yaml` para o `.db`. Adiciona `.gitattributes` (`*.db binary`). Os ~50 consumidores graph-first NAO mudam (continuam lendo os YAMLs projetados). Rollback total via git commit de backup. Ver o arquivo da migracao para Steps/Detection/Rollback/Verification completos.
 
 ## Ponto de partida formal: v1.0.0
 

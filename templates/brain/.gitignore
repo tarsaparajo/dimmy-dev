@@ -5,8 +5,17 @@
 # (ver _core/SESSION_HEARTBEAT_PROTOCOL.md)
 _graph/.session-heartbeat.yaml
 
-# Snapshots historicos do grafo materializado: opcional preservar versionados;
-# por default, manter apenas o snapshot corrente (_graph/edges.yaml e
-# _graph/index.yaml sao versionados). Descomente as linhas abaixo se preferir
-# nao versionar history para evitar volume:
+# Grafo do Brain em SQLite (v1.34.0):
+#   _graph/brain.db      -> VERSIONADO (a fonte derivada do grafo; sobe com o projeto)
+#   _graph/edges.yaml    -> VERSIONADO (projecao read-only enxuta, diffavel)
+#   _graph/index.yaml    -> VERSIONADO (projecao read-only enxuta)
+# Ver .gitattributes (irmao) que marca brain.db como binario gerado.
+# Os sidecars do WAL do SQLite sao efemeros — NAO versionar:
+_graph/brain.db-wal
+_graph/brain.db-shm
+
+# Snapshots historicos: a partir de v1.34.0 o historico vive na tabela `snapshots`
+# do brain.db (nao mais em _graph/history/). Projetos migrados podem manter
+# _graph/history/*.yaml como export legado durante a transicao — descomente para
+# nao versiona-los:
 # _graph/history/

@@ -27,6 +27,7 @@ O usuario quer adicionar novas informacoes ao briefing de um projeto que ja pass
    - `briefing-ingest` para processar o novo conteudo.
      - **Se branch existe:** `briefing-ingest` opera em modo branch (alvo = `branch-briefing.md`).
      - **Se nao:** `briefing-ingest` opera em modo trunk (alvo = `briefing.md`).
+     - **Bump de `briefing.version` (REGRA OWNED, v1.34.0):** o `briefing-ingest` faz o bump SemVer-por-magnitude no passo 6 do seu Fluxo (MAJOR = pivot/escopo; MINOR = conteudo/secao nova; PATCH = refinamento). `/evolve-briefing` garante que o bump aconteceu — se a versao NAO avancou apos ingestao de conteudo substantivo, e bug (a versao orfa cega o `core_drift_index`). Ver `schemas/briefing/briefing-schema.md`.
    - `briefing-resolver` se houver contradicao com conteudo existente.
    - `briefing-foresight` se o novo conteudo abre oportunidades de expansao.
 6. Apos ingestao, o `evolving-router` avalia se a mudanca cascateia para modelagem ou SDD.

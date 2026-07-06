@@ -1,10 +1,13 @@
 # Schema: Graph Snapshot do Brain
 
 **Tipo:** Schema de saida estruturada (indice global derivado do Brain)
-**Consumidores:** brain-map agent (escreve), wave-reviewer, spec-reviewer, gap-radar, impl-executor (le)
+**Consumidores:** brain-map agent (projeta), wave-reviewer, spec-reviewer, gap-radar, impl-executor (le)
 **Fase:** Transversal
-**Localizacao:** `{project-slug}-brain/_graph/edges.yaml` (snapshot principal) + `{project-slug}-brain/_graph/index.yaml` (indices auxiliares)
+**Localizacao:** `{project-slug}-brain/_graph/edges.yaml` + `{project-slug}-brain/_graph/index.yaml` — **projecoes read-only do `brain.db` (v1.34.0)**
+**Fonte do grafo (v1.34.0):** `schemas/_graph/sqlite-schema.md` (o `brain.db`)
 **Schema base de cada edge:** schemas/_graph/edge-schema.md
+
+> **v1.34.0 — este schema descreve a PROJECAO.** O grafo passa a viver no `{brain}/_graph/brain.db` (SQLite, fonte derivada dos `.md`). O `edges.yaml`/`index.yaml` sao **projecoes read-only ENXUTAS** geradas do `.db` para diffabilidade no git e para os consumidores graph-first que ja leem os YAMLs. Os formatos abaixo permanecem validos (os consumidores nao mudam), porem: (a) o `edges.yaml` projetado nao carrega `raw_snippet`/`notes`/`stale_history` por edge (vivem so no `.db`); (b) `canonical_description` no `node_index` e opcional; (c) o `edges_by_type_index` rico deixa de ser materializado no YAML (vira query no `.db`). Ver `schemas/_graph/sqlite-schema.md`.
 
 > **Convencao canonica de paths de branch (v1.7.0+):** todos os paths `branches/{slug}/`, `branches/{branch-slug}/` ou `branches/{branch_slug}/` referenciados neste schema (em paths de edge `source`/`target`, em `reverse_index` keys, em `cohesive_sets[].parts[]`, etc.) devem ser interpretados como `branches/{NNN}-{slug}/` no filesystem real (NNN = indice cronologico zero-padded). O `branch_slug` canonico (sem prefixo) permanece como identidade em chaves de mapa do grafo. Ver `_core/BRANCH_FOLDER_NAMING.md`.
 
@@ -25,6 +28,7 @@ Snapshot e **derivado**, **idempotente** e **track-aware**. Editar manualmente e
 | `1.0`          | v1.2.0 (P16 baseline)  | Inicial: edges, totals, generator metadata. |
 | `1.1`          | v1.3.0                 | Adiciona `cohesive_set_calculated_id` em `cohesive_sets[]` (id calculado por brain-map), `external_edits_detected[]` em `index.yaml`, `cohesive_set_autofix[]` no run report, `cohesive_set_inconsistency[]` (renomeado de warning para diagnostic). Compatibilidade reversa: consumidores 1.0 ignoram campos 1.1 silenciosamente. |
 | `1.2`          | v1.5.0                 | (1) Alinhamento `edges.yaml` e `index.yaml` no mesmo `schema_version` (antes `index.yaml` ficava em `1.0` enquanto `edges.yaml` em `1.1` — divergencia que confundia consumidores). (2) Adiciona `auto_fix_runs[]` em `index.yaml` apontando para logs em `_graph/history/auto-fix-{run_id}.yaml` (suporte ao novo modo `auto-fix` do brain-map). (3) Schema_version sempre derivado do plugin canonico — alinhamento automatico em rebuild. |
+| `1.3`          | v1.34.0                | **Grafo migrado para SQLite (`brain.db`).** O `.db` (ver `schemas/_graph/sqlite-schema.md`) e a fonte derivada dos `.md`; `edges.yaml`/`index.yaml` viram projecoes read-only enxutas. (1) `edges.yaml` projetado sem `raw_snippet`/`notes`/`stale_history` por edge (tabelas `edge_audit`/`edge_stale_history` no `.db`). (2) `node_index.canonical_description` opcional (antes obrigatorio). (3) `edges_by_type_index` rico deixa de ser materializado no YAML — vira query no `.db`. (4) `index.yaml` ganha `briefing_graph_drift[]` (detector briefing↔grafo). (5) History migra de `_graph/history/*.yaml` para a tabela `snapshots` do `.db` (janela ilimitada). (6) Contadores (`totals`, `sdd_progress`) derivados. Compatibilidade: consumidores 1.2 leem a projecao enxuta sem quebrar (campos removidos eram de auditoria, nao lidos em runtime). |
 
 **Regra v1.5.0+ (alinhamento de schema_version entre edges.yaml e index.yaml):** ambos os arquivos DEVEM ter o mesmo valor de `schema_version`. Brain-map no rebuild aplica o canonico do plugin atual em ambos. Consumidores que detectam divergencia entre `edges.yaml.schema_version` e `index.yaml.schema_version` reportam `schema_version_mismatch` (severidade `critical`, bloqueante) e instruem `/brain-map rebuild` para realinhar. Snapshots pre-1.5.0 onde `index.yaml` aparece em `1.0` e `edges.yaml` em `1.1`: brain-map aplica bump implicito de `index.yaml` para `1.1` no primeiro rebuild pos-upgrade, registrando a transicao em `schema_version_history[]` com `from: "1.0", to: "1.1", bump_reason: "alignment_with_edges_yaml"`.
 
@@ -112,7 +116,7 @@ node_index:
     track: trunk | branch
     branch_slug: string | null
     last_seen_run_id: "{ulid-or-uuid}"
-    canonical_description: "Lente 01 — Dominio (DDD, bounded contexts, linguagem ubiqua)"   # v1.9.0+ — descricao enxuta extraida pelo brain-map (ver cascata abaixo)
+    canonical_description: "Lente 01 — Dominio (DDD, bounded contexts, linguagem ubiqua)"   # v1.9.0+; OPCIONAL desde v1.34.0 — so materializada quando o path nao e auto-explicativo (ver cascata abaixo)
   "sdd:slice-spec-delivery-007":
     current_path: "sdd/specs/slice-spec-delivery-007.md"
     previous_paths:

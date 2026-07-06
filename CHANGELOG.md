@@ -4,6 +4,35 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.34.0] - 2026-07-06
+
+### Minor — Grafo do Brain em SQLite (indice derivado) + fim do desync de contadores + git-ops endurecido
+
+Migra o grafo materializado do Brain de arquivos YAML mantidos a mao para um **indice SQLite derivado dos `.md`** (`{slug}-brain/_graph/brain.db`, um por projeto, versionado no repo do projeto). Elimina o drift de contadores (fonte de desync ao longo da vida do projeto), enxuga a verbosidade (token) e torna o rebuild incremental — **sem** mudar os ~50 consumidores graph-first, que continuam lendo `edges.yaml`/`index.yaml` (agora projecoes read-only do `.db`). **AFETA projetos materializados** (`affects_materialized_projects: true`; migracao `v1.33.0-to-v1.34.0`).
+
+#### Added
+
+- **`brain.db` (SQLite) como fonte derivada do grafo** — `schemas/_graph/sqlite-schema.md` NOVO (DDL canonico: tabelas `files`/`nodes`/`edges`/`edge_stale_history`/`edge_empirical_meta`/`edge_consults_meta`/`edge_audit`/`cohesive_sets`/`snapshots`/`transitions`/`briefing_graph_drift` + VIEWs dos indices + calculo de status SQL). Fonte da verdade continua sendo os `.md`; o `.db` e SEMPRE reconstruivel (principio "no reverse writes"). `sqlite3` CLI ou Python stdlib — zero dependencia externa.
+- **Rebuild incremental (SHA-256 por arquivo)** — o `brain-map` (passo 3.1) so re-parseia frontmatter dos arquivos com hash mudado (padrao memweave), em vez de reprocessar o Brain inteiro.
+- **Contadores derivados + `counter_drift`** — `sdd_progress.{deliveries_spec,planned,implemented}` deixam de ser incrementados a mao (removido `+= 1` de `sdd-slice`/`sdd-planner`/`impl-orchestrator`); o `brain-map` os deriva do grafo (`SELECT count(*)`) e emite finding `counter_drift` no `check`. Impossivel divergir de si mesmo.
+- **Detector `briefing_graph_drift`** — molde do `core_drift_index`, para a relacao briefing↔grafo (tabela + projecao no `index.yaml`; consumido por `gap-radar`/`/status`).
+- **Regra OWNED de bump de `briefing.version`** — `briefing-ingest` (passo 6) + `/evolve-briefing` bumpam SemVer-por-magnitude (MAJOR pivot / MINOR conteudo novo / PATCH refinamento). Fecha a "versao orfa" que cegava o `core_drift_index`. Documentado em `schemas/briefing/briefing-schema.md`.
+- **Hook `Stop`** (`hooks/brain_drift_check_hook.py`) — check READ-ONLY e barato ao fim do turno que ALERTA `counter_drift` + broken/stale e sugere `/brain-map rebuild`. NUNCA executa rebuild automatico (evita "pegar o cache da sessao"). No-op se o `.db` nao existe.
+- **`.gitattributes` do Brain** (`templates/brain/.gitattributes`) — marca `brain.db` como binario gerado (diffs/merges sãos; resolucao de conflito = `/brain-map rebuild`).
+
+#### Changed
+
+- **`brain-map` (agente) reescrito para SQLite** — materializa o `.db`, projeta `edges.yaml`/`index.yaml` enxutos, e regenera `AGENTS.md` do Brain **sem historia append-only** (o maior ganho de token: a historia — deltas por iteracao, `★`, "DONE" — vai para a tabela `snapshots` do `.db` + git; chegava a ~50% de um AGENTS.md de ~281 KB). History migra de `_graph/history/*.yaml` para a tabela `snapshots` (janela ilimitada).
+- **Skills de grafo para SQL** — `/brain-query` (cada query = 1 `SELECT`; `chronic-drift` virou JOIN trivial), `/brain-trend` (serie da tabela `snapshots`, sem cap de 10), `/brain-graph-export` (filtros → `WHERE`/CTE recursivo). Todas com fallback para os YAMLs projetados.
+- **Snapshot enxuto** — `edge-schema.md`/`graph-snapshot-schema.md` (schema_version `1.3`): `raw_snippet`/`notes`/`stale_history` por edge saem do YAML (vivem no `.db`); `canonical_description` do `node_index` opcional; `edges_by_type_index` rico deixa de ser materializado no YAML.
+- **git-ops endurecido (regra dura)** — o guardrail anti-credito-de-IA (P10) foi ampliado para barrar, alem de `Co-Authored-By:` de IA, tambem footers `Claude-Session:`/de sessao, "Generated with [Claude Code]" e assinaturas terminais de ferramenta de IA. O committer virou **trava dura** = `metadata.yaml#git_author` com parse YAML robusto (Python stdlib) + fail-closed (o operador nao precisa mais solicitar manualmente). Sincronizado em `commit`/`pr`/`push` + doutrina P10 (PLUGIN_BRIEFING + PLAYBOOK).
+- **Lazy dos diagramas Mermaid write-only** — `core/harness/_agents-graph.md` e o diagrama de `core/system-planes/_planes-map.md` so materializam sob pedido explicito (`--with-diagram`); nao geram por rotina (eram write-only, nenhum agente le de volta).
+- **Portal↔DAG:** `/plugin-coherence-check` categoria O) vira **gate** (drift `high` bloqueia bump). Derivacao total do DAG a partir do Portal marcada como roadmap v1.35.0.
+
+#### Migration
+
+- **`migrations/v1.33.0-to-v1.34.0.md`** (`affects_materialized_projects: true`, `complexity: complex`, `auto_applicable: false`): gera o `.db` do frontmatter atual, re-projeta YAML enxuto, enxuga o `AGENTS.md`, deriva `sdd_progress`, migra `history/*.yaml` para o `.db`, adiciona `.gitattributes`. Rollback total via git commit de backup. Os ~50 consumidores graph-first nao mudam.
+
 ## [1.33.0] - 2026-07-06
 
 ### Minor — Lente condicional LangChain+LangGraph no Harness (briefing + modelagem)

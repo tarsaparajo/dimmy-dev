@@ -3,9 +3,11 @@
 **Tipo:** Schema de saida estruturada (unidade atomica do grafo do Brain)
 **Consumidores:** brain-map agent, wave-reviewer, spec-reviewer, gap-radar, impl-executor, skills /brain-map, /wave-review, /spec-review
 **Fase:** Transversal
-**Localizacao:** entradas dentro de `{project-slug}-brain/_graph/edges.yaml`
-**Referencia canonica:** schemas/_graph/graph-snapshot-schema.md
+**Localizacao:** entradas dentro de `{project-slug}-brain/_graph/edges.yaml` (projecao read-only, v1.34.0)
+**Referencia canonica:** `schemas/_graph/sqlite-schema.md` (**a FONTE do grafo desde v1.34.0 — o `brain.db`**), `schemas/_graph/graph-snapshot-schema.md`
 **Protocolo de ancora:** `_core/ANCHOR_RESOLUTION_PROTOCOL.md` (resolucao de path, fallback esparso, status, normalizacao para hash determinista, casos de borda)
+
+> **v1.34.0 — o grafo agora vive no `brain.db` (SQLite).** Este schema descreve a semantica de cada edge (campos, tipos, status, stale_history), que permanece valida. Porem, desde v1.34.0, os edges vivem na tabela `edges` do `{brain}/_graph/brain.db` (fonte derivada dos `.md`); o `edges.yaml` e uma **projecao read-only ENXUTA** gerada dele. Campos marcados abaixo como **[so no .db / fora do YAML enxuto]** existem na semantica do edge mas NAO sao materializados no `edges.yaml` projetado (vivem so no `.db`, consultaveis on-demand). Ver `schemas/_graph/sqlite-schema.md#contrato-de-projecao`.
 
 ---
 
@@ -35,12 +37,12 @@ Edges materializadas eliminam navegacao artefato-por-artefato em runtime: agente
   evidence:
     discovered_in: string           # path do artefato/template/schema onde o edge foi extraido
     discovery_kind: frontmatter | anchor_refs | inline_link | manual
-    raw_snippet: string | null      # excerto curto que comprova o edge (para auditoria)
+    raw_snippet: string | null      # [so no .db / fora do YAML enxuto v1.34.0] excerto de auditoria — tabela edge_audit
   metadata:
     track: trunk | branch           # track ativa quando o edge foi criado
     branch_slug: string | null      # branch_slug se track=branch
-    notes: string | null            # observacoes opcionais
-    stale_history:                  # v0.8.2+ — auditoria longitudinal de status
+    notes: string | null            # [so no .db / fora do YAML enxuto v1.34.0] observacoes — tabela edge_audit
+    stale_history:                  # [so no .db / fora do YAML enxuto v1.34.0] tabela edge_stale_history; brain-trend le do .db. v0.8.2+ — auditoria longitudinal de status
       first_stale_detected_at: ISO-8601 | null    # primeira run em que o edge ficou stale (nunca decai)
       last_stale_detected_at: ISO-8601 | null     # run mais recente em que o edge esta stale; null se status atual e valid
       first_broken_detected_at: ISO-8601 | null   # primeira run em que o edge ficou broken

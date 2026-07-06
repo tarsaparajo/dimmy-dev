@@ -183,7 +183,7 @@ Quando ambos os flags sao `true`, `impl-orchestrator` sequencia: **TDD primeiro*
 ### 5. Gravar e atualizar progresso da track
 
 Apos gravar os artefatos (delivery-cut e/ou slice-spec), atualizar `metadata.yaml#tracks` (v0.12.0+):
-- `tracks[<active>].sdd_progress.deliveries_spec += 1` (incrementar pelo numero de delivery-cuts gerados nesta execucao).
+- **`sdd_progress.deliveries_spec` NAO e mais incrementado a mao (v1.34.0).** O contador e DERIVADO do grafo pelo `brain-map` (conta os nodes `sdd:slice-spec-*`), que o escreve em `metadata.yaml#sdd_progress` no proximo `rebuild`. Isto elimina o drift de contadores (falha primaria de desync — ver `schemas/_graph/sqlite-schema.md`). NAO fazer `+= 1` aqui.
 - `tracks[<active>].current_phase: sdd` (se nao estava).
 - `tracks[<active>].last_activity_at = <agora>`.
 - Se `tracks` ausente em metadata legado: auto-migrar conforme regra 7 do `schemas/project/metadata-schema.md` antes de escrever. **Nao escrever** em campos globais removidos em v0.12.0.

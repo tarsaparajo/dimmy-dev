@@ -32,6 +32,6 @@ O usuario quer criar um Pull Request.
    - Relaciona com specs e tasks do Brain quando possivel.
    - Mostra efeito esperado.
 7. Pedir confirmacao explicita do usuario (human-gate).
-8. **Guardrail P10 (anti Co-Authored-By de IA, v1.5.0+):** antes de executar `gh pr create`, validar titulo e descricao contra o regex declarado em `agents/transversal/git-ops.md` secao "Guardrail anti Co-Authored-By de IA". Em match, bloquear com mensagem canonica e parar — P10 e principio inviolavel, override do operador nao se aplica.
+8. **Guardrail P10 (anti-credito-de-IA, v1.5.0+; endurecido v1.34.0 — regra dura):** o agente NAO gera nenhum credito de IA ao montar titulo/descricao. Antes de executar `gh pr create`, validar titulo e descricao (+ rodape) contra os 4 regexes declarados em `agents/transversal/git-ops.md` secao "Guardrail anti-credito-de-IA em historico Git" (Co-Authored-By + footer de sessao + "Generated with ..." + assinatura terminal). Em match, bloquear com mensagem canonica e parar — P10 e principio inviolavel, override do operador nao se aplica.
 9. Criar PR apos validacao do guardrail.
 10. Retornar URL do PR criado.

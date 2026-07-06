@@ -57,6 +57,8 @@ function findCanonicalHook(start: string): string {
 
 const __dirname_local = dirname(fileURLToPath(import.meta.url))
 const HOOK_PY = findCanonicalHook(__dirname_local)
+// v1.34.0: o hook Stop de drift-check vive ao lado do reverse-link (mesmo hooks/).
+const DRIFT_HOOK_PY = HOOK_PY.replace("brain_reverse_link_hook.py", "brain_drift_check_hook.py")
 
 // Eventos de ferramenta que correspondem a uma escrita/edicao de arquivo.
 const WRITE_TOOLS = new Set(["write", "edit", "patch", "multiedit"])
@@ -67,11 +69,12 @@ const WRITE_TOOLS = new Set(["write", "edit", "patch", "multiedit"])
 async function runHook(
   $: any,
   payload: { session_id: string; hook_event_name: string; tool_input: { file_path?: string } },
+  scriptPath: string = HOOK_PY,
 ): Promise<string> {
   const input = JSON.stringify(payload)
   try {
     // python3 le o payload via stdin; Path(__file__).parent resolve get_timestamp.py.
-    const res = await $`python3 ${HOOK_PY}`.quiet().stdin(input)
+    const res = await $`python3 ${scriptPath}`.quiet().stdin(input)
     return (res.stdout ?? "").toString()
   } catch (err) {
     // Hook e detectivo, nao bloqueante: falha do helper nunca quebra a sessao.
@@ -129,12 +132,20 @@ export const DimmyDev: Plugin = async ({ client, directory, $ }) => {
     event: async ({ event }: any) => {
       const t = String(event?.type ?? "")
       if (t !== "session.idle" && t !== "session.ended") return
+      // (a) reverse-link como SessionEnd (flush consolidado — historico).
       const stdout = await runHook($, {
         session_id: sessionId,
         hook_event_name: "SessionEnd",
         tool_input: {},
       })
       await deliverAdvisory(extractAdvisory(stdout))
+      // (b) v1.34.0: drift-check read-only do grafo (o hook Stop).
+      const driftOut = await runHook($, {
+        session_id: sessionId,
+        hook_event_name: "Stop",
+        tool_input: {},
+      }, DRIFT_HOOK_PY)
+      await deliverAdvisory(extractAdvisory(driftOut))
     },
 
     // Ganho seguro aditivo: guard nao-bloqueante de escrita fora da active_track.

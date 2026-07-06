@@ -189,12 +189,14 @@ Resolver tambem (sem perguntar ao usuario):
 │   ├── roadmap/                  # Roadmap do projeto (vazio)
 │   ├── operational/
 │   │   └── logs/                 # Logs operacionais (vazio)
-│   ├── .gitignore                # v1.3.1+: ignora _graph/.session-heartbeat.yaml
+│   ├── .gitignore                # v1.3.1+: ignora _graph/.session-heartbeat.yaml + sidecars WAL (v1.34.0)
+│   ├── .gitattributes            # v1.34.0: marca _graph/brain.db como binario gerado (linguist-generated)
 │   └── _graph/                   # Grafo materializado (v0.5.0+) — preenchido pelo brain-map
-│       ├── edges.yaml            # Vazio na inicializacao (sera preenchido em /brain-map rebuild)
-│       ├── index.yaml            # Vazio na inicializacao
+│       ├── brain.db              # v1.34.0: indice SQLite derivado (fonte de query); vazio na init, preenchido em /brain-map rebuild
+│       ├── edges.yaml            # Projecao read-only enxuta do .db; vazia na init
+│       ├── index.yaml            # Projecao read-only enxuta do .db; vazia na init
 │       ├── .session-heartbeat.yaml  # v1.3.1+: heartbeat operacional (gitignored)
-│       └── history/              # Snapshots historicos (vazio)
+│       └── history/              # LEGADO (v1.34.0: historico vive na tabela `snapshots` do .db); vazio
 └── core/                         # v1.8.0+: verdade empirica complementar (mockups, relatorios, decision logs)
     ├── README.md                 # v1.8.0+: README raiz da pasta core/ — explica a convencao
     └── .gitkeep                  # pasta nasce vazia; subpastas criadas livremente pelo operador
@@ -202,7 +204,7 @@ Resolver tambem (sem perguntar ao usuario):
 
 > **Nota v1.8.0+ — pasta `core/`:** a pasta `{repo-root}/core/` materializa a **verdade empirica complementar** ao Brain. Vive **fora do Brain**, irma de `{slug}-brain/` e `{slug}-app/`. Operador cria subpastas (`core/{tema}/`) livremente conforme demanda — mockups de codigo, relatorios tecnicos, JSONs validados, decision logs. Quando um artefato `core/` for apontado pelo briefing via `/ingest --from-core`, o grafo materializa edge `empirical_anchor` bidirecional. Detalhes em `_core/CORE_FOLDER_PROTOCOL.md`.
 
-> **Nota v0.5.0+:** A pasta `_graph/` deve existir desde a inicializacao para que agentes graph-first (`wave-reviewer`, `spec-reviewer`, `gap-radar`, `impl-executor`, `impl-reviewer`) tenham contrato estavel mesmo antes do primeiro `/brain-map rebuild`. Os arquivos `edges.yaml` e `index.yaml` sao criados vazios com cabecalho minimo (`run_id: "init-{ISO}"`, `edges: []`, `nodes: []`) para satisfazer leitura idempotente.
+> **Nota v0.5.0+ (atualizada v1.34.0):** A pasta `_graph/` deve existir desde a inicializacao para que agentes graph-first (`wave-reviewer`, `spec-reviewer`, `gap-radar`, `impl-executor`, `impl-reviewer`) tenham contrato estavel mesmo antes do primeiro `/brain-map rebuild`. Os arquivos `edges.yaml` e `index.yaml` sao criados vazios com cabecalho minimo (`run_id: "init-{ISO}"`, `edges: []`, `nodes: []`) para satisfazer leitura idempotente. **v1.34.0:** o `_graph/brain.db` (indice SQLite derivado) e criado vazio na init (schema aplicado do DDL de `schemas/_graph/sqlite-schema.md`) — o primeiro `/brain-map rebuild` o popula; os YAMLs passam a ser projecoes read-only dele. O `project-init` tambem aplica `{slug}-brain/.gitattributes` (de `templates/brain/.gitattributes`) marcando o `.db` como binario gerado, e o `.gitignore` (de `templates/brain/.gitignore`) ignora os sidecars WAL (`brain.db-wal`/`brain.db-shm`) mas versiona `brain.db` + os YAMLs.
 
 > **Nota v0.8.2+:** As pastas `specs/` e `reviews/` sao criadas vazias na inicializacao para que `wave-reviewer`, `spec-reviewer` e os agentes de SDD (`sdd-slice`) tenham caminhos estaveis ao escrever os primeiros artefatos. Sao primeira-classe na pista paralela.
 

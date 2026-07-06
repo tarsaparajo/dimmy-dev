@@ -44,16 +44,16 @@ Sem argumento: roda com defaults (`--last=5 --top=10`).
 ## Pre-requisitos
 
 - `metadata.yaml` com `project_slug`.
-- `{slug}-brain/_graph/edges.yaml` existe.
-- Ideal: `{slug}-brain/_graph/history/` tem ao menos 2 snapshots (caso contrario, analise se reduz a foto do estado atual sem tendencia).
+- `{slug}-brain/_graph/brain.db` existe (v1.34.0 — contem a tabela `snapshots` com o historico + `edge_stale_history` com o cumulativo por edge). Fallback: `edges.yaml` + `_graph/history/*.yaml` em projetos ainda nao migrados.
+- Ideal: a tabela `snapshots` tem ao menos 2 linhas (caso contrario, analise reduz a foto do estado atual sem tendencia).
 
 ## Instrucoes
 
 1. Resolver `project_slug` e `active_track` em `metadata.yaml`.
-2. Validar argumentos (clamp `--last` a `[1, 10]`; `--top` >= 1; `--severity` no enum).
-3. Carregar snapshot atual `_graph/edges.yaml` + `index.yaml`.
-4. Glob `_graph/history/edges-*.yaml`. Ordenar por `generated_at` (extrair do header de cada). Selecionar ate `--last - 1` mais recentes (snapshot atual conta como 1).
-5. Para cada snapshot historico: carregar header (`generator_run_id`, `generated_at`, `totals`) e edges. Cachear em estrutura `runs[i] = { run_id, generated_at, edges_total, edges_by_status, edges_indexed_by_id }`.
+2. Validar argumentos (`--last` agora **sem clamp de 10** — v1.34.0, a tabela `snapshots` guarda historico ilimitado; `--top` >= 1; `--severity` no enum).
+3. **Fonte (v1.34.0):** abrir `{slug}-brain/_graph/brain.db`. Fallback para `edges.yaml`+`_graph/history/*.yaml` se o `.db` nao existe.
+4. **Serie temporal via SQL:** `SELECT run_id, generated_at, totals_json, metrics_json FROM snapshots ORDER BY generated_at DESC LIMIT ?` (`--last`). **(v1.34.0: substitui o glob de `_graph/history/edges-*.yaml`; janela ilimitada — resolve a limitacao de 10 snapshots.)** Fallback: glob `_graph/history/edges-*.yaml`, ordenar por `generated_at`.
+5. Para cada run: extrair `totals` (edges_total, edges_by_status) de `totals_json`. Cachear `runs[i] = { run_id, generated_at, edges_total, edges_by_status }`. O `stale_history` cumulativo por edge vem de `SELECT * FROM edge_stale_history` (nao mais de varrer edges.yaml).
 6. Computar metricas:
 
    **6.1 Tendencia agregada (sequencia temporal sobre `--last` runs):**

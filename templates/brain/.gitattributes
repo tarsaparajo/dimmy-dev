@@ -1,0 +1,14 @@
+# Dimmy Dev — .gitattributes canonico do Brain (v1.34.0)
+# Aplicado pelo project-init em {slug}-brain/.gitattributes.
+#
+# O grafo do Brain vive em _graph/brain.db (SQLite) — um indice derivado dos .md,
+# versionado no repo do projeto. Sendo binario, e marcado como gerado para diffs
+# limpos (o GitHub nao mostra diff ruidoso) e para nao poluir estatisticas de linguagem.
+#
+# Politica de conflito de merge: o brain.db e SEMPRE reconstruivel dos .md (a fonte
+# da verdade). Em conflito, a resolucao canonica NAO e resolver o binario a mao —
+# e rodar `/brain-map rebuild`, que regenera o .db do frontmatter atual.
+
+_graph/brain.db binary linguist-generated
+_graph/brain.db-wal binary linguist-generated
+_graph/brain.db-shm binary linguist-generated

@@ -78,6 +78,18 @@ Apos todo o corpo emergente, o briefing termina com a secao `## Historico de Ite
 
 Em modo branch (`branch-briefing.md`), o apendice de iteracoes refere-se exclusivamente a iteracoes da branch — nao toca o trunk nem o consolidado.
 
+### Bump de `version` — REGRA OWNED (v1.34.0)
+
+O campo `version:` do frontmatter do briefing **DEVE avancar a cada iteracao que muda o corpo**, seguindo SemVer por magnitude. Donos do bump: `briefing-ingest` (passo 6 do seu Fluxo) e `/evolve-briefing`. Nenhum outro agente escreve `version`.
+
+| Bump | Quando | Exemplo |
+|------|--------|---------|
+| **MAJOR** (`X+1.0.0`) | Mudanca de escopo/direcao do produto | pivot; remocao/reinterpretacao de secao macro; contradicao resolvida que muda premissa |
+| **MINOR** (`X.Y+1.0`) | Conteudo substantivo NOVO | nova secao `##`; nova capability; novo eixo de dominio (caso comum de `/ingest`) |
+| **PATCH** (`X.Y.Z+1`) | Refinamento pontual | reescrita de paragrafo; correcao; detalhamento sem novo eixo |
+
+**Razao (anti-desync):** `briefing.version` e a referencia do `core_drift_index` (drift briefing↔core, em `schemas/_graph/graph-snapshot-schema.md#core_drift_index`). Uma versao que estagna enquanto o corpo evolui **cega o unico detector de drift do plugin**. Validadores emitem finding `stale_briefing_version` (severidade `medium`) quando o corpo do briefing tem `last_modified` mais novo que a ultima iteracao que bumpou `version`.
+
 ---
 
 ## Regras de Validacao

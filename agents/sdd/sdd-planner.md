@@ -158,7 +158,7 @@ Verificacao em multiplos niveis: spec de comportamento, decisoes locais, contrat
 ### 6. Atualizar progresso da track (v0.12.0+)
 
 Apos gravar plano e tasks, atualizar `metadata.yaml#tracks`:
-- `tracks[<active>].sdd_progress.deliveries_planned += 1` (incrementar pelo numero de planos gerados nesta execucao).
+- **`sdd_progress.deliveries_planned` NAO e mais incrementado a mao (v1.34.0).** DERIVADO pelo `brain-map` (conta nodes `sdd:impl-plan-*`), escrito em `metadata.yaml#sdd_progress` no proximo `rebuild`. Elimina drift de contadores. NAO fazer `+= 1` aqui.
 - `tracks[<active>].current_phase: sdd` (se nao estava).
 - `tracks[<active>].last_activity_at = <agora>`.
 - Se `tracks` ausente em metadata legado: auto-migrar conforme regra 7 do `schemas/project/metadata-schema.md` antes de escrever. **Nao escrever** em campos globais removidos em v0.12.0.
