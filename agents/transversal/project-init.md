@@ -134,7 +134,7 @@ project_inputs:
 
 Resolver tambem (sem perguntar ao usuario):
 - `created_at`: timestamp atual em ISO-8601.
-- `plugin_version`: versao corrente do plugin (ler de `.claude-plugin/plugin.json`).
+- `plugin_version`: versao corrente do plugin. **Fonte canonica: o arquivo `VERSION` na raiz do plugin** (uma unica linha, ex.: `1.35.1`) — mesma convencao da tooling (`scripts/project-dimmy.mjs`: "VERSION e a fonte; fallback `.claude-plugin/plugin.json#version`"). Fallback: campo `"version"` do `.claude-plugin/plugin.json`. **NUNCA** inferir a versao da `description` do `plugin.json`, do `**Natureza:**` do `AGENTS.md`, do `CHANGELOG.md`, dos nomes de arquivos em `migrations/`, nem de qualquer prosa/changelog — esses acumulam marcadores `vX.Y.Z` historicos e defasam; usar apenas o arquivo/campo de versao dedicado.
 - `sibling_folders.app` = `"{project_slug}-app"`.
 - `sibling_folders.brain` = `"{project_slug}-brain"`.
 
@@ -219,7 +219,7 @@ Resolver tambem (sem perguntar ao usuario):
    - `{project-slug}` -> `project_inputs.project_slug`
    - `{git-author-name}` -> `project_inputs.git_author.name`
    - `{git-author-email}` -> `project_inputs.git_author.email`
-   - `{plugin-version}` -> versao lida de `.claude-plugin/plugin.json`
+   - `{plugin-version}` -> versao lida do arquivo `VERSION` na raiz do plugin (fonte canonica; fallback `.claude-plugin/plugin.json#version`). NUNCA inferir de `description`/`**Natureza:**`/`CHANGELOG.md`/`migrations/` (prosa/changelog defasam). Substituir em TODAS as ocorrencias do placeholder (`plugin_version` e cada entrada de `plugin_version_history[].version`).
    - Todas as ocorrencias de `{ISO-8601}` -> timestamp atual em ISO-8601 (mesmo valor para `created_at`, `active_track.set_at`, `tracks.trunk.last_activity_at`).
    - **`{primary-bcp47}`** -> `project_inputs.product_locales.primary` (v1.0.0+).
 3. Substituir o `null` em `repositories.project` pela URL fornecida (manter `null` se o usuario nao forneceu). **v1.9.0+ — single-repo:** apenas um campo `repositories.project` representa o repo unico do `{repo-root}/` (cobrindo brain + app + core/). Versoes anteriores tinham 2 campos separados (`repositories.app` + `repositories.brain`); v1.9.0+ consolidou.
@@ -315,11 +315,13 @@ A pasta `core/` nasce vazia. Operador adiciona subpastas (`core/{tema}/`) confor
 
 Criar `{slug}-brain/evolution/bug-log.md` com header e estrutura vazia.
 
-### 7. Criar grafo materializado vazio (v0.5.0+)
+### 7. Criar grafo materializado vazio (v0.5.0+, atualizado v1.34.0)
 
-Criar `{slug}-brain/_graph/` com tres entradas:
+Criar `{slug}-brain/_graph/` com o conjunto canonico v1.34.0 (as duas projecoes YAML + o indice SQLite + heartbeat + history), mais os arquivos `.gitignore` e `.gitattributes` no root do Brain (itens 5-7 abaixo). Este passo materializa exatamente a arvore declarada nas linhas 192-207 desta pagina — nao ha divergencia entre a arvore de referencia e o procedimento.
 
 > **Nota sobre `run_id`:** o placeholder `{ISO-8601}` deve ser substituido por um valor concreto ao escrever o arquivo — ex.: `"init-2026-04-28T10:00:00Z"`. Nao gravar o placeholder literal no arquivo final; agentes que comparam `run_id` com `previous_run_id` podem falhar ao receber string com `{...}` nao-resolvido.
+
+> **Nota sobre `brain.db` (v1.34.0):** o `_graph/brain.db` (indice SQLite derivado dos `.md`) nasce **vazio** na init — schema aplicado do DDL de `schemas/_graph/sqlite-schema.md` — e e populado pelo `/brain-map rebuild` terminal (passo 8). Se a criacao do `.db` vazio nao for viavel neste ambiente, deixar o passo 8 (`/brain-map rebuild`) cria-lo do zero via DDL; o invariante e que **apos a init o `brain.db` exista**. Os YAMLs (`edges.yaml`/`index.yaml`) sao projecoes read-only enxutas do `.db`.
 
 1. `_graph/edges.yaml` com cabecalho minimo:
    ```yaml
@@ -355,9 +357,11 @@ Criar `{slug}-brain/_graph/` com tres entradas:
    node_renames: []
    ---
    ```
-3. `_graph/history/.gitkeep` para preservar a pasta vazia.
+3. `_graph/history/.gitkeep` para preservar a pasta vazia (LEGADO — a partir de v1.34.0 o historico vive na tabela `snapshots` do `brain.db`; a pasta permanece por compatibilidade).
 
-4. **`_graph/.session-heartbeat.yaml` (v1.3.1+, fechando G5 do `_core/SESSION_HEARTBEAT_PROTOCOL.md`)** — arquivo inicial vazio (cabecalho canonico, `current_session: null`, `last_session_end: null`):
+4. **`_graph/brain.db` (v1.34.0) — indice SQLite derivado, criado VAZIO na init.** Aplicar o schema do DDL canonico de `schemas/_graph/sqlite-schema.md` (tabelas `files`/`nodes`/`edges`/... + VIEWs). `sqlite3` CLI ou Python stdlib — zero dependencia externa. Nasce sem linhas; o `/brain-map rebuild` do passo 8 o popula a partir do frontmatter dos `.md`. Fonte da verdade continua sendo os `.md`; o `.db` e SEMPRE reconstruivel (principio "no reverse writes"). Se a criacao aqui nao for viavel, o passo 8 o cria do zero via DDL — o invariante e que o `.db` exista apos a init.
+
+5. **`_graph/.session-heartbeat.yaml` (v1.3.1+, fechando G5 do `_core/SESSION_HEARTBEAT_PROTOCOL.md`)** — arquivo inicial vazio (cabecalho canonico, `current_session: null`, `last_session_end: null`):
 
    ```yaml
    ---
@@ -367,22 +371,19 @@ Criar `{slug}-brain/_graph/` com tres entradas:
    warning: "Heartbeat para deteccao de sessao concorrente. Editar manualmente quebra deteccao."
    ```
 
-   Este arquivo e atualizado por todos os agentes write-enabled (e pelo hook `brain_reverse_link_hook.py` em PostToolUse) para detectar sessao concorrente. Nao versionar — entra em `.gitignore` (item 5 abaixo).
+   Este arquivo e atualizado por todos os agentes write-enabled (e pelo hook `brain_reverse_link_hook.py` em PostToolUse) para detectar sessao concorrente. Nao versionar — entra em `.gitignore` (item 6 abaixo).
 
-5. **`{slug}-brain/.gitignore` (v1.3.1+)** — copiar de `templates/brain/.gitignore` do plugin para o root do Brain. Conteudo canonico:
+6. **`{slug}-brain/.gitignore` (v1.3.1+, atualizado v1.34.0)** — **copiar VERBATIM de `templates/brain/.gitignore`** do plugin para o root do Brain (NAO reescrever inline — o template e a fonte da verdade e ja cobre os sidecars WAL do SQLite). O template ignora `_graph/.session-heartbeat.yaml` + os sidecars efemeros `_graph/brain.db-wal` / `_graph/brain.db-shm`, e mantem **versionados** `_graph/brain.db` + `_graph/edges.yaml` + `_graph/index.yaml`.
 
-   ```
-   # Heartbeat de sessao concorrente — estado operacional volatil
-   _graph/.session-heartbeat.yaml
-   ```
+   Razao: o heartbeat e os sidecars WAL sao estado operacional efemero, nao verdade documental. Custom Brain layouts (Brain renomeado, ver `BRAIN_ROOT_RESOLUTION.md`) tambem devem receber `.gitignore` analogo.
 
-   Razao: o heartbeat e estado operacional efemero (atualizado a cada edicao), nao verdade documental. Versionar geraria diff a cada commit sem valor narrativo. Custom Brain layouts (Brain renomeado, ver `BRAIN_ROOT_RESOLUTION.md`) tambem devem receber `.gitignore` analogo.
+7. **`{slug}-brain/.gitattributes` (v1.34.0)** — **copiar VERBATIM de `templates/brain/.gitattributes`** do plugin para o root do Brain. Marca `_graph/brain.db` (e os sidecars `brain.db-wal`/`brain.db-shm`) como `binary linguist-generated` — diffs limpos no GitHub, sem poluir estatisticas de linguagem. Politica de conflito de merge: o `.db` NUNCA e resolvido a mao — a resolucao canonica e rodar `/brain-map rebuild`, que o regenera dos `.md`.
 
-Conformidade com `schemas/_graph/edge-schema.md`, `schemas/_graph/graph-snapshot-schema.md` e `_core/SESSION_HEARTBEAT_PROTOCOL.md`. Garante que agentes graph-first e o protocolo de heartbeat nao falhem na primeira execucao.
+Conformidade com `schemas/_graph/edge-schema.md`, `schemas/_graph/graph-snapshot-schema.md`, `schemas/_graph/sqlite-schema.md` e `_core/SESSION_HEARTBEAT_PROTOCOL.md`. Garante que agentes graph-first e o protocolo de heartbeat nao falhem na primeira execucao.
 
 ### 8. Inicializar grafo com rebuild inicial (v0.12.1+)
 
-Apos criar todos os artefatos, invocar `/brain-map rebuild` uma vez para garantir que `_graph/edges.yaml` e `_graph/index.yaml` tenham um `run_id` concreto (nao o placeholder `"init-{ISO}"`) e que os indices estejam em estado valido desde o primeiro uso.
+Apos criar todos os artefatos, invocar `/brain-map rebuild` uma vez para: (a) **popular o `_graph/brain.db`** a partir do frontmatter dos `.md` (se nasceu vazio no passo 7, ou cria-lo do zero via DDL se ainda ausente); (b) projetar `_graph/edges.yaml` + `_graph/index.yaml` enxutos a partir do `.db`, com `run_id` concreto (nao o placeholder `"init-{ISO}"`); e (c) garantir que os indices estejam em estado valido desde o primeiro uso.
 
 - Motivo: agentes graph-first que comparam `run_id` com `previous_run_id` (ex.: `impl-executor`) podem quebrar ao receber o literal `"init-{ISO-8601}"` como `run_id`. O rebuild substitui pelos valores reais com ULID/UUID concreto.
 - Operacao idempotente, sem human-gate.
@@ -403,7 +404,7 @@ Idempotente — se nao ha mudancas a commitar, pular. Sem human-gate. Baseline c
 ### 9. Confirmar inicializacao
 
 Apresentar ao usuario:
-- Estrutura criada (incluindo `briefing.md`, `_graph/edges.yaml`, `_graph/index.yaml`, `metadata.yaml` conforme schema canonico v1.7.0+). **`briefing-consolidated.md` nao e mais criado** — descontinuado em v1.7.0.
+- Estrutura criada (incluindo `briefing.md`, `_graph/brain.db`, `_graph/edges.yaml`, `_graph/index.yaml`, `{slug}-brain/.gitignore`, `{slug}-brain/.gitattributes`, `metadata.yaml` conforme schema canonico v1.7.0+). **`briefing-consolidated.md` nao e mais criado** — descontinuado em v1.7.0.
 - Track ativa: `trunk` (registrada em `metadata.yaml#active_track` e `metadata.yaml#tracks.trunk`).
 - Grafo materializado inicializado com `/brain-map rebuild`.
 - **Idioma do produto (v1.0.0+):** quando capturado, exibir bloco `product_locales` resolvido (`primary`, `supported[]`, `expansion_strategy`). Quando adiado, exibir aviso destacado: "`product_locales` adiado — briefing-radar BLOQUEARA avanco para Onda 0 ate preencher."

@@ -30,7 +30,8 @@ O usuario quer iniciar um novo projeto com a estrutura do Dimmy Dev. Esta skill 
    - `{slug}-brain/AGENTS.md` (mapa inicial; CLAUDE.md symlink -> AGENTS.md).
    - `{slug}-brain/briefing/briefing.md` (vazio). (v1.7.0+ — `briefing-consolidated.md` descontinuado.)
    - `{slug}-brain/evolution/bug-log.md` (log vazio).
-   - `{slug}-brain/_graph/` com `edges.yaml`, `index.yaml` (cabecalho minimo) e `history/.gitkeep` — contrato estavel para agentes graph-first mesmo antes do primeiro rebuild.
+   - `{slug}-brain/_graph/` com `brain.db` (v1.34.0 — indice SQLite derivado, criado vazio via DDL de `schemas/_graph/sqlite-schema.md`; populado pelo `/brain-map rebuild`), as projecoes read-only `edges.yaml` + `index.yaml` (cabecalho minimo) e `history/.gitkeep` — contrato estavel para agentes graph-first mesmo antes do primeiro rebuild.
+   - **`.gitignore` + `.gitattributes` do Brain (v1.3.1+ / v1.34.0):** copiar `templates/brain/.gitignore` e `templates/brain/.gitattributes` para o root do Brain. O `.gitignore` ignora o heartbeat + os sidecars WAL (`brain.db-wal`/`brain.db-shm`) e versiona `brain.db`/`edges.yaml`/`index.yaml`; o `.gitattributes` marca `brain.db` como `binary linguist-generated` (conflito de merge = `/brain-map rebuild`, nunca resolucao manual do binario).
    - **AGENTS.md raiz (v1.8.0+):** `{repo-root}/AGENTS.md` (substrato real; + CLAUDE.md symlink -> AGENTS.md) gerado a partir de `templates/project-root-claude-md.md` — declara a estrutura `{slug}-app/` + `{slug}-brain/` + `core/` e cita a doutrina canonica das duas fontes da verdade (Brain narrativo + core/ empirico).
    - **Pasta core/ (v1.8.0+):** `{repo-root}/core/` criada com `.gitkeep` + `README.md` a partir de `templates/core-folder-readme.md`. Nasce vazia — operador adiciona subpastas (`core/{tema}/`) conforme demanda via conversa com chat. Convencao detalhada em `_core/CORE_FOLDER_PROTOCOL.md`.
 4. **Track ativa + progresso inicial (v0.12.0+, reforcado v0.12.4+):** o agente popula `metadata.yaml` a partir do template `templates/brain/metadata.yaml`, garantindo:
@@ -39,7 +40,7 @@ O usuario quer iniciar um novo projeto com a estrutura do Dimmy Dev. Esta skill 
    - `tracks.branches: {}` (esparso).
 
    Antes de v0.12.4, esses campos podiam nascer ausentes em projetos criados por fluxos manuais — o que disparava auto-migracao falso-positiva no primeiro `/status` ou `/track`. A partir de v0.12.4, o `/init` garante a populacao integral via template e os agentes leem o estado canonico imediatamente, sem warning espurio.
-5. **Snapshot inicial idempotente:** apos criar estrutura, o agente invoca `/brain-map check` (dry-run) para validar que `_graph/edges.yaml` e `_graph/index.yaml` foram inicializados com cabecalho conformante (sem mutacao). Em seguida, invoca `/brain-map rebuild` para substituir o `run_id` literal `"init-{ISO}"` por valor concreto e popular indices vazios.
+5. **Snapshot inicial idempotente:** apos criar estrutura, o agente invoca `/brain-map check` (dry-run) para validar que `_graph/edges.yaml` e `_graph/index.yaml` foram inicializados com cabecalho conformante (sem mutacao). Em seguida, invoca `/brain-map rebuild` para popular o `_graph/brain.db` (v1.34.0 — a partir do frontmatter dos `.md`; cria-o via DDL se ainda ausente), projetar `edges.yaml`/`index.yaml` do `.db`, substituir o `run_id` literal `"init-{ISO}"` por valor concreto e popular indices vazios.
 6. Confirmar estrutura criada e sugerir proximo passo: `/ingest` para comecar a descrever o produto.
 
 ## Cuidados
