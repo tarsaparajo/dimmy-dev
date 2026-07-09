@@ -4,6 +4,24 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.37.0] - 2026-07-09
+
+### Minor — Product Vision: capacidade transversal opt-in pré-briefing
+
+Adiciona **Product Vision** (`/product-vision`), capacidade transversal opt-in recomendada como **primeira etapa** de um projeto — **antes** do `briefing-ingest`. A partir de um briefing bruto (texto livre, transcrição de áudio, anotações soltas, documento fraco de outra IA para superar), materializa um **documento de visão de produto ponta a ponta** — narrativo, assertivo, autocontido, escrito para um desenvolvedor técnico sem repertório de domínio, com toda decisão de produto tomada e narrada como fato. Aditiva e backward-compatible; `affects_materialized_projects: false` (`chain_continuity_bump`).
+
+#### Added
+
+- **Skill `/product-vision`** (`skills/product-vision/SKILL.md`) — casca fina orquestradora: captura as decisões de dono (mercado/plataforma/autonomia/risco/idioma) via **human-gate**, aciona o agente `product-vision-writer` passando explicitamente o output path `core/product-vision/`, e ao final sugere destilar no briefing via `/canonize core/product-vision/` (ou `/ingest --from-core`). `public_invocable`.
+- **Agente `product-vision-writer`** (`agents/briefing/product-vision-writer.md`, `color: orange`) — arquiteto de produto sênior que carrega a metodologia, minera o briefing (camada explícita + entrelinhas + restrições reais → tese honesta), projeta a linguagem ubíqua, esqueleta pelas 20 dimensões, escreve o documento em passadas e roda a verificação mecânica + editorial (o **teste do desenvolvedor**). Conteúdo validado, íntegro.
+- **Skill protocolar `product-vision-narrative`** (`skills/product-vision-narrative/SKILL.md`, `non_user_invocable`) — a metodologia (5 fases minerar→nomear→esqueletar→escrever→verificar + 8 leis de estilo + varredura de cobertura de 20 dimensões + peças obrigatórias + anti-padrões + protocolo de verificação), lida em runtime pelo agente. Conteúdo validado, íntegro.
+- **Modelo freeform** (como council): materializa em `core/product-vision/` (pasta de nome fixo) como arquivo único, fragmentando por P17/P19 se ultrapassar 20k tokens; header canônico `core_artifact` injetado pelo hook (sem entrada em `CANONICAL_TOPIC_REMAP`). **Sem** schema/template dedicados nem entrada em `EMPIRICAL_PROTOCOL.md`.
+
+#### Documentation
+
+- **README completado** — além de `/product-vision` + `product-vision-writer`, adiciona os agentes/skills que faltavam: `briefing-council` e `dag-derive` (tabela de agentes) e `/derive-dag` (tabela de skills). Contagens atualizadas (76 agentes, 68 skills); tabela de Fases (Briefing 9, Transversal 12); nota de prosa apresentando `/product-vision` como etapa opt-in pré-briefing. Sem tags de versão.
+- Registro canônico: `AGENTS.md` (tabela de cores + estrutura + contagem + Natureza), `secao-06-skills-mapeamento.md`, `secao-03-estrutura-pastas-projeto.md`, `secao-10-versionamento.md`, `_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md`.
+
 ## [1.36.0] - 2026-07-09
 
 ### Minor — Antigravity (AGY CLI) como quarto provider + Council no README

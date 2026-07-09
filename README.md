@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.36.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.37.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -29,17 +29,19 @@ Briefing → Modeling (8 ondas + 2 gates) → SDD → Implementing → Evolving
                                                             (loops aninhados)
 ```
 
+> Antes do briefing, a capacidade transversal opt-in **`/product-vision`** pode ser a primeira etapa: a partir de um briefing bruto, materializa um documento de visão de produto ponta a ponta em `core/product-vision/`, que o `/ingest` (ou `/canonize`) então destila no briefing estruturado.
+
 ### Fases
 
 | Fase | O que faz | Agentes |
 |------|-----------|---------|
-| **Briefing** | Captura a visão do produto em linguagem natural. | 7 |
+| **Briefing** | Captura a visão do produto em linguagem natural. | 9 |
 | **Modeling** | 32 lentes em 8 ondas + 2 decision gates. | 37 |
 | **SDD** | Spec-Driven Development: specs, planos, tasks. | 4 |
 | **Implementing** | Execução test-first (TDD) + Eval-Driven Development. | 6 |
 | **Quality** | Revisão de ondas e specs + ciclo de QA estruturado. | 5 |
 | **Evolving** | Features, fixes e ajustes com propagação controlada. | 3 |
-| **Transversal** | Brain, Git, grafo, init, migração e auto-melhoria. | 11 |
+| **Transversal** | Brain, Git, grafo, init, migração e auto-melhoria. | 12 |
 
 ### Pipeline de modelagem
 
@@ -63,8 +65,8 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 
 | Tipo | Quantidade | Localização |
 |------|-----------|------------|
-| Agentes | **73** | `agents/` |
-| Skills | **61** | `skills/` |
+| Agentes | **76** | `agents/` |
+| Skills | **68** | `skills/` |
 | Schemas | **69** | `schemas/` |
 | Templates | 20 | `templates/` |
 | Migrations | **40** | `migrations/` |
@@ -84,6 +86,8 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 | `briefing-harness` | Cognitive Harness Designer — 9 Harness Dimensions. |
 | `briefing-system-planes` | System Integration Planes Designer — 14 planes. |
 | `briefing-security` | Security Posture Designer — 12 Security Domains. |
+| `briefing-council` | Council Designer — conselho de personas-lente para deliberar sobre uma solicitação. |
+| `product-vision-writer` | Product Vision Writer — documento de visão de produto ponta a ponta em `core/product-vision/`. |
 
 #### Modeling
 | Agente | Descrição |
@@ -174,6 +178,7 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 | `empirical-bootstrap` | Estrutura provas empíricas em `core/`. |
 | `strategic-mapper` | Materializa Strategic Mappings em `_strategic/`. |
 | `strategic-definer` | Define o vocabulário controlado do mapping. |
+| `dag-derive` | Deriva o DAG plano canônico a partir dos `axis-cross.md` do Portal. |
 
 ### Skills (slash commands)
 
@@ -186,6 +191,7 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 | `/readiness` | Avalia prontidão para a próxima transição de fase. |
 | `/council` | Projeta um conselho sob medida de personas-lente para responder a uma solicitação. |
 | `/council-idea` | Good-Idea Council — arquétipo fixo dos 5 conselheiros para julgar uma ideia. |
+| `/product-vision` | Escreve um documento de visão de produto ponta a ponta em `core/product-vision/` (etapa opcional antes do briefing). |
 | `/abstraction-foresight` | Decide quais abstrações estratégicas materializar antes do DAG da onda. |
 | `/abstraction-protocol` | Consulta a taxonomia canônica de abstração. |
 
@@ -196,6 +202,7 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 | `/model` | Avança a modelagem de uma lente ou onda inteira. |
 | `/wave-review` | Revisão semântica de uma onda completa. |
 | `/portal-review` | Auditoria read-only dos portais de lente. |
+| `/derive-dag` | Deriva o DAG plano canônico a partir dos `axis-cross.md` do Portal. |
 | `/gate-arch` | Architecture Decision Gate (entre Onda 1 e 2). |
 | `/gate-stack` | Stack Decision Gate (entre Onda 7 e 8). |
 | `/phase2` | Reprocessamento das lentes pós-Stack Gate. |

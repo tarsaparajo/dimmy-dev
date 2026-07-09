@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
 last_updated: "2026-07-09"
-total_migrations: 47
+total_migrations: 48
 ---
 
 # Migrations Index
@@ -75,6 +75,8 @@ total_migrations: 47
 > **Nota (v1.34.0):** a migracao `v1.33.0-to-v1.34.0` **AFETA projetos materializados** (`affects_materialized_projects: true`, `complexity: complex`, `auto_applicable: false` — exige human-gate). Migra o grafo do Brain de YAML mantido a mao para um **indice SQLite derivado** (`{slug}-brain/_graph/brain.db`, um por projeto, versionado): gera o `.db` do frontmatter atual, re-projeta `edges.yaml`/`index.yaml` enxutos, enxuga o `AGENTS.md` do Brain (remove historia append-only — vai para a tabela `snapshots` do `.db` + git), deriva `metadata.yaml#sdd_progress` (fim do drift de contadores) e migra `_graph/history/*.yaml` para o `.db`. Adiciona `.gitattributes` (`*.db binary`). Os ~50 consumidores graph-first NAO mudam (continuam lendo os YAMLs projetados). Rollback total via git commit de backup. Ver o arquivo da migracao para Steps/Detection/Rollback/Verification completos.
 
 > **Nota (v1.35.1):** a migracao `v1.35.0-to-v1.35.1` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) — patch de coerencia pos-auditoria: fix da ordem da Lente 32 na Onda 8 (`8,18,26,30,32`, alinhando 13 fontes canonicas; DAG regenerado via `/derive-dag`), sweep de linguagem "sincronia bidirecional"→"derivacao" (30 axis-cross + 2 docs) e stragglers doc do v1.34.0 (GUIDE/brain-trend/brain-map). Tudo `_core/`/tooling do plugin lido em runtime; nenhum substrato materializado muda. A migracao so preserva a continuidade da cadeia.
+
+> **Nota (v1.37.0):** a migracao `v1.36.0-to-v1.37.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — adiciona a capacidade transversal opt-in **Product Vision** (skill `/product-vision` + agente `product-vision-writer` + skill protocolar `product-vision-narrative`), que materializa um documento de visao de produto ponta a ponta em `core/product-vision/` (modelo freeform, sem schema dedicado) recomendado como primeira etapa antes do `briefing-ingest`, destilavel via `/canonize`. Tambem completa o README com agentes/skills que faltavam (`briefing-council`, `dag-derive`, `/derive-dag`). Auto-descoberto (agents/ e skills/ globbed); nenhum contrato de projeto materializado muda; a migracao so preserva a continuidade da cadeia.
 
 > **Nota (v1.36.0):** a migracao `v1.35.1-to-v1.36.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — adiciona **Antigravity (AGY CLI) como quarto provider** (registry + `engine/providers/antigravity-home.js` + target `antigravity` no frontmatter + generator `antigravity:plugin-json` + `targets[]` em `modules.json` + `providers/antigravity/` + driver) e o Council no README. A projecao de Claude/OpenCode/Codex e inalterada; o novo `.antigravity/` e alvo adicional opt-in por install. Nenhum contrato de projeto materializado muda; a migracao so preserva a continuidade da cadeia.
 

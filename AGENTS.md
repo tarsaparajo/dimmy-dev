@@ -1,7 +1,7 @@
 # Dimmy Dev — Plugin multi-provider (Claude Code + OpenCode + Codex CLI + Antigravity)
 
-**Versao:** 1.36.0
-**Natureza:** Sistema operacional de documentacao, evolucao arquitetural e implementacao de codigo — agente schema-driven e spec-driven, **MULTI-PROVIDER** (Claude Code + OpenCode + Codex CLI + Antigravity). Substrato universal `AGENTS.md` (arquivo fisico real) + `CLAUDE.md` (symlink relativo), lido nativamente por qualquer provider (`_core/SUBSTRATE_FILENAME_PROTOCOL.md`); hook canonico provider-agnostico (`hooks/brain_reverse_link_hook.py`) com casca fina de I/O por provider; infra nao-padrao isolada no bundle privado `_dimmy-dev/` por provider home. Pipeline: briefing -> modelagem em ondas (32 lentes) -> Architecture Gate + Stack Gate -> SDD -> implementacao (TDD/EDD), com o grafo do Brain materializado em `_graph/` (indice SQLite derivado dos `.md`). Capacidades transversais opt-in: Harness Engineering (9 Harness Dimensions + 14 Integration Planes + Camadas Transversais + lente condicional LangChain/LangGraph), Static Code Quality (Lente 32), Strategic Mapping (camada agnostica ao projeto), Security Posture (`/security`) e Council (`/council`).
+**Versao:** 1.37.0
+**Natureza:** Sistema operacional de documentacao, evolucao arquitetural e implementacao de codigo — agente schema-driven e spec-driven, **MULTI-PROVIDER** (Claude Code + OpenCode + Codex CLI + Antigravity). Substrato universal `AGENTS.md` (arquivo fisico real) + `CLAUDE.md` (symlink relativo), lido nativamente por qualquer provider (`_core/SUBSTRATE_FILENAME_PROTOCOL.md`); hook canonico provider-agnostico (`hooks/brain_reverse_link_hook.py`) com casca fina de I/O por provider; infra nao-padrao isolada no bundle privado `_dimmy-dev/` por provider home. Pipeline: briefing -> modelagem em ondas (32 lentes) -> Architecture Gate + Stack Gate -> SDD -> implementacao (TDD/EDD), com o grafo do Brain materializado em `_graph/` (indice SQLite derivado dos `.md`). Capacidades transversais opt-in: Product Vision (`/product-vision` — narrativa de visao de produto pre-briefing, materializada em `core/product-vision/`), Harness Engineering (9 Harness Dimensions + 14 Integration Planes + Camadas Transversais + lente condicional LangChain/LangGraph), Static Code Quality (Lente 32), Strategic Mapping (camada agnostica ao projeto), Security Posture (`/security`) e Council (`/council`).
 
 > **Versao e changelog:** a **versao corrente e o arquivo `VERSION`** (espelhado em `.claude-plugin/plugin.json#version` e no campo `**Versao:**` acima). O historico completo vive em `CHANGELOG.md` e `EVOLUTION.md`. Esta secao **`**Natureza:**` descreve o plugin de forma atemporal** — NAO e changelog e NAO deve acumular marcadores `vX.Y.Z` (evita a defasagem que fazia agentes inferirem a versao errada da prosa).
 
@@ -48,8 +48,8 @@ Opera como harness completo: feedforward (cada fase alimenta a seguinte com arte
 ```
 dimmy-dev/
 ├── _core/                     # Verdade fundamental (NUNCA mover para fora)
-├── agents/                    # Definicoes de agentes (.md com frontmatter) — TOTAL: 74 agentes (v1.32.0+)
-│   ├── briefing/              # 8 agentes (v1.32.0+): ingest, foresight, radar, resolver, harness, system-planes, security, council
+├── agents/                    # Definicoes de agentes (.md com frontmatter) — TOTAL: 76 agentes
+│   ├── briefing/              # 9 agentes: ingest, foresight, radar, resolver, harness, system-planes, security, council, product-vision-writer
 │   ├── modeling/wave-8/       # 5 agentes (v1.23.0+): lens-08-tests, lens-18-evolution, lens-26-analytics, lens-30-support, lens-32-static-code-quality
 │   ├── modeling/              # 32 agentes de lente (v1.23.0+) + 2 gates + phase-2-orchestrator + decision-axes-gate + abstraction-foresight
 │   │   ├── wave-0/ a wave-8/  # Agentes por onda
@@ -74,6 +74,8 @@ dimmy-dev/
 │   ├── council/SKILL.md       # /council — Council Designer dinamico (v1.32.0+; projeta conselho de personas-lente sob medida)
 │   ├── council-idea/SKILL.md  # /council-idea — Good-Idea Council (v1.32.0+; arquetipo fixo dos 5 conselheiros para julgar ideias)
 │   ├── council-archetypes/SKILL.md  # (v1.32.0+) skill protocolar canonica — arquetipo fixo + projecao dinamica de personas + pipeline + foresight prompts + anti-padroes
+│   ├── product-vision/SKILL.md  # /product-vision — Product Vision Writer (casca): aciona product-vision-writer, materializa core/product-vision/, sugere /canonize
+│   ├── product-vision-narrative/SKILL.md  # skill protocolar canonica (non_user_invocable) — metodologia da narrativa de visao de produto (5 fases + 8 leis + 20 dimensoes)
 │   ├── harness-9-dimensions/SKILL.md     # (v1.21.0+; enriquecida v1.32.0) skill protocolar canonica — 9 Harness Dimensions + 70 sub-itens (com sinais de maturidade) + 11 mecanismos transversais + 10 Camadas Transversais + diretriz COT-first
 │   ├── harness-integration-planes/SKILL.md  # (v1.21.0+) skill protocolar canonica — 14 Integration Planes + matriz + stack bindings + anti-padroes
 │   ├── agent-evaluation-protocol/SKILL.md   # (v1.21.0+) skill protocolar canonica — EDD com 4 dimensoes + Multi-Judge + golden lifecycle
@@ -331,6 +333,7 @@ Cores no frontmatter dos agentes seguem mapeamento por **fase + papel canonico**
 | Briefing — system-planes           | `blue`     | System Integration Planes Designer (v1.21.0+) — entrada/topologia    |
 | Briefing — security                | `red`      | Security Posture Designer (v1.27.0+) — alerta de seguranca           |
 | Briefing — council                 | `purple`   | Council Designer (v1.32.0+) — deliberacao multi-perspectiva transversal |
+| Briefing — product-vision          | `orange`   | Product Vision Writer — capacidade transversal pre-briefing; cor de transicao/fluxo (unica nao-usada na familia briefing) |
 | SDD — substrate                    | `blue`     | Consolidacao base                                                    |
 | SDD — slice                        | `green`    | Geracao de spec — cor "criativa"                                     |
 | SDD — planner                      | `yellow`   | Decomposicao em tasks — estrutural                                   |
