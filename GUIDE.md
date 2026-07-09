@@ -1,10 +1,10 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.35.1
+**Versao do plugin:** v1.36.0
 
 ## Visao Geral
 
-Dimmy Dev e um plugin **multi-provider** (roda nativamente em **Claude Code, OpenCode e Codex CLI** — v1.29.0+) que muda como voce constroi software. Em vez de pular do briefing direto para o codigo, ele guia voce por cinco fases que se alimentam — cada fase produz artefatos estaveis para a proxima e pode devolver a anterior quando detecta lacuna.
+Dimmy Dev e um plugin **multi-provider** (roda nativamente em **Claude Code, OpenCode, Codex CLI e Antigravity** — v1.29.0+) que muda como voce constroi software. Em vez de pular do briefing direto para o codigo, ele guia voce por cinco fases que se alimentam — cada fase produz artefatos estaveis para a proxima e pode devolver a anterior quando detecta lacuna.
 
 1. **Briefing** — voce descreve o produto em linguagem natural; o plugin estrutura, sugere expansoes, detecta lacunas.
 2. **Modelagem** — **32 lentes** em 8 ondas + 2 decision gates (Architecture, Stack) modelam o produto sob multiplas dimensoes. v1.23.0+ adiciona Lente 32 Static Code Quality (cyclomatic + cognitive complexity + module size + nesting + duplication).
@@ -22,7 +22,7 @@ O **Brain** (`{slug}-brain/`) contem briefing, modelagens, ADRs, specs, planos, 
 
 ### Multi-provider e substrato universal (v1.29.0+)
 
-O plugin roda nativamente em **tres providers de pleno direito** — **Claude Code, OpenCode e Codex CLI** (Codex co-primario). O **mesmo projeto** funciona em qualquer um deles, em qualquer ordem de transito: voce inicia no OpenCode, continua no Claude Code, passa pelo Codex e volta — sempre lendo o **mesmo substrato**, byte-a-byte identico. O substrato nunca e truncado ou simplificado por provider; o que muda e apenas **como** cada provider le e dispara, nunca **o que** o plugin grava.
+O plugin roda nativamente em **quatro providers de pleno direito** — **Claude Code, OpenCode, Codex CLI e Antigravity (AGY CLI)** (Codex co-primario; Antigravity com paridade de capacidade e hook best-effort). O **mesmo projeto** funciona em qualquer um deles, em qualquer ordem de transito: voce inicia no OpenCode, continua no Claude Code, passa pelo Codex ou pelo Antigravity e volta — sempre lendo o **mesmo substrato**, byte-a-byte identico. O substrato nunca e truncado ou simplificado por provider; o que muda e apenas **como** cada provider le e dispara, nunca **o que** o plugin grava.
 
 Isso e possivel porque os arquivos de instrucao gerados sao **universais**:
 

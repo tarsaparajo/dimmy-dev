@@ -132,8 +132,8 @@ function pluginVersion() {
 // vazios que o OpenCode nem lia).
 
 const { modules } = resolve(ROOT, { targets: ['all'] });
-// dimmy-dev: Claude usa a arvore canonica direto; projetar so opencode + codex.
-const targets = ['opencode', 'codex'];
+// dimmy-dev: Claude usa a arvore canonica direto; projetar opencode + codex + antigravity.
+const targets = ['opencode', 'codex', 'antigravity'];
 const plans = projector.planAll(targets, { repoRoot: ROOT, projectRoot: ROOT, homeDir: ROOT, modules });
 
 if (!apply) {
@@ -150,9 +150,12 @@ if (!apply) {
 // idempotente. Limpar ANTES do applyPlan garante mirror exato do canonico.
 // (plugin/dist/skills sao limpos no post-step D pos-apply pois sao relocacoes.)
 let preCleaned = 0;
-for (const dot of ['.opencode', '.codex']) {
+for (const dot of ['.opencode', '.codex', '.antigravity']) {
   // Componentes que a engine projeta via merge file-a-file (precisam wipe).
-  for (const comp of ['agents', 'commands']) {
+  // agents/commands em todos; skills so onde a engine projeta skills como ARQUIVOS
+  // (.codex + .antigravity — no .opencode as skills viram commands/, ja limpo acima).
+  const mergeComps = (dot === '.opencode') ? ['agents', 'commands'] : ['agents', 'commands', 'skills'];
+  for (const comp of mergeComps) {
     const dir = join(ROOT, dot, comp);
     if (existsSync(dir) || isLink(dir)) { rmSync(dir, { recursive: true, force: true }); preCleaned++; }
   }
@@ -193,7 +196,7 @@ const staleTargets = [
   // Codex). Remover a copia stale na raiz de projecoes pre-v1.30.0.
   join(ROOT, '.codex', 'plugin.json'),
 ];
-for (const dot of ['.opencode', '.codex']) {
+for (const dot of ['.opencode', '.codex', '.antigravity']) {
   for (const comp of ENGINE_ROOT_PRIVATE) staleTargets.push(join(ROOT, dot, comp));
 }
 for (const stale of staleTargets) {
@@ -206,7 +209,7 @@ for (const stale of staleTargets) {
 // provider descobre _core/schemas/templates/migrations nativamente -> PRIVATE.
 const DOCTRINE = ['_core', 'schemas', 'templates', 'migrations'];
 let placedDoctrine = 0;
-for (const dot of ['.opencode', '.codex']) {
+for (const dot of ['.opencode', '.codex', '.antigravity']) {
   for (const d of DOCTRINE) {
     placedDoctrine += copyTree(join(ROOT, d), join(ROOT, dot, BUNDLE, d));
   }
@@ -222,7 +225,7 @@ for (const dot of ['.opencode', '.codex']) {
 // (agentes leem `skills/<nome>/SKILL.md`, lido pelo Claude whole-repo direto de skills/).
 const protocolar = nonInvocableSkills();
 let relocated = 0;
-for (const dot of ['.opencode', '.codex']) {
+for (const dot of ['.opencode', '.codex', '.antigravity']) {
   const knowledge = join(ROOT, dot, BUNDLE, 'knowledge');
   for (const name of protocolar) {
     const from = join(ROOT, 'skills', name);
@@ -231,21 +234,25 @@ for (const dot of ['.opencode', '.codex']) {
     }
   }
 }
-// Codex: a engine projeta TODAS as skills (incl. as non_user_invocable) para
-// .codex/skills/<name> na raiz. Remover as protocolares da raiz — elas vivem so no
+// Codex + Antigravity: a engine projeta TODAS as skills (incl. as non_user_invocable)
+// para {dot}/skills/<name> na raiz. Remover as protocolares da raiz — elas vivem so no
 // bundle agora. (No OpenCode a engine nao projeta skills/ p/ raiz — viram commands/.)
-const cxSkillsRoot = join(ROOT, '.codex', 'skills');
-if (existsSync(cxSkillsRoot)) {
+// No Antigravity nao ha owner-prefix (namespacing nativo por bundle), entao so o nome
+// canonico existe na raiz; no Codex o candidato prefixado tambem e checado.
+for (const [dot, prefixed] of [['.codex', true], ['.antigravity', false]]) {
+  const skillsRoot = join(ROOT, dot, 'skills');
+  if (!existsSync(skillsRoot)) { continue; }
   for (const name of protocolar) {
-    for (const cand of [name, `${LABEL}-${name}`]) {
-      const stale = join(cxSkillsRoot, cand);
+    const cands = prefixed ? [name, `${LABEL}-${name}`] : [name];
+    for (const cand of cands) {
+      const stale = join(skillsRoot, cand);
       if (existsSync(stale)) { rmSync(stale, { recursive: true, force: true }); }
     }
   }
-  // Limpar um _knowledge/ legado solto na RAIZ do skills do Codex (pre-v1.30.0) — local
+  // Limpar um _knowledge/ legado solto na RAIZ do skills (pre-v1.30.0) — local
   // DIFERENTE do bundle. O bundle inteiro (incl. um skills/_knowledge/ legado de projecoes
   // pre-v1.31.0) ja e destruido pelo wipe pre-apply de `_dimmy-dev/` acima.
-  const staleKnowledge = join(cxSkillsRoot, '_knowledge');
+  const staleKnowledge = join(skillsRoot, '_knowledge');
   if (existsSync(staleKnowledge)) { rmSync(staleKnowledge, { recursive: true, force: true }); }
 }
 
@@ -272,6 +279,23 @@ if (existsSync(join(ROOT, 'providers', 'codex', 'plugin.json'))) {
   copyFileSync(join(ROOT, 'providers', 'codex', 'plugin.json'), join(ROOT, '.codex', BUNDLE, 'plugin.json'));
   nCx += 1;
 }
+// Antigravity (v1.36.0+): DIFERENTE do Codex, o hooks.json vive DENTRO do bundle da
+// AGY CLI — a RAIZ do dotfolder .antigravity/ E a raiz do bundle instalado em
+// ~/.gemini/antigravity-cli/plugins/dimmy-dev/. Entao hooks.json -> .antigravity/hooks.json
+// (raiz do bundle); seu command aponta para
+// $HOME/.gemini/antigravity-cli/plugins/dimmy-dev/_dimmy-dev/hooks/antigravity_hook_adapter.py.
+// Os scripts de hook (adapter + hook canonico + get_timestamp) -> _dimmy-dev/hooks/
+// (infra privada dentro do bundle). O plugin.json e gerado pela engine (opScaffold),
+// nao ha config extra a copiar. Best-effort: se a AGY CLI nao disparar command-hooks
+// em bundle, degrada para latencia de freshness (heartbeat/staleness), nunca correcao.
+let nAg = 0;
+if (existsSync(join(ROOT, 'providers', 'antigravity', 'hooks.json'))) {
+  copyFileSync(join(ROOT, 'providers', 'antigravity', 'hooks.json'), join(ROOT, '.antigravity', 'hooks.json'));
+  nAg += 1;
+}
+nAg += copyTree(join(ROOT, 'providers', 'antigravity', 'hooks'), join(ROOT, '.antigravity', BUNDLE, 'hooks'));
+// Co-instalar o hook canonico + get_timestamp junto do adapter no bundle (sibling).
+nAg += copyTree(join(ROOT, 'hooks'), join(ROOT, '.antigravity', BUNDLE, 'hooks'));
 
 // Post-step E (v1.31.0+): provenance stamp — install-state.json no bundle privado
 // de cada provider (convencao global-plugins 2.0.0). schemaVersion = versao deste
@@ -280,7 +304,7 @@ if (existsSync(join(ROOT, 'providers', 'codex', 'plugin.json'))) {
 // semanticos (ver _core/NAMESPACING_EXCEPTION_PROTOCOL.md).
 const VERSION = pluginVersion();
 let stamps = 0;
-const stampTargets = [['.opencode', 'opencode'], ['.codex', 'codex']];
+const stampTargets = [['.opencode', 'opencode'], ['.codex', 'codex'], ['.antigravity', 'antigravity']];
 for (const [dot, provider] of stampTargets) {
   const bundleDir = join(ROOT, dot, BUNDLE);
   mkdirSync(bundleDir, { recursive: true });
@@ -303,7 +327,7 @@ process.stdout.write(`${JSON.stringify({
   doctrine_files_placed_in_bundle: placedDoctrine,
   non_invocable_skills_files_placed_in_bundle: relocated,
   non_invocable_skills: protocolar,
-  hook_adapters: { opencode: nOc, codex: nCx },
+  hook_adapters: { opencode: nOc, codex: nCx, antigravity: nAg },
   provenance_stamps_written: stamps,
 }, null, 2)}\n`);
 process.exit(ok ? 0 : 1);

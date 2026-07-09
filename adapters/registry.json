@@ -63,6 +63,25 @@
         "inject-prompt-defense"
       ],
       "stability": "stable"
+    },
+    {
+      "id": "antigravity-home",
+      "target": "antigravity",
+      "kind": "home",
+      "rootSegments": [
+        ".antigravity"
+      ],
+      "installStatePathSegments": [
+        "global-plugins-install-state.json"
+      ],
+      "nativeRootRelativePath": ".antigravity",
+      "transforms": [
+        "copy-path",
+        "frontmatter-adapt:name-desc",
+        "emit:plugin.json",
+        "inject-prompt-defense"
+      ],
+      "stability": "stable"
     }
   ]
 }

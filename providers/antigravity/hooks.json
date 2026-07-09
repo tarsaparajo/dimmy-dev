@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$HOME/.gemini/antigravity-cli/plugins/dimmy-dev/_dimmy-dev/hooks/antigravity_hook_adapter.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$HOME/.gemini/antigravity-cli/plugins/dimmy-dev/_dimmy-dev/hooks/antigravity_hook_adapter.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -159,7 +159,7 @@ function checkProjectionDrift(root) {
 
   // Every committed agent on a file-based provider must not preset `model:`.
   // (Codex re-expresses agents inside config.toml/AGENTS.md/skills — same rule.)
-  const modelDirs = ['.claude/agents', '.opencode/agents', '.codex'];
+  const modelDirs = ['.claude/agents', '.opencode/agents', '.codex', '.antigravity/agents'];
   for (const d of modelDirs) {
     const base = path.join(root, d);
     if (!fs.existsSync(base)) {

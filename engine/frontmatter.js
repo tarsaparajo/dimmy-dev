@@ -25,16 +25,22 @@ const { prefixDescription } = require('./helpers');
 //
 // Field matrix (cross-referenced against official docs, June 2026):
 //
-//   field          claude                opencode                     codex
-//   name           keep                  keep                         keep
-//   description    keep                  keep                         keep
-//   tools (array)  keep                  rewrite -> {name:true} object DROP (native: openai.yaml dependencies.tools)
-//   model          DROP                  DROP                          DROP (CLI/runtime choice; never preset)
-//   color (named)  keep (named enum)     rewrite -> hex #RRGGBB         DROP (native: openai.yaml interface.brand_color)
-//   argument-hint  keep                  DROP (commands use template)  DROP (SKILL.md = name+description only)
-//   allowed-tools  keep                  DROP (not in command schema)  DROP (not in SKILL.md schema)
-//   non_user_invocable / protocol_skill_role (dimmy-only) keep | DROP (opencode) | DROP (codex)
-//   (unknown)      keep                  keep                          DROP unless name/description
+//   field          claude                opencode                     codex                                     antigravity
+//   name           keep                  keep                         keep                                      keep
+//   description    keep                  keep                         keep                                      keep
+//   identifier     keep                  remap -> name                DROP (agents = config.toml tables)        remap -> name (NO owner-prefix)
+//   tools (array)  keep                  rewrite -> {name:true} object DROP (native: openai.yaml dependencies.tools)  DROP (SKILL.md/agent = name+description only)
+//   model          DROP                  DROP                          DROP (CLI/runtime choice; never preset)   DROP
+//   color (named)  keep (named enum)     rewrite -> hex #RRGGBB         DROP (native: openai.yaml interface.brand_color)  DROP (no per-agent color slot)
+//   argument-hint  keep                  DROP (commands use template)  DROP (SKILL.md = name+description only)    DROP
+//   allowed-tools  keep                  DROP (not in command schema)  DROP (not in SKILL.md schema)             DROP
+//   non_user_invocable / protocol_skill_role (dimmy-only) keep | DROP (opencode) | DROP (codex) | DROP (antigravity)
+//   (unknown)      keep                  keep                          DROP unless name/description               DROP unless name/description
+//
+// Antigravity's plugin-bundle capabilities use the same name+description open
+// Skills standard as Codex (skills/<name>/SKILL.md; agents/<...>.md). But unlike
+// Codex/OpenCode, Antigravity namespaces plugins NATIVELY (each installs under its
+// own plugins/<slug>/ dir), so we do NOT owner-prefix the name/description here.
 
 // Claude named color -> OpenCode hex "#RRGGBB". OpenCode's `color` schema
 // accepts ONLY a hex "#RRGGBB" or one of 7 theme tokens (primary, secondary,
@@ -266,14 +272,17 @@ function rewriteEntries(entries, target, opts = {}) {
     }
 
     if (key === 'identifier') {
-      // dimmy-dev agents carry `identifier:` (Claude shape). OpenCode discovers an
-      // agent by its `name:` field, so remap the KEY identifier -> name for
-      // OpenCode and apply the owner-prefixed nameOverride (set when the agent file
-      // was owner-prefixed). Claude keeps `identifier:` as-is (canonical shape);
-      // Codex drops it below (agents become [agents.<name>] config.toml tables).
-      if (target === 'opencode' && entry.raw != null) {
+      // dimmy-dev agents carry `identifier:` (Claude shape). OpenCode and
+      // Antigravity discover an agent by its `name:` field, so remap the KEY
+      // identifier -> name for both. OpenCode applies the owner-prefixed
+      // nameOverride (set when the agent file was owner-prefixed); Antigravity
+      // does NOT owner-prefix (native namespacing via plugins/<slug>/), so no
+      // nameOverride is applied there. Claude keeps `identifier:` as-is (canonical
+      // shape); Codex drops it below (agents become [agents.<name>] config.toml
+      // tables).
+      if ((target === 'opencode' || target === 'antigravity') && entry.raw != null) {
         entry.key = 'name';
-        if (opts.nameOverride) entry.raw = opts.nameOverride;
+        if (target === 'opencode' && opts.nameOverride) entry.raw = opts.nameOverride;
       }
       continue;
     }
@@ -349,6 +358,18 @@ function rewriteEntries(entries, target, opts = {}) {
       // NO Codex frontmatter slot. color -> interface.brand_color and tools ->
       // dependencies.tools are re-expressed by the agentic layer in openai.yaml;
       // here we drop them from the markdown so the file validates.
+      entry.raw = null;
+      continue;
+    }
+
+    if (target === 'antigravity') {
+      // Antigravity plugin-bundle skills (skills/<name>/SKILL.md) and agents
+      // (agents/<...>.md) carry name + description ONLY (the open Skills standard,
+      // same as Codex). color/tools/argument-hint/allowed-tools and the dimmy-only
+      // taxonomy fields (non_user_invocable/protocol_skill_role) have NO Antigravity
+      // frontmatter slot — drop them so the emitted file validates. name and
+      // description already `continue`d above (kept, NO owner-prefix); model was
+      // dropped universally above. Everything reaching here is a droppable field.
       entry.raw = null;
       continue;
     }

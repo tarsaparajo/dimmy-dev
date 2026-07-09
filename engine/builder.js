@@ -5,10 +5,12 @@
 // scaffold generators the executor calls for non-1:1 outputs (the codex
 // AGENTS.md capability index and config.toml).
 
+const fs = require('fs');
+const path = require('path');
 const { resolve } = require('./resolver');
 const { planAll } = require('./projector');
 const { collectComponents } = require('./providers/_base');
-const { pluginLabel, prefixDescription } = require('./helpers');
+const { pluginLabel, prefixDescription, listRelativeFiles } = require('./helpers');
 
 // Escape a value for a TOML basic string (double-quoted). Newlines are folded to
 // spaces; backslashes and quotes are escaped. Codex agent descriptions are short
@@ -111,6 +113,70 @@ function foldedRules(repoRoot) {
   return out.join('\n');
 }
 
+// Scaffold Antigravity's required plugin.json bundle manifest. A plugin bundle's
+// only required file: name/version/description (identity from the canonical
+// `.claude-plugin/plugin.json`, fallback package.json) plus arrays naming the
+// skills and agents the bundle ships. The arrays are DERIVED from the projected
+// capabilities so the manifest always matches what was emitted; deterministic
+// (sorted, no timestamps) so the drift guard can byte-compare.
+//
+// dimmy specifics (why this does NOT reuse collectComponents for agents): dimmy's
+// agents are NESTED (agents/<phase>/<agent>.md) and carry `identifier:`, not
+// `name:`. collectComponents would flatten each to its basename and emit a WRONG
+// path (agents/lens-05.md instead of agents/modeling/wave-5/lens-05.md). So
+// agents[] is built from the REAL relative paths under agents/. skills[] excludes
+// the non_user_invocable protocol skills (they are shared doctrine moved to the
+// private bundle's knowledge/ by the driver, never invocable capabilities).
+function antigravityPluginJson(repoRoot) {
+  let identity = {};
+  for (const rel of [path.join('.claude-plugin', 'plugin.json'), 'package.json']) {
+    try {
+      identity = JSON.parse(fs.readFileSync(path.join(repoRoot, rel), 'utf8'));
+      if (identity && typeof identity.name === 'string' && identity.name.trim()) {
+        break;
+      }
+    } catch {
+      identity = {};
+    }
+  }
+  const name = (identity.name || pluginLabel(repoRoot) || '').trim();
+
+  // agents[] — real nested relative paths under agents/, excluding README.md.
+  const agents = listRelativeFiles(path.join(repoRoot, 'agents'))
+    .filter(rel => rel.endsWith('.md') && path.posix.basename(rel).toLowerCase() !== 'readme.md')
+    .map(rel => `agents/${rel}`)
+    .sort();
+
+  // skills[] — canonical skills/<name>/SKILL.md, EXCLUDING non_user_invocable
+  // protocol skills (they become bundle knowledge/, not invocable capabilities).
+  const skills = [];
+  for (const rel of listRelativeFiles(path.join(repoRoot, 'skills'))) {
+    if (path.posix.basename(rel) !== 'SKILL.md') {
+      continue;
+    }
+    let text = '';
+    try {
+      text = fs.readFileSync(path.join(repoRoot, 'skills', rel), 'utf8');
+    } catch {
+      text = '';
+    }
+    if (/^non_user_invocable:\s*true\s*$/m.test(text)) {
+      continue; // shared doctrine, not an invocable capability
+    }
+    skills.push(`skills/${rel.split('/')[0]}/SKILL.md`);
+  }
+  skills.sort();
+
+  const manifest = {
+    name,
+    version: (identity.version || '0.0.0'),
+    description: (identity.description || ''),
+  };
+  if (skills.length) manifest.skills = skills;
+  if (agents.length) manifest.agents = agents;
+  return `${JSON.stringify(manifest, null, 2)}\n`;
+}
+
 // Build the full multi-target projection plan for a plugin.
 function buildProjectionPlan(pluginRoot, request = {}) {
   const { modules, targets, manifests } = resolve(pluginRoot, request);
@@ -204,6 +270,12 @@ const generators = {
       },
     };
     return `${JSON.stringify(pkg, null, 2)}\n`;
+  },
+  // Antigravity's required plugin.json bundle manifest (name/version/description +
+  // skills[]/agents[] derived from the canonical capabilities). Pure metadata — no
+  // Prompt Defense Baseline here (it rides in each model-facing .md via defaultCopy).
+  'antigravity:plugin-json'(op, ctx) {
+    return antigravityPluginJson(ctx.repoRoot);
   },
 };
 

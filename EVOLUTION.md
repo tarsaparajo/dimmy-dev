@@ -8,6 +8,12 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.36.0] - 2026-07-09
+
+**Quarto provider — Antigravity (AGY CLI) — projetado a paridade; namespacing nativo por bundle.** A release adiciona o provider `antigravity-home`, alinhando o dimmy-dev ao provider Antigravity que o global-plugins (fonte canonica) ja ship. Adotado da doutrina upstream: o modelo de bundle namespaceado da AGY CLI (instala em `~/.gemini/antigravity-cli/plugins/<slug>/` — `plugin.json` obrigatorio + `skills/`/`agents/`/`hooks.json`), a reducao de frontmatter a `name`+`description` (mesma superficie do Codex), e a regra de **sem owner-prefix** (o Antigravity namespeia nativamente por diretorio de bundle, como o Claude namespeia por `/plugin:cmd` — diferente de OpenCode/Codex que compartilham um home e precisam de prefixo).
+
+**Fronteira de excecao (divergencia deliberada do default upstream):** o engine do dimmy-dev e o frozen 0.8.1 (sem `payloadCopy`/`namespacePrivateFolders`/`privateBundleDir`), entao — ao contrario do global-plugins, que namespaceia no engine — o modulo `engine/providers/antigravity-home.js` e o shape SIMPLES (estilo `codex-home.js`) e o namespacing do bundle privado `_dimmy-dev/` (doutrina, schemas, knowledge, hooks, provenance) e materializado manualmente no driver `scripts/project-dimmy.mjs`, exatamente como ja e feito para `.codex/` e `.opencode/`. Os underscores semanticos do dimmy-dev (`_core`/`_graph`/`_strategic`/`_dag.md`) permanecem intactos (ver `_core/NAMESPACING_EXCEPTION_PROTOCOL.md`). O hook do Antigravity e best-effort (a superficie de command-hooks em bundle da AGY CLI e a menos documentada; degrada para latencia de freshness via staleness, nunca correcao). Reprojetado via `node scripts/project-dimmy.mjs --apply` (agora com tres targets: opencode, codex, antigravity). Detalhes fora do escopo estreito deste ledger em `CHANGELOG.md` [1.36.0].
+
 ## [1.35.1] - 2026-07-06
 
 **Sem mudanca de conformidade multi-provider ou namespacing.** Patch de coerencia pos-auditoria: fix da ordem da Lente 32 na Onda 8 (reordenacao no `hooks/derive_dag.py` + regeneracao do DAG), sweep de linguagem "sincronia bidirecional" obsoleta → derivacao (30 axis-cross + 2 docs de `_core/`), e stragglers doc do v1.34.0 (GUIDE/brain-trend/brain-map). Tudo doutrina/tooling do plugin, projetado identico pela maquinaria existente. Reprojetado via `node scripts/project-dimmy.mjs --apply`. Fora do escopo estreito deste ledger — detalhes em `CHANGELOG.md` [1.35.1].

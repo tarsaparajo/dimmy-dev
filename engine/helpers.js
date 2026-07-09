@@ -17,6 +17,7 @@ const PLATFORM_SOURCE_PATH_OWNERS = Object.freeze({
   '.claude-plugin': 'claude',
   '.codex': 'codex',
   '.opencode': 'opencode',
+  '.antigravity': 'antigravity',
 });
 
 // Reserved for target-name ownership aliases (none currently).

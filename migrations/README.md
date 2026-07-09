@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
-last_updated: "2026-07-06"
-total_migrations: 46
+last_updated: "2026-07-09"
+total_migrations: 47
 ---
 
 # Migrations Index
@@ -75,6 +75,8 @@ total_migrations: 46
 > **Nota (v1.34.0):** a migracao `v1.33.0-to-v1.34.0` **AFETA projetos materializados** (`affects_materialized_projects: true`, `complexity: complex`, `auto_applicable: false` — exige human-gate). Migra o grafo do Brain de YAML mantido a mao para um **indice SQLite derivado** (`{slug}-brain/_graph/brain.db`, um por projeto, versionado): gera o `.db` do frontmatter atual, re-projeta `edges.yaml`/`index.yaml` enxutos, enxuga o `AGENTS.md` do Brain (remove historia append-only — vai para a tabela `snapshots` do `.db` + git), deriva `metadata.yaml#sdd_progress` (fim do drift de contadores) e migra `_graph/history/*.yaml` para o `.db`. Adiciona `.gitattributes` (`*.db binary`). Os ~50 consumidores graph-first NAO mudam (continuam lendo os YAMLs projetados). Rollback total via git commit de backup. Ver o arquivo da migracao para Steps/Detection/Rollback/Verification completos.
 
 > **Nota (v1.35.1):** a migracao `v1.35.0-to-v1.35.1` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) — patch de coerencia pos-auditoria: fix da ordem da Lente 32 na Onda 8 (`8,18,26,30,32`, alinhando 13 fontes canonicas; DAG regenerado via `/derive-dag`), sweep de linguagem "sincronia bidirecional"→"derivacao" (30 axis-cross + 2 docs) e stragglers doc do v1.34.0 (GUIDE/brain-trend/brain-map). Tudo `_core/`/tooling do plugin lido em runtime; nenhum substrato materializado muda. A migracao so preserva a continuidade da cadeia.
+
+> **Nota (v1.36.0):** a migracao `v1.35.1-to-v1.36.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — adiciona **Antigravity (AGY CLI) como quarto provider** (registry + `engine/providers/antigravity-home.js` + target `antigravity` no frontmatter + generator `antigravity:plugin-json` + `targets[]` em `modules.json` + `providers/antigravity/` + driver) e o Council no README. A projecao de Claude/OpenCode/Codex e inalterada; o novo `.antigravity/` e alvo adicional opt-in por install. Nenhum contrato de projeto materializado muda; a migracao so preserva a continuidade da cadeia.
 
 > **Nota (v1.35.0):** a migracao `v1.34.0-to-v1.35.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) — a release realiza a **derivacao total Portal → DAG** (fecha na raiz a 5a superficie de desync do plugin): o `_core/DECISION_AXES_BY_LENS.md` passa a ser artefato 100% DERIVADO dos 32 `axis-cross.md` do Portal (principio "no reverse writes"), gerado por `/derive-dag` (`hooks/derive_dag.py`), nunca editado a mao. Adiciona o contrato `_core/DAG_DERIVATION_CONTRACT.md`, o agente `dag-derive` + skill `/derive-dag`, e reescreve `PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` in-place para protocolo de derivacao (categoria O do coherence-check = verificacao unica `dag_not_derived`). Conteudo antes DAG-only absorvido no Portal (coluna `Nota` L32/L21, reordenacao L21, correcao de drift L8, higiene L24). Tudo em `_core/` do plugin — doutrina lida em runtime; nenhum substrato materializado muda. A migracao so preserva a continuidade da cadeia.
 

@@ -1,7 +1,7 @@
 {
   "name": "dimmy-dev",
-  "version": "1.35.1",
-  "description": "Sistema operacional de documentacao, evolucao arquitetural e implementacao de codigo — schema-driven e spec-driven. Multi-provider (Claude Code + OpenCode + Codex). Substrato universal: AGENTS.md real + CLAUDE.md symlink.",
+  "version": "1.36.0",
+  "description": "Sistema operacional de documentacao, evolucao arquitetural e implementacao de codigo — schema-driven e spec-driven. Multi-provider (Claude Code + OpenCode + Codex + Antigravity). Substrato universal: AGENTS.md real + CLAUDE.md symlink.",
   "author": {
     "name": "Tarsa Parajo",
     "email": "tarsaparajo@gmail.com"

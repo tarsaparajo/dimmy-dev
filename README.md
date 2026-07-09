@@ -7,8 +7,8 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.35.1-green.svg)](.claude-plugin/plugin.json)
-[![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex-blue.svg)](#instalação)
+[![Versão](https://img.shields.io/badge/versão-1.36.0-green.svg)](.claude-plugin/plugin.json)
+[![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
 </div>
@@ -19,7 +19,7 @@ Sistema operacional de documentação, evolução arquitetural e implementação
 
 Dimmy Dev conduz um produto do briefing à evolução incremental, mantendo uma **fonte da verdade documental (Brain)** pareada com o código executável. Opera como harness completo — *feedforward*, *feedback*, separação de papéis e autorregulação — com aprovação humana como autoridade final.
 
-**Multi-provider:** roda nativamente em **Claude Code, OpenCode e Codex CLI**. O substrato gerado é universal — o mesmo projeto é lido por qualquer provider, em qualquer ordem, sem reconversão.
+**Multi-provider:** roda nativamente em **Claude Code, OpenCode, Codex CLI e Antigravity**. O substrato gerado é universal — o mesmo projeto é lido por qualquer provider, em qualquer ordem, sem reconversão.
 
 ## Pipeline
 
@@ -70,7 +70,7 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 | Migrations | **40** | `migrations/` |
 | Core | 23 | `_core/` |
 | Manifests | 2 | `manifests/` |
-| Providers | 3 | `providers/` |
+| Providers | 4 | `providers/` |
 
 ### Agentes
 
@@ -184,6 +184,8 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 | `/foresight` | Sugestões cirúrgicas de expansão do briefing. |
 | `/radar` | Cobertura do briefing vs. ondas de modelagem. |
 | `/readiness` | Avalia prontidão para a próxima transição de fase. |
+| `/council` | Projeta um conselho sob medida de personas-lente para responder a uma solicitação. |
+| `/council-idea` | Good-Idea Council — arquétipo fixo dos 5 conselheiros para julgar uma ideia. |
 | `/abstraction-foresight` | Decide quais abstrações estratégicas materializar antes do DAG da onda. |
 | `/abstraction-protocol` | Consulta a taxonomia canônica de abstração. |
 
@@ -276,9 +278,9 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 
 ## Instalação
 
-Cada provider tem seu **dotfolder projetado** — gerado a partir da fonte canônica, nunca editado à mão. O substrato gerado é idêntico nos três: um projeto iniciado em qualquer um continua nos outros.
+Cada provider tem seu **dotfolder projetado** — gerado a partir da fonte canônica, nunca editado à mão. O substrato gerado é idêntico nos quatro: um projeto iniciado em qualquer um continua nos outros.
 
-> No **OpenCode** e no **Codex**, os comandos são prefixados (`/dimmy-dev-init`, `/dimmy-dev-model`, …). No **Claude Code**, a invocação permanece sem prefixo (`/init`, `/model`, …).
+> No **OpenCode** e no **Codex**, os comandos são prefixados (`/dimmy-dev-init`, `/dimmy-dev-model`, …). No **Claude Code** e no **Antigravity**, a invocação permanece sem prefixo (`/init`, `/model`, …) — ambos namespaceiam nativamente (Claude por `/plugin:cmd`, Antigravity por bundle próprio).
 
 ### Claude Code
 
@@ -307,9 +309,23 @@ node scripts/project-dimmy.mjs --apply   # gera .opencode/ a partir do canônico
 mkdir -p ~/.config/opencode && cp -R .opencode/. ~/.config/opencode/
 ```
 
+### Antigravity
+
+O Antigravity CLI (AGY CLI) instala plugins como bundles nativos sob `~/.gemini/antigravity-cli/plugins/`. Copie o **conteúdo** do `.antigravity/` gerado para um diretório de bundle por plugin:
+
+```bash
+git clone https://github.com/tarsaparajo/dimmy-dev
+cd dimmy-dev
+node scripts/project-dimmy.mjs --apply   # gera .antigravity/ a partir do canônico
+mkdir -p ~/.gemini/antigravity-cli/plugins/dimmy-dev
+cp -R .antigravity/. ~/.gemini/antigravity-cli/plugins/dimmy-dev/
+```
+
+> O `/.` final mescla o conteúdo da pasta no diretório do bundle. O Antigravity lê o `plugin.json` do bundle mais seus `skills/`, `agents/` e `hooks.json`. Toda a infra não-padrão vive sob `.antigravity/_dimmy-dev/`, então o plugin instala limpo ao lado de qualquer outro. O hook do Antigravity é *best-effort* (degradação graciosa); a superfície de capacidade (agentes/skills) tem paridade plena com os demais providers.
+
 ### Re-projetar os dotfolders
 
-Os dotfolders `.codex/` e `.opencode/` são gerados a partir da fonte canônica (`agents/`, `skills/`, `schemas/`, `_core/`, `manifests/`). Para regenerá-los após qualquer mudança:
+Os dotfolders `.codex/`, `.opencode/` e `.antigravity/` são gerados a partir da fonte canônica (`agents/`, `skills/`, `schemas/`, `_core/`, `manifests/`). Para regenerá-los após qualquer mudança:
 
 ```bash
 node scripts/project-dimmy.mjs --apply

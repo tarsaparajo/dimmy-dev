@@ -11,3 +11,4 @@ __pycache__/
 # Projecoes geradas por scripts/project.js (regeneraveis a partir do canonico + manifests)
 .opencode/
 .codex/
+.antigravity/

@@ -4,6 +4,30 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.36.0] - 2026-07-09
+
+### Minor — Antigravity (AGY CLI) como quarto provider + Council no README
+
+Adiciona **Google Antigravity (Antigravity CLI / AGY CLI)** como o quarto provider de pleno direito do dimmy-dev, com paridade de capacidade a Claude Code, OpenCode e Codex. Mudanca aditiva e backward-compatible: a projecao dos tres providers existentes e byte-identica a antes; o novo `.antigravity/` e um alvo de projecao adicional, opt-in por install. `affects_materialized_projects: false` (`chain_continuity_bump`).
+
+#### Added
+
+- **Provider `antigravity-home`.** Novo alvo de projecao para o bundle nativo da AGY CLI (instalado em `~/.gemini/antigravity-cli/plugins/<slug>/`): `plugin.json` de bundle (obrigatorio) + `skills/<name>/SKILL.md` + `agents/<fase>/<agente>.md` (aninhados, preservados) + `hooks.json`, com toda a infra nao-padrao isolada no bundle privado `_dimmy-dev/`. Como o Antigravity namespeia plugins nativamente (cada um em seu `plugins/<slug>/`), **nao ha owner-prefix** nas capabilities (diferente de OpenCode/Codex; igual ao Claude).
+  - `adapters/registry.json` — entrada `antigravity-home` (target `antigravity`, root `.antigravity`, `stability: stable`).
+  - `engine/providers/antigravity-home.js` (novo) — `planOperations` estilo `codex-home.js`: `agents`/`skills` via `defaultCopy` (subpath aninhado preservado) + `opScaffold` de `plugin.json`.
+  - `engine/frontmatter.js` — target `antigravity`: mantem `name`+`description`, remapeia `identifier`->`name` (sem prefix), dropa `color`/`tools`/`model`/`argument-hint`/`allowed-tools`/`non_user_invocable`/`protocol_skill_role`.
+  - `engine/builder.js` — generator `antigravity:plugin-json`: `name`/`version`/`description` de `.claude-plugin/plugin.json` + `agents[]` (paths reais aninhados) + `skills[]` (invocaveis, excluindo as protocolares non_user_invocable). Deterministico (ordenado, sem timestamp) para o drift-guard.
+  - `engine/compliance.js` — `.antigravity/agents` no guard de model-drop; `engine/helpers.js` — `.antigravity` em `PLATFORM_SOURCE_PATH_OWNERS`.
+  - `manifests/modules.json` — `"antigravity"` no `targets[]` dos 7 modulos de conteudo (agents, skills, schemas, hooks-canonical, templates, core-doctrine, migrations).
+- **Adapters de provider.** `providers/antigravity/hooks.json` (PostToolUse + Stop, command apontando para o adapter no bundle) + `providers/antigravity/hooks/antigravity_hook_adapter.py` (casca fina, clone do padrao Codex — normaliza o evento de fim-de-sessao -> `SessionEnd` e delega ao hook canonico provider-agnostico). `adapters/providers/antigravity-home.md` (doc-contrato). Hook **best-effort** com degradacao graciosa: o suporte a command-hooks em bundle da AGY CLI e a superficie menos documentada dos quatro providers, entao os nomes de evento sao provisorios e, se o adapter nao disparar, degrada para latencia de freshness (heartbeat/staleness), nunca correcao.
+- **Driver.** `scripts/project-dimmy.mjs` projeta e namespeia `.antigravity/`: bundle privado `_dimmy-dev/` (doutrina + schemas + templates + migrations + hooks + knowledge), strip das skills protocolares da raiz de `skills/`, hooks.json no root do bundle + scripts no `_dimmy-dev/hooks/`, provenance stamp.
+- **Instalacao.** Nova secao `### Antigravity` no README + linha na matriz de paridade de hook em `providers/README.md`.
+
+#### Documentation
+
+- **Council no README.** `/council` e `/council-idea` (existentes desde v1.32.0) adicionados a subsecao `#### Briefing` da tabela de skills do README, no mesmo estilo das demais. (`/council-archetypes` permanece interno — non_user_invocable — e nao e listado.)
+- Badge de providers, contagem (`Providers | 4`), prosa multi-provider e linha `**Natureza:**` do `AGENTS.md` atualizadas para incluir Antigravity.
+
 ## [1.35.1] - 2026-07-06
 
 ### Patch — fix da ordem da Lente 32 na Onda 8 + sweep de coerencia pos-auditoria (v1.34.0/v1.35.0)
