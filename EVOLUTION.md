@@ -8,6 +8,10 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.38.0] - 2026-07-10
+
+**Sem mudanca de conformidade multi-provider ou namespacing.** A release adiciona o nucleo deterministico do `/brain-map rebuild` — o script stdlib `hooks/brain_rebuild.py` — replicando o padrao ja estabelecido `hooks/derive_dag.py` <-> agente `dag-derive`. O script e ferramenta de MANUTENCAO do grafo (rodado pelo agente `brain-map`), **nao** um hook de evento: entra no modulo `hooks-canonical` e projeta verbatim para os quatro providers pela maquinaria existente (identico a `derive_dag.py`; nao entra em `hooks.json` nem nos adapters de provider). A fronteira de excecao dos underscores semanticos permanece intacta; o schema do `.db`/projecoes fica em 1.3 (mudanca de gerador, nao de dados). Reprojetado via `node scripts/project-dimmy.mjs --apply`. Fora do escopo estreito deste ledger — detalhes em `CHANGELOG.md` [1.38.0].
+
 ## [1.37.0] - 2026-07-09
 
 **Sem mudanca de conformidade multi-provider ou namespacing.** A release adiciona a capacidade transversal opt-in **Product Vision** (skill `/product-vision` + agente `product-vision-writer` + skill protocolar `product-vision-narrative`). Todos entram na projecao multi-provider pela maquinaria existente, identica aos quatro providers: a skill invocavel + o agente vao para as superficies padrao; a skill protocolar (`non_user_invocable`) e roteada para o bundle privado `_dimmy-dev/knowledge/` (Codex/Antigravity) e nao vira comando exposto — deteccao automatica pelo `project-dimmy.mjs` (regex `non_user_invocable`), sem registro manual. Nenhuma mudanca de substrato do Brain; modelo freeform sem schema dedicado; a fronteira de excecao dos underscores semanticos permanece intacta. Reprojetado via `node scripts/project-dimmy.mjs --apply`. Fora do escopo estreito deste ledger — detalhes em `CHANGELOG.md` [1.37.0].

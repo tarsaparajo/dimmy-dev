@@ -1,6 +1,6 @@
 ---
 description: "Regenera o mapa textual do Brain (AGENTS.md; substrato real, CLAUDE.md e symlink) e o snapshot do grafo materializado (_graph/edges.yaml + index.yaml). Modos: rebuild (default), check (dry-run), reverse-link-only (back-fill de consumers[]), auto-fix (v1.5.0+ — corrige automaticamente quebras detectaveis com diff antes/depois e human-gate). v1.9.0+: rebuild invoca project-structure-curator no passo final para manter {repo-root}/AGENTS.md vivo (com CLAUDE.md symlink) (estrutura + apontamentos core/ + versoes plugin/briefing)."
-argument-hint: "[rebuild|check|reverse-link-only|auto-fix]"
+argument-hint: "[rebuild|check|reverse-link-only|auto-fix] [--status-only <task-path>]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
@@ -20,8 +20,9 @@ Esta skill aciona o agente `brain-map` no modo apropriado.
 ## Argumentos
 
 - Sem argumento: `rebuild` (default).
-- `rebuild`: varre Brain inteiro, regenera AGENTS.md (com CLAUDE.md symlink), edges.yaml, index.yaml. Move snapshot anterior para `_graph/history/` (mantem ate 10 historicos).
-- `check`: dry-run. Computa o que seria o snapshot novo, **nao grava**, reporta diff vs ultimo snapshot. Usar antes de wave-review/spec-review para garantir snapshot atualizado sem mutacao.
+- `rebuild`: **(v1.38.0 — nucleo deterministico)** aciona o agente `brain-map`, que roda `hooks/brain_rebuild.py rebuild`, revisa o report JSON no human-gate, comita via `--apply` (`brain.db` + edges.yaml + index.yaml + AGENTS.md com CLAUDE.md symlink), e aplica o residuo (back-fill de consumers[], autofix P19) + invoca `project-structure-curator`. Historico vive na tabela `snapshots` do `.db` (v1.34.0 — `_graph/history/` aposentado).
+- `check`: dry-run. Roda `hooks/brain_rebuild.py check` (mesmo pipeline, **nao grava**), reporta diff vs snapshot em disco. Usar antes de wave-review/spec-review.
+- `rebuild --status-only <task-path>`: **(v1.38.0)** fast-path para done-flip trivial (`pending->done`) — 1 invocacao, sem gate. Recusa se qualquer outro arquivo mudou.
 - `reverse-link-only`: nao regenera AGENTS.md (substrato real; CLAUDE.md e symlink) nem snapshot inteiro. Apenas faz back-fill de `consumers[]` no frontmatter dos artefatos-alvo dos edges descobertos desde o ultimo run. Mais barato — usar apos um agente escrever artefato com novos `sources[]` ou `anchor_refs[]` apontando para alvos.
 - `auto-fix` (v1.5.0+): le snapshot corrente, detecta categorias de quebra **automaticamente corrigiveis**, propoe diff antes/depois por correcao com **human-gate por correcao** (aprovar/rejeitar/editar) e aplica as aprovadas. Pre-requisito: snapshot fresh (executa `check` interno antes; se diff != 0, sugere `rebuild` e aborta). Categorias suportadas: (1) `broken_anchor_with_renamed_target` — quando `from` referencia path que nao existe mas existe path semanticamente similar (Levenshtein <= 3 ou prefix-match em `git log --diff-filter=R`); (2) `missing_back_link` — quando edge tem `to` valido com frontmatter editavel mas `consumers[]` nao lista a `from`; (3) `frontmatter_inconsistency` — `sources[]` declarado em uma direcao mas `consumers[]` correspondente ausente do destino, ou vice-versa; (4) `bidirectional_pair_drift` — par bidirecional com apenas um lado materializado. Cada correcao recebe `evidence{}` com explicacao da deteccao. NAO suporta: criacao de artefatos novos, alteracao de conteudo semantico fora do frontmatter, fix de divergencias canonicas (revisao humana sempre).
 
@@ -60,29 +61,19 @@ Aplicaveis a `rebuild`, `check`, e `reverse-link-only`:
 3. Reportar a track ativa para o usuario antes de prosseguir.
 4. Determinar o modo:
    - Sem argumento: `rebuild`.
-   - Com argumento: validar que o valor e um dos modos suportados (`rebuild`, `check`, `reverse-link-only`, `auto-fix`); caso contrario, listar opcoes e pedir esclarecimento.
-5. Acionar agente `brain-map` passando `mode: <rebuild|check|reverse-link-only|auto-fix>`.
+   - Com argumento: validar que o valor e um dos modos suportados (`rebuild`, `check`, `reverse-link-only`, `auto-fix`, ou `rebuild --status-only <task-path>`); caso contrario, listar opcoes e pedir esclarecimento.
+5. Acionar agente `brain-map` passando `mode: <...>`.
 6. O agente:
    - Resolve `active_track`.
-   - **Modo `rebuild`:**
-     - Carrega snapshot anterior (se existe) para preservar `created_at` por edge e calcular diff.
-     - Glob de todos os .md em `{brain}/` exceto `_graph/` e `operational/logs/`.
-     - Para cada artefato: parsear frontmatter (`sources`, `consumers`, `anchor_refs`, `manual_edges`); extrair edges candidatos; computar `id` por hash determinista; classificar `status` (`valid`/`stale`/`broken`) conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 4.
-     - De-duplicar (mesmo `id` = mesmo edge); preservar `created_at` do snapshot anterior; atualizar `last_verified_at`.
-     - Computar `bidirectional_pair` para edges com reverso natural.
-     - Materializar `_graph/edges.yaml` + `_graph/index.yaml`.
-     - Mover snapshot anterior para `_graph/history/edges-{run_id}.yaml`.
-     - Regenerar `{slug}-brain/AGENTS.md` (mapa textual; substrato real, CLAUDE.md e symlink) com a secao "Status do Grafo" apontando para o novo snapshot.
-     - **Computa transicoes de status (v0.7.0+):** edges cujo `id` existia no snapshot anterior recebem classificacao de transicao (`valid -> stale`, `valid -> broken`, `stale -> broken`, `stale -> valid`, `broken -> valid`, `broken -> stale`). Materializa em `index.yaml#stale_transitions[]`, `broken_transitions[]`, `resolved_transitions[]` (delta — nao acumula entre runs). Conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.
-     - **Detecta sub-status `stale_by_phase2_reprocessing` (v1.1.0+):** para cada edge classificado `stale`, verificar 4 condicoes (Secao 4.1 de `_core/ANCHOR_RESOLUTION_PROTOCOL.md`): `to` esta nas 14 lentes elegiveis a Phase 2; `to` tem secao `phase_2_delta`; `last_modified(phase_2_delta)` > `last_modified(from)`; `last_modified(phase_1_block)` <= `last_modified(from)`. Se todas valem: gravar `stale_reason: phase2_reprocessing` no edge e contabilizar separadamente em `index.yaml#stale_by_phase2_reprocessing_transitions[]`.
-     - Reportar resumo: artefatos varridos, edges totais, edges novos, edges removidos, edges quebrados (`broken`), edges defasados (`stale`), artefatos orfaos detectados, divergencias canonicas (se branch), **transicoes de status desde ultimo run** (drift novo, drift resolvido, escalacoes).
-     - **Popula `canonical_description` no node_index (v1.9.0+, Step 4.6 do agent):** cada entry do node_index recebe descricao enxuta de uma linha extraida via cascata canonica (frontmatter `description:` → `discriminator:` → primeiro H1 → `core_artifact_id` traduzido → fallback canonico por path). Consumido pelo curator no passo final.
-     - **Invoca `project-structure-curator` (v1.9.0+, Step 15.5 do agent):** apos `{brain}/AGENTS.md` (substrato real; CLAUDE.md e symlink) regenerado, curator e invocado em modo `default` para atualizar `{repo-root}/AGENTS.md` (com CLAUDE.md symlink): linha `**Plugin:** vX.Y.Z` sincronizada com `metadata.yaml#plugin_version`, linha `**Briefing atual:** vX.Y.Z` sincronizada com `briefing.md#version`, secao "Estrutura do Projeto" refletindo Brain + App + core/ apontado, secao "Pasta `core/` — Apontamentos Vivos" com artefatos apontados pelo briefing. Curator opera **read-from-snapshot-only** (consome apenas `index.yaml` + `{slug}-brain/AGENTS.md` + `{repo-root}/AGENTS.md` — token-efficient). Trunk-only (modo branch nao invoca curator).
-   - **Modo `check`:**
-     - Roda exatamente o mesmo pipeline do `rebuild`, mas grava nada.
-     - Reporta diff completo: o que seria adicionado, removido, alterado de status. Se diff vazio, declara snapshot atual como fresh.
-     - **Lista transicoes que seriam materializadas (v0.7.0+)** sem grava-las.
-     - **Lista transicoes para `stale_by_phase2_reprocessing` (v1.1.0+)** separadamente das transicoes `stale` regulares — severidade `medium`, sugere `/spec-review` nas fatias afetadas mas nao bloqueia.
+   - **Modo `rebuild` (v1.38.0 — nucleo deterministico):**
+     - Roda `python3 "${CLAUDE_PLUGIN_ROOT}/hooks/brain_rebuild.py" rebuild --self-check --root {repo-root}` (dry-report). O script faz TODO o grunt work deterministico: varredura incremental SHA-256, extracao de edges, node_id/rename/auto-migracao, id+status, UPSERT no `brain.db`, projecao enxuta de `edges.yaml`/`index.yaml` (schema 1.3), geracao do `AGENTS.md` (arvore sem historia), contadores derivados. Detalhes em `agents/transversal/brain-map.md#fluxo-de-operacao-modo-rebuild`.
+     - Revisa o **report JSON** (totais, incremental, diff, `gate`). Exit `0` limpo (nada a fazer) / `2` gate.
+     - **Human-gate** (exit 2): apresenta `new_broken`/`new_stale`/`node_renames`/`cohesive_set_autofix`/`inline_link_ambiguous`/`consumers_backfill`/`frontmatter_warnings`.
+     - Comita: `python3 "${CLAUDE_PLUGIN_ROOT}/hooks/brain_rebuild.py" rebuild --apply --root {repo-root}` (grava `.db` + YAMLs + `AGENTS.md` + symlink + `sdd_progress`).
+     - Aplica o residuo semantico (edits cirurgicos de `consumers[]` back-fill + autofix P19 aprovado — o AGENTE escreve, nao o script; "no reverse writes").
+     - **Invoca `project-structure-curator`** (trunk-only): atualiza `{repo-root}/AGENTS.md` (linha `**Plugin:** vX.Y.Z`, `**Briefing atual:** vX.Y.Z`, secoes Estrutura + core/). Read-from-snapshot-only.
+   - **Modo `check`:** roda `python3 "${CLAUDE_PLUGIN_ROOT}/hooks/brain_rebuild.py" check --root {repo-root}` — mesmo pipeline, **nao grava**, imprime o mesmo report JSON. Exit `2` se ha drift; `0` se o grafo em disco ja reflete a realidade.
+   - **Modo `rebuild --status-only <task-path>`:** roda `python3 "${CLAUDE_PLUGIN_ROOT}/hooks/brain_rebuild.py" rebuild --status-only <task-path> --apply --root {repo-root}`. Fast-path done-flip; recusa (`refused: true`, exit 2) se qualquer outro arquivo mudou.
    - **Modo `reverse-link-only`:**
      - Le snapshot atual.
      - Identifica edges descobertos desde o ultimo back-fill (delta).

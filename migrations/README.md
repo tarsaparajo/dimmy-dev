@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
-last_updated: "2026-07-09"
-total_migrations: 48
+last_updated: "2026-07-10"
+total_migrations: 49
 ---
 
 # Migrations Index
@@ -65,6 +65,7 @@ total_migrations: 48
 | 1.33.0 | 1.34.0 | graph_schema, metadata_yaml_schema, folder_layout | complex | false |
 | 1.34.0 | 1.35.0 | chain_continuity_bump | trivial | true |
 | 1.35.0 | 1.35.1 | chain_continuity_bump | trivial | true |
+| 1.37.0 | 1.38.0 | graph_projection_format | moderate | false |
 
 > **Nota (v1.30.0):** as versoes v1.29.1–v1.29.4 foram fixes plugin-side de projecao (sem migracao de projeto materializado); a cadeia salta de v1.29.0 para v1.29.4 como ponto de partida da migracao de namespacing. A migracao `v1.29.4-to-v1.30.0` tem `scope: provider_install` / `affects_materialized_projects: false` — muda o **layout do dotfolder instalado** (OpenCode/Codex), nao o Brain do projeto. Aplicavel via os passos no proprio arquivo de migracao (ou `/migrate-project`, que a reconhece como cadeia pendente quando `metadata.yaml#plugin_version < 1.30.0`).
 
@@ -77,6 +78,8 @@ total_migrations: 48
 > **Nota (v1.35.1):** a migracao `v1.35.0-to-v1.35.1` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) — patch de coerencia pos-auditoria: fix da ordem da Lente 32 na Onda 8 (`8,18,26,30,32`, alinhando 13 fontes canonicas; DAG regenerado via `/derive-dag`), sweep de linguagem "sincronia bidirecional"→"derivacao" (30 axis-cross + 2 docs) e stragglers doc do v1.34.0 (GUIDE/brain-trend/brain-map). Tudo `_core/`/tooling do plugin lido em runtime; nenhum substrato materializado muda. A migracao so preserva a continuidade da cadeia.
 
 > **Nota (v1.37.0):** a migracao `v1.36.0-to-v1.37.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — adiciona a capacidade transversal opt-in **Product Vision** (skill `/product-vision` + agente `product-vision-writer` + skill protocolar `product-vision-narrative`), que materializa um documento de visao de produto ponta a ponta em `core/product-vision/` (modelo freeform, sem schema dedicado) recomendado como primeira etapa antes do `briefing-ingest`, destilavel via `/canonize`. Tambem completa o README com agentes/skills que faltavam (`briefing-council`, `dag-derive`, `/derive-dag`). Auto-descoberto (agents/ e skills/ globbed); nenhum contrato de projeto materializado muda; a migracao so preserva a continuidade da cadeia.
+
+> **Nota (v1.38.0):** a migracao `v1.37.0-to-v1.38.0` **afeta projetos materializados de forma COSMETICA** (`affects_materialized_projects: true`, `complexity: moderate`, `auto_applicable: false`). Extrai o nucleo mecanico do `/brain-map rebuild` para o script stdlib deterministico `hooks/brain_rebuild.py` (padrao `derive_dag.py`). O schema do `.db` e das projecoes permanece **1.3** (v1.34.0) — e mudanca de *gerador*, nao de *dados*. No primeiro `/brain-map rebuild` pos-upgrade, o emitter deterministico re-normaliza a **formatacao** de `edges.yaml`/`index.yaml` (ordenacao/quoting); o conteudo semantico e identico e os ~50 consumidores graph-first nao mudam. O diff cosmetico deve ser commitado. Rollback total via git revert (o `.db` e sempre reconstruivel dos `.md`). Ver o arquivo da migracao para Steps/Verification/Rollback.
 
 > **Nota (v1.36.0):** a migracao `v1.35.1-to-v1.36.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — adiciona **Antigravity (AGY CLI) como quarto provider** (registry + `engine/providers/antigravity-home.js` + target `antigravity` no frontmatter + generator `antigravity:plugin-json` + `targets[]` em `modules.json` + `providers/antigravity/` + driver) e o Council no README. A projecao de Claude/OpenCode/Codex e inalterada; o novo `.antigravity/` e alvo adicional opt-in por install. Nenhum contrato de projeto materializado muda; a migracao so preserva a continuidade da cadeia.
 

@@ -4,6 +4,27 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.38.0] - 2026-07-10
+
+### Minor — Núcleo determinístico do `/brain-map rebuild` (`hooks/brain_rebuild.py`)
+
+Extrai o grunt work mecânico do `brain-map` para um **script stdlib determinístico** — replicando o padrão canônico `hooks/derive_dag.py` ↔ agente `dag-derive` (script faz o trabalho, agente só julga e faz o human-gate). Resolve o defeito de complexidade relatado: o rebuild era **executado por um agente LLM no loop** (~450 linhas de algoritmo em prosa, dezenas de tool-calls sequenciais com latência de inferência entre cada), fazendo 1 linha de mudança (`status: pending → done`) custar 10-16 min. A camada de dados já era incremental desde v1.34.0 (SHA-256 no `.db`); o que faltava era a **execução determinística** — a recomendação nº 3 do audit ("extrair o núcleo para um script"). Agora o rebuild é 1 invocação (~segundos). Aditiva; o `.db`/YAML/AGENTS.md gerados seguem o mesmo schema (1.3) — é mudança de *gerador*, não de *dados*.
+
+#### Added
+
+- **Script `hooks/brain_rebuild.py`** — núcleo determinístico stdlib-only (`sqlite3`+`hashlib`+`re`+`glob`+`os`+`json`, sem PyYAML — frontmatter por regex de vocabulário fechado). Faz os passos mecânicos do rebuild: varredura incremental SHA-256 (`{unchanged,changed,new,missing}`), extração de edges por discovery-kind (`sources`/`consumers`, `anchor_refs.*`, `spec_anchors.{invariants,slos,bdd_scenarios}`, `manual_edges`, `canonical_adr_invalidated`, inline-links de seção de referência, P19 `cohesive_index`/`cohesive_fragment`, `provenance.consults_canonical`), resolução de `node_id = {phase}:{id}` + rename + `previous_paths[]` FIFO(5) + **auto-migração de âncoras** (rename não gera falso `broken`), `edge.id` estável (§5 normalização), status valid/stale/broken (seção via `section_index` O(1); `phase2_reprocessing`; `consults_canonical` nunca stale-by-mtime), `bidirectional_pair`, UPSERT no `brain.db` (todas as tabelas + `snapshots` + contadores por VIEW), projeção enxuta de `edges.yaml`/`index.yaml` (emitter hand-rolled diff-stable) e `AGENTS.md` (árvore sem história), `stale_history` persistente, transições delta, contadores derivados em `metadata.yaml#sdd_progress`. **`_strategic/` sempre excluído** (v1.24.0+).
+- **Modos** (espelham `derive_dag.py`): `rebuild` (dry-report + three-way diff + exit 2 no gate), `rebuild --apply` (comita `.db` temp → `brain.db` via `os.replace` atômico + YAMLs + AGENTS.md + symlink + `sdd_progress`), `check` (dry-run read-only, exit 2 se drift), **`rebuild --status-only <task-path>`** (fast-path done-flip: 1 invocação sem gate; guard recusa se qualquer outro arquivo mudou), `--self-check` (relê a projeção YAML e afirma == `.db`).
+- **Contrato "no reverse writes" preservado:** o script gera `.md → .db → yaml`, nunca escreve na fonte `.md`. Back-fill de `consumers[]` e auto-correção P19 são **emitidos como worklist** no report JSON — o agente aplica os edits cirúrgicos após o human-gate.
+
+#### Changed
+
+- **`agents/transversal/brain-map.md`** — encolhido de 864 → ~430 linhas. A seção `rebuild` (~450 linhas de algoritmo em prosa) foi substituída por "rode o script, revise o report JSON, aplique o resíduo, invoque o curator" + o schema do report JSON. Doutrina (no-reverse-writes, graph-first, session-heartbeat), modos `check`/`reverse-link-only`/`auto-fix` e contrato do curator preservados. Tabela de modos atualizada + novo modo `rebuild --status-only`.
+- **`skills/brain-map/SKILL.md`** — instruções apontam para o script; `argument-hint` ganha `--status-only`; removida a menção pré-v1.34.0 de mover snapshot para `_graph/history/`.
+
+#### Migration
+
+- **`migrations/v1.37.0-to-v1.38.0.md`** (`affects_materialized_projects: true`, `complexity: moderate`) — o primeiro `/brain-map rebuild` pós-upgrade re-normaliza a formatação de `edges.yaml`/`index.yaml` (emitter determinístico vs saída histórica do LLM). Os ~50 consumidores graph-first leem semanticamente (sem quebra); o diff no git é cosmético e deve ser commitado. Rollback: reverter o commit (o `.db` é sempre reconstruível dos `.md`).
+
 ## [1.37.0] - 2026-07-09
 
 ### Minor — Product Vision: capacidade transversal opt-in pré-briefing

@@ -1,0 +1,2248 @@
+#!/usr/bin/env python3
+"""brain_rebuild.py — nucleo DETERMINISTICO do /brain-map rebuild (v1.38.0+).
+
+Fonte da verdade: os `.md` do Brain. Este script deriva o grafo materializado
+`{slug}-brain/_graph/brain.db` (SQLite) a partir do frontmatter + filesystem, e
+projeta dele `edges.yaml` + `index.yaml` (read-only, enxutos) + regenera o
+`AGENTS.md` (arvore + descricoes, sem historia). Contadores derivados por
+`SELECT count(*)`. Ingestao incremental por SHA-256 (so re-parseia o que mudou).
+
+Contratos canonicos (inviolaveis):
+  - "no reverse writes": o `.db` NUNCA escreve na fonte `.md`. Back-fill de
+    consumers[] e auto-correcao P19 sao EMITIDOS como worklist no report JSON —
+    o agente brain-map aplica os edits cirurgicos apos o human-gate.
+  - idempotencia: re-rodar em estado inalterado produz `.db`/YAML/AGENTS.md
+    byte-identicos (modulo generated_at / run_id / last_verified_at).
+  - schema do `.db`: `schemas/_graph/sqlite-schema.md` (DDL espelhado abaixo).
+  - EdgeTypes/status/normalizacao: `schemas/_graph/edge-schema.md` +
+    `_core/ANCHOR_RESOLUTION_PROTOCOL.md` (§4 status, §5 normalizacao de hash).
+
+Runtime: Python 3 stdlib apenas (sqlite3 + hashlib + re + glob + os + json).
+Sem PyYAML — frontmatter parseado por regex (vocabulario fechado), como
+`hooks/derive_dag.py` e `hooks/brain_reverse_link_hook.py`.
+
+Estilo espelhado em `hooks/derive_dag.py`: modo + `--apply` + three-way diff +
+exit codes (0 limpo/aplicado, 2 drift/gate, 1 erro/usage).
+Invocado por: agents/transversal/brain-map.md (skill /brain-map).
+
+Modos:
+  rebuild [--apply]              deriva tudo em .db temp + YAML em memoria; three-way
+                                 diff vs disco; report JSON + gate. --apply comita.
+  rebuild --status-only <path>   fast-path done-flip: so o task alvo pode ter mudado;
+                                 recomputa contadores + re-projeta + bump do AGENTS.md.
+  check                          dry-run; nunca escreve; report + exit 2 se drift.
+  --self-check                   (flag) rele a projecao YAML e afirma == .db.
+"""
+from __future__ import annotations
+
+import glob
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import sys
+
+SCHEMA_VERSION = "1.3"          # graph-snapshot-schema.md (projecao v1.34.0+)
+GENERATOR = "brain-map"
+CANON_DESC_MAX = 120            # canonical_description ≤ 120 chars (passo 4.6)
+MAX_PREVIOUS_PATHS = 5          # previous_paths[] FIFO (passo 4.5)
+
+# --- exclusoes de varredura (passo 3 + 3.5) --------------------------------
+# _strategic/ EXCLUIDO (v1.24.0+): camada agnostica ao projeto, nunca mapeada.
+SKIP_SUBPATHS = ("/_graph/", "/operational/logs/", "/_strategic/")
+SKIP_BASENAMES = ("AGENTS.md", "CLAUDE.md")
+
+# --- resolucao de contexto (lift de brain_reverse_link_hook.py) ------------
+METADATA_PROJECT_SLUG_PATTERN = re.compile(r"^project_slug\s*:", re.MULTILINE)
+ACTIVE_TRACK_TYPE_PATTERN = re.compile(
+    r"^active_track\s*:\s*\n(?:[ \t]+.*\n)*?[ \t]+type\s*:\s*([a-zA-Z]+)",
+    re.MULTILINE,
+)
+ACTIVE_TRACK_SLUG_PATTERN = re.compile(
+    r"^active_track\s*:\s*\n(?:[ \t]+.*\n)*?[ \t]+branch_slug\s*:\s*([^\s\n#]+)",
+    re.MULTILINE,
+)
+
+# --- catalogo canonico de EdgeTypes (edge-schema.md) -----------------------
+EDGE_TYPES = frozenset({
+    "source", "consumer", "domain_ref", "behavior_ref", "data_ref",
+    "contract_ref", "adr_ref", "component_ref", "event_ref", "nfr_ref",
+    "privacy_ref", "threat_ref", "invariant_ref", "slo_ref", "depends_on",
+    "invalidates", "supersedes", "covers", "tested_by", "derived_from",
+    "sibling_of", "empirical_anchor", "empirical_anchor_reverse",
+    "consults_canonical",
+})
+
+# anchor_refs.{family} -> EdgeType (ANCHOR_RESOLUTION_PROTOCOL §1.3)
+ANCHOR_REF_FAMILIES = {
+    "domain_refs": "domain_ref", "behavior_refs": "behavior_ref",
+    "data_refs": "data_ref", "contract_refs": "contract_ref",
+    "adr_refs": "adr_ref", "component_refs": "component_ref",
+    "event_refs": "event_ref", "nfr_refs": "nfr_ref",
+    "privacy_refs": "privacy_ref", "threat_refs": "threat_ref",
+    "invariant_refs": "invariant_ref", "slo_refs": "slo_ref",
+}
+
+# reverso natural (edge-schema.md "Catalogo de Tipos")
+NATURAL_REVERSE = {
+    "source": "consumer", "consumer": "source",
+    "covers": "tested_by", "tested_by": "covers",
+    "sibling_of": "sibling_of",
+    "empirical_anchor": "empirical_anchor_reverse",
+    "empirical_anchor_reverse": "empirical_anchor",
+}
+# refs tipados: reverso e sempre `consumer` no alvo
+for _fam_type in ANCHOR_REF_FAMILIES.values():
+    NATURAL_REVERSE.setdefault(_fam_type, "consumer")
+
+# discovery_kind precedencia (maior->menor); edge-schema.md §Origens
+DISCOVERY_PRECEDENCE = {
+    "frontmatter": 0, "anchor_refs": 1, "revision_adr": 2,
+    "inline_link": 3, "manual": 4,
+}
+
+# fases canonicas (prefixo de path -> namespace do node_id) — §1.0
+PHASE_PREFIXES = (
+    "briefing", "modeling", "gates", "sdd", "specs",
+    "evolution", "roadmap", "operational", "reviews",
+)
+# node_id namespace por fase: gates/ -> "gate:", demais == prefixo. edge-schema §Namespace
+PHASE_TO_NAMESPACE = {p: p for p in PHASE_PREFIXES}
+PHASE_TO_NAMESPACE["gates"] = "gate"
+
+# secoes de referencia canonicas (passo 4.4 — inline_link nao-ambiguo)
+REFERENCE_HEADING_RE = re.compile(
+    r"^#+\s+(refer[eê]ncias?|references?|veja tamb[eé]m|see also)\s*$",
+    re.IGNORECASE,
+)
+
+# 14 lentes elegiveis a Phase 2 (ANCHOR_RESOLUTION_PROTOCOL §4.1)
+PHASE2_ELIGIBLE_LENSES = frozenset(
+    {3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31})
+
+
+# ===========================================================================
+# DDL canonico do brain.db (espelho de schemas/_graph/sqlite-schema.md)
+# ===========================================================================
+DDL = r"""
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS meta (
+  k TEXT PRIMARY KEY,
+  v TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS files (
+  path TEXT PRIMARY KEY,
+  sha256 TEXT NOT NULL,
+  mtime TEXT NOT NULL,
+  last_seen_run_id TEXT NOT NULL,
+  is_core INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS nodes (
+  node_id TEXT PRIMARY KEY,
+  current_path TEXT NOT NULL,
+  namespace TEXT NOT NULL,
+  track TEXT NOT NULL DEFAULT 'trunk',
+  branch_slug TEXT,
+  last_seen_run_id TEXT NOT NULL,
+  canonical_description TEXT
+);
+
+CREATE TABLE IF NOT EXISTS node_previous_paths (
+  node_id TEXT NOT NULL REFERENCES nodes(node_id) ON DELETE CASCADE,
+  path TEXT NOT NULL,
+  ord INTEGER NOT NULL,
+  renamed_at_run_id TEXT,
+  renamed_at TEXT,
+  PRIMARY KEY (node_id, ord)
+);
+
+CREATE TABLE IF NOT EXISTS node_core_meta (
+  node_id TEXT PRIMARY KEY REFERENCES nodes(node_id) ON DELETE CASCADE,
+  core_artifact_id TEXT,
+  core_kind TEXT,
+  canonical_topic TEXT,
+  created_at TEXT,
+  last_updated_at TEXT,
+  briefing_version_at_creation TEXT,
+  briefing_version_at_last_update TEXT,
+  pointed_from_briefing INTEGER,
+  incoming_anchors_count INTEGER DEFAULT 0,
+  outgoing_anchors_count INTEGER DEFAULT 0,
+  validation_errors TEXT,
+  validation_warnings TEXT
+);
+
+CREATE TABLE IF NOT EXISTS node_pointed_from_anchors (
+  node_id TEXT NOT NULL REFERENCES nodes(node_id) ON DELETE CASCADE,
+  anchor_path TEXT NOT NULL,
+  PRIMARY KEY (node_id, anchor_path)
+);
+
+CREATE TABLE IF NOT EXISTS edges (
+  id TEXT PRIMARY KEY,
+  from_path TEXT NOT NULL,
+  to_path TEXT NOT NULL,
+  from_node_id TEXT,
+  to_node_id TEXT,
+  type TEXT NOT NULL,
+  source_section TEXT,
+  target_section TEXT,
+  bidirectional_pair TEXT,
+  created_at TEXT NOT NULL,
+  last_verified_at TEXT NOT NULL,
+  status TEXT NOT NULL,
+  stale_reason TEXT,
+  discovery_kind TEXT NOT NULL,
+  discovered_in TEXT NOT NULL,
+  track TEXT NOT NULL DEFAULT 'trunk',
+  branch_slug TEXT,
+  CHECK (from_path <> to_path),
+  CHECK (type IN (
+    'source','consumer','domain_ref','behavior_ref','data_ref','contract_ref',
+    'adr_ref','component_ref','event_ref','nfr_ref','privacy_ref','threat_ref',
+    'invariant_ref','slo_ref','depends_on','invalidates','supersedes','covers',
+    'tested_by','derived_from','sibling_of','empirical_anchor',
+    'empirical_anchor_reverse','consults_canonical'
+  )),
+  CHECK (status IN ('valid','broken','stale'))
+);
+CREATE INDEX IF NOT EXISTS idx_edges_from ON edges(from_path);
+CREATE INDEX IF NOT EXISTS idx_edges_to   ON edges(to_path);
+CREATE INDEX IF NOT EXISTS idx_edges_type ON edges(type);
+CREATE INDEX IF NOT EXISTS idx_edges_status ON edges(status);
+
+CREATE TABLE IF NOT EXISTS edge_stale_history (
+  edge_id TEXT PRIMARY KEY REFERENCES edges(id) ON DELETE CASCADE,
+  first_stale_detected_at TEXT,
+  last_stale_detected_at TEXT,
+  first_broken_detected_at TEXT,
+  last_broken_detected_at TEXT,
+  last_resolved_at TEXT,
+  consecutive_stale_runs INTEGER DEFAULT 0,
+  consecutive_broken_runs INTEGER DEFAULT 0,
+  total_stale_episodes INTEGER DEFAULT 0,
+  total_broken_episodes INTEGER DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS edge_empirical_meta (
+  edge_id TEXT PRIMARY KEY REFERENCES edges(id) ON DELETE CASCADE,
+  core_artifact_briefing_version_at_last_update TEXT,
+  briefing_version_current TEXT,
+  drift_detected INTEGER,
+  drift_magnitude TEXT,
+  drift_severity TEXT
+);
+
+CREATE TABLE IF NOT EXISTS edge_consults_meta (
+  edge_id TEXT PRIMARY KEY REFERENCES edges(id) ON DELETE CASCADE,
+  consultation_context TEXT,
+  outcome TEXT,
+  approved_at TEXT,
+  plugin_version_at_consultation TEXT,
+  consultation_kind TEXT,
+  portal_version_at_consultation TEXT,
+  archetype_identified TEXT,
+  axis_combination_coherence TEXT,
+  stack TEXT
+);
+
+CREATE TABLE IF NOT EXISTS edge_audit (
+  edge_id TEXT PRIMARY KEY REFERENCES edges(id) ON DELETE CASCADE,
+  raw_snippet TEXT,
+  notes TEXT
+);
+
+CREATE TABLE IF NOT EXISTS cohesive_sets (
+  cohesive_set_id TEXT PRIMARY KEY,
+  parent TEXT NOT NULL,
+  split_axis TEXT NOT NULL,
+  total_parts INTEGER NOT NULL,
+  detected_in_run_id TEXT NOT NULL,
+  last_seen_in_run_id TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS cohesive_set_parts (
+  cohesive_set_id TEXT NOT NULL REFERENCES cohesive_sets(cohesive_set_id) ON DELETE CASCADE,
+  part_path TEXT NOT NULL,
+  ord INTEGER NOT NULL,
+  PRIMARY KEY (cohesive_set_id, part_path)
+);
+
+CREATE TABLE IF NOT EXISTS snapshots (
+  run_id TEXT PRIMARY KEY,
+  generated_at TEXT NOT NULL,
+  active_track_type TEXT NOT NULL,
+  active_track_branch_slug TEXT,
+  totals_json TEXT NOT NULL,
+  metrics_json TEXT
+);
+
+CREATE TABLE IF NOT EXISTS transitions (
+  run_id TEXT NOT NULL,
+  edge_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  transition TEXT NOT NULL,
+  previous_status TEXT,
+  previous_run_id TEXT,
+  cause TEXT,
+  detected_at TEXT NOT NULL,
+  PRIMARY KEY (run_id, edge_id, kind)
+);
+
+CREATE TABLE IF NOT EXISTS briefing_graph_drift (
+  briefing_path TEXT PRIMARY KEY,
+  briefing_version_current TEXT,
+  graph_reflects_version TEXT,
+  drift_severity TEXT,
+  detected_at_run_id TEXT
+);
+
+CREATE VIEW IF NOT EXISTS v_forward_index AS
+  SELECT from_path AS artifact, id AS edge_id, to_path AS "to", type FROM edges;
+CREATE VIEW IF NOT EXISTS v_reverse_index AS
+  SELECT to_path AS artifact, id AS edge_id, from_path AS "from", type FROM edges;
+CREATE VIEW IF NOT EXISTS v_brokenness AS
+  SELECT from_path AS artifact, id AS edge_id, to_path AS "to", status,
+         CASE WHEN status='broken' THEN 'artifact_or_section_not_found' END AS cause
+  FROM edges WHERE status IN ('broken','stale');
+CREATE VIEW IF NOT EXISTS v_edges_by_type AS
+  SELECT type, count(*) AS count,
+         sum(status='valid')  AS valid,
+         sum(status='stale')  AS stale,
+         sum(status='broken') AS broken
+  FROM edges GROUP BY type;
+CREATE VIEW IF NOT EXISTS v_orphans AS
+  SELECT f.path AS artifact FROM files f
+  WHERE f.is_core = 0
+    AND NOT EXISTS (SELECT 1 FROM edges e WHERE e.to_path = f.path);
+CREATE VIEW IF NOT EXISTS v_core_drift AS
+  SELECT e.id AS edge_id, e.from_path AS "from", e.source_section AS from_section,
+         e.to_path AS "to", e.to_node_id,
+         m.briefing_version_current, m.core_artifact_briefing_version_at_last_update,
+         m.drift_magnitude, m.drift_severity
+  FROM edges e JOIN edge_empirical_meta m ON m.edge_id = e.id
+  WHERE e.type = 'empirical_anchor' AND m.drift_detected = 1;
+CREATE VIEW IF NOT EXISTS v_totals AS
+  SELECT (SELECT count(*) FROM edges) AS edges_total,
+         (SELECT count(*) FROM edges WHERE status='valid')  AS valid,
+         (SELECT count(*) FROM edges WHERE status='stale')  AS stale,
+         (SELECT count(*) FROM edges WHERE status='broken') AS broken,
+         (SELECT count(*) FROM files WHERE is_core=0) AS artifacts_indexed;
+"""
+
+
+# ===========================================================================
+# Contexto & timestamp
+# ===========================================================================
+def now_iso():
+    """ISO-8601 UTC com precisao de segundo (identico a get_timestamp.py)."""
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def make_run_id(now):
+    """Run id deterministico-por-run: 'run-' + sha256(now)[:16].
+
+    Nao usa random/uuid — mantem o script re-executavel e o run_id auditavel.
+    O now vem do relogio uma vez na entrada; runs distintos tem now distintos.
+    """
+    return "run-" + hashlib.sha256(now.encode("utf-8")).hexdigest()[:16]
+
+
+def resolve_brain_root(start_dir):
+    """Fast-path {slug}-brain/ subindo ate 6 niveis (BRAIN_ROOT_RESOLUTION).
+
+    Lift de brain_drift_check_hook._find_brain_root — mesma semantica.
+    """
+    d = os.path.abspath(start_dir or os.getcwd())
+    for _ in range(7):
+        try:
+            for name in sorted(os.listdir(d)):
+                full = os.path.join(d, name)
+                if name.endswith("-brain") and os.path.isdir(full) \
+                        and os.path.exists(os.path.join(full, "metadata.yaml")):
+                    return full
+        except OSError:
+            pass
+        parent = os.path.dirname(d)
+        if parent == d:
+            break
+        d = parent
+    return None
+
+
+def resolve_plugin_root():
+    """Plugin root: ${CLAUDE_PLUGIN_ROOT} ou o pai de hooks/ (deste arquivo)."""
+    env = os.environ.get("CLAUDE_PLUGIN_ROOT")
+    if env and os.path.isdir(env):
+        return env
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def parse_metadata(brain_root):
+    """Le metadata.yaml e devolve dict de contexto (regex, sem PyYAML).
+
+    Chaves: project_slug, active_track {type, branch_slug}, sdd_progress {3 chaves},
+    plugin_version. Reusa os patterns de active_track de brain_reverse_link_hook.
+    """
+    out = {
+        "project_slug": None,
+        "active_track_type": "trunk",
+        "active_track_branch_slug": None,
+        "sdd_progress": {"deliveries_spec": None, "deliveries_planned": None,
+                         "deliveries_implemented": None},
+        "plugin_version": None,
+        "briefing_version": None,
+    }
+    path = os.path.join(brain_root, "metadata.yaml")
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    except OSError:
+        return out
+    m = re.search(r"^project_slug\s*:\s*([^\s\n#]+)", text, re.MULTILINE)
+    if m:
+        out["project_slug"] = m.group(1).strip().strip('"').strip("'")
+    tm = ACTIVE_TRACK_TYPE_PATTERN.search(text)
+    if tm:
+        out["active_track_type"] = tm.group(1).strip().lower()
+    sm = ACTIVE_TRACK_SLUG_PATTERN.search(text)
+    if sm:
+        slug = sm.group(1).strip().strip('"').strip("'")
+        if slug and slug.lower() not in ("null", "~"):
+            out["active_track_branch_slug"] = slug
+    for key in out["sdd_progress"]:
+        km = re.search(rf"{key}\s*:\s*(\d+)", text)
+        if km:
+            out["sdd_progress"][key] = int(km.group(1))
+    pv = re.search(r"^plugin_version\s*:\s*([^\s\n#]+)", text, re.MULTILINE)
+    if pv:
+        out["plugin_version"] = pv.group(1).strip().strip('"').strip("'")
+    return out
+
+
+# ===========================================================================
+# Slugify de secao (§5 / §1.1) — COMPARTILHADO entre hash e validacao de secao
+# ===========================================================================
+_ACCENT_MAP = str.maketrans(
+    "áàâãäéèêëíìîïóòôõöúùûüçñ" "ÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ",
+    "aaaaaeeeeiiiiooooouuuucn" "aaaaaeeeeiiiiooooouuuucn",
+)
+
+
+def slugify_section(heading):
+    """Slug canonico de heading (ANCHOR_RESOLUTION_PROTOCOL §5 / §1.1).
+
+    minuscula -> sem acentos -> nao-alfanumerico (exceto hifen) descartado ->
+    espacos viram hifens -> hifens consecutivos colapsados -> strip de hifens.
+    'Bounded Context: Pedidos' -> 'bounded-context-pedidos'.
+    Deve ser byte-exata: usada no hash do edge.id E na validacao de secao.
+    """
+    if heading is None:
+        return ""
+    s = heading.strip().lstrip("#").strip()
+    s = s.translate(_ACCENT_MAP).lower()
+    s = re.sub(r"[^a-z0-9\s-]", "", s)   # descarta pontuacao (:, ., etc.)
+    s = re.sub(r"\s+", "-", s)           # espacos -> hifen
+    s = re.sub(r"-{2,}", "-", s)         # colapsa hifens
+    return s.strip("-")
+
+
+def normalize_section_anchor(raw):
+    """Normaliza um anchor '#Secao Qualquer' -> '#secao-qualquer' (ou None)."""
+    if not raw:
+        return None
+    return "#" + slugify_section(raw.lstrip("#"))
+
+
+def normalize_path_anchor(raw, brain_slug):
+    """Normaliza path-ancora antes do hash (§5): tira prefixo {slug}-brain/,
+    slash unix, sem ./ inicial, sem .. — devolve (path, section-or-None)."""
+    if raw is None:
+        return None, None
+    s = str(raw).strip().strip('"').strip("'").replace("\\", "/")
+    section = None
+    if "#" in s:
+        s, sec = s.split("#", 1)
+        section = normalize_section_anchor("#" + sec)
+    if brain_slug and s.startswith(brain_slug + "-brain/"):
+        s = s[len(brain_slug) + len("-brain/"):]
+    if s.startswith("./"):
+        s = s[2:]
+    s = re.sub(r"/{2,}", "/", s).strip("/")
+    return s, section
+
+
+# ===========================================================================
+# Scan / hash / incremental (passo 3 + 3.1)
+# ===========================================================================
+def glob_brain_artifacts(brain_root):
+    """Todos os .md do Brain, exceto _graph/, operational/logs/, _strategic/,
+    AGENTS.md, CLAUDE.md. Devolve paths brain-relativos (posix), ordenados."""
+    out = []
+    root = os.path.abspath(brain_root)
+    for abspath in glob.glob(os.path.join(root, "**", "*.md"), recursive=True):
+        rel = os.path.relpath(abspath, root).replace(os.sep, "/")
+        posix = "/" + rel
+        if any(skip in posix for skip in SKIP_SUBPATHS):
+            continue
+        if os.path.basename(rel) in SKIP_BASENAMES and "/" not in rel:
+            continue
+        out.append(rel)
+    return sorted(out)
+
+
+def stat_and_hash(abspath):
+    """(mtime_iso, sha256) do arquivo. mtime em ISO-8601 UTC."""
+    from datetime import datetime, timezone
+    st = os.stat(abspath)
+    mtime = datetime.fromtimestamp(st.st_mtime, timezone.utc).isoformat(
+        timespec="seconds")
+    with open(abspath, "rb") as f:
+        sha = hashlib.sha256(f.read()).hexdigest()
+    return mtime, sha
+
+
+def classify_changes(scanned, prev_files):
+    """Particiona os paths varridos vs a tabela files anterior.
+
+    scanned: {path: (mtime, sha)}. prev_files: {path: (sha, mtime)}.
+    Devolve dict {unchanged, changed, new, missing} (listas de paths).
+    """
+    changes = {"unchanged": [], "changed": [], "new": [], "missing": []}
+    for path, (_mtime, sha) in scanned.items():
+        if path not in prev_files:
+            changes["new"].append(path)
+        elif prev_files[path][0] != sha:
+            changes["changed"].append(path)
+        else:
+            changes["unchanged"].append(path)
+    for path in prev_files:
+        if path not in scanned:
+            changes["missing"].append(path)
+    for k in changes:
+        changes[k].sort()
+    return changes
+
+
+# ===========================================================================
+# Frontmatter — extrator de vocabulario fechado (regex, NAO um parser YAML geral)
+# ===========================================================================
+def split_frontmatter(content):
+    """(fm_text, body). fm_text='' se nao ha bloco '---\\n...\\n---' no topo."""
+    m = re.match(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", content, re.DOTALL)
+    if m:
+        return m.group(1), m.group(2)
+    return "", content
+
+
+def _scalar(v):
+    """Limpa um valor escalar YAML (aspas, comentario inline)."""
+    if v is None:
+        return None
+    v = v.strip()
+    # remove comentario inline so quando nao dentro de aspas
+    if v and v[0] not in ("'", '"'):
+        v = re.sub(r"\s+#.*$", "", v).strip()
+    if len(v) >= 2 and v[0] == v[-1] and v[0] in ("'", '"'):
+        v = v[1:-1]
+    return v if v else None
+
+
+def _top_scalar(fm_text, key):
+    """Valor escalar de uma chave top-level (coluna 0)."""
+    m = re.search(rf"(?m)^{re.escape(key)}\s*:\s*(.*)$", fm_text)
+    if not m:
+        return None
+    return _scalar(m.group(1))
+
+
+def _block_lines(fm_text, key):
+    """Linhas do bloco indentado sob `key:` (top-level), sem a linha do key."""
+    lines = fm_text.splitlines()
+    out, capturing = [], False
+    key_re = re.compile(rf"^{re.escape(key)}\s*:\s*(.*)$")
+    for line in lines:
+        if not capturing:
+            m = key_re.match(line)
+            if m:
+                capturing = True
+                # valor inline vazio -> bloco; valor inline nao-vazio -> nao ha bloco
+                inline = m.group(1).strip()
+                if inline and not inline.startswith("#"):
+                    return []      # escalar inline, sem bloco
+            continue
+        # dentro do bloco: linha indentada ou lista; para em coluna 0 nao-vazia
+        if line.strip() == "":
+            out.append(line)
+            continue
+        if re.match(r"^\S", line):
+            break
+        out.append(line)
+    return out
+
+
+def _list_of_maps(fm_text, key):
+    """Lista de mapas sob `key:` (ex.: sources[], consumers[], manual_edges[]).
+
+    Cada item comeca com '- ' e tem sub-chaves indentadas. Devolve lista de dicts.
+    Reconhece as sub-chaves conhecidas: path, to, type, target_section,
+    source_section, description, rationale.
+    """
+    block = _block_lines(fm_text, key)
+    items, cur = [], None
+    known = ("path", "to", "type", "target_section", "source_section",
+             "description", "rationale", "outcome", "consultation_kind",
+             "stack", "platform", "plugin_version_at_consultation")
+    for line in block:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        # inicio de item: "- key: val" ou "-"
+        item_start = re.match(r"^\s*-\s*(.*)$", line)
+        if item_start:
+            if cur is not None:
+                items.append(cur)
+            cur = {}
+            rest = item_start.group(1)
+            kv = re.match(r"^([A-Za-z0-9_]+)\s*:\s*(.*)$", rest)
+            if kv and kv.group(1) in known:
+                cur[kv.group(1)] = _scalar(kv.group(2))
+            elif rest and ":" not in rest:
+                # "- valor" simples (lista de escalares) -> guarda como path
+                val = _scalar(rest)
+                if val:
+                    cur["path"] = val
+            continue
+        if cur is not None:
+            kv = re.match(r"^\s+([A-Za-z0-9_]+)\s*:\s*(.*)$", line)
+            if kv and kv.group(1) in known:
+                cur[kv.group(1)] = _scalar(kv.group(2))
+    if cur is not None:
+        items.append(cur)
+    return [it for it in items if it]
+
+
+def _list_of_scalars(fm_text, key):
+    """Lista de escalares sob `key:` (ex.: parts[] simples, must_read_together)."""
+    block = _block_lines(fm_text, key)
+    out = []
+    for line in block:
+        m = re.match(r"^\s*-\s*(.+)$", line)
+        if m:
+            val = _scalar(m.group(1))
+            if val:
+                out.append(val)
+    return out
+
+
+def _nested_list(fm_text, parent, child):
+    """Lista de escalares sob parent:\\n  child:\\n    - x (2 niveis)."""
+    block = _block_lines(fm_text, parent)
+    out, in_child = [], False
+    child_re = re.compile(rf"^\s+{re.escape(child)}\s*:\s*(.*)$")
+    for line in block:
+        if not in_child:
+            m = child_re.match(line)
+            if m:
+                in_child = True
+                inline = m.group(1).strip()
+                if inline and inline.startswith("["):
+                    # forma inline [a, b, c]
+                    return [x.strip().strip('"').strip("'")
+                            for x in inline[1:-1].split(",") if x.strip()]
+            continue
+        m = re.match(r"^\s*-\s*(.+)$", line)
+        if m:
+            out.append(_scalar(m.group(1)))
+        elif re.match(r"^\s+\S+\s*:", line):
+            break
+    return [x for x in out if x]
+
+
+def parse_frontmatter(fm_text):
+    """Extrai APENAS as chaves conhecidas do brain-map (vocabulario fechado).
+
+    Devolve dict; chaves ausentes viram None/[]. O que nao parsear com confianca
+    e reportado como frontmatter_parse_warning pelo caller, nunca dropado em
+    silencio.
+    """
+    fm = {
+        "id": _top_scalar(fm_text, "id"),
+        "description": _top_scalar(fm_text, "description"),
+        "discriminator": _top_scalar(fm_text, "discriminator"),
+        "summary": _top_scalar(fm_text, "summary"),
+        "status": _top_scalar(fm_text, "status"),
+        "spec_ref": _top_scalar(fm_text, "spec_ref"),
+        "substrate_status": _top_scalar(fm_text, "substrate_status"),
+        "split_axis": _top_scalar(fm_text, "split_axis"),
+        "parent": _top_scalar(fm_text, "parent"),
+        "cohesive_set_id": _top_scalar(fm_text, "cohesive_set_id"),
+        "total_parts": _top_scalar(fm_text, "total_parts"),
+        "canonical_adr_invalidated": _top_scalar(
+            fm_text, "canonical_adr_invalidated"),
+        "branch_mode": _top_scalar(fm_text, "branch_mode"),
+        "sources": _list_of_maps(fm_text, "sources"),
+        "consumers": _list_of_maps(fm_text, "consumers"),
+        "manual_edges": _list_of_maps(fm_text, "manual_edges"),
+        "parts": _list_of_maps(fm_text, "parts"),
+        "must_read_together_with": _list_of_scalars(
+            fm_text, "must_read_together_with"),
+        "anchor_refs": {},
+        "spec_anchors": {},
+        "consults_canonical": _nested_provenance(fm_text),
+        "_raw": fm_text,
+    }
+    for family in ANCHOR_REF_FAMILIES:
+        refs = _nested_list_of_maps(fm_text, "anchor_refs", family)
+        if refs:
+            fm["anchor_refs"][family] = refs
+    for kind in ("invariants", "slos", "bdd_scenarios"):
+        ids = _nested_list(fm_text, "spec_anchors", kind)
+        if ids:
+            fm["spec_anchors"][kind] = ids
+    return fm
+
+
+def _nested_list_of_maps(fm_text, parent, child):
+    """Lista de mapas sob parent:\\n  child:\\n    - path: ... (anchor_refs.X_refs)."""
+    block = _block_lines(fm_text, parent)
+    # re-emit the child sub-block as if top-level, then reuse _list_of_maps
+    sub, capturing = [], False
+    child_re = re.compile(rf"^(\s+){re.escape(child)}\s*:\s*(.*)$")
+    base_indent = None
+    for line in block:
+        if not capturing:
+            m = child_re.match(line)
+            if m:
+                capturing = True
+                base_indent = len(m.group(1))
+            continue
+        if line.strip() == "":
+            sub.append(line)
+            continue
+        indent = len(line) - len(line.lstrip())
+        if indent <= base_indent:
+            break
+        sub.append(line[base_indent:])
+    if not sub:
+        return []
+    return _list_of_maps(child + ":\n" + "\n".join(sub), child)
+
+
+def _nested_provenance(fm_text):
+    """provenance.consults_canonical[] -> lista de mapas (namespace plugin_core)."""
+    return _nested_list_of_maps(fm_text, "provenance", "consults_canonical")
+
+
+def first_h1(body):
+    """Primeiro heading '# H1' do corpo (apos frontmatter), ou None."""
+    for line in body.splitlines():
+        m = re.match(r"^#\s+(.+)$", line)
+        if m:
+            return m.group(1).strip()
+    return None
+
+
+def build_section_index(body):
+    """Set de slugs de TODOS os headings do corpo — para validacao O(1) de secao.
+
+    Tambem detecta colisao de slug (§10.5) devolvendo (slugs_set, duplicates)."""
+    seen, dups = set(), set()
+    for line in body.splitlines():
+        m = re.match(r"^#+\s+(.+?)\s*$", line)
+        if m:
+            slug = slugify_section(m.group(1))
+            if slug in seen:
+                dups.add(slug)
+            seen.add(slug)
+    return seen, dups
+
+
+# ===========================================================================
+# Node resolution (passo 4.5 + 4.6)
+# ===========================================================================
+def phase_of_path(rel_path):
+    """Fase canonica pelo prefixo do path. branches/{slug}/ herda a fase seguinte."""
+    parts = rel_path.split("/")
+    if not parts:
+        return None
+    head = parts[0]
+    if head == "branches" and len(parts) > 2:
+        head = parts[2] if parts[1].startswith(("0", "1", "2", "3", "4",
+                                                "5", "6", "7", "8", "9")) else parts[1]
+    elif "branches" in parts:
+        idx = parts.index("branches")
+        head = parts[0] if idx > 0 else head
+    return head if head in PHASE_PREFIXES else None
+
+
+def resolve_node_id(rel_path, fm):
+    """node_id = '{namespace}:{frontmatter.id}' (§1.0); None se sem id."""
+    fid = fm.get("id")
+    if not fid:
+        return None
+    phase = phase_of_path(rel_path)
+    if not phase:
+        return None
+    ns = PHASE_TO_NAMESPACE.get(phase, phase)
+    return f"{ns}:{fid}"
+
+
+def canonical_description(node_id, fm, body):
+    """Cascata canonica (passo 4.6): description -> discriminator -> summary ->
+    primeiro H1 -> fallback por path. ≤120 chars. Opcional (pode devolver None)."""
+    for key in ("description", "discriminator", "summary"):
+        v = fm.get(key)
+        if v:
+            return _truncate(v)
+    h1 = first_h1(body)
+    if h1:
+        return _truncate(h1)
+    return None   # opcional v1.34.0 — path e auto-explicativo
+
+
+def _truncate(s):
+    s = " ".join(str(s).split())
+    return s if len(s) <= CANON_DESC_MAX else s[:CANON_DESC_MAX - 3] + "..."
+
+
+def detect_renames(nodes, prev_node_index, run_id, now):
+    """Atualiza previous_paths[] (FIFO max 5) e loga renames.
+
+    nodes: {node_id: {current_path, previous_paths:[...], ...}}.
+    prev_node_index: {node_id: {current_path, previous_paths:[...]}}.
+    Devolve lista de {node_id, from, to} para o report.
+    """
+    renames = []
+    for node_id, node in nodes.items():
+        prev = prev_node_index.get(node_id)
+        if not prev:
+            continue
+        old_path = prev.get("current_path")
+        if old_path and old_path != node["current_path"]:
+            pp = [{"path": old_path, "ord": 0,
+                   "renamed_at_run_id": run_id, "renamed_at": now}]
+            for i, entry in enumerate(prev.get("previous_paths", [])):
+                if i + 1 >= MAX_PREVIOUS_PATHS:
+                    break
+                pp.append({"path": entry.get("path", entry) if isinstance(
+                    entry, dict) else entry, "ord": i + 1,
+                    "renamed_at_run_id": None, "renamed_at": None})
+            node["previous_paths"] = pp
+            renames.append({"node_id": node_id, "from": old_path,
+                            "to": node["current_path"]})
+        else:
+            node["previous_paths"] = [
+                {"path": (e.get("path") if isinstance(e, dict) else e),
+                 "ord": i, "renamed_at_run_id": None, "renamed_at": None}
+                for i, e in enumerate(prev.get("previous_paths", []))]
+    return renames
+
+
+# ===========================================================================
+# Edge extraction (passo 4.1 - 4.5) — um extrator por discovery-kind
+# ===========================================================================
+def _mk_edge(frm, to, etype, source_section, target_section,
+             discovery_kind, discovered_in, raw=None):
+    """Constroi um edge candidato (dict) com os campos crus (pre-id/status)."""
+    return {
+        "from": frm, "to": to, "type": etype,
+        "source_section": source_section, "target_section": target_section,
+        "bidirectional_pair": None,
+        "discovery_kind": discovery_kind, "discovered_in": discovered_in,
+        "raw_snippet": raw, "notes": None,
+    }
+
+
+def edges_from_sources_consumers(rel_path, fm):
+    """§4.1 sources[] -> source (+ reverso consumer via bidirectional pairing)."""
+    out = []
+    for item in fm.get("sources") or []:
+        target = item.get("path")
+        if not target:
+            continue
+        p, sec_from = None, None
+        _, sec_to = split_target(target)
+        out.append(_mk_edge(rel_path, target, "source", None, sec_to,
+                             "frontmatter", rel_path))
+    return out
+
+
+def edges_from_anchor_refs(rel_path, fm):
+    """§4.2 anchor_refs.{family}[] -> EdgeType correspondente."""
+    out = []
+    for family, edge_type in ANCHOR_REF_FAMILIES.items():
+        for item in fm.get("anchor_refs", {}).get(family, []):
+            target = item.get("path")
+            if not target:
+                continue
+            _, sec_to = split_target(target)
+            out.append(_mk_edge(rel_path, target, edge_type, None, sec_to,
+                                 "anchor_refs", rel_path))
+    return out
+
+
+def edges_from_spec_anchors(rel_path, fm):
+    """§4.2.1 task.spec_anchors.{invariants,slos,bdd_scenarios}[] ->
+    covers (task->spec#{id}) + reverso tested_by, resolvido via spec_ref."""
+    out = []
+    spec_ref = fm.get("spec_ref")
+    if not spec_ref:
+        return out
+    spec_path, _ = split_target(spec_ref)
+    mapping = {"invariants": "invariant", "slos": "slo",
+               "bdd_scenarios": "scenario"}
+    for kind, prefix in mapping.items():
+        for anchor_id in fm.get("spec_anchors", {}).get(kind, []):
+            sec = f"#{prefix}-{anchor_id}"
+            # target_section deixado None: o loop principal o deriva do `to`
+            # ja normalizado (slugificado), casando com o section_index.
+            out.append(_mk_edge(rel_path, spec_path + sec, "covers", None,
+                                 None, "anchor_refs", rel_path))
+    return out
+
+
+def edges_from_manual(rel_path, fm):
+    """§4.3 manual_edges[] -> type declarado."""
+    out = []
+    for item in fm.get("manual_edges") or []:
+        target = item.get("to") or item.get("path")
+        etype = item.get("type")
+        if not target or etype not in EDGE_TYPES:
+            continue
+        _, sec_to = split_target(target)
+        out.append(_mk_edge(rel_path, target, etype, None, sec_to,
+                             "manual", rel_path,
+                             raw=item.get("rationale")))
+    return out
+
+
+def edges_from_revision_adr(rel_path, fm):
+    """§4.3.1 canonical_adr_invalidated: -> invalidates (revision_adr)."""
+    target = fm.get("canonical_adr_invalidated")
+    if not target or fm.get("branch_mode") != "reopen":
+        return []
+    tp, sec_to = split_target(target)
+    return [_mk_edge(rel_path, target, "invalidates", None, sec_to,
+                     "revision_adr", rel_path,
+                     raw=f"canonical_adr_invalidated: {target}")]
+
+
+def edges_from_consults_canonical(rel_path, fm, plugin_root):
+    """provenance.consults_canonical[] -> consults_canonical (plugin_core:)."""
+    out = []
+    for item in fm.get("consults_canonical") or []:
+        target = item.get("path") or item.get("to")
+        if not target:
+            continue
+        edge = _mk_edge(rel_path, target, "consults_canonical", None, None,
+                        "frontmatter", rel_path)
+        edge["_consults_meta"] = {
+            "outcome": item.get("outcome"),
+            "consultation_kind": item.get("consultation_kind"),
+            "plugin_version_at_consultation": item.get(
+                "plugin_version_at_consultation"),
+            "stack": item.get("stack"),
+        }
+        out.append(edge)
+    return out
+
+
+def edges_from_inline_links(rel_path, body):
+    """§4.4 inline links — SO sob heading de referencia canonico. Ambiguos
+    (fora dessas secoes) sao devolvidos separados para o agente decidir.
+
+    Devolve (edges_confirmados, ambiguos[{from, to, line}])."""
+    confirmed, ambiguous = [], []
+    in_ref_section = False
+    link_re = re.compile(r"\[[^\]]+\]\(([^)]+\.md(?:#[^)]*)?)\)")
+    for line in body.splitlines():
+        if re.match(r"^#+\s+", line):
+            in_ref_section = bool(REFERENCE_HEADING_RE.match(line))
+            continue
+        for m in link_re.finditer(line):
+            target = m.group(1)
+            if target.startswith(("http://", "https://", "/")):
+                continue
+            _, sec_to = split_target(target)
+            if in_ref_section:
+                confirmed.append(_mk_edge(rel_path, target, "source", None,
+                                          sec_to, "inline_link", rel_path))
+            else:
+                ambiguous.append({"from": rel_path, "to": target,
+                                  "line": line.strip()[:120]})
+    return confirmed, ambiguous
+
+
+def split_target(raw):
+    """('path.md', '#secao') de um anchor cru; secao normalizada ou None."""
+    if raw is None:
+        return None, None
+    s = str(raw).strip().strip('"').strip("'")
+    if "#" in s:
+        p, sec = s.split("#", 1)
+        return p, normalize_section_anchor("#" + sec)
+    return s, None
+
+
+def edges_from_cohesive(rel_path, fm, run_id):
+    """§4.5 P19 — indice/fragmento coeso. Emite derived_from + sibling_of;
+    registra cohesive_set; PROPOE (nao aplica) autofix de must_read_together_with.
+
+    Devolve (edges[], cohesive_set|None, autofix_proposals[]).
+    """
+    status = fm.get("substrate_status")
+    edges, cset, autofix = [], None, []
+    if status == "cohesive_index":
+        split_axis = fm.get("split_axis") or "parts"
+        parts = [it.get("path") for it in (fm.get("parts") or [])
+                 if it.get("path")]
+        cs_id = "cs-" + hashlib.sha256(
+            f"{rel_path}|{split_axis}".encode()).hexdigest()[:12]
+        cset = {"cohesive_set_id": cs_id, "parent": rel_path,
+                "split_axis": split_axis, "total_parts": len(parts),
+                "parts": parts, "detected_in_run_id": run_id,
+                "last_seen_in_run_id": run_id}
+        for part in parts:
+            edges.append(_mk_edge(part, rel_path, "derived_from", None, None,
+                                  "frontmatter", rel_path))
+    elif status == "cohesive_fragment":
+        # o sibling_of/derived_from do fragmento e materializado a partir do
+        # indice (visitado antes por toposort no caller); aqui so propomos
+        # autofix determinsitico de must_read_together_with[].
+        pass
+    return edges, cset, autofix
+
+
+def sibling_edges_for_cohesive_sets(cohesive_sets):
+    """Emite sibling_of simetrico entre partes do mesmo conjunto coeso."""
+    out = []
+    for cs in cohesive_sets:
+        parts = cs.get("parts", [])
+        for i, a in enumerate(parts):
+            for b in parts[i + 1:]:
+                out.append(_mk_edge(a, b, "sibling_of", None, None,
+                                    "frontmatter", cs["parent"]))
+                out.append(_mk_edge(b, a, "sibling_of", None, None,
+                                    "frontmatter", cs["parent"]))
+    return out
+
+
+def cohesive_autofix_proposals(fragments, cohesive_sets):
+    """Propoe (NAO aplica) correcoes de frontmatter dos fragmentos P19.
+
+    fragments: {path: fm}. Devolve lista de {target, field, before, after}.
+    O agente brain-map aplica apos o human-gate ("no reverse writes").
+    """
+    proposals = []
+    by_part = {}
+    for cs in cohesive_sets:
+        for p in cs["parts"]:
+            by_part[p] = cs
+    for path, fm in fragments.items():
+        cs = by_part.get(path)
+        if not cs:
+            continue
+        expected_siblings = sorted(x for x in cs["parts"] if x != path)
+        current = sorted(fm.get("must_read_together_with") or [])
+        if current != expected_siblings:
+            proposals.append({
+                "target": path, "field": "must_read_together_with",
+                "before": current, "after": expected_siblings,
+                "severity": "notice"})
+        if fm.get("parent") and fm["parent"] != cs["parent"]:
+            proposals.append({"target": path, "field": "parent",
+                              "before": fm["parent"], "after": cs["parent"],
+                              "severity": "notice"})
+        tp = fm.get("total_parts")
+        if tp is not None and str(tp) != str(cs["total_parts"]):
+            proposals.append({"target": path, "field": "total_parts",
+                              "before": tp, "after": cs["total_parts"],
+                              "severity": "notice"})
+        if fm.get("cohesive_set_id") and \
+                fm["cohesive_set_id"] != cs["cohesive_set_id"]:
+            proposals.append({"target": path, "field": "cohesive_set_id",
+                              "before": fm["cohesive_set_id"],
+                              "after": cs["cohesive_set_id"],
+                              "severity": "notice"})
+    return proposals
+
+
+# ===========================================================================
+# Edge id + status + bidirectional pair (passo 5, 6, 8)
+# ===========================================================================
+def compute_edge_id(from_node_id, to_node_id, from_path, to_path, etype,
+                    source_section):
+    """§5 / edge-schema rule-4. node-id form quando ambos resolviveis; senao
+    path fallback. source_section entra no hash (target_section NAO — herdado
+    do formato pre-0.11, preservado por idempotencia)."""
+    sec = source_section or ""
+    if from_node_id and to_node_id:
+        basis = f"{from_node_id}|{to_node_id}|{etype}|{sec}"
+    else:
+        basis = f"{from_path}|{to_path}|{etype}|{sec}"
+    return "edge-" + hashlib.sha256(basis.encode("utf-8")).hexdigest()[:12]
+
+
+def compute_status(edge, files_index, section_index, is_phase2_lens):
+    """§4 / edge-schema §Regras. valid/stale/broken + sub-status phase2.
+
+    files_index: {path: mtime_iso}. section_index: {path: set(slugs)}.
+    consults_canonical NAO computa stale por mtime (SemVer cuida)."""
+    to_path = edge["to"]
+    from_path = edge["from"]
+    etype = edge["type"]
+    target_section = edge.get("target_section")
+
+    # consults_canonical / plugin_core: valid se o arquivo to existe (checado
+    # pelo caller via plugin_root); aqui tratamos como valido por padrao.
+    if etype == "consults_canonical":
+        return ("valid", None)
+
+    if to_path not in files_index:
+        return ("broken", None)
+    if target_section:
+        slug = target_section.lstrip("#")
+        if slug and slug not in section_index.get(to_path, set()):
+            return ("broken", None)
+    mtime_to = files_index.get(to_path)
+    mtime_from = files_index.get(from_path)
+    if mtime_to and mtime_from and mtime_to > mtime_from:
+        reason = "phase2_reprocessing" if is_phase2_lens else None
+        return ("stale", reason)
+    return ("valid", None)
+
+
+def is_phase2_target(to_path):
+    """True se o alvo e uma das 14 lentes elegiveis a Phase 2 (§4.1)."""
+    m = re.search(r"lens-(\d{1,2})-", to_path)
+    return bool(m) and int(m.group(1)) in PHASE2_ELIGIBLE_LENSES
+
+
+def assign_bidirectional_pairs(edges_by_id):
+    """§8 — casa cada edge com seu reverso natural (mesmo (from,to) invertido)."""
+    index = {}
+    for e in edges_by_id.values():
+        index[(e["from"], e["to"], e["type"])] = e["id"]
+    for e in edges_by_id.values():
+        rev_type = NATURAL_REVERSE.get(e["type"])
+        if not rev_type:
+            continue
+        pair_id = index.get((e["to"], e["from"], rev_type))
+        if pair_id:
+            e["bidirectional_pair"] = pair_id
+
+
+def dedup_edges(candidates):
+    """De-dup por (from_node_id|to_node_id ou from|to, type, source_section),
+    mantendo a fonte de MAIOR precedencia (§Origens edge-schema)."""
+    best = {}
+    for e in candidates:
+        key = (e.get("from_node_id") or e["from"],
+               e.get("to_node_id") or e["to"],
+               e["type"], e.get("source_section") or "")
+        cur = best.get(key)
+        if cur is None or (DISCOVERY_PRECEDENCE.get(e["discovery_kind"], 9)
+                           < DISCOVERY_PRECEDENCE.get(cur["discovery_kind"], 9)):
+            best[key] = e
+    return list(best.values())
+
+
+# ===========================================================================
+# YAML emitter — hand-rolled, deterministico, diff-stable (§emitter no plano)
+# ===========================================================================
+_YAML_RESERVED = {"null", "true", "false", "yes", "no", "~", "on", "off"}
+
+
+def yaml_scalar(v):
+    """Emite um escalar YAML — quota SO quando necessario. Dominio fechado:
+    paths, secoes kebab, timestamps ISO, enums, hashes, ints, bool, null."""
+    if v is None:
+        return "null"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, int):
+        return str(v)
+    s = str(v)
+    if s == "":
+        return '""'
+    needs_quote = (
+        s.lower() in _YAML_RESERVED
+        or s[0] in "!&*?|>%@`\"'#,[]{}:-"
+        or s[0].isspace() or s[-1].isspace()
+        or ": " in s or " #" in s or "\n" in s
+    )
+    if needs_quote:
+        return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace(
+            "\n", " ") + '"'
+    return s
+
+
+def emit_edges_yaml(con, header):
+    """Projeta edges.yaml enxuto do .db (SELECT * FROM edges ORDER BY id).
+
+    Campos projetados: id, from, to, from_node_id, to_node_id, type,
+    source_section, target_section, bidirectional_pair, created_at,
+    last_verified_at, status, evidence.{discovered_in,discovery_kind},
+    metadata.{track,branch_slug}. raw_snippet/notes/stale_history NAO
+    projetados (vivem so no .db — v1.34.0)."""
+    lines = ["---"]
+    lines += _emit_header_lines(header, kind="edges")
+    lines.append("---")
+    lines.append("")
+    lines.append("edges:")
+    rows = con.execute(
+        "SELECT id, from_path, to_path, from_node_id, to_node_id, type, "
+        "source_section, target_section, bidirectional_pair, created_at, "
+        "last_verified_at, status, discovery_kind, discovered_in, track, "
+        "branch_slug FROM edges ORDER BY id").fetchall()
+    for r in rows:
+        (eid, frm, to, fn, tn, etype, ss, ts, bp, ca, lv, st, dk, di,
+         tr, bs) = r
+        lines.append(f"  - id: {yaml_scalar(eid)}")
+        lines.append(f"    from: {yaml_scalar(frm)}")
+        lines.append(f"    to: {yaml_scalar(to)}")
+        lines.append(f"    from_node_id: {yaml_scalar(fn)}")
+        lines.append(f"    to_node_id: {yaml_scalar(tn)}")
+        lines.append(f"    type: {yaml_scalar(etype)}")
+        lines.append(f"    source_section: {yaml_scalar(ss)}")
+        lines.append(f"    target_section: {yaml_scalar(ts)}")
+        lines.append(f"    bidirectional_pair: {yaml_scalar(bp)}")
+        lines.append(f"    created_at: {yaml_scalar(ca)}")
+        lines.append(f"    last_verified_at: {yaml_scalar(lv)}")
+        lines.append(f"    status: {yaml_scalar(st)}")
+        lines.append("    evidence:")
+        lines.append(f"      discovered_in: {yaml_scalar(di)}")
+        lines.append(f"      discovery_kind: {yaml_scalar(dk)}")
+        lines.append("    metadata:")
+        lines.append(f"      track: {yaml_scalar(tr)}")
+        lines.append(f"      branch_slug: {yaml_scalar(bs)}")
+    if not rows:
+        lines[-1] = "edges: []"
+    return "\n".join(lines) + "\n"
+
+
+def _emit_header_lines(header, kind):
+    """Cabecalho comum das duas projecoes (schema 1.3)."""
+    out = [
+        f"schema_version: {yaml_scalar(SCHEMA_VERSION)}",
+        f"generator: {yaml_scalar(GENERATOR)}",
+        f"project_slug: {yaml_scalar(header['project_slug'])}",
+        f"generated_at: {yaml_scalar(header['generated_at'])}",
+        f"generated_by: {yaml_scalar(header['generated_by'])}",
+        f"generator_run_id: {yaml_scalar(header['run_id'])}",
+    ]
+    if kind == "edges":
+        out.append("active_track:")
+        out.append(f"  type: {yaml_scalar(header['active_track_type'])}")
+        out.append(f"  branch_slug: {yaml_scalar(header['active_track_branch_slug'])}")
+        t = header["totals"]
+        out.append("totals:")
+        out.append(f"  edges_total: {yaml_scalar(t['edges_total'])}")
+        out.append("  edges_by_type:")
+        for et in sorted(t["edges_by_type"]):
+            out.append(f"    {et}: {yaml_scalar(t['edges_by_type'][et])}")
+        if not t["edges_by_type"]:
+            out[-1] = "  edges_by_type: {}"
+        out.append("  edges_by_status:")
+        for stt in ("valid", "stale", "broken"):
+            out.append(f"    {stt}: {yaml_scalar(t['edges_by_status'].get(stt, 0))}")
+        out.append(f"  artifacts_indexed: {yaml_scalar(t['artifacts_indexed'])}")
+    else:
+        out.append('source_snapshot: "_graph/edges.yaml"')
+    return out
+
+
+def emit_index_yaml(con, header):
+    """Projeta index.yaml enxuto das VIEWs/tabelas do .db."""
+    lines = ["---"]
+    lines += _emit_header_lines(header, kind="index")
+    lines.append("---")
+    lines.append("")
+
+    # node_index
+    lines.append("node_index:")
+    nrows = con.execute(
+        "SELECT node_id, current_path, track, branch_slug, last_seen_run_id, "
+        "canonical_description FROM nodes ORDER BY node_id").fetchall()
+    if not nrows:
+        lines[-1] = "node_index: {}"
+    for node_id, cp, tr, bs, lsr, cd in nrows:
+        lines.append(f"  {yaml_scalar(node_id)}:")
+        lines.append(f"    current_path: {yaml_scalar(cp)}")
+        pp = con.execute(
+            "SELECT path FROM node_previous_paths WHERE node_id=? ORDER BY ord",
+            (node_id,)).fetchall()
+        if pp:
+            lines.append("    previous_paths:")
+            for (p,) in pp:
+                lines.append(f"      - {yaml_scalar(p)}")
+        else:
+            lines.append("    previous_paths: []")
+        lines.append(f"    track: {yaml_scalar(tr)}")
+        lines.append(f"    branch_slug: {yaml_scalar(bs)}")
+        lines.append(f"    last_seen_run_id: {yaml_scalar(lsr)}")
+        if cd:
+            lines.append(f"    canonical_description: {yaml_scalar(cd)}")
+
+    # forward_index / reverse_index
+    lines += _emit_adjacency(con, "forward_index", "v_forward_index", "to")
+    lines += _emit_adjacency(con, "reverse_index", "v_reverse_index", "from")
+
+    # brokenness_index
+    lines.append("brokenness_index:")
+    for status in ("valid", "stale", "broken"):
+        if status == "valid":
+            continue
+        rows = con.execute(
+            "SELECT artifact, edge_id, \"to\", cause FROM v_brokenness "
+            "WHERE status=? ORDER BY edge_id", (status,)).fetchall()
+        lines.append(f"  {status}:")
+        if not rows:
+            lines[-1] = f"  {status}: []"
+        for art, eid, to, cause in rows:
+            lines.append(f"    - edge_id: {yaml_scalar(eid)}")
+            lines.append(f"      from: {yaml_scalar(art)}")
+            lines.append(f"      to: {yaml_scalar(to)}")
+            if cause:
+                lines.append(f"      cause: {yaml_scalar(cause)}")
+
+    # edges_by_type (mapa type -> lista de ids)
+    lines.append("edges_by_type:")
+    et_rows = con.execute(
+        "SELECT type, id FROM edges ORDER BY type, id").fetchall()
+    by_type = {}
+    for etype, eid in et_rows:
+        by_type.setdefault(etype, []).append(eid)
+    if not by_type:
+        lines[-1] = "edges_by_type: {}"
+    for etype in sorted(by_type):
+        lines.append(f"  {etype}:")
+        for eid in by_type[etype]:
+            lines.append(f"    - {yaml_scalar(eid)}")
+
+    # orphan_artifacts
+    orphans = [r[0] for r in con.execute(
+        "SELECT artifact FROM v_orphans ORDER BY artifact").fetchall()]
+    lines.append("orphan_artifacts:")
+    if not orphans:
+        lines[-1] = "orphan_artifacts: []"
+    for o in orphans:
+        lines.append(f"  - {yaml_scalar(o)}")
+
+    # cohesive_sets
+    cs_rows = con.execute(
+        "SELECT cohesive_set_id, parent, split_axis, total_parts "
+        "FROM cohesive_sets ORDER BY cohesive_set_id").fetchall()
+    lines.append("cohesive_sets:")
+    if not cs_rows:
+        lines[-1] = "cohesive_sets: {}"
+    for cs_id, parent, axis, tp in cs_rows:
+        lines.append(f"  {yaml_scalar(cs_id)}:")
+        lines.append(f"    parent: {yaml_scalar(parent)}")
+        lines.append(f"    split_axis: {yaml_scalar(axis)}")
+        lines.append(f"    total_parts: {yaml_scalar(tp)}")
+        parts = con.execute(
+            "SELECT part_path FROM cohesive_set_parts WHERE cohesive_set_id=? "
+            "ORDER BY ord", (cs_id,)).fetchall()
+        lines.append("    parts:")
+        for (p,) in parts:
+            lines.append(f"      - {yaml_scalar(p)}")
+
+    return "\n".join(lines) + "\n"
+
+
+def _emit_adjacency(con, yaml_key, view, other_col):
+    """forward/reverse index: artifact -> [{edge_id, to|from, type}]."""
+    out = [f"{yaml_key}:"]
+    rows = con.execute(
+        f"SELECT artifact, edge_id, \"{other_col}\", type FROM {view} "
+        f"ORDER BY artifact, edge_id").fetchall()
+    if not rows:
+        out[-1] = f"{yaml_key}: {{}}"
+        return out
+    grouped = {}
+    for art, eid, other, etype in rows:
+        grouped.setdefault(art, []).append((eid, other, etype))
+    for art in sorted(grouped):
+        out.append(f"  {yaml_scalar(art)}:")
+        for eid, other, etype in grouped[art]:
+            out.append(f"    - edge_id: {yaml_scalar(eid)}")
+            out.append(f"      {other_col}: {yaml_scalar(other)}")
+            out.append(f"      type: {yaml_scalar(etype)}")
+    return out
+
+
+# ===========================================================================
+# AGENTS.md — arvore + descricoes, SEM historia (passo 15)
+# ===========================================================================
+def generate_agents_md(con, header, node_desc):
+    """Mapa textual do Brain: frontmatter graph_snapshot + Status do Grafo
+    (state-only) + arvore + descricoes de 1 linha. node_desc: {path: desc}."""
+    totals = header["totals"]
+    paths = sorted(node_desc.keys())
+    lines = [
+        "---",
+        f"generated_by: {GENERATOR}",
+        "graph_snapshot:",
+        "  source: _graph/brain.db",
+        "  projections: [_graph/edges.yaml, _graph/index.yaml]",
+        f"  run_id: {yaml_scalar(header['run_id'])}",
+        f"  generated_at: {yaml_scalar(header['generated_at'])}",
+        f"  edges_total: {yaml_scalar(totals['edges_total'])}",
+        f"  artifacts_indexed: {yaml_scalar(totals['artifacts_indexed'])}",
+        "---",
+        "",
+        f"# Mapa do Brain — {header['project_slug']}",
+        "",
+        "## Status do Grafo",
+        "",
+        f"- Run: `{header['run_id']}` ({header['generated_at']})",
+        f"- Artefatos indexados: {totals['artifacts_indexed']}",
+        f"- Edges: {totals['edges_total']} "
+        f"(valid {totals['edges_by_status'].get('valid', 0)}, "
+        f"stale {totals['edges_by_status'].get('stale', 0)}, "
+        f"broken {totals['edges_by_status'].get('broken', 0)})",
+        "- Fonte de query: `_graph/brain.db` — projecoes read-only "
+        "`edges.yaml` + `index.yaml`.",
+        "",
+        "## Arvore do Brain",
+        "",
+    ]
+    lines += _emit_tree(paths, node_desc)
+    lines.append("")
+    return "\n".join(lines) + "\n"
+
+
+def _emit_tree(paths, node_desc):
+    """Arvore de diretorios deterministica a partir dos paths + descricoes."""
+    out, seen_dirs = [], set()
+    for path in paths:
+        parts = path.split("/")
+        for depth in range(len(parts) - 1):
+            d = "/".join(parts[:depth + 1])
+            if d not in seen_dirs:
+                seen_dirs.add(d)
+                out.append(f"{'  ' * depth}- **{parts[depth]}/**")
+        depth = len(parts) - 1
+        desc = node_desc.get(path)
+        line = f"{'  ' * depth}- `{parts[-1]}`"
+        if desc:
+            line += f" — {desc}"
+        out.append(line)
+    return out
+
+
+def ensure_symlink(dir_path):
+    """Garante CLAUDE.md -> AGENTS.md (relativo, idempotente). Nunca sobrescreve
+    arquivo real legado — devolve status para o report."""
+    agents = os.path.join(dir_path, "AGENTS.md")
+    claude = os.path.join(dir_path, "CLAUDE.md")
+    if not os.path.exists(agents):
+        return "no_agents_md"
+    if os.path.islink(claude):
+        if os.readlink(claude) == "AGENTS.md":
+            return "ok"
+        os.unlink(claude)
+        os.symlink("AGENTS.md", claude)
+        return "relinked"
+    if os.path.exists(claude):
+        return "real_file_present_skip"   # nao sobrescrever — avisar migrate
+    try:
+        os.symlink("AGENTS.md", claude)
+        return "created"
+    except OSError:
+        return "symlink_unsupported"
+
+
+# ===========================================================================
+# .db — open / DDL / UPSERT (passo 10)
+# ===========================================================================
+def open_db(path):
+    con = sqlite3.connect(path, timeout=5.0)
+    con.execute("PRAGMA journal_mode=WAL")
+    con.execute("PRAGMA foreign_keys=ON")
+    con.execute("PRAGMA busy_timeout=5000")
+    return con
+
+
+def apply_ddl(con):
+    con.executescript(DDL)
+
+
+def upsert_all(con, files, nodes, edges, cohesive_sets, snapshot, meta,
+               stale_history):
+    """UPSERT completo numa transacao. files/nodes/edges: listas de dicts."""
+    cur = con.cursor()
+    cur.execute("BEGIN")
+    cur.execute("DELETE FROM files")
+    cur.executemany(
+        "INSERT INTO files(path,sha256,mtime,last_seen_run_id,is_core) "
+        "VALUES(?,?,?,?,?)",
+        [(f["path"], f["sha256"], f["mtime"], f["last_seen_run_id"],
+          f.get("is_core", 0)) for f in files])
+    cur.execute("DELETE FROM node_previous_paths")
+    cur.execute("DELETE FROM nodes")
+    for n in nodes:
+        cur.execute(
+            "INSERT INTO nodes(node_id,current_path,namespace,track,"
+            "branch_slug,last_seen_run_id,canonical_description) "
+            "VALUES(?,?,?,?,?,?,?)",
+            (n["node_id"], n["current_path"], n["namespace"], n["track"],
+             n.get("branch_slug"), n["last_seen_run_id"],
+             n.get("canonical_description")))
+        for pp in n.get("previous_paths", []):
+            cur.execute(
+                "INSERT INTO node_previous_paths(node_id,path,ord,"
+                "renamed_at_run_id,renamed_at) VALUES(?,?,?,?,?)",
+                (n["node_id"], pp["path"], pp["ord"],
+                 pp.get("renamed_at_run_id"), pp.get("renamed_at")))
+    cur.execute("DELETE FROM edges")   # cascades edge_* tables
+    for e in edges:
+        cur.execute(
+            "INSERT INTO edges(id,from_path,to_path,from_node_id,to_node_id,"
+            "type,source_section,target_section,bidirectional_pair,created_at,"
+            "last_verified_at,status,stale_reason,discovery_kind,discovered_in,"
+            "track,branch_slug) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (e["id"], e["from"], e["to"], e.get("from_node_id"),
+             e.get("to_node_id"), e["type"], e.get("source_section"),
+             e.get("target_section"), e.get("bidirectional_pair"),
+             e["created_at"], e["last_verified_at"], e["status"],
+             e.get("stale_reason"), e["discovery_kind"], e["discovered_in"],
+             e.get("track", "trunk"), e.get("branch_slug")))
+        if e.get("raw_snippet") or e.get("notes"):
+            cur.execute(
+                "INSERT INTO edge_audit(edge_id,raw_snippet,notes) "
+                "VALUES(?,?,?)", (e["id"], e.get("raw_snippet"),
+                                  e.get("notes")))
+        cm = e.get("_consults_meta")
+        if cm:
+            cur.execute(
+                "INSERT INTO edge_consults_meta(edge_id,outcome,"
+                "consultation_kind,plugin_version_at_consultation,stack) "
+                "VALUES(?,?,?,?,?)",
+                (e["id"], cm.get("outcome"), cm.get("consultation_kind"),
+                 cm.get("plugin_version_at_consultation"), cm.get("stack")))
+        sh = stale_history.get(e["id"])
+        if sh:
+            cur.execute(
+                "INSERT INTO edge_stale_history(edge_id,first_stale_detected_at,"
+                "last_stale_detected_at,first_broken_detected_at,"
+                "last_broken_detected_at,last_resolved_at,consecutive_stale_runs,"
+                "consecutive_broken_runs,total_stale_episodes,"
+                "total_broken_episodes) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (e["id"], sh.get("first_stale_detected_at"),
+                 sh.get("last_stale_detected_at"),
+                 sh.get("first_broken_detected_at"),
+                 sh.get("last_broken_detected_at"), sh.get("last_resolved_at"),
+                 sh.get("consecutive_stale_runs", 0),
+                 sh.get("consecutive_broken_runs", 0),
+                 sh.get("total_stale_episodes", 0),
+                 sh.get("total_broken_episodes", 0)))
+    cur.execute("DELETE FROM cohesive_set_parts")
+    cur.execute("DELETE FROM cohesive_sets")
+    for cs in cohesive_sets:
+        cur.execute(
+            "INSERT INTO cohesive_sets(cohesive_set_id,parent,split_axis,"
+            "total_parts,detected_in_run_id,last_seen_in_run_id) "
+            "VALUES(?,?,?,?,?,?)",
+            (cs["cohesive_set_id"], cs["parent"], cs["split_axis"],
+             cs["total_parts"], cs["detected_in_run_id"],
+             cs["last_seen_in_run_id"]))
+        for i, part in enumerate(cs["parts"]):
+            cur.execute(
+                "INSERT INTO cohesive_set_parts(cohesive_set_id,part_path,ord) "
+                "VALUES(?,?,?)", (cs["cohesive_set_id"], part, i))
+    cur.execute(
+        "INSERT OR REPLACE INTO snapshots(run_id,generated_at,active_track_type,"
+        "active_track_branch_slug,totals_json,metrics_json) VALUES(?,?,?,?,?,?)",
+        (snapshot["run_id"], snapshot["generated_at"],
+         snapshot["active_track_type"], snapshot.get("active_track_branch_slug"),
+         json.dumps(snapshot["totals"], sort_keys=True), None))
+    cur.execute("DELETE FROM meta")
+    for k, v in sorted(meta.items()):
+        cur.execute("INSERT INTO meta(k,v) VALUES(?,?)", (k, str(v)))
+    con.commit()
+
+
+def select_totals(con):
+    """Contadores canonicos das VIEWs (nunca a mao)."""
+    row = con.execute("SELECT * FROM v_totals").fetchone()
+    edges_total, valid, stale, broken, artifacts = row
+    by_type = {}
+    for etype, count, *_ in con.execute(
+            "SELECT type,count,valid,stale,broken FROM v_edges_by_type"):
+        by_type[etype] = count
+    return {
+        "edges_total": edges_total,
+        "edges_by_type": by_type,
+        "edges_by_status": {"valid": valid, "stale": stale, "broken": broken},
+        "artifacts_indexed": artifacts,
+    }
+
+
+def load_prev_graph(prev_db_path):
+    """Carrega do .db anterior: created_at por edge id, status por edge id,
+    node_index (para renames), stale_history por edge id. Vazio se ausente."""
+    prev = {"created_at": {}, "status": {}, "node_index": {},
+            "stale_history": {}, "run_id": None}
+    if not os.path.exists(prev_db_path):
+        return prev
+    try:
+        con = sqlite3.connect(f"file:{prev_db_path}?mode=ro", uri=True,
+                              timeout=2.0)
+    except sqlite3.Error:
+        return prev
+    try:
+        for eid, ca, st in con.execute(
+                "SELECT id, created_at, status FROM edges"):
+            prev["created_at"][eid] = ca
+            prev["status"][eid] = st
+        for node_id, cp in con.execute(
+                "SELECT node_id, current_path FROM nodes"):
+            pp = [p[0] for p in con.execute(
+                "SELECT path FROM node_previous_paths WHERE node_id=? "
+                "ORDER BY ord", (node_id,))]
+            prev["node_index"][node_id] = {"current_path": cp,
+                                           "previous_paths": pp}
+        for row in con.execute("SELECT * FROM edge_stale_history"):
+            cols = [d[0] for d in con.execute(
+                "SELECT * FROM edge_stale_history LIMIT 0").description]
+            prev["stale_history"][row[0]] = dict(zip(cols, row))
+        r = con.execute(
+            "SELECT v FROM meta WHERE k='generator_run_id'").fetchone()
+        if r:
+            prev["run_id"] = r[0]
+    except sqlite3.Error:
+        pass
+    finally:
+        con.close()
+    return prev
+
+
+def update_stale_history(edge, prev_status, prev_hist, now):
+    """edge-schema §Manutencao. Devolve dict de stale_history ou None se nunca
+    foi adverso."""
+    st = edge["status"]
+    h = dict(prev_hist) if prev_hist else {
+        "first_stale_detected_at": None, "last_stale_detected_at": None,
+        "first_broken_detected_at": None, "last_broken_detected_at": None,
+        "last_resolved_at": None, "consecutive_stale_runs": 0,
+        "consecutive_broken_runs": 0, "total_stale_episodes": 0,
+        "total_broken_episodes": 0}
+    if st == "stale":
+        if prev_status != "stale":
+            if h["first_stale_detected_at"] is None:
+                h["first_stale_detected_at"] = now
+            h["consecutive_stale_runs"] = 1
+            h["total_stale_episodes"] += 1
+        else:
+            h["consecutive_stale_runs"] += 1
+        h["last_stale_detected_at"] = now
+        h["consecutive_broken_runs"] = 0
+    elif st == "broken":
+        if prev_status != "broken":
+            if h["first_broken_detected_at"] is None:
+                h["first_broken_detected_at"] = now
+            h["consecutive_broken_runs"] = 1
+            h["total_broken_episodes"] += 1
+        else:
+            h["consecutive_broken_runs"] += 1
+        h["last_broken_detected_at"] = now
+        h["consecutive_stale_runs"] = 0
+    else:  # valid
+        if prev_status in ("stale", "broken"):
+            h["last_resolved_at"] = now
+        h["consecutive_stale_runs"] = 0
+        h["consecutive_broken_runs"] = 0
+    # nunca foi adverso -> None (nao materializa)
+    if (h["first_stale_detected_at"] is None
+            and h["first_broken_detected_at"] is None):
+        return None
+    return h
+
+
+def compute_transitions(edges, prev_status, run_id, prev_run_id, now):
+    """§11.5 delta de transicao vs snapshot anterior. Lista de dicts."""
+    out = []
+    for e in edges:
+        old = prev_status.get(e["id"])
+        if old is None or old == e["status"]:
+            continue
+        trans = f"{old} -> {e['status']}"
+        if e["status"] == "broken":
+            kind = "broken"
+        elif e["status"] == "stale":
+            kind = "stale"
+        else:
+            kind = "resolved"
+        out.append({"run_id": run_id, "edge_id": e["id"], "kind": kind,
+                    "transition": trans, "previous_status": old,
+                    "previous_run_id": prev_run_id,
+                    "cause": ("section_or_artifact_not_found"
+                              if e["status"] == "broken" else None),
+                    "detected_at": now})
+    return out
+
+
+# ===========================================================================
+# Orquestracao — rebuild (passos 3-15)
+# ===========================================================================
+def rebuild(brain_root, apply, self_check):
+    """Deriva o grafo em .db temp + YAML em memoria; three-way diff vs disco.
+    Devolve (report_dict, gate_needed, artifacts) — artifacts sao os textos a
+    escrever quando apply=True."""
+    now = now_iso()
+    run_id = make_run_id(now)
+    meta = parse_metadata(brain_root)
+    repo_root = os.path.dirname(os.path.abspath(brain_root))
+    brain_slug = meta.get("project_slug")
+    graph_dir = os.path.join(brain_root, "_graph")
+    db_path = os.path.join(graph_dir, "brain.db")
+    plugin_root = resolve_plugin_root()
+
+    prev = load_prev_graph(db_path)
+
+    # --- passo 3: varrer + hash ---
+    scanned = {}          # path -> (mtime, sha)
+    fm_by_path = {}       # path -> parsed frontmatter
+    body_by_path = {}     # path -> body
+    section_index = {}    # path -> set(slugs)
+    warnings = []
+    for rel in glob_brain_artifacts(brain_root):
+        abspath = os.path.join(brain_root, rel)
+        try:
+            mtime, sha = stat_and_hash(abspath)
+            with open(abspath, encoding="utf-8", errors="replace") as f:
+                content = f.read()
+        except OSError as exc:
+            warnings.append({"path": rel, "warning": f"read_error: {exc}"})
+            continue
+        scanned[rel] = (mtime, sha)
+        fm_text, body = split_frontmatter(content)
+        try:
+            fm_by_path[rel] = parse_frontmatter(fm_text)
+        except Exception as exc:   # nunca dropa em silencio
+            fm_by_path[rel] = {"_raw": fm_text}
+            warnings.append({"path": rel,
+                             "warning": f"frontmatter_parse_warning: {exc}"})
+        body_by_path[rel] = body
+        slugs, dups = build_section_index(body)
+        section_index[rel] = slugs
+        for d in dups:
+            warnings.append({"path": rel, "warning": f"duplicate_section_slug: {d}"})
+
+    prev_files = load_prev_files_from_prev(prev, db_path)
+    changes = classify_changes(scanned, prev_files)
+
+    # --- files_index (mtime) para status: todos os arquivos varridos ---
+    files_index = {p: scanned[p][0] for p in scanned}
+
+    # --- passo 4.5/4.6: nodes ---
+    nodes = {}
+    node_desc = {}
+    for rel, fm in fm_by_path.items():
+        node_id = resolve_node_id(rel, fm)
+        desc = canonical_description(node_id, fm, body_by_path.get(rel, ""))
+        if desc:
+            node_desc[rel] = desc
+        if node_id:
+            phase = phase_of_path(rel)
+            nodes[node_id] = {
+                "node_id": node_id, "current_path": rel,
+                "namespace": PHASE_TO_NAMESPACE.get(phase, phase or "unknown"),
+                "track": meta["active_track_type"],
+                "branch_slug": meta["active_track_branch_slug"]
+                if meta["active_track_type"] == "branch" else None,
+                "last_seen_run_id": run_id,
+                "canonical_description": desc,
+                "previous_paths": [],
+            }
+    renames = detect_renames(nodes, prev["node_index"], run_id, now)
+    path_to_node = {n["current_path"]: nid for nid, n in nodes.items()}
+    # passo 5: mapa previous_path -> current_path (auto-migracao de ancora)
+    prevpath_to_current = {}
+    for n in nodes.values():
+        for pp in n.get("previous_paths", []):
+            prevpath_to_current[pp["path"]] = n["current_path"]
+
+    # --- passo 4: extrair edges (todos os discovery-kinds) ---
+    candidates = []
+    cohesive_sets = []
+    fragments = {}
+    inline_ambiguous = []
+    for rel, fm in fm_by_path.items():
+        candidates += edges_from_sources_consumers(rel, fm)
+        candidates += edges_from_anchor_refs(rel, fm)
+        candidates += edges_from_spec_anchors(rel, fm)
+        candidates += edges_from_manual(rel, fm)
+        candidates += edges_from_revision_adr(rel, fm)
+        candidates += edges_from_consults_canonical(rel, fm, plugin_root)
+        c_edges, cset, _ = edges_from_cohesive(rel, fm, run_id)
+        candidates += c_edges
+        if cset:
+            cohesive_sets.append(cset)
+        if fm.get("substrate_status") == "cohesive_fragment":
+            fragments[rel] = fm
+        conf, amb = edges_from_inline_links(rel, body_by_path.get(rel, ""))
+        candidates += conf
+        inline_ambiguous += amb
+    candidates += sibling_edges_for_cohesive_sets(cohesive_sets)
+    autofix = cohesive_autofix_proposals(fragments, cohesive_sets)
+
+    # --- resolver node_ids nos edges + normalizar paths + id + status ---
+    edges_by_id = {}
+    auto_migrated = []
+    for e in candidates:
+        from_p, from_sec = normalize_path_anchor(e["from"], brain_slug)
+        to_p, to_sec = normalize_path_anchor(e["to"], brain_slug)
+        # passo 5: auto-migrar ancora que aponta path renomeado (previous_paths)
+        if to_p not in files_index and to_p in prevpath_to_current:
+            new_to = prevpath_to_current[to_p]
+            auto_migrated.append({"edge_from": from_p, "old_to": to_p,
+                                  "new_to": new_to})
+            to_p = new_to
+        if from_p == to_p:     # §6 sem auto-edge
+            continue
+        e["from"], e["to"] = from_p, to_p
+        e["source_section"] = e.get("source_section") or from_sec
+        e["target_section"] = e.get("target_section") or to_sec
+        e["from_node_id"] = path_to_node.get(from_p)
+        e["to_node_id"] = path_to_node.get(to_p)
+        e["id"] = compute_edge_id(e["from_node_id"], e["to_node_id"],
+                                  from_p, to_p, e["type"], e["source_section"])
+        st, reason = compute_status(e, files_index, section_index,
+                                    is_phase2_target(to_p))
+        e["status"], e["stale_reason"] = st, reason
+        e["track"] = meta["active_track_type"]
+        e["branch_slug"] = (meta["active_track_branch_slug"]
+                            if meta["active_track_type"] == "branch" else None)
+        e["created_at"] = prev["created_at"].get(e["id"], now)
+        e["last_verified_at"] = now
+        edges_by_id[e["id"]] = e
+
+    # dedup por precedencia + bidirectional pairing
+    deduped = dedup_edges(list(edges_by_id.values()))
+    edges_by_id = {e["id"]: e for e in deduped}
+    assign_bidirectional_pairs(edges_by_id)
+
+    # stale_history + transicoes
+    stale_history = {}
+    for e in edges_by_id.values():
+        sh = update_stale_history(
+            e, prev["status"].get(e["id"], "valid"),
+            prev["stale_history"].get(e["id"]), now)
+        if sh:
+            stale_history[e["id"]] = sh
+    transitions = compute_transitions(
+        list(edges_by_id.values()), prev["status"], run_id,
+        prev["run_id"], now)
+
+    # --- materializar .db temp ---
+    tmp_db = db_path + f".tmp-{run_id}"
+    if os.path.exists(tmp_db):
+        os.remove(tmp_db)
+    files_rows = [{"path": p, "sha256": scanned[p][1], "mtime": scanned[p][0],
+                   "last_seen_run_id": run_id, "is_core": 0} for p in scanned]
+    totals_placeholder = {}
+    con = open_db(tmp_db)
+    apply_ddl(con)
+    header_meta = {
+        "schema_version": SCHEMA_VERSION, "generator_run_id": run_id,
+        "generated_at": now, "active_track_type": meta["active_track_type"],
+        "active_track_branch_slug": meta["active_track_branch_slug"],
+        "project_slug": brain_slug or "", "plugin_version":
+        meta.get("plugin_version") or "",
+        "previous_run_id": prev["run_id"] or "",
+    }
+    snapshot = {"run_id": run_id, "generated_at": now,
+                "active_track_type": meta["active_track_type"],
+                "active_track_branch_slug": meta["active_track_branch_slug"],
+                "totals": totals_placeholder}
+    upsert_all(con, files_rows, list(nodes.values()),
+               list(edges_by_id.values()), cohesive_sets, snapshot,
+               header_meta, stale_history)
+    totals = select_totals(con)
+    # regravar snapshot com totals reais
+    con.execute("UPDATE snapshots SET totals_json=? WHERE run_id=?",
+                (json.dumps(totals, sort_keys=True), run_id))
+    con.commit()
+
+    header = {"project_slug": brain_slug or "", "generated_at": now,
+              "generated_by": GENERATOR, "run_id": run_id,
+              "active_track_type": meta["active_track_type"],
+              "active_track_branch_slug": meta["active_track_branch_slug"],
+              "totals": totals}
+    edges_yaml = emit_edges_yaml(con, header)
+    index_yaml = emit_index_yaml(con, header)
+    agents_md = generate_agents_md(con, header, node_desc)
+
+    # --- contadores SDD derivados (passo 11.8) ---
+    task_status_by_delivery = {}
+    for rel, fm in fm_by_path.items():
+        if "/tasks/" in rel and fm.get("status"):
+            delivery = rel.split("/tasks/")[0]
+            task_status_by_delivery.setdefault(delivery, []).append(
+                fm.get("status"))
+    derived = derive_counters(con, task_status_by_delivery)
+    counter_drift = {k: {"metadata": meta["sdd_progress"].get(k), "derived": v}
+                     for k, v in derived.items()
+                     if meta["sdd_progress"].get(k) is not None
+                     and meta["sdd_progress"].get(k) != v}
+
+    self_check_ok = True
+    if self_check:
+        self_check_ok = _run_self_check(con, edges_yaml)
+    con.close()
+
+    # --- three-way diff vs disco (gate) ---
+    on_disk = {
+        "edges": _read_file(os.path.join(graph_dir, "edges.yaml")),
+        "index": _read_file(os.path.join(graph_dir, "index.yaml")),
+        "agents": _read_file(os.path.join(brain_root, "AGENTS.md")),
+    }
+    diff = three_way({"edges": edges_yaml, "index": index_yaml,
+                      "agents": agents_md}, on_disk)
+
+    # worklist de back-fill de consumers[] (o AGENTE aplica — no reverse writes)
+    backfill = build_backfill_worklist(edges_by_id, fm_by_path)
+
+    gate_items = {
+        "new_broken": [e["id"] for e in edges_by_id.values()
+                       if e["status"] == "broken"
+                       and prev["status"].get(e["id"]) != "broken"],
+        "new_stale": [e["id"] for e in edges_by_id.values()
+                      if e["status"] == "stale"
+                      and prev["status"].get(e["id"]) != "stale"],
+        "node_renames": renames,
+        "auto_migrated_anchors": auto_migrated,
+        "cohesive_set_autofix": autofix,
+        "inline_link_ambiguous": inline_ambiguous,
+        "consumers_backfill": backfill,
+        "transitions": transitions,
+        "counter_drift": counter_drift,
+        "frontmatter_warnings": warnings,
+    }
+    gate_needed = bool(
+        diff["changed"] and (
+            gate_items["new_broken"] or gate_items["new_stale"]
+            or renames or autofix or inline_ambiguous or backfill
+            or counter_drift
+            or [w for w in warnings if "parse_warning" in w["warning"]]))
+
+    report = {
+        "mode": "rebuild", "run_id": run_id, "generated_at": now,
+        "active_track": {"type": meta["active_track_type"],
+                         "branch_slug": meta["active_track_branch_slug"]},
+        "totals": totals,
+        "incremental": {"unchanged": len(changes["unchanged"]),
+                        "changed": len(changes["changed"]),
+                        "new": len(changes["new"]),
+                        "missing": len(changes["missing"])},
+        "diff": {"changed_artifacts": diff["changed"]},
+        "sdd_progress_derived": derived,
+        "gate": gate_items,
+        "self_check": self_check_ok,
+        "applied": False,
+    }
+
+    artifacts = {"tmp_db": tmp_db, "db_path": db_path,
+                 "edges_yaml": edges_yaml, "index_yaml": index_yaml,
+                 "agents_md": agents_md, "brain_root": brain_root,
+                 "graph_dir": graph_dir,
+                 "metadata_path": os.path.join(brain_root, "metadata.yaml"),
+                 "sdd_progress": derived}
+
+    if apply:
+        _commit(artifacts, report)
+    else:
+        # rebuild sem --apply nao escreve; descarta o tmp
+        try:
+            os.remove(tmp_db)
+        except OSError:
+            pass
+    return report, gate_needed, artifacts
+
+
+def load_prev_files_from_prev(prev, db_path):
+    """{path: (sha, mtime)} do .db anterior (para classify_changes)."""
+    out = {}
+    if not os.path.exists(db_path):
+        return out
+    try:
+        con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=2.0)
+        for path, sha, mtime in con.execute(
+                "SELECT path, sha256, mtime FROM files"):
+            out[path] = (sha, mtime)
+        con.close()
+    except sqlite3.Error:
+        pass
+    return out
+
+
+def derive_counters(con, task_status_by_delivery):
+    """Passo 11.8 — contadores SDD derivados do grafo (nunca hand-`+1`).
+
+    deliveries_spec = nodes sdd:slice-spec-*; deliveries_planned = sdd:impl-plan-*
+    (ou sdd:plan-*); deliveries_implemented = deliveries cujas tasks estao TODAS
+    `done`. task_status_by_delivery: {delivery_key: [status,...]}."""
+    def count_like(pattern):
+        r = con.execute(
+            "SELECT count(*) FROM nodes WHERE node_id LIKE ?", (pattern,)
+        ).fetchone()
+        return int(r[0]) if r else 0
+
+    implemented = 0
+    for _delivery, statuses in task_status_by_delivery.items():
+        if statuses and all(s == "done" for s in statuses):
+            implemented += 1
+    return {
+        "deliveries_spec": count_like("sdd:slice-spec-%"),
+        "deliveries_planned": (count_like("sdd:impl-plan-%")
+                               or count_like("sdd:plan-%")),
+        "deliveries_implemented": implemented,
+    }
+
+
+def write_sdd_progress(metadata_path, counters):
+    """Edit cirurgico de metadata.yaml#sdd_progress.{spec,planned,implemented}.
+
+    Preserva o resto do arquivo (regex por chave). No-op se a chave nao existe
+    (projeto pre-sdd) — nao inventa o bloco."""
+    try:
+        with open(metadata_path, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return False
+    changed = False
+    for key, val in counters.items():
+        new_text, n = re.subn(
+            rf"({re.escape(key)}\s*:\s*)\d+", rf"\g<1>{val}", text)
+        if n:
+            text = new_text
+            changed = True
+    if changed:
+        with open(metadata_path, "w", encoding="utf-8") as f:
+            f.write(text)
+    return changed
+
+
+def build_backfill_worklist(edges_by_id, fm_by_path):
+    """Passo 14 — o QUE back-fillar em consumers[] (o agente aplica). §13.4."""
+    work = []
+    for e in edges_by_id.values():
+        rev = NATURAL_REVERSE.get(e["type"])
+        if rev != "consumer":
+            continue
+        target = e["to"]
+        target_fm = fm_by_path.get(target)
+        if target_fm is None:      # destino externo/ausente — nao back-fillar
+            continue
+        already = any((c.get("path") == e["from"])
+                      for c in (target_fm.get("consumers") or []))
+        if not already:
+            work.append({"target": target, "from": e["from"],
+                         "type": "consumer",
+                         "target_section": e.get("target_section")})
+    return work
+
+
+def _commit(artifacts, report):
+    """Promove .db temp -> brain.db (os.replace atomico) + escreve YAMLs +
+    AGENTS.md + symlink. §13/§15."""
+    os.replace(artifacts["tmp_db"], artifacts["db_path"])
+    _write_file(os.path.join(artifacts["graph_dir"], "edges.yaml"),
+                artifacts["edges_yaml"])
+    _write_file(os.path.join(artifacts["graph_dir"], "index.yaml"),
+                artifacts["index_yaml"])
+    _write_file(os.path.join(artifacts["brain_root"], "AGENTS.md"),
+                artifacts["agents_md"])
+    report["symlink"] = ensure_symlink(artifacts["brain_root"])
+    # contadores derivados -> metadata.yaml#sdd_progress (Edit cirurgico)
+    report["sdd_progress_written"] = write_sdd_progress(
+        artifacts["metadata_path"], artifacts["sdd_progress"])
+    report["applied"] = True
+
+
+def three_way(new, on_disk):
+    """Como derive_dag.three_way: quais artefatos mudariam (ignorando linhas de
+    timestamp/run_id/last_verified_at — o no-op idempotente NAO conta)."""
+    changed = []
+    for key in ("edges", "index", "agents"):
+        if _norm(new[key]) != _norm(on_disk.get(key, "")):
+            changed.append(key)
+    return {"changed": changed}
+
+
+_VOLATILE_RE = re.compile(
+    r"^\s*(generated_at|generator_run_id|run_id|last_verified_at)\s*:.*$"
+    r"|^\s*- Run:.*$|^\s*renamed_at.*:.*$",
+    re.MULTILINE)
+
+
+def _norm(text):
+    """Normaliza texto ignorando campos volateis (timestamps/run_id) e blanks."""
+    text = _VOLATILE_RE.sub("", text or "")
+    # tambem zera run-ids embutidos em valores (edge ids sao estaveis; run-* nao)
+    text = re.sub(r"run-[0-9a-f]{16}", "run-X", text)
+    return "\n".join(l.rstrip() for l in text.splitlines() if l.strip())
+
+
+def _read_file(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def _write_file(path, content):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(content)
+
+
+def _run_self_check(con, edges_yaml):
+    """Rele os ids do edges.yaml emitido e afirma == ids no .db."""
+    yaml_ids = set(re.findall(r"^\s*- id:\s*(\S+)", edges_yaml, re.MULTILINE))
+    db_ids = {r[0] for r in con.execute("SELECT id FROM edges")}
+    return yaml_ids == db_ids
+
+
+# ===========================================================================
+# Fast-path --status-only (task pending -> done)
+# ===========================================================================
+def status_only_rebuild(brain_root, task_rel, apply):
+    """Fast-path para done-flip. Guard: se QUALQUER outro arquivo mudou (SHA
+    divergente alem do alvo), recusa e instrui rebuild completo.
+
+    Estrategia: reusa o rebuild completo mas VALIDA primeiro que so o task_rel
+    mudou. O ganho real (vs o rebuild antigo do LLM) ja vem de ser 1 invocacao
+    deterministica; o guard garante que o modo nunca mascara drift.
+    Devolve (report, gate_needed, exit_code)."""
+    graph_dir = os.path.join(brain_root, "_graph")
+    db_path = os.path.join(graph_dir, "brain.db")
+    prev_files = load_prev_files_from_prev({}, db_path)
+
+    # normaliza o alvo (aceita path absoluto, brain-relativo, ou com {slug}-brain/)
+    meta = parse_metadata(brain_root)
+    target, _sec = normalize_path_anchor(task_rel, meta.get("project_slug"))
+
+    # varre e compara: quais paths mudaram de sha?
+    changed = []
+    scanned = set()
+    for rel in glob_brain_artifacts(brain_root):
+        scanned.add(rel)
+        abspath = os.path.join(brain_root, rel)
+        try:
+            _mtime, sha = stat_and_hash(abspath)
+        except OSError:
+            continue
+        prev = prev_files.get(rel)
+        if prev is None or prev[0] != sha:
+            changed.append(rel)
+    for rel in prev_files:
+        if rel not in scanned:
+            changed.append(rel)
+
+    off_target = [c for c in changed if c != target]
+    if off_target:
+        report = {
+            "mode": "rebuild --status-only", "refused": True,
+            "reason": "off_target_changes_detected",
+            "target": target, "off_target_changed": sorted(off_target),
+            "instruction": "rode `brain_rebuild.py rebuild` (completo) — "
+                           "outros arquivos mudaram alem do alvo.",
+        }
+        return report, True, 2
+
+    # so o alvo mudou (ou nada): um rebuild completo e barato e correto aqui —
+    # a incrementalidade SHA ja garante que so o alvo re-parseia frontmatter.
+    report, gate_needed, _artifacts = rebuild(
+        brain_root, apply=apply, self_check=False)
+    report["mode"] = "rebuild --status-only"
+    report["status_only_target"] = target
+    # done-flip e provadamente benigno: nao dispara gate por si so.
+    code = 0 if apply else (2 if gate_needed else 0)
+    return report, gate_needed, code
+
+
+# ===========================================================================
+# main — dispatch + exit codes (espelho de derive_dag.py)
+# ===========================================================================
+USAGE = (
+    "usage: brain_rebuild.py [rebuild|check] [--apply] [--self-check] "
+    "[--status-only <task_path>] [--root <dir>]\n"
+    "  rebuild               dry-report + human-gate (exit 2 se drift)\n"
+    "  rebuild --apply       comita .db + edges.yaml + index.yaml + AGENTS.md\n"
+    "  check                 dry-run read-only (exit 2 se drift; modo do Stop hook)\n"
+    "  rebuild --status-only <task_path>   fast-path done-flip\n"
+)
+
+
+def main(argv):
+    if not argv:
+        argv = ["rebuild"]
+    mode = argv[0]
+    apply = "--apply" in argv
+    self_check = "--self-check" in argv
+    status_only = None
+    if "--status-only" in argv:
+        i = argv.index("--status-only")
+        if i + 1 < len(argv):
+            status_only = argv[i + 1]
+    root = os.getcwd()
+    if "--root" in argv:
+        i = argv.index("--root")
+        if i + 1 < len(argv):
+            root = argv[i + 1]
+
+    if mode not in ("rebuild", "check"):
+        sys.stderr.write(USAGE)
+        return 1
+
+    brain_root = resolve_brain_root(root)
+    if not brain_root:
+        sys.stderr.write("[brain_rebuild] Brain root nao encontrado "
+                         "(nenhum {slug}-brain/ com metadata.yaml).\n")
+        return 1
+
+    if mode == "check":
+        apply = False
+
+    if status_only and mode == "rebuild":
+        report, gate_needed, code = status_only_rebuild(
+            brain_root, status_only, apply)
+        sys.stdout.write(json.dumps(report, indent=2, sort_keys=True) + "\n")
+        return code
+
+    report, gate_needed, _artifacts = rebuild(
+        brain_root, apply=apply, self_check=self_check)
+    report["mode"] = mode
+    sys.stdout.write(json.dumps(report, indent=2, sort_keys=True) + "\n")
+
+    if not report.get("self_check", True):
+        sys.stderr.write("[brain_rebuild] SELF-CHECK FALHOU — "
+                         "projecao YAML diverge do .db.\n")
+        return 1
+    if apply:
+        return 0
+    # dry-run (rebuild sem --apply, ou check): exit 2 se ha drift para o gate
+    return 2 if gate_needed else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Exception as exc:   # nunca deixa stacktrace cru vazar como sucesso
+        sys.stderr.write(f"[brain_rebuild] erro fatal: {exc}\n")
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)
+

@@ -78,8 +78,9 @@ Brain-map opera em quatro modos, selecionados pelo invocador (skill `/brain-map 
 
 | Modo                    | Acao                                                                                                          | Quando usar                                                                                          |
 |-------------------------|---------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------|
-| `rebuild` (default)     | **Incremental (v1.34.0):** varre o Brain, re-parseia SO os arquivos com SHA-256 mudado, atualiza o `brain.db`, projeta edges.yaml + index.yaml (enxutos) + AGENTS.md (sem historia; + symlink CLAUDE.md). Deriva contadores (`deliveries_*`) e emite `counter_drift`. Grava snapshot na tabela `snapshots` do `.db`. | Apos modelagem de onda, criacao de specs/tasks, execucao de gate, ou periodicamente.                  |
-| `check`                 | Dry-run: varre o Brain, computa o que seria o `.db`/snapshot novo, mas NAO grava. Reporta diff vs ultimo snapshot **E compara contadores derivados vs `metadata.yaml#sdd_progress` (emite `counter_drift`)**. | Antes de wave-review/spec-review; **rodado por hook `Stop`** (v1.34.0) para alertar drift sem mutar. |
+| `rebuild` (default)     | **Deterministico (v1.38.0):** roda `hooks/brain_rebuild.py rebuild` — varredura incremental SHA-256, atualiza `brain.db`, projeta edges.yaml + index.yaml (enxutos) + AGENTS.md (sem historia; + symlink CLAUDE.md), deriva contadores. Agente revisa o report JSON no human-gate e comita via `--apply`, depois aplica back-fill/autofix e invoca o curator. | Apos modelagem de onda, criacao de specs/tasks, execucao de gate, ou periodicamente.                  |
+| `check`                 | Dry-run: roda `hooks/brain_rebuild.py check` (mesmo pipeline, sem `--apply`). Reporta diff vs snapshot em disco + `counter_drift` + transicoes. Read-only. Exit 2 se ha drift. | Antes de wave-review/spec-review. (O hook `Stop` usa o check ultra-leve `brain_drift_check_hook.py`.) |
+| `rebuild --status-only` | **Fast-path (v1.38.0):** `hooks/brain_rebuild.py rebuild --status-only {task-path}` — done-flip trivial (`pending->done`) em 1 invocacao, sem gate. Guard: recusa se qualquer outro arquivo mudou. | Quando o unico delta e um task virando `done`. |
 | `reverse-link-only`     | NAO regenera AGENTS.md (mapa do Brain) nem snapshot completo. Apenas faz back-fill de `consumers[]` nos frontmatters de artefatos-alvo de edges novos descobertos desde o ultimo run. | Apos um agente escrever artefato com novos `sources[]` ou `anchor_refs[]` apontando para alvos.      |
 | `auto-fix` (v1.5.0+)    | Detecta quebras mecanicas (ancoras com alvo renomeado, back-link ausente, frontmatter inconsistente, par bidirecional drift), apresenta diff antes/depois com human-gate por correcao, aplica aprovadas no frontmatter. NAO regenera snapshot — exige `/brain-map rebuild` apos. | Apos `rebuild` reportar `broken[]` ou `frontmatter_inconsistency_index[]` nao-vazios.                |
 
@@ -91,562 +92,126 @@ Brain-map opera em quatro modos, selecionados pelo invocador (skill `/brain-map 
 
 ## Fluxo de Operacao — Modo `rebuild`
 
-### 1. Resolver contexto
-
-Ler `metadata.yaml`, resolver `project_slug` e `active_track`.
-
-### 2. Carregar snapshot anterior (se existir)
-
-Ler `{brain}/_graph/edges.yaml` se existir. Capturar `previous_run_id`, `created_at` de cada edge (preservar entre runs), e estrutura completa para diff.
-
-### 3. Varrer artefatos do Brain
-
-```
-Glob: {brain}/**/*.md
-Excluir: {brain}/_graph/**, {brain}/operational/logs/**, {brain}/AGENTS.md, {brain}/CLAUDE.md
-```
-
-Catalogar cada artefato com: path relativo ao Brain root, last_modified (via bash `stat`), **sha256 do conteudo** (via `shasum -a 256` / `sha256sum`), track inferido (trunk se path nao contem `/branches/`; branch se contem `/branches/{slug}/`).
-
-#### 3.1 Ingestao incremental (v1.34.0 — o que evita reprocessar o Brain inteiro)
-
-Antes de re-parsear frontmatter, comparar com a tabela `files` do `brain.db` (se o `.db` existir):
-
-1. Para cada arquivo varrido, calcular `sha256`. Comparar com `files.sha256` do `.db`.
-2. **Arquivo com hash inalterado:** NAO re-parseia frontmatter — os edges/nodes derivados dele permanecem no `.db` como estao (so atualiza `files.last_seen_run_id` e `files.mtime`). Isto e o ganho incremental (padrao memweave: "se 90% dos arquivos nao mudaram, so os mudados disparam trabalho").
-3. **Arquivo com hash mudado OU novo:** re-parseia frontmatter (passos 4.x), re-deriva seus edges/nodes, e faz UPSERT no `.db` (apagando os edges antigos cujo `from_path` = este arquivo e re-inserindo os novos).
-4. **Arquivo ausente** (estava em `files`, sumiu do glob): remove seus edges de saida do `.db`; edges de ENTRADA nele (de outros arquivos) recomputam status `broken` no passo 6.
-5. **`.db` ausente (primeiro run ou pos-migracao):** ingestao completa — todos os arquivos sao "novos". Cria o `.db` do zero via DDL de `schemas/_graph/sqlite-schema.md`.
-
-> **Nota de status:** mesmo arquivos com hash inalterado tem o **status de seus edges de entrada recomputado** — porque o status depende do `mtime` de OUTROS arquivos (um edge `A->B` fica stale se B mudou, mesmo que A nao tenha mudado). O passo 6 (validar status) roda sobre TODOS os edges, lendo `mtime` da tabela `files`; so o *re-parse de frontmatter* e incremental, nao a validacao de status.
-
-**Runtime:** o `.db` e manipulado via Python `sqlite3` stdlib (preferido — permite logica de derivacao no mesmo script) OU `sqlite3` CLI. Abrir com `PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;`.
-
-### 3.5 Varrer artefatos `core/` referenciados (v1.8.0+) — `_strategic/` EXCLUIDO (v1.24.0+)
-
-A pasta `core/` (Empirical Canonical) vive **fora do Brain** como sibling de `{slug}-brain/` no repo root. Brain-map varre seletivamente — **apenas artefatos `core/` referenciados por algum path-anchor de artefato do Brain** entram no grafo.
-
-> **Importante (v1.24.0+):** a pasta `_strategic/` (Strategic Mapping) **NAO e varrida pelo brain-map**. SM e camada paralela transversal **agnostica ao projeto** — NUNCA mapeada no Brain. Os 5 invariantes da agnose ao projeto (`_core/STRATEGIC_MAPPING_PROTOCOL.md` Secao 10) sao inviolaveis. Glob deste passo aplica `--exclude='_strategic/**'` explicitamente. Pre-v1.24.0 o brain-map varria `_strategic/` com mesmo namespace `core:{id}` — esquema retificado em v1.24.0 conforme migracao `v1.23.1-to-v1.24.0.md`.
-
-Procedimento canonico (apenas `core/`):
-
-1. Apos passo 4 (extracao de edges) coletar candidatos. Regex aceito:
-   - `^core/[^/]+/.+\.md$` — Empirical Canonical em `core/{tema}/...` (v1.8.0+).
-2. Para cada candidato:
-   - Resolver path absoluto: `{repo-root}/{to}` (onde `repo-root` e o diretorio pai do Brain root)
-   - Verificar existencia. Se ausente -> edge fica `status: broken`.
-   - Ler frontmatter canonico (esperado: `type: core_artifact` + 9 campos minimos — ver `schemas/core/core-artifact-schema.md`)
-   - Se frontmatter ausente OU `type != core_artifact`: emitir warning `validation_errors[]` no node candidato. **Nao bloqueia rebuild** — hook PostToolUse injeta header na proxima edicao de arquivos em `core/`.
-3. Catalogar cada artefato com: path relativo ao repo-root (`core/{tema}/...`), `core_artifact_id`, `core_kind`, `last_updated_at` (do header, NAO do filesystem), `briefing_version_at_last_update`, `pointed_from_briefing`, `pointed_from_anchors[]`, `canonical_topic`. **Em v1.13.0+**, tambem catalogar (quando presentes) os 6 campos opcionais novos: `archetype` (A-M canonicos ou customizado), `silence_canonization_alert`, `silence_canonization_reason`, `canonization_alert_extended_until`, `canonization_extension_reason`, `previous_artifact_ids[]`.
-4. Materializar nodes no `index.yaml#node_index` com namespace `core:{core_artifact_id}` (ver `schemas/_graph/edge-schema.md#namespace-de-node_id-core-v180`). Namespace `core:{id}` reservado para Empirical Canonical em `core/{tema}/` — SM em `_strategic/` **NAO usa este namespace** (v1.24.0+).
-5. **Artefatos `core/` NAO referenciados pelo Brain ficam fora do grafo** — apenas o operador conhece. Caminho normal pre-`/canonize`.
-6. **Origens canonicas de artefatos `core/`:**
-   - **Conversa livre com o chat (v1.8.0+):** operador pede arquivos em `core/{tema}/` espontaneamente. Hook injeta header automaticamente.
-   - **Comando `/empirical` (v1.13.0+, renomeado em v1.15.0):** operador roda `/empirical {descricao narrativa}` e o agente `empirical-bootstrap` interpreta, detecta arquetipo (A-M), propoe estrutura, cria arquivos com `Write`. Hook injeta header automaticamente. Detalhes em `_core/EMPIRICAL_PROTOCOL.md`.
-   - **NOTA (v1.24.0+):** `/strategic-map` produz artefatos em `_strategic/` que **nao entram nesta varredura** — SM e agnostico ao projeto. Detalhes em `_core/STRATEGIC_MAPPING_PROTOCOL.md` v2.0.0+.
-
-### 3.6 Varrer artefatos canonicos do plugin `_core/` referenciados (v1.10.0+)
-
-Diferente de `core/` (que vive no repo-root do projeto), `_core/` vive **no plugin instalado** (`{plugin_root}/_core/`) — referencia externa estavel. Brain-map varre seletivamente artefatos do `_core/` do plugin **apenas quando uma lente declara consulta canonica** (edge `consults_canonical`).
-
-Procedimento canonico:
-1. Apos passo 4 (extracao de edges) coletar candidatos: edges com `type=consults_canonical` cujo `to` aponta para path absoluto do plugin (`_core/{nome-do-arquivo}.md`).
-2. Para cada candidato:
-   - Resolver path absoluto: `{plugin_root}/_core/{nome-do-arquivo}.md` (onde `plugin_root` e resolvido a partir do plugin marketplace path).
-   - Verificar existencia. Se ausente -> edge fica `status: broken` (raro — taxonomias canonicas sao append-only por design; remocao implicaria bump major).
-3. Catalogar cada artefato `_core/` referenciado com: path relativo ao plugin root (`_core/{nome}.md`), `node_kind: canonical_taxonomy` (ou outro tipo declarado no `_core/CLAUDE.md` do plugin), `plugin_version_at_consultation` (lido do edge metadata).
-4. Materializar nodes no `index.yaml#node_index` com namespace `plugin_core:{slug-do-arquivo}` (ex.: `plugin_core:abstraction-taxonomy`, `plugin_core:abstraction-axes-catalog`, `plugin_core:product-taxonomy-glossary`).
-5. **Diferenca-chave vs `core/`:** edges `consults_canonical` NAO tem reverse — `_core/` do plugin nao guarda back-link (e referencia externa estavel, nao editada por projetos). `reverse_index[plugin_core:abstraction-taxonomy]` no projeto lista lentes que consultaram, mas o arquivo do plugin nao tem `pointed_from_*`.
-6. **Status mais simples:** edges `consults_canonical` nao computam `stale` por mtime — versionamento SemVer do plugin cuida da evolucao. Edge fica `valid` enquanto o arquivo `to` existe no plugin instalado.
-7. **Artefatos `_core/` NAO referenciados pelo Brain ficam fora do grafo** — apenas conhecidos via `_core/CLAUDE.md` do plugin.
-
-### 4. Extrair edges (discovery)
-
-Para cada artefato:
-
-#### 4.1 Frontmatter `sources:` e `consumers:`
-Cada item em `sources[]` cria edge `type: source` (do artefato corrente para o referenciado) e edge reverso `type: consumer` (do referenciado para o corrente). `discovery_kind: frontmatter`.
-
-#### 4.2 Frontmatter `anchor_refs:` (em delivery-cut, slice-spec, task, impl-plan)
-Para cada bloco tipado (`domain_refs`, `behavior_refs`, `invariant_refs`, `slo_refs`, etc.), criar edge com `type` correspondente (ver tabela em `schemas/_graph/edge-schema.md#catalogo-de-tipos`). `discovery_kind: anchor_refs`.
-
-#### 4.2.1 `task.spec_anchors.invariants[]` e `spec_anchors.slos[]` (v0.10.0+)
-
-Tasks declaram quais invariantes e SLOs da slice-spec elas cobrem em `task.spec_anchors.invariants[]`/`slos[]` (ids, nao paths). Brain-map **emite automaticamente** edges tipados:
-
-- Para cada `invariant_id` em `task.spec_anchors.invariants[]`:
-  - `from`: path da task.
-  - `to`: path da slice-spec apontada por `task.spec_ref` + secao `#invariant-{invariant_id}` (resolvida via `_core/ANCHOR_RESOLUTION_PROTOCOL.md`).
-  - `type`: `covers`.
-  - `discovery_kind`: `anchor_refs` (derivado do corpo da task — o frontmatter aponta `spec_ref` e o corpo aponta os ids).
-  - `bidirectional_pair`: id do edge reverso `tested_by` (do invariante para a task).
-- Para cada `slo_id` em `task.spec_anchors.slos[]`: idem com secao `#slo-{slo_id}`.
-- O **edge reverso `tested_by`** e materializado automaticamente apontando da slice-spec (na secao da invariante/SLO) para a task — alimenta `index.yaml#edges_by_type.tested_by` para queries do tipo "qual task cobre esta invariante?".
-
-Cenarios BDD recebem o mesmo tratamento: cada `scenario_id` em `task.spec_anchors.bdd_scenarios[]` gera `covers` (task -> spec#scenario-{id}) e `tested_by` reverso (spec -> task).
-
-Quando a secao apontada **nao existe** na spec (id orfão), o edge fica `status: broken` — sinal para o `spec-reviewer` (categoria `coverage_gaps`) e para o `gap-radar`.
-
-#### 4.3 Frontmatter `manual_edges:`
-Cada entrada cria edge com `type` declarado (`depends_on`, `invalidates`, `supersedes`, etc.). `discovery_kind: manual`.
-
-#### 4.3.1 Frontmatter `canonical_adr_invalidated:` (revision-ADR em branch — v0.9.0+)
-
-Quando um ADR de branch tem `branch_mode: reopen` e `canonical_adr_invalidated:` preenchido com path-ancora apontando o ADR canonico do trunk, brain-map **emite automaticamente** edge tipado `invalidates`:
-
-- `from`: path do revision-ADR (artefato corrente).
-- `to`: path do ADR canonico invalidado (valor de `canonical_adr_invalidated`).
-- `type`: `invalidates`.
-- `discovery_kind`: `revision_adr` (kind dedicado — distingue do `manual` quando autor escreveu `manual_edges[]` a mao).
-- `evidence.raw_snippet`: linha `canonical_adr_invalidated: <path>` do frontmatter.
-- `bidirectional_pair`: null (1-via).
-
-Quando o autor do ADR ja declarou o mesmo edge em `manual_edges[]`, brain-map deduplica pelo id determinista (mesmo `from|to|type|source_section`) — o edge sobrevive uma vez com `discovery_kind: revision_adr` (precedencia maior que `manual`).
-
-Esse edge alimenta `index.yaml#edges_by_type.invalidates` consumido por `wave-reviewer` (categoria `canonical_adr_invalidation_check`) e `spec-reviewer` (categoria `canonical_divergences`) — esses agentes nao precisam mais reabrir cada ADR para descobrir invalidacao; consultam o snapshot.
-
-Sincronizacao com `branch-manifest.md#canonical_divergences.adr_invalidations[]` permanece responsabilidade do `evolving-router` / `architecture-gate` / `stack-gate` que conduzem a operacao de reopen — brain-map e leitor; nao escreve no manifesto.
-
-#### 4.4 Inline links (opcional, segunda passada)
-Buscar links markdown `[texto]({path}#secao)` no corpo do artefato apontando para outros .md do Brain. Criar edge `type: source` com `discovery_kind: inline_link`. **So usar quando o link aparece em secao explicita de referencia (ex: "## Referencias", "## Veja Tambem"); ignorar links em prosa.**
-
-#### 4.5 Frontmatter `substrate_status: cohesive_index | cohesive_fragment` (P19, v1.2.0+)
-
-Quando o frontmatter declara fragmentacao coesa (P19), brain-map **emite automaticamente** edges proprios:
-
-**Caso A — `substrate_status: cohesive_index`:**
-- Para cada item em `parts[]`:
-  - Edge `derived_from` com `from = parts[i].path`, `to = path-do-indice`, `type: derived_from`, `discovery_kind: frontmatter`, `bidirectional_pair: null` (1-via).
-- Brain-map registra o conjunto coeso em `cohesive_sets`:
-  - `cohesive_set_id = "cs-" + sha256("{indice-path}|{split_axis}").substring(0, 12)`.
-  - `parent: <path-do-indice>`, `split_axis: <eixo>`, `parts: [<paths>]`, `total_parts: <N>`.
-  - Persiste o `cohesive_set_id` no frontmatter do indice e de cada parte (caso ainda nao tenha sido preenchido manualmente).
-
-**Caso B — `substrate_status: cohesive_fragment`:**
-- Edge `derived_from` ja foi materializado pelo Caso A do indice — brain-map valida que o edge existe (caso o indice nao tenha sido visitado ainda no run, ele e visitado primeiro por toposort `derived_from`).
-- Para cada par de partes irmas dentro do mesmo `cohesive_set_id`: edge `sibling_of` simetrico — emite os dois lados (parte-A → parte-B e parte-B → parte-A) com `bidirectional_pair` apontando para o gemeo, `discovery_kind: frontmatter`. Detalhe canonico em `schemas/_graph/edge-schema.md` Catalogo de Tipos.
-- Brain-map verifica que `must_read_together_with[]` da parte e exatamente o conjunto de paths das partes irmas (excluindo a propria parte e o `parent`).
-  - **Auto-correcao em modo `rebuild` (v1.3.0+, severidade elevada para `notice` em v1.3.2+):** se `must_read_together_with[]` esta divergente (faltando irmaos, contendo paths de fora do conjunto, ou ordem irrelevante mas conteudo errado), brain-map **atualiza o frontmatter da parte** com o conjunto correto via Edit cirurgico. Logado em `cohesive_set_autofix[]` no relatorio do run, severidade `notice` (elevada de `info` em v1.3.2+ apos auditoria — operador precisa enxergar a mutacao em fragmentos canonicos P19). Preserva ordem alfabetica para diff estavel. **Saida do rebuild destaca explicitamente o bloco `cohesive_set_autofix[]`** quando nao-vazio, expandindo inline o bloco apos o resumo de contagem para revisao visual do operador.
-  - **Modo `check` (dry-run):** lista a divergencia em `cohesive_set_inconsistency[]` com severidade `warning` e descreve o autofix que seria aplicado. NAO modifica frontmatter.
-  - **Auto-correcao estendida (v1.3.2+) — `parent`, `total_parts`, `cohesive_set_id` em partes:** brain-map detecta tambem mismatches em outros campos do frontmatter da parte que sao **deterministicamente computaveis a partir do indice**:
-    - `parent` divergente do path do indice resolvido por toposort: autofix em `rebuild`, severidade `notice`.
-    - `total_parts` divergente de `len(indice.parts[])`: autofix em `rebuild`, severidade `notice`.
-    - `cohesive_set_id` divergente do `cohesive_set_id` calculado pelo brain-map (`"cs-" + sha256("{indice-path}|{split_axis}").substring(0, 12)`): autofix em `rebuild`, severidade `notice`. (Em v1.3.0 era preenchido apenas quando ausente — agora corrige tambem quando divergente.)
-    - `split_axis` divergente do indice: NAO autofix — sinaliza erro semantico (parte fora do eixo declarado pelo indice). Permanece `cohesive_set_inconsistency` severidade `critical`.
-    - `discriminator` ausente: NAO autofix — discriminador e nome de negocio, nao deterministico pelo brain-map.
-  - Todos os autofixes acima sao registrados separadamente em `cohesive_set_autofix[]` com `field: must_read_together_with | parent | total_parts | cohesive_set_id` para auditabilidade granular.
-  - **Casos onde NAO autofix mesmo em rebuild:**
-    - Parte sem `cohesive_set_id` resolvido (caso de erro upstream — exige intervencao manual).
-    - Conflito entre `parts[]` declarado no indice e arquivos descobertos por glob da pasta de partes (provavel erro semantico — exige humano).
-    - `split_axis` divergente entre indice e parte (ver acima).
-  - Esses casos permanecem como `cohesive_set_inconsistency` severidade `warning` ou `critical`.
-
-**Validacao P19 (durante discovery):**
-- Parte declarando `substrate_status: cohesive_fragment` mas sem `parent` ou sem `must_read_together_with[]` ou sem `reading_contract: fragment_of_cohesive_set`: bloqueia rebuild com mensagem clara apontando o frontmatter incompleto.
-- Indice declarando `substrate_status: cohesive_index` mas sem `parts[]` ou com `total_parts != len(parts)`: idem.
-- Parte cujo `parent` aponta arquivo inexistente ou que nao tem `substrate_status: cohesive_index`: edge `derived_from` fica `status: broken`.
-
-**Substratos cobertos por este passo (lista nao-exaustiva):** modelagens de lente do Grupo B/C (P18 — `applications/`, `clients/`), Fase 2 das lentes (`phases/`), arquivos de `_core/` reflexivamente fragmentados (`MODELING_FRAMEWORK`, `ARCHITECTURAL_PLAYBOOK`, `STRATEGIC_ARCHITECTURAL_CHOICES`, `PLUGIN_BRIEFING`) e — a partir de v1.4.0 — **briefings de projeto fragmentados** (`briefing/briefing.md`, `briefing/branches/{NNN}-{slug}/branch-briefing.md`). O eixo declarado no frontmatter (`split_axis`) determina os valores aceitos do discriminador; para briefings, o eixo canonico e `parts` (livre). Cohesive set IDs canonicos do briefing seguem o padrao `cs-briefing-{slug}` e `cs-branch-briefing-{branch-slug}` (ver `schemas/briefing/briefing-schema.md` secao "Fragmentacao Coesa do Briefing"). **`cs-briefing-consolidated-{slug}` foi descontinuado em v1.7.0** — `briefing-consolidated.md` nao existe mais. Brain-map nao precisa de logica especifica por tipo de substrato — o protocolo P19 e uniforme.
-
-**Auto-migracao:** quando agente legado grava P19-style sem ainda ter `cohesive_set_id` preenchido (campo opcional na escrita), brain-map computa e preenche atomicamente no mesmo run.
-
-### 4.5 Resolver `node_id` semantico (v0.11.0+) — pre-requisito do passo 5
-
-Antes de computar `id` do edge, brain-map resolve `node_id` para `from` e `to`:
-
-1. **Identificar fase** do path: prefixo antes da primeira `/` indica a fase canonica (`briefing`, `modeling`, `gates`, `sdd`, `specs`, `evolution`, `roadmap`, `operational`, `reviews`). Paths sob `branches/{slug}/` herdam a fase do segmento seguinte (ex.: `modeling/branches/feat-x/wave-2/lens-01.md` -> fase `modeling`).
-2. **Ler frontmatter `id:`** do artefato. Se ausente: `node_id = null` (artefatos sem id estavel — ex.: arquivos auxiliares — caem no fallback de edge id por path).
-3. **Compor:** `node_id = "{phase}:{frontmatter.id}"`. Exemplos: `modeling:lens-01-domain`, `sdd:slice-spec-delivery-007`, `gates:adr-003-event-driven`, `evolution:bug-log`.
-4. **Detectar renomeacao:** consultar `index.yaml#node_index` do snapshot anterior (passo 2 do rebuild). Se `node_id` ja existe com `current_path` diferente do path atual:
-   - Atualizar `current_path` para o path atual.
-   - Adicionar entrada antiga em `previous_paths[]` com `renamed_at_run_id` e `renamed_at`.
-   - Manter no maximo 5 paths em `previous_paths` (FIFO — descartar mais antigo).
-   - Logar `node_renamed` no relatorio do run com `node_id`, `from`, `to`.
-5. **Persistir node_index:** ao gerar `index.yaml`, materializar `node_index` mapeando todos os `node_id` resolvidos para `current_path`, `previous_paths`, `track`, `branch_slug`, `last_seen_run_id`, **e `canonical_description` (v1.9.0+)**.
-
-### 4.6 Popular `canonical_description` no node_index (v1.9.0+)
-
-Para cada `node_id` resolvido no passo 4.5, extrair `canonical_description` via cascata canonica:
-
-1. **Frontmatter `description:`** do artefato (se existe) — fonte preferencial; operador pode controlar manualmente
-2. **Frontmatter `discriminator:`** (P19 fragments) — para parts de cohesive sets
-3. **Frontmatter `summary:`** se existir
-4. **Primeiro `# H1` do conteudo** (apos frontmatter)
-5. **`core_artifact_id` traduzido** (artefatos `core/`) — formato `"Tema: {canonical_topic} — {core_kind}"`. Ex.: `"Tema: partner-discovery — decisions_log"`
-6. **Fallback canonico por path:**
-   - `modeling/wave-N/lens-NN-{nome}.md` -> lookup em `_core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy.md` (campo `lens_name` no frontmatter — fonte canonica v1.13.0+). Fallback historico: `_core/MODELING_FRAMEWORK.md` ("Lente NN — {Nome Humano}") — deprecated em v1.13.0.
-   - `gates/architecture/adr-NNN-{nome}.md` -> "ADR-NNN — {Nome}"
-   - `gates/stack/adr-NNN-{nome}.md` -> "Stack ADR-NNN — {Nome}"
-   - `sdd/deliveries/{slug}/slice-spec.md` -> "Slice spec — {slug}"
-   - `sdd/deliveries/{slug}/plan.md` -> "Plano — {slug}"
-   - `sdd/deliveries/{slug}/tasks/task-NNN-*.md` -> "Task NNN — {nome}"
-   - `specs/{slug}.md` -> "Spec executavel — {slug}"
-   - `reviews/wave-N/_review.md` -> "Wave Review — Onda N"
-   - `reviews/spec-review/{slug}.md` -> "Spec Review — {slug}"
-   - `evolution/bug-log.md` -> "Log de bugs"
-   - `briefing/briefing.md` -> "Briefing trunk (cohesive_set v{briefing.version})"
-   - `briefing/parts/{nome}.md` -> "Briefing parte — {nome humano}"
-   - Outros -> path-anchor sem extensao
-
-**Tamanho recomendado:** ate 120 caracteres. Truncar com `...` no fim quando exceder.
-
-**Idempotencia:** mesmo artefato em estado inalterado produz mesma `canonical_description` em runs consecutivos.
-
-**Performance:** durante o rebuild, brain-map ja le cada artefato uma vez para extrair edges. Aproveitar essa leitura para popular `canonical_description` — sem custo extra de I/O.
-
-**Persistencia:** materializar `canonical_description` em cada entry do `node_index` do `index.yaml`. Consumido pelo `project-structure-curator` no passo 16.
-
-### 5. Computar id estavel
-
-Para cada edge candidato:
-
-- **Quando `from_node_id` e `to_node_id` sao ambos resolviveis (v0.11.0+):** `id = "edge-" + sha256("{from_node_id}|{to_node_id}|{type}|{source_section}").substring(0, 12)`. Edge sobrevive renomeacoes — o hash nao muda mesmo se o path mudar.
-- **Fallback (algum node_id null):** `id = "edge-" + sha256("{from}|{to}|{type}|{source_section}").substring(0, 12)` (formato pre-0.11). Mantem compatibilidade com artefatos sem frontmatter `id`.
-- **Migracao de id em rebuilds:** edges criados em runs anteriores (pre-0.11 ou com node_id null) que agora tem ambos node_ids resolviveis recebem novo id semantico. Brain-map preserva `created_at` migrando o registro: o id antigo passa a ser entrada deprecated em `metadata.notes` ("`migrated_from_id: edge-<antigo>`") por uma run, depois e removido. Apenas edges nao-migrados aparecem no diff de "removidos" + "adicionados" — diff coerente.
-
-Edges referenciando `previous_paths[]` (caso de spec que ainda escreve path antigo apos rename do alvo) sao **auto-migrados** pelo brain-map: o `to` do edge e re-escrito para `current_path`, e o run reporta `auto_migrated_anchor` com path antigo + path novo + node_id. Isso evita que rename de arquivo gere falso positivo de `broken`. O autor do artefato origem deve atualizar a ancora em momento posterior — brain-map nao escreve frontmatters por conta propria fora do `reverse-link-only`.
-
-### 6. Validar status de cada edge
-
-Para cada edge candidato (regras canonicas em `schemas/_graph/edge-schema.md#regras-de-status`):
-
-- **valid:** arquivo `to` existe; se `target_section` preenchido, secao existe (Grep `^#+\s+.*{section}` no arquivo); `last_modified(to) <= last_modified(from)`.
-- **stale:** arquivo `to` existe; secao existe (se aplicavel); MAS `last_modified(to) > last_modified(from)`.
-- **broken:** arquivo `to` nao existe OU secao apontada nao existe.
-
-Para validacao de secao, usar protocolo de `_core/ANCHOR_RESOLUTION_PROTOCOL.md`.
-
-### 7. Preservar created_at do snapshot anterior
-
-Para cada edge cujo `id` ja existia no snapshot anterior, herdar `created_at`. Edges novos: `created_at = now()`. Todos os edges descobertos neste run: `last_verified_at = now()`.
-
-### 8. Computar bidirectional_pair
-
-Para edges com reverso natural (catalogo em edge-schema.md):
-- `source <-> consumer`: par com mesmo `(from, to, type)` invertido.
-- `covers <-> tested_by`: idem.
-- `domain_ref/behavior_ref/data_ref/...` -> reverso e `consumer` no artefato-alvo.
-
-Preencher `bidirectional_pair: <id-do-par>` em ambos.
-
-### 9. Sombreamento branch vs trunk (so quando active_track.type=branch)
-
-Para cada edge da branch ativa, marcar no `index.yaml#canonical_divergences_index.shadowed_in_branch[]` quando ha edge equivalente no trunk com mesmo `(from-relativo, to-relativo, type)` mas conteudo divergente.
-
-### 10. Materializar o `brain.db` (v1.34.0 — a fonte derivada)
-
-UPSERT no `{brain}/_graph/brain.db` conforme o DDL de `schemas/_graph/sqlite-schema.md`:
-- Tabela `files` (path, sha256, mtime, last_seen_run_id, is_core) — todos os arquivos varridos.
-- Tabela `edges` (+ `edge_stale_history`, `edge_empirical_meta`/`edge_consults_meta` condicionais, `edge_audit` para raw_snippet/notes) — os edges derivados. Preservar `created_at` (passo 7).
-- Tabela `nodes` (+ `node_previous_paths`, `node_core_meta`, `node_pointed_from_anchors`) — o node_index.
-- Tabela `cohesive_sets` (+ `cohesive_set_parts`) — os conjuntos P19.
-- Tabela `transitions` — as transicoes deste run (passo 11.5).
-- Tabela `briefing_graph_drift` — o detector briefing↔grafo (passo 11.8, novo).
-- Tabela `snapshots` — **INSERT de uma linha** com `run_id`, `generated_at`, `totals_json`, `metrics_json` (history ilimitado; substitui a rotacao de `_graph/history/`).
-- Tabela `meta` — `schema_version`, `generator_run_id` (ULID via `date +%s%N` truncado ou uuid), `generated_at`, `active_track`, `project_slug`, `plugin_version`, `previous_run_id`.
-
-Contadores NAO sao calculados a mao — sao `SELECT count(*)` das VIEWs (`v_totals`, `v_edges_by_type`). Impossivel divergir.
-
-### 11. Projetar edges.yaml + index.yaml a partir do `.db` (read-only, enxutos)
-
-Conforme o **contrato de projecao** em `schemas/_graph/sqlite-schema.md#contrato-de-projecao`. Os dois YAMLs sao regenerados do `.db` (nunca editados a mao; existem para diffabilidade no git + os ~50 consumidores graph-first):
-
-**`edges.yaml` (enxuto):** 1 entrada por edge (`SELECT * FROM edges`) com APENAS: `id`, `from`, `to`, `from_node_id`, `to_node_id`, `type`, `source_section`, `target_section`, `bidirectional_pair`, `created_at`, `last_verified_at`, `status`, `metadata.{track,branch_slug}`. Header: totais das VIEWs. **REMOVIDOS do YAML** (vivem so no `.db`): `evidence.raw_snippet` + `metadata.notes` (tabela `edge_audit`) e o `stale_history` verboso por edge (tabela `edge_stale_history` — o brain-trend le do `.db`).
-
-**`index.yaml` (enxuto):** projetado das VIEWs/tabelas:
-- `node_index`: da tabela `nodes` (+ previous_paths, core_meta). `canonical_description` so quando presente (opcional v1.34.0 — passo 4.6).
-- `forward_index` / `reverse_index`: das VIEWs `v_forward_index` / `v_reverse_index`.
-- `brokenness_index`: da VIEW `v_brokenness` (edges `broken`/`stale`).
-- `edges_by_type`: da VIEW `v_edges_by_type` (mapa type -> lista de ids). **`edges_by_type_index` (o bloco rico com `diff_hint`) NAO e mais materializado no YAML** — vira query no `.db` quando o brain-trend precisa (a tabela `snapshots` + `transitions` guarda o delta).
-- `orphan_artifacts`: da VIEW `v_orphans`.
-- `canonical_divergences_index`: quando branch ativa.
-- `stale_transitions[]`/`broken_transitions[]`/`resolved_transitions[]`: da tabela `transitions` filtrada pelo run atual (passo 11.5).
-- `auto_migrated_anchors[]`, `node_renames[]` (v0.11.0+): passo 5.
-- `cohesive_sets`: das tabelas `cohesive_sets` + `cohesive_set_parts`.
-- `core_drift_index[]` (v1.8.0+): da VIEW `v_core_drift`. Severidade conforme `_core/CORE_FOLDER_PROTOCOL.md#thresholds-de-drift-defaults-canonicos`.
-- `briefing_graph_drift[]` (v1.34.0, novo): da tabela `briefing_graph_drift` (passo 11.8).
-
-### 11.5 Computar transicoes de status (auto-stale propagation)
-
-Conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14. Para cada edge cujo `id` existia no snapshot anterior (passo 2):
-
-1. Comparar `status` antigo vs `status` novo.
-2. Se mudou, classificar transicao:
-   - `valid -> stale` ou `stale -> broken`: emitir entrada em `stale_transitions[]` (para a primeira) ou `broken_transitions[]` (para a segunda).
-   - `valid -> broken`: emitir entrada em `broken_transitions[]` com `cause: section_not_found` ou `artifact_not_found`.
-   - `stale -> valid`, `broken -> valid`, `broken -> stale`: emitir entrada em `resolved_transitions[]` (informativo, drift resolvido).
-3. Cada entrada carrega: `edge_id`, `from`, `to`, `transition`, `detected_at_run_id` (= run atual), `previous_status`, `previous_run_id` (= run que carregou snapshot anterior), e timestamps relevantes.
-4. Se nao existe snapshot anterior: pular este passo. Esses arrays ficam vazios no primeiro run.
-
-Esses arrays sao **delta** — refletem apenas as transicoes detectadas neste run vs o anterior. Cada novo rebuild reseta o contexto. Historico vive em `_graph/history/`.
-
-### 11.6 Atualizar `metadata.stale_history` por edge (v0.8.2+)
-
-Conforme `schemas/_graph/edge-schema.md` Secao "Manutencao de stale_history". Diferente das transicoes de 11.5 (que sao delta efemero por run), `stale_history` e **persistente por edge** — vive dentro de cada entrada em `edges.yaml`.
-
-Para cada edge no run atual:
-
-1. **Carregar `stale_history` antigo** do snapshot anterior (se existia). Se ausente, inicializar com todos os campos `null` e contadores em 0.
-2. **Aplicar transicao detectada em 11.5:**
-   - `valid -> stale`: `first_stale_detected_at = run.generated_at` (apenas se ainda null), `last_stale_detected_at = run.generated_at`, `consecutive_stale_runs = 1`, incrementar `total_stale_episodes`.
-   - Permanece `stale` em runs consecutivas: `last_stale_detected_at = run.generated_at`, incrementar `consecutive_stale_runs`.
-   - `stale -> broken` ou `valid -> broken`: `first_broken_detected_at = run.generated_at` (se null), `last_broken_detected_at = run.generated_at`, `consecutive_broken_runs = 1`, incrementar `total_broken_episodes`. **Preservar** `first_stale_detected_at` e `total_stale_episodes`.
-   - Permanece `broken` em runs consecutivas: `last_broken_detected_at = run.generated_at`, incrementar `consecutive_broken_runs`.
-   - `(stale|broken) -> valid`: `last_resolved_at = run.generated_at`, `consecutive_stale_runs = 0`, `consecutive_broken_runs = 0`. **Preservar contadores `total_*_episodes`** (auditoria longitudinal).
-3. **Edge nunca foi stale/broken:** manter campos em `null`/0. `stale_history` so e materializado no momento da primeira transicao adversa.
-4. **Edge novo (nao existia no snapshot anterior):** se status inicial e `valid`, deixar tudo `null`/0; se status inicial e `stale` ou `broken` (raro — ancora ja nasce quebrada), tratar como transicao inicial usando regras acima.
-
-Em modo `check`, computar `stale_history` in-memory e reportar — nao gravar. Em modo `rebuild`, persistir junto com cada edge em `edges.yaml`.
-
-### 11.6 Deteccao de edicao externa (v1.3.0+)
-
-Detecta artefatos editados **fora do Claude Code** (Cursor, IDE direto, edicao manual, git pull com mudancas, etc.) — edicoes que nao disparam o hook PostToolUse e que invalidam silenciosamente edges no snapshot.
-
-#### Algoritmo
-
-1. **Carregar `previous_run.generated_at`** do snapshot anterior (em `_graph/history/edges-{previous_run_id}.yaml`).
-2. **Para cada artefato indexado** em `node_index` (passo 4 do rebuild):
-   - Ler `mtime` (modification time) do arquivo via Bash `stat -f "%m"` (macOS) ou `stat -c "%Y"` (Linux).
-   - Comparar com `previous_run.generated_at` convertido para epoch.
-3. **Filtrar artefatos com `mtime > previous_run.generated_at`** = artefatos modificados desde ultimo rebuild.
-4. **Cruzar com `stale_transitions[]` + `broken_transitions[]` + `resolved_transitions[]` deste run**:
-   - Se artefato modificado tem entrada em uma dessas listas: edicao foi **detectada** pelo hook (back-link foi disparado). OK.
-   - Se artefato modificado NAO tem entrada em nenhuma transicao: candidato a `external_edit`.
-5. **Refinamento**: filtrar candidatos onde a edicao apenas adicionou conteudo sem mudar ancoras (heuristica — comparar tamanho do arquivo: se cresceu mas todos os edges existentes ainda sao validos, edicao foi aditiva e nao quebra grafo). Nao reportar como external_edit critico, apenas registrar como `external_edit_additive`.
-6. **Os candidatos restantes** sao registrados em `index.yaml#external_edits_detected[]`:
-   ```yaml
-   external_edits_detected:
-     - path: "{path-relativo}"
-       mtime: "{ISO-8601}"
-       since_previous_run_seconds: integer
-       severity: "critical | additive | unknown"
-       reason: "modificado sem entrada em stale/broken/resolved transitions"
+> **v1.38.0 — nucleo deterministico.** O grunt work mecanico do rebuild (varrer,
+> hashear, extrair edges, resolver node_id, computar id/status, UPSERT no `.db`,
+> projetar `edges.yaml`/`index.yaml`, gerar `AGENTS.md`, derivar contadores) foi
+> **extraido para um script stdlib deterministico** — `hooks/brain_rebuild.py` —
+> exatamente como `hooks/derive_dag.py` faz para o DAG. O agente NAO reimplementa
+> mais o algoritmo passo-a-passo: ele **roda o script**, revisa o report JSON no
+> human-gate, e cuida so do residuo semantico (aplicar back-fill/autofix, invocar
+> o curator, julgar inline-links ambiguos). Isto colapsa um rebuild de dezenas de
+> tool-calls (LLM no loop, 10-16 min) para uma unica invocacao (~segundos).
+>
+> **Contrato "no reverse writes" preservado:** o script gera `.md -> .db -> yaml`;
+> ele NUNCA escreve na fonte `.md`. Back-fill de `consumers[]` e auto-correcao P19
+> sao **emitidos como worklist** no report JSON — o agente os aplica apos o gate.
+
+### Passo a passo (agente)
+
+1. **Rodar o script (dry-report):**
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/hooks/brain_rebuild.py" rebuild --self-check --root {repo-root}
    ```
-7. **Atualizar `metadata.yaml#last_external_edit_detected_at`** se houver pelo menos um external_edit critico:
-   - `last_external_edit_detected_at: <run.generated_at>`
-   - `last_external_edit_artifacts[]`: ate 10 paths mais recentes (cap).
-   - Edit cirurgico — preservar outros campos.
-8. **NAO mutar artefatos editados externamente**. Detectar e registrar apenas. Atualizacao de back-links acontecera no proximo trigger do hook.
+   (Sem `--root`, o script resolve o Brain root subindo de `cwd` — `_core/BRAIN_ROOT_RESOLUTION.md`.) O script varre incrementalmente (SHA-256 por arquivo — so re-parseia o que mudou), computa o grafo em `.db` temp + YAML em memoria, faz three-way diff vs disco, e imprime um **report JSON** (schema abaixo). Exit codes: `0` limpo/no-op idempotente, `2` ha mudanca para o gate, `1` erro.
 
-#### Modos
-- `rebuild`: registra em `index.yaml#external_edits_detected[]` E atualiza `metadata.yaml#last_external_edit_detected_at` quando aplicavel.
-- `check`: computa in-memory e reporta. Nao grava.
+2. **Ler o report JSON.** Se `exit 0` e `diff.changed_artifacts` vazio: o grafo ja esta fresco — reportar ao usuario e encerrar (nada a aplicar). Se `self_check: false`: abortar e avisar (a projecao YAML divergiu do `.db` — bug do emitter, nao aplicar).
 
-### 11.6.5 Computar `core_drift_index[]` (v1.8.0+)
+3. **Human-gate (so quando `exit 2`).** Apresentar ao operador os itens do bloco `gate` que exigem conferencia semantica:
+   - `new_broken[]` / `new_stale[]` — ancoras que quebraram/defasaram neste run.
+   - `node_renames[]` / `auto_migrated_anchors[]` — arquivos renomeados e ancoras auto-migradas (informativo).
+   - `cohesive_set_autofix[]` — correcoes P19 PROPOSTAS (must_read_together_with/parent/total_parts/cohesive_set_id) — severidade `notice`, **exigem confirmacao visual** antes de aplicar.
+   - `inline_link_ambiguous[]` — links markdown fora de secao de referencia canonica; o agente julga se viram edge (o script NAO os materializou).
+   - `consumers_backfill[]` — worklist de back-link reverso a aplicar (§13 de `_core/ANCHOR_RESOLUTION_PROTOCOL.md`).
+   - `frontmatter_warnings[]` — arquivos cujo frontmatter o script nao parseou com confianca (nunca dropa edge em silencio).
 
-Para cada edge tipo `empirical_anchor` materializado neste run:
-
-1. **Ler `briefing.version` corrente** do `{brain}/briefing/briefing.md#frontmatter.version`.
-2. **Ler `core_artifact.briefing_version_at_last_update`** do header canonico do artefato `core/` apontado (campo `to`).
-3. **Computar drift** em duas dimensoes:
-   - **Dimensao versao** (SemVer): comparar `briefing.version` corrente vs `briefing_version_at_last_update`. Magnitude: numero de major/minor/patch atras.
-   - **Dimensao tempo**: comparar `now()` vs `core_artifact.last_updated_at`. Magnitude: dias.
-4. **Classificar severidade** conforme `_core/CORE_FOLDER_PROTOCOL.md#thresholds-de-drift-defaults-canonicos`:
-   - `info`: 1 patch atras (ex: briefing v0.12.0 vs core v0.12.0; OR v0.12.1 vs v0.12.0)
-   - `medium`: 1 minor atras OU 7+ dias sem update
-   - `high`: 2+ minor atras OU 30+ dias sem update
-   - `critical`: 1 major atras
-   - Severidade final = max(severidade_versao, severidade_tempo)
-5. **Override por projeto**: se `{brain}/metadata.yaml#core_drift_thresholds` existe, usar valores customizados em vez dos defaults.
-6. **Materializar entrada em `index.yaml#core_drift_index[]`** apenas para drift >= `info`:
-   ```yaml
-   core_drift_index:
-     - edge_id: "edge-{hash}"
-       from: "briefing/parts/04-monetization.md"
-       from_section: "#partner-discovery-engine"
-       to: "core/partner-discovery/_engine-decisions-log.md"
-       to_node_id: "core:cd-partner-discovery-engine-decisions-log"
-       briefing_version_current: "0.13.2"
-       core_artifact_briefing_version_at_last_update: "0.12.0"
-       core_artifact_last_updated_at: "2026-05-27T02:28:47+00:00"
-       drift_magnitude_version: "1 minor + 2 patches behind"
-       drift_magnitude_days: 14
-       drift_severity: "medium"
-       suggested_action: "revisar se o briefing absorveu mudancas do core OU se o core precisa atualizar para v0.13.2"
+4. **Comitar:** apos aprovacao, rodar
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/hooks/brain_rebuild.py" rebuild --apply --root {repo-root}
    ```
-7. **Edge tambem ganha campos no `metadata`** (ver `schemas/_graph/edge-schema.md#regras-especificas-de-empirical_anchor-v180`): `metadata.drift_detected: true`, `metadata.drift_magnitude`, `metadata.drift_severity`.
+   O script promove o `.db` temp -> `brain.db` (`os.replace` atomico), escreve `edges.yaml` + `index.yaml` + `{brain}/AGENTS.md`, garante o symlink `CLAUDE.md`, grava os contadores derivados em `metadata.yaml#sdd_progress`, e INSERT o snapshot na tabela `snapshots`.
 
-> **Politica:** core_drift e **alerta, nao bloqueio**. Edges com drift continuam com `status: valid` (nao escalam para `stale`/`broken` automaticamente). Severidade alimenta finding `core_drift` no `briefing-radar` e `gap-radar` para decisao humana.
+5. **Aplicar o residuo semantico (edits cirurgicos — o AGENTE escreve, nao o script):**
+   - Para cada item de `consumers_backfill[]`: abrir o frontmatter do `target` e append em `consumers[]` `{ path: <from>, type: consumer, target_section: <...>, discovery_kind: frontmatter }` se ausente (§13.2). Preservar formatting YAML — Edit cirurgico. (Alternativa em batch: delegar a `/brain-map reverse-link-only`.)
+   - Para cada item aprovado de `cohesive_set_autofix[]`: Edit cirurgico no frontmatter da parte P19 (`must_read_together_with`/`parent`/`total_parts`/`cohesive_set_id`). Ordem alfabetica para diff estavel. NAO tocar `split_axis`/`discriminator` (semanticos — flag, nao autofix).
+   - Para cada `inline_link_ambiguous[]` que o operador confirmar como referencia real: o autor do artefato deve mover o link para uma secao de referencia canonica (`## Referencias`/`## Veja Tambem`) OU declarar `manual_edges[]` — o agente orienta.
 
-### 11.7 Validacao de `schema_version` (v1.3.0+)
+6. **Invocar `project-structure-curator` (trunk-only).** Ver "Sub-passo: project-structure-curator" abaixo.
 
-Antes de mover snapshot anterior:
+7. **Reportar ao usuario** a partir do report JSON (totais, incremental, transicoes, gate) + o resumo do curator.
 
-1. **Ler `previous_snapshot.schema_version`** (se existir).
-2. **Comparar com `current_canonical_schema_version`** (definido em `schemas/_graph/graph-snapshot-schema.md`, **v1.34.0+ = `1.3`** — grafo em SQLite).
-3. **Casos**:
-   - `previous == current`: continuar normalmente.
-   - `previous == null` E ambos `_graph/edges.yaml` e `_graph/index.yaml` **ausentes** (primeiro run real): registrar `schema_version_initialized: <current>` em `index.yaml`. Continuar.
-   - `previous == null` MAS `_graph/edges.yaml` e/ou `_graph/index.yaml` **existem** com conteudo nao-vazio (snapshot pre-1.3.0 sem campo `schema_version`): **assumir `schema_version: "1.0"` implicito** (v1.3.2+, ajuste de seguranca apos auditoria). Aplicar regra de `previous < current` abaixo (bump implicito 1.0 -> canonico atual, hoje `1.3`) com warning destacado:
-     ```
-     [warning] Snapshot existente sem campo schema_version explicito.
-     Inferindo schema_version: "1.0" (snapshot pre-v1.3.0). Bumping implicitamente para o canonico atual (1.3).
-     Recomenda-se rodar /migrate-project para aplicar a cadeia de migracao (popula schema_version explicitamente + migra o grafo para brain.db em v1.34.0).
-     ```
-     **Razao da regra:** sem essa inferencia, brain-map v1.3.0+ tratava snapshot pre-1.3.0 como "primeiro run", sobrescrevendo o snapshot existente sem registrar transicao em `schema_version_history[]` — perda de auditoria.
-   - `previous < current` (bump aceitavel): registrar transicao em `index.yaml#schema_version_history[]`:
-     ```yaml
-     schema_version_history:
-       - from: "{previous}"
-         to: "{current}"
-         bumped_at: "{run.generated_at}"
-         bumped_by_plugin_version: "{plugin_version_atual}"
-         migration_doc_ref: "migrations/v{X}-to-v{Y}.md"  # se aplicavel
-     ```
-     Continuar.
-   - `previous > current` (downgrade detectado): **bloquear rebuild** com erro:
-     ```
-     Snapshot anterior tem schema_version {previous}, plugin atual usa {current}.
-     Possiveis causas:
-       1. Plugin foi rebaixado (downgrade nao suportado).
-       2. Snapshot foi gerado por sessao com plugin mais novo concorrente.
-     Acao recomendada: rodar `/migrate-project --rollback v{current_to_previous}.md` se downgrade foi intencional.
-     ```
+### Schema do report JSON (`hooks/brain_rebuild.py`)
 
-### 11.8 Contadores derivados + detector briefing↔grafo (v1.34.0 — anti-desync)
-
-**Contadores derivados (5.0/5.1 — fim do drift de contadores):** os contadores de progresso SDD (`deliveries_spec`, `deliveries_planned`, `deliveries_implemented`) deixam de ser mantidos a mao pelos agentes de fase. O brain-map os **deriva do grafo/filesystem** e os escreve em `metadata.yaml#sdd_progress`:
-- `deliveries_spec` = numero de deliveries com `slice-spec.md` materializada (nodes `sdd:slice-spec-*`).
-- `deliveries_planned` = numero com `impl-plan.md` materializada.
-- `deliveries_implemented` = numero de deliveries cujas tasks estao todas `done`.
-- Em `rebuild`: escrever o valor derivado em `metadata.yaml#sdd_progress` (Edit cirurgico — metadata vira projecao do grafo, nao fonte concorrente).
-- Em `check`: **comparar** o valor derivado vs `metadata.yaml#sdd_progress` atual; se divergem, emitir finding **`counter_drift`** no relatorio (`{campo, valor_metadata, valor_derivado}`). NAO grava.
-
-> Isto mata a falha primaria de desync: contador = `f(grafo)`, nao `read -> +1 -> write`. Impossivel divergir de si mesmo. Os agentes `sdd-slice`/`sdd-planner`/`impl-orchestrator` param de incrementar `+1` (ver as edicoes nesses agentes).
-
-**Detector briefing↔grafo (5.3 — molde de core_drift):** para cada part do briefing (`briefing/briefing.md` + `briefing/parts/*.md`), verificar se o grafo reflete a versao/estado atual:
-- Comparar `briefing.version` corrente com a versao que o grafo materializou para os edges que saem dessa part.
-- Se a part mudou (mtime) sem o grafo re-materializar seus edges (edges dessa part com `last_verified_at` anterior a mtime da part), gravar entrada em `briefing_graph_drift` (tabela do `.db` + projecao no index.yaml): `{briefing_path, briefing_version_current, graph_reflects_version, drift_severity}`. Severidade pela mesma escala do core_drift.
-- Consumido por `gap-radar` e `/status` (finding `briefing_graph_drift`).
-
-### 12. History no `.db` (v1.34.0 — substitui `_graph/history/`)
-
-O snapshot deste run ja foi gravado na tabela `snapshots` do `.db` (passo 10) — **janela ilimitada**, sem rotacao. O diretorio `_graph/history/edges-*.yaml` e **aposentado**:
-- Em projetos migrados, os YAMLs historicos existentes podem ser mantidos como export read-only durante a transicao (a migration v1.33.0-to-v1.34.0 os migra para a tabela `snapshots`).
-- Nao ha mais `mv` de edges.yaml para history nem cap de 10 — o `.db` guarda todo o historico consultavel por `brain-trend`.
-
-### 13. Gravar as projecoes
-
-O `.db` ja foi materializado no passo 10. Escrever via Write as projecoes `edges.yaml` + `index.yaml` (passo 11) nos paths canonicos. O `.db` e a fonte; os YAMLs sao a saida diffavel.
-
-### 14. Back-fill de consumers[] em frontmatters-alvo
-
-Para cada edge novo (criado neste run, nao no anterior) com reverso natural `consumer`:
-- Abrir frontmatter do artefato `to`.
-- Verificar se `consumers[]` ja contem entrada para `from`.
-- Se nao: append `{ path: <from>, type: <inferido pelo edge type>, description: "auto-back-filled by brain-map" }`.
-- Edit cirurgico no frontmatter.
-
-**Cuidado:** preservar formatting YAML existente; nao reescrever frontmatter inteiro.
-
-### 15. Regenerar AGENTS.md textual (+ symlink CLAUDE.md)
-
-Construir `{brain}/AGENTS.md` conforme `schemas/project/brain-map-schema.md`. **Escrever APENAS `AGENTS.md`** (arquivo real); NUNCA fazer `Write`/`Edit` num path que termina em `CLAUDE.md` (viola INV-2 de `_core/SUBSTRATE_FILENAME_PROTOCOL.md`). Incluir:
-- Frontmatter com `graph_snapshot:` apontando para brain.db (fonte) + edges.yaml/index.yaml (projecoes) + estatisticas (contadores derivados).
-- Secao "Status do Grafo" no inicio do corpo — **enxuta (v1.34.0): so o estado corrente** (totais, broken/stale, run_id, contadores). **SEM historia append-only.**
-- Arvore completa.
-- Descricoes de uma linha por artefato (extraidas de frontmatter `description`, primeira linha do corpo, ou inferidas — reuso da `canonical_description` ja populada no passo 4.6, agora opcional).
-
-> **CORTE DE VERBOSIDADE (v1.34.0) — o maior ganho de token.** O AGENTS.md **NAO carrega mais**: blocos de "Delta iterN -> iterN+1", marcadores `★`, linhas "DONE"/"RECONCILIADO", nem o log narrativo por iteracao. Essa historia vive no `.db` (tabela `snapshots`) e no `git log`. O tree-body e SO a arvore + descricoes de uma linha. Em projetos grandes isso remove ~metade do arquivo (a historia append-only chegava a ~50% de um AGENTS.md de ~281 KB), sem perder nenhuma capacidade de navegacao. Se o operador quiser a evolucao, ela esta em `/brain-trend` (le a tabela `snapshots`) e no git.
-
-**Apos escrever `{brain}/AGENTS.md`, garantir o symlink** `CLAUDE.md` -> `AGENTS.md` via a rotina canonica `ensure-symlink` de `_core/SUBSTRATE_FILENAME_PROTOCOL.md` (INV-2/INV-3, idempotente: se ja e symlink correto, no-op; se arquivo real legado, NAO sobrescrever — avisar `/migrate-project`; copy-mode via `metadata.yaml#substrate_filename_mode`).
-
-### 15.5. Invocar `project-structure-curator` (v1.9.0+)
-
-Apos `{brain}/AGENTS.md` regenerado (+ symlink CLAUDE.md), invocar o agente `project-structure-curator` em modo `default`:
-
-- Curator le `index.yaml` (acabou de ser materializado neste rebuild) + `{brain}/AGENTS.md` (idem) + `{repo-root}/AGENTS.md` (alvo a atualizar; `CLAUDE.md` e symlink -> `AGENTS.md`)
-- Curator re-popula (escrevendo no `{repo-root}/AGENTS.md` real, INV-2):
-  - Linha `**Plugin:** dimmy-dev vX.Y.Z` sincronizada com `metadata.yaml#plugin_version`
-  - Linha `**Briefing atual:** vX.Y.Z` sincronizada com `briefing.md#version`
-  - Secao "Estrutura do Projeto" do `{repo-root}/AGENTS.md` com estado atual (Brain + App + core/ apontado)
-  - Secao "Pasta `core/` — Apontamentos Vivos" com artefatos `core/` apontados pelo briefing
-- **Read-from-snapshot-only:** curator nao re-le arquivos individuais — consome apenas o `index.yaml` ja materializado (token-efficient).
-- **Idempotente:** rebuild em projeto inalterado produz `{repo-root}/AGENTS.md` byte-identico.
-
-**Pular silenciosamente em modo branch:** curator opera apenas em `active_track.type=trunk` (branches nao geram AGENTS.md raiz separado).
-
-**Pular silenciosamente em modo `check`:** modo dry-run nao chama curator (validar via diff antes de comprometer).
-
-Detalhes do contrato em `agents/transversal/project-structure-curator.md`.
-
-### 16. Reportar ao usuario
-
+```json
+{
+  "mode": "rebuild | check | rebuild --status-only",
+  "run_id": "run-{16hex}",
+  "generated_at": "{ISO-8601}",
+  "active_track": { "type": "trunk|branch", "branch_slug": "string|null" },
+  "totals": {
+    "edges_total": 0,
+    "edges_by_type": { "domain_ref": 0, "...": 0 },
+    "edges_by_status": { "valid": 0, "stale": 0, "broken": 0 },
+    "artifacts_indexed": 0
+  },
+  "incremental": { "unchanged": 0, "changed": 0, "new": 0, "missing": 0 },
+  "diff": { "changed_artifacts": ["edges", "index", "agents"] },
+  "gate": {
+    "new_broken": ["edge-..."],
+    "new_stale": ["edge-..."],
+    "node_renames": [{ "node_id": "...", "from": "...", "to": "..." }],
+    "auto_migrated_anchors": [{ "edge_from": "...", "old_to": "...", "new_to": "..." }],
+    "cohesive_set_autofix": [{ "target": "...", "field": "...", "before": [], "after": [], "severity": "notice" }],
+    "inline_link_ambiguous": [{ "from": "...", "to": "...", "line": "..." }],
+    "consumers_backfill": [{ "target": "...", "from": "...", "type": "consumer", "target_section": "#..." }],
+    "transitions": [{ "edge_id": "...", "kind": "stale|broken|resolved", "transition": "valid -> stale", "previous_status": "valid" }],
+    "frontmatter_warnings": [{ "path": "...", "warning": "..." }]
+  },
+  "self_check": true,
+  "applied": false
+}
 ```
-brain-map [rebuild] concluido.
-Track ativa: {type} {slug}.
-Run id: {generator_run_id}.
 
-Artefatos indexados: {N}
-Edges totais: {M}
-Edges por status:
-  valid:  {N}
-  stale:  {N}  -> consultar _graph/index.yaml#brokenness_index.stale
-  broken: {N}  -> consultar _graph/index.yaml#brokenness_index.broken
+### O que o script faz internamente (contrato, nao reimplementar aqui)
 
-Diff vs run anterior:
-  edges adicionados: {N}
-  edges removidos:  {N}
-  edges com status alterado: {N}
+O script implementa deterministicamente os passos que antes viviam em prosa: varredura incremental por SHA-256 com particao `{unchanged, changed, new, missing}` (so re-parseia frontmatter mudado; status e SEMPRE recomputado sobre todos os edges, pois depende do mtime de OUTROS arquivos); extracao de edges por discovery-kind (`sources`/`consumers`, `anchor_refs.*`, `spec_anchors.{invariants,slos,bdd_scenarios}`, `manual_edges`, `canonical_adr_invalidated`, inline-links de secao de referencia, P19 `cohesive_index`/`cohesive_fragment`, `provenance.consults_canonical`); resolucao de `node_id = {phase}:{id}` com deteccao de rename + `previous_paths[]` FIFO(5) + auto-migracao de ancoras; `edge.id` estavel (`sha256[:12]` node-id-form ou path-fallback, normalizacao §5); status valid/stale/broken (secao via `section_index` O(1), sub-status `phase2_reprocessing`; `consults_canonical` nunca stale-by-mtime); `bidirectional_pair`; UPSERT no `.db` (todas as tabelas + `snapshots` + contadores por VIEW); projecao enxuta dos dois YAMLs (schema 1.3, sem `raw_snippet`/`notes`/`stale_history`) e do `AGENTS.md` (arvore + descricoes, SEM historia append-only); `stale_history` persistente; transicoes delta; contadores derivados (`deliveries_*`) escritos em `metadata.yaml#sdd_progress`. Detalhes canonicos: `schemas/_graph/sqlite-schema.md`, `schemas/_graph/edge-schema.md`, `_core/ANCHOR_RESOLUTION_PROTOCOL.md`. **`_strategic/` e sempre excluido** (v1.24.0+). Os edges que apontam para `core/{tema}/` (`empirical_anchor`) e para o `_core/` do plugin (`consults_canonical`) sao extraidos e materializados; a varredura enriquecida desses alvos externos (metadata de `core_drift`, nodes com namespace `core:`/`plugin_core:` no `node_index`) permanece no residuo semantico do agente / follow-up — o script v1.38.0 cobre o nucleo do grafo do Brain. Idem os detectores secundarios `external_edits_detected`/`core_drift_index`/`briefing_graph_drift` (o `counter_drift` de `sdd_progress` esta implementado; os demais alertas continuam no agente).
 
-Transicoes desde ultimo run ({previous_run_id}):
-  valid -> stale:    {N}  -> ver _graph/index.yaml#stale_transitions
-  valid -> broken:   {N}  -> ver _graph/index.yaml#broken_transitions
-  stale -> broken:   {N}  (escalou)
-  stale -> valid:    {N}  (drift resolvido)
-  broken -> valid:   {N}  (drift resolvido)
-  broken -> stale:   {N}
+### Sub-passo: project-structure-curator (passo 6 do rebuild — v1.9.0+)
 
-Consumers[] back-filled em {K} artefatos.
-Snapshot anterior arquivado em _graph/history/edges-{previous_run_id}.yaml.
+Apos o `--apply` regenerar `{brain}/AGENTS.md` (+ symlink CLAUDE.md), invocar o agente `project-structure-curator` em modo `default`:
 
-Nodes semanticos (v0.11.0+):
-  total: {N}
-  renomeados neste run: {N}  -> ver _graph/index.yaml#node_renames
-  ancoras auto-migradas: {N} -> ver _graph/index.yaml#auto_migrated_anchors
-
-Edicoes externas detectadas (v1.3.0+):
-  criticas: {N}      -> ver _graph/index.yaml#external_edits_detected (severity=critical)
-  aditivas: {N}      -> edicoes que so adicionaram conteudo sem quebrar edges
-  metadata.yaml#last_external_edit_detected_at: {atualizado | nao alterado}
-
-Conjuntos coesos P19 (v1.3.0+, severidade `notice` em v1.3.2+):
-  total: {N}
-  auto-corrigidos: {N}  -> ver cohesive_set_autofix[]  [NOTICE — confirmar visualmente]
-    - must_read_together_with[]: {N}
-    - parent: {N}
-    - total_parts: {N}
-    - cohesive_set_id: {N}
-  inconsistencias remanescentes (exigem manual): {N}  -> ver cohesive_set_inconsistency[]
-  >>> Se autofix > 0: bloco cohesive_set_autofix[] expandido inline abaixo para revisao do operador <<<
-
-Contadores derivados (v1.34.0):
-  deliveries_spec / planned / implemented: {derivados do grafo, escritos em metadata.yaml#sdd_progress}
-  counter_drift: {N}  -> divergencia metadata vs derivado corrigida neste rebuild
-
-Arquivos gerados:
-  _graph/brain.db      (indice derivado — a fonte de query)
-  _graph/edges.yaml    (projecao enxuta)
-  _graph/index.yaml    (projecao enxuta)
-  AGENTS.md (+ symlink CLAUDE.md)  (arvore sem historia — historia no .db/git)
-```
+- Curator le APENAS `{brain}/_graph/index.yaml` (recem-materializado) + `{brain}/AGENTS.md` + `{repo-root}/AGENTS.md` (read-from-snapshot-only, ~3 reads, token-efficient — nunca re-le artefatos individuais).
+- Curator atualiza `{repo-root}/AGENTS.md` (arquivo real; CLAUDE.md e symlink — INV-2) via Edit cirurgico de 4-5 blocos canonicos: linha `**Plugin:** dimmy-dev vX.Y.Z` (sincronizada com `metadata.yaml#plugin_version`), linha `**Briefing atual:** vX.Y.Z` (com `briefing.md#version`), secao "Estrutura do Projeto", secao "Pasta `core/` — Apontamentos Vivos".
+- **Trunk-only:** pular silenciosamente em modo branch. **Pular em `check`** (dry-run nao chama curator). Idempotente.
+- Contrato completo em `agents/transversal/project-structure-curator.md`.
 
 ## Fluxo de Operacao — Modo `check`
 
-Identico ao modo `rebuild` ate o passo 11 (computar tudo em memoria — inclusive um `.db` in-memory ou temporario), mas:
+Dry-run read-only — o mesmo pipeline deterministico do `rebuild`, porem **sem `--apply`**:
 
-- **NAO** grava o `brain.db`, edges.yaml, index.yaml, AGENTS.md (+ symlink CLAUDE.md).
-- **NAO** grava a tabela `snapshots` nem move nada.
-- **NAO** faz back-fill de consumers[].
-- **NAO** escreve `metadata.yaml#sdd_progress` (so compara).
-- Reporta o **diff** vs snapshot atual no disco:
-  - Edges que seriam adicionados / removidos / com status alterado (valid -> stale, valid -> broken, etc.).
-  - **Transicoes que seriam materializadas** em `stale_transitions[]`/`broken_transitions[]`/`resolved_transitions[]` (passo 11.5). Computar in-memory e listar.
-  - Quantos consumers[] back-fills seriam feitos.
-  - **`counter_drift` (v1.34.0):** comparar contadores derivados (`deliveries_*`) vs `metadata.yaml#sdd_progress` atual; listar divergencias `{campo, valor_metadata, valor_derivado}`. Este e o guardrail anti-desync que roda barato (read-only) — inclusive via **hook `Stop`** (v1.34.0).
-  - **`briefing_graph_drift` (v1.34.0):** parts do briefing que mudaram sem o grafo re-materializar (passo 11.8).
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/hooks/brain_rebuild.py" check --root {repo-root}
+```
 
-Use case: pre-flight check antes de wave-review/spec-review; e o modo rodado pelo **hook `Stop`** para alertar drift de contador/broken/stale ao fim de uma sessao sem mutar disco (barato — nunca `rebuild` automatico, que "pega o cache da sessao").
+O script computa o grafo que *seria* materializado em `.db` temp + YAML em memoria, faz three-way diff vs disco, imprime o **mesmo report JSON** do rebuild, e descarta o temp. **Nao grava nada** (nem `.db`, nem YAMLs, nem `AGENTS.md`, nem `metadata.yaml`, nem symlink). Exit `0` quando o grafo em disco ja reflete a realidade, exit `2` quando ha drift (novos broken/stale, edges add/remove, counter, etc.).
+
+- `diff.changed_artifacts` lista quais projecoes divergiriam.
+- `gate.transitions[]` lista as transicoes que seriam materializadas (`valid -> stale`, etc.).
+- `gate.new_broken[]`/`new_stale[]` = ancoras que quebrariam/defasariam.
+- `gate.consumers_backfill[]` = quantos back-fills seriam feitos.
+
+Use case: pre-flight antes de wave-review/spec-review; e o modo barato (read-only) para alertar drift ao fim de sessao. **Nota:** o hook `Stop` continua usando `hooks/brain_drift_check_hook.py` (check ultra-leve via SQL direto no `.db`, sem varrer o Brain); `brain_rebuild.py check` e o check completo (varre o Brain e computa o would-be grafo) para o gate humano.
+
+## Fluxo de Operacao — Modo `rebuild --status-only` (fast-path — v1.38.0)
+
+Fast-path para transicoes triviais de task (`status: pending -> done`), onde o delta real e ~1 node + refresh de contadores e nao ha risco de novos broken/stale (um task virar `done` so pode *resolver* freshness de `covers`/`tested_by`, nunca quebrar).
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/hooks/brain_rebuild.py" rebuild --status-only {task-path} --apply --root {repo-root}
+```
+
+- **Guard obrigatorio:** o script varre e verifica que **so o `{task-path}` mudou** (SHA divergente). Se qualquer OUTRO arquivo mudou, ele **recusa** (`refused: true`, `reason: off_target_changes_detected`, exit `2`) e instrui o `rebuild` completo — nunca mascara drift real.
+- Quando aceito: recomputa `deliveries_implemented`, re-projeta, comita — **sem human-gate** (a transicao e provadamente benigna). `created_at` dos edges e preservado (idempotencia de identidade).
+- Quando o operador so flipou um task para `done`, este e o caminho: 1 invocacao (~segundos) em vez do rebuild completo.
 
 ## Fluxo de Operacao — Modo `reverse-link-only`
 
