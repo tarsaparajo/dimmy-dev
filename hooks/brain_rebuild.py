@@ -555,8 +555,16 @@ def _scalar(v):
 
 
 def _top_scalar(fm_text, key):
-    """Valor escalar de uma chave top-level (coluna 0)."""
-    m = re.search(rf"(?m)^{re.escape(key)}\s*:\s*(.*)$", fm_text)
+    """Valor escalar de uma chave top-level (coluna 0).
+
+    So devolve o valor INLINE na mesma linha da chave. Se a chave e um bloco
+    (dict/list multi-linha, ex.: `summary:\\n  totals:\\n    ...`), o valor
+    inline e vazio -> devolve None (a chave nao e um escalar). Usa [^\\S\\n]*
+    (whitespace EXCETO newline) apos o `:` — o `\\s*` antigo sangrava para a
+    linha seguinte e capturava o primeiro filho do bloco como se fosse o
+    escalar (ex.: `summary:` bloco virava a string 'totals:'), corrompendo o
+    canonical_description + quebrando o YAML da projecao (index.yaml)."""
+    m = re.search(rf"(?m)^{re.escape(key)}[^\S\n]*:[^\S\n]*(.*)$", fm_text)
     if not m:
         return None
     return _scalar(m.group(1))
@@ -799,7 +807,10 @@ def canonical_description(node_id, fm, body):
     primeiro H1 -> fallback por path. ≤120 chars. Opcional (pode devolver None)."""
     for key in ("description", "discriminator", "summary"):
         v = fm.get(key)
-        if v:
+        # Defense-in-depth: so aceita STRING nao-vazia. Se o parser devolver um
+        # dict/list (ex.: `summary:` bloco), NAO stringifica ({'totals': ...})
+        # como description — cai para o proximo candidato / o H1.
+        if isinstance(v, str) and v.strip():
             return _truncate(v)
     h1 = first_h1(body)
     if h1:
@@ -1177,6 +1188,7 @@ def yaml_scalar(v):
         or s[0] in "!&*?|>%@`\"'#,[]{}:-"
         or s[0].isspace() or s[-1].isspace()
         or ": " in s or " #" in s or "\n" in s
+        or s.endswith(":")   # `foo:` cru vira um mapping-key -> YAML invalido
     )
     if needs_quote:
         return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace(
