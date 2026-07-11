@@ -209,6 +209,58 @@ function checkProjectionDrift(root) {
     }
   }
 
+  // Every committed Antigravity skill MUST carry a `name:` in its frontmatter.
+  // AGY requires name + description; a SKILL.md without name may surface as
+  // `<plugin>:SKILL` and hide the skill. The engine now injects name from the
+  // skill directory, but a previously committed projection can still lack it —
+  // this guard catches that exact regression (the 51-skills-hidden bug).
+  const agSkills = path.join(root, '.antigravity', 'skills');
+  if (fs.existsSync(agSkills)) {
+    for (const rel of listRelativeFiles(agSkills)) {
+      if (path.posix.basename(rel) !== 'SKILL.md') {
+        continue;
+      }
+      const file = `.antigravity/skills/${rel}`;
+      const content = fs.readFileSync(path.join(agSkills, rel), 'utf8');
+      const fmMatch = content.match(/^---\n([\s\S]*?)\n---/);
+      const front = fmMatch ? fmMatch[1] : '';
+      if (!/^name:\s*.+$/m.test(front)) {
+        out.push(finding('error', 'projection-drift',
+          `${file} missing frontmatter "name:" — AGY requires name + description and otherwise may surface it as <plugin>:SKILL; ${FIX}`, { file }));
+      }
+    }
+  }
+
+  // Antigravity agents MUST be FLAT — the AGY CLI discovers only top-level
+  // agents/<name>.md and silently drops nested agents/<phase>/<name>.md. dimmy's
+  // canonical agents are nested, so the Antigravity projection flattens them; this
+  // guard catches a committed projection that still carries a nested agent (which
+  // AGY would not load) or a basename collision (two nested agents flattening onto
+  // the same file). Codex/OpenCode are unaffected (they read the nested tree).
+  const agAgents = path.join(root, '.antigravity', 'agents');
+  if (fs.existsSync(agAgents)) {
+    const seenBase = new Map();
+    for (const rel of listRelativeFiles(agAgents)) {
+      if (!rel.endsWith('.md')) {
+        continue;
+      }
+      if (rel.includes('/')) {
+        out.push(finding('error', 'projection-drift',
+          `.antigravity/agents/${rel} is nested — AGY reads only top-level agents/<name>.md (nested agents are silently dropped); ${FIX}`,
+          { file: `.antigravity/agents/${rel}` }));
+      }
+      const base = path.posix.basename(rel);
+      seenBase.set(base, (seenBase.get(base) || 0) + 1);
+    }
+    for (const [base, n] of seenBase) {
+      if (n > 1) {
+        out.push(finding('error', 'projection-drift',
+          `.antigravity/agents/${base} has ${n} colliding sources — agent basenames must be unique to flatten for AGY; ${FIX}`,
+          { file: `.antigravity/agents/${base}` }));
+      }
+    }
+  }
+
   return out;
 }
 

@@ -141,10 +141,15 @@ function antigravityPluginJson(repoRoot) {
   }
   const name = (identity.name || pluginLabel(repoRoot) || '').trim();
 
-  // agents[] — real nested relative paths under agents/, excluding README.md.
+  // agents[] — FLAT paths agents/<name>.md (basename only). The AGY CLI reads only
+  // top-level agent files and silently drops nested ones, so the Antigravity
+  // projection flattens dimmy's nested agents (agents/<phase>/<name>.md) to
+  // agents/<name>.md (see engine/providers/antigravity-home.js agentsFlat). The
+  // manifest must list the SAME flat paths the projection emits. Basenames are
+  // unique across dimmy's agents (a collision is caught by the compliance guard).
   const agents = listRelativeFiles(path.join(repoRoot, 'agents'))
     .filter(rel => rel.endsWith('.md') && path.posix.basename(rel).toLowerCase() !== 'readme.md')
-    .map(rel => `agents/${rel}`)
+    .map(rel => `agents/${path.posix.basename(rel)}`)
     .sort();
 
   // skills[] — canonical skills/<name>/SKILL.md, EXCLUDING non_user_invocable
@@ -222,7 +227,7 @@ const generators = {
       '',
       'This plugin re-expresses its agents as native Codex `[agents.<name>]`',
       'tables in `config.toml`; their roles are named in the index below. Skills',
-      'and commands are installed as sibling files under `.codex/` (skill',
+      'and commands are installed as skills plus invocable prompts under `.codex/` (skill',
       'frontmatter reduced to Codex\'s `name` + `description`). Provider-specific',
       'agent metadata that has no Codex frontmatter slot (named color, a tools',
       'array) is intentionally not carried here; `model` is never preset on any',

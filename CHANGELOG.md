@@ -4,6 +4,27 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.39.0] - 2026-07-10
+
+### Minor — Descoberta de capacidades no Codex (`prompts/`) e no Antigravity (skills com `name:` + agentes flat)
+
+Resolve a nao-descoberta de capacidades em dois providers. As correcoes de skills espelham o plugin irmao `global-plugins` (v2.3.1 + v2.3.2); a correcao de agentes flat foi identificada testando o AGY CLI real (`agy plugin validate`) e aplicada PRIMEIRO na fonte canonica `global-plugins` (o gerador dos plugins multi-provider) e entao espelhada aqui. Sem estas correcoes, no dimmy-dev: as skills invocaveis nao apareciam no menu `/` do Codex; as skills ficavam escondidas no Antigravity (sem `name:`); e 69 dos 76 agentes eram silenciosamente descartados pelo AGY CLI (que so le agentes flat). Aditiva; a projecao de Claude e OpenCode e byte-identica a antes (ambos leem a arvore nested de agentes sem problema).
+
+#### Fixed
+
+- **Codex: skills invocaveis agora aparecem no menu `/` (`prompts/`).** O Codex varre `~/.codex/prompts/<name>.md` para o menu `/` — superficie SEPARADA de `skills/`. O dimmy-dev nao tem pasta `commands/` (toda invocacao e uma skill), entao projetava so `.codex/skills/` e nunca gerava `prompts/`. O adapter do Codex (`engine/providers/codex-home.js`) ganhou o handler `skillsAsSkillsAndPrompts`: mantem `.codex/skills/<name>/SKILL.md` (corpo model-visible via `defaultCopy`) E emite `.codex/prompts/<name>.md` para cada skill INVOCAVEL (pula as `non_user_invocable`), com frontmatter reduzido a name+description + Prompt Defense. 57 skills invocaveis passam a aparecer no `/`. O gerador `codex:agents-md` (`engine/builder.js`) reflete a mudanca no texto do indice.
+- **Antigravity: skills sem `name:` deixam de ficar escondidas.** O Antigravity (AGY CLI) exige `name:` no frontmatter de cada skill; sem ele, agrupa como `<plugin>:SKILL` e esconde a maioria. 51 das 57 skills invocaveis do dimmy-dev nao carregavam `name:`. `engine/frontmatter.js` (`rewriteEntries`) passa a injetar `name: <nome-da-pasta>` quando falta (so para antigravity; idempotente); `engine/executor.js` deriva o `defaultName` via novo helper `skillNameFromSource` e o passa ao adapter so quando o target e antigravity.
+- **Antigravity: os 76 agentes agora aparecem (agentes flat).** O AGY CLI descobre apenas `agents/<name>.md` no nivel raiz do bundle e descarta silenciosamente agentes nested — os agentes canonicos do dimmy-dev sao nested (`agents/<fase>/<agente>.md`, ate `agents/modeling/wave-N/<lente>.md`), entao o AGY carregava so 7 dos 76 (confirmado com `agy plugin validate`: 7 -> 76 apos a correcao). O adapter do Antigravity (`engine/providers/antigravity-home.js`) troca `agents: defaultCopy` pelo handler `agentsFlat`, que projeta cada agente como `.antigravity/agents/<basename>.md`; o gerador `antigravity:plugin-json` (`engine/builder.js`) lista os mesmos paths flat em `agents[]`. Basenames sao unicos entre os 76 agentes (colisao e barrada pelo guard de compliance). Codex (agentes viram tabelas `[agents.<name>]` no config.toml) e OpenCode (le a arvore nested nativamente) NAO sao afetados.
+- **Idempotencia da reprojecao do Codex.** `scripts/project-dimmy.mjs` inclui `prompts` no pre-wipe do `.codex` (so do `.codex`), evitando prompts orfaos de skills renomeadas/removidas ou que viraram `non_user_invocable`.
+
+#### Added
+
+- **Guards de compliance `projection-drift` para o Antigravity** (`engine/compliance.js` `checkProjectionDrift`): (1) falha quando um `.antigravity/skills/*/SKILL.md` projetado nao carrega `name:`; (2) falha quando um agente em `.antigravity/agents/` esta nested (AGY so le flat) ou quando dois agentes colidem no mesmo basename ao achatar. Como o dimmy-dev nao tem suite de testes, estes guards sao a rede contra regressao dos bugs corrigidos acima.
+
+#### Migration
+
+- Nenhuma migracao de projeto materializado. Mudanca 100% plugin-side de projecao (bump-target E15). Instalacoes existentes do dimmy-dev no Codex/Antigravity devem ser reprojetadas/reinstaladas (`node scripts/project-dimmy.mjs --apply` + reinstalar) para que `.codex/prompts/`, o `name:` das skills e os agentes flat do Antigravity passem a existir. **Nota de instalacao no AGY CLI:** a instalacao correta e `agy plugin import <raiz-do-plugin>` (formato Claude) — copiar a pasta `.antigravity/` NAO registra o plugin nesta versao da CLI.
+
 ## [1.38.0] - 2026-07-10
 
 ### Minor — Núcleo determinístico do `/brain-map rebuild` (`hooks/brain_rebuild.py`)

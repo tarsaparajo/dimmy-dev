@@ -37,16 +37,38 @@
 
 const path = require('path');
 const { planFromModules, defaultCopy, opScaffold } = require('./_base');
+const { listRelativeFiles, opCopyPath } = require('../helpers');
+
+// Antigravity agents are FLAT — the AGY CLI discovers `agents/<name>.md` at the
+// bundle root and does NOT descend into subfolders (verified against the real
+// `agy plugin validate`/`import`, which counted only 7 of dimmy's 76 nested
+// agents until flattened, then 76). dimmy's canonical agents are NESTED
+// (agents/<phase>/<name>.md, up to agents/modeling/wave-N/<name>.md), so
+// defaultCopy — which preserves the subpath — would silently drop all but the
+// (nonexistent) top-level ones. Unlike the other providers (Claude/OpenCode
+// preserve the nested tree and read it fine; Codex re-expresses agents as
+// config.toml tables), the Antigravity projection FLATTENS each agent to
+// `agents/<basename>.md`. Basenames are unique across dimmy's 76 agents (a
+// collision is caught by the compliance guard), so flattening is lossless.
+function agentsFlat({ repoRoot, targetRoot, module, sourceRelativePath, adapter }) {
+  const absSource = path.join(repoRoot, sourceRelativePath);
+  return listRelativeFiles(absSource)
+    .filter(rel => rel.endsWith('.md') && path.posix.basename(rel).toLowerCase() !== 'readme.md')
+    .map(rel => opCopyPath({
+      moduleId: module.id,
+      sourceRelativePath: path.posix.join(sourceRelativePath, rel),
+      // FLATTEN: agents/<phase>/<name>.md -> agents/<name>.md (basename only).
+      destinationPath: path.join(targetRoot, sourceRelativePath, path.posix.basename(rel)),
+      frontmatterTarget: adapter.target, // 'antigravity' -> name+description via executor
+    }));
+}
 
 function planOperations(planInput, adapter) {
   const targetRoot = adapter.resolveRoot(planInput);
   const ops = planFromModules(planInput, adapter, {
-    // Skills and agents copy as native sibling files; Antigravity reads
-    // skills/<name>/SKILL.md and agents/<...>.md at the plugin-bundle root.
-    // defaultCopy preserves dimmy's nested agent subpaths (agents/<phase>/<a>.md)
-    // and tags the ops with the antigravity frontmatter target so the executor
-    // reduces each file to name+description (see engine/frontmatter.js).
-    agents: defaultCopy,
+    // Agents are FLATTENED to agents/<name>.md (AGY reads only top-level agent
+    // files; dimmy's canonical agents are nested — see agentsFlat above).
+    agents: agentsFlat,
     skills: defaultCopy,
     // dimmy ships no commands/rules/mcp dirs; the empty handlers are defensive so
     // a stray dir is skipped rather than verbatim-copied.

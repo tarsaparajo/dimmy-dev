@@ -154,7 +154,15 @@ for (const dot of ['.opencode', '.codex', '.antigravity']) {
   // Componentes que a engine projeta via merge file-a-file (precisam wipe).
   // agents/commands em todos; skills so onde a engine projeta skills como ARQUIVOS
   // (.codex + .antigravity — no .opencode as skills viram commands/, ja limpo acima).
-  const mergeComps = (dot === '.opencode') ? ['agents', 'commands'] : ['agents', 'commands', 'skills'];
+  // .codex passa a receber prompts/ (skills invocaveis viram .codex/prompts/<name>.md;
+  // superficie do menu / do Codex). Incluir prompts no wipe evita prompts orfaos de
+  // skills renomeadas/removidas ou que viraram non_user_invocable. .opencode/.antigravity
+  // nao geram prompts.
+  const mergeComps = (dot === '.opencode')
+    ? ['agents', 'commands']
+    : (dot === '.codex')
+      ? ['agents', 'commands', 'skills', 'prompts']
+      : ['agents', 'commands', 'skills'];
   for (const comp of mergeComps) {
     const dir = join(ROOT, dot, comp);
     if (existsSync(dir) || isLink(dir)) { rmSync(dir, { recursive: true, force: true }); preCleaned++; }

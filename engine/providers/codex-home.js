@@ -11,13 +11,53 @@
 // So we re-express canonical agents NATIVELY: each becomes an `[agents.<name>]`
 // entry folded into config.toml by the codex:config-toml generator, and is named
 // in the AGENTS.md capability index. We do NOT flatten agents into .toml files.
-// Skills and commands keep their real bodies as sibling files; their SKILL.md
+// Skills keep their real bodies as sibling files under skills/<name>/SKILL.md AND
+// each INVOCABLE skill also emits an invocable prompt prompts/<name>.md — the
+// surface Codex scans for the `/` menu (skills/ is a separate surface). Their
 // frontmatter is reduced to name+description by the frontmatter adapter (the
 // executor applies it via the frontmatterTarget tag set in _base.defaultCopy).
 // The Prompt Defense Baseline rides in config.toml as a TOML string field.
 
+const fs = require('fs');
 const path = require('path');
 const { planFromModules, defaultCopy, opScaffold } = require('./_base');
+const { listRelativeFiles, opCopyPath } = require('../helpers');
+
+// Codex slash commands sao custom prompts em prompts/<name>.md — a superficie que
+// o Codex varre para o menu `/` (skills/ e superficie SEPARADA). O dimmy-dev nao
+// tem commands/ — toda invocacao e uma skill (skills/<name>/SKILL.md). Para as
+// skills INVOCAVEIS aparecerem no menu `/`, mantemos a copia real da skill como
+// corpo model-visible em .codex/skills/<name>/SKILL.md (defaultCopy) E emitimos o
+// prompt invocavel .codex/prompts/<name>.md (basename da PASTA da skill; um prompt
+// e um arquivo unico, nao uma pasta). Pula as skills non_user_invocable (doutrina
+// protocolar, nunca comando) — mesma deteccao do driver (regex no texto do SKILL.md).
+function skillsAsSkillsAndPrompts({ repoRoot, targetRoot, module, sourceRelativePath, adapter }) {
+  const ops = defaultCopy({ repoRoot, targetRoot, module, sourceRelativePath, adapter });
+  const absSource = path.join(repoRoot, sourceRelativePath);
+  for (const rel of listRelativeFiles(absSource)) {
+    // So o SKILL.md primario vira prompt; _knowledge/README/outros arquivos sao pulados.
+    if (path.posix.basename(rel) !== 'SKILL.md') {
+      continue;
+    }
+    const skillName = rel.split('/')[0]; // skills/<name>/SKILL.md -> <name>
+    let text = '';
+    try {
+      text = fs.readFileSync(path.join(absSource, rel), 'utf8');
+    } catch {
+      text = '';
+    }
+    if (/^non_user_invocable:\s*true\s*$/m.test(text)) {
+      continue; // doutrina protocolar — nao e comando invocavel.
+    }
+    ops.push(opCopyPath({
+      moduleId: module.id,
+      sourceRelativePath: path.posix.join(sourceRelativePath, rel),
+      destinationPath: path.join(targetRoot, 'prompts', `${skillName}.md`),
+      frontmatterTarget: adapter.target, // 'codex' -> reduz a name+description + prompt-defense
+    }));
+  }
+  return ops;
+}
 
 function planOperations(planInput, adapter) {
   const targetRoot = adapter.resolveRoot(planInput);
@@ -25,7 +65,7 @@ function planOperations(planInput, adapter) {
     // Agents are NOT emitted as files — they are re-expressed as [agents.<name>]
     // tables in config.toml and indexed from AGENTS.md (see the generators).
     agents: () => [],
-    skills: defaultCopy,
+    skills: skillsAsSkillsAndPrompts,
     commands: defaultCopy,
     rules: () => [],
     hooks: () => [],

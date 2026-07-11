@@ -259,6 +259,17 @@ function serialize(entries, body) {
 // namespaces as `/plugin:cmd`).
 function rewriteEntries(entries, target, opts = {}) {
   const label = opts.pluginLabel || '';
+  // Antigravity exige name + description. As skills canonicas do dimmy-dev nao
+  // carregam `name:` (so description/argument-hint/allowed-tools). Sem name, a AGY
+  // pode expor a skill como `<plugin>:SKILL` e esconder a maioria. Quando o executor
+  // passa opts.defaultName (= nome da pasta da skill, via skillNameFromSource) e nao
+  // ha `name:`, injeta um no topo. So para antigravity; agents nested ja ganham name
+  // via identifier->name (opts.defaultName e null p/ eles pois skillNameFromSource
+  // exige o formato de 3 partes skills/<name>/SKILL.md). Idempotente: numa reprojecao
+  // o `name:` ja existe e o unshift nao dispara.
+  if (target === 'antigravity' && opts.defaultName && !entries.some(e => e.key === 'name')) {
+    entries.unshift({ key: 'name', raw: opts.defaultName });
+  }
   for (const entry of entries) {
     const { key } = entry;
 

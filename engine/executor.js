@@ -36,6 +36,18 @@ function isSymlink(absPath) {
   }
 }
 
+// Deriva o nome canonico de uma skill a partir do seu source path
+// (skills/<name>/SKILL.md -> <name>). Retorna null para qualquer outro formato,
+// garantindo que a injecao de name (Antigravity) so vale para skills — agents
+// nested (agents/<phase>/<agent>.md) nao batem no formato de 3 partes.
+function skillNameFromSource(sourceRelativePath) {
+  const parts = String(sourceRelativePath || '').split('/');
+  if (parts.length === 3 && parts[0] === 'skills' && parts[2] === 'SKILL.md') {
+    return parts[1];
+  }
+  return null;
+}
+
 // Apply a single operation. repoRoot is the canonical source root; generators is
 // a map of generator-name -> function(op, ctx) => string content.
 function applyOperation(op, ctx) {
@@ -63,6 +75,12 @@ function applyOperation(op, ctx) {
         content = frontmatter.adapt(content, op.frontmatterTarget, {
           pluginLabel: pluginLabel(repoRoot),
           ...(op.nameOverride ? { nameOverride: op.nameOverride } : {}),
+          // Antigravity exige `name:` em cada skill; as skills canonicas do dimmy-dev
+          // nao carregam `name:`. Passa o nome da pasta como defaultName para o
+          // frontmatter adapter injetar quando faltar (so para antigravity; null p/ agents).
+          ...(op.frontmatterTarget === 'antigravity'
+            ? { defaultName: skillNameFromSource(op.sourceRelativePath) }
+            : {}),
         });
       }
       if (isModelFacingMarkdown(op.destinationPath)) {
