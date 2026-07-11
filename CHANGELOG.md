@@ -4,6 +4,31 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.42.0] - 2026-07-11
+
+### Minor — Interface & Dashboard Direction + texto do wireframe (linguagem primaria + autonomia do diretor)
+
+Estende o grupo transversal de Design (Brand & Front-end, v1.41.0) para cobrir a **superficie de interface** — dashboard, app-screens, auth — alem da superficie de marketing. Um produto tem duas superficies do mesmo todo: o front-end de marketing performa (drama, persuasao) e a interface serve (calma, funcao), mas ambas carregam a MESMA marca; o que muda e o ritmo e o volume, nunca a identidade. Tambem torna o texto do wireframe texto real na linguagem primaria e da ao art-director autonomia para adaptar a forma desse texto. Extensoes opt-in; nenhum projeto materializado muda; nenhum agente/skill/schema novo (contagens 81/81/77 inalteradas).
+
+#### Added
+
+- **`_core/DESIGN_PORTAL/interface-archetypes/`** (6 arquetipos de shell de interface + `_index.md`): `sidebar-shell`, `top-nav-shell`, `focus-shell`, `data-dense-console`, `card-canvas`, e `login-threshold` (o limiar auth entre marketing e interface). Cada um cobre as regioes do shell (namespaces de element key `sidebar.*`/`canvas.*`/`table.*`/...), a densidade, e os ESTADOS como cidadaos de primeira classe (empty/loading/error). Mesma anatomia-lente e descriptor-index das familias existentes.
+- **2 arquetipos de motion de interface** (`motion-archetypes/` vai a 11): `interface-micro-feedback` (hover/press/focus, toasts, feedback de acao — calmo, assinado sutilmente) e `panel-state-transitions` (skeleton/loading, expansao/colapso de sidebar/drawer/modal, troca de canvas sem recarga). Degradacao reduced-motion obrigatoria.
+
+#### Changed
+
+- **`_core/DESIGN_PORTAL/core/DESIGN_TAXONOMY.md`:** nova secao 5b (superficies de marketing vs interface — duas superficies, a mesma marca, ritmos distintos; login como limiar), nova secao 5c (espectro `brand presence`: quiet/subtle/expressive — o quanto da marca transparece na interface, projetado da substancia, subtle por padrao), secao 7 estendida (regioes de shell como namespaces de element key).
+- **`skills/art-direction-method/SKILL.md`:** L0 bifurca por superficie (page-paradigms para marketing / interface-archetypes + brand presence para interface; login-threshold para auth); L2 e L3 ganham o tratamento de interface (decupagem por regiao + estados; motion funcional calmo); referencias de inspiracao estendidas a prints/HTML de dashboard (arquetipo de shell, nunca copia); **nova subsecao "O texto serve a arte"** — o diretor adapta a FORMA do texto do wireframe (encurtar, reformular) para caber na direcao, mantendo a MENSAGEM fiel ao phrasebook; o texto final vive no page doc.
+- **`skills/wireframe-method/SKILL.md`:** o texto (headline/corpo/cta) passa a ser **texto real na linguagem primaria** do produto (`product_locales.primary`, Nivel 3), materializando o phrasebook — objeto de primeira classe adaptavel downstream; telas de interface decupam por regiao de shell.
+- **`skills/product-defense-method/SKILL.md`:** `02-copy-foundations.md` (phrasebook = copy candidata) passa a ser escrito na linguagem primaria do produto (Nivel 3); `01-defense-core.md` (argumentacao interna) permanece Nivel 2.
+- **Schemas/templates:** `art-direction-artifact-schema` (+`surface_kind`, `brand_presence`, texto final por element key, decupagem de interface), `wireframe-artifact-schema` (+invariante de texto na linguagem primaria + regioes de shell), `product-defense-artifact-schema` (idioma do phrasebook); templates `art-direction-page`/`art-direction-readme`/`wireframe-page`/`product-defense-readme` atualizados.
+- **Agentes/skills/impl:** `art-director` e `wireframe-extractor` (agentes) + `/art-direction` e `/wireframes` (skills) mencionam superficies de interface + texto na linguagem primaria; `impl-frontend` passa a usar o **texto final da art-direction** (a fonte da copy final; o wireframe e origem/fallback) e a entregar regioes de shell + estados + brand presence ao executor.
+- **`_core/CLAUDE.md`:** DESIGN_PORTAL agora com 6 familias.
+
+#### Migration
+
+- `migrations/v1.41.0-to-v1.42.0.md` (**chain_continuity_bump**): extensoes opt-in; a mudanca de idioma do wireframe/phrasebook afeta so materializacoes NOVAS. Nenhum projeto materializado muda.
+
 ## [1.41.0] - 2026-07-11
 
 ### Minor — Grupo transversal de Design (Brand & Front-end)

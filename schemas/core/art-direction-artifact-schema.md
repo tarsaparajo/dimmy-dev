@@ -18,6 +18,8 @@ canonical_topic: "art_direction"                # fixo (v1.41.0+)
 art_doc_kind: "readme | paradigm_map | page | motion_language | element_keys"
 page_id: "{slug-da-pagina} | null"              # so quando art_doc_kind: page (casa com o page_id do wireframe)
 client: "{client-id} | null"                    # particao por superficie (metadata.applications.frontend.clients)
+surface_kind: "marketing | interface | null"   # v1.42.0+ — marketing (site) vs interface (dashboard/app/auth). so em paradigm_map e page
+brand_presence: "quiet | subtle | expressive | null"  # v1.42.0+ — so paginas de interface: quanto da marca transparece (DESIGN_TAXONOMY 5c)
 layer_progress: "L0 | L1 | L2 | L3 | L4 | complete"  # camada corrente (lido por /design status)
 image_mode: "generated | placeholder"           # gate de modo de imagem (decidido no inicio da art-direction)
 enrichment_status: "listed_only | fully_enriched | canonized"
@@ -57,13 +59,14 @@ core/art-direction/
 
 - **`pages/{page}.md` espelha 1:1 as paginas do wireframe** (`core/wireframes/` -> mesmo `page_id`). Multi-cliente: `pages/{client}/{page}.md`.
 - **`_element-keys.md` e a autoridade de costura** — todo key aparece la uma vez; toda ocorrencia nos pages referencia identicamente.
+- **Telas de interface** (`surface_kind: interface`) decupam por REGIAO de shell (`sidebar`/`topbar`/`canvas`/`table`/`card`/`modal`/`empty-state`...) no lugar de secoes narrativas, e dirigem os ESTADOS (empty/loading/error) como cidadaos de primeira classe. O `brand_presence` decidido no L0 calibra o quanto da marca aparece.
 
 ## Estrutura canonica de um doc de pagina (`pages/{page}.md`)
 
 ```markdown
 # Art Direction — {Nome da pagina} ({page_id})
 
-**Paradigma:** {herdado do 00-paradigm-map, com excecao se houver}. **Modo de imagem:** {generated | placeholder}.
+**Superficie:** {marketing | interface}. **Paradigma/shell:** {herdado do 00-paradigm-map}. **Modo de imagem:** {generated | placeholder}. {se interface: **Brand presence:** {quiet | subtle | expressive}.}
 
 ## Arco da pagina (L1)
 {Densidade, espaco negativo, drama de escala tipografica, arco de contraste entre secoes.
@@ -85,8 +88,13 @@ tokens:
     space: {semantic-token-name}
 ```
 
-**Motion (L3):** {reveals com easing personality, variantes split-text, stagger, pinned scenes
- narradas, micro-interacoes de hover por element key — vocabulario capability-level, SEM lib.
+**Texto final (por element key textual):** {o texto do wireframe (linguagem primaria) adaptado
+ a direcao de arte — o texto que o implementador usa. A mensagem permanece fiel ao phrasebook;
+ a forma e do diretor. Ex.: `hero.manifesto` -> "Texto final aqui".}
+
+**Motion (L3):** {marketing: reveals com easing personality, variantes split-text, stagger, pinned
+ scenes narradas. Interface: micro-feedback (hover/press/focus, toasts) + panel-state-transitions
+ (skeleton, expansao/colapso), calmo e assinado sutilmente. Vocabulario capability-level, SEM lib.
  Degradacao prefers-reduced-motion declarada.}
 
 **Mobile (L4):** {o que colapsa/reordena/substitui; deltas de token mobile; interacoes touch.}
@@ -107,3 +115,5 @@ tokens:
 4. **Tokens ancorados:** blocos de token referenciam nomes semantic/reference da marca; hex solto = zero.
 5. **Fidelidade:** toda secao tem "resultado inegociavel" (o contrato que impl-frontend/impl-reviewer verificam).
 6. **Anti-copia de referencia:** nenhuma decisao ancora em referencia de inspiracao do operador sem ordem explicita.
+7. **Texto final por element key textual** (v1.42.0+): presente, na linguagem primaria, fiel ao phrasebook na mensagem (forma adaptavel).
+8. **Superficie e brand presence** (v1.42.0+): `surface_kind` em toda pagina; `brand_presence` em toda pagina de interface (nunca default); interface decupada por regiao + estados.

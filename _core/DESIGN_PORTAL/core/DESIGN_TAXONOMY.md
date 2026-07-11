@@ -74,6 +74,37 @@ editorial-long-scroll — corporate-restrained — full-screen-snap-panels — c
 
 O paradigma NAO e estetica — e a fisica de navegacao que constrange todas as camadas seguintes (uma secao pinada so existe em paradigmas que suportam scrubbing; um marquee pesa diferente em long-scroll vs snap). Detalhe por lente em `page-paradigms/`.
 
+## 5b. Duas superficies do mesmo produto: marketing e interface
+
+Um produto tem, quase sempre, **duas superficies de um mesmo todo** — e a direcao de arte trata cada uma com uma gramatica distinta, mas com a MESMA marca:
+
+- **Superficie de marketing** (landing, pricing, about, features, home publica): performa. Seu papel e persuadir, encantar, converter. Aceita drama, escala colossal, motion espetacular. Casa com `page-paradigms/` (a fisica do site). E onde a marca fala alto.
+- **Superficie de interface** (dashboard, app-screens, telas logadas): serve. Seu papel e sustentar a tarefa do usuario com clareza e calma. E mais sobria, mais densa em funcao, mais previsivel — mas NAO generica: a personalidade da marca transparece nela, de forma sutil e trabalhada. Casa com `interface-archetypes/` (a fisica do shell). E onde a marca trabalha em silencio.
+
+O ritmo entre as duas e diferente; a **identidade nao**. A tipografia, o accent, o temperamento de motion, o mundo de cor — tudo vem da mesma marca (`03-brand-decisions.md`). O que muda e o VOLUME com que a marca se manifesta e a fisica de navegacao. Um dashboard bonito e um dashboard onde a marca esta presente sem gritar; um dashboard generico e um que poderia pertencer a qualquer produto.
+
+A **pagina de login/auth e o limiar** entre as duas superficies. Ela carrega mais marca que o dashboard (ainda esta perto do momento de marketing, do primeiro encanto) e mais calma que o site (ja e a porta de entrada para o trabalho). E dirigida pela lente `login-threshold`, que pertence as duas gramaticas.
+
+O tipo de superficie de cada pagina (`surface_kind: marketing | interface`) e decidido no L0 da art-direction, derivado do `page_kind` do wireframe (landing/pricing/about... -> marketing; dashboard/app-screen/auth -> interface).
+
+## 5c. Espectro de presenca de marca na interface (brand presence)
+
+Eixo continuo decidido no L0 de interface (gate humano), que calibra o quanto da personalidade da marca transparece nas superficies de interface:
+
+```
+quiet <──────────── subtle ────────────> expressive
+(marca quase        (marca no accent,     (marca visivel na
+ invisivel;          na tipografia, nos    estrutura, na cor,
+ pura funcao)        micro-gestos)         no gesto — sem drama)
+```
+
+- **`quiet`** — a interface e quase neutra; a marca aparece so no minimo indispensavel (uma cor de acao, a fonte). Serve produtos operacionais densos, ambientes de trabalho serios onde o usuario passa horas e o cromo deve desaparecer.
+- **`subtle`** (o caso comum) — a marca esta presente onde nao atrapalha: no accent das acoes, no carater tipografico, no temperamento dos micro-gestos, num detalhe de forma. O usuario sente a marca sem que ela dispute com a tarefa.
+- **`expressive`** — a marca transparece na propria estrutura e cor da interface, com personalidade forte — mas ainda calma, ainda funcional; nunca o drama do marketing. Serve produtos cujo diferencial e a experiencia, onde o dashboard e parte do encanto.
+
+O brand presence e **projetado da substancia** (o posicionamento da marca, o tipo de uso do produto, a densidade da tarefa) — nunca um default. Uma ferramenta de monitoramento denso tende a `quiet`; um produto de criacao/lifestyle tende a `expressive`; a maioria vive em `subtle`. Registrado por pagina de interface no `00-paradigm-map.md`.
+
+
 ## 6. Disciplina de tokens (antecipacao DTCG em 3 camadas)
 
 A art-direction NARRA tokens; a modelagem (lens-06/lens-07, Onda 5) os FORMALIZA. Para que a narrativa anteceda a formalizacao sem retrabalho, os blocos de tokens por secao seguem a arquitetura de 3 camadas do padrao de design tokens (DTCG):
@@ -93,6 +124,7 @@ Elementos de interface nomeados na art-direction usam **element keys** — ident
 - **O nome carrega intencao, nao marcacao:** `hero.manifesto` (o que o elemento E na narrativa) — NUNCA tags/jargao de marcacao (`div`, `span`, `h1`, `section`, `container`, `wrapper` sao PROIBIDOS como segmento). A stack nao foi decidida nesta fase; o key sobrevive a qualquer stack.
 - **Unicidade e costura:** todo key e declarado uma unica vez no inventario (`_element-keys.md` do tema) e reusado byte-identico em toda ocorrencia (narrativa, tokens, motion, mobile). Divergencia de grafia e finding de costura.
 - O namespace da secao nasce no WIREFRAME (nome da secao); a art-direction herda e aprofunda.
+- **Regioes de shell (superficies de interface):** telas de dashboard/app usam namespaces de REGIAO do shell como raiz, no lugar de secoes narrativas: `sidebar` (navegacao lateral), `topbar` (barra superior), `canvas` (area de conteudo principal), `table` (grades de dados), `card` (widgets), `modal` (dialogos), `drawer` (paineis deslizantes), `toast` (notificacoes), `empty-state` (estado vazio), `skeleton` (estado de carregamento). Ex.: `sidebar.nav-item.active`, `canvas.toolbar`, `table.row.selected`, `empty-state.illustration`. A regra de intencao-nao-marcacao vale igual — a regiao e o que ela E funcionalmente, nunca a tag.
 
 ## 8. Vocabulario capability-level de motion
 

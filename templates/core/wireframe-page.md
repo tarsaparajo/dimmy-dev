@@ -25,13 +25,18 @@ canonical_description: "{1-2 linhas: o que esta pagina entrega ao usuario}"
 
 ## {Nome da secao}
 
-<!-- O nome desta secao semeia o namespace de element key `{secao}` para a art-direction. -->
+<!-- O nome desta secao (marketing) OU regiao de shell (interface) semeia o namespace de element key `{secao}` para a art-direction. -->
 
-- **headline:** {intencao da headline — aponta para o phrasebook de core/product-defense/02-copy-foundations.md}
-- **corpo:** {intencao do texto — o que comunica}
+- **headline:** {TEXTO REAL da headline, na linguagem primaria do projeto — materializa o phrasebook de core/product-defense/02-copy-foundations.md}
+- **corpo:** {TEXTO REAL do corpo, na linguagem primaria — o que a secao diz}
 - **midia:** {slot de imagem/video — O QUE mostra, nunca COMO}
 - **itens/cards:** {o que se repete e quantos}
-- **cta:** {rotulo de acao + destino}
+- **cta:** {ROTULO REAL da acao (texto), na linguagem primaria + destino}
+
+<!-- Texto na linguagem primaria (Nivel 3): headline/corpo/cta sao texto concreto na
+     product_locales.primary, com ortografia completa. Sao objeto de primeira classe, adaptaveis
+     pelo art-director downstream (origem, nao contrato de forma). Em telas de interface, o `##`
+     e a REGIAO do shell (sidebar/topbar/canvas/table/card/modal/empty-state...). -->
 
 ## {proxima secao}
 

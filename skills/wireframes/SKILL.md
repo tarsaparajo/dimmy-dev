@@ -13,6 +13,8 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 
 O operador quer extrair os **wireframes esqueleticos** das paginas e telas do produto — o esqueleto de conteudo que a art-direction depois veste. Materializacao vai para `core/wireframes/` (um arquivo por pagina). Quando estabilizado, pode ser canonizado via `/canonize core/wireframes/`.
 
+O texto do wireframe (headline/corpo/cta) e **texto real na linguagem primaria** do produto (Nivel 3), materializando o phrasebook do product-defense — e objeto adaptavel downstream pelo art-director. Telas de interface (dashboard/app/auth) sao decupadas por regiao de shell.
+
 O wireframe e deliberadamente **cego a estetica**: descreve O QUE cada secao entrega (headline, corpo, midia, cards, CTA), nunca COMO ela se ve. O nome de cada secao semeia o namespace de element keys que a art-direction herda.
 
 ## Instrucoes

@@ -21,8 +21,10 @@ canonical_description: "{1-2 linhas: a direcao de arte desta pagina}"
 
 # Art Direction — {Nome da pagina} ({page_id})
 
-> **Paradigma:** {herdado do 00-paradigm-map, com excecao se houver}. **Modo de imagem:** {generated | placeholder}.
+> **Superficie:** {marketing | interface}. **Paradigma/shell:** {herdado do 00-paradigm-map}. **Modo de imagem:** {generated | placeholder}.
+> {se interface:} **Brand presence:** {quiet | subtle | expressive}.
 > **CEGA A STACK** — nenhuma lib/framework/propriedade de plataforma. Element keys, nunca tags HTML.
+> **Marketing:** decupa por secao narrativa. **Interface:** decupa por regiao de shell (`sidebar`/`canvas`/`table`/...) + estados (empty/loading/error) como cidadaos.
 
 ## Arco da pagina (L1)
 
@@ -47,9 +49,14 @@ tokens:
     space: {semantic-token}
 ```
 
+**Texto final (por element key textual):**
+{O texto do wireframe (linguagem primaria) adaptado a direcao de arte — o que o implementador usa.
+ Mensagem fiel ao phrasebook; forma do diretor. Ex.: `{secao}.headline` -> "Texto final".}
+
 **Motion (L3):**
-{Reveals com easing personality, variantes split-text, stagger, pinned scenes narradas,
- micro-interacoes de hover por element key. Vocabulario capability-level, SEM lib.
+{Marketing: reveals com easing personality, split-text, stagger, pinned scenes narradas.
+ Interface: micro-feedback (hover/press/focus, toasts) + panel-state-transitions (skeleton,
+ expansao/colapso), calmo e assinado sutilmente. Vocabulario capability-level, SEM lib.
  Degradacao prefers-reduced-motion: {o que vira estatico}.}
 
 **Mobile (L4):**

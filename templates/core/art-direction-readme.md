@@ -43,6 +43,10 @@ Cada pagina espelha 1:1 o wireframe correspondente. O implementador (`impl-front
 - **`impl-frontend`** (quando canonizado): resolve o page doc + `_motion-language.md` + `03-brand-decisions.md` + sidecars, entrega element keys + tokens + resultado inegociavel ao executor (contrato de fidelidade).
 - **Modelagem:** `lens-06-ui-macro`, `lens-07-components`, `lens-05-experience`, `lens-31-surfaces`.
 
+## Superficies e presenca de marca (v1.42.0+)
+
+Este projeto pode ter duas superficies do mesmo produto: **marketing** (site — performa) e **interface** (dashboard/app/auth — serve, com a marca transparecendo de forma sutil). Cada pagina declara `surface_kind`; cada pagina de interface declara um `brand_presence` ({quiet | subtle | expressive}). O `00-paradigm-map.md` registra ambos por pagina.
+
 ## Proximo passo
 
 Quando a direcao estabilizar, rode `/canonize core/art-direction/` (e `/canonize core/brand/` se ainda nao feito).

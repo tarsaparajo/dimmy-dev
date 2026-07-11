@@ -31,13 +31,19 @@ O agente `art-director` chega com: `core/wireframes/` (o esqueleto a vestir); `c
 
 ## Camada L0 — Paradigma de pagina
 
-Decida a fisica de navegacao. Consulte `page-paradigms/_index.md`, case o paradigma-spine do site contra a substancia (temperamento de motion do brand-decisions + natureza do conteudo dos wireframes + restricoes declaradas de performance/acessibilidade), e defina as excecoes por pagina. Escreva `00-paradigm-map.md`: o paradigma de cada pagina com racional ancorado na marca, a velocidade e a "gravidade" do site.
+Decida a fisica de navegacao **por superficie**. Um produto tem duas superficies do mesmo todo (DESIGN_TAXONOMY secao 5b): **marketing** (landing/pricing/about/features/contact/legal — performa, encanta) e **interface** (dashboard/app-screen/auth — serve, sustenta a tarefa). Cada pagina do wireframe declara um `surface_kind` derivado do seu `page_kind`.
 
-Este e o gate mais estrutural — o paradigma constrange todas as camadas seguintes (uma cena pinada so existe em paradigmas que suportam scrubbing; um marquee pesa diferente em long-scroll vs snap).
+- **Paginas de marketing** casam `page-paradigms/_index.md` — a fisica do site (long-scroll, snap, scrubbed, spa, corporate). Contra a substancia (temperamento de motion do brand-decisions + conteudo dos wireframes + restricoes de performance/acessibilidade).
+- **Telas de interface** casam `interface-archetypes/_index.md` — a fisica do shell (sidebar/top-nav/focus/data-dense/card-canvas). E, alem do shell, decidem o **brand presence** (DESIGN_TAXONOMY secao 5c): `quiet | subtle | expressive` — o quanto da personalidade da marca transparece na interface. Projetado da substancia (posicionamento + densidade da tarefa), nunca default; o caso comum e `subtle`.
+- **Login/auth** e o **limiar** entre as duas — casa a lente `login-threshold` (carrega mais marca que o dashboard, mais calma que o site).
+
+Escreva `00-paradigm-map.md`: por pagina, o `surface_kind`, o paradigma/shell casado com racional ancorado na marca, e (para interface) o brand presence decidido.
+
+Este e o gate mais estrutural — o paradigma/shell constrange todas as camadas seguintes (uma cena pinada so existe em paradigmas de marketing que suportam scrubbing; um shell de interface organiza por regioes, nao por secoes narrativas).
 
 **Gate L0 (bifurcante):** o operador aprova o mapa de paradigmas.
 
-**Referencias de inspiracao do operador (opcional).** Se o operador forneceu um print ou link como inspiracao, e AQUI que ele entra — e sempre em nivel de arquetipo, nunca de copia. Ver a secao "Referencias de inspiracao" abaixo. O destilado da referencia (qual paradigma, quais motions, qual imagery ela exemplifica) e registrado em `00-paradigm-map.md` como "referencia interpretada", e a direcao segue original, projetada da marca.
+**Referencias de inspiracao do operador (opcional).** Se o operador forneceu um print ou link como inspiracao, e AQUI que ele entra — e sempre em nivel de arquetipo, nunca de copia. Ver a secao "Referencias de inspiracao" abaixo. O destilado da referencia (qual paradigma OU qual arquetipo de shell de interface, quais motions, qual imagery ela exemplifica) e registrado em `00-paradigm-map.md` como "referencia interpretada", e a direcao segue original, projetada da marca. Referencias de **dashboard** (print ou pagina HTML de interface) entram pelo mesmo funil: destiladas em arquetipo de shell + presenca de marca (a diagramacao, a densidade, o sentimento) — as cores e o conteudo do resultado vem SEMPRE da marca do projeto, nunca da referencia (anti-copia bloqueante).
 
 ---
 
@@ -59,6 +65,10 @@ O coracao da skill. Para cada secao de cada pagina, escreva a direcao de arte no
 
 **Bloco de tokens da secao.** Um bloco ```yaml por secao com os tokens (cor/tipo/espaco/raio) referenciando os nomes semantic/reference definidos em `03-brand-decisions.md`. NUNCA hex solto — hex solto e decisao de marca contrabandeada. Estes tokens sao a camada component que a lens-07 formaliza depois.
 
+**Texto (final) por elemento textual.** Para cada element key que carrega texto (headline, corpo, rotulo de cta), registre o **texto final** — o texto do wireframe (linguagem primaria) adaptado a direcao de arte. Ver "O texto serve a arte" abaixo. Este e o texto que o implementador usa.
+
+**Em telas de INTERFACE, a decupagem e por REGIAO do shell, nao por secao narrativa.** Cada regiao (`sidebar`, `topbar`, `canvas`, `table`, `card`, `modal`, `empty-state`...) ganha sua direcao milimetrica, seus element keys (`sidebar.nav-item.active`, `canvas.toolbar`, `table.row.selected`) e seus tokens. E os **estados sao cidadaos de primeira classe**: para cada regiao com dado, dirija o empty-state, o loading/skeleton e o error-state — nao como afterthought, mas com a mesma intencao das regioes cheias. A calma funcional e a assinatura da interface; o brand presence decidido no L0 calibra o quanto da marca aparece (no accent, na tipografia, num detalhe de forma) — sutil por padrao, nunca o drama do marketing.
+
 **Gate L2** por pagina (ou em lote).
 
 ---
@@ -69,7 +79,9 @@ Para cada secao, escreva a subsecao de motion: reveals com a easing personality 
 
 Toda decisao de motion declara sua **degradacao**: o que vira estatico sob prefers-reduced-motion, o que muda no toque. A intencao de degradacao nasce aqui; a regra tecnica vive no protocolo de implementacao.
 
-Alem do motion por secao, escreva `_motion-language.md` — a camada transversal: o spine de scroll do site, as transicoes de pagina, o preloader, os efeitos de shader/canvas narrados em detalhe, e a politica global de degradacao.
+**Em telas de INTERFACE, o motion e funcional e calmo, com assinatura sutil da marca.** Case os arquetipos `interface-micro-feedback` (estados hover/press/focus, feedback de acao, toasts) e `panel-state-transitions` (skeleton/loading, expansao/colapso de sidebar/drawer/modal, troca de conteudo no canvas sem recarga brusca). A easing personality da marca aparece em dose homeopatica; jamais o drama do marketing. A degradacao reduced-motion e obrigatoria (skeletons e transicoes viram troca direta; feedback vira mudanca de estado imediata).
+
+Alem do motion por secao/regiao, escreva `_motion-language.md` — a camada transversal: para marketing, o spine de scroll do site, as transicoes de pagina, o preloader, os shaders/canvas; para interface, a linguagem de feedback e de transicao de painel do app; e a politica global de degradacao. Um produto com as duas superficies declara ambas, coerentes com a mesma marca mas com ritmos distintos.
 
 **Gate L3.**
 
@@ -80,6 +92,19 @@ Alem do motion por secao, escreva `_motion-language.md` — a camada transversal
 Para cada secao, escreva a subsecao mobile: o que colapsa, o que reordena, o que se substitui (uma pinned scene pode virar um stack estatico no toque), os deltas de token mobile, e as interacoes touch. A adaptacao mobile e projeto, nao afterthought — o mobile tem seu proprio arco e suas proprias decisoes, herdadas mas nao identicas ao desktop.
 
 **Gate L4 (final).**
+
+---
+
+## O texto serve a arte (autonomia textual do diretor, v1.42.0+)
+
+O texto vem do wireframe (headline, corpo, rotulos de cta) escrito na linguagem primaria do produto — mas ele e **substancia e referencia, nao um contrato de forma que limita a criacao**. O art-director tem a autonomia de um diretor de arte real sobre o texto:
+
+- **Adaptar a forma, preservar a mensagem.** Encurtar um texto que ficaria pesado, reformular uma headline para caber na composicao, re-hierarquizar, quebrar em duas linhas, trocar uma palavra por uma mais curta — tudo isso e prerrogativa do diretor quando a direcao de arte pede. O que NAO se adapta e a MENSAGEM: mudar o que o texto AFIRMA (o claim, o valor comunicado) e voltar ao `product-defense`, nao adaptacao de forma.
+- **O texto final vive na art-direction.** Para cada element key textual, o page doc registra o **texto final** (o do wireframe, adaptado). O implementador usa esse texto — a art-direction e a fonte da copy final, o wireframe e a origem.
+- **Rastreabilidade da adaptacao.** Quando o diretor adapta um texto, a ancora de rastreabilidade registra o texto do wireframe + o racional da adaptacao ("encurtado — a versao do wireframe pesaria contra o respiro do hero"). A mensagem fiel ao phrasebook e verificavel; a forma e do diretor.
+- **Idioma.** O texto final permanece na linguagem primaria do produto (Nivel 3, ortografia completa) — a adaptacao muda a forma, nunca o idioma.
+
+A regra que resume: o wireframe da a materia-prima textual; a arte a lapida para caber no trabalho. A criatividade do diretor nao se dobra ao texto — o texto se ajusta a arte, mantendo o que precisa dizer.
 
 ---
 
@@ -109,6 +134,8 @@ Antes de sugerir `/canonize`, rode as varreduras. Todas devem ZERAR:
 - **Anti-template:** slugs de arquetipo do DESIGN_PORTAL = zero no substrato; toda decisao L0/L3 carrega a ancora "porque desta marca".
 - **Tokens ancorados:** blocos de token referenciam nomes semantic/reference da marca; hex solto = zero.
 - **Fidelidade:** toda secao tem "resultado inegociavel".
+- **Texto final presente:** todo element key textual tem um texto final (adaptado do wireframe), na linguagem primaria; a mensagem permanece fiel ao phrasebook (adaptacao de forma, nao de mensagem).
+- **Superficie e brand presence:** toda pagina tem `surface_kind`; toda pagina de interface tem um `brand_presence` decidido (nao default); telas de interface sao decupadas por regiao de shell + estados (empty/loading/error dirigidos).
 - **Anti-copia:** nenhuma decisao ancora em referencia de inspiracao sem ordem explicita.
 - **Meta-discurso e markers:** grep de `recomendo`/`sugiro`/`poderia`/`talvez` = zero; marcador de continuacao removido.
 

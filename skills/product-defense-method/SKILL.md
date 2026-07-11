@@ -35,7 +35,7 @@ O agente `product-defense-writer` chega com: o briefing; `core/product-vision/` 
 
 **Espaco negativo (obrigatorio).** Declare o que o produto NUNCA afirma — a fronteira de claims que protege a credibilidade. Esta secao e verificada; sua ausencia e finding.
 
-O `02-copy-foundations.md` destila isso num phrasebook canonico: one-liners, value props por persona, vocabulario de CTA, e a lista de claims/palavras proibidas.
+O `02-copy-foundations.md` destila isso num phrasebook canonico: one-liners, value props por persona, vocabulario de CTA, e a lista de claims/palavras proibidas. **O phrasebook e copy candidata** — escrito na **linguagem primaria do produto** (`metadata.yaml#product_locales.primary`), conteudo Nivel 3 (ortografia completa do locale primario, com acentos), porque e a copy que os wireframes materializam e a implementacao usa. O `01-defense-core.md` (argumentacao interna, estrategica) permanece Nivel 2 no idioma do operador; a fronteira e: argumentacao interna = Nivel 2; copy candidata a virar texto de produto = Nivel 3 na linguagem primaria.
 
 **Gate G1:** o operador aprova a tese e a hierarquia de messaging.
 
@@ -62,6 +62,7 @@ Para cada locale suportado em `metadata.yaml#product_locales`, escreva `lexicon/
 - **Lexico coerente com `product_locales`:** um `lexicon/{locale}.md` por locale suportado; classes consistentes no `_index`.
 - **Nivel 3 respeitado:** os lexicos tem a ortografia completa do locale.
 - **Claims com lastro:** todo claim em `02-copy-foundations.md` ancora numa prova do `01-defense-core.md`.
+- **Phrasebook na linguagem primaria (Nivel 3):** `02-copy-foundations.md` esta na linguagem primaria do produto com ortografia completa (nao no idioma do operador).
 - **Meta-discurso e markers:** grep de `recomendo`/`sugiro`/`poderia` = zero; marcadores removidos.
 
 ---
@@ -73,7 +74,7 @@ Para cada locale suportado em `metadata.yaml#product_locales`, escreva `lexicon/
 3. **Claim com prova, sempre.** Nenhuma afirmacao sem lastro no briefing.
 4. **Paragrafos dominam;** tabelas para o mapa de objecoes e o registro de lexico.
 5. **Espaco negativo declarado.** O que o produto nunca afirma da caracter a defesa.
-6. **Idioma:** a defesa e conteudo de projeto (Nivel 2 no idioma do operador); os lexicos por locale sao Nivel 3.
+6. **Idioma:** `01-defense-core.md` (argumentacao interna) e Nivel 2 no idioma do operador; `02-copy-foundations.md` (phrasebook = copy candidata) e Nivel 3 na linguagem primaria do produto; os `lexicon/{locale}.md` sao Nivel 3 no locale respectivo.
 
 ---
 

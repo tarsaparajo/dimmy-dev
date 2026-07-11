@@ -13,6 +13,8 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 
 O operador quer a **direcao de arte de front-end** — a personalidade visual e de movimento de cada pagina, construida em camadas sobre os wireframes e o universo de marca, no nivel de um diretor de arte descrevendo milimetricamente cada elemento. E a etapa mais importante e de maior minucia do grupo transversal de Design. Materializacao vai para `core/art-direction/`. Quando estabilizada, pode ser canonizada via `/canonize core/art-direction/`.
 
+O produto pode ter duas superficies do mesmo todo: **marketing** (site — performa, casa page-paradigms) e **interface** (dashboard/app/auth — serve com sobriedade e a marca sutil, casa interface-archetypes + um brand presence quiet/subtle/expressive; login e o limiar). O L0 bifurca por superficie. O texto do wireframe (linguagem primaria) e substancia adaptavel — o diretor ajusta a forma para caber na arte, mantendo a mensagem; o texto final vive no page doc.
+
 Cada pagina espelha 1:1 o wireframe. O implementador trata esta direcao como CONTRATO de fidelidade (persegue o resultado descrito, nao simplifica). Duas fronteiras: **cega a stack** (motion em vocabulario capability-level; a ponte tecnica vive nos protocolos de implementacao) e **arquetipo e lente, nunca estencil**.
 
 ## Instrucoes

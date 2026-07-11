@@ -60,11 +60,15 @@ core/wireframes/
 ## {Nome da secao}  <!-- semeia o namespace de element key `{secao}` para a art-direction -->
 
 {Substancia de conteudo, ZERO estetica:
- - headline: {intencao da headline — aponta para o phrasebook do product-defense}
- - corpo: {intencao do texto}
+ - headline: {TEXTO REAL da headline, na linguagem primaria — materializa o phrasebook do product-defense}
+ - corpo: {TEXTO REAL do corpo, na linguagem primaria — o que a secao diz}
  - midia: {slot de imagem/video — O QUE mostra, nao COMO}
- - itens/cards: {lista do que se repete}
- - CTA: {rotulo de acao + destino}}
+ - itens/cards: {lista do que se repete (em interface: linhas/widgets/campos)}
+ - CTA: {ROTULO REAL da acao (texto) + destino}}
+
+Em telas de INTERFACE (`page_kind: dashboard|app-screen|auth`), o `## {Nome}` e a REGIAO do shell
+(`sidebar`/`topbar`/`canvas`/`table`/`card`/`modal`/`empty-state`...) e o conteudo descreve o que
+a regiao contem (itens de navegacao, colunas, campos), ainda ZERO estetica.
 
 ## {proxima secao}
 ...
@@ -80,3 +84,4 @@ core/wireframes/
 3. **Namespace de secao semeado:** cada secao tem nome que vira namespace de element key na art-direction.
 4. **Headline aponta para o phrasebook:** quando `core/product-defense/` existe, as headlines referenciam a substancia de copy, nao inventam.
 5. **Inventario com gate:** a lista de paginas passou por human-gate antes do detalhamento.
+6. **Texto real na linguagem primaria (v1.42.0+, Nivel 3):** headline/corpo/cta sao texto concreto na `product_locales.primary` (ortografia completa, com acentos — a prosa descritiva do doc segue Nivel 2 sem acento). Materializa o phrasebook quando product-defense existe; e adaptavel downstream pelo art-director (origem, nao contrato de forma).

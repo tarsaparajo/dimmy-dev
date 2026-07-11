@@ -31,16 +31,22 @@ Extraia do briefing + product-vision + product-defense a lista de paginas/telas 
 
 ## Passo 2 — Detalhar cada pagina
 
-Para cada pagina aprovada, escreva `core/wireframes/{page}.md` (cliente unico) ou `core/wireframes/{client}/{page}.md` (multi-cliente). A pagina e uma sequencia de secoes ordenadas. Cada secao tem:
+Para cada pagina aprovada, escreva `core/wireframes/{page}.md` (cliente unico) ou `core/wireframes/{client}/{page}.md` (multi-cliente). A pagina e uma sequencia de secoes (ou de regioes de shell, em telas de interface) ordenadas. Cada uma tem:
 
-- **Nome da secao** — que semeia o namespace de element key para a art-direction (a secao "hero" gera keys `hero.*` depois). O nome e a fronteira entre o wireframe e a direcao.
-- **headline** — a intencao da headline, apontando para o phrasebook de `core/product-defense/02-copy-foundations.md` quando existe (nao inventar copy; referenciar a substancia).
-- **corpo** — a intencao do texto, o que comunica.
+- **Nome da secao/regiao** — que semeia o namespace de element key para a art-direction. Em paginas de MARKETING (landing/pricing/about...), a secao narrativa (a secao "hero" gera keys `hero.*`). Em telas de INTERFACE (dashboard/app-screen/auth), a REGIAO do shell (`sidebar`, `topbar`, `canvas`, `table`, `card`, `modal`, `empty-state`... — ver DESIGN_TAXONOMY secao 7). O nome e a fronteira entre o wireframe e a direcao.
+- **headline** — o **texto real** da headline, escrito na linguagem primaria do produto (ver "Texto na linguagem primaria" abaixo), derivado do phrasebook `core/product-defense/02-copy-foundations.md` quando existe (nao inventar do zero; materializar a substancia do phrasebook).
+- **corpo** — o **texto real** do corpo, na linguagem primaria — o que a secao diz, escrito.
 - **midia** — o slot de imagem/video: O QUE mostra, nunca COMO (a estetica da imagem e da art-direction).
-- **itens/cards** — o que se repete e quantos.
-- **cta** — o rotulo de acao e o destino.
+- **itens/cards** — o que se repete e quantos (em interface: linhas de tabela, widgets, campos de formulario).
+- **cta** — o **rotulo real** da acao (texto) + o destino.
 
-E, ao fim, o modelo de **navegacao** — como a pagina se liga as outras.
+E, ao fim, o modelo de **navegacao** — como a pagina/tela se liga as outras.
+
+### Texto na linguagem primaria (invariante v1.42.0+)
+
+O texto do wireframe (headline, corpo, rotulos de cta) e **texto real e concreto**, nao "intencao" — e e escrito na **linguagem primaria do produto** (`metadata.yaml#product_locales.primary`), porque e a partir dele que a modelagem e a implementacao materializam a copy. O texto e **objeto de primeira classe** (conteudo Nivel 3 — ortografia CORRETA e COMPLETA do locale primario, com acentos e diacriticos; a prosa DESCRITIVA do doc, fora do texto-de-produto, continua Nivel 2 sem acento). Quando `core/product-defense/` existe, o texto materializa o phrasebook (nao inventa uma mensagem nova); sem ele, o wireframe deriva o texto minimo do briefing.
+
+**O texto e origem, nao contrato de forma.** Downstream, o art-director tem autonomia para adaptar a FORMA desse texto (encurtar, reformular, re-hierarquizar) para encaixar na direcao de arte — a MENSAGEM permanece fiel. O wireframe fornece o texto; a art-direction o refina; o implementador usa o texto final da art-direction. Ver a autonomia textual em `art-direction-method`.
 
 ---
 
@@ -58,9 +64,9 @@ E, ao fim, o modelo de **navegacao** — como a pagina se liga as outras.
 
 1. **O QUE, nunca COMO.** Conteudo e estrutura; zero estetica.
 2. **Presente do indicativo, direto.** A secao apresenta, oferece, lista.
-3. **Referencia, nao invencao.** Headlines apontam para o phrasebook; nao inventam copy nova.
+3. **Materializar a substancia, nao inventar.** O texto real deriva do phrasebook do product-defense (quando existe); nao se inventa uma mensagem nova.
 4. **Um arquivo por pagina.**
-5. **Idioma:** conteudo de projeto (Nivel 2 no idioma do operador).
+5. **Texto na linguagem primaria (Nivel 3).** O texto-de-produto (headline/corpo/cta) e escrito na linguagem primaria do projeto, com ortografia completa. A prosa descritiva do doc (nomes de regiao, notas) segue Nivel 2 (sem acento). O texto e adaptavel downstream pelo art-director — e origem, nao contrato de forma.
 
 ---
 

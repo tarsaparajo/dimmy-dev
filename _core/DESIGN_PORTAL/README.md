@@ -51,6 +51,14 @@ _core/DESIGN_PORTAL/
 │   ├── cinematic-scrubbed-scenes.md   # scroll dirige timeline (cenas pinadas, scrubbing)
 │   ├── spa-page-transitions.md        # transicoes orquestradas entre rotas (morphs, cortinas)
 │   └── corporate-restrained.md        # sobriedade premium, motion sutil, credibilidade
+├── interface-archetypes/              # v1.42.0+ — arquetipos de shell de interface logada (dashboard/app/auth)
+│   ├── _index.md
+│   ├── sidebar-shell.md               # coluna lateral persistente + canvas
+│   ├── top-nav-shell.md               # navegacao superior + canvas largo
+│   ├── focus-shell.md                 # uma tarefa por tela, chrome minimo
+│   ├── data-dense-console.md          # console operacional denso (tabelas/monitores)
+│   ├── card-canvas.md                 # grid modular de cards/widgets
+│   └── login-threshold.md             # o limiar auth entre marketing e interface
 ├── motion-archetypes/                 # repertorio de motion (capability-level, sem libs)
 │   ├── _index.md
 │   ├── smooth-scroll-spine.md         # inercia de rolagem como substrato premium
@@ -97,7 +105,7 @@ Cada familia tem um `_index.md` com uma tabela de **descritores semanticos**: um
 | `/product-defense` | (nenhuma — consome so DESIGN_TAXONOMY para vocabulario) | fase unica |
 | `/brand` | brand-archetypes (B1-B2), logo-archetypes (B3), imagery-archetypes (B2) | por estagio |
 | `/wireframes` | (nenhuma — wireframe e deliberadamente cego a estetica) | — |
-| `/art-direction` | page-paradigms (L0), motion-archetypes (L3), imagery-archetypes (L2, slots de imagem) | por camada |
+| `/art-direction` | page-paradigms **ou** interface-archetypes (L0, por superficie marketing/interface), motion-archetypes (L3, incl. os 2 de interface), imagery-archetypes (L2, slots de imagem) | por camada |
 | `/brand-assets` | imagery-archetypes (via `image-prompt-craft`) | por geracao |
 
 **Sempre consultar antes de qualquer familia:** `core/DESIGN_TAXONOMY.md` (vocabulario) + `core/LENS_APPLICATION_PROTOCOL.md` (metodo de projecao). As skills de metodo de cada capability ja embutem essa ordem.

@@ -66,5 +66,5 @@ Registro: `| termo | classe | dono | nota |`. A lista de `brandable_never_transl
 1. **Espaco negativo presente:** `01-defense-core.md` declara o que o produto NUNCA afirma.
 2. **Hierarquia de messaging completa:** one-liner + elevator + por-audiencia, sem truncar.
 3. **Lexicon coerente com `product_locales`:** um `lexicon/{locale}.md` por locale suportado do metadata; classes consistentes no `_index`.
-4. **Nivel 3 do idioma:** os `lexicon/{locale}.md` respeitam a ortografia completa do locale-alvo (acentos/diacriticos).
+4. **Nivel 3 do idioma:** `02-copy-foundations.md` (phrasebook = copy candidata) esta na linguagem primaria do produto (Nivel 3, ortografia completa); os `lexicon/{locale}.md` respeitam a ortografia completa do locale-alvo. `01-defense-core.md` (argumentacao interna) e Nivel 2.
 5. **Sem claims sem lastro:** claims em `02-copy-foundations.md` ancoram em prova do `01-defense-core.md` (a lens-16 audita compliance de claim quando canonizado).

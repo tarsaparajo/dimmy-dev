@@ -17,7 +17,7 @@ A defesa nao e copy final; e o LASTRO da copy: a hierarquia de messaging, o mapa
 | Doc | Conteudo |
 |-----|----------|
 | `01-defense-core.md` | Tese de defesa, pilares de prova, objecao->contra-argumento, hierarquia de messaging, restricoes de tom, espaco negativo |
-| `02-copy-foundations.md` | Phrasebook canonico: one-liners, value props por persona, vocabulario de CTA, claims/palavras proibidas |
+| `02-copy-foundations.md` | Phrasebook canonico (copy candidata, **na linguagem primaria do produto** — Nivel 3): one-liners, value props por persona, vocabulario de CTA, claims/palavras proibidas |
 | `lexicon/_index.md` | Registro de termos: classe (brandable / traduz-canonico / adapta-por-locale), dono, nota |
 | `lexicon/{locale}.md` | Um por locale suportado — traducoes canonicas + regras de adaptacao (conteudo no idioma do locale) |
 
