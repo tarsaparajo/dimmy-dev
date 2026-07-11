@@ -55,6 +55,15 @@ Stack deve incluir Storybook. Verificar via grep em ADRs do Stack Gate (`gates/s
 - **`all`:** gerar stories para todos os componentes que tem modelagem (Lente 7) e nao tem story em `{slug}-app/.../stories/`.
 - **Sem argumento:** listar componentes sem story e perguntar.
 
+### 5.5. Consumir art direction canonizada quando presente (v1.41.0+)
+
+Quando `core/art-direction/` foi canonizado, as stories ganham fidelidade a direcao de arte:
+- **Organizar por element keys.** As stories seguem os element keys nomeados em `core/art-direction/_element-keys.md` (linguagem ubiqua), agrupadas pela secao/pagina de origem.
+- **Consumir os blocos de token por secao** de `core/art-direction/pages/{page}.md` (referenciando `core/brand/03-brand-decisions.md`) para os controles/variantes das stories.
+- **Estados de motion viram stories.** As micro-interacoes e reveals narrados na camada L3 ganham stories de estado (default / hover / reveal / reduced-motion), seguindo `skills/animation-implementation-protocol` para a execucao.
+
+Quando `core/art-direction/` nao existe, a skill opera so a partir da modelagem (Lente 7 + adjacentes), como antes.
+
 ### 6. Ler modelagem (graph-first)
 
 Para cada componente alvo:

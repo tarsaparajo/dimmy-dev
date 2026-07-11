@@ -5,7 +5,7 @@
     {
       "id": "agents",
       "kind": "agents",
-      "description": "73 agentes (briefing 7, modeling 37, sdd 4, implementing 6, evolving 3, transversal 11, quality 5). Frontmatter transformado por provider (ver manifests/frontmatter-transforms.json).",
+      "description": "81 agentes (briefing 7, modeling 37, sdd 4, implementing 6, evolving 3, transversal 11, quality 5). Frontmatter transformado por provider (ver manifests/frontmatter-transforms.json).",
       "paths": ["agents"],
       "targets": ["claude", "opencode", "codex", "antigravity"],
       "dependencies": [],
@@ -16,7 +16,7 @@
     {
       "id": "skills",
       "kind": "skills",
-      "description": "61 skills (SKILL.md). ~53 public-invocable -> slash command no provider; ~8 protocolares (non_user_invocable) -> skill/referencia consultavel, nao command exposto.",
+      "description": "81 skills (SKILL.md). ~53 public-invocable -> slash command no provider; ~8 protocolares (non_user_invocable) -> skill/referencia consultavel, nao command exposto.",
       "paths": ["skills"],
       "targets": ["claude", "opencode", "codex", "antigravity"],
       "dependencies": [],
@@ -27,7 +27,7 @@
     {
       "id": "schemas",
       "kind": "rules",
-      "description": "69 schemas em 11 familias (32 por lente + core/project/sdd/gates/quality/plugin/strategic-mapping/briefing/_graph/modeling). Substrato canonico — copiado verbatim, identico entre providers.",
+      "description": "77 schemas em 11 familias (32 por lente + core/project/sdd/gates/quality/plugin/strategic-mapping/briefing/_graph/modeling). Substrato canonico — copiado verbatim, identico entre providers.",
       "paths": ["schemas"],
       "targets": ["claude", "opencode", "codex", "antigravity"],
       "dependencies": [],

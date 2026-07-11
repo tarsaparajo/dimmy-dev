@@ -644,6 +644,11 @@ BRIEFING_VERSION_PATTERN = re.compile(r'^version\s*:\s*"?([0-9]+\.[0-9]+\.[0-9]+
 CANONICAL_TOPIC_REMAP = {
     "harness": "harness_design",
     "system-planes": "system_planes",
+    # v1.41.0+ grupo de Design: pastas cujo nome difere do canonical_topic canonico.
+    # (wireframes/ -> "wireframes": pasta == canonico, sem entrada.)
+    "product-defense": "product_defense",
+    "brand": "brand_identity",
+    "art-direction": "art_direction",
 }
 
 

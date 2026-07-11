@@ -1,0 +1,62 @@
+---
+name: wireframes
+description: Wireframe Extraction (v1.41.0+) — extrai do briefing (+ product-vision + product-defense) as paginas/telas do produto, um arquivo por pagina, secoes com conteudo puro e ZERO estetica. Gate no inventario de paginas. Semeia o namespace de element keys para a art-direction. Materializa core/wireframes/. Aciona wireframe-extractor. Sugere seguir para /art-direction e/ou /canonize core/wireframes/.
+argument-hint: "[enrich | --client=<id> | refresh]"
+non_user_invocable: false
+protocol_skill_role: public_invocable
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
+---
+
+# /wireframes — Wireframe Extraction
+
+## Contexto
+
+O operador quer extrair os **wireframes esqueleticos** das paginas e telas do produto — o esqueleto de conteudo que a art-direction depois veste. Materializacao vai para `core/wireframes/` (um arquivo por pagina). Quando estabilizado, pode ser canonizado via `/canonize core/wireframes/`.
+
+O wireframe e deliberadamente **cego a estetica**: descreve O QUE cada secao entrega (headline, corpo, midia, cards, CTA), nunca COMO ela se ve. O nome de cada secao semeia o namespace de element keys que a art-direction herda.
+
+## Instrucoes
+
+1. Acionar o agente `wireframe-extractor`.
+2. Interpretar argumentos:
+   - **`enrich`** (default): inventaria as paginas (gate na lista) e detalha cada uma com conteudo puro.
+   - **`--client=<id>`**: extrai apenas as paginas de um cliente (superficie) especifico.
+   - **`refresh`**: re-le e diffa idempotentemente; nunca destroi customizacao humana.
+3. O agente sempre le a skill protocolar `wireframe-method`; le briefing + `core/product-vision/` + `core/product-defense/` + `metadata.applications.frontend.clients`; faz o gate no inventario de paginas antes de detalhar; roda o sweep estetico (bloqueante) que rejeita qualquer vocabulario de design.
+4. Apos materializacao: aciona `/brain-map rebuild`; sugere seguir para `/art-direction` (que exige estes wireframes) e/ou `/canonize core/wireframes/`.
+
+## Comandos de exemplo
+
+```
+/wireframes enrich          # inventario com gate + detalhe de cada pagina
+/wireframes --client=web    # apenas as paginas do cliente web
+/wireframes refresh         # re-leitura idempotente com diff
+```
+
+## Pre-condicoes
+
+- Briefing existe e descreve paginas/superficies (ou `core/product-vision/` as descreve).
+- **Recomendado rodar APOS `/product-defense`** — as headlines apontam para o phrasebook.
+- `metadata.yaml#active_track` resolvivel.
+
+## Pos-condicoes
+
+- Pasta `{repo-root}/core/wireframes/` materializada: `README.md` (mapa de paginas + navegacao) + `{page}.md` por pagina (ou `{client}/{page}.md` multi-cliente).
+- Grafo materializado atualizado via `/brain-map rebuild`.
+
+## Posicao no pipeline (grupo de Design)
+
+```
+/product-defense -> /brand -> /wireframes -> /art-direction (↳ /brand-assets)
+```
+
+`/art-direction` EXIGE `core/wireframes/` (pre-condicao HARD). Posicao no grupo: **soft**, mas hard como dependencia da art-direction.
+
+## Referencias
+
+- Agente acionado: `agents/briefing/wireframe-extractor.md`.
+- Skill de metodo: `skills/wireframe-method/SKILL.md`.
+- Skill de canonizacao: `skills/canonize/SKILL.md`.
+- Lentes consumidoras: Lente 6 (UI Macro), 31 (Surfaces), 5 (Experience).
+
+ARGUMENTS: $ARGUMENTS

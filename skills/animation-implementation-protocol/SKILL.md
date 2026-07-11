@@ -1,0 +1,89 @@
+---
+name: animation-implementation-protocol
+description: Protocolo tecnico canonico de implementacao de motion de front-end — a ponte entre a direcao de arte narrativa (cega a stack) e o codigo real. Diferente dos catalogos do DESIGN_PORTAL (capability-level, sem lib), este protocolo PERMITE nomes de classe de biblioteca e resolve literais de API em runtime via MCP de docs. Consumido por impl-frontend e impl-executor quando a task carrega motion. Cobre smooth-scroll, timelines dirigidas por scroll, text-splitting, pinned/scrub, marquee/carousel, easing, budgets de performance, prefers-reduced-motion e fallbacks mobile.
+non_user_invocable: true
+protocol_skill_role: internal_canonical_reference
+---
+
+# Animation Implementation Protocol — Da Narrativa ao Codigo
+
+## Proposito e fronteira
+
+Este e o unico lugar do grupo de Design onde o motion vira tecnica concreta. Os catalogos do `_core/DESIGN_PORTAL/` descrevem motion em nivel de CAPACIDADE (cegos a stack, sem lib); a art-direction canonizada narra a intencao ("reveal com easing seca por linha, com stagger curto"). Este protocolo e consumido em IMPLEMENTACAO para traduzir essa intencao em codigo, e AQUI classes de biblioteca sao permitidas.
+
+Como o `langchain-langgraph-practices`, este protocolo e **agnostico de literais de API**: ele nomeia as CLASSES de ferramenta (smooth-scroll engine, scroll-timeline library, text-splitting utility) e a doutrina de bom uso, mas os literais concretos e atuais da API sao resolvidos em runtime pelo agente consumidor via MCP de docs (Context7, fallback web). Isso mantem o protocolo duravel quando as APIs evoluem.
+
+Consumido por `impl-frontend` (enriquecimento de contexto) e `impl-executor` (escrita de codigo) quando a task toca uma pagina com motion canonizado em `core/art-direction/`.
+
+---
+
+## O contrato de fidelidade
+
+A regra que governa a implementacao de motion: **a art-direction canonizada e contrato, nao inspiracao.** Cada secao da art-direction termina com um "resultado inegociavel" — o implementador persegue exatamente esse resultado. Simplificar um reveal, uma pinned scene ou um shader descrito sem um ADR local que justifique e uma quebra de fidelidade (finding `art_direction_fidelity_gap` do impl-reviewer). Quando a fidelidade e tecnicamente inviavel no orcamento do projeto, isso vira um ADR local explicito, nao uma simplificacao silenciosa.
+
+---
+
+## Classes de ferramenta e doutrina de uso
+
+**Smooth-scroll engine.** A rolagem interpolada que sustenta o `smooth-scroll-spine`. Doutrina: um unico motor governa a pagina inteira (o relogio-mestre); tudo que faz parallax le a posicao dele; a curva de amortecimento realiza a easing personality da art-direction. Resolver a lib atual e sua API via MCP de docs.
+
+**Scroll-driven timeline.** A timeline cujo progresso e a posicao de scroll (scrubbing), base das `pinned-scrubbed-scenes`. Doutrina: preferir mecanismos nativos de scroll-timeline quando disponiveis e suficientes; recorrer a biblioteca quando a coreografia exige controle fino. O pin e a timeline sao um par — pinar sem timeline e so travar a pagina.
+
+**Text-splitting utility.** A quebra de texto em chars/palavras/linhas para os `split-text-reveals`. Doutrina: preservar a acessibilidade — o texto dividido continua legivel por leitores de tela (o split e visual, nao semantico); reprocessar no resize; nunca dividir blocos longos de corpo.
+
+**Easing systems.** As curvas que realizam a easing personality. Doutrina: a curva e a personalidade — uma marca de precisao usa curvas secas/expo; uma calma usa curvas longas; scrubbing usa curva linear. Centralizar as curvas como tokens de motion, nunca espalhar valores magicos.
+
+**Marquee e carousel.** As bandas e trilhos horizontais. Doutrina: marquee infinito precisa de loop sem salto perceptivel; carousel precisa de sinalizacao clara de que ha mais conteudo lateral (o gesto nao-sinalizado esconde informacao); ambos pausam em hover/focus quando carregam conteudo legivel.
+
+---
+
+## Budgets de performance (invariantes)
+
+- **Compositor-only:** animar preferencialmente as propriedades que nao disparam layout/paint (transformacao e opacidade). Animar propriedades que forcam reflow em loop de scroll e o caminho mais rapido para o engasgo.
+- **Trabalho por frame:** o custo continuo (smooth-scroll + parallax + shaders + timelines) precisa caber no orcamento do frame no dispositivo-alvo mais modesto do publico. Medir, nao presumir.
+- **Lazy e sob demanda:** motion de secoes fora do viewport nao roda; timelines instanciam quando a secao se aproxima.
+- **Degradacao por capacidade:** em hardware fraco detectado, reduzir ou desligar os efeitos mais caros antes que engasguem.
+
+---
+
+## prefers-reduced-motion (obrigatorio, nao opcional)
+
+Toda implementacao de motion respeita `prefers-reduced-motion`. A INTENCAO de degradacao ja nasce na art-direction (o que vira estatico, o que permanece); este protocolo a executa:
+
+- Reveals viram aparicao imediata (sem translate/blur/wipe).
+- Smooth-scroll desliga (volta a rolagem nativa).
+- Pinned/scrubbed scenes viram conteudo estatico empilhado, com todos os beats visiveis sem scrubbing.
+- Marquees param ou reduzem drasticamente.
+- O conteudo permanece INTEGRALMENTE acessivel — o que se perde e so a coreografia, que era sempre luxo e nunca estrutura.
+
+A ausencia de um caminho de reduced-motion e finding bloqueante.
+
+---
+
+## Fallbacks mobile (a camada L4 da art-direction)
+
+A passada mobile da art-direction (L4) diz o que colapsa/reordena/substitui. Este protocolo a executa: pinned scenes que viram stacks estaticos no toque, sliders que ganham gesto de arrasto nativo, transicoes encurtadas, e a regra de nunca sobrepor uma segunda inercia ao momentum fisico do dispositivo. Os deltas de token mobile da art-direction sao aplicados.
+
+---
+
+## SSR, hidratacao e ordem de execucao
+
+- Motion que depende de medicao de layout roda apos a hidratacao/montagem, nunca no servidor.
+- Evitar flash de conteudo nao-animado ou salto de layout na hidratacao (reservar espaco, esconder ate pronto com fallback acessivel).
+- Instanciar os motores (smooth-scroll, timelines) uma vez e limpar na desmontagem — vazamento de listener de scroll e bug comum.
+
+---
+
+## Anti-padroes
+
+- **A simplificacao silenciosa:** entregar menos que o resultado inegociavel sem ADR.
+- **O reflow no scroll:** animar propriedades que forcam layout em loop de rolagem.
+- **O reduced-motion esquecido:** motion sem caminho de degradacao.
+- **A segunda inercia no toque:** smooth-scroll sobreposto ao momentum nativo do dispositivo.
+- **O literal de API hardcoded:** fixar sintaxe de lib no protocolo em vez de resolver em runtime.
+
+---
+
+## Entrega
+
+Este protocolo nao materializa artefato — e consumido como contexto por `impl-frontend`/`impl-executor`. O codigo de motion vive em `{slug}-app/`. A conformidade com a fidelidade e verificada por `impl-reviewer` (finding `art_direction_fidelity_gap`).

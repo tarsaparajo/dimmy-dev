@@ -1,0 +1,47 @@
+---
+portal_version: "1.0.0"
+family: motion
+archetype: webgl-hero-object
+---
+
+# WebGL Hero Object
+
+## Identidade narrativa
+
+Uma imagem de um objeto e uma janela para uma coisa ausente; o objeto renderizado em tempo real e a coisa presente. O webgl hero object coloca no centro da pagina um corpo tridimensional que existe de fato no espaco da tela — que tem volume, que responde a luz, que se move quando o usuario se aproxima, que gira quando o cursor o solicita. Ele deixa de ser figura e vira presenca. A pagina ganha um centro de gravidade: um elemento com o qual se pode ter uma relacao, que reage, que ocupa profundidade real e nao simulada. O olho reconhece de imediato a diferenca entre uma foto de algo e algo que esta ali — a segunda comanda atencao de um jeito que a primeira nunca alcanca.
+
+Este arquetipo e uma afirmacao de capacidade e de cuidado. Trazer um objeto tridimensional interativo para a abertura de um site diz que a marca domina uma materia dificil e que se importou o bastante para gasta-la no lugar mais visivel. A tensao que resolve e a da tangibilidade: produtos, ideias e marcas que precisam ser sentidos como reais, manipulaveis, dignos de exame de perto, ganham no objeto-heroi um corpo que o visitante pode inspecionar. E o gesto mais direto de dizer "isto e real, olhe de todos os angulos" sem escrever uma palavra — e, quando o objeto e a propria coisa que a marca vende ou representa, o alinhamento entre meio e mensagem e total.
+
+## Sinais de adequacao
+
+Serve quando ha um objeto que merece ser o heroi — um produto fisico com forma expressiva, uma forma-simbolo da marca, um artefato que ganha significado ao ser examinado de perto. Serve quando a tridimensionalidade e a interatividade acrescentam sentido e nao so espetaculo: quando poder girar, aproximar ou reagir ao objeto ajuda o visitante a entender ou desejar aquilo. Serve para marcas que se posicionam na fronteira tecnica, no design de produto, na inovacao — territorios onde exibir dominio de uma materia dificil e coerente com a promessa. Serve como centro de gravidade de uma abertura que quer ser memoravel por presenca, nao por barulho.
+
+Nao serve quando nao ha objeto que justifique o palco — forcar um corpo tridimensional generico so para ter WebGL e gastar o recurso mais caro da familia num vazio de significado. Nao serve para marcas que performam sobriedade absoluta ou minimalismo institucional, onde a presenca de um objeto girante contradiz a promessa de quietude. Nao serve quando o publico ou o contexto nao comporta o custo: renderizacao tridimensional em tempo real e o item mais pesado do orcamento de performance de toda esta familia, e um objeto-heroi que trava, esquenta o aparelho ou demora a carregar troca prestigio por frustracao. E exige um plano de carregamento honesto — o objeto nao aparece instantaneo, e a maneira como a pagina cobre e entrega essa chegada e parte inseparavel do arquetipo.
+
+## Gramatica
+
+A gramatica comeca pela relacao entre o objeto e o usuario — o vocabulario de interatividade. O objeto pode responder ao cursor com um seguir suave, inclinando-se ou girando na direcao do movimento, como se acompanhasse o olhar; pode oferecer manipulacao direta, deixando o usuario arrasta-lo e gira-lo a vontade; pode reagir ao scroll, transformando-se, girando ou se recompondo conforme a pagina desce; pode simplesmente flutuar com uma vida propria discreta, respirando em movimento lento e continuo mesmo sem interacao. A easing personality dessas respostas e decisiva: um seguir apertado e imediato entrega um objeto atento e nervoso; um seguir amortecido e preguicoso entrega um objeto calmo e pesado. E a curva de resposta, mais que a forma do objeto, que define seu temperamento.
+
+A segunda camada e o tratamento — como o objeto e iluminado e materializado. A luz que incide sobre ele, a maneira como sua superficie reage a essa luz, o ambiente refletido, tudo isso constroi o carater visual: um objeto de superficie polida e luz dramatica pertence a um mundo; um objeto de material fosco e luz difusa pertence a outro. Esse tratamento e o que amarra o objeto-heroi a linguagem visual da marca — ele nao flutua num vacuo estetico, herda a temperatura de cor e o clima de luz do universo da marca. A camera tambem e escolha: um enquadramento proximo e baixo confere monumentalidade; um enquadramento distante e neutro confere clareza de exame.
+
+A terceira camada e a chegada. Como o objeto e caro de carregar, sua entrada e coreografada: um preloader cobre a montagem e o entrega ja formado, ou o objeto se compoe diante do usuario a partir de um estado inicial — surgindo, ganhando materia, assentando na pose de descanso. Essa entrada e o primeiro momento de espetaculo e precisa ser digna do custo.
+
+A degradacao e incontornavel aqui, porque nenhum arquetipo da familia depende tanto de capacidade do dispositivo. Sob prefers-reduced-motion, o objeto para de se agitar: cessa a flutuacao continua, cessa o seguir do cursor, e a interatividade recua ao minimo ou ao repouso — o objeto permanece presente e, se manipulavel, ainda pode ser girado por gesto explicito do usuario, mas nao se mexe sozinho nem persegue o cursor de quem pediu menos movimento. E quando o objeto tridimensional nao pode ou nao deve ser entregue — aparelho sem capacidade, orcamento de performance estourado, ou preferencia radical de reducao — a projecao cai para uma representacao estatica de alta qualidade do mesmo objeto: uma imagem que preserva a forma, a luz e o carater, entregando presenca visual sem o custo do tempo real. No toque, a manipulacao migra do cursor para o gesto direto, o seguir-o-cursor perde sentido e cede lugar ao arrasto, e o peso do objeto e cortado ao que o aparelho aguenta sem esquentar ou travar — a presenca se mantem, a ambicao de fidelidade se ajusta ao que a mao segura.
+
+## Calibracao no espectro
+
+Na dimensao motion, o objeto-heroi e alto quando animado — flutuacao continua e resposta interativa constituem movimento presente e assumido — mas pode ser calibrado ate a quase-quietude, com um objeto que so reage a solicitacao explicita e de resto repousa. Sua contribuicao mais singular ao espectro nao e propriamente motion e sim uma qualidade que o espectro nao tem eixo proprio para nomear: a tridimensionalidade, a presenca espacial. Ele empurra a marca para o territorio do sofisticado-tecnico pela pura existencia de um corpo real na tela. Interage fortemente com a presenca de cor e a textura, porque o tratamento do objeto e um exercicio de material e luz. Deixa em aberto o drama tipografico e a voz verbal — decide o centro visual, nao a linguagem ao redor.
+
+## Modos de falha
+
+O modo de falha soberano e o objeto sem razao: um corpo tridimensional generico no centro da pagina que nao e a coisa que a marca representa nem acrescenta significado ao ser examinado — espetaculo tecnico vazio, o recurso mais caro gasto para nao dizer nada. O segundo e o custo tornado dor: objeto que trava, engasga, esquenta o aparelho ou demora tanto a carregar que o visitante desiste antes de ve-lo — o prestigio prometido pela renderizacao em tempo real vira, literalmente, calor e espera. O terceiro e a resposta desafinada: uma easing de interatividade que nao casa com o objeto — um objeto pesado que persegue o cursor com nervosismo, ou um objeto delicado que responde com preguica — produzindo um temperamento incoerente com o que o objeto e. O quarto e o descolamento estetico: objeto iluminado e materializado num mundo visual que nao conversa com o resto da marca, flutuando como colagem em vez de habitar a pagina. O quinto e a ausencia de plano de queda: nenhuma representacao estatica de reserva para quando o tempo real nao pode ser entregue, deixando parte do publico diante de um buraco onde deveria estar o heroi. A degradacao descrita na gramatica cobre o quinto e ameniza o segundo; os demais sao responsabilidade da projecao e do tratamento.
+
+## Ancoras de projecao
+
+A projecao diverge por projeto ao longo destas dimensoes, cada uma ancorada na substancia:
+
+- **A escolha do objeto projeta o QUE a marca quer que o visitante examine de perto.** O heroi tridimensional e a coisa central da proposta — o produto, o simbolo, o artefato — extraida do briefing, nunca uma forma decorativa qualquer. A ancora e o objeto de valor declarado na proposta da marca.
+- **O vocabulario de interatividade projeta a RELACAO que a marca quer ter com o usuario.** Uma marca que convida ao exame oferece manipulacao direta; uma marca que se apresenta com autoridade oferece um objeto que reage discreto e conduz. A ancora e a postura relacional da marca.
+- **A easing de resposta projeta o TEMPERAMENTO do objeto e da marca.** Peso e calma pedem respostas amortecidas; agilidade e precisao pedem respostas imediatas. A ancora e o carater emocional da marca no brand-brief.
+- **O tratamento de luz e material projeta o MUNDO visual da marca.** A temperatura de cor, o clima de luz e o acabamento de superficie herdam a linguagem visual aprovada, ancorando o objeto no universo da marca. A ancora sao as decisoes de mundo de cor e clima da direcao aprovada.
+- **A profundidade da queda estatica no movel projeta o PERFIL de dispositivo do publico.** Publico majoritariamente movel e de aparelhos modestos empurra a decisao para uma representacao estatica robusta como caminho primario, nao como excecao. A ancora e o perfil de superficie e audiencia do briefing.

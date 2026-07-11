@@ -4,6 +4,61 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.41.0] - 2026-07-11
+
+### Minor — Grupo transversal de Design (Brand & Front-end)
+
+Um grupo de capacidades transversais opt-in, pos-briefing e pre-modelagem, que produz branding e front-end de alto nivel a partir do briefing — mesmo com modelos modestos — via mini-pipelines em estagios com human-gates + catalogos de arquetipos-lente + a barra de escrita do Product Vision. Duas doutrinas governam tudo: **conceito precede selecao** (o carater antes da fonte/hex; a selecao supre o conceito aprovado) e **arquetipo e lente, nunca estencil** (a lente da a gramatica, a substancia do briefing da o conteudo — dois projetos na mesma lente divergem, garantido por varreduras mecanicas anti-template). Capabilities opt-in; nenhum projeto materializado muda.
+
+#### Added
+
+- **`_core/DESIGN_PORTAL/`** — doutrina compartilhada: `README.md` + `core/DESIGN_TAXONOMY.md` (espectros de expressividade, disciplina de tokens DTCG, gramatica de element keys, vocabulario capability-level de motion) + `core/LENS_APPLICATION_PROTOCOL.md` (o metodo arquetipo-como-lente + as garantias anti-template + o protocolo de referencias de inspiracao) + **5 familias de arquetipos-lente com descriptor-index** (34 arquetipos): `brand-archetypes/` (8), `logo-archetypes/` (7), `page-paradigms/` (5), `motion-archetypes/` (9), `imagery-archetypes/` (5). Cada familia tem um `_index.md` de descritores semanticos — o agente casa <= 3 arquetipos por descricao antes de carregar o corpo (leitura seletiva).
+- **5 agentes** (`agents/briefing/`): `product-defense-writer` (cyan), `brand-designer` (magenta), `wireframe-extractor` (yellow), `art-director` (magenta), `brand-asset-producer` (green).
+- **6 skills publicas:** `/product-defense`, `/brand`, `/wireframes`, `/art-direction`, `/brand-assets`, `/design` (orquestrador guarda-chuva: status/next/run, roteia sem duplicar).
+- **7 skills de metodo/protocolar** (`non_user_invocable`): `product-defense-method`, `brand-method` (a mini-pipeline B0-B6), `wireframe-method`, `art-direction-method` (camadas L0-L4), `image-prompt-craft` (prompt de direcao de arte + QA com vision), `animation-implementation-protocol` e `shader-implementation-protocol` (tecnicos, stack-aware, resolvem literais de API em runtime — a ponte entre a art direction narrativa e o codigo).
+- **5 schemas core** (`schemas/core/`): product-defense-artifact, brand-artifact, wireframe-artifact, art-direction-artifact, brand-asset-sidecar. **Templates** correspondentes em `templates/core/`.
+- **`hooks/generate_image.py`** — geracao de imagem via API da OpenAI, Python stdlib-only (urllib). Chave SO via `OPENAI_API_KEY` (nunca em disco/log/flag/sidecar; mensagem de auth sanitizada). Modelo obrigatorio (sem default que apodrece). Salva o binario + o agente escreve um sidecar `.md` de proveniencia (prompt verbatim, params, veredito de QA). Exit codes por classe de erro (auth/rate-limit/API/rede).
+
+#### Changed (integracao com implementacao + registros)
+
+- **`hooks/brain_reverse_link_hook.py`:** `CANONICAL_TOPIC_REMAP` += `product-defense`->`product_defense`, `brand`->`brand_identity`, `art-direction`->`art_direction` (`wireframes` == canonico).
+- **`skills/canonize/SKILL.md`:** tabela de canonical_topics += 4 linhas + subsecao de canonization do grupo de Design.
+- **`agents/transversal/claude-md-generator.md`:** filtro da Secao 6.1 += os 4 topics + 4 diretivas (a de `art_direction` carrega o contrato de fidelidade).
+- **`agents/implementing/impl-frontend.md`:** novo Principio de fidelidade + secao "Substratos de Design Canonizados e Contrato de Fidelidade" (resolve o page doc de art-direction, entrega element keys + tokens por secao + resultado inegociavel ao executor). **`impl-orchestrator.md`:** contrato de acionamento obrigatorio do impl-frontend em tasks de frontend. **`impl-reviewer.md`:** finding `art_direction_fidelity_gap`.
+- **`skills/storybook/SKILL.md`:** tie-in — stories organizadas por element keys + tokens por secao quando `art_direction` canonizada.
+- **`skills/foresight/SKILL.md`:** composicao soft — briefing com superficie de front-end sugere a sequencia do grupo. **`skills/readiness/SKILL.md`:** finding `design_direction_not_materialized` severidade **info** (mais suave que a de seguranca — estetica e opt-in). **`skills/status/SKILL.md`:** linha "Design Group" na fase briefing.
+- **`_core/EMPIRICAL_PROTOCOL.md`** + **`_core/CORE_FOLDER_PROTOCOL.md`:** registram os 4 canonical_topics dedicados do grupo (pastas fixas + schemas + agentes materializadores).
+- **`manifests/components.json`/`modules.json`:** contagens 81 agentes / 81 skills / 77 schemas.
+
+#### Migration
+
+- `migrations/v1.40.0-to-v1.41.0.md` (**chain_continuity_bump**): capabilities opt-in; as mudancas de hook/canonize/claude-md-generator sao plugin-side. Nenhum projeto materializado muda — apenas projetos que rodarem as novas capabilities ganham as pastas `core/{product-defense,brand,wireframes,art-direction}/`.
+
+## [1.40.0] - 2026-07-11
+
+### Minor — Inicializacao deterministica de projeto (`hooks/render_init.py`)
+
+O `/init` deixa de escrever arquivos a mao. Antes, o agente `project-init` materializava metadata.yaml (substituicao manual de placeholders), AGENTS.md raiz e do Brain, briefing.md, bug-log.md e os seeds do `_graph/` por prosa executada pelo LLM — LLMs mais fracas degradavam esses arquivos (AGENTS.md so com cabecalho, YAML seeds malformados, placeholders sobreviventes). Agora TODOS os arquivos de init saem de um render deterministico stdlib-only, byte-identico independente do modelo que opera a sessao. Replica o padrao `derive_dag.py`/`brain_rebuild.py` (script deterministico + agente orquestrador fino).
+
+#### Added
+
+- **`hooks/render_init.py`** (script Python stdlib-only, zero dependencia): modos `render --input <payload.json> --project-root <dir> [--apply]` (dry-run por default) e `check` (byte-compare, exit 0/3). Renderiza o manifest completo de init: arvore de dirs + .gitkeep, `metadata.yaml` (blocos `product_locales`/`applications` EMITIDOS por emissor de forma fixa quando capturados ou REMOVIDOS integralmente quando adiados — preserva o bloqueio downstream canonico), AGENTS.md raiz + do Brain (+ symlinks `CLAUDE.md` via rotina INV-3; copy-mode INV-6 com marker quando a sondagem de symlink falha, resolvendo `substrate_filename_mode` automaticamente), `briefing.md` e `bug-log.md` (a partir dos templates existentes — que o fluxo manual nunca usava), `.gitignore`/`.gitattributes` do Brain (verbatim), `.gitignore` do root, `core/README.md`, seeds `_graph/edges.yaml`/`index.yaml`/`.session-heartbeat.yaml` e `brain.db` vazio (DDL de `schemas/_graph/sqlite-schema.md`; fallback gracioso para o `/brain-map rebuild`). Auto-verificacao pos-render: sweep de placeholders sobreviventes (com whitelists documentadas), checagem de symlink/marker, asserts estruturais do metadata. Idempotente e nao-destrutivo: arquivo existente NUNCA e sobrescrito; divergencia vira finding.
+- **`schemas/project/init-payload-schema.md`**: contrato do payload JSON efemero (`{repo-root}/.dimmy-init-payload.json`, gitignored, apagado pos-render) que o agente monta a partir da entrevista.
+- **Templates novos:** `templates/brain/brain-agents-md.md` (mapa inicial do Brain — antes escrito a mao), `templates/project-root.gitignore` (extraido do bloco inline do agente), `templates/brain/graph-edges.yaml` + `graph-index.yaml` + `session-heartbeat.yaml` (seeds do `_graph/` — antes escritos a mao de blocos citados em prosa).
+
+#### Changed
+
+- **`agents/transversal/project-init.md`** (436 -> 271 linhas): a entrevista (§1) permanece integral; novo passo 1.9 monta o payload e invoca `render_init.py render --apply` + `check` (exit 0 obrigatorio); os procedimentos manuais de materializacao (§2-§7) colapsam numa secao de referencia — o manifest no script e a fonte da verdade. Novo Principio 5 (Deterministico) + regra: **NUNCA escrever a mao arquivo coberto pelo manifest do render** (anti-padrao operacional).
+- **`skills/init/SKILL.md`**: passos de materializacao referenciam o render deterministico; UX do `/init` identica.
+- **`templates/brain/metadata.yaml`**: ganha `substrate_filename_mode: {substrate-filename-mode}` (o agente gravava um campo que o template nao declarava), `expansion_strategy` placeholder-izado e comentario documentando o contrato de bloco estrutural.
+- **`templates/project-root-claude-md.md`**: marcador de versao hardcoded `v1.20.0` vira `{plugin_version}` (lido de `VERSION` pelo render); contagem "31 lentes" removida (contagens em template apodrecem).
+- **`templates/brain/briefing.md`**: header normalizado para `{project-slug}` (consistencia de dialeto).
+- **`manifests/components.json`**: contagens descritivas corrigidas (76 agentes / 68 skills / 72 schemas — estavam em 73/61/69) e descricao dos hooks canonicos inclui `render_init.py` + `brain_rebuild.py` + `derive_dag.py`.
+
+#### Migration
+
+- `migrations/v1.39.0-to-v1.40.0.md` (**chain_continuity_bump**): nenhum projeto materializado muda — o render deterministico afeta apenas inits NOVOS. Projetos existentes apenas bumpam `plugin_version`.
+
 ## [1.39.0] - 2026-07-10
 
 ### Minor — Descoberta de capacidades no Codex (`prompts/`) e no Antigravity (skills com `name:` + agentes flat)

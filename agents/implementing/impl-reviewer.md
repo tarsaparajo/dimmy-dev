@@ -118,6 +118,17 @@ Task → spec_ref → slice-spec com anchor_refs[].
 - Contratos referenciados
 - ADRs aplicaveis
 
+### 3. Verificar fidelidade a art direction canonizada (v1.41.0+)
+
+Quando a task cobre uma pagina/rota com `core/art-direction/` canonizada, comparar a implementacao contra o **"resultado inegociavel"** de cada secao do page doc (`core/art-direction/pages/{page}.md`):
+
+- **Element keys** presentes e nomeados conforme o inventario (`_element-keys.md`).
+- **Tokens por secao** aplicados (cor/tipo/espaco derivados de `03-brand-decisions.md`, nao hardcoded).
+- **Motion** implementado conforme narrado (reveals, pinned scenes, micro-interacoes) COM o caminho de degradacao `prefers-reduced-motion` e a passada mobile.
+- **Imagens** conforme o modo (assets reais de `assets/` OU placeholder fiel).
+
+Divergencia (reveal simplificado, pinned scene achatada, shader trocado por estatico, token hardcoded) sem um ADR local que a justifique e **finding `art_direction_fidelity_gap`** (severidade `high`; nao bloqueia DoD por si so, mas exige ack do operador — o operador pode aceitar a simplificacao ou exigir a fidelidade). A fidelidade e contrato, nao inspiracao.
+
 ### 3. Verificar em multiplos niveis
 
 **Contra Spec de Comportamento:**

@@ -1,0 +1,53 @@
+---
+portal_version: "1.0.0"
+family: logo
+archetype: pictorial-mark
+---
+
+# Pictorial Mark
+
+## Identidade narrativa
+
+A pictorial mark toma de emprestimo o poder de um objeto reconhecivel e o estiliza ate que ele deixe de ser apenas o objeto e passe a ser a marca. Onde a abstract mark constroi significado do zero, a pictorial mark aproveita significado que ja existe no mundo — a familiaridade instantanea de uma coisa que o observador ja sabe nomear. Sua aposta e a concretude: uma figura reconhecivel comunica antes de qualquer explicacao, entra pela porta da frente da memoria, e ancora a marca a algo palpavel. A tensao que este arquetipo resolve e a da comunicacao imediata: como fazer a marca dizer algo — evocar um dominio, uma qualidade, uma metafora — no primeiro contato, sem exigir tempo nem investimento para construir associacao.
+
+A pictorial mark comunica melhor quando ha, no dominio ou na big idea da marca, um objeto ou uma metafora forte que carrega o significado certo. Ela performa clareza, calor e acessibilidade — a franqueza de quem mostra o que representa em vez de pedir para ser decifrado. Ha um apelo humano na figura reconhecivel: ela e amigavel, memoravel, facil de descrever ("a marca do passaro", "a marca da montanha"), e essa descritibilidade e um ativo de reconhecimento. A pictorial mark tambem carrega narrativa: o objeto escolhido conta uma pequena historia sobre a marca — o que ela valoriza, de onde vem, o que promete. A escolha do objeto e, ela mesma, uma decisao estrategica de significado.
+
+## Sinais de adequacao
+
+Esta lente serve quando existe um objeto ou uma metafora concreta e forte que encapsula a big idea da marca, quando a comunicacao imediata do dominio ou da qualidade e valiosa, e quando a marca quer ser calorosa, memoravel e facil de descrever. Serve quando o significado emprestado do objeto e um atalho legitimo — o objeto diz de imediato algo que a marca levaria tempo e dinheiro para construir de outra forma. Serve quando a marca quer uma figura que o publico possa apropriar afetivamente, dar nome, colecionar em variacoes. Serve, ainda, quando o dominio tem uma iconografia rica que a marca pode habitar de modo distintivo — desde que a estilizacao seja suficientemente propria para nao se confundir com o generico.
+
+Nao serve quando nao ha objeto obvio e forte, ou quando o objeto disponivel e generico demais e ja pertence a mil marcas do mesmo dominio — a pictorial mark de objeto batido nao ancora, ela dilui. Nao serve quando a marca opera em territorio amplo demais para caber numa figura unica: reduzir uma plataforma multi-dominio a um objeto literal a diminui e a data. Nao serve quando o objeto escolhido arrasta conotacoes indesejadas ou culturais problematicas nos locales-alvo — a concretude que e forca vira armadilha quando o significado emprestado nao e o que a marca quer. Nao serve, tambem, quando a figura exige detalhamento representacional que nao sobrevive a escala minima: um objeto com muitos detalhes finos e uma pictorial mark que colapsa no favicon.
+
+Nos contextos de uso, a pictorial mark depende inteiramente do grau de estilizacao. Uma figura reduzida a sua silhueta essencial funciona em favicon, app icon, bordado e gravacao — a forma limpa sobrevive. Uma figura ilustrativa, com detalhes internos, gradientes e texturas, morre em escala minima e no processo fisico: vira mancha no bordado, borrao no favicon, entope de tinta na impressao pequena. A pictorial mark que se leva a serio nasce com um plano de reducao — uma versao simplificada que preserva o reconhecimento com um minimo de tracos. Em assinatura de video e impressao grande a figura pode exibir mais riqueza, mas a versao canonica precisa ser a que sobrevive ao pior caso.
+
+## Gramatica
+
+A construcao da forma na pictorial mark comeca pela escolha do objeto — que e uma decisao de significado, nao de estetica — e continua pelo grau de estilizacao, que e onde a marca se torna propria. Um objeto pode ser tratado em varios registros: silhueta (a forma reduzida ao contorno, maxima economia), sintese geometrica (o objeto reconstruido a partir de formas primarias, moderno e sistematico), linha (o objeto sugerido por um traco continuo, leve e elegante), ou ilustracao (o objeto com detalhe interno, calor e narrativa). Cada registro carrega temperamento: a silhueta e assertiva e atemporal, a sintese geometrica e tecnica e escalavel, a linha e sofisticada e delicada, a ilustracao e humana e detalhada. A substancia do projeto decide o registro que encarna a marca.
+
+O sistema de estilizacao e o que separa a pictorial mark propria do clip-art. Estilizar nao e simplificar aleatoriamente — e destilar o objeto ao conjunto minimo de tracos que garantem reconhecimento, e entao imprimir sobre esses tracos uma logica formal consistente: um mesmo raio de curva, uma mesma espessura de traco, uma mesma regra de angulo. Essa logica formal e a assinatura; ela faz o objeto pertencer a esta marca e nao a qualquer outra que use o mesmo objeto. A proporcao e o equilibrio da figura sao projetados: o objeto e enquadrado, aparado e ajustado ate ter a estabilidade ou o dinamismo que a marca pede.
+
+A relacao figura/fundo na pictorial mark pode ser direta (a figura solida sobre o campo) ou sofisticada (o objeto formado pelo espaco negativo, ou dois objetos que compartilham um contorno, ou um segundo objeto escondido dentro do primeiro). O jogo de negativo e uma das fontes de distincao mais potentes deste arquetipo — quando ele funciona, transforma um objeto comum numa marca memoravel e dificil de imitar.
+
+Em cor unica a pictorial mark deve permanecer plenamente reconhecivel — o objeto tem de se ler pela forma, nao pela cor. Uma figura que so se identifica porque esta na cor certa (o objeto que so e reconhecivel quando esta em sua cor natural) e fragil. A versao de uma cor e o teste de verdade da estilizacao. Quando ha cor, ela pode ser naturalista (o objeto em suas cores esperadas, o que traz realismo mas pode datar), simbolica (cores que carregam significado alem do objeto) ou reduzida a paleta da marca (o objeto colorido pela identidade, nao pela natureza). A regra permanece: a forma carrega, a cor enriquece.
+
+As variantes de assinatura da pictorial mark orbitam o grau de detalhe. Ha a versao completa (com todo o refinamento, para escala grande), a versao reduzida (a silhueta ou a sintese minima, para escala pequena e processo fisico), e as versoes de cor e polaridade. Quando a marca opera com uma wordmark, a figura e o nome formam um sistema — e a relacao entre eles pertence ao arquetipo de combination mark.
+
+## Calibracao no espectro
+
+No espectro de marcas visuais (§4 do DESIGN_TAXONOMY), a pictorial mark ocupa a posicao da figura — entre a lettermark (que abrevia o nome) e a abstract mark (que abandona a representacao). E o tipo que empresta significado em vez de construi-lo, e por isso o que comunica mais rapido e depende menos de investimento de longo prazo. Sua adequacao depende inteiramente de existir, no dominio, um objeto forte e nao-generico a estilizar.
+
+No espectro de expressividade (§2), a pictorial mark deixa em aberto o grau de detalhe e o temperamento cromatico, mas tende a puxar para o lado mais calido e acessivel do espectro — a figura reconhecivel e, por natureza, mais amigavel do que a forma abstrata ou o texto puro. A densidade grafica varia do minimalismo da silhueta a riqueza da ilustracao. A textura e uma dimensao que a pictorial mark aceita com naturalidade, especialmente no registro ilustrativo, onde granulacao e imperfeicao reforcam o calor humano. O drama tipografico nao se aplica diretamente (nao ha texto no simbolo isolado), mas se manifesta na relacao com a wordmark companheira. O que a pictorial mark decide sozinha e o compromisso com a representacao reconhecivel; o registro, a cor e o detalhe sao projetados da substancia.
+
+## Modos de falha
+
+O kitsch da pictorial mark e vasto e reconhecivel. O primeiro modo de falha e o clip-art: o objeto desenhado sem logica formal propria, tomado de um repertorio generico, que poderia pertencer a qualquer marca do dominio. Ele falha por ausencia de estilizacao — nao ha assinatura, so ilustracao disponivel. O segundo e o literalismo redundante: a marca de uma cafeteria que e uma xicara, a de uma imobiliaria que e uma casa, a de um dentista que e um dente — o objeto que apenas repete o obvio, sem metafora nem angulo proprio, e que por isso nao distingue nada. O terceiro e o objeto saturado: passaros, montanhas, folhas, ondas, sois nascentes, maos que se dao — figuras tao usadas que se tornaram ruido de fundo.
+
+O quarto modo de falha e o detalhe indomavel: a figura ilustrativa com finura demais, que morre em escala minima e no bordado, revelando que nunca foi testada no uso. O quinto e a dependencia de cor: o objeto que so se reconhece em sua cor natural e se torna irreconhecivel em uma cor. O sexto e a datacao por estilo de ilustracao: registros de estilizacao muito atados a uma moda grafica (o gradiente lustroso, o vetor com brilho, o tracado que grita a decada) que amarram a marca a uma epoca. A pictorial mark falha, em essencia, quando trata a figura como um desenho a copiar em vez de um significado a estilizar com logica propria — o objeto certo, estilizado sem assinatura, ainda e generico.
+
+## Ancoras de projecao
+
+- **A escolha do objeto projeta a BIG IDEA e a METAFORA central da marca.** Qual coisa do mundo a marca decide estilizar e a traducao concreta de sua ideia organizadora e do significado que quer emprestar. Ancora: a big idea e a metafora central declaradas no brand-brief.
+- **O registro de estilizacao projeta o TEMPERAMENTO da marca.** Silhueta, sintese geometrica, linha ou ilustracao — o registro traduz se a marca e assertiva, tecnica, sofisticada ou humana. Ancora: a persona de marca e o tom declarados.
+- **A logica formal projeta a CONSISTENCIA e a MATURIDADE do sistema de marca.** As regras de curva, espessura e angulo que tornam o objeto proprio projetam o quanto a marca opera como sistema disciplinado versus peca avulsa. Ancora: a ambicao de sistema e o rigor declarados no briefing.
+- **O grau de detalhe projeta as SUPERFICIES CRITICAS de uso.** Quanto a figura se reduz para sobreviver a escala minima e ao processo fisico projeta onde a marca de fato vive. Ancora: as superficies, canais e processos de producao declarados.
+- **O tratamento de cor projeta o TEMPERAMENTO cromatico da identidade.** Naturalista, simbolico ou pela paleta da marca — como a figura recebe cor projeta a relacao da marca com o mundo de cor e o quanto ela quer se ancorar ao realismo do objeto. Ancora: o mundo de cor declarado nas decisoes de marca.

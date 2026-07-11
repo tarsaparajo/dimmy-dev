@@ -1,0 +1,67 @@
+---
+portal_version: "1.0.0"
+family: brand
+archetype: editorial-humanist
+---
+
+# Editorial Humanist
+
+## Identidade narrativa
+
+Esta gramatica traz o calor e a credibilidade da pagina impressa de qualidade para dentro da marca. Ela nasce da tradicao editorial — do livro bem composto, da revista que respeita seu leitor, do jornal que trata a informacao com seriedade — e transporta esse temperamento para uma identidade que quer ser lida, nao apenas vista. A tensao que ela resolve e a que existe entre autoridade e proximidade: como parecer confiavel e serio sem parecer frio, como ter voz sem gritar, como convidar a atencao demorada num mundo que so oferece o relance. A resposta editorial e o ritmo. Onde outras gramaticas capturam com impacto instantaneo, esta captura com cadencia — ela cria um fluxo de leitura que segura o olho e o conduz, paragrafo a paragrafo, com a confianca de quem tem algo que vale a pena dizer.
+
+O carater e o de um editor experiente: culto sem ser pretensioso, caloroso sem ser informal demais, atento a cada detalhe de composicao porque entende que o detalhe e onde a credibilidade se constroi. Ha humanidade aqui — a serif de leitura carrega seculos de associacao com o pensamento cuidadoso, e a lente aposta nessa associacao. Quando bem projetada, esta gramatica produz a sensacao de estar diante de algo escrito por gente que sabe do que fala e se importa em ser compreendida. Nao e a autoridade fria da instituicao, nem a energia do espetaculo — e a autoridade morna da voz que merece ser ouvida. Essa mornidade credivel e o produto final da lente, e e o que a torna insubstituivel para marcas cuja arma e a palavra.
+
+## Sinais de adequacao
+
+Esta lente serve quando a substancia do projeto se apoia em **conteudo, pensamento, narrativa, expertise ou confianca construida pela palavra**. Serve para marcas cujo ativo e o que elas tem a dizer: publicacoes, plataformas de conhecimento, servicos de consultoria e analise, produtos que educam ou informam, marcas que competem pela profundidade e nao pela velocidade. Serve quando o publico valoriza credibilidade e nuance, quando a proposta de valor envolve confiar no julgamento da marca, e quando ha texto real e substancial a ser lido — porque a lente e feita para o texto, e sem texto para compor ela perde metade da sua forca. Serve tambem quando a marca quer parecer estabelecida e madura sem parecer corporativa, ocupando o territorio raro entre a instituicao fria e a startup informal.
+
+Nao serve quando a substancia e **velocidade, impacto instantaneo, minimalismo tecnico ou ousadia disruptiva**. Uma marca que quer parecer moderna a ponto de romper com o passado vai soar antiquada nesta gramatica — a serif de leitura e o ritmo de revista carregam tradicao, e tradicao e o oposto de ruptura. Nao serve para produtos onde o texto e minimo e a interface e tudo, nem para marcas que precisam gritar num feed para sobreviver. Nao serve quando a proposta de valor e "somos radicalmente diferentes de tudo que veio antes" — a lente e, por essencia, uma continuidade com uma tradicao respeitada, e essa continuidade contradiz a promessa de ruptura. E nao serve quando nao ha conteudo real: uma marca sem substancia textual que adota o ritmo editorial fica como uma revista sem materias, uma promessa de leitura que nao entrega leitura — e essa falsa promessa corroi a credibilidade que a lente deveria construir.
+
+## Gramatica
+
+A composicao segue o principio da coluna de leitura. Diferente da grade modular fria, a estrutura editorial organiza-se em torno da medida ideal de linha — a largura em que o olho le com conforto — e tudo se articula a partir dela. Ha hierarquia classica: um titulo que anuncia, um subtitulo que contextualiza, um corpo que desenvolve, e elementos de apoio (destaques, citacoes, legendas) que pontuam o fluxo sem interrompe-lo. A composicao permite assimetria calorosa — nao a simetria rigida do institucional, mas o equilibrio dinamico de uma pagina de revista bem diagramada, onde o olho e conduzido por uma sequencia de pontos de interesse. O espaco negativo existe, mas serve ao ritmo de leitura, nao ao isolamento monumental: e o respiro entre paragrafos, a margem que emoldura a coluna, o intervalo que separa uma secao da seguinte.
+
+A relacao de cor e morna e restrita. O mundo cromatico tende a evocar o papel — nao o branco clinico da tela, mas uma superficie com temperatura, e uma tinta que tem corpo. A paleta e comedida mas nao ausente: um ou dois tons de sotaque com carater editorial, usados com parcimonia para pontuar e nunca para saturar. A cor aqui e um tempero, nao um prato principal — ela reforca a hierarquia e da identidade, mas o protagonista permanece a tipografia. A temperatura exata desse mundo, o quanto ele puxa para o quente ou para o classico, e uma das ancoras que a substancia preenche.
+
+O carater tipografico e o coracao da lente. A tipografia de leitura — de construcao serifada ou de baixo contraste humanista — carrega o texto longo com conforto e legibilidade, e traz consigo toda a associacao com o pensamento cuidadoso. O contraste tipografico e alto mas respiravel: titulos que tem presenca e personalidade, contrastando com um corpo que se apaga para servir a leitura. Ha um jogo entre o display expressivo e o texto sobrio, e esse jogo e a assinatura tipografica da lente. Espacamento entre linhas e generoso — o texto respira, porque texto apertado cansa e cansaco contradiz a leitura demorada que a lente corteja. A hierarquia se estabelece por familia, escala, peso e estilo (o italico, a versalete, o destaque) trabalhando juntos como numa pagina bem editada.
+
+O tratamento de imagem tende ao fotografico com carater documental ou autoral — imagens que contam, que tem contexto, que dialogam com o texto como numa reportagem. A imagem entra na composicao como parte do fluxo narrativo, com legendas que a ancoram e enquadramentos que respeitam a coluna. Nao ha o brilho artificial do marketing nem a frieza esquematica do institucional — ha a imagem que serve a narrativa, com a verdade do que foi visto. O uso de espaco, por fim, e ritmico: a lente organiza o vazio para criar cadencia, para dar ao olho os pontos de descanso que a leitura longa exige, e para fazer da propria progressao pela pagina uma experiencia editada, conduzida, humana.
+
+## Calibracao no espectro
+
+No eixo restrained-maximal, esta lente vive na regiao media-contida — mais expressiva que o polo swiss, mas longe do excesso. Ela e contida no chrome e generosa no texto, e essa assimetria e caracteristica.
+
+A **densidade grafica** e moderada e ritmica: nem o vazio monumental do institucional, nem a saturacao do maximalismo, mas uma densidade de leitura — texto suficiente para haver o que ler, espaco suficiente para que a leitura seja confortavel. O **drama tipografico** e onde a lente investe com forca: o contraste entre display expressivo e corpo sobrio e alto, e essa e a dimensao que carrega a personalidade. Mas o drama e sempre a servico da legibilidade — nunca colide escalas ao ponto de sacrificar a leitura. A **presenca de cor** e baixa a moderada: chrome morno e restrito, sotaque com carater mas sem dominancia. A cor nunca compete com a tipografia pelo protagonismo.
+
+A **textura** e uma dimensao que a lente deixa parcialmente em aberto: a evocacao do papel pode ser literal (uma superficie com grao sutil, uma tinta com corpo) ou apenas sugerida por temperatura de cor e escolha tipografica. A substancia decide o quanto de materialidade a marca reivindica. A **voz verbal** tende a exuberancia comedida e articulada — a lente convida a uma voz que tem vocabulario, que constroi frases, que respeita a inteligencia do leitor; mas o grau de formalidade dessa voz e projetavel. O **motion**, fora do escopo de marca, herda por coerencia uma cadencia editorial — reveals suaves que imitam o virar da pagina, nunca coreografia agressiva. As dimensoes que a lente deixa em aberto para a substancia sao a textura (do sugerido ao literal), a temperatura exata do mundo de cor, e o grau de formalidade da voz; as que ela investe com forca sao o drama tipografico (alto mas legivel) e a centralidade do texto.
+
+## Modos de falha
+
+O kitsch especifico desta gramatica e a **nostalgia decorativa** — o momento em que a evocacao editorial vira fantasia de epoca, quando a serif e a diagramacao classica sao usadas nao para servir a leitura mas para simular um ar de tradicao que a marca nao tem. O resultado parece um cenario de teatro: uma marca vestida de revista antiga sem a substancia editorial que justificaria a roupa. A tradicao invocada precisa ser real — precisa haver conteudo, pensamento, voz — ou a lente vira apenas pastiche de credibilidade, e pastiche de credibilidade e o oposto de credibilidade.
+
+O segundo modo de falha e o **preciosismo que cansa**. A lente celebra o detalhe tipografico — o italico bem colocado, a versalete, o destaque editorial — mas quando esses recursos se acumulam sem disciplina, a pagina vira um mostruario de virtuosismo que atrapalha a leitura em vez de servi-la. O leitor sente o esforco de composicao, e sentir o esforco quebra o encanto. A elegancia editorial e invisivel: quando o leitor percebe a tecnica, a tecnica falhou.
+
+O terceiro modo e a **falsa profundidade** — usar o ritmo demorado da leitura editorial para embrulhar conteudo raso, esticando o pouco que se tem a dizer com a cadencia de quem tem muito. A lente promete substancia pela sua forma; quando a substancia nao existe, a promessa vira embuste, e o leitor educado percebe o vazio rapidamente. A quarta falha e a **timidez que se confunde com sobriedade**: por medo de parecer moderno demais ou informal demais, a marca se retrai para uma neutralidade morna e esquecivel, perdendo justamente a personalidade que o contraste tipografico da lente deveria conferir. A lente editorial nao e neutra — ela tem voz, e voz sem personalidade e apenas silencio bem diagramado.
+
+## Ancoras de projecao
+
+Estas sao as dimensoes em que a projecao desta lente DEVE divergir de projeto para projeto. A substancia decide cada uma; ancorar na lente e falha.
+
+**O grau de contraste display-corpo projeta a INTENSIDADE da voz editorial da marca.** O jogo entre um titulo expressivo e um corpo sobrio pode ser dramatico ou comedido, e essa amplitude deve nascer de quanto a substancia do projeto tem uma voz forte a projetar. Uma marca com opiniao, com posicionamento afiado, com algo provocador a dizer, reivindica um contraste tipografico maior — o display grita, o corpo sussurra. Uma marca cuja autoridade e mais serena, mais equilibrada, mais consensual, trabalha com um contraste menor. A intensidade da voz declarada no brand-brief decide a amplitude do jogo.
+
+**A temperatura e materialidade do mundo de cor projetam a ERA emocional que a marca habita.** A evocacao do papel pode puxar para o classico atemporal, para o contemporaneo caloroso, ou para algo mais austero e moderno dentro da familia editorial — e essa inclinacao deve espelhar o momento e o temperamento que a substancia reivindica. Uma marca que quer parecer sabedoria acumulada puxa para o classico; uma que quer parecer jornalismo vivo e atual puxa para o contemporaneo. A ancora e a relacao da marca com o tempo, lida do briefing.
+
+**O grau de formalidade da voz verbal projeta a RELACAO de autoridade com o leitor.** A lente convida a uma voz articulada, mas a distancia dessa voz e projetavel: uma marca que se posiciona como par intelectual do leitor escreve com proximidade culta; uma que se posiciona como autoridade que ensina escreve com mais formalidade e distancia. A relacao de autoridade que a substancia estabelece — mentor, par, guia, especialista — decide o tom.
+
+**A densidade de conteudo por composicao projeta a NATUREZA do que a marca oferece.** Uma marca que oferece analise profunda e argumentacao sustenta composicoes densas de texto, com muitos pontos de leitura; uma que oferece curadoria e sintese trabalha com composicoes mais arejadas, onde cada elemento tem peso. A quantidade de texto que a substancia realmente tem — e quer — determina o quanto a pagina se enche de leitura. A ancora e a natureza do conteudo, nunca a suposicao de que editorial sempre significa muito texto.
+
+**O grau de materialidade evocada projeta a POSTURA da marca em relacao ao digital.** A lente pode reivindicar materialidade literal (grao, textura, o corpo do impresso) ou permanecer nativamente digital com apenas o temperamento do impresso. Uma marca que valoriza o objeto, o tatil, o artesanal do editorial, puxa para a materialidade literal; uma que traz o rigor editorial para um contexto tecnologico permanece plana e sugerida. A relacao da substancia com o mundo fisico decide o quanto de materia a lente invoca.
+
+| Decisao | Ancora de projecao | Trecho literal da substancia |
+|---|---|---|
+| `<a amplitude do contraste display-corpo>` | grau de contraste display-corpo | `<citacao do brand-brief sobre intensidade da voz>` |
+| `<a temperatura do mundo de cor>` | temperatura e materialidade do mundo de cor | `<citacao do briefing sobre a era emocional da marca>` |
+| `<o tom de formalidade da voz>` | grau de formalidade da voz verbal | `<citacao do brand-brief sobre relacao de autoridade com o leitor>` |
+| `<a densidade textual das composicoes>` | densidade de conteudo por composicao | `<citacao do briefing sobre natureza do conteudo>` |
+| `<o grau de textura material adotado>` | grau de materialidade evocada | `<citacao do briefing sobre postura frente ao digital>` |

@@ -102,7 +102,7 @@ Ordenar por dependencias, identificar paralelizaveis.
 
 ### 3. Para cada task
 1. Validar ancoras (task → spec → Brain).
-2. Acionar impl-frontend ou impl-backend para enriquecer contexto.
+2. Acionar impl-frontend ou impl-backend para enriquecer contexto. **Contrato de acionamento (v1.41.0+):** impl-frontend e OBRIGATORIO quando a task toca um cliente frontend, OU a spec ancora lens-05/06/07/31, OU ha `art_direction`/`brand_identity` canonizado cobrindo a superficie da task. Pular impl-frontend numa task de frontend e anti-padrao operacional — o executor perderia o contrato de fidelidade da art direction (element keys, tokens por secao, resultado inegociavel). O contrato de fidelidade e repassado ao impl-reviewer (que verifica `art_direction_fidelity_gap`).
 3. **Detectar flags da task (v1.21.0+):**
    - `tests_required: true` (default) — TDD para componente deterministico.
    - `evaluation_required: true` (v1.21.0+) — EDD para componente estocastico.

@@ -1,0 +1,125 @@
+---
+portal_version: "1.0.0"
+role: shared_vocabulary
+consumed_by: [product-defense-method, brand-method, wireframe-method, art-direction-method, image-prompt-craft]
+---
+
+# DESIGN_TAXONOMY — Vocabulario Compartilhado do Grupo de Design
+
+Vocabulario canonico consumido por TODAS as capabilities do grupo transversal de Design (Brand & Front-end). Termos taxonomicos em ingles (Principio 4 — convencoes consolidadas de mercado); prosa operacional em portugues sem acentos. Este arquivo NAO decide nada — ele da nome ao que as capabilities decidem.
+
+---
+
+## 1. Principio estruturante: conceito precede selecao
+
+Toda decisao de design neste grupo opera em duas fases distintas e ordenadas:
+
+1. **Fase conceitual (criatividade livre).** Define-se o CARATER — o que a tipografia precisa dizer, que temperatura o mundo de cor carrega, qual a fisica do movimento. Sem nomes de fonte, sem hex, sem curvas. Nesta fase nada limita o conceito ao que existe pronto.
+2. **Fase de concretizacao (busca dirigida).** Procura-se a materializacao que SUPRE o conceito aprovado: a fonte que tem aquele carater, o hex que realiza aquela temperatura, a curva que produz aquela fisica. A busca serve o conceito. Inverter a ordem (escolher a fonte primeiro e justificar depois) e anti-padrao — produz design de disponibilidade, nao de intencao.
+
+Consequencia operacional: os estagios/camadas de cada capability declaram explicitamente em qual fase estao. Documento conceitual com hex/nome-de-fonte e finding; documento de concretizacao sem ancoragem no conceito aprovado tambem.
+
+## 2. Espectro de expressividade de marca
+
+Eixo continuo em que toda direcao de marca se posiciona (a posicao-alvo e decidida no brand-brief e constrange tudo downstream):
+
+```
+restrained <──────────────────────────────────────────> maximal
+contencao engenheirada                          excesso deliberado
+```
+
+Dimensoes que calibram a posicao (cada uma pode divergir do centro do espectro):
+
+- **Densidade grafica** — espaco negativo dominante vs saturacao de elementos.
+- **Drama tipografico** — escala uniforme vs colisao de escalas (colossal vs minusculo).
+- **Presenca de cor** — chrome quase ausente + cor pontual/explosiva vs cor em tudo.
+- **Textura** — superficies planas absolutas vs grain/materia/imperfeicao.
+- **Motion** — quietude com micro-gestos vs coreografia continua.
+- **Voz verbal** — assertividade seca vs exuberancia verbal.
+
+Regra de coerencia: a posicao no espectro e UMA por marca, mas as dimensoes podem contrastar deliberadamente (ex.: chrome contido + ilustracao explosiva) — o contraste declarado e assinatura; o contraste acidental e ruido.
+
+## 3. Vocabulario de branding (nivel estrategico)
+
+Termos canonicos usados pelo brand-method (mercado consolidado; nunca reinventar):
+
+- **Brand strategy** — a posicao competitiva + promessa + prova que a identidade visual/verbal materializa.
+- **Brand architecture** — relacao entre marca-mae e sub-marcas/produtos (monolithic / endorsed / freestanding).
+- **Big idea** — a ideia organizadora unica que amarra estrategia, nome, tagline, visual e comportamento.
+- **Brand archetype (persona)** — o padrao de personalidade que a marca performa (sabio, explorador, criador, fora-da-lei, cuidador, etc.). Distinto dos arquetipos VISUAIS deste portal: persona informa tom; a lente visual informa forma.
+- **Naming** — familia do nome (descritivo / sugestivo / abstrato / composto / proprio) + criterios (distintividade, pronuncia nos locales suportados, disponibilidade).
+- **Tagline** — a frase-bandeira; registra-se a familia (imperativa / descritiva / provocativa / superlativa) e o vinculo com a big idea.
+- **Voice & tone** — atributos de voz (3-5 adjetivos operacionalizaveis) + variacoes de tom por contexto + vocabulario preferido/proibido. Amarrado ao phrasebook do product-defense.
+- **Brand assets** — os ativos identificadores: logo, paleta, tipografia, imagery, motion, som (quando aplicavel). Governanca de uso e parte da entrega de marca, nao um extra.
+
+## 4. Espectro de marcas visuais (logo)
+
+Familia canonica de tipos de marca (as lentes de `logo-archetypes/` detalham gramatica e falha de cada um):
+
+```
+wordmark — lettermark/monogram — pictorial mark — abstract mark — emblem/crest — combination — dynamic/responsive
+(a palavra)   (as iniciais)      (figura)         (forma pura)     (moldura)      (sistema)      (variavel)
+```
+
+A decisao de tipo e capturada no logo-brief (estagio proprio do brand pipeline, com gate humano) ANTES de qualquer execucao — preferencia do operador + adequacao ao uso (favicon, app icon, assinatura em video, impressao) pesam na escolha.
+
+## 5. Paradigma de pagina (a fisica do site)
+
+Eixo decidido em L0 da art-direction, por site e com excecoes por pagina:
+
+```
+editorial-long-scroll — corporate-restrained — full-screen-snap-panels — cinematic-scrubbed-scenes — spa-page-transitions
+(leitura continua)      (sobriedade premium)   (paginacao por painel)     (scroll dirige timeline)     (rotas coreografadas)
+```
+
+O paradigma NAO e estetica — e a fisica de navegacao que constrange todas as camadas seguintes (uma secao pinada so existe em paradigmas que suportam scrubbing; um marquee pesa diferente em long-scroll vs snap). Detalhe por lente em `page-paradigms/`.
+
+## 6. Disciplina de tokens (antecipacao DTCG em 3 camadas)
+
+A art-direction NARRA tokens; a modelagem (lens-06/lens-07, Onda 5) os FORMALIZA. Para que a narrativa anteceda a formalizacao sem retrabalho, os blocos de tokens por secao seguem a arquitetura de 3 camadas do padrao de design tokens (DTCG):
+
+1. **Reference (primitivos)** — valores brutos nomeados pela marca: `color.ink`, `color.paper`, `color.accent`, `font.display`, `font.text`, `space.unit`. Nascem no `03-brand-decisions.md` (concretizacao da marca).
+2. **Semantic (papel)** — papel funcional que aponta para reference: `surface.page`, `text.heading`, `action.primary`. Nascem na art-direction (blocos por secao).
+3. **Component (aplicacao)** — aplicacao especifica que aponta para semantic: `pricing.card.border`, `hero.manifesto.size`. Nascem na art-direction por element key e sao formalizados pela lens-07.
+
+Regra: um bloco de tokens de secao referencia SEMPRE nomes das camadas 1-2 definidos na marca — nunca hex solto (hex solto em art-direction = decisao de marca contrabandeada; finding).
+
+## 7. Gramatica de element keys (linguagem ubiqua de interface)
+
+Elementos de interface nomeados na art-direction usam **element keys** — identificadores ubiquos, stack-agnosticos, que atravessam wireframe -> art-direction -> modelagem -> implementacao:
+
+- **Regex canonica:** `^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$` — segmentos kebab-case separados por ponto, do geral ao especifico.
+- **Estrutura:** `{secao}.{elemento}[.{sub-elemento}]` — ex.: `hero.manifesto`, `hero.backdrop`, `pricing.card`, `pricing.card.accent`, `testimonials.marquee.item`.
+- **O nome carrega intencao, nao marcacao:** `hero.manifesto` (o que o elemento E na narrativa) — NUNCA tags/jargao de marcacao (`div`, `span`, `h1`, `section`, `container`, `wrapper` sao PROIBIDOS como segmento). A stack nao foi decidida nesta fase; o key sobrevive a qualquer stack.
+- **Unicidade e costura:** todo key e declarado uma unica vez no inventario (`_element-keys.md` do tema) e reusado byte-identico em toda ocorrencia (narrativa, tokens, motion, mobile). Divergencia de grafia e finding de costura.
+- O namespace da secao nasce no WIREFRAME (nome da secao); a art-direction herda e aprofunda.
+
+## 8. Vocabulario capability-level de motion
+
+Nos catalogos e substratos narrativos, motion e descrito por CAPACIDADE — nunca por marca de biblioteca:
+
+| Termo canonico | O que nomeia |
+|---|---|
+| **smooth-scroll engine** | motor de rolagem com inercia (a rolagem nativa e substituida/interpolada) |
+| **scroll-driven timeline** | linha do tempo de animacao cujo progresso e a posicao de scroll (scrubbing) |
+| **pinned scene** | secao fixada no viewport enquanto a timeline interna progride |
+| **text-splitting** | quebra de texto em chars/palavras/linhas para revelar com stagger |
+| **stagger** | defasagem incremental entre elementos de um mesmo reveal |
+| **reveal** | transicao de entrada disparada por visibilidade/scroll (fade, translate, blur->sharp, clip-wipe) |
+| **marquee band** | banda de conteudo em loop horizontal infinito |
+| **carousel/slider** | trilho horizontal paginavel (com ou sem autoplay) |
+| **page transition** | coreografia entre rotas (cortina, mascara, morph de elemento compartilhado) |
+| **shared-element morph** | elemento que persiste e se transforma entre dois estados/rotas |
+| **preloader** | evento de abertura que cobre o carregamento e entrega a primeira cena |
+| **shader effect** | efeito em GPU (distorcao de imagem, campo de particulas, ruido) |
+| **canvas texture** | pos-processamento 2D (halftone, grain) que da carater analogico |
+| **easing personality** | a personalidade da curva de aceleracao (seca/expo, elastica, linear-para-scrub) |
+| **micro-interaction** | resposta local a hover/press/focus de um element key |
+
+**`prefers-reduced-motion` e cidadao de primeira classe:** toda narrativa de motion declara sua degradacao (o que vira estatico, o que permanece). A regra tecnica vive no protocolo de implementacao; a INTENCAO de degradacao nasce na art-direction.
+
+## 9. Fronteiras com o resto do plugin
+
+- **Wireframe e cego a estetica** — vocabulario dos itens 2-8 e PROIBIDO no substrato de wireframes (varredura mecanica no wireframe-method).
+- **Art-direction e cega a stack** — libs, frameworks e propriedades de CSS/plataforma sao PROIBIDOS nos substratos de art-direction; a ponte tecnica e feita em implementacao pelos protocolos `animation-implementation-protocol` e `shader-implementation-protocol`.
+- **Modelagem formaliza, nao re-decide** — lens-06/07/05/31 consomem os substratos canonizados como pre-decisao de direcao (analogo ao que `product_locales` faz com i18n): formalizam tokens/componentes DENTRO da direcao aprovada; reabrir a direcao exige voltar a capability com o operador.

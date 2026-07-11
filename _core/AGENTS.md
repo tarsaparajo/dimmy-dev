@@ -51,6 +51,7 @@ Projetos materializados consomem `_core/` em runtime via leitura direta pelos ag
 | `SDD_PIPELINE.md` | `canonical_framework` | Agentes SDD (substrate, slice, planner, stochastic) |
 | `STRATEGIC_ARCHITECTURAL_CHOICES.md` (+ pasta) | `canonical_framework` | `architecture-gate`, `stack-gate` |
 | `PLUGIN_BRIEFING.md` (+ pasta) | `canonical_framework` | Briefing-mestre do plugin — consumido como contexto de sistema |
+| `DESIGN_PORTAL/` (README + core/ + 5 familias de arquetipos-lente, v1.41.0+) | `canonical_framework` | **Grupo transversal de Design (Brand & Front-end).** Consumido pelos 5 agentes do grupo (`product-defense-writer`, `brand-designer`, `wireframe-extractor`, `art-director`, `brand-asset-producer`) via as skills de metodo, e por lens-06/07/05/24 + impl-frontend quando os substratos sao canonizados. Descriptor-index por familia (leitura seletiva). Namespace de grafo `plugin_core:design-portal-*`. |
 
 ### Portal de Abstracao Multi-Plataforma (v1.12.0+)
 

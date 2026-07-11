@@ -191,6 +191,10 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 | **`harness_design` (v1.21.0+)** | **`core/harness/`** | **`/harness enrich`** | **Lente 21 (Harness Engineering AI/Agentic)** |
 | **`system_planes` (v1.21.0+)** | **`core/system-planes/`** | **`/system-planes enrich`** | **Lente 22 (Systems), Lente 12 (Integrations), Lente 13 (Orchestration), Lente 17 (Observability), Lente 23 (Platform), Lente 28 (Privacy)** |
 | **`security` (v1.27.0+)** | **`core/security/`** | **`/security enrich`** | **Lente 16 (Risks) — primaria; Lente 28 (Privacy), Lente 20 (Governance), Lente 17 (Observability), Lente 12 (Integrations), Lente 14 (Coupling), Lente 23 (Platform), Lente 21 (Harness)** |
+| **`product_defense` (v1.41.0+)** | **`core/product-defense/`** | **`/product-defense enrich`** | **Lente 24 (Positioning) — primaria; Lente 29 (Content), Lente 5 (Experience); Lente 16 (Risks) para claims-compliance** |
+| **`brand_identity` (v1.41.0+)** | **`core/brand/`** | **`/brand enrich`** | **Lente 24 (Positioning), Lente 6 (UI Macro), Lente 29 (Content), Lente 5 (Experience)** |
+| **`wireframes` (v1.41.0+)** | **`core/wireframes/`** | **`/wireframes enrich`** | **Lente 6 (UI Macro), Lente 31 (Surfaces), Lente 5 (Experience)** |
+| **`art_direction` (v1.41.0+)** | **`core/art-direction/`** | **`/art-direction enrich`** | **Lente 6 (UI Macro), Lente 7 (Components), Lente 5 (Experience), Lente 31 (Surfaces)** |
 
 ### Canonization especifica de `core/harness/` (v1.21.0+)
 
@@ -258,6 +262,22 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 - **Canonizacao parcial sem track.** Canonizar apenas um agente da harness sem registrar status global = drift potencial. Mitigacao: atualizar `_agents-inventory.md` com agente canonizado vs nao-canonizado.
 - **Edicao manual de `pointed_from_briefing: true` sem rodar `/canonize`** — finding `unauthorized_canonization` severidade `critical`.
 
+
+### Canonization do grupo de Design (v1.41.0+)
+
+```bash
+/canonize core/product-defense/    # canonical_topic: product_defense
+/canonize core/brand/              # canonical_topic: brand_identity
+/canonize core/wireframes/         # canonical_topic: wireframes
+/canonize core/art-direction/      # canonical_topic: art_direction
+```
+
+**Comportamento especial (grupo de Design — Brand & Front-end):**
+
+1. Detecta o `canonical_topic` correspondente no header dos artefatos (`product_defense` / `brand_identity` / `wireframes` / `art_direction`).
+2. **Apontamento canonico no briefing** vai para uma secao de Design/Marca/Front-end — se nao existe, o agente cria com nome canonico.
+3. **Edges materializados** apos canonizacao: `empirical_anchor` forward (briefing -> arquivo core/) + `empirical_anchor_reverse` (via `pointed_from_anchors[]`). As lentes consumidoras primarias (tabela acima) passam a consumir a pasta como fonte da verdade empirica.
+4. **Cadeia de consumo downstream:** os substratos canonizados de Design sao surfaced aos implementadores via a Secao 6.1 do `AGENTS.md` de cada subpasta do app (gerada por `claude-md-generator`) e resolvidos por `impl-frontend` — o `art_direction` carrega o contrato de fidelidade (element keys + tokens por secao + resultado inegociavel).
 ## Referencias
 
 - `_core/EMPIRICAL_PROTOCOL.md` — protocolo formal

@@ -8,6 +8,10 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.41.0] - 2026-07-11
+
+**Grupo transversal de Design (Brand & Front-end) — adicao de superficie, sem impacto multi-provider estrutural.** A release adiciona 5 agentes + 13 skills + `_core/DESIGN_PORTAL/` + 5 schemas + 2 hooks Python (`generate_image.py` novo; `render_init.py` chegou em 1.40.0). Todos seguem os padroes canonicos de descoberta: skills com `name:` no frontmatter (descobertas pelo Antigravity), agentes em `agents/briefing/` (achatados pela projecao AGY via `agentsFlat`), skills publicas com frontmatter completo (emitidas como `.codex/prompts/` no Codex). A projecao a cada provider e mecanica (auto-discovery do filesystem); os manifests carregam as contagens humano-visiveis (81/81/77). Reprojetado via `node scripts/project-dimmy.mjs --apply`. Fronteira de excecao (underscores semanticos de `_core/DESIGN_PORTAL/`) intacta — `_core/` e doutrina funcional, nunca renomeada (`_core/NAMESPACING_EXCEPTION_PROTOCOL.md`). Detalhes em `CHANGELOG.md` [1.41.0].
+
 ## [1.39.0] - 2026-07-10
 
 **Descoberta de comandos alinhada ao global-plugins nos providers Codex e Antigravity.** A release espelha as correcoes v2.3.1 + v2.3.2 do global-plugins (fonte canonica), que resolvem a nao-descoberta de comandos em dois providers — precisamente o escopo estreito deste ledger.

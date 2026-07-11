@@ -43,3 +43,12 @@ Adicionalmente (v1.27.0+), quando o briefing apresenta **superficie de risco nao
 - **`briefing-security`** (`/security`) — Security Posture Designer. Postura **senior cybersecurity foresight analyst**. Materializa em `core/security/` os 12 Security Domains applicability-gated + threat model (STRIDE) + invariantes transversais + cobertura OWASP Web/API/LLM. Consome `core/harness/` + `core/system-planes/` como insumos — roda **apos** os dois, **antes** de `/readiness`. Aplica-se a **qualquer arquetipo de projeto**.
 
 Operador nao precisa invocar `/harness`, `/system-planes` ou `/security` manualmente — `/foresight` detecta o gatilho e propoe a composicao. A escolha de aceitar continua humana (Principio 1). A trinca transversal recomendada antes da modelagem e `/harness` -> `/system-planes` -> `/security`.
+
+Adicionalmente (v1.41.0+), quando o briefing apresenta **superficie de front-end** — app web, landing page, site institucional, cliente com UI, produto cuja percepcao visual/de marca importa — `briefing-foresight` propoe a composicao com o **grupo transversal de Design (Brand & Front-end)**:
+
+- **`/product-defense`** — a defesa do produto (tese, messaging, lexico canonico por locale). Primeiro substrato.
+- **`/brand`** — a identidade de marca em camadas (conceito antes de selecao, arquetipos-lente).
+- **`/wireframes`** — o esqueleto de conteudo das paginas (cego a estetica).
+- **`/art-direction`** — a personalidade visual e de movimento de cada pagina (contrato de fidelidade para o implementador).
+
+Orquestrado por `/design` (`/design status` mostra o estado; `/design run` percorre a sequencia com gates). A composicao e sugerida, nao imposta — a escolha continua humana. Para projetos que valorizam branding e front-end de alto nivel, a sequencia recomendada antes da modelagem de UI (Lentes 5/6/7/31) e `/product-defense` -> `/brand` -> `/wireframes` -> `/art-direction`.

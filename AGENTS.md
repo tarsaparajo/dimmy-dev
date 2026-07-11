@@ -1,6 +1,6 @@
 # Dimmy Dev — Plugin multi-provider (Claude Code + OpenCode + Codex CLI + Antigravity)
 
-**Versao:** 1.39.0
+**Versao:** 1.41.0
 **Natureza:** Sistema operacional de documentacao, evolucao arquitetural e implementacao de codigo — agente schema-driven e spec-driven, **MULTI-PROVIDER** (Claude Code + OpenCode + Codex CLI + Antigravity). Substrato universal `AGENTS.md` (arquivo fisico real) + `CLAUDE.md` (symlink relativo), lido nativamente por qualquer provider (`_core/SUBSTRATE_FILENAME_PROTOCOL.md`); hook canonico provider-agnostico (`hooks/brain_reverse_link_hook.py`) com casca fina de I/O por provider; infra nao-padrao isolada no bundle privado `_dimmy-dev/` por provider home. Pipeline: briefing -> modelagem em ondas (32 lentes) -> Architecture Gate + Stack Gate -> SDD -> implementacao (TDD/EDD), com o grafo do Brain materializado em `_graph/` (indice SQLite derivado dos `.md`). Capacidades transversais opt-in: Product Vision (`/product-vision` — narrativa de visao de produto pre-briefing, materializada em `core/product-vision/`), Harness Engineering (9 Harness Dimensions + 14 Integration Planes + Camadas Transversais + lente condicional LangChain/LangGraph), Static Code Quality (Lente 32), Strategic Mapping (camada agnostica ao projeto), Security Posture (`/security`) e Council (`/council`).
 
 > **Versao e changelog:** a **versao corrente e o arquivo `VERSION`** (espelhado em `.claude-plugin/plugin.json#version` e no campo `**Versao:**` acima). O historico completo vive em `CHANGELOG.md` e `EVOLUTION.md`. Esta secao **`**Natureza:**` descreve o plugin de forma atemporal** — NAO e changelog e NAO deve acumular marcadores `vX.Y.Z` (evita a defasagem que fazia agentes inferirem a versao errada da prosa).
@@ -48,8 +48,9 @@ Opera como harness completo: feedforward (cada fase alimenta a seguinte com arte
 ```
 dimmy-dev/
 ├── _core/                     # Verdade fundamental (NUNCA mover para fora)
-├── agents/                    # Definicoes de agentes (.md com frontmatter) — TOTAL: 76 agentes
-│   ├── briefing/              # 9 agentes: ingest, foresight, radar, resolver, harness, system-planes, security, council, product-vision-writer
+│   └── DESIGN_PORTAL/         # v1.41.0+ — doutrina do grupo de Design: 34 arquetipos-lente em 5 familias + DESIGN_TAXONOMY + LENS_APPLICATION_PROTOCOL
+├── agents/                    # Definicoes de agentes (.md com frontmatter) — TOTAL: 81 agentes
+│   ├── briefing/              # 14 agentes: ingest, foresight, radar, resolver, harness, system-planes, security, council, product-vision-writer, product-defense-writer, brand-designer, wireframe-extractor, art-director, brand-asset-producer (5 ultimos = grupo de Design v1.41.0+)
 │   ├── modeling/wave-8/       # 5 agentes (v1.23.0+): lens-08-tests, lens-18-evolution, lens-26-analytics, lens-30-support, lens-32-static-code-quality
 │   ├── modeling/              # 32 agentes de lente (v1.23.0+) + 2 gates + phase-2-orchestrator + decision-axes-gate + abstraction-foresight
 │   │   ├── wave-0/ a wave-8/  # Agentes por onda
@@ -130,7 +131,21 @@ dimmy-dev/
 │   ├── quality-thresholds/SKILL.md # /quality-thresholds — configura quality_thresholds (high/critical) por subcampo
 │   ├── self-improve/SKILL.md  # /self-improve — auto-melhoria (v1.3.0: etapa 2.5 gera migrations/ quando materialized_impact.migration_required)
 │   ├── plugin-coherence-check/SKILL.md # /plugin-coherence-check — diff _core/ vs PLUGIN_BRIEFING.md (read-only) + auditoria estrutural (--structural, --full)
-│   └── plugin-status/SKILL.md # /plugin-status — versao do plugin
+│   ├── plugin-status/SKILL.md # /plugin-status — versao do plugin
+│   # Grupo transversal de Design (Brand & Front-end) — v1.41.0+
+│   ├── product-defense/SKILL.md    # /product-defense — Product Defense (defesa verbal + lexico multilingue)
+│   ├── product-defense-method/SKILL.md  # (interno) metodologia da defesa
+│   ├── brand/SKILL.md              # /brand — Brand Identity (mini-pipeline B0-B6)
+│   ├── brand-method/SKILL.md       # (interno) a mini-pipeline de marca
+│   ├── wireframes/SKILL.md         # /wireframes — Wireframe Extraction (esqueleto, cego a estetica)
+│   ├── wireframe-method/SKILL.md   # (interno) metodologia dos wireframes
+│   ├── art-direction/SKILL.md      # /art-direction — Front-end Art Direction (camadas L0-L4)
+│   ├── art-direction-method/SKILL.md  # (interno) a micro-pipeline de direcao de arte
+│   ├── brand-assets/SKILL.md       # /brand-assets — geracao de imagem (OpenAI; chave em conversa)
+│   ├── image-prompt-craft/SKILL.md # (interno) prompt de direcao de arte + QA com vision
+│   ├── design/SKILL.md             # /design — orquestrador guarda-chuva do grupo de Design
+│   ├── animation-implementation-protocol/SKILL.md  # (interno) motion narrativo -> codigo (stack-aware)
+│   └── shader-implementation-protocol/SKILL.md     # (interno) GPU/canvas -> codigo (stack-aware)
 ├── schemas/                   # Schemas de saida estruturada
 │   ├── briefing/              # Schema do briefing
 │   ├── modeling/              # Schema generico + 32 schemas por lente (v1.23.0+)
@@ -334,6 +349,11 @@ Cores no frontmatter dos agentes seguem mapeamento por **fase + papel canonico**
 | Briefing — security                | `red`      | Security Posture Designer (v1.27.0+) — alerta de seguranca           |
 | Briefing — council                 | `purple`   | Council Designer (v1.32.0+) — deliberacao multi-perspectiva transversal |
 | Briefing — product-vision          | `orange`   | Product Vision Writer — capacidade transversal pre-briefing; cor de transicao/fluxo (unica nao-usada na familia briefing) |
+| Briefing — product-defense          | `cyan`     | Product Defense Writer (v1.41.0+) — defesa verbal + lexico; grupo de Design |
+| Briefing — brand-designer           | `magenta`  | Brand Designer (v1.41.0+) — identidade de marca; cor criativa |
+| Briefing — wireframe-extractor      | `yellow`   | Wireframe Extractor (v1.41.0+) — esqueleto estrutural; cor estrutural |
+| Briefing — art-director             | `magenta`  | Art Director (v1.41.0+) — direcao de arte de front-end; cor criativa |
+| Briefing — brand-asset-producer     | `green`    | Brand Asset Producer (v1.41.0+) — geracao de imagem; cor viva |
 | SDD — substrate                    | `blue`     | Consolidacao base                                                    |
 | SDD — slice                        | `green`    | Geracao de spec — cor "criativa"                                     |
 | SDD — planner                      | `yellow`   | Decomposicao em tasks — estrutural                                   |

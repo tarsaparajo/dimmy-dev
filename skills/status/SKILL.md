@@ -106,6 +106,7 @@ Coletar e exibir:
   - Nao-vazio: contar por severidade e exibir resumo:
     ```
     Drift Brain x core/: {N total} entradas
+    Design Group: {resumo de /design status — product-defense/brand/wireframes/art-direction: ausente|em progresso|completo|canonizado} (v1.41.0+)
       critical: {N}  high: {N}  medium: {N}  info: {N}
     Acao sugerida: rodar /radar para detalhes ou /ingest --from-core para absorver delta.
     ```

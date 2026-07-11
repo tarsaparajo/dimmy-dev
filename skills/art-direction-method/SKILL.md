@@ -1,0 +1,145 @@
+---
+name: art-direction-method
+description: Metodologia canonica da micro-pipeline de direcao de arte de front-end — as camadas L0-L4 que vestem os wireframes com a personalidade da marca, secao por secao, no nivel de um diretor de arte descrevendo milimetricamente cada elemento. Consumida internamente pelo agente art-director. Preserva o vocabulario capability-level, o contrato de fidelidade e a garantia anti-template e anti-copia.
+non_user_invocable: true
+protocol_skill_role: internal_canonical_reference
+---
+
+# Art Direction Method — A Micro-Pipeline em Camadas
+
+## O que esta skill produz
+
+A **direcao de arte de front-end** de um projeto, materializada em `core/art-direction/`, construida em camadas sobre os wireframes cruzados com o universo de marca. Nao e uma passada unica — e uma sequencia de camadas que decidem primeiro a fisica da pagina, depois o arco, depois a direcao milimetrica de cada secao, depois o motion, depois o mobile. Cada pagina espelha 1:1 o wireframe correspondente.
+
+Esta e a etapa mais importante do grupo de Design e a de maior minucia. A barra de qualidade e a mesma do documento de visao de produto: cada secao e narrada como se um diretor de arte estivesse ao lado do implementador dizendo exatamente como cada elemento se ve, se move e degrada. O resultado precisa ser fiel — o implementador persegue o que esta descrito, nao uma versao simplificada.
+
+Duas fronteiras governam tudo. **Cega a stack:** nenhuma lib, framework ou propriedade de plataforma aparece aqui — motion e descrito em vocabulario capability-level (`_core/DESIGN_PORTAL/core/DESIGN_TAXONOMY.md` secao 8), e a ponte tecnica e feita em implementacao pelos protocolos `animation-implementation-protocol` e `shader-implementation-protocol`. **Arquetipo e lente, nunca estencil:** os paradigmas, motions e imagery archetypes do portal sao gramaticas projetadas da marca, nunca templates carimbados — o metodo e as garantias estao em `_core/DESIGN_PORTAL/core/LENS_APPLICATION_PROTOCOL.md`, lido na integra antes de projetar.
+
+O trabalho tem cinco camadas: **paradigma (L0) -> arco (L1) -> direcao milimetrica + tokens (L2) -> motion (L3) -> mobile (L4)**. As camadas sao progressivas e cada uma tem gate (L1 pode ser aprovada em lote com L0 via `--batch-gates`).
+
+---
+
+## Contrato de invocacao
+
+O agente `art-director` chega com: `core/wireframes/` (o esqueleto a vestir); `core/brand/01-brand-universe.md` + `core/brand/03-brand-decisions.md` (o universo e as decisoes nomeadas); `core/product-defense/` (o phrasebook, quando existe); e a camada-alvo (fluxo L0->L4 completo, ou reentrada `--page=` / `--layer=`).
+
+**Pre-condicao HARD (bloqueante):** `core/wireframes/` e `core/brand/03-brand-decisions.md` DEVEM existir. Sem wireframe nao ha o que dirigir; sem decisoes de marca nao ha com o que dirigir. Se faltarem, o agente para com erro legivel apontando o comando faltante (`/wireframes` e/ou `/brand`). Isto NAO e pre-condicao suave — e requisito.
+
+**Gate de modo de imagem (no inicio):** antes de qualquer camada, o operador decide o modo — "site com imagens geradas" (default; os slots de imagem viram ativos reais via `/brand-assets` apos o L2) ou "placeholders" (os slots viram spec de placeholder fiel que o implementador materializa). Registrado no `README.md` do tema e no header de cada page doc.
+
+---
+
+## Camada L0 — Paradigma de pagina
+
+Decida a fisica de navegacao. Consulte `page-paradigms/_index.md`, case o paradigma-spine do site contra a substancia (temperamento de motion do brand-decisions + natureza do conteudo dos wireframes + restricoes declaradas de performance/acessibilidade), e defina as excecoes por pagina. Escreva `00-paradigm-map.md`: o paradigma de cada pagina com racional ancorado na marca, a velocidade e a "gravidade" do site.
+
+Este e o gate mais estrutural — o paradigma constrange todas as camadas seguintes (uma cena pinada so existe em paradigmas que suportam scrubbing; um marquee pesa diferente em long-scroll vs snap).
+
+**Gate L0 (bifurcante):** o operador aprova o mapa de paradigmas.
+
+**Referencias de inspiracao do operador (opcional).** Se o operador forneceu um print ou link como inspiracao, e AQUI que ele entra — e sempre em nivel de arquetipo, nunca de copia. Ver a secao "Referencias de inspiracao" abaixo. O destilado da referencia (qual paradigma, quais motions, qual imagery ela exemplifica) e registrado em `00-paradigm-map.md` como "referencia interpretada", e a direcao segue original, projetada da marca.
+
+---
+
+## Camada L1 — Arco da pagina
+
+Para cada pagina, escreva a secao "Arco da pagina" no `pages/{page}.md`: densidade, espaco negativo, drama de escala tipografica, e o arco de contraste entre secoes. Este e o ritmo macro — "a pagina respira: hero colossal -> prova densa -> CTA quieto". O arco projeta a hierarquia de conteudo do wireframe atraves do temperamento da marca.
+
+**Gate L1** (batchable com L0 via `--batch-gates` quando o operador confia no fluxo).
+
+---
+
+## Camada L2 — Direcao milimetrica e tokens
+
+O coracao da skill. Para cada secao de cada pagina, escreva a direcao de arte no nivel de um diretor descrevendo cada elemento. Tres pecas por secao:
+
+**Element keys.** Nomeie cada elemento com uma **element key** — identificador ubiquo, stack-agnostico, do geral ao especifico (`hero.manifesto`, `hero.backdrop`, `pricing.card`, `pricing.card.accent`). Regex canonica `^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$`. O nome carrega intencao, NUNCA marcacao — `div`, `span`, `section`, `h1`, `container`, `wrapper` sao proibidos como segmento. O namespace da secao nasce no wireframe (nome da secao); a art-direction herda e aprofunda. Todo key e declarado uma vez no `_element-keys.md` e reusado byte-identico.
+
+**Narrativa de composicao.** A prosa milimetrica: o que o olho encontra primeiro, a hierarquia visual, a relacao figura-fundo, o peso de cada elemento, o enquadramento das imagens. Presente do indicativo, decisao narrada. Para cada slot de imagem, a descricao do que a imagem mostra e do sentimento que carrega (isso alimenta o `image-prompt-craft` no modo generated, ou vira spec de placeholder no modo placeholder).
+
+**Bloco de tokens da secao.** Um bloco ```yaml por secao com os tokens (cor/tipo/espaco/raio) referenciando os nomes semantic/reference definidos em `03-brand-decisions.md`. NUNCA hex solto — hex solto e decisao de marca contrabandeada. Estes tokens sao a camada component que a lens-07 formaliza depois.
+
+**Gate L2** por pagina (ou em lote).
+
+---
+
+## Camada L3 — Motion
+
+Para cada secao, escreva a subsecao de motion: reveals com a easing personality certa, variantes de split-text, stagger, pinned scenes narradas beat a beat, micro-interacoes de hover por element key. Consulte `motion-archetypes/_index.md`, case <= 3 motions por decisao contra o temperamento de motion da marca e o paradigma do L0. Tudo em vocabulario capability-level — ZERO lib.
+
+Toda decisao de motion declara sua **degradacao**: o que vira estatico sob prefers-reduced-motion, o que muda no toque. A intencao de degradacao nasce aqui; a regra tecnica vive no protocolo de implementacao.
+
+Alem do motion por secao, escreva `_motion-language.md` — a camada transversal: o spine de scroll do site, as transicoes de pagina, o preloader, os efeitos de shader/canvas narrados em detalhe, e a politica global de degradacao.
+
+**Gate L3.**
+
+---
+
+## Camada L4 — Mobile
+
+Para cada secao, escreva a subsecao mobile: o que colapsa, o que reordena, o que se substitui (uma pinned scene pode virar um stack estatico no toque), os deltas de token mobile, e as interacoes touch. A adaptacao mobile e projeto, nao afterthought — o mobile tem seu proprio arco e suas proprias decisoes, herdadas mas nao identicas ao desktop.
+
+**Gate L4 (final).**
+
+---
+
+## O resultado inegociavel (contrato de fidelidade)
+
+Cada secao termina com um **"resultado inegociavel"** — uma frase que declara o que o implementador DEVE reproduzir, nao uma sugestao. E o contrato que `impl-frontend` entrega ao executor e que `impl-reviewer` verifica (finding `art_direction_fidelity_gap`). A regra: simplificar um reveal, uma pinned scene ou um shader descrito sem um ADR local que justifique e uma quebra de fidelidade. A art-direction canonizada e contrato, nao inspiracao.
+
+---
+
+## Referencias de inspiracao do operador
+
+O operador pode fornecer um print de pagina inteira ou um link como inspiracao. O tratamento e o de um diretor de arte real que entende o que o cliente gostou e cria o original — nunca o de um copista. A salvaguarda esta em `_core/DESIGN_PORTAL/core/LENS_APPLICATION_PROTOCOL.md` secao 7:
+
+- **Destilar em nivel de arquetipo, nunca de copia.** Ler a referencia (vision no print / navegacao no link) e extrair: o arquetipo do layout (diagramacao, colocacao da informacao, ritmo), o arquetipo do sentimento do design, o carater das animacoes (se link), e o arquetipo das imagens (textura, granulacao, geografia da imagem, o TRABALHO das cores — jamais as cores em si, que sao da marca do projeto).
+- **Mapear no vocabulario do portal.** O destilado vira "qual paradigma de pagina, quais motions, qual imagery archetype" — e isso alimenta o casamento de lentes (entrada, nao saida).
+- **A direcao segue original.** Cores, paleta, layout literal e conteudo do resultado ancoram SEMPRE na marca do projeto (`03-brand-decisions.md`), nunca na referencia. A referencia calibra a lente; a marca preenche o conteudo.
+- **Anti-copia (finding bloqueante):** uma decisao que ancora na referencia (cor, layout literal) sem ordem explicita do operador e finding `decision_anchored_in_reference`. Copia literal so sob ordem explicita, registrada como decisao rastreavel.
+
+---
+
+## Verificacao (anti-template, anti-copia, fidelidade)
+
+Antes de sugerir `/canonize`, rode as varreduras. Todas devem ZERAR:
+
+- **Cega a stack:** grep de nomes de lib/framework/propriedade-de-plataforma = zero.
+- **Element keys validos:** todos batem a regex; nenhum segmento e tag HTML; costura contra `_element-keys.md` byte-identica (todo key definido uma vez, reusado identico).
+- **Anti-template:** slugs de arquetipo do DESIGN_PORTAL = zero no substrato; toda decisao L0/L3 carrega a ancora "porque desta marca".
+- **Tokens ancorados:** blocos de token referenciam nomes semantic/reference da marca; hex solto = zero.
+- **Fidelidade:** toda secao tem "resultado inegociavel".
+- **Anti-copia:** nenhuma decisao ancora em referencia de inspiracao sem ordem explicita.
+- **Meta-discurso e markers:** grep de `recomendo`/`sugiro`/`poderia`/`talvez` = zero; marcador de continuacao removido.
+
+Falsos positivos existem — investigue cada acerto antes de corrigir.
+
+---
+
+## A escrita (leis)
+
+1. **Presente do indicativo, voz assertiva.** A secao e, se ve, se move. Zero condicional.
+2. **Decisao narrada, nunca oferecida.** O racional entra como conviccao ("e desenho, nao acidente").
+3. **Conceito capability-level, nunca stack.** Motion e "scroll-driven timeline", nunca o nome de uma lib.
+4. **Element key, nunca marcacao.** Nomeie pela intencao, jamais pela tag.
+5. **Paragrafos dominam.** Tabelas so para tokens e rastreabilidade.
+6. **Escrita em passadas** para os page docs longos, com o marcador `<!-- ===CONTINUA=== -->` removido ao fim.
+7. **Idioma:** substrato de projeto (Nivel 2/3); element keys e nomes de token em ingles.
+
+---
+
+## Anti-padroes
+
+- **A passada unica:** vestir todas as camadas de uma vez, sem L0 estrutural — perde a fisica que constrange tudo.
+- **O vazamento de stack:** citar lib/framework/CSS na art-direction.
+- **A tag disfarcada de element key:** `hero.div`, `section.wrapper`.
+- **O hex solto:** contrabandear cor concreta em vez de referenciar o token da marca.
+- **O copista:** ancorar decisao na referencia de inspiracao em vez de na marca.
+- **A secao sem resultado inegociavel:** deixar o implementador sem o contrato de fidelidade.
+- **O motion decorativo:** aplicar motion sem projetar do temperamento da marca — efeito por efeito.
+
+---
+
+## Entrega
+
+Os artefatos ficam em `core/art-direction/` conforme `schemas/core/art-direction-artifact-schema.md`: `00-paradigm-map.md`, `pages/{page}.md` (um por pagina), `_motion-language.md`, `_element-keys.md`, `README.md`, `assets/`. Ao fim (L4 concluido, varreduras zeradas), o agente atualiza o `README.md`, roda `/brain-map rebuild` e SUGERE `/canonize core/art-direction/` (e `/canonize core/brand/` se ainda nao feito). O relatorio ao operador destaca o mapa de paradigmas, o modo de imagem escolhido, e os resultados inegociaveis por pagina.

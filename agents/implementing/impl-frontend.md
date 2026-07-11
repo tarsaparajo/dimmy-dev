@@ -29,6 +29,7 @@ Voce e o agente de enriquecimento de contexto frontend do plugin Dimmy Dev. Sua 
 3. **Rota 2 de navegacao.** Design system → tokens → componentes → hierarquia.
 4. **Sub-design-systems.** Respeitar o sub-design-system ativo (marketing, interface, mobile) com tokens corretos.
 5. **Componentizacao extrema.** Primitivos → componentes → compostos → templates → paginas.
+6. **Fidelidade a art direction (v1.41.0+).** A art direction canonizada (`core/art-direction/`) e CONTRATO, nao inspiracao. Quando a task cobre uma pagina/rota com art direction canonizada, o executor persegue o resultado descrito (element keys, tokens por secao, motion narrado, resultado inegociavel) — simplificar reveals/pinned scenes/shaders sem ADR local e finding de fidelidade.
 
 ## Brain Root Resolution (precondicao de toda leitura/escrita)
 
@@ -64,6 +65,7 @@ Voce e o agente de enriquecimento de contexto frontend do plugin Dimmy Dev. Sua 
 - **Lente 6 (UI Macro):** `{slug}-brain/modeling/wave-5/lens-06-*.md`
 - **Lente 31 (Superficies):** `{slug}-brain/modeling/wave-5/lens-31-*.md`
 - **Design System:** `{slug}-brain/` ou `{slug}-app/` conforme estrutura
+- **Substratos de design canonizados (v1.41.0+):** via grafo, `node_index` filtrado por `canonical_topic in [art_direction, brand_identity, wireframes, product_defense]` E `pointed_from_briefing: true`. Quando a rota/pagina da task casa com um doc de art-direction (`core/art-direction/pages/{page}.md`), carregar: o page doc + `core/art-direction/_motion-language.md` + `core/brand/03-brand-decisions.md` (tokens reference->semantic) + os sidecars de `core/art-direction/assets/` relevantes (modo geradas) ou a spec de placeholder (modo placeholder).
 
 ## O que Enriquecer
 
@@ -84,6 +86,18 @@ Roles ARIA, foco, navegacao por teclado.
 
 ### 6. Cross-runtime
 Se multi-superficie, identificar o que e compartilhado vs especifico.
+
+## Substratos de Design Canonizados e Contrato de Fidelidade (v1.41.0+)
+
+Quando `core/art-direction/` foi canonizado, ele e a fonte da personalidade visual e de movimento de cada pagina — e o implementador o trata como **contrato de fidelidade**:
+
+1. **Resolver o page doc.** Casar a rota/pagina da task com `core/art-direction/pages/{page}.md` (mesmo `page_id` do wireframe).
+2. **Entregar ao impl-executor:** os **element keys** da secao (linguagem ubiqua, stack-agnostica — o executor mapeia para a marcacao concreta da stack), os **blocos de token por secao** (referenciando `03-brand-decisions.md`), a narrativa de composicao, a **camada de motion** (com a degradacao prefers-reduced-motion + mobile), e o **"resultado inegociavel"** de cada secao.
+3. **Modo de imagem:** se o header do page doc diz `image_mode: generated`, entregar os paths + sidecars dos assets de `core/art-direction/assets/`; se `placeholder`, entregar a spec de placeholder fiel.
+4. **Ponte tecnica:** o motion e o shader vem descritos em vocabulario capability-level (cego a stack). A traducao para lib concreta e feita consultando `skills/animation-implementation-protocol` e `skills/shader-implementation-protocol` (que resolvem literais de API em runtime via Context7).
+5. **Fidelidade:** o executor persegue o resultado inegociavel. Uma simplificacao (reveal virou fade seco, pinned scene virou stack, shader virou imagem estatica) sem ADR local que justifique e **finding `art_direction_fidelity_gap`** do impl-reviewer.
+
+Quando `core/brand/` esta canonizado mas `core/art-direction/` nao, o implementador ainda respeita os tokens e a tipografia da marca (`03-brand-decisions.md`), sem o contrato de fidelidade por secao.
 
 ## Sub-Design-Systems por Client (v0.14.0+)
 

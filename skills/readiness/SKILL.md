@@ -36,6 +36,8 @@ O usuario quer saber se o estado atual esta completo o suficiente para uma trans
 - Oportunidades (Lente 15): Contexto competitivo, direcoes de expansao.
 - **Postura de seguranca (v1.27.0+, recomendacao soft):** se o projeto tem superficie de risco nao-trivial (app web, agentes IA, pagamentos, dados sensiveis, code-execution) e `core/security/` nao foi materializado via `/security`, emitir finding `security_posture_not_materialized` severidade `medium` (recomendacao, **nao bloqueante**) — sugerir rodar `/security enrich` (apos `/harness` + `/system-planes`) antes de iniciar a modelagem. Projeto sem superficie de risco relevante nao emite o finding.
 
+- **Direcao de design (v1.41.0+, recomendacao soft-info):** se o projeto tem superficie de front-end (app web, landing, site, cliente com UI) e o grupo de Design nao foi materializado (ausencia de `core/brand/` + `core/art-direction/`), emitir finding `design_direction_not_materialized` severidade `info` (recomendacao, **nao bloqueante**, mais suave que a de seguranca — estetica e opt-in) — sugerir a sequencia `/product-defense` -> `/brand` -> `/wireframes` -> `/art-direction` (ou `/design run`) para que a modelagem de UI (Lentes 5/6/7/31) e a implementacao de front-end tenham direcao de marca e de arte canonizada. Projeto puramente backend nao emite o finding.
+
 ### Escopo `wave-N` (qualquer onda)
 - Briefing readiness (acima).
 - Todas as ondas anteriores `0..N-1` em `tracks[<active>].waves_completed[]`.

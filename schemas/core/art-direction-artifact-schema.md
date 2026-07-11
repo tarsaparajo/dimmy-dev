@@ -1,0 +1,109 @@
+# Schema: core/art-direction/ — Front-end Art Direction Artifact
+
+**Tipo:** Schema canonico para artefatos materializados pelo agente `art-director` em `core/art-direction/`.
+**Introduzido em:** v1.41.0
+**Consumidor primario:** `art-director` (escritor); `lens-06-ui-macro` + `lens-07-components` + `lens-05-experience` + `lens-31-surfaces` (leitores quando canonizado); `impl-frontend` (surface canonizada -> executor, com contrato de fidelidade); `brand-asset-producer` (consome slots de imagem); `wave-reviewer` + `spec-reviewer`.
+**Skill protocolar:** `skills/art-direction-method/SKILL.md` (micro-pipeline em camadas L0-L4) + `_core/DESIGN_PORTAL/` (page-paradigms + motion-archetypes + imagery-archetypes).
+
+---
+
+## Header canonico (frontmatter obrigatorio)
+
+Todo arquivo em `core/art-direction/*.md` declara header canonico:
+
+```yaml
+---
+core_artifact_id: "art-direction-{doc-slug}"   # ex: art-direction-readme, art-direction-paradigm-map, art-direction-page-home
+canonical_topic: "art_direction"                # fixo (v1.41.0+)
+art_doc_kind: "readme | paradigm_map | page | motion_language | element_keys"
+page_id: "{slug-da-pagina} | null"              # so quando art_doc_kind: page (casa com o page_id do wireframe)
+client: "{client-id} | null"                    # particao por superficie (metadata.applications.frontend.clients)
+layer_progress: "L0 | L1 | L2 | L3 | L4 | complete"  # camada corrente (lido por /design status)
+image_mode: "generated | placeholder"           # gate de modo de imagem (decidido no inicio da art-direction)
+enrichment_status: "listed_only | fully_enriched | canonized"
+created_at: "ISO-8601"
+last_updated_at: "ISO-8601"
+briefing_version_at_creation: "X.Y.Z"
+briefing_version_at_last_update: "X.Y.Z"
+pointed_from_briefing: false                    # vira true apos /canonize core/art-direction/
+pointed_from_anchors: []
+silence_canonization_alert: false
+canonization_alert_extended_until: null
+related_lenses: ["lens-06-ui-macro", "lens-07-components", "lens-05-experience", "lens-31-surfaces"]
+canonical_description: "{1-2 linhas densas: a direcao de arte estabelecida por este doc}"
+---
+```
+
+> **NOTE:** especializa `schemas/core/core-artifact-schema.md`. `canonical_topic` fixo em `art_direction`. Pre-condicao HARD (verificada pelo `art-direction-method`): exige `core/wireframes/` + `core/brand/03-brand-decisions.md` — sem eles nao ha o que dirigir.
+
+## Estrutura canonica da pasta `core/art-direction/`
+
+```
+core/art-direction/
+├── README.md               # Visao geral + inventario + modo de imagem + estado das camadas (art_doc_kind: readme)
+├── 00-paradigm-map.md      # L0: paradigma de pagina por pagina (spine + excecoes) + referencias de inspiracao
+│                           #   interpretadas (art_doc_kind: paradigm_map)
+├── _element-keys.md        # Inventario de coerencia: registro de TODO element key + enums de token por secao
+│                           #   (art_doc_kind: element_keys) — a fonte de verdade da costura
+├── _motion-language.md     # Camada de motion transversal: spine de scroll, transicoes de pagina, preloader,
+│                           #   shaders/canvas narrados (art_doc_kind: motion_language)
+├── pages/                  # Um doc por pagina do wireframe (mesmos page_id)
+│   ├── {page}.md           #   L1-L4 por secao: arco da pagina, art-direction milimetrica, tokens por secao,
+│   └── ...                 #   motion por secao, passada mobile, resultado inegociavel (art_doc_kind: page)
+└── assets/                 # Ativos de imagem gerados por secao (v1.41.0+ — versionados) + sidecars .md
+    ├── {slug}.{webp|png}   #   (herdam canonical_topic: art_direction do pai)
+    └── {slug}.md           #   sidecar (schema brand-asset-sidecar-schema.md)
+```
+
+- **`pages/{page}.md` espelha 1:1 as paginas do wireframe** (`core/wireframes/` -> mesmo `page_id`). Multi-cliente: `pages/{client}/{page}.md`.
+- **`_element-keys.md` e a autoridade de costura** — todo key aparece la uma vez; toda ocorrencia nos pages referencia identicamente.
+
+## Estrutura canonica de um doc de pagina (`pages/{page}.md`)
+
+```markdown
+# Art Direction — {Nome da pagina} ({page_id})
+
+**Paradigma:** {herdado do 00-paradigm-map, com excecao se houver}. **Modo de imagem:** {generated | placeholder}.
+
+## Arco da pagina (L1)
+{Densidade, espaco negativo, drama de escala tipografica, arco de contraste entre secoes.
+ Prosa de diretor de arte. "A pagina respira: hero colossal -> prova densa -> CTA quieto."}
+
+## Secoes (L2-L4)
+
+### {secao} — element key namespace `{secao}`
+{L2: narrativa milimetrica de composicao e hierarquia do olho. Element keys nomeados
+ (regex `^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$`, JAMAIS tags HTML). Descricao de imagem
+ por slot (alimenta image-prompt-craft OU vira spec de placeholder fiel).}
+
+```yaml
+# tokens da secao (L2) — referenciam reference/semantic de 03-brand-decisions; SEM hex solto
+tokens:
+  {secao}.{elemento}:
+    color: {semantic-token-name}
+    type: {semantic-token-name}
+    space: {semantic-token-name}
+```
+
+**Motion (L3):** {reveals com easing personality, variantes split-text, stagger, pinned scenes
+ narradas, micro-interacoes de hover por element key — vocabulario capability-level, SEM lib.
+ Degradacao prefers-reduced-motion declarada.}
+
+**Mobile (L4):** {o que colapsa/reordena/substitui; deltas de token mobile; interacoes touch.}
+
+**Resultado inegociavel:** {uma frase — o contrato de fidelidade que o implementador persegue.}
+
+## Rastreabilidade (obrigatoria — LENS_APPLICATION_PROTOCOL §4)
+| Decisao | Ancora de projecao | Trecho literal da substancia |
+|---|---|---|
+| ... | ... | ... (wireframe / brand-decisions / brand-universe — NUNCA a lente/referencia) |
+```
+
+## Invariantes verificadas (pelo art-direction-method)
+
+1. **Cega a stack:** nomes de lib/framework/propriedade-de-plataforma = zero.
+2. **Element keys validos:** regex conforme; nenhum segmento e tag HTML (`div`, `span`, `section`, `h1`...); costura contra `_element-keys.md` byte-identica.
+3. **Anti-template:** slugs de arquetipo do DESIGN_PORTAL = zero; toda decisao L0/L3 com ancora "porque desta marca".
+4. **Tokens ancorados:** blocos de token referenciam nomes semantic/reference da marca; hex solto = zero.
+5. **Fidelidade:** toda secao tem "resultado inegociavel" (o contrato que impl-frontend/impl-reviewer verificam).
+6. **Anti-copia de referencia:** nenhuma decisao ancora em referencia de inspiracao do operador sem ordem explicita.

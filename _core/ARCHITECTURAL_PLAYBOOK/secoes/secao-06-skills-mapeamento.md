@@ -94,5 +94,18 @@ Total: **40 skills** (v1.3.0). Acompanha 31 lentes + 8 ondas + 2 gates + DAG + r
 | lens-evidence-audit | `/lens-evidence-audit` | Quality (v1.25.0+) | Audita evidência canônica de lentes modeladas (graph_snapshot run_id, edges `consults_canonical`, `_dag.md` input, ancoragem reversa). 5 findings (`lens_evidence_missing`, `lens_portal_consultation_missing`, etc.). |
 | portal-review | `/portal-review` | Quality (v1.11.0+) | Auditoria read-only dos portais de lente vs doutrina + manual updates + projetos materializados. Arg `--scan-projects`. |
 | plugin-status | `/plugin-status` | Plugin | Versão e estado do plugin |
+| product-defense | `/product-defense` | Design (v1.41.0+) | Product Defense — aciona `product-defense-writer`. Defesa verbal (tese honesta, pilares de prova, hierarquia de messaging, espaco negativo) + lexico canonico multilingue (brandavel/traduz-canonico/adapta-por-locale). Materializa `core/product-defense/`. Modos list/enrich/refresh. |
+| product-defense-method | (interno) | Design (v1.41.0+) | Metodologia da defesa do produto — consumida pelo `product-defense-writer`. Nao invocavel. |
+| brand | `/brand` | Design (v1.41.0+) | Brand Identity — aciona `brand-designer`. Mini-pipeline em camadas B0-B6 (minerar/bifurcar/universo/logo-brief/concretizar/verificar/brand-book), conceito antes de selecao, arquetipos-lente. Materializa `core/brand/`. |
+| brand-method | (interno) | Design (v1.41.0+) | A mini-pipeline de marca — consumida pelo `brand-designer`. Nao invocavel. |
+| wireframes | `/wireframes` | Design (v1.41.0+) | Wireframe Extraction — aciona `wireframe-extractor`. Esqueleto de conteudo por pagina, cego a estetica, gate no inventario. Materializa `core/wireframes/`. |
+| wireframe-method | (interno) | Design (v1.41.0+) | Metodologia dos wireframes — consumida pelo `wireframe-extractor`. Nao invocavel. |
+| art-direction | `/art-direction` | Design (v1.41.0+) | Front-end Art Direction — aciona `art-director`. Camadas L0-L4 (paradigma/arco/direcao milimetrica+tokens/motion/mobile), cega a stack, element keys, resultado inegociavel por secao. Materializa `core/art-direction/`. |
+| art-direction-method | (interno) | Design (v1.41.0+) | A micro-pipeline de direcao de arte — consumida pelo `art-director`. Nao invocavel. |
+| brand-assets | `/brand-assets` | Design (v1.41.0+) | Brand Asset Generation — aciona `brand-asset-producer`. Prompt de direcao de arte a mao + geracao via `hooks/generate_image.py` (chave OpenAI em conversa, nunca persistida) + QA com vision + sidecar. Sub-capacidade de `/brand` e `/art-direction`. |
+| image-prompt-craft | (interno) | Design (v1.41.0+) | Prompt de direcao de arte + loop de QA com vision — consumida pelo `brand-asset-producer`. Nao invocavel. |
+| design | `/design` | Design (v1.41.0+) | Orquestrador guarda-chuva do grupo — status/next/run. Roteia para as capabilities, nunca duplica logica. |
+| animation-implementation-protocol | (interno) | Design/Impl (v1.41.0+) | Protocolo tecnico: art direction de motion narrativa -> codigo. Stack-aware (libs permitidas, literais resolvidos em runtime). Consumido por impl-frontend/impl-executor. Nao invocavel. |
+| shader-implementation-protocol | (interno) | Design/Impl (v1.41.0+) | Protocolo tecnico: GPU/canvas narrativo -> codigo. Stack-aware. Fallback estatico gracioso + gating por device. Consumido por impl-frontend/impl-executor. Nao invocavel. |
 
 ---

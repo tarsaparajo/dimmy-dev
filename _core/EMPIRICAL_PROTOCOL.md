@@ -506,11 +506,24 @@ Alem dos arquetipos A-M (que cobrem temas empiricos genericos), v1.21.0 introduz
 
 **Quando usar:** **apos `/harness` + `/system-planes`, antes de `/readiness`**. Aplica-se a **qualquer arquetipo de projeto** (nao so agentico) — postura senior cybersecurity foresight. `/security list` lista o declarado; `/security enrich` faz foresight cirurgico do fundamental ao foresight.
 
+### canonical_topics do grupo de Design (Brand & Front-end) (v1.41.0+)
+
+Quatro `canonical_topic` dedicados formam o **grupo transversal de Design** — um pipeline pos-briefing/pre-modelagem que produz a defesa do produto, a identidade de marca, os wireframes e a direcao de arte de front-end. Todos com pasta de nome fixo, schema proprio e agente materializador dedicado.
+
+| canonical_topic | Pasta | Agente materializador (skill) | Skill de metodo | Schema | Lentes consumidoras primarias |
+|---|---|---|---|---|---|
+| `product_defense` | `core/product-defense/` | `product-defense-writer` (`/product-defense`) | `product-defense-method` | `product-defense-artifact-schema` | 24 (Positioning) |
+| `brand_identity` | `core/brand/` | `brand-designer` (`/brand`) | `brand-method` | `brand-artifact-schema` | 24, 6, 29, 5 |
+| `wireframes` | `core/wireframes/` | `wireframe-extractor` (`/wireframes`) | `wireframe-method` | `wireframe-artifact-schema` | 6, 31, 5 |
+| `art_direction` | `core/art-direction/` | `art-director` (`/art-direction`) | `art-direction-method` | `art-direction-artifact-schema` | 6, 7, 5, 31 |
+
+**Doutrina compartilhada:** `_core/DESIGN_PORTAL/` (arquetipos-lente + LENS_APPLICATION_PROTOCOL + DESIGN_TAXONOMY). **Sub-capacidade:** `/brand-assets` (agente `brand-asset-producer`, skill `image-prompt-craft`) gera ativos de imagem para o brand book e o site, com sidecar de proveniencia (schema `brand-asset-sidecar-schema`). **Pipeline:** `/product-defense` -> `/brand` -> `/wireframes` -> `/art-direction`, orquestrado por `/design`. **Consumo em implementacao:** apos `/canonize`, os substratos sao surfaced via a Secao 6.1 do `AGENTS.md` de subpasta do app e resolvidos por `impl-frontend`; o `art_direction` carrega o **contrato de fidelidade** verificado por `impl-reviewer` (`art_direction_fidelity_gap`). O hook remapeia as pastas `product-defense/`/`brand/`/`art-direction/` para os canonical_topics `product_defense`/`brand_identity`/`art_direction` (a pasta `wireframes/` == canonico).
+
 ### Distincao canonica: arquetipos A-M vs canonical_topics dedicados
 
 | Aspecto | Arquetipos A-M | Canonical Topics dedicados (v1.21.0+) |
 |---------|---------------|---------------------------------------|
-| Pasta | `core/{tema-livre}/` | `core/harness/`, `core/system-planes/` ou `core/security/` (fixos) |
+| Pasta | `core/{tema-livre}/` | `core/harness/`, `core/system-planes/`, `core/security/` + grupo de Design (`product-defense/`, `brand/`, `wireframes/`, `art-direction/`) — fixos |
 | Estrutura interna | Operador define | Fixa por schema canonico |
 | Agente materializador | `briefing-ingest --from-core` ou criacao manual | `briefing-harness`, `briefing-system-planes` ou `briefing-security` |
 | Skill protocolar | Nenhuma (arquetipo e guia) | `harness-9-dimensions`, `harness-integration-planes` ou `security-domains` |

@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
-last_updated: "2026-07-10"
-total_migrations: 50
+last_updated: "2026-07-11"
+total_migrations: 52
 ---
 
 # Migrations Index
@@ -67,6 +67,8 @@ total_migrations: 50
 | 1.35.0 | 1.35.1 | chain_continuity_bump | trivial | true |
 | 1.37.0 | 1.38.0 | graph_projection_format | moderate | false |
 | 1.38.0 | 1.39.0 | chain_continuity_bump | trivial | true |
+| 1.39.0 | 1.40.0 | chain_continuity_bump | trivial | true |
+| 1.40.0 | 1.41.0 | chain_continuity_bump | trivial | true |
 
 > **Nota (v1.39.0):** a migracao `v1.38.0-to-v1.39.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — a release corrige a descoberta de comandos no Codex (novo handler `skillsAsSkillsAndPrompts` em `engine/providers/codex-home.js`, que emite `.codex/prompts/<name>.md` para as skills invocaveis — superficie do menu `/`) e no Antigravity (`engine/frontmatter.js` injeta `name:` nas skills que nao carregam, corrigindo 51 skills escondidas como `<plugin>:SKILL`), espelhando global-plugins v2.3.1+v2.3.2. Adiciona guard `projection-drift` (name Antigravity) ao `compliance.js` e pre-wipe de `prompts` no driver. Mudanca 100% plugin-side de projecao (`scope: provider_install`); Claude/OpenCode byte-identicos; nenhum substrato materializado muda. Instalacoes existentes devem reprojetar/reinstalar para ganhar `.codex/prompts/` + `name:` no Antigravity. A migracao so preserva a continuidade da cadeia.
 
