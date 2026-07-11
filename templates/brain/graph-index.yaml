@@ -1,0 +1,27 @@
+# Template: seed do _graph/index.yaml (cabecalho minimo pre-primeiro-rebuild)
+# Localizacao: {project-slug}-brain/_graph/index.yaml
+# Schema: schemas/_graph/graph-snapshot-schema.md
+# Renderizado por hooks/render_init.py (v1.40.0+). O /brain-map rebuild substitui
+# integralmente este seed pela projecao read-only do brain.db (run_id concreto).
+---
+run_id: "{run-id}"
+generated_at: "{ISO-8601}"
+generated_by: project-init
+nodes: []
+node_index: {}
+forward_index: {}
+reverse_index: {}
+brokenness_index:
+  valid: []
+  stale: []
+  broken: []
+orphan_artifacts: []
+stale_transitions: []
+broken_transitions: []
+resolved_transitions: []
+canonical_divergences_index:
+  shadowed_in_branch: []
+edges_by_type: {}
+auto_migrated_anchors: []
+node_renames: []
+---

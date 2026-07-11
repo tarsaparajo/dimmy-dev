@@ -1,0 +1,14 @@
+# Dimmy Dev — .gitignore canonico do {repo-root}/
+# Aplicado pelo project-init (renderizado por hooks/render_init.py, v1.40.0+).
+
+# Heartbeat operacional (gitignored por convencao do plugin v1.3.1+)
+*-brain/_graph/.session-heartbeat.yaml
+
+# Payload efemero do render deterministico de init (v1.40.0+ — apagado pelo agente apos o render)
+.dimmy-init-payload.json
+
+# Cache + tmp + node_modules etc
+__pycache__/
+.DS_Store
+node_modules/
+*.log

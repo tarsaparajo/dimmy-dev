@@ -1,6 +1,10 @@
 # Template: Metadados do Projeto
 # Localização: {project-slug}-brain/metadata.yaml
 # Schema: schemas/project/metadata-schema.md
+# Render deterministico (v1.40.0+): este template e materializado por hooks/render_init.py.
+# Contrato de bloco estrutural: os blocos top-level `product_locales:` e `applications:` sao
+# SUBSTITUIDOS integralmente pelo emissor do script quando capturados no /init, ou REMOVIDOS
+# integralmente (incluindo banner de comentarios) quando o operador adia a captura.
 
 project_slug: "{project-slug}"
 
@@ -17,6 +21,11 @@ git_author:
 
 created_at: "{ISO-8601}"
 plugin_version: "{plugin-version}"
+
+# Filename substrate mode (v1.29.0+) — resolvido pela sondagem de symlink do render de init
+# (hooks/render_init.py, v1.40.0+): symlink (default) | copy (INV-6 de
+# _core/SUBSTRATE_FILENAME_PROTOCOL.md, filesystems sem suporte a symlink).
+substrate_filename_mode: {substrate-filename-mode}
 
 # Historico de versoes do plugin (v1.3.3+ — append-only).
 # Inicializado pelo project-init com action: "init". Atualizado por /migrate-project a cada migracao.
@@ -39,7 +48,7 @@ product_locales:
   primary: "{primary-bcp47}"        # idioma principal do produto (obrigatorio quando bloco presente)
   supported:                         # locales suportados na rodada inicial (DEVE incluir primary)
     - "{primary-bcp47}"
-  expansion_strategy: i18n_via_branches  # i18n_via_branches | i18n_in_trunk
+  expansion_strategy: {expansion-strategy}  # i18n_via_branches | i18n_in_trunk
 
 # Catalogo de aplicacoes do projeto (v1.2.0+ — Princípio 18: particao por aplicacao e cliente).
 # Capturado no project-init e expandido conforme a modelagem evolui.

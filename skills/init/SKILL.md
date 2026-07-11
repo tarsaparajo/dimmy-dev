@@ -22,7 +22,7 @@ O usuario quer iniciar um novo projeto com a estrutura do Dimmy Dev. Esta skill 
    - Autor (nome e email para commits Git).
    - Repositorio remoto (pode ser null).
    - **Idioma do produto entregue ao usuario final (v1.0.0+):** `primary` (codigo BCP-47, ex.: `pt-BR`, `en-US`), `supported[]` (locales adicionais alem do principal — vazio se monolocale; o principal e adicionado automaticamente), `expansion_strategy` (`i18n_via_branches` recomendado vs `i18n_in_trunk`). Adiamento e tolerado mas dispara aviso de bloqueio downstream do `briefing-radar` para Onda 0.
-3. Criar estrutura de pastas (delegado ao agente):
+3. Materializar a estrutura via **render deterministico** (v1.40.0+ — delegado ao agente, que monta o payload JSON e invoca `hooks/render_init.py render --apply` + `check`; NENHUM arquivo de init e escrito a mao pelo LLM; contrato em `schemas/project/init-payload-schema.md`). Arquivos materializados:
    - `metadata.yaml`
    - `{slug}-app/`
    - `{slug}-brain/` com subpastas (briefing, modeling, gates, sdd, specs, reviews, evolution, roadmap, operational, _graph).
@@ -34,18 +34,20 @@ O usuario quer iniciar um novo projeto com a estrutura do Dimmy Dev. Esta skill 
    - **`.gitignore` + `.gitattributes` do Brain (v1.3.1+ / v1.34.0):** copiar `templates/brain/.gitignore` e `templates/brain/.gitattributes` para o root do Brain. O `.gitignore` ignora o heartbeat + os sidecars WAL (`brain.db-wal`/`brain.db-shm`) e versiona `brain.db`/`edges.yaml`/`index.yaml`; o `.gitattributes` marca `brain.db` como `binary linguist-generated` (conflito de merge = `/brain-map rebuild`, nunca resolucao manual do binario).
    - **AGENTS.md raiz (v1.8.0+):** `{repo-root}/AGENTS.md` (substrato real; + CLAUDE.md symlink -> AGENTS.md) gerado a partir de `templates/project-root-claude-md.md` — declara a estrutura `{slug}-app/` + `{slug}-brain/` + `core/` e cita a doutrina canonica das duas fontes da verdade (Brain narrativo + core/ empirico).
    - **Pasta core/ (v1.8.0+):** `{repo-root}/core/` criada com `.gitkeep` + `README.md` a partir de `templates/core-folder-readme.md`. Nasce vazia — operador adiciona subpastas (`core/{tema}/`) conforme demanda via conversa com chat. Convencao detalhada em `_core/CORE_FOLDER_PROTOCOL.md`.
-4. **Track ativa + progresso inicial (v0.12.0+, reforcado v0.12.4+):** o agente popula `metadata.yaml` a partir do template `templates/brain/metadata.yaml`, garantindo:
+4. **Track ativa + progresso inicial (v0.12.0+, reforcado v0.12.4+; renderizado deterministicamente em v1.40.0+):** o `render_init.py` popula `metadata.yaml` a partir do template `templates/brain/metadata.yaml` (blocos `product_locales`/`applications` emitidos quando capturados ou removidos quando adiados), garantindo:
    - `active_track: { type: trunk, set_at: <agora>, set_by: project-init, prior_track: null }`.
    - `tracks.trunk: { current_phase: briefing, current_wave: null, waves_completed: [], dag_completed: [], gates_completed: { architecture: null, stack: null }, phase_2_completed: false, sdd_progress: { deliveries_spec: 0, deliveries_planned: 0, deliveries_implemented: 0 }, last_activity_at: <agora> }`.
    - `tracks.branches: {}` (esparso).
 
    Antes de v0.12.4, esses campos podiam nascer ausentes em projetos criados por fluxos manuais — o que disparava auto-migracao falso-positiva no primeiro `/status` ou `/track`. A partir de v0.12.4, o `/init` garante a populacao integral via template e os agentes leem o estado canonico imediatamente, sem warning espurio.
-5. **Snapshot inicial idempotente:** apos criar estrutura, o agente invoca `/brain-map check` (dry-run) para validar que `_graph/edges.yaml` e `_graph/index.yaml` foram inicializados com cabecalho conformante (sem mutacao). Em seguida, invoca `/brain-map rebuild` para popular o `_graph/brain.db` (v1.34.0 — a partir do frontmatter dos `.md`; cria-o via DDL se ainda ausente), projetar `edges.yaml`/`index.yaml` do `.db`, substituir o `run_id` literal `"init-{ISO}"` por valor concreto e popular indices vazios.
-6. Confirmar estrutura criada e sugerir proximo passo: `/ingest` para comecar a descrever o produto.
+5. **Verificacao byte-stable do render (v1.40.0+):** o agente roda `render_init.py check` (exit 0 obrigatorio) e apaga o payload efemero `.dimmy-init-payload.json`.
+6. **Snapshot inicial idempotente:** apos criar estrutura, o agente invoca `/brain-map check` (dry-run) para validar que `_graph/edges.yaml` e `_graph/index.yaml` foram inicializados com cabecalho conformante (sem mutacao). Em seguida, invoca `/brain-map rebuild` para popular o `_graph/brain.db` (v1.34.0 — a partir do frontmatter dos `.md`; cria-o via DDL se ainda ausente), projetar `edges.yaml`/`index.yaml` do `.db`, substituir o `run_id` literal `"init-{ISO}"` por valor concreto e popular indices vazios.
+7. Confirmar estrutura criada (incluindo o modo de substrato resolvido: symlink | copy) e sugerir proximo passo: `/ingest` para comecar a descrever o produto.
 
 ## Cuidados
 
 - **Idempotente.** Se a estrutura ja existe parcialmente, o agente complementa o que falta — nao sobrescreve.
+- **Deterministico (v1.40.0+).** Os arquivos de init saem de `hooks/render_init.py` (templates + payload) — byte-identicos independente do modelo LLM. Escrever a mao arquivo coberto pelo manifest do render e anti-padrao operacional.
 - **Slug kebab-case.** Validar que slug e `^[a-z][a-z0-9-]*$` e nao colide com pasta existente fora do projeto.
 - **Repos podem ser null.** Operacoes Git locais funcionam mesmo sem remoto configurado; remoto pode ser preenchido depois via Edit em `metadata.yaml#repositories.{app|brain}`.
 - **Princípio 11 ativo desde a init.** A track ativa ja e `trunk` quando a primeira escrita no Brain acontece — nao depende de `/track` rodar antes.

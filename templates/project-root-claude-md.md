@@ -1,7 +1,7 @@
 # {project_name} — Projeto
 
 **Slug:** {slug}
-**Plugin:** dimmy-dev v1.20.0
+**Plugin:** dimmy-dev v{plugin_version}
 **Autor:** {author_name} <{author_email}>
 **Criado em:** {created_at_date}
 **Briefing atual:** {briefing_version}
@@ -37,7 +37,7 @@
 │   ├── AGENTS.md                      # Mapa de navegacao do Brain (indice de artefatos; CLAUDE.md symlink -> AGENTS.md, v1.29.0+)
 │   ├── briefing/                      # Briefing estruturado do produto
 │   │   └── briefing.md                # Briefing trunk (vazio na inicializacao)
-│   ├── modeling/                      # Modelagens das 31 lentes em 8 ondas (preenche conforme modela)
+│   ├── modeling/                      # Modelagens das lentes em 8 ondas (preenche conforme modela)
 │   ├── gates/                         # ADRs dos gates (Architecture + Stack)
 │   ├── reviews/                       # Relatorios de wave-review e spec-review
 │   ├── sdd/                           # Spec-Driven Development (deliveries, plans, tasks)

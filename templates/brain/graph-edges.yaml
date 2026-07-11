@@ -1,0 +1,11 @@
+# Template: seed do _graph/edges.yaml (cabecalho minimo pre-primeiro-rebuild)
+# Localizacao: {project-slug}-brain/_graph/edges.yaml
+# Schema: schemas/_graph/edge-schema.md
+# Renderizado por hooks/render_init.py (v1.40.0+). O /brain-map rebuild substitui
+# integralmente este seed pela projecao read-only do brain.db (run_id concreto).
+---
+run_id: "{run-id}"
+generated_at: "{ISO-8601}"
+generated_by: project-init
+edges: []
+---

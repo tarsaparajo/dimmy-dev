@@ -1,0 +1,9 @@
+# Template: seed do _graph/.session-heartbeat.yaml (v1.3.1+ — gitignored por convencao)
+# Localizacao: {project-slug}-brain/_graph/.session-heartbeat.yaml
+# Protocolo: _core/SESSION_HEARTBEAT_PROTOCOL.md
+# Renderizado por hooks/render_init.py (v1.40.0+). Atualizado pelo hook PostToolUse.
+---
+schema_version: "1.0"
+current_session: null
+last_session_end: null
+warning: "Heartbeat para deteccao de sessao concorrente. Editar manualmente quebra deteccao."
