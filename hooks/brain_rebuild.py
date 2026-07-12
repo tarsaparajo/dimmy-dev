@@ -1187,12 +1187,12 @@ def yaml_scalar(v):
         s.lower() in _YAML_RESERVED
         or s[0] in "!&*?|>%@`\"'#,[]{}:-"
         or s[0].isspace() or s[-1].isspace()
-        or ": " in s or " #" in s or "\n" in s
+        or ": " in s or " #" in s or "\n" in s or "\t" in s
         or s.endswith(":")   # `foo:` cru vira um mapping-key -> YAML invalido
     )
     if needs_quote:
         return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace(
-            "\n", " ") + '"'
+            "\n", " ").replace("\t", "\\t") + '"'
     return s
 
 
