@@ -128,7 +128,7 @@ Tabela de sustentacao: onde cada topico deste protocolo instancia o vocabulario 
 | Topico do protocolo | Parte | Dimensao(oes) primaria(s) | Camada Transversal | Anti-padrao que previne |
 |---------------------|-------|---------------------------|--------------------|-------------------------|
 | System prompt estavel + montagem de contexto | 01 | Identity, Context | — | System prompt como dump ad hoc |
-| Compressao de contexto | 01 | Context, Memory | — | Estouro de janela silencioso; perda de ancoras factuais |
+| Compressao de contexto (sumarizacao hierarquica ancorada) | 01 | Context, Memory | — | Estouro de janela silencioso; perda de ancoras factuais; agente que se perde do fio em conversa longa |
 | Loop agentico + recursion limit | 02 | Skills, Protocols, Control | T.1 Loop | Loop eterno queimando creditos |
 | Tool spec + registry + despacho | 02 | Skills, Protocols | — | Tool generica demais; risco transferido ao modelo |
 | Erro-vira-contexto | 02 | Protocols, Control | T.4 Failure | Alucinacao de acao ("enviei o email") |
