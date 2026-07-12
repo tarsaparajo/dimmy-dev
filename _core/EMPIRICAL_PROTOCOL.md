@@ -506,6 +506,24 @@ Alem dos arquetipos A-M (que cobrem temas empiricos genericos), v1.21.0 introduz
 
 **Quando usar:** **apos `/harness` + `/system-planes`, antes de `/readiness`**. Aplica-se a **qualquer arquetipo de projeto** (nao so agentico) — postura senior cybersecurity foresight. `/security list` lista o declarado; `/security enrich` faz foresight cirurgico do fundamental ao foresight.
 
+### canonical_topic: `architecture_vision` (v1.43.0+)
+
+**Pasta canonica:** `core/architecture-vision/` (forma flat narrativa: raiz-indice `{slug}-architecture-vision.md` + 6 partes numeradas `0N-*.md` com secoes §-numeradas continuas + anexo `_stack-signals.md`).
+
+**Agente materializador:** `architecture-vision-writer` (acionado via skill `/architecture-vision`).
+
+**Skill de metodologia:** `architecture-vision-narrative` (5 fases + 6 portais + 10 leis + 10 vinhetas + verificacao mecanica — a fonte da verdade do estilo). **Skills protocolares consumidas pelo escritor:** `harness-9-dimensions` + `harness-integration-planes` (taxonomia, referenciada nao duplicada) + `harness-production-protocol` + `system-planes-production-protocol` (praticas de producao) + `_core/PRODUCT_TAXONOMY_GLOSSARY.md` Blocos 4/5/6 (linguagem ubiqua).
+
+**Schema:** `schemas/core/architecture-vision-artifact-schema.md`.
+
+**Templates:** `templates/core/architecture-vision-root.md` + `-part.md` + `-stack-signals.md`.
+
+**Lentes consumidoras primarias:** Lente 22 (Systems), 13 (Orchestration), 21 (Harness). Secundarias: Lentes 1 (Domain), 12 (Integrations), 10 (Structural), 14 (Coupling), 17 (Observability).
+
+**Canonization:** `/canonize core/architecture-vision/`. **Doutrina non_binding_upstream:** a visao arquitetural e verdade empirica **macro nao-vinculante** (`non_binding_upstream: true`) — narra a arquitetura com conviccao mas NUNCA congela decisao; os pontos canonicos de congelamento sao o Architecture Gate (forma) e o Stack Gate (materia). O anexo `_stack-signals.md` (`binding_status: non_binding_signal`) alimenta o Stack Gate como sinal. Nao-rivalidade: `/harness` e `/system-planes` leem a visao como insumo upstream e cortam fino por cima (drift-flag no preview, nunca sobrescrita silenciosa).
+
+**Quando usar:** **depois de `/product-vision`, antes de `/harness` + `/system-planes`**. Cobre a visao de produto cruzando as 9 Harness Dimensions com os 14 Integration Planes por bounded context, no nivel de papel ubiquo (sem congelar stack). Aplica-se a projetos com superficie de sistema ou componente agentico. Os dois substratos (product-vision + architecture-vision) sao destilados juntos no briefing.
+
 ### canonical_topics do grupo de Design (Brand & Front-end) (v1.41.0+)
 
 Quatro `canonical_topic` dedicados formam o **grupo transversal de Design** — um pipeline pos-briefing/pre-modelagem que produz a defesa do produto, a identidade de marca, os wireframes e a direcao de arte de front-end. Todos com pasta de nome fixo, schema proprio e agente materializador dedicado.

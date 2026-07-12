@@ -2,7 +2,7 @@
 type: lens_portal_stack_refinement_taxonomy
 lens_number: {NN}                                  # 01..32
 lens_slug: "{slug-da-lente}"
-stack_slug: "{slug-da-stack}"                      # ex.: langchain-langgraph
+stack_slug: "{slug-da-stack}"                      # ex.: slug de uma stack decidida no Stack Gate
 portal_version: "1.0.0"
 last_updated_at: "{ISO-8601}"
 plugin_introduced_at: "1.33.0"
@@ -54,7 +54,7 @@ plugin_introduced_at: "1.33.0"
 
 ## Skill protocolar de referencia
 
-[Aponta para a skill protocolar canonica que carrega o repertorio conceitual completo desta stack — lida integralmente pela lente. Ex.: `skills/langchain-langgraph-practices/SKILL.md`.]
+[Aponta para a skill protocolar canonica que carrega o repertorio conceitual completo desta stack — lida integralmente pela lente. Ex.: `skills/{stack-slug}-practices/SKILL.md` (quando existir).]
 
 ---
 

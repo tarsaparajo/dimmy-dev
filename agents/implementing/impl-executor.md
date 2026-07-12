@@ -138,6 +138,18 @@ task.spec_ref → slice-spec.anchor_refs[] → Brain artifacts
 - adr_refs[] → ADRs (decisoes aplicaveis)
 - component_refs[] → Lente 7 (componentes, design system)
 
+### 1.5. Rota empirica condicional — harness / system-planes / architecture-vision (v1.43.0+)
+
+Quando a task toca **componente agentico ou de infraestrutura** — detectado por `evaluation_required: true` na task/slice-spec, OU por âncoras em Lentes 21 (Harness) / 22 (Systems) / 13 (Orchestration) / 17 (Observability), OU por edges `empirical_anchor` com `canonical_topic in {harness_design, system_planes, architecture_vision}` **canonizados** (`pointed_from_briefing: true`) —, ler **obrigatoriamente**, via grafo (`node_index` filtrado por esses canonical_topics + `pointed_from_briefing: true`):
+
+- **`core/harness/agents/{agent-id}/`** — o contrato de harness do agente sob implementacao (guardrails declarados, recursion limit, idempotencia de escrita, HITL nos pontos declarados, spans de observabilidade, postura de raciocinio).
+- **`core/system-planes/planes/{plane-id}/`** — os contratos de fronteira in/out, componentes e failure modes dos planes que a task materializa.
+- **as partes relevantes de `core/architecture-vision/`** — a visao arquitetural macro (quando canonizada) que ja narrou o mandato do agente, a especificacao do system prompt, os handoffs e o fluxo pelos planes; serve de contexto de fidelidade (macro, `non_binding_upstream`).
+
+E consultar as skills protocolares de producao para o **como**: `skills/harness-production-protocol/SKILL.md` (loop agentico, guardrails, retries/idempotencia, caching, memoria, observabilidade) e `skills/system-planes-production-protocol/SKILL.md` (filas duraveis, DLQ, backpressure, event backbone, tenancy, timeouts, deploy). Os nomes concretos de framework sao resolvidos via Context7 no ponto de uso.
+
+**Precedencia de stack:** a stack decidida chega via `adr_refs[]` (ADRs do Stack Gate) e **NUNCA e contradita** — os protocolos de producao orientam o *como*, o Stack Gate decide o *que*. Esses substratos sao **contrato de fidelidade** (analogos ao `core/art-direction/` para front-end): a implementacao materializa as praticas declaradas; divergencia sem ADR local e capturada pelo `impl-reviewer` (findings `harness_fidelity_gap` / `system_planes_fidelity_gap`).
+
 ### 2. Para frontend: Rota 2
 ```
 design system → tokens → componentes → hierarquia

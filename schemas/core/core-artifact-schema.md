@@ -31,7 +31,7 @@ briefing_version_at_creation: string           # versao do briefing no momento d
 briefing_version_at_last_update: string        # versao do briefing no ultimo update (ex: "0.12.0")
 pointed_from_briefing: bool                    # true apos /ingest --from-core registrar a ancora bidirecional
 pointed_from_anchors: array[string]            # paths das secoes do briefing que apontam para este artefato; preenchido por /ingest --from-core
-canonical_topic: string                        # tema da subpasta (auto-derivado de core/{tema}/); ex: "partner-discovery". Valores ESPECIALIZADOS (v1.21.0+, ver secao abaixo): harness_design, system_planes, strategic_mapping, security (v1.27.0+)
+canonical_topic: string                        # tema da subpasta (auto-derivado de core/{tema}/); ex: "partner-discovery". Valores ESPECIALIZADOS (v1.21.0+, ver secao abaixo): harness_design, system_planes, strategic_mapping, security (v1.27.0+), architecture_vision (v1.43.0+)
 ---
 ```
 
@@ -67,6 +67,7 @@ Alem de `empirical_proof` / `freeform` (governados por este schema base), `core/
 | `harness_design` | `core/harness/` | `schemas/core/harness-agent-schema.md` | `briefing-harness` | folder `harness/` remapeado -> `harness_design` (v1.28.0+) |
 | `system_planes` | `core/system-planes/` | `schemas/core/system-plane-schema.md` | `briefing-system-planes` | folder `system-planes/` remapeado -> `system_planes` (v1.28.0+) |
 | `security` | `core/security/` | `schemas/core/security-artifact-schema.md` | `briefing-security` | folder `security/` == canonico (sem remap) |
+| `architecture_vision` | `core/architecture-vision/` | `schemas/core/architecture-vision-artifact-schema.md` | `architecture-vision-writer` | folder `architecture-vision/` remapeado -> `architecture_vision` (v1.43.0+) |
 | `strategic_mapping` | `_strategic/{slug}/` | — (sibling de core/) | `strategic-mapper` | injetado por `is_strategic_artifact()` |
 
 O hook `brain_reverse_link_hook.py` (v1.28.0+) reconhece headers especializados (que declaram `canonical_topic`/`core_artifact_id` sem `type: core_artifact`) e **nao injeta header duplicado** acima deles. Detalhes em `_core/EMPIRICAL_PROTOCOL.md` (secao "Canonical Topics dedicados").

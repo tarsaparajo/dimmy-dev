@@ -25,6 +25,7 @@ Esta é uma **capacidade transversal opt-in**, recomendada como **primeira etapa
    - **Materializa o documento em `core/product-vision/{doc}.md`** (repo root). O documento é um **arquivo único**; se ultrapassar o limite de 20k tokens (P17), aplicar fragmentação coesa (P19 — índice + partes). O header canônico do artefato `core/` é injetado automaticamente pelo hook (o agente só grava).
    - Retorna o relatório de entrega: caminho + tamanho, decisões de dono tomadas em nome dele, enriquecimentos além do briefing, resultado da verificação.
 4. **Sugerir a destilação.** Ao final, **NÃO** canoniza automaticamente. Sugere `/canonize core/product-vision/` (ou `/ingest --from-core core/product-vision/{doc}.md`) para que o `briefing-ingest` destile a visão no briefing estruturado. O operador pode antes ler e refinar o documento e só então pedir a destilação.
+5. **Sugerir a camada arquitetural (opcional, v1.43.0+).** Para projetos com superfície de sistema ou componente agêntico, sugerir como etapa seguinte `/architecture-vision` — a visão arquitetural que **cobre** esta visão de produto, cruzando as 9 Harness Dimensions com os 14 Integration Planes por bounded context. Os dois substratos (product-vision + architecture-vision) são então destilados juntos no briefing, deixando o produto muito bem delimitado antes da modelagem. Não é obrigatória; produtos simples sem topologia relevante podem seguir direto para `/canonize`.
 
 ## Comandos de exemplo
 
@@ -48,6 +49,8 @@ Esta é uma **capacidade transversal opt-in**, recomendada como **primeira etapa
 ## Posicao no pipeline
 
 Capacidade **transversal opt-in**, recomendada como **primeira etapa** — **antes** do `briefing-ingest`. Nao bloqueia nem gate nenhuma transicao. Alimenta o briefing: a entrega e destilada no briefing estruturado via `/canonize` (ou `/ingest --from-core`), que é o modo canonico de absorver artefato empirico de `core/`. Invocavel tambem em projeto ja iniciado (propaga a partir do briefing e re-destila via canonizacao).
+
+**Sequencia recomendada (v1.43.0+):** `/product-vision` -> `/architecture-vision` (opcional, para projetos com topologia de sistema/agentica — a camada arquitetural que cobre a visao de produto) -> `/canonize` (ambos) -> briefing destilado -> `/harness` -> `/system-planes` -> `/security` -> `/readiness`.
 
 ## Referencias
 

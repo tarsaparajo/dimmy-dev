@@ -156,14 +156,6 @@ Antes de iniciar Fase 2, verificar se a stack escolhida no Stack Gate **invalida
    - Se combinacao anti-padrao emergiu: PAUSAR + human-gate (operador decide ajustar Stack Gate, ajustar DAG, ou aceitar override em Fase 2).
    - Declarar novos edges `consults_canonical` apontando para portais com `consultation_kind: lens_portal_taxonomy` e `lens_portal_axis_cross`, `consultation_context: phase_2_revalidation`.
 
-   **v1.33.0+ — Refinamento por stack (condicional, para a Lente 21).** Quando a lente reprocessada e a **Lente 21 (Harness)** E o Stack Gate decidiu **LangChain + LangGraph** (`stack_adr.category: framework` nomeando ambos, ou eixo `Agent framework` com ambos), a re-consulta do portal DEVE incluir tambem:
-   - Ler `_core/MODELING_PORTAL/stack-refinements/langchain-langgraph/lens-21-harness/{taxonomy,axis-cross}.md` **em adicao** ao core (refina, nao substitui).
-   - Ler a skill protocolar `skills/langchain-langgraph-practices/SKILL.md` integralmente (conjunto coeso).
-   - **Consultar Context7** (fallback `web_fetch`+`web_search`, conforme §9 do Playbook) para os **termos concretos e atuais** da API do ecossistema — e conferir se surgiu termo/capacidade novo. Os refinamentos sao agnosticos de API-literal; os nomes concretos entram na modelagem AQUI, em runtime.
-   - Aplicar as recomendacoes stack-specific como **recomendacoes** (nunca hardcoded); validar as regras invalidas stack-specific (ex.: R-LCG-1 HITL sem persistencia -> PAUSAR).
-   - Registrar `phase_2_delta.stack_refinement_applied: langchain-langgraph` + edges `consults_canonical` (`lens_stack_refinement_taxonomy`/`lens_stack_refinement_axis_cross` com `stack: langchain-langgraph`; `protocol_skill` para a skill), `consultation_context: phase_2_revalidation`.
-   - Generalizavel: futuras stacks com refinamento materializado seguem o mesmo padrao condicional para as lentes que as declaram.
-
 4. Validar que o delta referencia ADRs e nao contradiz Fase 1.
 5. **Gravar o delta em arquivo separado por P17 + P19 — nunca como secao do arquivo de Fase 1.**
 

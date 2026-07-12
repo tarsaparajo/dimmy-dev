@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.42.0
+**Versao do plugin:** v1.43.0
 
 ## Visao Geral
 
@@ -461,17 +461,26 @@ A Lente 8 (Tests, Onda 8) tem `ai_tests` **REMOVIDO** (movido para Lente 21 — 
 #### 1.7.6. Fluxo recomendado em projetos com agentes IA
 
 ```
-1. Briefing (capturar agentes mencionados)
-2. /harness enrich            # cognitive harness com 9 dimensoes
-3. /system-planes enrich      # 14 integration planes
+0a. /product-vision           # (opt-in) visao de produto ponta a ponta -> core/product-vision/
+0b. /architecture-vision      # (opt-in, v1.43.0+) visao arquitetural macro que cobre a de produto:
+                              #   cruza 9 Harness Dimensions x 14 Integration Planes por bounded context,
+                              #   no nivel de papel ubiquo, sem congelar stack -> core/architecture-vision/
+0c. /canonize core/product-vision/ + /canonize core/architecture-vision/   # destila os dois no briefing
+1. Briefing (destilado, com a arquitetura macro ja desenhada)
+2. /harness enrich            # cognitive harness com 9 dimensoes (le architecture-vision como insumo upstream)
+3. /system-planes enrich      # 14 integration planes (le architecture-vision como insumo upstream)
 4. /canonize core/harness/    # apontamento canonico + sincronia bilateral
 5. /canonize core/system-planes/
 6. /readiness                  # prontidao para modelagem
 7. /dag 6 + /model wave-6     # Lente 21 consume core/harness/ canonizado
 8. /dag 8 + /model wave-8     # Lente 8 com mocks_strategy
 9. /spec + /plan + /task      # tasks ganham flags tests_required + evaluation_required
-10. /implement                 # impl-orchestrator sequencia TDD -> EDD
+10. /implement                 # impl-orchestrator sequencia TDD -> EDD; impl-executor le os contratos
+                              #   de harness/system-planes/architecture-vision (fidelidade verificada
+                              #   por impl-reviewer: harness_fidelity_gap / system_planes_fidelity_gap)
 ```
+
+> **v1.43.0+ — a camada arquitetural upstream.** `/architecture-vision` roda **depois** de `/product-vision` e **antes** de `/harness`+`/system-planes`. Ela desenha a arquitetura macro (topologia por bounded context, forca de trabalho agentica com mandatos e prompts especificados, o cruzamento 9x14, a fisiologia transversal) no nivel de **papel ubiquo** — sem congelar stack (`non_binding_upstream`; os gates congelam). `/harness` e `/system-planes` a leem como insumo e cortam fino por cima. As skills protocolares `harness-production-protocol` e `system-planes-production-protocol` (v1.43.0+) sustentam a fidelidade de producao tanto no desenho quanto na implementacao. O overlay condicional LangChain/LangGraph foi removido em v1.43.0 — a stack agentic concreta chega pelo Stack Gate + Context7.
 
 #### Onde aprofundar
 

@@ -19,7 +19,7 @@ O **Portal por Lente** resolve os tres: doutrina vira **dado canonico vivo** em 
 A partir de **v1.13.0**, a estrutura ganha simetria com `_core/ABSTRACTION/`:
 - **`core/`** — doutrina agnostica de plataforma por lente (31 lentes, riqueza canonica determinista).
 - **`platforms/`** — refinamentos especificos por **superficie** (`client_surfaces`) + lente, roteados no Architecture Gate, materializados incrementalmente conforme necessidade real.
-- **`stack-refinements/`** (NOVO em **v1.33.0**) — refinamentos especificos por **STACK decidida no Stack Gate** + lente, roteados por **ADR de Stack Gate** (`stack_adr.category` + `stack_adr.decision`), tipicamente ativados em **Fase 2** pos-Stack-Gate. Distinto de `platforms/`: aquele roteia por superficie no Architecture Gate; este roteia por stack no Stack Gate. Primeiro refinamento materializado: `stack-refinements/langchain-langgraph/lens-21-harness/` (LangChain+LangGraph, Lente 21 Harness). Refina, nao substitui; recomendacoes, nunca hardcoded. Os termos concretos de API sao resolvidos em runtime via Context7 (a doutrina fica agnostica de API-literal).
+- **`stack-refinements/`** (NOVO em **v1.33.0**) — refinamentos especificos por **STACK decidida no Stack Gate** + lente, roteados por **ADR de Stack Gate** (`stack_adr.category` + `stack_adr.decision`), tipicamente ativados em **Fase 2** pos-Stack-Gate. Distinto de `platforms/`: aquele roteia por superficie no Architecture Gate; este roteia por stack no Stack Gate. Tree generico reutilizavel (`_templates/` + `{stack-slug}/lens-{NN}-{slug}/{taxonomy,axis-cross}.md`); nenhum refinamento de stack materializado atualmente. Refina, nao substitui; recomendacoes, nunca hardcoded. Os termos concretos de API sao resolvidos em runtime via Context7 (a doutrina fica agnostica de API-literal).
 
 A doutrina do `_core/MODELING_FRAMEWORK/` foi **migrada para `core/`** em v1.13.0 (paragrafo doutrinario + bloco "Eixos de Decisao" + enriquecimento canonico). O framework permanece como **redirect historico** ate v2.0.0.
 
@@ -50,13 +50,10 @@ _core/MODELING_PORTAL/
 │   ├── cli-tool/
 │   └── embedded-iot/
 ├── stack-refinements/                 # NOVO em v1.33.0 — refinamentos per-STACK per-lente (roteado por ADR de Stack Gate)
-│   ├── _templates/
-│   │   ├── stack-refinement-lens-taxonomy.template.md
-│   │   └── stack-refinement-lens-axis-cross.template.md
-│   └── langchain-langgraph/           # primeiro refinamento de stack (v1.33.0)
-│       └── lens-21-harness/           # estrutura: lens-NN-{slug}/{taxonomy.md, axis-cross.md}
-│           ├── taxonomy.md
-│           └── axis-cross.md
+│   └── _templates/                    # infra reutilizavel; nenhum refinamento de stack materializado atualmente
+│       ├── stack-refinement-lens-taxonomy.template.md
+│       └── stack-refinement-lens-axis-cross.template.md
+│   # estrutura de um refinamento: {stack-slug}/lens-{NN}-{slug}/{taxonomy.md, axis-cross.md}
 └── _templates/                        # Templates do core (usados em v1.11.0; mantidos)
     ├── taxonomy.template.md
     └── axis-cross.template.md
@@ -104,7 +101,7 @@ Adicionado ao fluxo de operacao de cada uma das 31 lentes:
 - **Declarar edges `consults_canonical`** no output (`provenance.consults_canonical[]`):
   - Edges para core (taxonomy + axis-cross) com `consultation_kind: lens_portal_taxonomy / lens_portal_axis_cross`.
   - Edges adicionais para platforms consultados, com `platform: {nome}` no metadata.
-  - Edges adicionais para stack-refinements consultados (v1.33.0+), com `consultation_kind: lens_stack_refinement_taxonomy / lens_stack_refinement_axis_cross` e `stack: {stack-slug}` no metadata; + edge `protocol_skill` para a skill protocolar da stack (ex.: `skills/langchain-langgraph-practices/SKILL.md`).
+  - Edges adicionais para stack-refinements consultados (v1.33.0+), com `consultation_kind: lens_stack_refinement_taxonomy / lens_stack_refinement_axis_cross` e `stack: {stack-slug}` no metadata; + edge `protocol_skill` para a skill protocolar da stack (ex.: `skills/{stack-slug}-practices/SKILL.md`, quando existir).
 ```
 
 ---

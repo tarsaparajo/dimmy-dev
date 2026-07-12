@@ -150,8 +150,11 @@ Mudanca de track somente via `/track`. Estado canonico em `{slug}-brain/metadata
 ## Fluxo de Trabalho
 
 ```
+/product-vision        Product Vision Writer -> core/product-vision/ (pre-briefing, opt-in; narrativa de visao de produto)
+/architecture-vision   Architecture Vision Writer -> core/architecture-vision/ (v1.43.0+, opt-in; apos product-vision, antes de harness+system-planes; cobre a visao de produto cruzando 9 Harness Dimensions x 14 Integration Planes, nao-vinculante)
 /ingest                Ingere descricao do produto no briefing
 /ingest --from-core    Absorve artefato de core/ no briefing (v1.8.0+)
+/canonize              Destila artefato de core/ no briefing (alias de /ingest --from-core)
 /foresight             Sugestoes de expansao do briefing
 /radar                 Cobertura do briefing vs lentes + drift Brain x core/ (v1.8.0+)
 /harness               Cognitive Harness Designer -> core/harness/ (v1.21.0+, opt-in)

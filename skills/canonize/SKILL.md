@@ -188,6 +188,7 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 |-----------------|----------------|-------------------|-------------------------------|
 | `empirical_proof` / `freeform` | `core/{tema}/` | `/empirical` ou criacao manual | Variavel por tema |
 | `freeform` (folder livre) | `core/{request-slug}/` (**Council**, v1.32.0+) | `/council` ou `/council-idea` | Variavel por solicitacao (a entrega vive na raiz; `heuristics/` e a metodologia). **Sem tratamento especial de topic — canoniza como qualquer tema livre.** |
+| **`architecture_vision` (v1.43.0+)** | **`core/architecture-vision/`** | **`/architecture-vision`** | **Lente 22 (Systems), Lente 13 (Orchestration), Lente 21 (Harness) — primarias; Lente 1 (Domain), Lente 12 (Integrations), Lente 10 (Structural), Lente 14 (Coupling), Lente 17 (Observability) — secundarias** |
 | **`harness_design` (v1.21.0+)** | **`core/harness/`** | **`/harness enrich`** | **Lente 21 (Harness Engineering AI/Agentic)** |
 | **`system_planes` (v1.21.0+)** | **`core/system-planes/`** | **`/system-planes enrich`** | **Lente 22 (Systems), Lente 12 (Integrations), Lente 13 (Orchestration), Lente 17 (Observability), Lente 23 (Platform), Lente 28 (Privacy)** |
 | **`security` (v1.27.0+)** | **`core/security/`** | **`/security enrich`** | **Lente 16 (Risks) — primaria; Lente 28 (Privacy), Lente 20 (Governance), Lente 17 (Observability), Lente 12 (Integrations), Lente 14 (Coupling), Lente 23 (Platform), Lente 21 (Harness)** |
@@ -195,6 +196,27 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 | **`brand_identity` (v1.41.0+)** | **`core/brand/`** | **`/brand enrich`** | **Lente 24 (Positioning), Lente 6 (UI Macro), Lente 29 (Content), Lente 5 (Experience)** |
 | **`wireframes` (v1.41.0+)** | **`core/wireframes/`** | **`/wireframes enrich`** | **Lente 6 (UI Macro), Lente 31 (Surfaces), Lente 5 (Experience)** |
 | **`art_direction` (v1.41.0+)** | **`core/art-direction/`** | **`/art-direction enrich`** | **Lente 6 (UI Macro), Lente 7 (Components), Lente 5 (Experience), Lente 31 (Surfaces)** |
+
+### Canonization especifica de `core/architecture-vision/` (v1.43.0+)
+
+```bash
+/canonize core/architecture-vision/                  # canoniza a visao arquitetural inteira
+/canonize core/architecture-vision/03-forca-de-trabalho-agentica.md  # canoniza apenas uma parte
+```
+
+**Comportamento especial:**
+
+1. Detecta `canonical_topic: architecture_vision` no header dos artefatos.
+2. **Apontamento canonico no briefing** vai para secao "Visao Arquitetural / Architecture Vision" — se nao existe, o agente cria com nome canonico (tipicamente destilada junto com o product-vision, deixando o produto muito bem delimitado).
+3. **Edges materializados** apos canonizacao:
+   - `empirical_anchor` forward: `briefing/parts/{file}.md#secao -> core/architecture-vision/{doc}.md`.
+   - `empirical_anchor_reverse` back-link via `pointed_from_anchors[]`.
+   - `references` edges das lentes consumidoras primarias (lens-22-systems, lens-13-orchestration, lens-21-harness) + secundarias (lens-01-domain, lens-12-integrations, lens-10-structural, lens-14-coupling, lens-17-observability) -> as partes de `core/architecture-vision/`.
+4. **Sincronia bilateral** identica a `core/harness/` e `core/system-planes/`.
+5. **Status do `enrichment_status` muda para `canonized`**; headers ganham `pointed_from_briefing: true`.
+6. **Lentes consumidoras primarias** consomem obrigatoriamente apos canonizacao — finding `architecture_vision_canonical_not_consulted` severidade `critical` se ignorar.
+7. **Sinal para o Stack Gate:** o anexo `_stack-signals.md` canonizado torna-se **sinal consultavel pelo `gate-stack`** (Onda 7-8) — nao-vinculante (`binding_status: non_binding_signal`). O corpo (partes 01-06) permanece agnostico de stack por desenho; a visao arquitetural nao congela nada, apenas alimenta o gate.
+8. **Nao-rivalidade com `/harness` e `/system-planes`:** a visao arquitetural e a camada macro upstream (`non_binding_upstream: true`). Quando `/harness enrich` e `/system-planes enrich` rodam pos-briefing, eles leem `core/architecture-vision/` como insumo, alinham nomes de agentes/planes ao inventario dela e cortam fino — divergencia aparece como drift-flag no preview deles, nunca sobrescrita silenciosa.
 
 ### Canonization especifica de `core/harness/` (v1.21.0+)
 
@@ -286,6 +308,9 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 - `agents/briefing/briefing-harness.md` — escritor de `core/harness/` (v1.21.0+)
 - `agents/briefing/briefing-system-planes.md` — escritor de `core/system-planes/` (v1.21.0+)
 - `agents/briefing/briefing-security.md` — escritor de `core/security/` (v1.27.0+)
+- `agents/briefing/architecture-vision-writer.md` — escritor de `core/architecture-vision/` (v1.43.0+)
+- `skills/architecture-vision/SKILL.md` — comando complementar para materializar a visao arquitetural (v1.43.0+)
+- `schemas/core/architecture-vision-artifact-schema.md` — schema canonico de architecture-vision artifacts (v1.43.0+)
 - `agents/transversal/project-structure-curator.md` — atualizacao do CLAUDE.md raiz
 - `agents/transversal/brain-map.md` — re-materializacao de edges
 - `skills/empirical/SKILL.md` — comando complementar para criar pre-canonical

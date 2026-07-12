@@ -29,9 +29,10 @@ O usuario quer implementar uma task especifica ou avancar para a proxima task pe
 7. O orquestrador segue o ciclo:
    - Validar ancoras da task (task → spec → Brain) consultando `_graph/edges.yaml`.
    - Enriquecer contexto via `impl-frontend` ou `impl-backend`.
+   - **Rota empirica condicional (v1.43.0+):** quando a task toca componente agentico/infra (`evaluation_required: true`, ancoras em lens-21/22/13/17, ou edges `empirical_anchor` com `canonical_topic in {harness_design, system_planes, architecture_vision}` canonizados), o executor consulta os contratos de `core/harness/`, `core/system-planes/` e `core/architecture-vision/` + as skills de producao `harness-production-protocol` / `system-planes-production-protocol` — a stack decidida no Stack Gate nunca e contradita.
    - Gerar testes a partir da spec (test-first).
    - Implementar codigo via `impl-executor`.
-   - Revisar via `impl-reviewer`.
+   - Revisar via `impl-reviewer` (verifica `art_direction_fidelity_gap` no front-end e `harness_fidelity_gap` / `system_planes_fidelity_gap` em componente agentico/infra).
 8. Task marcada como concluida quando DoD atendido.
 9. **Atualizar progresso da track ativa em `metadata.yaml#tracks` quando fatia completa (v0.12.0+):**
    - Quando a ultima task de uma fatia e marcada concluida: `tracks[<active>].sdd_progress.deliveries_implemented += 1`.

@@ -59,6 +59,7 @@ Mesma logica do `impl-executor` — verificar `metadata.yaml#last_external_edit_
 - **Skill protocolar canonica:** `skills/agent-evaluation-protocol/SKILL.md`.
 - **Skill irma:** `skills/harness-9-dimensions/SKILL.md` (sub-item Observability.evals).
 - **Skill irma:** `skills/harness-integration-planes/SKILL.md` (Plane ⑩ Observability & Feedback).
+- **Skill de producao (v1.43.0+):** `skills/harness-production-protocol/SKILL.md` (LLMOps — traces/spans, golden sets, LLM-as-a-judge com self-preference bias, metricas precision/recall/F1 por custo do erro, gates de CI/CD, canario) — referencia de praticas de producao de eval; os nomes concretos de plataforma sao resolvidos via Context7.
 - **Modelagens consumidas:** Lente 21 (diretrizes EDD), Lente 17 (Observability), Lente 8 (mocks_strategy_for_stochastic), Lente 16 (Risks — adversarial), Lente 13 (Orchestration — HITL).
 - **Empirical Canonical (quando canonizado):** `core/harness/agents/{id}/_harness.md` — diretrizes do agente sob teste.
 - **App:** `{slug}-app/evals/` — destino canonico dos artefatos eval.

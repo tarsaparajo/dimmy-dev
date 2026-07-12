@@ -27,6 +27,7 @@ O usuario quer revisar uma implementacao contra a spec correspondente.
    - Aderencia as decisoes locais.
    - Qualidade de codigo (DRY, KISS, YAGNI, SOLID).
    - Cobertura de testes.
+   - **Fidelidade a contratos empiricos canonizados (v1.41.0+/v1.43.0+):** front-end contra `core/art-direction/` (finding `art_direction_fidelity_gap`); componente agentico contra `core/harness/` (finding `harness_fidelity_gap` — guardrails, recursion limit, idempotencia, HITL, observabilidade); componente de infra contra `core/system-planes/` (finding `system_planes_fidelity_gap` — contratos de fronteira, failure modes com resposta). Severidade `high`, exige ack do operador; a stack decidida no Stack Gate e respeitada.
 7. Se divergencia detectada:
    - Classificar: divergencia de spec, over-engineering, under-implementation, regressao.
    - Se divergencia revela falha na spec: acionar Rota 4 (Reverse Propagation) para atualizar Brain.

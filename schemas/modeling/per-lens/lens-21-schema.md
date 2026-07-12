@@ -180,30 +180,6 @@ Alimenta: Lente 17 (observabilidade de IA), Lente 16 (guardrails IA), Lente 8 (m
 
 Esta lente requer fase 2 apos Stack Decision Gate. Na fase 2, o campo `phase_2_delta` do schema base e obrigatorio, com `stack_decisions_applied` e `concrete_choices` preenchidos referenciando ADRs do Stack Gate.
 
-### Refinamento por stack — LangChain+LangGraph (v1.33.0+, condicional)
-
-Quando existe ADR de Stack Gate com `stack_adr.category: framework` cujo `stack_adr.decision`
-nomeia **LangChain + LangGraph** (ou o eixo `Agent framework` escolheu ambos), o `phase_2_delta`
-registra tambem:
-
-```yaml
-phase_2_delta:
-  stack_decisions_applied: [...]
-  concrete_choices: [...]
-  # NOVO v1.33.0+ (apenas quando a stack e LangChain+LangGraph):
-  stack_refinement_applied: "langchain-langgraph | null"   # null quando a stack nao ativa refinamento
-  stack_refinement_recommendations: []   # lista de recomendacoes do ecossistema consumidas (do crosswalk da skill), cada uma como recomendacao (nao hardcode)
-```
-
-A lente, nesse caso, consulta a camada de refinamento por stack
-`_core/MODELING_PORTAL/stack-refinements/langchain-langgraph/lens-21-harness/{taxonomy,axis-cross}.md`
-+ a skill `skills/langchain-langgraph-practices/SKILL.md` **em adicao** ao portal core (refina,
-nao substitui), e resolve os termos concretos e atuais da API via **Context7** (fallback web) antes
-de gravar. Registra os edges `consults_canonical` correspondentes (`consultation_kind:
-lens_stack_refinement_taxonomy` / `lens_stack_refinement_axis_cross` com `stack: langchain-langgraph`;
-e `protocol_skill` para a skill) e `stack_refinements_consulted: [langchain-langgraph]` no bloco
-`decisions[].portal_consultation`. As recomendacoes sao **recomendacoes** — nunca hardcoded na lente.
-
 ---
 
 ## Regras de Validacao

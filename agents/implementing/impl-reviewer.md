@@ -129,6 +129,15 @@ Quando a task cobre uma pagina/rota com `core/art-direction/` canonizada, compar
 
 Divergencia (reveal simplificado, pinned scene achatada, shader trocado por estatico, token hardcoded) sem um ADR local que a justifique e **finding `art_direction_fidelity_gap`** (severidade `high`; nao bloqueia DoD por si so, mas exige ack do operador — o operador pode aceitar a simplificacao ou exigir a fidelidade). A fidelidade e contrato, nao inspiracao.
 
+### 3.5. Verificar fidelidade a harness / system-planes canonizados (v1.43.0+)
+
+Quando a task cobre um **componente agentico ou de infraestrutura** com `core/harness/` e/ou `core/system-planes/` canonizados (espelho da rota empirica do `impl-executor`, passo 1.5), comparar a implementacao contra o contrato empirico:
+
+- **Contra `core/harness/agents/{agent-id}/_harness.md`:** os guardrails declarados (entrada/saida) estao presentes? O recursion limit / teto de custo existe? As escritas sao idempotentes onde o contrato exige? Os HITL gates estao nos pontos declarados? Os spans de observabilidade cobrem o que o contrato pede? A postura de raciocinio (CoT explicito vs nativo) foi respeitada? Divergencia sem ADR local = **finding `harness_fidelity_gap`** (severidade `high`; nao bloqueia DoD por si so, exige ack do operador).
+- **Contra `core/system-planes/planes/{plane-id}/`:** os contratos de fronteira in/out estao materializados com os objetos tipados declarados? Os failure modes catalogados (fila entupida, evento duplicado, tenant vazando, timeout em cascata) tem resposta implementada (DLQ, dedup por id, tenant context propagado, circuit breaker)? Divergencia sem ADR local = **finding `system_planes_fidelity_gap`** (severidade `high`; exige ack do operador).
+
+A verificacao usa as skills protocolares de producao (`harness-production-protocol`, `system-planes-production-protocol`) como referencia do que e a pratica correta; os nomes concretos de framework sao resolvidos via Context7. A stack decidida no Stack Gate e respeitada — o reviewer verifica **fidelidade ao contrato de producao**, nao troca de stack. A fidelidade e contrato, nao inspiracao.
+
 ### 3. Verificar em multiplos niveis
 
 **Contra Spec de Comportamento:**

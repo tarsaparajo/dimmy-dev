@@ -8,6 +8,10 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.43.0] - 2026-07-12
+
+**Architecture Vision + protocolos de producao + remocao do overlay LangChain/LangGraph — adicao liquida de superficie, sem impacto multi-provider estrutural.** A release adiciona 1 agente (`architecture-vision-writer`) + 4 skills (`architecture-vision` publica, `architecture-vision-narrative` + `harness-production-protocol` + `system-planes-production-protocol` protocolares `non_user_invocable`) + 1 schema + 3 templates + 1 entrada no `CANONICAL_TOPIC_REMAP` do hook, e **remove** 1 skill (`langchain-langgraph-practices`) + 1 template + 1 instancia de stack-refinement. Todos seguem os padroes canonicos de descoberta: a skill publica com frontmatter completo (emitida como `.codex/prompts/` no Codex, descoberta pelo Antigravity via `name:`); as skills protocolares `non_user_invocable` sao roteadas automaticamente para o bundle privado `_dimmy-dev/knowledge/` (nao viram command exposto); o agente em `agents/briefing/` e achatado pela projecao AGY. A projecao a cada provider e mecanica (auto-discovery do filesystem); os manifests carregam as contagens humano-visiveis (82/84/78). Reprojetado via `node scripts/project-dimmy.mjs --apply`. Fronteira de excecao (underscores semanticos de `_core/`) intacta. Detalhes em `CHANGELOG.md` [1.43.0] + `migrations/v1.42.0-to-v1.43.0.md`.
+
 ## [1.42.0] - 2026-07-11
 
 **Interface & Dashboard Direction — extensao aditiva, sem impacto multi-provider estrutural.** A release adiciona 8 arquivos de doutrina ao `_core/DESIGN_PORTAL/` (6 interface-archetypes + 2 motion) e edita metodos/schemas/templates existentes; nenhum agente ou skill novo, entao a superficie de descoberta de cada provider (skills com `name:`, agentes flat no Antigravity, prompts no Codex) nao muda. Doutrina projeta como `_core` (bundle privado `_dimmy-dev/knowledge/` nos providers). Contagens 81/81/77 inalteradas. Reprojetado via `node scripts/project-dimmy.mjs --apply`. Fronteira de excecao (underscores semanticos) intacta. Detalhes em `CHANGELOG.md` [1.42.0].

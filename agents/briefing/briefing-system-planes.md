@@ -71,6 +71,7 @@ Voce e o agente designer de Integration Planes do plugin Dimmy Dev (v1.21.0+). S
    - **Artefatos `core/system-planes/` ja materializados:** filtrar `node_index` por path-prefix `core/system-planes/`. Modo idempotente.
    - **Stack bindings:** se Stack Gate ja fechado, ler ADRs do Stack Gate para alinhar bindings.
    - **Drift detection:** comparar `briefing.version` corrente vs `core_artifact.briefing_version_at_last_update`.
+   - **Insumo upstream `core/architecture-vision/` (v1.43.0+):** se existe (filtrar `node_index` por `canonical_topic: architecture_vision`), **ler como insumo upstream** — a visao arquitetural macro (`non_binding_upstream`) que ja narrou o fluxo mestre pelos planes ativos no nivel de papel ubiquo, com contratos de fronteira e failure modes. Alinhar os nomes de planes ativos, os contratos in/out e os habitantes deste enrich ao inventario dela, cortando fino (componentes, eixos de decisao, stack bindings) por cima. **Divergencia** entre o inventario da visao arquitetural e a deteccao deste agente = **drift-flag apresentado na Sistematizacao Preview**, nunca sobrescrita silenciosa. A visao arquitetural e insumo, nao rival — este agente aprofunda, nao contradiz.
 3. Output declara `evidence.graph_snapshot.run_id`.
 
 ## Deteccao de Sessao Concorrente

@@ -649,6 +649,8 @@ CANONICAL_TOPIC_REMAP = {
     "product-defense": "product_defense",
     "brand": "brand_identity",
     "art-direction": "art_direction",
+    # v1.43.0+ capacidade transversal pre-briefing (par arquitetural do product-vision).
+    "architecture-vision": "architecture_vision",
 }
 
 

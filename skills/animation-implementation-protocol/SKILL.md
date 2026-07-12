@@ -11,7 +11,7 @@ protocol_skill_role: internal_canonical_reference
 
 Este e o unico lugar do grupo de Design onde o motion vira tecnica concreta. Os catalogos do `_core/DESIGN_PORTAL/` descrevem motion em nivel de CAPACIDADE (cegos a stack, sem lib); a art-direction canonizada narra a intencao ("reveal com easing seca por linha, com stagger curto"). Este protocolo e consumido em IMPLEMENTACAO para traduzir essa intencao em codigo, e AQUI classes de biblioteca sao permitidas.
 
-Como o `langchain-langgraph-practices`, este protocolo e **agnostico de literais de API**: ele nomeia as CLASSES de ferramenta (smooth-scroll engine, scroll-timeline library, text-splitting utility) e a doutrina de bom uso, mas os literais concretos e atuais da API sao resolvidos em runtime pelo agente consumidor via MCP de docs (Context7, fallback web). Isso mantem o protocolo duravel quando as APIs evoluem.
+Este protocolo e **agnostico de literais de API**: ele nomeia as CLASSES de ferramenta (smooth-scroll engine, scroll-timeline library, text-splitting utility) e a doutrina de bom uso, mas os literais concretos e atuais da API sao resolvidos em runtime pelo agente consumidor via MCP de docs (Context7, fallback web). Isso mantem o protocolo duravel quando as APIs evoluem.
 
 Consumido por `impl-frontend` (enriquecimento de contexto) e `impl-executor` (escrita de codigo) quando a task toca uma pagina com motion canonizado em `core/art-direction/`.
 

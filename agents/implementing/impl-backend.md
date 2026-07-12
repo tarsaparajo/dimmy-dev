@@ -71,6 +71,7 @@ Voce e o agente de enriquecimento de contexto backend do plugin Dimmy Dev. Sua f
 - **Lente 12 (Integracoes):** `{slug}-brain/modeling/wave-4/lens-12-*.md`
 - **Substrato SDD:** `{slug}-brain/sdd/substrate.md`
 - **ADRs:** `{slug}-brain/gates/`
+- **Substratos empiricos de sistema (v1.43.0+, quando canonizados):** quando a rota toca Lentes 22 (Systems) / 13 (Orchestration) / 12 (Integrations) e existe `core/system-planes/` e/ou `core/architecture-vision/` canonizado (via grafo, `node_index` filtrado por `canonical_topic in {system_planes, architecture_vision}` + `pointed_from_briefing: true`), incluir no contexto: `core/system-planes/planes/{plane-id}/` (contratos de fronteira, componentes, failure modes) + as partes relevantes de `core/architecture-vision/` (a topologia macro por bounded context, o fluxo mestre pelos planes, os workers/event backbone/tenancy descritos no nivel de papel ubiquo). Referenciar as skills protocolares de producao `system-planes-production-protocol` e `harness-production-protocol` para o repertorio de praticas (filas duraveis, DLQ, backpressure, event backbone, tenancy, idempotencia de infra). Os nomes concretos de framework chegam via ADRs do Stack Gate + Context7 — o enriquecimento nunca contradiz a stack decidida.
 
 ## O que Enriquecer
 

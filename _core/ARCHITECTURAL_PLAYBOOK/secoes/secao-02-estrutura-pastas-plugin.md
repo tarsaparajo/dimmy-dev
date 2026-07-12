@@ -69,14 +69,16 @@ dimmy-dev/
 │   └── ARCHITECTURAL_PLAYBOOK/         # 15 seções (§0–§14)
 │
 ├── agents/                             # Definições de agentes (.md com frontmatter)
-│   ├── briefing/                       # 7 agentes da fase Briefing (v1.27.0+)
+│   ├── briefing/                       # 14 agentes da fase Briefing (v1.43.0+ — inclui product-vision-writer, architecture-vision-writer e o grupo de Design)
 │   │   ├── briefing-ingest.md          # Ingestão incremental de briefing
 │   │   ├── briefing-foresight.md       # Foresight cirúrgico
 │   │   ├── briefing-radar.md           # Radar de cobertura
 │   │   ├── briefing-resolver.md        # Resolução de ambiguidade + prevenção de contradição
 │   │   ├── briefing-harness.md         # Cognitive Harness Designer (v1.21.0+) — 9 Harness Dimensions + 11 mecanismos transversais
 │   │   ├── briefing-system-planes.md   # System Integration Planes Designer (v1.21.0+) — 14 Integration Planes + matriz Plane x Dimension
-│   │   └── briefing-security.md         # Security Posture Designer (v1.27.0+) — 12 Security Domains + threat model + invariantes transversais + OWASP coverage
+│   │   ├── briefing-security.md         # Security Posture Designer (v1.27.0+) — 12 Security Domains + threat model + invariantes transversais + OWASP coverage
+│   │   ├── product-vision-writer.md      # Product Vision Writer (v1.37.0+) — narrativa de visao de produto pre-briefing -> core/product-vision/
+│   │   └── architecture-vision-writer.md # Architecture Vision Writer (v1.43.0+) — visao arquitetural pre-briefing cruzando 9 Harness Dimensions x 14 Integration Planes -> core/architecture-vision/ (+ grupo de Design: product-defense-writer, brand-designer, wireframe-extractor, art-director, brand-asset-producer)
 │   ├── modeling/                       # Agentes da fase Modeling (1 por lente)
 │   │   ├── wave-0/                     # Onda 0 — Enquadramento
 │   │   │   ├── lens-24-positioning.md

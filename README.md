@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.42.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.43.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -65,11 +65,11 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 
 | Tipo | Quantidade | Localização |
 |------|-----------|------------|
-| Agentes | **76** | `agents/` |
-| Skills | **68** | `skills/` |
-| Schemas | **69** | `schemas/` |
-| Templates | 20 | `templates/` |
-| Migrations | **40** | `migrations/` |
+| Agentes | **82** | `agents/` |
+| Skills | **84** | `skills/` |
+| Schemas | **78** | `schemas/` |
+| Templates | 48 | `templates/` |
+| Migrations | **54** | `migrations/` |
 | Core | 23 | `_core/` |
 | Manifests | 2 | `manifests/` |
 | Providers | 4 | `providers/` |
@@ -88,6 +88,7 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 | `briefing-security` | Security Posture Designer — 12 Security Domains. |
 | `briefing-council` | Council Designer — conselho de personas-lente para deliberar sobre uma solicitação. |
 | `product-vision-writer` | Product Vision Writer — documento de visão de produto ponta a ponta em `core/product-vision/`. |
+| `architecture-vision-writer` | Architecture Vision Writer — visão arquitetural pré-briefing cruzando 9 Harness Dimensions × 14 Integration Planes em `core/architecture-vision/`. |
 
 #### Modeling
 | Agente | Descrição |
@@ -192,6 +193,7 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 | `/council` | Projeta um conselho sob medida de personas-lente para responder a uma solicitação. |
 | `/council-idea` | Good-Idea Council — arquétipo fixo dos 5 conselheiros para julgar uma ideia. |
 | `/product-vision` | Escreve um documento de visão de produto ponta a ponta em `core/product-vision/` (etapa opcional antes do briefing). |
+| `/architecture-vision` | Escreve a visão arquitetural que cobre a visão de produto em `core/architecture-vision/` — cruza 9 Harness Dimensions × 14 Integration Planes por bounded context, no nível de papel ubíquo, sem congelar stack (opcional, após `/product-vision`, antes de `/harness`). |
 | `/abstraction-foresight` | Decide quais abstrações estratégicas materializar antes do DAG da onda. |
 | `/abstraction-protocol` | Consulta a taxonomia canônica de abstração. |
 
