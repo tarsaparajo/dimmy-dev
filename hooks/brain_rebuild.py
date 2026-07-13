@@ -474,6 +474,11 @@ def normalize_path_anchor(raw, brain_slug):
         s = s[len(brain_slug) + len("-brain/"):]
     if s.startswith("./"):
         s = s[2:]
+    # colapsa '../' no prefixo: o Brain-root desce 1 nivel do repo-root, entao
+    # '../core/X' de um artefato do Brain referencia {repo-root}/core/X (sibling).
+    # So o prefixo (nao 'a/../b' no meio, que nao ocorre nos anchors do Brain).
+    while s.startswith("../"):
+        s = s[3:]
     s = re.sub(r"/{2,}", "/", s).strip("/")
     return s, section
 
@@ -495,6 +500,30 @@ def glob_brain_artifacts(brain_root):
             continue
         out.append(rel)
     return sorted(out)
+
+
+def glob_core_artifacts(repo_root, referenced_rels):
+    """Os .md de {repo-root}/core/ REFERENCIADOS por path-anchor do Brain
+    (CORE_FOLDER_PROTOCOL Secao Validacao — 'apenas quando referenciado').
+    core/ e sibling do Brain (fora do brain_root), alvo de edges empirical_anchor
+    (e source/data_ref via '../core/...'). referenced_rels: set de paths repo-
+    relativos ('core/...') que algum edge aponta como `to`. Devolve
+    {rel_posix: abspath} ordenado, so dos que existem em disco."""
+    out = {}
+    core_root = os.path.join(os.path.abspath(repo_root), "core")
+    if not os.path.isdir(core_root):
+        return out
+    for rel in referenced_rels:
+        if not rel.startswith("core/") or not rel.endswith(".md"):
+            continue
+        abspath = os.path.join(os.path.abspath(repo_root), rel)
+        # guarda anti-traversal: o real precisa ficar sob core_root
+        real = os.path.realpath(abspath)
+        if real != core_root and not real.startswith(core_root + os.sep):
+            continue
+        if os.path.isfile(abspath):
+            out[rel] = abspath
+    return dict(sorted(out.items()))
 
 
 def stat_and_hash(abspath):
@@ -661,9 +690,13 @@ def _nested_list(fm_text, parent, child):
                 in_child = True
                 inline = m.group(1).strip()
                 if inline and inline.startswith("["):
-                    # forma inline [a, b, c]
+                    # forma inline [a, b, c] — corta ate o ] de fechamento
+                    # (descarta comentario inline pos-`]`, senao o ultimo
+                    # elemento fica poluido com `]  # ...`).
+                    end = inline.find("]")
+                    body_in = inline[1:end] if end != -1 else inline[1:]
                     return [x.strip().strip('"').strip("'")
-                            for x in inline[1:-1].split(",") if x.strip()]
+                            for x in body_in.split(",") if x.strip()]
             continue
         m = re.match(r"^\s*-\s*(.+)$", line)
         if m:
@@ -757,10 +790,16 @@ def first_h1(body):
     return None
 
 
-def build_section_index(body):
+def build_section_index(body, fm_text=None):
     """Set de slugs de TODOS os headings do corpo — para validacao O(1) de secao.
 
-    Tambem detecta colisao de slug (§10.5) devolvendo (slugs_set, duplicates)."""
+    Tambem detecta colisao de slug (§10.5) devolvendo (slugs_set, duplicates).
+    Quando `fm_text` (frontmatter cru) e passado, indexa TAMBEM os ids logicos
+    dos blocos de spec (bdd_scenarios/invariants/slos) no formato
+    '{prefix}-{id}' — os edges `covers` de tasks apontam esses ids
+    (ex. '#scenario-F4-BDD-9'), que sao ids-de-bloco em listas-de-maps YAML do
+    frontmatter (nao headings markdown, e nao extraidos pelo parser stdlib).
+    Prefixo inferido pelo padrao do id (mesmo mapping de edges_from_spec_anchors)."""
     seen, dups = set(), set()
     for line in body.splitlines():
         m = re.match(r"^#+\s+(.+?)\s*$", line)
@@ -769,6 +808,19 @@ def build_section_index(body):
             if slug in seen:
                 dups.add(slug)
             seen.add(slug)
+    if fm_text:
+        # ids-de-bloco no frontmatter cru: `id: "F4-BDD-9"` / `INV-F4-7` /
+        # `SLO-...`. Prefixo: *-BDD-* -> scenario ; INV-* -> invariant ;
+        # SLO-* -> slo (espelha o mapping kind->prefix de covers).
+        for aid in re.findall(
+                r'\bid:\s*["\']?([A-Za-z0-9][A-Za-z0-9._-]*)', fm_text):
+            up = aid.upper()
+            if "-BDD-" in up or up.startswith("BDD-"):
+                seen.add(slugify_section(f"scenario-{aid}"))
+            elif up.startswith("INV-") or "-INV-" in up:
+                seen.add(slugify_section(f"invariant-{aid}"))
+            elif up.startswith("SLO-") or "-SLO-" in up:
+                seen.add(slugify_section(f"slo-{aid}"))
     return seen, dups
 
 
@@ -1726,6 +1778,7 @@ def rebuild(brain_root, apply, self_check):
     fm_by_path = {}       # path -> parsed frontmatter
     body_by_path = {}     # path -> body
     section_index = {}    # path -> set(slugs)
+    core_scanned = set()  # subset de scanned que sao core/ (sibling; is_core=1)
     warnings = []
     for rel in glob_brain_artifacts(brain_root):
         abspath = os.path.join(brain_root, rel)
@@ -1745,7 +1798,7 @@ def rebuild(brain_root, apply, self_check):
             warnings.append({"path": rel,
                              "warning": f"frontmatter_parse_warning: {exc}"})
         body_by_path[rel] = body
-        slugs, dups = build_section_index(body)
+        slugs, dups = build_section_index(body, fm_text)
         section_index[rel] = slugs
         for d in dups:
             warnings.append({"path": rel, "warning": f"duplicate_section_slug: {d}"})
@@ -1778,6 +1831,14 @@ def rebuild(brain_root, apply, self_check):
             }
     renames = detect_renames(nodes, prev["node_index"], run_id, now)
     path_to_node = {n["current_path"]: nid for nid, n in nodes.items()}
+    # BUG B: indices reversos id -> current_path (para anchors que citam node-id
+    # em vez de path, ex. `covers` via spec_ref='slice-spec-f0-foundation').
+    node_to_path = {nid: n["current_path"] for nid, n in nodes.items()}
+    bareid_to_path = {}   # id-sem-namespace -> path (drop-on-collision; nao adivinha)
+    for nid, n in nodes.items():
+        bare = nid.split(":", 1)[1] if ":" in nid else nid
+        bareid_to_path[bare] = None if bare in bareid_to_path else n["current_path"]
+    bareid_to_path = {k: v for k, v in bareid_to_path.items() if v is not None}
     # passo 5: mapa previous_path -> current_path (auto-migracao de ancora)
     prevpath_to_current = {}
     for n in nodes.values():
@@ -1808,6 +1869,35 @@ def rebuild(brain_root, apply, self_check):
     candidates += sibling_edges_for_cohesive_sets(cohesive_sets)
     autofix = cohesive_autofix_proposals(fragments, cohesive_sets)
 
+    # --- BUG A: indexar core/ referenciado (sibling do Brain, fora do brain_root) ---
+    # Os alvos core/ dos edges empirical_anchor (e source/data_ref via ../core/)
+    # precisam existir em files_index/section_index para nao virarem falso-broken.
+    # referenced-only (CORE_FOLDER_PROTOCOL): so os core/ que algum edge aponta.
+    referenced_core = set()
+    for e in candidates:
+        tp, _ = normalize_path_anchor(e["to"], brain_slug)
+        if tp and tp.startswith("core/") and tp.endswith(".md"):
+            referenced_core.add(tp)
+    for rel, abspath in glob_core_artifacts(repo_root, referenced_core).items():
+        if rel in scanned:     # nunca sobrescreve um .md do Brain
+            continue
+        try:
+            mtime, sha = stat_and_hash(abspath)
+            with open(abspath, encoding="utf-8", errors="replace") as f:
+                content = f.read()
+        except OSError as exc:
+            warnings.append({"path": rel, "warning": f"core_read_error: {exc}"})
+            continue
+        scanned[rel] = (mtime, sha)
+        _fm_text, body = split_frontmatter(content)
+        body_by_path[rel] = body
+        slugs, _dups = build_section_index(body)   # headings de core/X#secao
+        section_index[rel] = slugs
+        files_index[rel] = mtime
+        core_scanned.add(rel)
+        # NB: core/ NAO entra em fm_by_path — sao ALVOS, nao geram edges de saida
+        # (coerente com to_node_id: null dos empirical_anchor no grafo).
+
     # --- resolver node_ids nos edges + normalizar paths + id + status ---
     edges_by_id = {}
     auto_migrated = []
@@ -1820,6 +1910,12 @@ def rebuild(brain_root, apply, self_check):
             auto_migrated.append({"edge_from": from_p, "old_to": to_p,
                                   "new_to": new_to})
             to_p = new_to
+        # BUG B: ancora que cita node-id (namespaced ou bare) em vez de path
+        # (ex. covers via spec_ref). Resolve so quando ainda nao casa um arquivo.
+        if to_p not in files_index:
+            resolved = node_to_path.get(to_p) or bareid_to_path.get(to_p)
+            if resolved:
+                to_p = resolved
         if from_p == to_p:     # §6 sem auto-edge
             continue
         e["from"], e["to"] = from_p, to_p
@@ -1861,7 +1957,8 @@ def rebuild(brain_root, apply, self_check):
     if os.path.exists(tmp_db):
         os.remove(tmp_db)
     files_rows = [{"path": p, "sha256": scanned[p][1], "mtime": scanned[p][0],
-                   "last_seen_run_id": run_id, "is_core": 0} for p in scanned]
+                   "last_seen_run_id": run_id,
+                   "is_core": 1 if p in core_scanned else 0} for p in scanned]
     totals_placeholder = {}
     con = open_db(tmp_db)
     apply_ddl(con)

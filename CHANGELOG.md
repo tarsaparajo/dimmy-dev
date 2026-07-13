@@ -4,6 +4,17 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.43.2] - 2026-07-12
+
+### Fixed
+- **`hooks/brain_rebuild.py` — fix de falso-positivos de resolucao no motor deterministico do `/brain-map rebuild`.** O motor re-derivava o grafo marcando como `broken` centenas de edges cujos alvos EXISTEM, porque nao resolvia duas caracteristicas canonicas do dimmy-dev. **BUG A — `core/` sibling (~439 falso-broken):** `glob_brain_artifacts` so varria o Brain root, mas o `core/` e SIBLING do Brain (`{repo-root}/core/`), alvo dos edges `empirical_anchor` (e `source`/`data_ref` via `../core/…`). Nova `glob_core_artifacts` indexa os `core/*.md` REFERENCIADOS (referenced-only, per `CORE_FOLDER_PROTOCOL.md`) com `is_core=1`; `normalize_path_anchor` passa a colapsar `../` no prefixo. **BUG B — referencia-por-node-id (~119 falso-broken):** anchors que citam o node-id bare em vez do path (ex. `covers` via `spec_ref: "slice-spec-f0-foundation"`) agora resolvem via indice reverso `id → current_path` (namespaced + bare, drop-on-collision); complementarmente (a) o parser inline `_nested_list` deixou de engolir `"] # comentario` no ultimo elemento de listas `[…]`, e (b) `build_section_index` indexa os ids-de-bloco de spec (`bdd_scenarios`/`invariants`/`slos`) no formato `{prefix}-{id}` para que o `target_section` dos `covers` (ex. `#scenario-F4-BDD-9`) resolva. **Resultado empirico (SoulInbox): broken 590 → 32** — os 32 restantes sao referencias mortas REAIS (arquivos/secoes que nao existem mais no grafo) que o fluxo LLM mascarava, NAO falso-positivos do motor. +103/-6 linhas em 1 arquivo; so stdlib; idempotente (2º run sem mudancas); `--self-check` verde; o fix do TAB de v1.43.1 permanece.
+
+### Migration
+- `migrations/v1.43.1-to-v1.43.2.md` — `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`). O fix e interno ao motor de rebuild e nao muda schema/layout/frontmatter contract; a entrada preserva a cadeia continua do `/migrate-project` (per `_core/BUMP_PROTOCOL.md` D14). Projetos ganham o grafo deterministico corrigido no proximo `/brain-map rebuild` (opcional, sob human-gate).
+
+### Counts
+- 82 agentes, 84 skills, 78 schemas (inalterado vs 1.43.1).
+
 ## [1.43.1] - 2026-07-12
 
 ### Fixed

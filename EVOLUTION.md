@@ -8,6 +8,10 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.43.2] - 2026-07-12
+
+**Fix de resolucao no motor deterministico do rebuild (`brain_rebuild.py`) — re-projetado a cada provider com paridade.** Correcao de falso-positivos de `broken` no re-derivador: indexacao de `core/` sibling (referenced-only, `is_core=1`) + colapso de `../` + indice reverso node-id->path + parser de lista inline + ids-de-bloco de spec no `section_index`. O hook `brain_rebuild.py` vive no bundle privado `_dimmy-dev/hooks/` de cada provider; a re-projecao via `node scripts/project-dimmy.mjs --apply` propagou o delta as 3 projecoes (opencode/codex/antigravity) com **paridade byte-a-byte confirmada** (sha256 identico nas 4 copias). +103/-6 linhas num unico arquivo; nenhuma mudanca de superficie de descoberta, contagem de manifest, ou fronteira de excecao de namespacing — o escopo estreito deste ledger e tocado so pela propagacao mecanica do arquivo de hook. Sem migracao de schema (patch interno; chain_continuity salta). Detalhes em `CHANGELOG.md` [1.43.2].
+
 ## [1.43.1] - 2026-07-12
 
 **Fix de quoting no emissor YAML do motor de rebuild (`brain_rebuild.py`) — re-projetado a cada provider com paridade.** Patch cirurgico de 2 linhas no `yaml_scalar` (o unico choke-point de serializacao YAML do motor deterministico de `/brain-map rebuild`): escalares com TAB literal agora sao quotados e o TAB e escapado para `\t`, fechando o ultimo gap residual do allowlist de quoting. O hook `brain_rebuild.py` vive no bundle privado `_dimmy-dev/hooks/` de cada provider (nao e superficie de descoberta nativa); a re-projeção via `node scripts/project-dimmy.mjs --apply` propagou o delta as 3 projecoes (opencode/codex/antigravity) com **paridade byte-a-byte confirmada** (sha256 identico nas 4 copias: canonica + 3 bundles). Nenhuma mudanca de superficie de descoberta, contagem de manifest, ou fronteira de excecao de namespacing — o escopo estreito deste ledger e tocado apenas pela propagacao mecanica do arquivo de hook. Sem migracao (patch interno; a cadeia de `/migrate-project` salta). Detalhes em `CHANGELOG.md` [1.43.1].
