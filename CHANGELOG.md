@@ -4,6 +4,17 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.43.3] - 2026-07-13
+
+### Fixed
+- **2 bugs de resolucao de path nos hooks (`hooks/brain_reverse_link_hook.py` + `hooks/brain_drift_check_hook.py`).** Ambos casavam `core/`/`-brain/` em QUALQUER posicao do path, sem distinguir "estou num projeto" de "estou dentro da arvore do proprio plugin dimmy-dev" — que pode morar sob o `core/` de um projeto (ex. `.../{repo}/core/.../dimmy-dev/`). **BUG 1 (corrupcao, bloqueante):** o hook PostToolUse injetava um header `core_artifact` espurio no topo de todo `.md` editado dentro da arvore do plugin (CHANGELOG/README/AGENTS/EVOLUTION/GUIDE/migrations). As gemeas `is_core_artifact`/`is_strategic_artifact` casavam `/core/`/`/_strategic/` por `.find()` cego, com o unico guard sendo `/_core/` (underscore). Novo helper `_is_inside_plugin` (via `.claude-plugin/plugin.json`/`marketplace.json` ancestral + `CLAUDE_PLUGIN_ROOT` fast-path) faz ambas pularem paths dentro de um plugin. **BUG 2 (ruido cross-project):** o hook Stop `brain_drift_check_hook.py` subia ate 7 niveis e, com o cwd na pasta do plugin, lia o `brain.db` do projeto-hospedeiro (via `-brain/` sibling), injetando alerta de `/brain-map rebuild` alheio a cada turno; `_find_brain_root` passa a fazer no-op ao achar o marcador de plugin subindo. **O guard so dispara com `.claude-plugin/` ANCESTRAL** — projetos dimmy reais nao tem isso acima do `core/`, entao `{projeto}/core/{tema}/` legitimo CONTINUA recebendo header (validado com fixtures: plugin nao recebe / projeto real recebe). So stdlib.
+
+### Migration
+- `migrations/v1.43.2-to-v1.43.3.md` — `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`). O fix e nos hooks do plugin e nao muda schema/layout/frontmatter contract; a entrada preserva a cadeia continua do `/migrate-project` (per `_core/BUMP_PROTOCOL.md` D14).
+
+### Counts
+- 82 agentes, 84 skills, 78 schemas (inalterado vs 1.43.2).
+
 ## [1.43.2] - 2026-07-12
 
 ### Fixed

@@ -698,6 +698,13 @@ def is_core_artifact(file_path: str) -> tuple[bool, str | None, str | None]:
     if "/_core/" in resolved:
         return False, None, None
 
+    # v1.43.3+: pular quando o arquivo esta DENTRO de um plugin dimmy-dev. A arvore
+    # do plugin pode ter um `core/` ANCESTRAL (ex.: .../Remotra/core/.../dimmy-dev/),
+    # que casaria CORE_FOLDER_PATTERN e injetaria header espurio. Guard por
+    # `.claude-plugin/plugin.json` ancestral (+ CLAUDE_PLUGIN_ROOT fast-path).
+    if _is_inside_plugin(resolved):
+        return False, None, None
+
     core_idx = resolved.find("/core/")
     if core_idx < 0:
         return False, None, None
@@ -764,6 +771,11 @@ def is_strategic_artifact(file_path: str) -> tuple[bool, str | None, str | None]
     if "/_core/" in resolved:
         return False, None, None
 
+    # v1.43.3+: pular quando o arquivo esta DENTRO de um plugin dimmy-dev (mesma
+    # razao de is_core_artifact — a arvore do plugin pode ter `_strategic/` interno).
+    if _is_inside_plugin(resolved):
+        return False, None, None
+
     strat_idx = resolved.find("/_strategic/")
     if strat_idx < 0:
         return False, None, None
@@ -781,6 +793,49 @@ def is_strategic_artifact(file_path: str) -> tuple[bool, str | None, str | None]
         return False, repo_root, sm_slug
 
     return True, repo_root, sm_slug
+
+
+def _is_inside_plugin(resolved_path: str) -> bool:
+    """True se o path resolvido estiver DENTRO de um plugin dimmy-dev.
+
+    Sinal canonico: existe `.claude-plugin/plugin.json` (ou `marketplace.json`)
+    em QUALQUER ancestral entre o arquivo e a raiz do filesystem. Distingue
+    "estou dentro de um plugin" de "estou num core/ de projeto real" — projetos
+    dimmy reais NAO tem `.claude-plugin/` ancestral, so o plugin tem. Sem isso,
+    a arvore do plugin (que pode morar sob o `core/` de um projeto, ex.
+    `.../Remotra/core/.../dimmy-dev/`) casaria CORE_FOLDER_PATTERN e receberia
+    header espurio.
+
+    Fast-path: honra `CLAUDE_PLUGIN_ROOT` (o hooks.json o expande). O walk e o
+    fallback robusto (nao depende do env estar setado)."""
+    if not resolved_path:
+        return False
+    # Fast-path: CLAUDE_PLUGIN_ROOT (env expandido pelo harness no hooks.json).
+    env_root = os.environ.get("CLAUDE_PLUGIN_ROOT")
+    if env_root:
+        try:
+            root_resolved = str(Path(env_root).resolve()).replace("\\", "/")
+            rp = resolved_path.rstrip("/")
+            if rp == root_resolved or rp.startswith(root_resolved + "/"):
+                return True
+        except (OSError, ValueError):
+            pass
+    # Fallback robusto: subir do arquivo ate a raiz procurando o marcador de plugin.
+    try:
+        current = Path(resolved_path)
+        if current.is_file() or current.suffix:
+            current = current.parent
+        while True:
+            marker = current / ".claude-plugin"
+            if (marker / "plugin.json").is_file() or (marker / "marketplace.json").is_file():
+                return True
+            parent = current.parent
+            if parent == current:
+                break
+            current = parent
+    except (OSError, ValueError):
+        return False
+    return False
 
 
 def find_brain_root_from_repo_root(repo_root: str) -> str | None:

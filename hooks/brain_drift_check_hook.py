@@ -45,9 +45,20 @@ def _read_stdin_json():
 
 
 def _find_brain_root(start_dir):
-    """Resolve {slug}-brain/ subindo ate 6 niveis (Brain Root Resolution)."""
+    """Resolve {slug}-brain/ subindo ate 6 niveis (Brain Root Resolution).
+
+    v1.43.3+: se encontrar `.claude-plugin/plugin.json` (ou `marketplace.json`)
+    subindo, faz no-op — estamos DENTRO de um plugin dimmy-dev (ex.: cwd na arvore
+    do plugin, que mora sob o `core/` de um projeto com Brain sibling). Nao e um
+    projeto de trabalho; ler o brain.db do projeto-hospedeiro produz alerta
+    cross-project ruidoso a cada Stop."""
     d = os.path.abspath(start_dir or os.getcwd())
     for _ in range(7):
+        # Guard de plugin: parar a subida se este dir e raiz de um plugin.
+        marker = os.path.join(d, ".claude-plugin")
+        if os.path.isfile(os.path.join(marker, "plugin.json")) \
+                or os.path.isfile(os.path.join(marker, "marketplace.json")):
+            return None
         try:
             for name in os.listdir(d):
                 full = os.path.join(d, name)

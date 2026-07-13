@@ -8,6 +8,10 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.43.3] - 2026-07-13
+
+**Fix de 2 bugs de resolucao de path nos hooks (`brain_reverse_link_hook.py` + `brain_drift_check_hook.py`) — re-projetado a cada provider com paridade.** Os hooks casavam `core/`/`-brain/` em qualquer posicao do path, sem distinguir "projeto" de "dentro da arvore do proprio plugin". BUG 1: o PostToolUse injetava header `core_artifact` espurio nos `.md` do plugin (guard `_is_inside_plugin` via `.claude-plugin/plugin.json` ancestral resolve). BUG 2: o Stop-hook lia o brain.db do projeto-hospedeiro (guard em `_find_brain_root` resolve). Os hooks vivem no bundle privado `_dimmy-dev/hooks/` de cada provider; a re-projecao via `node scripts/project-dimmy.mjs --apply` propagou o delta as 3 projecoes (opencode/codex/antigravity) com **paridade byte-a-byte confirmada** (sha256 identico nas 4 copias de cada hook). So stdlib; validado com fixtures (plugin nao recebe header, projeto real ainda recebe). Sem migracao de schema (chain_continuity). Detalhes em `CHANGELOG.md` [1.43.3].
+
 ## [1.43.2] - 2026-07-12
 
 **Fix de resolucao no motor deterministico do rebuild (`brain_rebuild.py`) — re-projetado a cada provider com paridade.** Correcao de falso-positivos de `broken` no re-derivador: indexacao de `core/` sibling (referenced-only, `is_core=1`) + colapso de `../` + indice reverso node-id->path + parser de lista inline + ids-de-bloco de spec no `section_index`. O hook `brain_rebuild.py` vive no bundle privado `_dimmy-dev/hooks/` de cada provider; a re-projecao via `node scripts/project-dimmy.mjs --apply` propagou o delta as 3 projecoes (opencode/codex/antigravity) com **paridade byte-a-byte confirmada** (sha256 identico nas 4 copias). +103/-6 linhas num unico arquivo; nenhuma mudanca de superficie de descoberta, contagem de manifest, ou fronteira de excecao de namespacing — o escopo estreito deste ledger e tocado so pela propagacao mecanica do arquivo de hook. Sem migracao de schema (patch interno; chain_continuity salta). Detalhes em `CHANGELOG.md` [1.43.2].
