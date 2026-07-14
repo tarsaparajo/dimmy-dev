@@ -4,6 +4,29 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.48.0] - 2026-07-14
+
+Release de **fechamento 360** — uma capacidade nova de qualidade do briefing + retificacoes de arquitetura que deixam o plugin "redondo". Todos os itens sao aditivos/opt-in.
+
+### Added
+- **`/deepen` — Briefing Depth Auditor.** Terceira capacidade de QUALIDADE do briefing (irma de `/foresight` e `/radar`; NAO e posture designer transversal, NAO materializa `core/`). Audita o que JA existe no briefing (+ substratos `core/` canonizados) e encontra o que esta **opaco/sub-detalhado** — jornadas nao narradas, regras vagas, pipelines sem estagios, atores sem fronteira, edge cases silenciosos dentro de fluxos declarados, e sobretudo **decisoes de produto implicitamente abertas** ("X ou Y?") mais baratas de decidir agora (human-gate) do que descobrir abertas na modelagem. Classifica a opacidade em **10 Opacity Classes**; produz um mapa de opacidade + decision cards com **hard human-gate nos P0 de produto**; escreve o detalhamento via `briefing-ingest`; **defere eixos de modelagem ao DAG** (`deferred_axes[]`) sem pre-emptar a lente. Modos `scan` (read-only) e `resolve` (default). CREATE: `skills/deepen/SKILL.md`, `skills/deepen-opacity-classes/SKILL.md` (protocolar), `agents/briefing/briefing-deepen.md` (`color: orange`). Finding soft `briefing_depth_gaps_open` (medium) via `/readiness` + `briefing-radar` §4.7. Momento canonico: apos a familia transversal, antes de `/readiness`; passada `scan` cedo tambem legitima. **Litmus vs `/foresight`:** expansao adiciona o que NAO existe; deepening detalha o que EXISTE.
+- **Categoria W no `/plugin-coherence-check` (`--transversal-family-audit`).** Enforcement da **doutrina anti-ordinal**: findings `transversal_family_ordinal` (medium — "triade"/"Nth vertice"/"N capacidades transversais" em doc vivo) + `transversal_family_chain_drift` (high — cadeia `/harness -> ... -> /security` sem `/data-vision` E `/devops`). Grava a cadeia canonica como literal unico de comparacao; auto-mantida.
+
+### Changed
+- **Doutrina anti-ordinal da familia transversal.** Toda prosa viva deixou de carregar aridade/ordinal ("triade transversal", "terceiro/quarto/quinto vertice", "quatro capacidades transversais") e passou a usar a **cadeia ordenada nomeada** `/harness -> /system-planes -> /data-vision -> /devops -> /security` (ou "membro da familia transversal, apos /X antes de /Y"). ~20 pontos corrigidos em skills, agentes e `_core` (security/devops/data-vision skills + agentes, foresight, radar, product-vision, architecture-vision + writer, council, wave-reviewer, EMPIRICAL_PROTOCOL, PLAYBOOK secao-03/04). Ordinais driftavam a cada insercao de membro (o padrao historico security->devops->data-vision) — a cadeia nomeada nao.
+- **Frontmatter de 4 agentes transversais normalizado.** `empirical-bootstrap`, `project-structure-curator`, `strategic-mapper`, `strategic-definer`: `name:` -> `identifier:` (chave canonica do schema Claude-source, per `manifests/frontmatter-transforms.json`) + `color:` (tabela de cores estendida: empirical-bootstrap cyan, curator blue, dag-derive blue) + `whenToUse`. Conformidade de projecao multi-provider.
+- **`architecture-gate` deduplicado (P17 + dedup).** O embed de ~80KB das 14 camadas (que duplicava o conjunto coeso `cs-strategic-architectural-choices` ja fragmentado por P19 e fazia o proprio agente violar o limite P17 de 20k tokens) foi substituido por **leitura em runtime** via `/brain-query cohesive STRATEGIC_ARCHITECTURAL_CHOICES` — mesmo padrao P16 das 32 lentes com portais. O agente caiu de 96KB para 17KB; diff embed-vs-fragmentos confirmou zero drift (conteudo identico, so deixa de ser copiado). Tabela de referencia cruzada (AGENTS/PLAYBOOK secao-13) atualizada.
+- **Higiene menor:** GUIDE §1.7.x reordenado para a ordem do pipeline (`data-vision` -> `devops` -> `security`; antes `security` vinha antes); `argument-hint` em `/council` e `/council-idea` (agora 100% das skills publicas tem hint). Fronteira vertical do `/foresight` redesenhada (aprofundamento do existente -> `/deepen`).
+
+### Migration
+- `migrations/v1.47.0-to-v1.48.0.md` — `complexity: low`, `auto_applicable: true`, `breaking_changes: false`. Aditiva/opt-in; retificacoes plugin-internas sem impacto em projeto materializado.
+
+### Counts
+- 86 agentes (+1 briefing-deepen), 93 skills (+2: deepen + deepen-opacity-classes), 80 schemas.
+
+### Future work
+- `/observe` e `/next` re-apontadas como candidatas futuras. Divida conhecida registrada: chunking de `_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md` (126KB) — release dedicada.
+
 ## [1.47.0] - 2026-07-14
 
 Release de **auditoria 360** — quatro melhorias cirurgicas que deixam o plugin "redondo" e robusto ponta a ponta, sem alterar contratos existentes. Todos os itens sao aditivos/opt-in; os findings novos so disparam com substratos canonizados/superficies presentes.

@@ -1,7 +1,19 @@
 ---
-name: empirical-bootstrap
+identifier: empirical-bootstrap
 description: Agente bootstrap de prova empirica — interpreta pedido narrativo do operador, detecta arquetipo, propoe estrutura em core/{tema}/, cria arquivos com headers canonicos. Invocado pelo comando /empirical.
 color: cyan
+tools: [Read, Write, Edit, Glob, Grep, Bash]
+whenToUse:
+  - description: "Use este agente quando o operador quer bootstrapar uma prova empirica em core/{tema}/ a partir de um pedido narrativo — detectando o arquetipo (Raspagem, API/MCP, AI/LLM, etc.) e materializando a estrutura de arquivos com headers canonicos. Invocado pelo comando /empirical."
+    examples:
+      - context: "Operador quer registrar validacao empirica de uma integracao"
+        user: "Cria uma prova empirica pra validacao do scraper de precos"
+        assistant: "I'll use the empirical-bootstrap agent to detect the archetype (Raspagem/Browser) and materialize core/price-scraper/ with canonical headers."
+        commentary: "Detecta arquetipo + propoe estrutura + cria arquivos com header canonico."
+      - context: "Operador quer um tema empirico livre"
+        user: "Quero um espaco em core/ pra guardar os JSONs reais que a API do parceiro retorna"
+        assistant: "I'll use the empirical-bootstrap agent to bootstrap core/partner-api/ (arquetipo API/MCP) com os arquivos de saida real + decision log."
+        commentary: "Arquetipo API/MCP; materializa estrutura + headers."
 ---
 
 # Agente Empirical Bootstrap

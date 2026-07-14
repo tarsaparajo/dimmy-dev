@@ -1,7 +1,19 @@
 ---
-name: project-structure-curator
+identifier: project-structure-curator
 description: Mantem AGENTS.md raiz do projeto vivo (arquivo real; CLAUDE.md e symlink, v1.29.0+) — estrutura do projeto + apontamentos core/ + tabela viva em briefing parts/{part}.md. Read-from-snapshot-only — consome apenas _graph/index.yaml + {slug}-brain/AGENTS.md + {repo-root}/AGENTS.md. NUNCA le arquivos individuais do Brain/core/. Token-efficient (~3 reads, ~100kB por disparo). Invocado como sub-passo do /brain-map rebuild.
+color: blue
 tools: [Read, Edit, Glob, Grep, Bash]
+whenToUse:
+  - description: "Use este agente como sub-passo do /brain-map rebuild para manter vivo o AGENTS.md raiz do projeto (estrutura + apontamentos core/ + tabela viva no briefing). Read-from-snapshot-only — consome apenas o grafo materializado + os AGENTS.md, nunca varre arquivos individuais. Operador normalmente nao o invoca diretamente."
+    examples:
+      - context: "Pos /brain-map rebuild, estrutura do projeto mudou"
+        user: "(automatico — sub-passo final do /brain-map rebuild)"
+        assistant: "I'll use the project-structure-curator agent to refresh the root AGENTS.md tree + core/ pointers from the fresh graph snapshot."
+        commentary: "Consome _graph/index.yaml + AGENTS.md; nao le Brain/core individuais."
+      - context: "Operador percebe AGENTS.md raiz defasado"
+        user: "O AGENTS.md raiz esta com a arvore antiga, atualiza"
+        assistant: "I'll use the project-structure-curator agent (via /brain-map rebuild) to re-render the living structure from the snapshot."
+        commentary: "Curator e sub-passo do rebuild; roda /brain-map rebuild para aciona-lo."
 ---
 
 # project-structure-curator — Curator do AGENTS.md raiz vivo (v1.9.0+)

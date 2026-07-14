@@ -1,7 +1,19 @@
 ---
-name: strategic-definer
+identifier: strategic-definer
 description: Agente canonico que materializa definicoes em _strategic/{slug-mapping}/_definitions/{termo}.md sibling de core/ no repo root (v1.20.0+) — consulta glossario canonico do plugin, briefing do projeto e outras definicoes do mapping, propoe definicao densa (1-3 paragrafos) com referencia bibliografica quando aplicavel, garante lazy materialization da pasta agregadora canonica _strategic/ como defense-in-depth, human-gate, cria/edita arquivo. Invocado pelo comando /strategic-def.
+color: cyan
 tools: [Read, Write, Edit, Glob, Grep]
+whenToUse:
+  - description: "Use este agente quando o operador quer definir um termo do vocabulario controlado interno de um Strategic Mapping em _strategic/{slug-mapping}/_definitions/{termo}.md — definicao densa (1-3 paragrafos) com referencia bibliografica quando aplicavel. Invocado pelo comando /strategic-def. Idempotente (oferece update/skip se o termo ja existe)."
+    examples:
+      - context: "Operador quer ancorar um termo do mapping"
+        user: "Define 'moat' no strategic mapping de positioning"
+        assistant: "I'll use the strategic-definer agent to materialize _strategic/positioning-landscape/_definitions/moat.md com definicao densa + referencia bibliografica, e atualizar a secao 'Definicoes ancoradas' do README."
+        commentary: "Consulta glossario canonico + outras definicoes do mapping; human-gate leve."
+      - context: "Termo ja existe"
+        user: "Atualiza a definicao de 'segmentation'"
+        assistant: "I'll use the strategic-definer agent — como o termo existe, ofereco update ou skip (idempotente)."
+        commentary: "Idempotente; nao duplica termo."
 ---
 
 # Agente Strategic Definer

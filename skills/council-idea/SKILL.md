@@ -1,6 +1,7 @@
 ---
 name: council-idea
 description: Council Designer — arquetipo FIXO Good-Idea Council (v1.32.0+) para julgar se uma ideia e boa. Aciona briefing-council com o arquetipo canonico dos 5 conselheiros (Contrarian, First-Principles Thinker, Expansionist, Outsider, Executor) + panorama, turbinados com frameworks/vocabulario do dominio da ideia. Passa a ideia por cada persona-lente, traca um panorama e destila o veredito em core/{request-slug}/ (sem 'council' no nome, com heuristics/ interna). Human-gate quando a projecao esbarra em decisao de produto.
+argument-hint: "[a ideia a julgar — frase ou paragrafo, ex: 'cobrar por assento em vez de por uso']"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 ---

@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.47.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.48.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -35,7 +35,7 @@ Briefing → Modeling (8 ondas + 2 gates) → SDD → Implementing → Evolving
 
 | Fase | O que faz | Agentes |
 |------|-----------|---------|
-| **Briefing** | Captura a visão do produto + capacidades transversais (Product/Architecture Vision, Harness, System Planes, Data Vision, DevOps, Security, grupo de Design). | 17 |
+| **Briefing** | Captura a visão do produto + auditoria de profundidade (`/deepen`) + capacidades transversais (Product/Architecture Vision, Harness, System Planes, Data Vision, DevOps, Security, grupo de Design). | 18 |
 | **Modeling** | 32 lentes em 8 ondas + 2 decision gates. | 37 |
 | **SDD** | Spec-Driven Development: specs, planos, tasks. | 4 |
 | **Implementing** | Execução test-first (TDD) + Eval-Driven Development (EDD) + materialização de entrega (DevOps). | 7 |
@@ -113,8 +113,8 @@ O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder**
 
 | Tipo | Quantidade | Localização |
 |------|-----------|------------|
-| Agentes | **85** | `agents/` |
-| Skills | **91** | `skills/` |
+| Agentes | **86** | `agents/` |
+| Skills | **93** | `skills/` |
 | Schemas | **80** | `schemas/` |
 | Templates | 53 | `templates/` |
 | Migrations | **59** | `migrations/` |
@@ -247,7 +247,8 @@ O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder**
 | Comando | O que faz |
 |---------|-----------|
 | `/ingest` | Ingere conteúdo no briefing estruturado (modo `--from-core` absorve a pasta `core/`). |
-| `/foresight` | Sugestões cirúrgicas de expansão do briefing. |
+| `/foresight` | Sugestões cirúrgicas de expansão do briefing (adiciona o que não existe). |
+| `/deepen` | Auditoria de profundidade do briefing — detalha o que já existe e captura decisões de produto implicitamente abertas antes da modelagem. |
 | `/radar` | Cobertura do briefing vs. ondas de modelagem. |
 | `/readiness` | Avalia prontidão para a próxima transição de fase. |
 | `/council` | Projeta um conselho sob medida de personas-lente para responder a uma solicitação. |

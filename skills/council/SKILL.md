@@ -1,6 +1,7 @@
 ---
 name: council
 description: Council Designer (v1.32.0+) — projeta um conselho sob medida (arquetipo dinamico de personas-lente) para responder a qualquer solicitacao (criar copy, decidir naming/pricing, desenhar fluxo, comparar abordagens), principalmente na fase de briefing. Aciona briefing-council, que projeta o arquetipo -> passa a solicitacao por cada persona-lente -> traca um panorama -> destila a entrega em core/{request-slug}/ (sem 'council' no nome, com heuristics/ interna). Human-gate quando a projecao esbarra em decisao de produto. Sugere /canonize quando estabilizado.
+argument-hint: "[solicitacao a deliberar — ex: 'nomear o produto', 'decidir o modelo de pricing', 'copy da landing', 'comparar abordagens de onboarding']"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 ---
@@ -52,15 +53,17 @@ Para julgar se **uma ideia e boa** com o arquetipo fixo dos 5 conselheiros, use 
 - Grafo materializado atualizado via `/brain-map rebuild`.
 - `metadata.yaml#tracks[<active>].last_activity_at` atualizado.
 
-## Distincao canonica vs /council-idea e vs a triade transversal
+## Distincao canonica vs /council-idea e vs a familia transversal
 
-| Aspecto | `/council` | `/council-idea` | `/harness` · `/system-planes` · `/security` |
-|---------|-----------|-----------------|---------------------------------------------|
+A familia transversal (`/harness` · `/system-planes` · `/data-vision` · `/devops` · `/security`) sao **posture designers** de catalogo canonico fixo; o `/council` e deliberacao multi-perspectiva sob medida.
+
+| Aspecto | `/council` | `/council-idea` | familia transversal (posture designers) |
+|---------|-----------|-----------------|------------------------------------------|
 | Arquetipo | **projetado** sob medida | **fixo** (Good-Idea Council, 5 personas turbinadas) | catalogo canonico fixo por dominio |
-| Uso | criar/decidir/comparar qualquer coisa | julgar se uma ideia e boa | desenhar harness/planes/postura de seguranca |
+| Uso | criar/decidir/comparar qualquer coisa | julgar se uma ideia e boa | desenhar postura (harness/planes/dados/entrega/seguranca) |
 | Personas | dinamicas, do universo da solicitacao | Contrarian/First-Principles/Expansionist/Outsider/Executor | — (dimensoes/planes/dominios) |
-| Pasta | `core/{request-slug}/` (livre, sem 'council') | `core/{request-slug}/` (livre) | `core/harness\|system-planes\|security/` (fixo) |
-| Skill protocolar | `council-archetypes` | `council-archetypes` | `harness-9-dimensions` · `harness-integration-planes` · `security-domains` |
+| Pasta | `core/{request-slug}/` (livre, sem 'council') | `core/{request-slug}/` (livre) | `core/{harness\|system-planes\|data-vision\|devops\|security}/` (fixo) |
+| Skill protocolar | `council-archetypes` | `council-archetypes` | `harness-9-dimensions` · `harness-integration-planes` · `data-vision-domains` · `devops-delivery-domains` · `security-domains` |
 
 ## Posicao no pipeline
 

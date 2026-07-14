@@ -1,6 +1,6 @@
 # Dimmy Dev — Plugin multi-provider (Claude Code + OpenCode + Codex CLI + Antigravity)
 
-**Versao:** 1.47.0
+**Versao:** 1.48.0
 **Natureza:** Sistema operacional de documentacao, evolucao arquitetural e implementacao de codigo — agente schema-driven e spec-driven, **MULTI-PROVIDER** (Claude Code + OpenCode + Codex CLI + Antigravity). Substrato universal `AGENTS.md` (arquivo fisico real) + `CLAUDE.md` (symlink relativo), lido nativamente por qualquer provider (`_core/SUBSTRATE_FILENAME_PROTOCOL.md`); hook canonico provider-agnostico (`hooks/brain_reverse_link_hook.py`) com casca fina de I/O por provider; infra nao-padrao isolada no bundle privado `_dimmy-dev/` por provider home. Pipeline: briefing -> modelagem em ondas (32 lentes) -> Architecture Gate + Stack Gate -> SDD -> implementacao (TDD/EDD), com o grafo do Brain materializado em `_graph/` (indice SQLite derivado dos `.md`). Capacidades transversais opt-in: Product Vision (`/product-vision` — narrativa de visao de produto pre-briefing, materializada em `core/product-vision/`), Harness Engineering (9 Harness Dimensions + 14 Integration Planes + Camadas Transversais), Static Code Quality (Lente 32), Strategic Mapping (camada agnostica ao projeto), Security Posture 360 (`/security` — 12 Security Domains + threat model + pre-gate S1-S3 + stack bindings + protocolo de producao, materializada em `core/security/` + consumo pelos impl agents com `security_fidelity_gap`), DevOps & Delivery (`/devops` — postura de entrega: infra, CI/CD, ambientes, GitOps, materializada em `core/devops/` + executor de implementacao `impl-devops`), Data Vision (`/data-vision` — postura de dados & analytics na altitude do briefing: 11 Data Domains + pre-gate V1-V3 + `_boundary-map.md`, materializada em `core/data-vision/` + consumo pelas Lentes 3/26 e impl agents com `data_vision_fidelity_gap`) e Council (`/council`).
 
 > **Versao e changelog:** a **versao corrente e o arquivo `VERSION`** (espelhado em `.claude-plugin/plugin.json#version` e no campo `**Versao:**` acima). O historico completo vive em `CHANGELOG.md` e `EVOLUTION.md`. Esta secao **`**Natureza:**` descreve o plugin de forma atemporal** — NAO e changelog e NAO deve acumular marcadores `vX.Y.Z` (evita a defasagem que fazia agentes inferirem a versao errada da prosa).
@@ -49,8 +49,8 @@ Opera como harness completo: feedforward (cada fase alimenta a seguinte com arte
 dimmy-dev/
 ├── _core/                     # Verdade fundamental (NUNCA mover para fora)
 │   └── DESIGN_PORTAL/         # v1.41.0+ — doutrina do grupo de Design: 34 arquetipos-lente em 5 familias + DESIGN_TAXONOMY + LENS_APPLICATION_PROTOCOL
-├── agents/                    # Definicoes de agentes (.md com frontmatter) — TOTAL: 85 agentes
-│   ├── briefing/              # 17 agentes: ingest, foresight, radar, resolver, harness, system-planes, security, devops (v1.44.0+), data-vision (v1.46.0+), council, product-vision-writer, architecture-vision-writer (v1.43.0+), product-defense-writer, brand-designer, wireframe-extractor, art-director, brand-asset-producer
+├── agents/                    # Definicoes de agentes (.md com frontmatter) — TOTAL: 86 agentes
+│   ├── briefing/              # 18 agentes: ingest, foresight, deepen (v1.48.0+), radar, resolver, harness, system-planes, security, devops (v1.44.0+), data-vision (v1.46.0+), council, product-vision-writer, architecture-vision-writer (v1.43.0+), product-defense-writer, brand-designer, wireframe-extractor, art-director, brand-asset-producer
 │   ├── modeling/wave-8/       # 5 agentes (v1.23.0+): lens-08-tests, lens-18-evolution, lens-26-analytics, lens-30-support, lens-32-static-code-quality
 │   ├── modeling/              # 32 agentes de lente (v1.23.0+) + 2 gates + phase-2-orchestrator + decision-axes-gate + abstraction-foresight
 │   │   ├── wave-0/ a wave-8/  # Agentes por onda
@@ -69,6 +69,8 @@ dimmy-dev/
 │   ├── ingest/SKILL.md        # /ingest — ingere conteudo no briefing (postura GDD v1.14.0+)
 │   ├── foresight/SKILL.md     # /foresight — sugestoes de expansao (postura GDD + Schema-First Multi-Lente v1.14.0+)
 │   ├── foresight-presentation/SKILL.md  # (v1.14.0+) referencia interna — 4 invariantes + 3 cartoes arquetipicos consumidos pelo briefing-foresight
+│   ├── deepen/SKILL.md        # /deepen — Briefing Depth Auditor (v1.48.0+; modos scan/resolve; aprofunda o existente + captura decisao de produto aberta)
+│   ├── deepen-opacity-classes/SKILL.md  # (v1.48.0+) referencia interna — 10 Opacity Classes + decision cards + boundary map + regra de deferral ao DAG
 │   ├── harness/SKILL.md       # /harness — Cognitive Harness Designer (v1.21.0+; modos list/enrich/--agent=/refresh)
 │   ├── system-planes/SKILL.md # /system-planes — System Integration Planes Designer (v1.21.0+; modos list/enrich/--plane=/refresh)
 │   ├── security/SKILL.md      # /security — Security Posture Designer (v1.27.0+; modos list/enrich/--domain=/refresh)
@@ -349,6 +351,7 @@ Cores no frontmatter dos agentes seguem mapeamento por **fase + papel canonico**
 | Phase 2 orchestrator               | `cyan`     | Reprocessamento + variabilidade pos-stack                            |
 | Briefing — ingest                  | `blue`     | Captura inicial — cor "entrada"                                      |
 | Briefing — foresight               | `green`    | Sugestoes generativas — cor "criativa"                               |
+| Briefing — deepen                  | `orange`   | Briefing Depth Auditor (v1.48.0+) — captura de decisao aberta + transicao briefing->modelagem; cor "transicao" (espelha evolving-router) |
 | Briefing — radar                   | `yellow`   | Cobertura/diagnostico — cor "estrutural"                             |
 | Briefing — resolver                | `red`      | Resolucao de bloqueio — cor "alerta"                                 |
 | Briefing — harness                 | `green`    | Cognitive Harness Designer (v1.21.0+) — sugestoes generativas        |
@@ -357,7 +360,7 @@ Cores no frontmatter dos agentes seguem mapeamento por **fase + papel canonico**
 | Briefing — devops                  | `yellow`   | DevOps & Delivery Architect (v1.44.0+) — plataforma/entrega; cor estrutural (como Wave 7 Platform e git-ops) |
 | Briefing — data-vision             | `cyan`     | Data & Analytics Vision Designer (v1.46.0+) — dados como fronteira semantica; cor "boundary" (espelha Wave 4 e impl-backend) |
 | Briefing — council                 | `purple`   | Council Designer (v1.32.0+) — deliberacao multi-perspectiva transversal |
-| Briefing — product-vision          | `orange`   | Product Vision Writer — capacidade transversal pre-briefing; cor de transicao/fluxo (unica nao-usada na familia briefing) |
+| Briefing — product-vision          | `orange`   | Product Vision Writer — capacidade transversal pre-briefing; cor de transicao/fluxo (compartilhada com briefing-deepen, v1.48.0+ — ambos operam na transicao para a modelagem) |
 | Briefing — product-defense          | `cyan`     | Product Defense Writer (v1.41.0+) — defesa verbal + lexico; grupo de Design |
 | Briefing — brand-designer           | `magenta`  | Brand Designer (v1.41.0+) — identidade de marca; cor criativa |
 | Briefing — wireframe-extractor      | `yellow`   | Wireframe Extractor (v1.41.0+) — esqueleto estrutural; cor estrutural |
@@ -389,6 +392,9 @@ Cores no frontmatter dos agentes seguem mapeamento por **fase + papel canonico**
 | Transversal — self-improve         | `orange`   | Auto-evolucao — cor "transicao"                                      |
 | Transversal — strategic-mapper     | `magenta`  | Materializa conhecimento estrategico estruturado (v1.17.0+)         |
 | Transversal — strategic-definer    | `cyan`     | Define vocabulario controlado interno ao mapping (v1.17.0+)         |
+| Transversal — empirical-bootstrap  | `cyan`     | Bootstrap de prova empirica em core/ — fronteira/entrada (v1.15.0+) |
+| Transversal — project-structure-curator | `blue` | Indexacao/mapa — sub-passo do /brain-map rebuild (v1.9.0+)          |
+| Transversal — dag-derive           | `blue`     | Derivacao do DAG a partir do Portal — indexacao/grafo (v1.35.0+)    |
 
 **Cores aceitas pelo Claude Code:** `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `purple`, `orange`. Outras cores nao sao reconhecidas. Novos agentes devem seguir o mapeamento acima — divergencia exige justificativa em PR ou changelog.
 
@@ -500,7 +506,7 @@ Detalhamento operacional canonico em `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-
 | DECISION_AXES_BY_LENS.md | decision-axes-gate, agentes de lente (referencia), MODELING_PORTAL (sincronia bidirecional) | Catalogo de eixos por lente — fonte do DAG. Sincronizado com `MODELING_PORTAL/core/lens-NN-{slug}/axis-cross.md` em v1.13.0+. |
 | MODELING_AND_STACK_PIPELINE.md | Agentes de gate, phase-2-orchestrator, gap-radar, decision-axes-gate, wave-reviewer | Sequenciamento, autorregulacao, fase 2, DAG por onda, review pos-onda |
 | SDD_PIPELINE.md | 4 agentes de SDD + spec-reviewer | Logica de specs, fatias, tasks, contratos; spec-reviewer le este arquivo para entender estrutura de delivery-cut e slice-spec |
-| STRATEGIC_ARCHITECTURAL_CHOICES.md (indice) + STRATEGIC_ARCHITECTURAL_CHOICES/ (15 fragmentos) | architecture-gate.md, self-improve | **Fragmentado por P19 em v1.2.2** — conjunto coeso `cs-strategic-architectural-choices`: 14 camadas + sintese horizontal. Architecture-gate embute o conteudo NA INTEGRA; auto-melhoria le via `/brain-query cohesive STRATEGIC_ARCHITECTURAL_CHOICES` |
+| STRATEGIC_ARCHITECTURAL_CHOICES.md (indice) + STRATEGIC_ARCHITECTURAL_CHOICES/ (15 fragmentos) | architecture-gate.md, self-improve | **Fragmentado por P19 em v1.2.2** — conjunto coeso `cs-strategic-architectural-choices`: 14 camadas + sintese horizontal. **v1.48.0+: architecture-gate le o conjunto coeso em RUNTIME** via `/brain-query cohesive STRATEGIC_ARCHITECTURAL_CHOICES` (antes embutia NA INTEGRA — o embed de 80KB foi removido, dedup do substrato + conformidade P17 do proprio agente); auto-melhoria le pela mesma rota |
 | APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md | claude-md-generator.md | Template de instrucoes globais NA INTEGRA |
 | ARCHITECTURAL_PLAYBOOK.md (indice) + ARCHITECTURAL_PLAYBOOK/ (15 fragmentos) | self-improve.md, plugin-coherence-check, todos os agentes (mapa) | **Fragmentado por P19 em v1.2.2** — conjunto coeso `cs-architectural-playbook`: 15 secoes (§0–§14). Auto-melhoria le via `/brain-query cohesive ARCHITECTURAL_PLAYBOOK`; agentes consumidores em runtime referenciam secoes individuais |
 | COHESIVE_FRAGMENTATION_PROTOCOL.md (v1.2.0+) | Todos os agentes/skills write-enabled e revisores | Protocolo canonico de P19 — gramatica de fragmentacao coesa: indice + parts + frontmatter contratual + banner + edges `derived_from`/`sibling_of` + `cohesive_sets` em graph snapshot + finding `partial_substrate_read` |

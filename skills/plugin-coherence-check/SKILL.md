@@ -1,6 +1,6 @@
 ---
 description: "Diff entre arquivos canonicos de _core/ e PLUGIN_BRIEFING.md + auditoria estrutural cruzada entre _core/, agentes, skills, schemas, templates e migrations/. Read-only — reporta dissonancias, nao altera arquivos. v1.25.0+ ganha modos: --version-marker-audit (drift entre plugin.json/VERSION/codex plugin.json/CLAUDE.md/PLAYBOOK/README/GUIDE/hero — bump-targets de _core/BUMP_PROTOCOL.md), --orphan-skills (detectar skills mortas sem consumidor), --migration-index-audit (drift README.md migrations vs arquivos fisicos), --materialized-claude-md (drift entre CLAUDE.md de projeto e Brain real). v1.31.0+ ganha --substrate-filename (findings substrate_filename_violation + substrate_filename_doc_drift — Principio do Output Unico AGENTS.md)."
-argument-hint: "[--strict | --summary | --section <nome> | --structural | --full | --version-marker-audit | --orphan-skills | --migration-index-audit | --materialized-claude-md | --substrate-filename]"
+argument-hint: "[--strict | --summary | --section <nome> | --structural | --full | --version-marker-audit | --orphan-skills | --migration-index-audit | --materialized-claude-md | --substrate-filename | --transversal-family-audit]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Glob, Grep]
@@ -29,6 +29,7 @@ Read-only. Nao altera arquivos. Apenas reporta.
 - `--migration-index-audit` (v1.25.0+): detecta drift entre `migrations/README.md` indice e arquivos fisicos. Findings novos `migration_file_orphan` (arquivo `v{X}-to-v{Y}.md` sem entry no README) e `migration_index_orphan` (entry no README sem arquivo fisico). Estende Categoria G existente.
 - `--materialized-claude-md` (v1.25.0+): finding novo `materialized_claude_md_drift` — audita CLAUDE.md de projeto materializado (mantido pelo `project-structure-curator`) contra estado real do Brain (`metadata.yaml#plugin_version` vs linha "Plugin: dimmy-dev vX.Y.Z"; `briefing/briefing.md#frontmatter.version` vs linha "Briefing atual: vX.Y.Z (iteracao N)"; estrutura de pastas declarada vs real via Glob). Exige projeto materializado disponivel. **(v1.31.0+)** ganha tambem o guard `substrate_filename_violation` por location (ver Categoria V).
 - `--substrate-filename` (v1.31.0+): findings `substrate_filename_violation` (write-hole de codigo/procedimento: CLAUDE.md arquivo regular onde se espera symlink, ou agente write-enabled com Write/Edit em path CLAUDE.md) + `substrate_filename_doc_drift` (residuo de prosa: doc/skill/schema que nomeia CLAUDE.md como output gerado sem qualificador "symlink"/"AGENTS.md real"). Enforcement do **Principio do Output Unico — AGENTS.md** (`_core/SUBSTRATE_FILENAME_PROTOCOL.md`). Ver Categoria V.
+- `--transversal-family-audit` (v1.48.0+): findings `transversal_family_ordinal` (medium — ordinal/aridade da familia transversal em doc vivo: "triade", "Nth vertice", "N capacidades transversais") + `transversal_family_chain_drift` (high — cadeia `/harness -> ... -> /security` sem `/data-vision` E `/devops` no meio). Enforcement da **doutrina anti-ordinal** (cadeia canonica ordenada nomeada, nunca ordinal). Incluida em `--structural`/`--full`. Ver Categoria W.
 - (vazio): relatorio documental completo, sem flag de falha.
 
 ## Instrucoes
@@ -432,6 +433,26 @@ Enforcement do **Principio do Output Unico — AGENTS.md** (`_core/SUBSTRATE_FIL
 
 3. **Mensagem orientativa:** "O Principio do Output Unico (`_core/SUBSTRATE_FILENAME_PROTOCOL.md`) exige AGENTS.md real + CLAUDE.md symlink. Violacao de codigo (`substrate_filename_violation`) = corrigir o agente/passo para escrever AGENTS.md + ensure-symlink. Drift de prosa (`substrate_filename_doc_drift`) = reescrever o wording para 'AGENTS.md (com CLAUDE.md symlink)'."
 
+### W) Familia transversal — arity/ordinal/chain drift (v1.48.0+) — `--transversal-family-audit`
+
+Enforcement da **doutrina anti-ordinal** da familia transversal: prosa VIVA nunca carrega aridade literal ("triade", "trinca transversal", "quatro capacidades transversais") nem ordinais posicionais ("terceiro/quarto/quinto/sexto vertice", "Nth vertice") para a familia — porque cada insercao de um membro novo (o padrao historico: security -> devops -> data-vision) faz esses literais driftarem em cascata. A referencia canonica e a **cadeia ordenada nomeada**, nao um ordinal.
+
+**Cadeia canonica (literal unico de comparacao desta categoria — atualizar aqui na mesma release que inserir membro novo):**
+
+```
+/harness -> /system-planes -> /data-vision -> /devops -> /security
+```
+
+Dois findings, varrendo docs VIVOS (`skills/`, `agents/`, `_core/` EXCETO `ARCHITECTURAL_PLAYBOOK/secoes/secao-10-versionamento.md` e `PLUGIN_BRIEFING/parts/05-operacao-e-meta.md`; `AGENTS.md`, `README.md`, `GUIDE.md`). **ISENTOS** (historicos, congelados por `_core/BUMP_PROTOCOL.md` §4): secao-10, parts/05, `CHANGELOG.md`, `EVOLUTION.md`, `migrations/`:
+
+1. **Finding `transversal_family_ordinal`** (severidade `medium`) — grep por: (a) `(triade|trinca)` a <= 40 chars de "transversal"; (b) `(terceiro|quarto|quinto|sexto)\s+vertice` e `\do?\s+vertice` referindo a familia; (c) `(quatro|cinco|seis|N)\s+capacidades transversais` (numeral + "capacidades transversais"). Correcao: substituir por "membro da familia transversal (apos /X, antes de /Y)" (forma de pertencimento) ou pela cadeia canonica literal (forma de enumeracao).
+
+2. **Finding `transversal_family_chain_drift`** (severidade `high`) — grep por uma cadeia `/harness ->` que alcance `/security` **sem** conter `/data-vision` E `/devops` no meio (regex: `harness` seguido de `system-planes` seguido de `security` na mesma frase/linha, sem `data-vision` nem `devops` entre eles). Isto pega cadeias-stale escritas antes das insercoes de data-vision (v1.46.0) e devops (v1.44.0). Correcao: reescrever a cadeia para a canonica completa.
+
+3. **Mensagem orientativa:** "A familia transversal usa **cadeia ordenada nomeada**, nunca ordinal/aridade — ordinais driftam quando um membro novo entra. Substituir por 'membro da familia transversal (apos /X, antes de /Y)' ou pela cadeia canonica `/harness -> /system-planes -> /data-vision -> /devops -> /security`. Ver Categoria W + `_core/EMPIRICAL_PROTOCOL.md`."
+
+Incluida em `--structural` e `--full`. Ao inserir um membro novo na familia (release futura), a cadeia canonica literal desta categoria e atualizada na MESMA release — a categoria e auto-mantida.
+
 ### Estrutura do relatorio estrutural
 
 ```yaml
@@ -478,6 +499,8 @@ plugin_structural_audit:
     substrate_filename_violation: []             # NOVO em v1.31.0 (Categoria V — substrate-filename; write-hole, severidade critical)
     substrate_filename_doc_drift: []             # NOVO em v1.31.0 (Categoria V — substrate-filename; residuo de prosa, severidade medium)
     tdd_edd_duplication: []                      # NOVO em v1.25.0 (Categoria B — wave-reviewer cross-lens Lens 8/Lens 21)
+    transversal_family_ordinal: []               # NOVO em v1.48.0 (Categoria W — transversal-family-audit; ordinal/aridade, severidade medium)
+    transversal_family_chain_drift: []           # NOVO em v1.48.0 (Categoria W — transversal-family-audit; cadeia sem data-vision+devops, severidade high)
   totals:
     by_category: { ... }
     critical: integer

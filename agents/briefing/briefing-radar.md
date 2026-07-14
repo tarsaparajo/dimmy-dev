@@ -215,11 +215,30 @@ Apos o calculo do `readiness_score`, avaliar se o projeto tem **superficie de ri
      dimension: "security_posture"
      finding_type: "security_posture_not_materialized"   # v1.28.0+
      severity: "medium"
-     recommendation: "Rodar /security enrich (apos /harness + /system-planes) para mapear a postura de seguranca em core/security/ antes da modelagem. Alimenta a Lente 16 (Risks) na Onda 1. Aplica-se a qualquer arquetipo de projeto."
+     recommendation: "Rodar /security enrich (por ultimo na familia transversal, apos /harness + /system-planes + /data-vision + /devops) para mapear a postura de seguranca em core/security/ antes da modelagem. Alimenta a Lente 16 (Risks) na Onda 1. Aplica-se a qualquer arquetipo de projeto."
      blocking: false
      wave_impact: [1]
    ```
-4. **Politica:** este finding **NUNCA** forca `readiness_score = 0.0` — e recomendacao soft, analogo a `core_drift`. Projeto sem superficie de risco relevante nao emite o finding. A trinca transversal recomendada antes da modelagem e `/harness` -> `/system-planes` -> `/security`.
+4. **Politica:** este finding **NUNCA** forca `readiness_score = 0.0` — e recomendacao soft, analogo a `core_drift`. Projeto sem superficie de risco relevante nao emite o finding. A familia transversal recomendada antes da modelagem e `/harness` -> `/system-planes` -> `/data-vision` -> `/devops` -> `/security`.
+
+### 4.7 Finding `briefing_depth_gaps_open` (v1.48.0+, soft — nao bloqueante)
+
+Apos o calculo do `readiness_score`, avaliar se o briefing tem **complexidade relevante** e se a **profundidade** foi auditada via `/deepen`:
+
+1. Detectar complexidade relevante: o briefing declara **>= 2** jornadas, dominios/bounded contexts, ou pipelines. (Produto trivial de superficie unica nao emite o finding.)
+2. Ler o frontmatter `depth_audit` do briefing.
+3. Se ha complexidade relevante **e** (`depth_audit` ausente **OU** `depth_audit.open_p0 > 0`): adicionar a `readiness_gaps[]`:
+   ```yaml
+   - gap: "briefing_depth_gaps_open"
+     dimension: "briefing_depth"
+     finding_type: "briefing_depth_gaps_open"   # v1.48.0+
+     severity: "medium"
+     recommendation: "Rodar /deepen (apos a familia transversal, antes da modelagem) para auditar profundidade — jornadas nao narradas, regras vagas, e decisoes de produto implicitamente abertas. Decisoes P0 abertas propagariam suposicoes caras na modelagem."
+     open_p0: "{depth_audit.open_p0 ou 'nao-auditado'}"
+     blocking: false
+     wave_impact: []
+   ```
+4. **Politica:** este finding **NUNCA** forca `readiness_score = 0.0` — e recomendacao soft, analogo a `core_drift` e `security_posture_not_materialized`. Mede PROFUNDIDADE (o presente esta detalhado?), complementar a cobertura que este radar mede (as dimensoes estao presentes?). Um `depth_audit` recente com `open_p0: 0` suprime o finding.
 
 ### 4.8 `_strategic/` EXCLUIDO da varredura (v1.24.0+)
 

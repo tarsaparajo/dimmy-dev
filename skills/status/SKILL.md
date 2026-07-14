@@ -114,6 +114,9 @@ Coletar e exibir:
     Ordem canonica: /product-vision -> /architecture-vision -> /harness -> /system-planes -> /data-vision -> /devops -> /security
     ```
   Capacidade nao-aplicavel ao arquetipo do projeto (ex.: /harness sem componente agentico) e marcada `n/a` em vez de `ausente` (nao e lacuna). Este bloco e informativo — nao bloqueia nem penaliza; as recomendacoes soft vivem em `/readiness briefing`.
+- **Profundidade do briefing (v1.48.0+)** — ler o frontmatter `depth_audit` do briefing da track ativa:
+  - Ausente: `Profundidade (/deepen): nao-auditada` (informativo — nao e lacuna se o briefing e trivial).
+  - Presente: exibir `Profundidade (/deepen): auditada em {last_run_at} | P0 aberto: {open_p0} | total aberto: {open_total} | eixos deferidos ao DAG: {len(deferred_axes)}`. Se `open_p0 > 0`, marcar enfatico — ha decisao de produto aberta que a modelagem propagaria como suposicao (sugerir `/deepen resolve`).
 - **Drift `core_drift_index` ativo (v1.8.0+)** — ler `{slug}-brain/_graph/index.yaml#core_drift_index[]`:
   - Vazio: ok (zero drift)
   - Nao-vazio: contar por severidade e exibir resumo:

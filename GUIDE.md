@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.47.0
+**Versao do plugin:** v1.48.0
 
 ## Visao Geral
 
@@ -285,7 +285,7 @@ Detalhes em `_core/STRATEGIC_MAPPING_PROTOCOL.md` + skills doutrinarias `strateg
 
 ### 1.7. Harness Engineering Suite — Cognitive Harness + System Planes + EDD (v1.21.0+)
 
-Capacidades transversais opt-in que materializam verdade empirica em `core/` antes da modelagem. As duas primeiras (`/product-vision`, `/architecture-vision`) sao a **camada de visao upstream** — nao-vinculante (os gates congelam), recomendada como ponto de partida de qualquer projeto. Segue a trinca agentica (Harness, System Planes, EDD) — para projetos com componentes agenticos (LLMs, agentes, RAG). `/security` (v1.27.0+) e a **Security Posture** — aplica-se a **qualquer arquetipo de projeto** e roda como passada adversarial final. `/data-vision` (v1.46.0+) e a **Data & Analytics Vision**: aplica-se a **qualquer projeto que produza ou consuma dados** e roda **apos** `/system-planes`, **antes** de `/devops`. O **grupo de Design** (Brand & Front-end) e a familia transversal para produtos com front-end, antes da modelagem de UI. Ordem canonica da familia: `/product-vision -> /architecture-vision -> /harness -> /system-planes -> /data-vision -> /devops -> /security` (antes de `/readiness`). Capacidades complementares:
+Capacidades transversais opt-in que materializam verdade empirica em `core/` antes da modelagem. As duas primeiras (`/product-vision`, `/architecture-vision`) sao a **camada de visao upstream** — nao-vinculante (os gates congelam), recomendada como ponto de partida de qualquer projeto. Seguem `/harness` (ambiente cognitivo do agente) e `/system-planes` (fronteiras do sistema) — para projetos com componentes agenticos (LLMs, agentes, RAG); `/data-vision` (v1.46.0+) e a **Data & Analytics Vision** para qualquer projeto que produza ou consuma dados; `/devops` (v1.44.0+) e a **postura de entrega**; `/security` (v1.27.0+) e a **Security Posture**, que roda como passada adversarial final. O **grupo de Design** (Brand & Front-end) e a familia transversal para produtos com front-end, antes da modelagem de UI. Ordem canonica da familia: `/product-vision -> /architecture-vision -> /harness -> /system-planes -> /data-vision -> /devops -> /security` (antes de `/readiness`). Capacidades complementares:
 
 #### 1.7.1. Product Vision Writer — `/product-vision`
 
@@ -412,83 +412,9 @@ core/system-planes/
 
 **Apos materializacao:** rode `/canonize core/system-planes/` quando estabilizado.
 
-#### 1.7.5. Security Posture Designer — `/security`
+#### 1.7.5. Data & Analytics Vision Designer — `/data-vision`
 
-Materializa em `core/security/` a **postura de seguranca transversal** do projeto seguindo os **12 Security Domains canonicos** (applicability-gated), com postura explicita de **senior cybersecurity foresight analyst**. Le o briefing + todo o `core/` (incluindo `core/harness/` e `core/system-planes/` como insumos) para cobrir do fundamental ao foresight: sanitizacao, prompt injection, RLS/owner-isolation, nao-exposicao de chaves server-only (`.env`/middleware/API routes/Server Actions/RSC), abuso/rate-limit, DoS financeiro (Denial-of-Wallet), CORS, code-execution sandbox, privacy/compliance.
-
-**Quando usar:**
-- **Por ultimo na familia transversal — apos `/harness` + `/system-planes` + `/data-vision` + `/devops`, antes de `/readiness`** (passada adversarial que cobre tambem o desenho de entrega).
-- Quando quer fechar o maximo de brechas de seguranca no `core/` antes de partir para a modelagem.
-- Projeto de **qualquer arquetipo** — dominios nao-aplicaveis sao flagged com justificativa.
-
-**Modos:** simetricos ao `/harness` (`list`, `enrich`, `enrich --domain=<id>`, `refresh`).
-
-**Security 360 (v1.45.0+):**
-- **Insumos upstream:** consome `core/architecture-vision/` + `core/devops/` (alem de harness + system-planes) — a passada de seguranca cobre o desenho de entrega (supply-chain/CI-CD hardening precisa do devops existir).
-- **Pre-gate leve S1-S3** (nao-bloqueante): jurisdicoes/regimes de compliance, postura de authn (own/IdP/platform), apetite de risco → `_posture-decisions.md`.
-- **Stack bindings** por dominio quando a stack foi declarada.
-- **Protocolo de producao** `security-production-protocol` da densidade acionavel as medidas (o *como* concreto: headers/CSP, rate-limit, hashing, OIDC, sandbox, RLS).
-- **Ciclo de implementacao:** na implementacao, `impl-backend`/`impl-executor` consultam os controles em superficie sensivel e `impl-reviewer` verifica `security_fidelity_gap` (segredo hardcoded e cross-tenant leak = bloqueio).
-- **Compliance folding:** NAO existe `/compliance` — a Lente 20 (Governance) consome `privacy-compliance.md` + `_posture-decisions.md` como lar de modelagem da conformidade.
-
-**O que materializa:**
-
-```
-core/security/
-├── README.md                         # postura geral + arquetipo de ameaca + indice + dominios aplicaveis
-├── _threat-model.md                  # atacante x ativo x vetor + STRIDE + trust boundaries
-├── _transversal-invariants.md        # ~12 invariantes (fail-closed, least-privilege, secrets-never-client, owner-isolation...)
-├── _owasp-coverage.md                # OWASP Web + API + LLM Top 10 (applicability-gated)
-└── {domain}.md                       # 1 doc por Security Domain aplicavel — medidas densas [declarado|foresight, P0/P1/P2]
-```
-
-**Postura canonica:**
-- **NAO modela** — declara medidas densas (1-3 linhas, contextualizadas ao projeto) para destrinchamento na Lente 16 (Risks).
-- Cada medida marcada `[declarado|foresight, P0/P1/P2]`; **gaps P0 de foresight nao-cravados no briefing NAO sao silenciados** pela canonizacao (doutrina foresight-gap-nao-silenciado).
-- Vocabulario canonico da skill protocolar `security-domains`.
-- Densidade tecnica + verbosidade minima (estilo listagem).
-
-**Apos materializacao:** rode `/canonize core/security/` quando estabilizado — Lente 16 Risks consome obrigatoriamente.
-
-#### 1.7.6. DevOps & Delivery Architect — `/devops`
-
-Materializa em `core/devops/` a **postura de entrega transversal** do projeto seguindo os **12 DevOps Delivery Domains canonicos** (applicability-gated), com postura explicita de **senior platform & delivery engineer** — o **quarto vertice da familia transversal**. Le o briefing + todo o `core/` (incluindo `core/architecture-vision/`, `core/harness/` e `core/system-planes/` como insumos) e desenha, com melhores praticas, como o sistema e provisionado, construido, testado, promovido, entregue e operado: infra, automacao, CI/CD (ex: GitHub Actions), tooling, padronizacao/governanca, topologia de ambientes e GitOps. Serve **qualquer arquetipo de plataforma** (cloud primitives / PaaS / hibrido / container platform).
-
-**Pre-gate D1-D5 (postura de plataforma) — antes de `enrich`:**
-- **D1 — Arquetipo de plataforma (OBRIGATORIA, bloqueia o enrich):** cloud primitives | PaaS gerenciado | hibrido | container platform.
-- **D2** topologia de ambientes · **D3** postura de entrega · **D4** postura IaC/GitOps · **D5** postura de operacao (recomendacao minerada dos insumos; o que o operador nao decidir, o agente decide e destaca).
-- Nomes concretos de stack citados vao para `_platform-signals.md` (nao-vinculante); com `signal_class: operator_selected` viram **sugestao primaria do Stack Gate** (o gate so diverge por contrariedade explicita). **Nada congela stack** — o Stack Gate e o freeze.
-
-**Quando usar:**
-- **Apos `/harness`, `/system-planes` e `/data-vision`, antes de `/security`** (posicao canonica na pipeline transversal).
-- Quando quer desenhar infra/CI-CD/ambientes/GitOps no `core/` antes de partir para a modelagem.
-- **Qualquer produto destinado a producao** — dominios nao-aplicaveis sao flagged com justificativa.
-
-**Modos:** simetricos ao `/harness` (`list`, `enrich`, `enrich --domain=<id>`, `refresh` com reconciliacao pos-Stack-Gate).
-
-**O que materializa:**
-
-```
-core/devops/
-├── README.md                         # arquetipo de plataforma + resumo D1-D5 + dominios aplicaveis + insumos
-├── _decisions-pre-gate.md            # registro D1-D5 (quem decidiu: operador | agente-default)
-├── _platform-signals.md             # sinais de stack nao-vinculantes (signal_class: operator_selected | mentioned)
-├── _delivery-invariants.md           # invariantes de entrega (build-once-promote-many, zero ClickOps, OIDC, rollback-first...)
-├── _pipeline-map.md                  # mapa macro provisionamento -> build -> CI -> promotion -> CD -> operacao
-└── {domain}.md                       # 1 doc por DevOps Delivery Domain aplicavel — medidas densas [declarado|foresight, P0/P1/P2]
-```
-
-**Postura canonica:**
-- **NAO modela** — declara medidas densas para destrinchamento nas Lentes 23 (Platform) e 25 (Release).
-- **NAO congela stack** e **NAO aplica infra** — o `impl-devops` materializa na implementacao e valida ate `plan`/`dry-run`; o deploy real e human-gated.
-- Vocabulario canonico das skills `devops-delivery-domains` (taxonomia) + `devops-production-protocol` (praticas concretas).
-- Fronteira com Security: devops possui a **mecanica** da entrega; security possui os **requisitos** de hardening.
-
-**Apos materializacao:** rode `/canonize core/devops/` quando estabilizado — Lentes 23 (Platform) e 25 (Release) consomem obrigatoriamente; na implementacao, o `impl-devops` (task com `devops_required: true`) materializa IaC/pipelines/config/runbooks e o `impl-reviewer` verifica fidelidade (`devops_fidelity_gap`).
-
-#### 1.7.7. Data & Analytics Vision Designer — `/data-vision`
-
-Materializa em `core/data-vision/` a **postura de dados & analytics transversal** do projeto na **altitude do briefing**, seguindo os **11 Data Domains canonicos** (applicability-gated), com postura explicita de **senior data & analytics architect** — a **quinta capacidade transversal** da familia. Le o briefing + todo o `core/` (incluindo `core/architecture-vision/`, `core/harness/` e `core/system-planes/` como insumos) e desenha a visao de dados: topologia de plano de dados, estrategia de sinais de produto, catalogo de data products, contratos de dados, doutrina de qualidade, escopo de lineage/proveniencia, prontidao de experimentacao, loop de ativacao analitica, intencao de tiering/retencao, proveniencia de dados para IA e consistencia de dados cross-surface. **Complementa — nunca duplica** — a Lente 3 (Data, substrato fisico) e a Lente 26 (Analytics, disciplina analitica), que aprofundam depois.
+Materializa em `core/data-vision/` a **postura de dados & analytics transversal** do projeto na **altitude do briefing**, seguindo os **11 Data Domains canonicos** (applicability-gated), com postura explicita de **senior data & analytics architect** — **membro da familia transversal** (apos `/system-planes`, antes de `/devops`). Le o briefing + todo o `core/` (incluindo `core/architecture-vision/`, `core/harness/` e `core/system-planes/` como insumos) e desenha a visao de dados: topologia de plano de dados, estrategia de sinais de produto, catalogo de data products, contratos de dados, doutrina de qualidade, escopo de lineage/proveniencia, prontidao de experimentacao, loop de ativacao analitica, intencao de tiering/retencao, proveniencia de dados para IA e consistencia de dados cross-surface. **Complementa — nunca duplica** — a Lente 3 (Data, substrato fisico) e a Lente 26 (Analytics, disciplina analitica), que aprofundam depois.
 
 **Pre-gate V1-V3 (postura analitica) — nao-bloqueante, antes de `enrich`:**
 - **V1 — postura analitica:** ambicao analitica do produto (do reporting basico ao data-as-product).
@@ -529,6 +455,80 @@ core/data-vision/
 **Fidelity gap:** na implementacao, o `impl-reviewer` verifica `data_vision_fidelity_gap` (§3.8, severidade `high`) — **PII em evento ou corpus** e bloqueio via `security_fidelity_gap`.
 
 **Apos materializacao:** rode `/canonize core/data-vision/` quando estabilizado — Lentes 3 (Data) e 26 (Analytics) consomem obrigatoriamente.
+
+#### 1.7.6. DevOps & Delivery Architect — `/devops`
+
+Materializa em `core/devops/` a **postura de entrega transversal** do projeto seguindo os **12 DevOps Delivery Domains canonicos** (applicability-gated), com postura explicita de **senior platform & delivery engineer** — **membro da familia transversal** (apos `/data-vision`, antes de `/security`). Le o briefing + todo o `core/` (incluindo `core/architecture-vision/`, `core/harness/` e `core/system-planes/` como insumos) e desenha, com melhores praticas, como o sistema e provisionado, construido, testado, promovido, entregue e operado: infra, automacao, CI/CD (ex: GitHub Actions), tooling, padronizacao/governanca, topologia de ambientes e GitOps. Serve **qualquer arquetipo de plataforma** (cloud primitives / PaaS / hibrido / container platform).
+
+**Pre-gate D1-D5 (postura de plataforma) — antes de `enrich`:**
+- **D1 — Arquetipo de plataforma (OBRIGATORIA, bloqueia o enrich):** cloud primitives | PaaS gerenciado | hibrido | container platform.
+- **D2** topologia de ambientes · **D3** postura de entrega · **D4** postura IaC/GitOps · **D5** postura de operacao (recomendacao minerada dos insumos; o que o operador nao decidir, o agente decide e destaca).
+- Nomes concretos de stack citados vao para `_platform-signals.md` (nao-vinculante); com `signal_class: operator_selected` viram **sugestao primaria do Stack Gate** (o gate so diverge por contrariedade explicita). **Nada congela stack** — o Stack Gate e o freeze.
+
+**Quando usar:**
+- **Apos `/harness`, `/system-planes` e `/data-vision`, antes de `/security`** (posicao canonica na pipeline transversal).
+- Quando quer desenhar infra/CI-CD/ambientes/GitOps no `core/` antes de partir para a modelagem.
+- **Qualquer produto destinado a producao** — dominios nao-aplicaveis sao flagged com justificativa.
+
+**Modos:** simetricos ao `/harness` (`list`, `enrich`, `enrich --domain=<id>`, `refresh` com reconciliacao pos-Stack-Gate).
+
+**O que materializa:**
+
+```
+core/devops/
+├── README.md                         # arquetipo de plataforma + resumo D1-D5 + dominios aplicaveis + insumos
+├── _decisions-pre-gate.md            # registro D1-D5 (quem decidiu: operador | agente-default)
+├── _platform-signals.md             # sinais de stack nao-vinculantes (signal_class: operator_selected | mentioned)
+├── _delivery-invariants.md           # invariantes de entrega (build-once-promote-many, zero ClickOps, OIDC, rollback-first...)
+├── _pipeline-map.md                  # mapa macro provisionamento -> build -> CI -> promotion -> CD -> operacao
+└── {domain}.md                       # 1 doc por DevOps Delivery Domain aplicavel — medidas densas [declarado|foresight, P0/P1/P2]
+```
+
+**Postura canonica:**
+- **NAO modela** — declara medidas densas para destrinchamento nas Lentes 23 (Platform) e 25 (Release).
+- **NAO congela stack** e **NAO aplica infra** — o `impl-devops` materializa na implementacao e valida ate `plan`/`dry-run`; o deploy real e human-gated.
+- Vocabulario canonico das skills `devops-delivery-domains` (taxonomia) + `devops-production-protocol` (praticas concretas).
+- Fronteira com Security: devops possui a **mecanica** da entrega; security possui os **requisitos** de hardening.
+
+**Apos materializacao:** rode `/canonize core/devops/` quando estabilizado — Lentes 23 (Platform) e 25 (Release) consomem obrigatoriamente; na implementacao, o `impl-devops` (task com `devops_required: true`) materializa IaC/pipelines/config/runbooks e o `impl-reviewer` verifica fidelidade (`devops_fidelity_gap`).
+
+#### 1.7.7. Security Posture Designer — `/security`
+
+Materializa em `core/security/` a **postura de seguranca transversal** do projeto seguindo os **12 Security Domains canonicos** (applicability-gated), com postura explicita de **senior cybersecurity foresight analyst**. Le o briefing + todo o `core/` (incluindo `core/harness/` e `core/system-planes/` como insumos) para cobrir do fundamental ao foresight: sanitizacao, prompt injection, RLS/owner-isolation, nao-exposicao de chaves server-only (`.env`/middleware/API routes/Server Actions/RSC), abuso/rate-limit, DoS financeiro (Denial-of-Wallet), CORS, code-execution sandbox, privacy/compliance.
+
+**Quando usar:**
+- **Por ultimo na familia transversal — apos `/harness` + `/system-planes` + `/data-vision` + `/devops`, antes de `/readiness`** (passada adversarial que cobre tambem o desenho de entrega).
+- Quando quer fechar o maximo de brechas de seguranca no `core/` antes de partir para a modelagem.
+- Projeto de **qualquer arquetipo** — dominios nao-aplicaveis sao flagged com justificativa.
+
+**Modos:** simetricos ao `/harness` (`list`, `enrich`, `enrich --domain=<id>`, `refresh`).
+
+**Security 360 (v1.45.0+):**
+- **Insumos upstream:** consome `core/architecture-vision/` + `core/devops/` (alem de harness + system-planes) — a passada de seguranca cobre o desenho de entrega (supply-chain/CI-CD hardening precisa do devops existir).
+- **Pre-gate leve S1-S3** (nao-bloqueante): jurisdicoes/regimes de compliance, postura de authn (own/IdP/platform), apetite de risco → `_posture-decisions.md`.
+- **Stack bindings** por dominio quando a stack foi declarada.
+- **Protocolo de producao** `security-production-protocol` da densidade acionavel as medidas (o *como* concreto: headers/CSP, rate-limit, hashing, OIDC, sandbox, RLS).
+- **Ciclo de implementacao:** na implementacao, `impl-backend`/`impl-executor` consultam os controles em superficie sensivel e `impl-reviewer` verifica `security_fidelity_gap` (segredo hardcoded e cross-tenant leak = bloqueio).
+- **Compliance folding:** NAO existe `/compliance` — a Lente 20 (Governance) consome `privacy-compliance.md` + `_posture-decisions.md` como lar de modelagem da conformidade.
+
+**O que materializa:**
+
+```
+core/security/
+├── README.md                         # postura geral + arquetipo de ameaca + indice + dominios aplicaveis
+├── _threat-model.md                  # atacante x ativo x vetor + STRIDE + trust boundaries
+├── _transversal-invariants.md        # ~12 invariantes (fail-closed, least-privilege, secrets-never-client, owner-isolation...)
+├── _owasp-coverage.md                # OWASP Web + API + LLM Top 10 (applicability-gated)
+└── {domain}.md                       # 1 doc por Security Domain aplicavel — medidas densas [declarado|foresight, P0/P1/P2]
+```
+
+**Postura canonica:**
+- **NAO modela** — declara medidas densas (1-3 linhas, contextualizadas ao projeto) para destrinchamento na Lente 16 (Risks).
+- Cada medida marcada `[declarado|foresight, P0/P1/P2]`; **gaps P0 de foresight nao-cravados no briefing NAO sao silenciados** pela canonizacao (doutrina foresight-gap-nao-silenciado).
+- Vocabulario canonico da skill protocolar `security-domains`.
+- Densidade tecnica + verbosidade minima (estilo listagem).
+
+**Apos materializacao:** rode `/canonize core/security/` quando estabilizado — Lente 16 Risks consome obrigatoriamente.
 
 #### 1.7.8. Grupo de Design (Brand & Front-end) — `/design`
 
@@ -738,15 +738,24 @@ Skills:
 
 ```
 /ingest [conteudo em linguagem natural]   # ingere conteudo no briefing iterativamente
-/foresight                                # explora oportunidades nao mencionadas
+/foresight                                # explora oportunidades nao mencionadas (expande)
+/deepen                                   # audita profundidade + captura decisao de produto aberta (aprofunda)
 /radar                                    # cobertura do briefing vs lentes
 /readiness                                # prontidao para modelagem
 ```
 
 **Postura canonica das capacidades de briefing (v1.14.0+):**
 
-- **Glossary-Driven Development (GDD).** Tanto `/ingest` quanto `/foresight` operam GDD — aplicam vocabulario canonico (`_core/PRODUCT_TAXONOMY_GLOSSARY.md` + `_core/ABSTRACTION/core/TAXONOMY.md`) como **ubiquitous language emergente** em negrito na prosa, consistentemente entre iteracoes. Nomes ubiquos sugeridos para bounded contexts, engines, services e modules emergem na captura e sao reutilizados nas sugestoes do foresight.
+- **Glossary-Driven Development (GDD).** Tanto `/ingest` quanto `/foresight` quanto `/deepen` operam GDD — aplicam vocabulario canonico (`_core/PRODUCT_TAXONOMY_GLOSSARY.md` + `_core/ABSTRACTION/core/TAXONOMY.md`) como **ubiquitous language emergente** em negrito na prosa, consistentemente entre iteracoes. Nomes ubiquos sugeridos para bounded contexts, engines, services e modules emergem na captura e sao reutilizados nas sugestoes do foresight.
 - **`/foresight` apresenta sugestoes em forma Schema-First Multi-Lente Compacta.** Cada sugestao e cartao denso com 2-4 angulos contextuais ao briefing atual (dominio, ator, fluxo, superficie, risco, oportunidade adjacente, restricao, vocabulario emergente). Sem paragrafos macantes — linguagem tecnica concisa, forma emergente sob medida. Repertorio arquetipico de forma vive em `skills/foresight-presentation/`.
+
+**`/deepen` — Briefing Depth Auditor (v1.48.0+).** Terceira capacidade de qualidade do briefing, irma de `/foresight` e `/radar`. Enquanto o `/foresight` **expande** com o que ainda nao existe e o `/radar` mede **cobertura** (as dimensoes estao presentes?), o `/deepen` mede **profundidade**: opera sobre o que JA existe no briefing (+ os substratos `core/` canonizados) e encontra o que esta opaco/sub-detalhado — jornadas mencionadas mas nao narradas, regras de dominio vagas, pipelines sem estagios, atores sem fronteira, edge cases silenciosos dentro de fluxos ja declarados, e — sobretudo — **decisoes de produto implicitamente abertas** ("vai ser X ou Y?") que sao mais baratas de decidir agora (com human-gate) do que descobrir abertas na modelagem, onde cada onda propagaria a suposicao.
+
+- Classifica a opacidade em **10 Opacity Classes** (undecided-product-decision, undetailed-journey, opaque-domain-rule, implied-capability-gap, undetailed-pipeline, unspecified-actor-boundary, vague-quantifier, unnamed-state-lifecycle, silent-edge-case, cross-substrate-opacity). Taxonomia + formato dos decision cards em `skills/deepen-opacity-classes/`.
+- **Modos:** `/deepen scan` (mapa de opacidade read-only) e `/deepen` / `/deepen resolve` (default — mapa -> decision cards com **hard human-gate nos P0 de produto** -> composicao do detalhamento -> escrita via `/ingest`). Flags `--section=` e `--class=`.
+- **Litmus vs `/foresight`:** expansao adiciona o que NAO existe; deepening detalha o que EXISTE.
+- **Fronteira vs modelagem:** `/deepen` captura decisoes de **dono de produto**; quando uma decisao aberta e um **eixo de modelagem** (algo que a lente daquela onda existe para decidir), ele **defere ao DAG** (`deferred_axes[]`), nunca pre-empta a lente.
+- **Quando rodar:** canonicamente **apos a familia transversal (`/security`), antes de `/readiness`** — contexto maximo (briefing destilado + todos os substratos canonizados + linguagem ubiqua). Uma passada leve `/deepen scan` cedo (pos-`/product-vision`) tambem e legitima — decisao de produto P0 e mais barata de tomar cedo. Emite finding soft `briefing_depth_gaps_open` (medium, nao-bloqueante) no `/readiness` quando ha decisao P0 aberta.
 
 **Caso de uso — gestao clinica:**
 

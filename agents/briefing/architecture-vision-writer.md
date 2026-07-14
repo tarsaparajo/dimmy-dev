@@ -119,7 +119,7 @@ Acionar `/brain-map rebuild` para materializar edges (`derived_from` das partes 
 
 ### 9. Sugerir canonizacao (nao canonizar)
 
-> **Sugestao:** rodar `/canonize core/architecture-vision/` (idealmente junto com `core/product-vision/`) para destilar no briefing. Depois, pos-briefing, `/harness enrich` -> `/system-planes enrich` -> `/security` consomem esta visao como insumo upstream e cortam fino. O Stack Gate (Onda 7-8) consumira `_stack-signals.md` como sinal nao-vinculante.
+> **Sugestao:** rodar `/canonize core/architecture-vision/` (idealmente junto com `core/product-vision/`) para destilar no briefing. Depois, pos-briefing, a familia transversal `/harness enrich` -> `/system-planes enrich` -> `/data-vision enrich` -> `/devops enrich` -> `/security enrich` consome esta visao como insumo upstream e corta fino. O Stack Gate (Onda 7-8) consumira `_stack-signals.md` como sinal nao-vinculante.
 
 ## Relatorio final
 

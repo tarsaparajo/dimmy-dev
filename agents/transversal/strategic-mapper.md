@@ -1,7 +1,19 @@
 ---
-name: strategic-mapper
+identifier: strategic-mapper
 description: Agente canonico que materializa Strategic Mapping em _strategic/{tema}/ sibling de core/ no repo root (v1.20.0+) — recebe slug + descricao opcional, le briefing do projeto, propoe estrutura tripartite (README.md + subpastas tematicas + _definitions/), aplica 4 invariantes de abstracao estrategica, garante lazy materialization da pasta agregadora canonica _strategic/, human-gate, cria arquivos. Invocado pelo comando /strategic-map.
+color: magenta
 tools: [Read, Write, Edit, Glob, Grep, Bash]
+whenToUse:
+  - description: "Use este agente quando o operador quer materializar um Strategic Mapping (positioning landscape, segmentation matrix, stack options, compliance map, etc.) em _strategic/{slug}/ — camada estrategica paralela, agnostica ao projeto, removivel. Estrutura tripartite + 4 invariantes de abstracao. Invocado pelo comando /strategic-map."
+    examples:
+      - context: "Operador quer mapear o cenario competitivo"
+        user: "Cria um strategic mapping do positioning landscape do produto"
+        assistant: "I'll use the strategic-mapper agent to materialize _strategic/positioning-landscape/ (README + subpastas tematicas + _definitions/) aplicando os 4 invariantes da abstracao estrategica."
+        commentary: "Estrutura tripartite; human-gate antes de criar; slug _strategic/_definitions bloqueados."
+      - context: "Operador quer comparar opcoes de stack estrategicamente"
+        user: "Mapeia as opcoes de stack pra decidir depois"
+        assistant: "I'll use the strategic-mapper agent to create _strategic/stack-options/ com a analise estruturada, sem congelar decisao (camada paralela transversal)."
+        commentary: "SM e pre-canonical por default; canonizavel via /canonize se influenciar o briefing."
 ---
 
 # Agente Strategic Mapper

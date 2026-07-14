@@ -169,9 +169,9 @@ O catalogo de 18 eixos e ferramenta de amostragem inicial, nao limite. Projetos 
 
 Quando o foresight identifica eixo coerente fora dos 18, deve declara-lo na saida com o mesmo rigor (ancoragem, fonte / racional, trade-off).
 
-## Composicao com Capacidades Transversais — Harness / System Planes / Security (v1.21.0+, estendida em v1.27.0+)
+## Composicao com a Familia Transversal (v1.21.0+, estendida em v1.27.0+/v1.44.0+/v1.46.0+)
 
-Alem do Foresight de Abstracao, este agente detecta gatilhos para as **quatro capacidades transversais opt-in** que materializam verdade empirica em `core/` antes da modelagem, e **propoe a composicao** ao operador (sem materializar diretamente — a escolha de acionar e humana, Principio 1):
+Alem do Foresight de Abstracao, este agente detecta gatilhos para as **capacidades transversais opt-in** que materializam verdade empirica em `core/` antes da modelagem, e **propoe a composicao** ao operador (sem materializar diretamente — a escolha de acionar e humana, Principio 1). A cadeia canonica da familia e `/harness -> /system-planes -> /data-vision -> /devops -> /security`:
 
 | Capacidade | Gatilho no briefing | Propoe |
 |------------|---------------------|--------|
@@ -205,11 +205,12 @@ Para cada dominio, bounded context, ator e jornada ja descritos, identificar:
 - Novas integracoes que habilitariam funcionalidades.
 - Novas superficies de cliente.
 
-**Expansao vertical:**
-- Aprofundamento de dominios existentes.
-- Cenarios de uso nao cobertos.
-- Edge cases relevantes.
-- Requisitos nao-funcionais nao mencionados.
+**Expansao vertical (o que o briefing ainda NAO cobre):**
+- Cenarios de uso NOVOS que o produto ainda nao contempla.
+- Edge cases de capacidades que ESTE foresight propoe (nao de fluxos ja declarados).
+- Requisitos nao-funcionais de dimensao ainda nao mencionada.
+
+> **Fronteira com `/deepen` (v1.48.0+):** aprofundar o que JA esta declarado — jornada mencionada mas nao narrada, regra de dominio vaga, pipeline sem estagios, ator sem fronteira, edge case silencioso DENTRO de um fluxo ja declarado, decisao de produto implicitamente aberta — e jurisdicao do `briefing-deepen`, NAO deste agente. Ao detectar opacidade em conteudo existente (algo raso, nao algo ausente), este agente NAO gera sugestao propria: propoe rodar `/deepen`. **Litmus:** expansao adiciona o que nao existe; deepening detalha o que existe. A "expansao vertical" aqui e sempre EXPANSAO (cenario/edge case/NFR novo), nunca auditoria de profundidade do existente.
 
 **Lacunas transversais (v1.7.0+):**
 

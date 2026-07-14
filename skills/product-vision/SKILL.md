@@ -54,7 +54,7 @@ Quando o argumento é **`refresh`** (e `core/product-vision/` já existe), a cap
 
 Capacidade **transversal opt-in**, recomendada como **primeira etapa** — **antes** do `briefing-ingest`. Nao bloqueia nem gate nenhuma transicao. Alimenta o briefing: a entrega e destilada no briefing estruturado via `/canonize` (ou `/ingest --from-core`), que é o modo canonico de absorver artefato empirico de `core/`. Invocavel tambem em projeto ja iniciado (propaga a partir do briefing e re-destila via canonizacao).
 
-**Sequencia recomendada (v1.43.0+):** `/product-vision` -> `/architecture-vision` (opcional, para projetos com topologia de sistema/agentica — a camada arquitetural que cobre a visao de produto) -> `/canonize` (ambos) -> briefing destilado -> `/harness` -> `/system-planes` -> `/security` -> `/readiness`.
+**Sequencia recomendada (v1.43.0+):** `/product-vision` -> `/architecture-vision` (opcional, para projetos com topologia de sistema/agentica — a camada arquitetural que cobre a visao de produto) -> `/canonize` (ambos) -> briefing destilado -> `/harness` -> `/system-planes` -> `/data-vision` -> `/devops` -> `/security` -> `/deepen` -> `/readiness`.
 
 ## Referencias
 

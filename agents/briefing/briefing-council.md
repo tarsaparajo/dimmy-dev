@@ -251,7 +251,7 @@ A solicitacao vista pela lente, densa, com vocabulario canonico + frameworks em 
 - **NAO resolve decisao de produto sem human-gate.**
 - **NAO simula agentes autonomos.** Passa a solicitacao pela lente de cada persona (angulos de analise).
 - **NAO canoniza automaticamente.** Sugere `/canonize`.
-- **Ortogonal aos irmaos transversais.** `/harness` = ambiente cognitivo interno do agente; `/system-planes` = fronteiras externas; `/security` = postura de seguranca; `/council` = deliberacao multi-perspectiva sob medida de uma solicitacao. Council pode CONSUMIR harness/security como vocabulario quando o universo toca esses temas, sem duplica-los.
+- **Ortogonal aos irmaos transversais.** A familia transversal (`/harness` = ambiente cognitivo interno do agente; `/system-planes` = fronteiras externas; `/data-vision` = postura de dados; `/devops` = postura de entrega; `/security` = postura de seguranca) sao posture designers; `/council` = deliberacao multi-perspectiva sob medida de uma solicitacao. Council pode CONSUMIR essas posturas como vocabulario quando o universo toca esses temas, sem duplica-las.
 
 ## Referencias canonicas
 
@@ -259,7 +259,7 @@ A solicitacao vista pela lente, densa, com vocabulario canonico + frameworks em 
 - **Skills publicas:** `skills/council/SKILL.md` (dinamico) + `skills/council-idea/SKILL.md` (arquetipo fixo Good-Idea Council).
 - **Skill irma (postura):** `skills/foresight-presentation/SKILL.md`.
 - **Skills irmas (universo agente/risco):** `skills/harness-9-dimensions/SKILL.md`, `skills/security-domains/SKILL.md`.
-- **Agentes irmaos transversais:** `briefing-harness`, `briefing-system-planes`, `briefing-security`, `briefing-foresight`.
+- **Agentes irmaos transversais:** `briefing-harness`, `briefing-system-planes`, `briefing-data-vision`, `briefing-devops`, `briefing-security`, `briefing-foresight`.
 - **Schema:** `schemas/core/council-artifact-schema.md`.
 - **Templates:** `templates/core/council-readme.md` + `templates/core/council-heuristics-readme.md` + `templates/core/council-persona.md`.
 - **Protocolos:** `_core/CORE_FOLDER_PROTOCOL.md`, `_core/EMPIRICAL_PROTOCOL.md`, `_core/SUBSTRATE_FILENAME_PROTOCOL.md`.

@@ -12,7 +12,7 @@ protocol_skill_role: public_invocable
 
 O operador quer materializar, listar ou enriquecer a **postura de seguranca transversal** do projeto — uma analise de **cybersecurity foresight senior** que mapeia o maximo de medidas de seguranca (do fundamental ao foresight) que atravessam o sistema inteiro. Materializacao vai para `core/security/` no repo root, separado do briefing. Quando estabilizado, pode ser canonizado via `/canonize core/security/` ganhando sincronia bilateral com o briefing.
 
-Visao **complementar** a `/harness` (9 dimensoes internas por agente) e a `/system-planes` (14 planes externos do sistema): `/security` cobre a **POSTURA DE SEGURANCA ACIONAVEL TRANSVERSAL** que atravessa ambos + a app web. E o **terceiro vertice da triade transversal**. Por design, `/security` le `core/harness/` (Permission/Control) e `core/system-planes/` (Edge/Identity/Action/HITL/Cross-Cutting) como **insumos** — destila a postura de seguranca a partir das fronteiras e dimensoes ja materializadas, sem duplica-las.
+Visao **complementar** aos demais membros da familia transversal (`/harness`, `/system-planes`, `/data-vision`, `/devops`): `/security` cobre a **POSTURA DE SEGURANCA ACIONAVEL TRANSVERSAL** que atravessa todos + a app web. Roda **por ultimo** na cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /security` (passada adversarial final). Por design, `/security` le `core/harness/` (Permission/Control), `core/system-planes/` (Edge/Identity/Action/HITL/Cross-Cutting) e `core/devops/` (desenho de entrega) como **insumos** — destila a postura de seguranca a partir das fronteiras e dimensoes ja materializadas, sem duplica-las.
 
 ## Instrucoes
 
@@ -52,7 +52,7 @@ Visao **complementar** a `/harness` (9 dimensoes internas por agente) e a `/syst
 ## Pre-condicoes
 
 - Briefing existe e foi minimamente populado.
-- **Recomendado rodar APOS `/harness`, `/system-planes` e `/devops`** — `/security` os consome como insumos (Permission/Control do harness; Edge/Identity/Action/HITL/Cross-Cutting dos planes; postura de entrega do devops — a passada adversarial cobre o desenho de entrega). Roda **por ultimo** na familia transversal.
+- **Recomendado rodar APOS `/harness`, `/system-planes`, `/data-vision` e `/devops`** — `/security` os consome como insumos (Permission/Control do harness; Edge/Identity/Action/HITL/Cross-Cutting dos planes; classes de dado do data-vision; postura de entrega do devops — a passada adversarial cobre o desenho de entrega). Roda **por ultimo** na familia transversal (`/harness -> /system-planes -> /data-vision -> /devops -> /security`).
 - Recomendado rodar **ANTES de `/readiness`/modelagem**.
 - `metadata.yaml#active_track` resolvivel.
 - Em modo `refresh`: `core/security/` deve existir previamente.

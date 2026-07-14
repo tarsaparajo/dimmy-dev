@@ -269,7 +269,7 @@ Validar que toda lente da onda **consultou seu portal canonico** no passo 4.6 �
 
 #### 5.12 canonical_core_consumption (v1.28.0+)
 
-Valida que toda lente que deve consumir uma pasta `core/` **canonizada** transversal (harness / system-planes / security) de fato declarou os edges `references` para ela. Capacidade opt-in — so dispara quando a pasta existe E foi canonizada (`pointed_from_briefing: true` nos headers).
+Valida que toda lente que deve consumir uma pasta `core/` **canonizada** transversal (harness / system-planes / data-vision / devops / security) de fato declarou os edges `references` para ela. Capacidade opt-in — so dispara quando a pasta existe E foi canonizada (`pointed_from_briefing: true` nos headers).
 
 **Como detectar:** consultar `index.yaml#node_index` filtrando por `canonical_topic` (`harness_design` / `system_planes` / `security`) com `pointed_from_briefing: true`; se canonizada, verificar `index.yaml#edges_by_type.references` (ou `empirical_anchor`) com `from=<path-da-lente-da-onda>` e `to` dentro da pasta.
 

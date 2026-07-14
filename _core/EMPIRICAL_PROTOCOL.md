@@ -504,7 +504,7 @@ Alem dos arquetipos A-M (que cobrem temas empiricos genericos), v1.21.0 introduz
 
 **Canonization:** `/canonize core/security/` ou `/canonize core/security/{domain}.md`. **Doutrina foresight-gap-nao-silenciado:** a canonizacao NAO marca como resolvidos os gaps P0 de foresight ainda nao cravados no briefing — fecham via modelagem (Lente 16/21/28) -> propagacao ao briefing -> so entao re-stamp.
 
-**Quando usar:** **apos `/harness` + `/system-planes`, antes de `/readiness`**. Aplica-se a **qualquer arquetipo de projeto** (nao so agentico) — postura senior cybersecurity foresight. `/security list` lista o declarado; `/security enrich` faz foresight cirurgico do fundamental ao foresight.
+**Quando usar:** **por ultimo na familia transversal** — apos `/harness` + `/system-planes` + `/data-vision` + `/devops`, antes de `/readiness` (cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /security`). Aplica-se a **qualquer arquetipo de projeto** (nao so agentico) — postura senior cybersecurity foresight. `/security list` lista o declarado; `/security enrich` faz foresight cirurgico do fundamental ao foresight.
 
 ### canonical_topic: `architecture_vision` (v1.43.0+)
 
@@ -540,7 +540,7 @@ Alem dos arquetipos A-M (que cobrem temas empiricos genericos), v1.21.0 introduz
 
 **Canonization:** `/canonize core/devops/`. **Doutrina de nao-vinculacao:** o pre-gate D1-D5 e o anexo `_platform-signals.md` (`binding_status: non_binding_signal`) alimentam o Stack Gate como sinal — `signal_class: operator_selected` vira sugestao primaria do gate, `mentioned` e entrada ponderada. O Stack Gate e o unico ponto de congelamento; `/devops refresh` reconcilia divergencia pos-gate (ADRs prevalecem). Fronteira com Security: `core/devops/` possui a MECANICA da entrega, `core/security/` possui os REQUISITOS de hardening.
 
-**Quando usar:** **depois de `/harness` + `/system-planes`, antes de `/security`**. Embrulha a forma macro (architecture-vision) + as fronteiras (system-planes) + o interior dos agentes (harness) numa postura de entrega acionavel. D1 (arquetipo de plataforma) e obrigatorio no pre-gate — sem ele, o enrich bloqueia. Aplica-se a qualquer produto destinado a operar em producao.
+**Quando usar:** **depois de `/harness` + `/system-planes` + `/data-vision`, antes de `/security`** (cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /security`). Embrulha a forma macro (architecture-vision) + as fronteiras (system-planes) + o interior dos agentes (harness) + a intencao de retencao de dados (data-vision) numa postura de entrega acionavel. D1 (arquetipo de plataforma) e obrigatorio no pre-gate — sem ele, o enrich bloqueia. Aplica-se a qualquer produto destinado a operar em producao.
 
 ### canonical_topic: `data_vision` (v1.46.0+)
 

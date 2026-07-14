@@ -164,6 +164,12 @@ Caso raro mas possivel — o operador pode dizer *"sistematiza pra mim o que tem
 - Heuristicas (`ABSTRACTION/core/TAXONOMY.md` 14 finais) sao consultadas como repertorio — o agente pode citar quando relevante (ex.: alertar "isso seria abstracao prematura, heuristica 1 do ABSTRACTION/core/TAXONOMY.md") mas NAO bloqueia o operador. Decisao de produto e do operador (P1).
 - Briefing **continua agnostico de stack** — termos canonicos sao conceituais, nao tecnologicos. "Provider" e termo do dominio; "Stripe" e decisao de stack que vem depois.
 
+### Fontes de prosa que o ingest roteia (v1.48.0+)
+
+Alem da fala direta do operador, o `briefing-ingest` e o **unico caminho de escrita do corpo do briefing** para as capacidades irmas que produzem detalhamento apos seu proprio human-gate — cada uma entrega **prosa narrativa** (nunca YAML interno) que passa pelo fluxo normal de Sistematizacao Preview + roteamento semantico:
+- `briefing-foresight` — sugestoes de EXPANSAO aceitas pelo operador.
+- `briefing-deepen` (v1.48.0+) — detalhamento de PROFUNDIDADE apos os decision cards resolvidos (jornadas narradas, regras destrinchadas, decisoes de produto capturadas). O deepen ja fez o human-gate das decisoes; a Preview do ingest e o segundo gate (de redacao/roteamento). O ingest trata essa prosa como qualquer outra: funde na secao existente ou cria a secao certa.
+
 ## Decomposicao e Roteamento Semantico
 
 Cada injecao do operador e tratada como fluxo de fragmentos semanticamente heterogeneos. O agente:
