@@ -1,7 +1,7 @@
 ---
 name: architecture-vision
 description: Architecture Vision Writer — transforma um product-vision materializado (core/product-vision/) num documento de visao arquitetural ponta a ponta que cobre a visao de produto: cruza as 9 Harness Dimensions com os 14 Integration Planes, organiza por bounded context com linguagem ubiqua, e descreve a forca de trabalho agentica e o tecido de infraestrutura no nivel de papel ubiquo — sem congelar stack. Faz um pre-gate humano de 5 decisoes estruturais + captura de sinais de stack, aciona o agente architecture-vision-writer, materializa em core/architecture-vision/ e sugere destilar no briefing via /canonize. Capacidade transversal opt-in, depois de /product-vision e antes de /harness e /system-planes. Camada nao-vinculante upstream — os gates (Architecture, Stack) sao os pontos de congelamento.
-argument-hint: "<caminho de core/product-vision/ (default) + observacoes inline opcionais>"
+argument-hint: "<caminho de core/product-vision/ (default) | refresh para re-leitura idempotente + observacoes inline opcionais>"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
@@ -40,6 +40,10 @@ Esta e uma **capacidade transversal opt-in**, recomendada **depois de `/product-
    - Retorna o relatorio de entrega.
 
 5. **Pos.** Acionar `/brain-map rebuild`. **NAO** canonizar automaticamente. Sugerir `/canonize core/architecture-vision/` (idealmente junto com `core/product-vision/`) e, apos o briefing destilado, a trinca `/harness enrich` -> `/system-planes enrich` -> `/security`.
+
+## Reentrada / refresh (v1.47.0+)
+
+Quando o argumento e **`refresh`** (e `core/architecture-vision/` ja existe), a capacidade opera em modo **idempotente**, simetrico aos oito irmaos transversais: o agente **re-le os insumos** (`core/product-vision/` + briefing atual + o proprio documento arquitetural existente) e apresenta um **diff em duas etapas** ao operador — primeiro o que os insumos mudaram desde a ultima escrita (visao de produto evoluida? novo bounded context? nova superficie?), depois a proposta de atualizacao do documento. A escrita e **aditiva e reconciliatoria**: **nunca destroi customizacao humana**; conflitos entre os insumos evoluidos e a redacao humana sao apresentados como escolha, nunca sobrescritos silenciosamente. O pre-gate de 5 decisoes estruturais so reabre eixo que o diff mostrar afetado (as demais decisoes sao herdadas). Sem `core/architecture-vision/` previo, `refresh` degrada para uma escrita nova (avisando o operador). Reconciliacao pos-Stack-Gate: se ADRs de arquitetura ja fecharam e divergem, o diff propoe alinhar o documento aos ADRs — a camada e nao-vinculante, os gates prevalecem.
 
 ## Comandos de exemplo
 

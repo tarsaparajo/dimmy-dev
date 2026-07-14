@@ -101,6 +101,19 @@ Coletar e exibir:
     - Match: ok (AGENTS.md sincronizado pelo curator; CLAUDE.md symlink)
     - Divergem: alertar e sugerir `/brain-map rebuild` para re-invocar curator.
   - Ausente: alertar que `{repo-root}/AGENTS.md` (com CLAUDE.md symlink) deveria existir em projetos v1.8.0+ — sugerir regerar a partir do template.
+- **Familia transversal do briefing (v1.47.0+)** — para cada capacidade transversal, derivar o estado a partir do grafo (`node_index` por `canonical_topic` + `pointed_from_briefing`) e da existencia da pasta `core/{tema}/`: **ausente** (nao materializada) | **materializado** (pasta existe, modo list) | **enriquecido** (modo enrich, foresight aplicado) | **canonizado** (apontado no briefing via `/canonize`, `pointed_from_briefing: true`). Exibir uma linha por capacidade, espelhando a linha do grupo de Design:
+    ```
+    Familia transversal (briefing):
+      /product-vision       {ausente|materializado|enriquecido|canonizado}  (core/product-vision/, topic product_vision)
+      /architecture-vision  {ausente|materializado|enriquecido|canonizado}  (core/architecture-vision/, topic architecture_vision)
+      /harness              {ausente|materializado|enriquecido|canonizado}  (core/harness/, topic harness_design)
+      /system-planes        {ausente|materializado|enriquecido|canonizado}  (core/system-planes/, topic system_planes)
+      /data-vision          {ausente|materializado|enriquecido|canonizado}  (core/data-vision/, topic data_vision) (v1.46.0+)
+      /devops               {ausente|materializado|enriquecido|canonizado}  (core/devops/, topic devops_architecture)
+      /security             {ausente|materializado|enriquecido|canonizado}  (core/security/, topic security)
+    Ordem canonica: /product-vision -> /architecture-vision -> /harness -> /system-planes -> /data-vision -> /devops -> /security
+    ```
+  Capacidade nao-aplicavel ao arquetipo do projeto (ex.: /harness sem componente agentico) e marcada `n/a` em vez de `ausente` (nao e lacuna). Este bloco e informativo — nao bloqueia nem penaliza; as recomendacoes soft vivem em `/readiness briefing`.
 - **Drift `core_drift_index` ativo (v1.8.0+)** — ler `{slug}-brain/_graph/index.yaml#core_drift_index[]`:
   - Vazio: ok (zero drift)
   - Nao-vazio: contar por severidade e exibir resumo:
@@ -180,6 +193,7 @@ Coletar e exibir:
 10. Se lacunas criticas existem, sinalizar.
 11. Se onda corrente nao tem `_dag.md`, sugerir `/dag N`.
 12. Se onda completa nao foi revisada, sugerir `/wave-review N`.
+13. **(v1.47.0+) Sugestao de go-live.** Quando a implementacao se aproxima do fim — `sdd_progress.deliveries_implemented >= sdd_progress.deliveries_planned` e `deliveries_planned > 0` (todas as deliveries planejadas implementadas), OU `current_phase: implementing` com nenhuma task pendente nas deliveries em escopo — sugerir `/readiness launch` como next-step canonico: o gate consultivo de go-live que agrega DoD, seguranca P0, DevOps ladder, eval thresholds, QA smoke, reviews e bug-log antes de colocar em producao. Recomendado, nao bloqueante.
 
 ## Notas
 

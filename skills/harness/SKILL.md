@@ -1,6 +1,7 @@
 ---
 name: harness
 description: Cognitive Harness Designer (v1.21.0+) — detecta agentes IA mencionados no briefing, materializa core/harness/ com 9 Harness Dimensions + 11 mecanismos transversais + anti-padroes possiveis. Aciona briefing-harness com modos list (apenas listar o descrito) ou enrich (foresight cirurgico para fechar lacunas). Suporta --agent=<id> para enriquecimento seletivo, --refresh para re-leitura idempotente, e sugere /canonize core/harness/ quando estabilizado.
+argument-hint: "<list | enrich | enrich --agent=<id> | --refresh> + observacoes inline opcionais"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 ---

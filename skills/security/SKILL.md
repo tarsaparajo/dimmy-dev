@@ -1,6 +1,7 @@
 ---
 name: security
 description: Security Posture Designer (v1.27.0+; 360 em v1.45.0+) — analise de cybersecurity foresight senior que le TODO briefing/ + TODO core/ (incluindo core/harness/, core/system-planes/, core/architecture-vision/ e core/devops/ como insumos) e mapeia o maximo de medidas de seguranca (fundamental -> foresight) do projeto, materializando core/security/. Faz pre-gate leve de postura S1-S3 (nao-bloqueante) + stack bindings + consome security-production-protocol para densidade acionavel. Passada adversarial final da familia transversal. Aciona briefing-security com modos list ou enrich. Suporta --domain=<id> para enriquecimento seletivo, refresh para re-leitura idempotente, e sugere /canonize core/security/ quando estabilizado.
+argument-hint: "<list | enrich | enrich --domain=<id> | refresh> + observacoes inline opcionais"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 ---

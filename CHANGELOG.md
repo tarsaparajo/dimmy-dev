@@ -4,6 +4,29 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.47.0] - 2026-07-14
+
+Release de **auditoria 360** — quatro melhorias cirurgicas que deixam o plugin "redondo" e robusto ponta a ponta, sem alterar contratos existentes. Todos os itens sao aditivos/opt-in; os findings novos so disparam com substratos canonizados/superficies presentes.
+
+### Added
+- **Launch Readiness — `/readiness launch`.** Novo escopo consultivo de **go-live**: agrega, via grafo + metadata + artefatos existentes, as **7 dimensoes de prontidao de producao** — DoD agregado (`launch_dod_incomplete`), seguranca zero-P0 (`launch_security_p0_open`), DevOps ladder + rollback (`launch_devops_ladder_pending`), eval thresholds (`launch_eval_threshold_breach`), QA smoke (`launch_smoke_missing`), reviews sem critical (`launch_reviews_open`), bug-log limpo (`launch_bugs_open`). Findings `critical` bloqueiam por default com override registrado; dimensao nao-aplicavel e marcada `not_applicable`. Read-only — afere prontidao, nao aplica deploy. `/status` sugere `/readiness launch` quando a implementacao se aproxima do fim.
+- **api-contract-protocol — `skills/api-contract-protocol/SKILL.md`** (protocolar interna `non_user_invocable`). A **ponte de implementacao** entre o contrato modelado (Lente 12) e o codigo testado/versionado: consumer-driven contract testing (CDC), mock-from-spec, sandbox parity, versionamento SemVer + deprecation com janela de coexistencia (expand-contract). Fronteira: Lente 12 MODELA o contrato; `core/devops/` `ci-quality-gates` o gateia no CI; este protocolo e o *como* de implementar/testar/versionar.
+
+### Changed
+- **Enforcement a11y + web vitals (`frontend_nfr_fidelity_gap`).** `impl-reviewer` **§3.9** verifica acessibilidade (WCAG: roles/foco/teclado/contraste AA/reduced-motion) e web vitals (LCP/CLS/INP quando budget declarado) na superficie de UI contra o eixo WCAG modelado (Lentes 5/7) + `core/art-direction/`. `impl-frontend` §5 enriquecido; `animation-implementation-protocol` ganha vocabulario Web Vitals nos budgets; `templates/core/art-direction-page.md` + `art-direction-method` ganham a **baseline de a11y** por secao (L2) como parte do resultado inegociavel. NAO abre eixo de DAG — e enforcement dos eixos WCAG existentes.
+- **Fidelidade de contrato de API (`contract_fidelity_gap`).** `impl-reviewer` **§3.10** + wiring em `impl-backend` (enrichment), `impl-executor` (rota + protocolos de producao) e `skills/implement`+`skills/review`. Dispara em fronteira de API com `contract_enforcement: required` sem contract test, mock divergente do spec, ou breaking sem MAJOR bump + janela de coexistencia.
+- **`/status` — familia transversal completa.** O passo 7.0.5 ganha um bloco "Familia transversal (briefing)" que exibe o estado (ausente|materializado|enriquecido|canonizado|n/a) de product-vision/architecture-vision/harness/system-planes/data-vision/devops/security, espelhando a linha do grupo de Design.
+- **Higiene de docs + simetrias.** GUIDE ganha secoes §1.7.x faltantes (`/product-vision`, `/architecture-vision`, grupo de Design) — familia renumerada contigua. AGENTS Natureza: removida mencao "lente condicional LangChain/LangGraph" (overlay removido em v1.43.0); transversal `11 -> 12 agentes` (+ `dag-derive`). `security-domains` §9.1 alinhada a estrutura **FLAT** real (`core/security/{domain}.md`, nao `domains/{id}/`) + §11 `canonical_topic: security` (era `security_posture`). `argument-hint` em `/harness`, `/system-planes`, `/security` (so `/devops`+`/data-vision` tinham). Modo `refresh` idempotente em `/product-vision` e `/architecture-vision` (simetria com os 8 irmaos).
+
+### Migration
+- `migrations/v1.46.0-to-v1.47.0.md` — `complexity: low`, `auto_applicable: true`, `breaking_changes: false`. Aditiva/opt-in; findings novos so disparam com substratos canonizados/superficies presentes.
+
+### Counts
+- 85 agentes, 91 skills (+1: api-contract-protocol), 80 schemas.
+
+### Future work
+- `/observe` (telemetria de producao -> deltas de briefing/modelagem via evolving-router, human-gated) e `/next` (golden-path: proximo comando recomendado ao longo de todo o ciclo, generalizando `/design next`) registradas como candidatas futuras — NAO construidas.
+
 ## [1.46.0] - 2026-07-14
 
 ### Added

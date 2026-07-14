@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.46.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.47.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -100,8 +100,8 @@ Na fase de implementação, o **`impl-orchestrator`** coordena por task: enrique
    devops_required ────► impl-devops         (DevOps — IaC/CI-CD/config)  ★novo
                                                 ↓  (sequência: TDD → EDD → DevOps)
                     impl-reviewer   verifica fidelidade contra specs/contratos/ADRs
-                                    + fidelity gaps: art_direction · harness ·
-                                      system_planes · data_vision · devops · security
+                                    + fidelity gaps: art_direction · frontend_nfr · harness ·
+                                      system_planes · data_vision · devops · security · contract
                                                 ↓
                     /review  (impl-reviewer)  ·  /qa  (qa-orchestrator + qa-executor,
                                                   planos derivados da spec, evidências)
@@ -114,7 +114,7 @@ O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder**
 | Tipo | Quantidade | Localização |
 |------|-----------|------------|
 | Agentes | **85** | `agents/` |
-| Skills | **90** | `skills/` |
+| Skills | **91** | `skills/` |
 | Schemas | **80** | `schemas/` |
 | Templates | 53 | `templates/` |
 | Migrations | **59** | `migrations/` |

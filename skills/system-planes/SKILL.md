@@ -1,6 +1,7 @@
 ---
 name: system-planes
 description: System Integration Planes Designer (v1.21.0+) — detecta planes ativos no briefing, materializa core/system-planes/ com 14 Integration Planes + matriz Plane x Dimension + failure modes + anti-padroes cross-plane + stack bindings (quando stack declarada). Aciona briefing-system-planes com modos list ou enrich. Suporta --plane=<id> para enriquecimento seletivo, --refresh para idempotencia, e sugere /canonize core/system-planes/ quando estabilizado.
+argument-hint: "<list | enrich | enrich --plane=<id> | --refresh> + observacoes inline opcionais"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 ---

@@ -1,7 +1,7 @@
 ---
 name: product-vision
 description: Product Vision Writer — transforma um briefing bruto (texto livre, transcrição, anotações, documento fraco de outra IA) num documento de visão de produto ponta a ponta, narrativo e autocontido, escrito para um desenvolvedor técnico sem repertório de domínio. Aciona o agente product-vision-writer (que carrega a metodologia product-vision-narrative), materializa em core/product-vision/ e sugere destilar no briefing via /canonize (ou /ingest --from-core). Capacidade transversal opt-in recomendada como primeira etapa, antes do briefing-ingest.
-argument-hint: "<briefing bruto inline OU caminho de arquivo com o briefing>"
+argument-hint: "<briefing bruto inline OU caminho de arquivo com o briefing | refresh para re-leitura idempotente>"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
@@ -26,6 +26,10 @@ Esta é uma **capacidade transversal opt-in**, recomendada como **primeira etapa
    - Retorna o relatório de entrega: caminho + tamanho, decisões de dono tomadas em nome dele, enriquecimentos além do briefing, resultado da verificação.
 4. **Sugerir a destilação.** Ao final, **NÃO** canoniza automaticamente. Sugere `/canonize core/product-vision/` (ou `/ingest --from-core core/product-vision/{doc}.md`) para que o `briefing-ingest` destile a visão no briefing estruturado. O operador pode antes ler e refinar o documento e só então pedir a destilação.
 5. **Sugerir a camada arquitetural (opcional, v1.43.0+).** Para projetos com superfície de sistema ou componente agêntico, sugerir como etapa seguinte `/architecture-vision` — a visão arquitetural que **cobre** esta visão de produto, cruzando as 9 Harness Dimensions com os 14 Integration Planes por bounded context. Os dois substratos (product-vision + architecture-vision) são então destilados juntos no briefing, deixando o produto muito bem delimitado antes da modelagem. Não é obrigatória; produtos simples sem topologia relevante podem seguir direto para `/canonize`.
+
+## Reentrada / refresh (v1.47.0+)
+
+Quando o argumento é **`refresh`** (e `core/product-vision/` já existe), a capacidade opera em modo **idempotente**, simetrico aos oito irmãos transversais (harness/system-planes/data-vision/devops/security e os writers de design): o agente **re-lê os insumos** (briefing atual + o próprio documento de visão existente) e apresenta um **diff em duas etapas** ao operador — primeiro o que o briefing mudou desde a última escrita, depois a proposta de atualização do documento. A escrita é **aditiva e reconciliatória**: **nunca destrói customização humana** feita no documento; conflitos entre o briefing evoluído e a redação humana são apresentados como escolha, não sobrescritos silenciosamente. Sem `core/product-vision/` prévio, `refresh` degrada para uma escrita nova (avisando o operador). Isto dá ao product-vision a mesma reentrada idempotente que as demais capacidades transversais já tinham.
 
 ## Comandos de exemplo
 

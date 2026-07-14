@@ -69,6 +69,8 @@ O coracao da skill. Para cada secao de cada pagina, escreva a direcao de arte no
 
 **Em telas de INTERFACE, a decupagem e por REGIAO do shell, nao por secao narrativa.** Cada regiao (`sidebar`, `topbar`, `canvas`, `table`, `card`, `modal`, `empty-state`...) ganha sua direcao milimetrica, seus element keys (`sidebar.nav-item.active`, `canvas.toolbar`, `table.row.selected`) e seus tokens. E os **estados sao cidadaos de primeira classe**: para cada regiao com dado, dirija o empty-state, o loading/skeleton e o error-state — nao como afterthought, mas com a mesma intencao das regioes cheias. A calma funcional e a assinatura da interface; o brand presence decidido no L0 calibra o quanto da marca aparece (no accent, na tipografia, num detalhe de forma) — sutil por padrao, nunca o drama do marketing.
 
+**Baseline de acessibilidade no L2 (v1.47.0+, parte do resultado inegociavel).** A direcao de cor e tipografia so esta pronta quando passa a baseline de a11y — nao e um checklist separado, e parte da direcao milimetrica: **contraste AA** verificado nos pares de token que a secao usa (texto 4.5:1, UI/grafico 3:1 — se um par escolhido reprova, a direcao muda o token, nao afrouxa o contraste), **ordem de leitura/foco** logica declarada, **foco visivel** especificado (nao removido "por estetica"), e alvos interativos alcancaveis por teclado. Cada page doc carrega o campo "Baseline de acessibilidade" por secao (ver `templates/core/art-direction-page.md`). O `impl-reviewer` verifica esse contrato via `frontend_nfr_fidelity_gap` (§3.9) — a11y aqui e contrato de direcao de arte, nao remediacao posterior.
+
 **Gate L2** por pagina (ou em lote).
 
 ---

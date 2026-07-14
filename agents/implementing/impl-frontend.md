@@ -81,8 +81,10 @@ Recomendar padrao: compound components, headless, controlled/uncontrolled, hooks
 ### 4. Estados do componente
 Listar estados: default, hover, focus, active, disabled, loading, error, success, empty.
 
-### 5. Acessibilidade
-Roles ARIA, foco, navegacao por teclado.
+### 5. Acessibilidade + NFRs de front-end (v1.47.0+)
+Enriquecer o contexto com a **baseline inegociavel de a11y** + o **budget de web vitals** que a modelagem (eixo WCAG das Lentes 5/7) e a `core/art-direction/` (quando canonizada) exigem — para que o `impl-executor` implemente e o `impl-reviewer` verifique (`frontend_nfr_fidelity_gap`, §3.9):
+- **Acessibilidade (WCAG):** roles/landmarks ARIA semanticos; **foco visivel** + ordem de foco logica; navegacao **completa por teclado** (nada so-mouse); **contraste AA** (texto 4.5:1, UI/grafico 3:1) coerente com a paleta da art-direction; `prefers-reduced-motion` respeitado onde ha movimento; labels/alt-text em controles e imagens significativas; estados de erro anunciados a leitores de tela.
+- **Web vitals (quando a modelagem/art-direction declara budget):** **LCP** (hero/imagem critica com prioridade + dimensoes; sem render tardio), **CLS** (dimensoes reservadas para midia/fontes; sem layout shift), **INP** (handlers leves; trabalho pesado fora do caminho de interacao). Sem budget declarado, nao inventar threshold — sinalizar apenas a baseline de a11y.
 
 ### 6. Cross-runtime
 Se multi-superficie, identificar o que e compartilhado vs especifico.

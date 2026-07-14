@@ -8,9 +8,9 @@ layer_progress: "{L0 | L1 | L2 | L3 | L4 | complete}"
 image_mode: "{generated | placeholder}"
 enrichment_status: "{status}"
 created_at: "{timestamp}"
-last_updated_at: "{timestamp}"
+last_updated_at: "2026-07-14T05:02:20+00:00"
 briefing_version_at_creation: "{briefing_version}"
-briefing_version_at_last_update: "{briefing_version}"
+briefing_version_at_last_update: "0.3.0"
 pointed_from_briefing: false
 pointed_from_anchors: []
 silence_canonization_alert: false
@@ -62,7 +62,10 @@ tokens:
 **Mobile (L4):**
 {O que colapsa/reordena/substitui no touch. Deltas de token mobile. Interacoes touch.}
 
-**Resultado inegociavel:** {uma frase — o contrato de fidelidade que o implementador persegue.}
+**Baseline de acessibilidade (v1.47.0+, inegociavel):**
+{Contraste AA garantido pela paleta desta secao (texto 4.5:1, UI/grafico 3:1 — apontar pares de token que precisam de atencao); ordem de leitura/foco logica; alvos interativos alcancaveis por teclado com foco visivel; alt/label para midia e controles significativos; a degradacao prefers-reduced-motion acima cobre o eixo de movimento. Este baseline e parte do resultado inegociavel — o impl-reviewer verifica via `frontend_nfr_fidelity_gap`.}
+
+**Resultado inegociavel:** {uma frase — o contrato de fidelidade (estetico + de acessibilidade) que o implementador persegue.}
 
 ---
 

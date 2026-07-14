@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.46.0
+**Versao do plugin:** v1.47.0
 
 ## Visao Geral
 
@@ -285,9 +285,59 @@ Detalhes em `_core/STRATEGIC_MAPPING_PROTOCOL.md` + skills doutrinarias `strateg
 
 ### 1.7. Harness Engineering Suite — Cognitive Harness + System Planes + EDD (v1.21.0+)
 
-Capacidades transversais opt-in que materializam verdade empirica em `core/` antes da modelagem. As tres primeiras (Harness, System Planes, EDD) formam a trinca agentica — para projetos com componentes agenticos (LLMs, agentes, RAG). A quarta (`/security`, v1.27.0+) e a **Security Posture** — aplica-se a **qualquer arquetipo de projeto** e roda como passada adversarial final. `/data-vision` (v1.46.0+) e a quinta capacidade transversal do briefing — a **Data & Analytics Vision**: aplica-se a **qualquer projeto que produza ou consuma dados** e roda **apos** `/system-planes`, **antes** de `/devops`. Ordem canonica da familia: `/harness -> /system-planes -> /data-vision -> /devops -> /security` (antes de `/readiness`). Capacidades complementares:
+Capacidades transversais opt-in que materializam verdade empirica em `core/` antes da modelagem. As duas primeiras (`/product-vision`, `/architecture-vision`) sao a **camada de visao upstream** — nao-vinculante (os gates congelam), recomendada como ponto de partida de qualquer projeto. Segue a trinca agentica (Harness, System Planes, EDD) — para projetos com componentes agenticos (LLMs, agentes, RAG). `/security` (v1.27.0+) e a **Security Posture** — aplica-se a **qualquer arquetipo de projeto** e roda como passada adversarial final. `/data-vision` (v1.46.0+) e a **Data & Analytics Vision**: aplica-se a **qualquer projeto que produza ou consuma dados** e roda **apos** `/system-planes`, **antes** de `/devops`. O **grupo de Design** (Brand & Front-end) e a familia transversal para produtos com front-end, antes da modelagem de UI. Ordem canonica da familia: `/product-vision -> /architecture-vision -> /harness -> /system-planes -> /data-vision -> /devops -> /security` (antes de `/readiness`). Capacidades complementares:
 
-#### 1.7.1. Cognitive Harness Designer — `/harness`
+#### 1.7.1. Product Vision Writer — `/product-vision`
+
+Materializa em `core/product-vision/` um **documento de visao de produto ponta a ponta** — narrativo, assertivo, autocontido e profundo — que transforma um briefing bruto (texto livre, transcricao de audio, anotacoes soltas, documento fraco de outra IA) numa visao escrita para um **desenvolvedor tecnico sem repertorio do dominio** conseguir construir o sistema. Aciona o agente `product-vision-writer` (que carrega a metodologia `product-vision-narrative`).
+
+**Quando usar:**
+- **Primeira etapa recomendada, antes do `briefing-ingest`** — quando o material de entrada e cru, disperso ou fraco e voce quer uma visao de produto solida antes de estruturar o briefing.
+- Quando quer projetar a linguagem ubiqua do produto antes de qualquer modelagem.
+- Capacidade transversal opt-in — nao-vinculante upstream (os gates congelam).
+
+**Modos:**
+
+```bash
+/product-vision            # escreve a visao de produto a partir do briefing bruto
+/product-vision refresh    # (v1.47.0+) re-leitura idempotente com diff + human-gate
+```
+
+**O que materializa:** o documento de visao em `core/product-vision/` — mineracao do briefing, linguagem ubiqua projetada, narrativa escrita em passadas e verificacao mecanica antes de entregar.
+
+**Postura canonica:**
+- **Narrativo e autocontido** — escrito para quem nao tem repertorio do dominio, sem congelar stack.
+- Alimenta o `briefing-ingest`: destilacao no briefing via `/canonize core/product-vision/` (ou `/ingest --from-core`).
+
+**Apos materializacao:** rode `/canonize core/product-vision/` para destilar a visao no briefing.
+
+#### 1.7.2. Architecture Vision Writer — `/architecture-vision`
+
+Materializa em `core/architecture-vision/` um **documento de visao arquitetural ponta a ponta que cobre a visao de produto** — cruza as **9 Harness Dimensions** com os **14 Integration Planes** por bounded context (linguagem ubiqua) e descreve a **forca de trabalho agentica** (agentes, mandato, prompts especificados, tools, handoffs, loops) + o **tecido de infraestrutura** (workers, event backbone, cache, tenancy) no nivel de **papel ubiquo** — **sem congelar stack** (`non_binding_upstream`; os gates congelam). Aciona o agente `architecture-vision-writer`.
+
+**Quando usar:**
+- **Depois de `/product-vision`, antes de `/harness`+`/system-planes`** (posicao canonica na camada de visao upstream).
+- Quando quer desenhar a arquitetura macro antes da modelagem — `/harness` e `/system-planes` a leem como insumo e cortam fino por cima.
+- Requer um `core/product-vision/` ja materializado como insumo.
+
+**Pre-gate humano de 5 decisoes + captura de sinais de stack — antes de escrever:** 5 decisoes estruturais (mineradas do product-vision; o que o operador nao decidir, o agente decide e destaca) e sinais de stack citados vao para captura nao-vinculante — **nada congela stack**, o Stack Gate e o freeze.
+
+**Modos:**
+
+```bash
+/architecture-vision            # escreve a visao arquitetural a partir do product-vision
+/architecture-vision refresh    # (v1.47.0+) re-leitura idempotente com diff + human-gate
+```
+
+**O que materializa:** o documento de visao arquitetural em `core/architecture-vision/` — topologia por bounded context, o cruzamento 9x14, a forca de trabalho agentica e a fisiologia transversal, no nivel de papel ubiquo.
+
+**Postura canonica:**
+- **NAO congela stack** — camada nao-vinculante upstream; os gates (Architecture, Stack) sao os pontos de congelamento.
+- Insumo consumido por `/harness`, `/system-planes` e pelos impl agents (fidelidade verificada por `impl-reviewer`).
+
+**Apos materializacao:** rode `/canonize core/architecture-vision/` para destilar a arquitetura macro no briefing.
+
+#### 1.7.3. Cognitive Harness Designer — `/harness`
 
 Materializa em `core/harness/` a estrutura canonica das **9 Harness Dimensions** (Identity, Context, Memory, Skills, Protocols, Communication, Permission, Control, Observability) em torno de cada agente IA do projeto.
 
@@ -328,7 +378,7 @@ core/harness/
 
 **Apos materializacao:** rode `/canonize core/harness/` quando estabilizado para apontamento canonico no briefing + sincronia bilateral.
 
-#### 1.7.2. System Integration Planes Designer — `/system-planes`
+#### 1.7.4. System Integration Planes Designer — `/system-planes`
 
 Materializa em `core/system-planes/` os **14 Integration Planes canonicos** que o projeto efetivamente toca: Channel, Edge & Admission, Durable Workflow, Pre-Processing, Identity & Tenancy, Context Assembly, Reasoning & Planning, Action via Protocols, Human Oversight, Observability & Feedback, Outbound & Delivery, Operations & Admin, Stateful Persistence, Cross-Cutting Concerns.
 
@@ -362,7 +412,7 @@ core/system-planes/
 
 **Apos materializacao:** rode `/canonize core/system-planes/` quando estabilizado.
 
-#### 1.7.3. Security Posture Designer — `/security`
+#### 1.7.5. Security Posture Designer — `/security`
 
 Materializa em `core/security/` a **postura de seguranca transversal** do projeto seguindo os **12 Security Domains canonicos** (applicability-gated), com postura explicita de **senior cybersecurity foresight analyst**. Le o briefing + todo o `core/` (incluindo `core/harness/` e `core/system-planes/` como insumos) para cobrir do fundamental ao foresight: sanitizacao, prompt injection, RLS/owner-isolation, nao-exposicao de chaves server-only (`.env`/middleware/API routes/Server Actions/RSC), abuso/rate-limit, DoS financeiro (Denial-of-Wallet), CORS, code-execution sandbox, privacy/compliance.
 
@@ -400,7 +450,7 @@ core/security/
 
 **Apos materializacao:** rode `/canonize core/security/` quando estabilizado — Lente 16 Risks consome obrigatoriamente.
 
-#### 1.7.4. DevOps & Delivery Architect — `/devops`
+#### 1.7.6. DevOps & Delivery Architect — `/devops`
 
 Materializa em `core/devops/` a **postura de entrega transversal** do projeto seguindo os **12 DevOps Delivery Domains canonicos** (applicability-gated), com postura explicita de **senior platform & delivery engineer** — o **quarto vertice da familia transversal**. Le o briefing + todo o `core/` (incluindo `core/architecture-vision/`, `core/harness/` e `core/system-planes/` como insumos) e desenha, com melhores praticas, como o sistema e provisionado, construido, testado, promovido, entregue e operado: infra, automacao, CI/CD (ex: GitHub Actions), tooling, padronizacao/governanca, topologia de ambientes e GitOps. Serve **qualquer arquetipo de plataforma** (cloud primitives / PaaS / hibrido / container platform).
 
@@ -436,7 +486,7 @@ core/devops/
 
 **Apos materializacao:** rode `/canonize core/devops/` quando estabilizado — Lentes 23 (Platform) e 25 (Release) consomem obrigatoriamente; na implementacao, o `impl-devops` (task com `devops_required: true`) materializa IaC/pipelines/config/runbooks e o `impl-reviewer` verifica fidelidade (`devops_fidelity_gap`).
 
-#### 1.7.5. Data & Analytics Vision Designer — `/data-vision`
+#### 1.7.7. Data & Analytics Vision Designer — `/data-vision`
 
 Materializa em `core/data-vision/` a **postura de dados & analytics transversal** do projeto na **altitude do briefing**, seguindo os **11 Data Domains canonicos** (applicability-gated), com postura explicita de **senior data & analytics architect** — a **quinta capacidade transversal** da familia. Le o briefing + todo o `core/` (incluindo `core/architecture-vision/`, `core/harness/` e `core/system-planes/` como insumos) e desenha a visao de dados: topologia de plano de dados, estrategia de sinais de produto, catalogo de data products, contratos de dados, doutrina de qualidade, escopo de lineage/proveniencia, prontidao de experimentacao, loop de ativacao analitica, intencao de tiering/retencao, proveniencia de dados para IA e consistencia de dados cross-surface. **Complementa — nunca duplica** — a Lente 3 (Data, substrato fisico) e a Lente 26 (Analytics, disciplina analitica), que aprofundam depois.
 
@@ -480,7 +530,32 @@ core/data-vision/
 
 **Apos materializacao:** rode `/canonize core/data-vision/` quando estabilizado — Lentes 3 (Data) e 26 (Analytics) consomem obrigatoriamente.
 
-#### 1.7.6. Eval-Driven Development (EDD) — `impl-eval-executor`
+#### 1.7.8. Grupo de Design (Brand & Front-end) — `/design`
+
+Familia transversal de capacidades para produtos com front-end, orquestrada por `/design`. Materializa a identidade de marca e o esqueleto/direcao visual do produto em `core/` antes da modelagem de UI (Lentes 5/6/7/31), sem congelar stack.
+
+**Pipeline (orquestrado por `/design`):**
+1. **`/product-defense`** — tese honesta do produto + `core/product-defense/`: pilares de prova, mapa de objecoes, hierarquia de messaging, espaco negativo e o **lexico canonico multilingue** (brandavel / traduz-canonico / adapta-por-locale).
+2. **`/brand`** — identidade de marca em camadas, mini-pipeline **B0-B6** (minerar → bifurcar direcao → universo conceitual → briefing de logomarca → concretizar → verificar anti-template → brand book), conceito antes de selecao, cada camada com human-gate → `core/brand/`.
+3. **`/wireframes`** — esqueleto de conteudo por pagina/tela, **cego a estetica** (conteudo puro, zero direcao visual), com gate no inventario de paginas → `core/wireframes/`.
+4. **`/art-direction`** — personalidade visual/motion por pagina em camadas **L0-L4**, no nivel de um diretor de arte descrevendo cada elemento; cega a stack, element keys ubiquas → `core/art-direction/`. Carrega o **contrato de fidelidade** que a implementacao de front-end honra.
+5. **`/brand-assets`** — geracao de imagem intencional (via OpenAI; chave fornecida em conversa, nunca persistida): prompt escrito a mao no nivel de direcao de arte, QA com vision e sidecar de proveniencia. Sub-capacidade de `/brand` (B6) e `/art-direction` (slots de imagem).
+
+**Quando usar:**
+- Produto **com front-end**, antes da modelagem de UI (Lentes 5 Experience / 6 UI Macro / 7 Components / 31 Surfaces).
+- Depois do briefing (idealmente apos `/product-vision`), quando quer projetar marca e direcao visual antes de modelar a experiencia.
+
+**O que materializa:** `core/product-defense/`, `core/brand/`, `core/wireframes/`, `core/art-direction/` (+ ativos de imagem com proveniencia).
+
+**Postura canonica:**
+- **Cega a stack** — wireframes e art-direction usam element keys ubiquas; a stack concreta chega pelo Stack Gate + Context7.
+- **Conceito antes de selecao** e **anti-template/anti-copia** — referencias de inspiracao sao arquetipo, nunca copia.
+
+**Fidelity gap:** na implementacao, o `impl-reviewer` verifica `art_direction_fidelity_gap` — a implementacao de front-end honra o contrato de fidelidade da direcao de arte.
+
+**Apos materializacao:** rode `/canonize core/product-defense/`, `/canonize core/brand/` e `/canonize core/art-direction/` quando estabilizados.
+
+#### 1.7.9. Eval-Driven Development (EDD) — `impl-eval-executor`
 
 Disciplina canonica paralela ao TDD para componentes estocasticos. Executor `impl-eval-executor` e **paralelo** ao `impl-executor` (TDD), acionado pelo `impl-orchestrator` quando slice-spec declara `evaluation_required: true`.
 
@@ -536,7 +611,7 @@ Disciplina canonica paralela ao TDD para componentes estocasticos. Executor `imp
 
 **Online evaluation opt-in:** sampling estratificado, shadow (variante nova roda silenciosamente em paralelo), canary (exposicao crescente 1%→5%→25%→100%), drift detection automatica. Enrichment loop fecha o ciclo: trace interessante em producao → triagem → eval owner aprova → vira exemplo novo no golden offline.
 
-#### 1.7.7. Lente 21 + Lente 8 em v1.21.0
+#### 1.7.10. Lente 21 + Lente 8 em v1.21.0
 
 A Lente 21 (Harness Engineering AI/Agentic, Onda 6) ganha **9 eixos novos** no DAG:
 - 4 fechando 9 dimensoes: `communication_posture`, `permission_model`, `control_limits`, `observability_depth`.
@@ -546,7 +621,7 @@ Total: **20 eixos** (11 originais v1.13.0 + 9 novos v1.21.0). Maior densidade da
 
 A Lente 8 (Tests, Onda 8) tem `ai_tests` **REMOVIDO** (movido para Lente 21 — drift de 2 anos com `eval_strategy` resolvido) e ganha `mocks_strategy_for_stochastic` cobrindo TDD que mocka componente estocastico (`record_replay | deterministic_seed | mock_models | hybrid`).
 
-#### 1.7.8. Fluxo recomendado em projetos com agentes IA
+#### 1.7.11. Fluxo recomendado em projetos com agentes IA
 
 ```
 0a. /product-vision           # (opt-in) visao de produto ponta a ponta -> core/product-vision/
@@ -830,6 +905,15 @@ Continue ondas 2 a 7 no mesmo padrao:
 ```
 
 QA aciona `qa-orchestrator` (planejamento derivado da spec) e `qa-executor` (execucao com captura de evidencias). Resultado em `reviews/qa/<run-id>.md`; bugs registrados em `evolution/bug-log.md`.
+
+**Gate de go-live (v1.47.0+) — `/readiness launch`.** Quando a implementacao se aproxima do fim, antes de colocar em producao, rode o **gate consultivo de go-live**:
+
+```
+/readiness launch                 # todas as deliveries implementadas
+/readiness launch <delivery-id>   # restrito a uma delivery
+```
+
+Diferente dos outros escopos de `/readiness` (que gateiam transicoes *para dentro* da pipeline), `launch` cruza — via grafo + metadata + artefatos ja existentes — as **7 dimensoes de prontidao de producao**: (1) **DoD agregado** (todas as tasks `done` — finding `launch_dod_incomplete`), (2) **seguranca** zero P0 aberto (foresight-gaps P0 de `core/security/` + bug-log — `launch_security_p0_open`), (3) **entrega** DevOps ladder verde + rollback presente (`launch_devops_ladder_pending`), (4) **eval** ultimo run dentro dos thresholds quando ha componente estocastico (`launch_eval_threshold_breach`), (5) **QA smoke** verde (`launch_smoke_missing`), (6) **reviews** sem critical aberto (`launch_reviews_open`), (7) **bug-log** sem critical/high aberto (`launch_bugs_open`). Dimensao nao-aplicavel (sem componente estocastico, sem superficie de deploy) e marcada `not_applicable` e nao penaliza. Findings `critical` bloqueiam por default; o operador pode override com justificativa. `/status` sugere `/readiness launch` automaticamente quando todas as deliveries planejadas foram implementadas. Read-only — nao aplica deploy, so afere prontidao.
 
 **Caso de uso — UI com Storybook:** apos implementacao de componentes da Lente 7, `/storybook` materializa `.stories.tsx` no `{slug}-app/` baseado na modelagem (Lente 7 agnostica + Phase 2 concreta + Lente 6 sub-DS strategy).
 

@@ -166,6 +166,26 @@ Quando a task toca **superficie de dados** (pipeline de dados, schema analitico,
 
 A verificacao usa a skill `data-vision-domains` (+ o `_boundary-map.md` do projeto) como referencia; a pratica concreta de persistencia/analytics e das Lentes 3/26. Gaps P0 de foresight nao-cravados nao sao silenciados pela canonizacao (fecham via modelagem Lente 3/26). A fidelidade e contrato, nao inspiracao.
 
+### 3.9. Verificar NFRs de front-end — acessibilidade + web vitals (v1.47.0+)
+
+Quando a task toca **superficie de UI** (componente, pagina, tela, fluxo de interacao) e existe **postura de acessibilidade modelada** (eixo WCAG das Lentes 5/7 no `_dag.md`) e/ou `core/art-direction/` canonizada, verificar os NFRs de front-end que a modelagem/direcao ja exige — este e o **enforcement** de eixos que ja existem no DAG (nao abre eixo novo, nao toca portais/DAG):
+
+- **Acessibilidade (WCAG, baseline inegociavel):** roles/landmarks ARIA corretos e semanticos; **foco visivel** e ordem de foco logica; navegacao **por teclado** completa (nada so-mouse); **contraste AA** (texto 4.5:1, UI/grafico 3:1) conforme a paleta da art-direction; `prefers-reduced-motion` respeitado onde ha movimento; labels/alt-text em controles e imagens significativas; estados de erro anunciados. Divergencia contra o eixo WCAG modelado (ou contra o baseline de a11y da `core/art-direction/` quando canonizada) = **finding `frontend_nfr_fidelity_gap`** (severidade `high`; nao bloqueia DoD por si so, exige ack do operador).
+- **Web vitals (quando orcamento declarado):** quando a modelagem (Lente 5/6/7) ou a art-direction declara **budget de performance de UI**, verificar que a implementacao nao o viola de forma obvia — **LCP** (imagem/hero critico com prioridade e dimensoes; sem layout tardio), **CLS** (dimensoes reservadas para midia/fontes; sem shift de conteudo), **INP** (handlers nao bloqueiam a thread; trabalho pesado fora do caminho de interacao). Violacao clara de budget declarado = mesmo finding `frontend_nfr_fidelity_gap`. Sem budget declarado, nao emitir (nao inventar threshold).
+- **Fronteira:** este finding cobre o **enforcement na implementacao** de a11y/perf ja modeladas — nao substitui a modelagem de experiencia (Lente 5) nem a direcao de arte (`art_direction_fidelity_gap` cobre a fidelidade estetica/de movimento; `frontend_nfr_fidelity_gap` cobre a fidelidade funcional de acessibilidade e performance). A stack decidida no Stack Gate e respeitada.
+
+A verificacao consulta o eixo WCAG do `_dag.md` das Lentes 5/7 + a baseline de a11y da `core/art-direction/` (quando canonizada) como referencia. A fidelidade e contrato, nao inspiracao.
+
+### 3.10. Verificar fidelidade de contrato de API (v1.47.0+)
+
+Quando a task **produz ou consome uma fronteira de API** (endpoint, evento assincrono, RPC, integracao externa) modelada pela **Lente 12** (via `contract_ref` na spec), comparar a implementacao contra o contrato versionado + a postura de contract testing da skill `api-contract-protocol`:
+
+- **Contra o contrato modelado (Lente 12 / matriz de contratos):** a implementacao **honra o contrato** (forma dos payloads, campos, codigos de erro, semantica)? Onde a Lente 12 declara `contract_enforcement: required` (tipicamente fronteira interna com >= 2 consumidores), existe **contract test** — consumer-driven (pact + provider verification) para fronteira interna, ou contract test unilateral + adaptador anticorrupcao para terceiro imutavel? O **mock e derivado do spec** (mock-from-spec) e nao escrito a mao divergindo do contrato? Onde ha sandbox de terceiro, a **sandbox parity** foi verificada? Divergencia sem ADR local = **finding `contract_fidelity_gap`** (severidade `high`; nao bloqueia DoD por si so, exige ack do operador).
+- **Mudanca breaking de contrato:** um campo removido/renomeado/re-tipado, ou semantica alterada, **sem MAJOR bump do contrato + sem janela de coexistencia** (expand-contract: o velho ainda suportado ate o sunset declarado) = `contract_fidelity_gap`. Remover antes de migrar consumidores e quebra de fidelidade.
+- **Fronteira:** a **especificacao** do contrato e autoridade da Lente 12 (nao e reescrita aqui); o **enforcement no pipeline** (breaking-change detection como gate de CI) e do `core/devops/` `ci-quality-gates` (finding `devops_fidelity_gap`). Este finding cobre a **fidelidade de implementacao/teste/versionamento** do contrato no codigo.
+
+A verificacao usa a skill `api-contract-protocol` como referencia; a pratica concreta de ferramenta (Pact, schema registry) e resolvida pela stack do Stack Gate + Context7. A fidelidade e contrato, nao inspiracao.
+
 ### 3. Verificar em multiplos niveis
 
 **Contra Spec de Comportamento:**

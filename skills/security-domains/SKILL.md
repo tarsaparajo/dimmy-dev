@@ -573,14 +573,10 @@ Notacao: `●` consumidor forte, `◐` consumidor parcial/contextual.
 
 1. Le esta skill **integralmente**.
 2. Detecta quais dos 12 dominios sao **aplicaveis** ao projeto, aplicando as `applicability heuristics` contra as superficies declaradas no briefing (web? agente/LLM? pagamentos? upload/exec? multi-tenant? multi-locale?).
-3. Para cada dominio aplicavel, materializa em `core/security/domains/{domain-id}/`:
-   - `README.md` — funcao no projeto, medidas canonicas presentes vs ausentes.
-   - `measures.md` — categorias de medidas mapeadas ao projeto (declarado vs foresight).
-   - `anti-patterns.md` — recombinacao cirurgica dos anti-padroes canonicos com o contexto.
-   - `foresight.md` — respostas aos foresight prompts do dominio (achados proprios do projeto).
-4. Marca dominios CONDICIONAIS nao-aplicaveis como `not_applicable` **com justificativa** — nunca os remove do catalogo.
-5. Materializa os 3 frameworks transversais: `core/security/_threat-model.md`, `_transversal-invariants.md`, `_owasp-coverage.md`.
-6. Aplica os foresight prompts universais (Secao 7) e materializa `core/security/_foresight-findings.md` — cada achado com prioridade P0/P1/P2 + status declarado/foresight.
+3. Para cada dominio aplicavel, materializa **um doc por dominio** na estrutura **FLAT** de `core/security/` — `core/security/{domain-id}.md` (nao subpasta), contendo: funcao no projeto, medidas canonicas mapeadas (declarado vs foresight, marcadas `[declarado|foresight, P0/P1/P2]`), anti-padroes recombinados com o contexto, e respostas aos foresight prompts do dominio. Subpasta `domains/{domain-id}/` (com README/measures/anti-patterns/foresight separados) e opcional e reservada **apenas** quando um dominio for muito denso para caber num unico doc.
+4. Marca dominios CONDICIONAIS nao-aplicaveis como `not_applicable` **com justificativa** no `README.md` — nunca os remove do catalogo.
+5. Materializa os 4 docs globais: `core/security/_posture-decisions.md` (S1-S3, so em enrich), `_threat-model.md`, `_transversal-invariants.md`, `_owasp-coverage.md`.
+6. Aplica os foresight prompts universais (Secao 7) — cada achado com prioridade P0/P1/P2 + status declarado/foresight vive no `{domain-id}.md` do dominio a que pertence (ou no `_threat-model.md` quando transversal), respeitando a doutrina da Secao 6 para gaps P0-foresight.
 7. Apresenta sistematizacao preview ao operador antes de gravar (human-gate). Sugere `/canonize core/security/` quando estabilizado — respeitando a doutrina da Secao 6 para gaps P0-foresight.
 
 ### 9.2 Pela `lens-16-risks` (Risks — Onda 1)
@@ -624,4 +620,4 @@ Notacao: `●` consumidor forte, `◐` consumidor parcial/contextual.
 - **Lente consumidora primaria:** Lente 16 (Risks) — Onda 1 — destino canonico dos 12 dominios.
 - **Lente consumidora:** Lente 28 (Privacy) — Domains (1)(11)(12).
 - **Lente consumidora:** Lente 20 (Governance) — Domains (3)(11)(12).
-- **Empirical Canonical:** `core/security/` — apontado pelo briefing via `/canonize` quando aprovado; header dos artefatos declara `canonical_topic: security_posture`.
+- **Empirical Canonical:** `core/security/` — apontado pelo briefing via `/canonize` quando aprovado; header dos artefatos declara `canonical_topic: security` (fixo — a pasta `security/` mapeia para o canonico `security`, conforme `schemas/core/security-artifact-schema.md` + `hooks/brain_reverse_link_hook.py`).

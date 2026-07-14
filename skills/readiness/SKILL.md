@@ -1,6 +1,6 @@
 ---
-description: "Avalia prontidao para qualquer transicao de fase: briefing->modeling, onda->onda, modeling->architecture-gate, modeling->stack-gate, modeling->phase2, sdd->impl. Combina radar de cobertura com avaliacao de readiness das dimensoes criticas."
-argument-hint: "[escopo: 'briefing' (default), 'wave-N', 'gate-arch', 'gate-stack', 'phase2', 'sdd', ou 'next' para detectar automaticamente]"
+description: "Avalia prontidao para qualquer transicao de fase: briefing->modeling, onda->onda, modeling->architecture-gate, modeling->stack-gate, modeling->phase2, sdd->impl. v1.47.0+: escopo 'launch' — gate consultivo de go-live que agrega DoD, seguranca P0, DevOps ladder, eval thresholds, QA smoke, reviews e bug-log. Combina radar de cobertura com avaliacao de readiness das dimensoes criticas."
+argument-hint: "[escopo: 'briefing' (default), 'wave-N', 'gate-arch', 'gate-stack', 'phase2', 'sdd', 'launch' (go-live), ou 'next' para detectar automaticamente]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Glob, Grep]
@@ -20,6 +20,7 @@ O usuario quer saber se o estado atual esta completo o suficiente para uma trans
 - **`gate-stack`**: readiness para Stack Gate (Onda 7 completa, lentes 23+25+19, wave-review aprovado).
 - **`phase2`**: readiness para Fase 2 (Stack Gate fechado, todas as 14 lentes elegiveis disponiveis).
 - **`sdd`**: readiness para iniciar pipeline SDD (Onda 8 completa, wave-review aprovado, substrato derivavel).
+- **`launch`** (v1.47.0+): **gate consultivo de go-live** — a prontidao para colocar em producao o que ja foi implementado. Agrega DoD, seguranca (P0), entrega (DevOps ladder), eval (EDD), QA smoke, reviews e bug-log via grafo + metadata + artefatos. Findings `critical` bloqueiam por default com override registrado. Ver secao dedicada.
 - **`next`**: detectar automaticamente a proxima transicao pendente na track ativa via `metadata.yaml#tracks` e avaliar.
 
 ## Instrucoes
@@ -72,6 +73,24 @@ O usuario quer saber se o estado atual esta completo o suficiente para uma trans
 - Phase 2 conforme readiness — quando `tracks[<active>].phase_2_completed: false` ou `inherited` invalido (ver `/spec` Phase 2 gate v1.4.2+): warning.
 - 12 pre-requisitos do `sdd-substrate` atendidos (verificar via `/brain-query` — node existence das lentes 24, 2, 1, 4, 11, 22, 12, 31, 27, 8, 25, 17 + ADRs dos gates).
 - Substrato pode estar ausente (sera consolidado por `/spec`); presente nao e obrigatorio para readiness.
+
+### Escopo `launch` (v1.47.0+) — Gate de Go-Live
+
+**Proposito.** Diferente dos outros escopos (que gateiam transicoes de fase *para dentro* da pipeline), `launch` e o **gate consultivo de go-live**: agrega, via grafo materializado + `metadata.yaml` + artefatos ja existentes, se o que foi implementado esta pronto para producao. Nao produz artefato novo de verdade — **le e cruza** o que as fases anteriores ja geraram. Read-only, como todos os escopos de `/readiness`. **Escopo de deliveries:** por default, todas as deliveries com pelo menos uma task; opcionalmente restrito por `launch <delivery-id>` inline.
+
+Avaliar as **7 dimensoes de prontidao de producao** (cada uma emite finding nomeado quando falha):
+
+1. **DoD agregado.** Todas as tasks das deliveries em escopo com `status: done` (query no grafo + `tracks[<active>].sdd_progress.deliveries_implemented`). Task pendente/em-progresso numa delivery declarada pronta = finding **`launch_dod_incomplete`** (`critical`).
+2. **Seguranca — zero P0 aberto.** Cruzar `core/security/` canonizado (foresight-gaps P0 nao-fechados: medidas `[foresight, P0]` sem `silence_canonization_alert`/sem edge de fechamento na modelagem) + bug-log (`evolution/bug-log.md`) sem bug de seguranca `critical`/`high` aberto. Qualquer P0 de seguranca aberto = finding **`launch_security_p0_open`** (`critical`).
+3. **Entrega (DevOps).** Quando ha superficie de deploy: tasks `devops_required: true` com validation-ladder verde (registrado no review/task) + `rollback_note` presente; `core/devops/` materializado. Ladder incompleto ou rollback ausente = finding **`launch_devops_ladder_pending`** (`high`).
+4. **Eval (EDD).** Quando ha componente estocastico (`evaluation_required: true` em qualquer task): ultimo eval run dentro dos thresholds declarados (regression_rate / p95 / adversarial). Threshold estourado ou eval ausente = finding **`launch_eval_threshold_breach`** (`critical` se estourado; `high` se ausente).
+5. **QA smoke.** `/qa smoke` executado e verde (relatorio em `reviews/qa/`). Ausente = finding **`launch_smoke_missing`** (`high`).
+6. **Reviews.** Wave-review + spec-review das deliveries em escopo sem `critical` aberto (ou override ativo dentro do TTL). Critical aberto = finding **`launch_reviews_open`** (`critical`).
+7. **Bug-log.** `evolution/bug-log.md` sem bug `critical`/`high` aberto (nao-resolvido). Presente = finding **`launch_bugs_open`** (`critical` para critical; `high` para high).
+
+**Regra de bloqueio.** Findings `critical` bloqueiam o go-live por default; o operador pode **override com justificativa registrada** (mesmo contrato dos demais escopos — este skill e read-only, entao o override e uma decisao consciente do operador, nao uma escrita). Dimensao **nao-aplicavel** (ex.: sem componente estocastico -> EDD n/a; sem superficie de deploy -> DevOps n/a) e marcada `not_applicable` com justificativa, nao emite finding, nao penaliza score.
+
+**Score de launch.** Media ponderada das 7 dimensoes aplicaveis; qualquer `critical` sem override forca veredicto **nao-pronto** independente do score numerico.
 
 6. Calcular score:
    - Score >= 0.85: **prontidao alta** — recomendar prosseguir.

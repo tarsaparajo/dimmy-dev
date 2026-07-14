@@ -43,6 +43,7 @@ A regra que governa a implementacao de motion: **a art-direction canonizada e co
 - **Trabalho por frame:** o custo continuo (smooth-scroll + parallax + shaders + timelines) precisa caber no orcamento do frame no dispositivo-alvo mais modesto do publico. Medir, nao presumir.
 - **Lazy e sob demanda:** motion de secoes fora do viewport nao roda; timelines instanciam quando a secao se aproxima.
 - **Degradacao por capacidade:** em hardware fraco detectado, reduzir ou desligar os efeitos mais caros antes que engasguem.
+- **Web Vitals como metrica dos budgets (v1.47.0+):** o orcamento de frame se traduz nas Core Web Vitals que o `impl-reviewer` verifica (`frontend_nfr_fidelity_gap`, §3.9) quando a art-direction/modelagem declara budget — **INP** (motion e handlers nao bloqueiam a thread de interacao), **CLS** (reveal/pin/scrub nao empurram layout — reservar espaco, animar transform/opacity, nunca dimensoes), **LCP** (o hero/imagem critica nao espera timeline para pintar — motion decora, nao gateia o first paint). O budget de motion e sub-orcamento do budget de performance da pagina; medir com os thresholds de Web Vitals do publico-alvo.
 
 ---
 
