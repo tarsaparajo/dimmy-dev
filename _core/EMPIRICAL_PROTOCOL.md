@@ -524,6 +524,24 @@ Alem dos arquetipos A-M (que cobrem temas empiricos genericos), v1.21.0 introduz
 
 **Quando usar:** **depois de `/product-vision`, antes de `/harness` + `/system-planes`**. Cobre a visao de produto cruzando as 9 Harness Dimensions com os 14 Integration Planes por bounded context, no nivel de papel ubiquo (sem congelar stack). Aplica-se a projetos com superficie de sistema ou componente agentico. Os dois substratos (product-vision + architecture-vision) sao destilados juntos no briefing.
 
+### canonical_topic: `devops_architecture` (v1.44.0+)
+
+**Pasta canonica:** `core/devops/` (forma flat: `README.md` + 5 globais `_decisions-pre-gate.md` / `_platform-signals.md` / `_delivery-invariants.md` / `_pipeline-map.md` + 1 doc por dominio aplicavel `{domain}.md`; subpasta `domains/{id}/` opcional quando denso).
+
+**Agente materializador:** `briefing-devops` (acionado via skill `/devops`).
+
+**Skill de metodologia:** `devops-delivery-domains` (12 DevOps Delivery Domains + invariantes de entrega + escalas P0/P1/P2 + anti-padroes + foresight prompts — taxonomia). **Skill protocolar de producao consumida:** `devops-production-protocol` (conjunto coeso — a ponte de literais concretos: plataforma/IaC/CI/CD-GitOps/operacao; referencia `system-planes-production-protocol` parte 05 para a semantica de deploy runtime, nunca duplica).
+
+**Schema:** `schemas/core/devops-artifact-schema.md`.
+
+**Templates:** `templates/core/devops-readme.md` + `-domain.md` + `-platform-signals.md` + `-pre-gate.md`.
+
+**Lentes consumidoras primarias:** Lente 23 (Platform), 25 (Release). Secundarias: Lentes 17 (Observability), 19 (Cost), 13 (Orchestration), 22 (Systems), 32 (Static Code Quality).
+
+**Canonization:** `/canonize core/devops/`. **Doutrina de nao-vinculacao:** o pre-gate D1-D5 e o anexo `_platform-signals.md` (`binding_status: non_binding_signal`) alimentam o Stack Gate como sinal — `signal_class: operator_selected` vira sugestao primaria do gate, `mentioned` e entrada ponderada. O Stack Gate e o unico ponto de congelamento; `/devops refresh` reconcilia divergencia pos-gate (ADRs prevalecem). Fronteira com Security: `core/devops/` possui a MECANICA da entrega, `core/security/` possui os REQUISITOS de hardening.
+
+**Quando usar:** **depois de `/harness` + `/system-planes`, antes de `/security`**. Embrulha a forma macro (architecture-vision) + as fronteiras (system-planes) + o interior dos agentes (harness) numa postura de entrega acionavel. D1 (arquetipo de plataforma) e obrigatorio no pre-gate — sem ele, o enrich bloqueia. Aplica-se a qualquer produto destinado a operar em producao.
+
 ### canonical_topics do grupo de Design (Brand & Front-end) (v1.41.0+)
 
 Quatro `canonical_topic` dedicados formam o **grupo transversal de Design** — um pipeline pos-briefing/pre-modelagem que produz a defesa do produto, a identidade de marca, os wireframes e a direcao de arte de front-end. Todos com pasta de nome fixo, schema proprio e agente materializador dedicado.

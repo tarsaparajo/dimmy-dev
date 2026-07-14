@@ -15,7 +15,7 @@ Todo arquivo em `core/security/*.md` declara header canonico:
 ---
 core_artifact_id: "security-{doc-slug}"        # ex: security-readme, security-data-protection-access-control
 canonical_topic: "security"                     # canonical_topic v1.27.0+ (fixo)
-security_doc_kind: "readme | threat_model | transversal_invariants | owasp_coverage | domain"
+security_doc_kind: "readme | threat_model | transversal_invariants | owasp_coverage | posture_decisions | domain"
 domain_id: "data-protection-access-control | identity-auth-session | authorization-privilege | secrets-key-management | application-transport-surface | abuse-rate-limit-fraud-dos | payments-financial-integrity | agentic-llm-security | untrusted-input-code-execution | infrastructure-network-resilience | privacy-compliance | observability-audit-incident | null"
 applicability_status: "active | not_applicable" # so docs de dominio (security_doc_kind: domain)
 enrichment_status: "listed_only | fully_enriched | canonized"
@@ -33,15 +33,16 @@ canonical_description: "{1-2 linhas densas: superficie de seguranca coberta por 
 ---
 ```
 
-> **NOTE:** este header **especializa** `schemas/core/core-artifact-schema.md`. `canonical_topic` e fixo em `security` (nao auto-derivado por subpasta, pois a estrutura e flat). `domain_id` e `null` para os 4 docs globais (readme, threat_model, transversal_invariants, owasp_coverage); preenchido para docs tematicos (`security_doc_kind: domain`).
+> **NOTE:** este header **especializa** `schemas/core/core-artifact-schema.md`. `canonical_topic` e fixo em `security` (nao auto-derivado por subpasta, pois a estrutura e flat). `domain_id` e `null` para os 5 docs globais (readme, posture_decisions, threat_model, transversal_invariants, owasp_coverage); preenchido para docs tematicos (`security_doc_kind: domain`). `posture_decisions` (v1.45.0+) so materializa em modo enrich.
 
 ## Estrutura canonica da pasta `core/security/`
 
-Estrutura **FLAT** por padrao — um arquivo por dominio aplicavel + 4 globais:
+Estrutura **FLAT** por padrao — um arquivo por dominio aplicavel + 5 globais:
 
 ```
 core/security/
 ├── README.md                              # Visao geral (security_doc_kind: readme, domain_id: null)
+├── _posture-decisions.md                  # Pre-gate S1-S3 (v1.45.0+, security_doc_kind: posture_decisions, domain_id: null; so em enrich)
 ├── _threat-model.md                       # Modelo de ameaca do projeto (security_doc_kind: threat_model, domain_id: null)
 ├── _transversal-invariants.md             # Invariantes de seguranca transversais (security_doc_kind: transversal_invariants, domain_id: null)
 ├── _owasp-coverage.md                     # Cobertura OWASP Top 10 / ASVS (security_doc_kind: owasp_coverage, domain_id: null)
@@ -59,7 +60,7 @@ core/security/
 └── observability-audit-incident.md        # Dominio
 ```
 
-- **4 docs globais** (`security_doc_kind`: `readme` / `threat_model` / `transversal_invariants` / `owasp_coverage`): `domain_id: null`. Os `_`-prefixados sao agregadores transversais.
+- **5 docs globais** (`security_doc_kind`: `readme` / `posture_decisions` / `threat_model` / `transversal_invariants` / `owasp_coverage`): `domain_id: null`. Os `_`-prefixados sao agregadores transversais. `posture_decisions` (v1.45.0+) e opcional — so em modo enrich.
 - **{domain}.md** (ate 12 possiveis): `security_doc_kind: domain` + `domain_id` do catalogo. Um arquivo por dominio **aplicavel** (docs `not_applicable` podem existir com justificativa, ou ser omitidos).
 - **Subpasta `domains/{id}/` OPCIONAL** — materializada **so quando o dominio e muito denso** (heuristica: > ~25 medidas declaradas+foresight). Nesse caso o `{domain}.md` raiz vira indice e os sub-arquivos descem em `domains/{id}/`. Por padrao a estrutura permanece flat.
 
@@ -121,7 +122,7 @@ Reproduzidas da skill `skills/security-domains/SKILL.md` (fonte da verdade taxon
 ## Regras de validacao
 
 1. **Header canonico obrigatorio** em todo arquivo de `core/security/`.
-2. **`domain_id` consistente com o catalogo de 12** (ou `null` para os 4 globais). Renomeacao de `domain_id` = bug bloqueante.
+2. **`domain_id` consistente com o catalogo de 12** (ou `null` para os 5 globais). Renomeacao de `domain_id` = bug bloqueante.
 3. **Cada medida marcada `[declarado|foresight, P0/P1/P2]`** — par completo. Medida sem tag = finding `security_measure_untagged` severidade `medium`.
 4. **`applicability_status: not_applicable` exige justificativa** no corpo do doc (secao "Funcao no projeto" ou nota dedicada explicando por que o dominio nao se aplica ao arquetipo). Senao bug.
 5. **`pointed_from_briefing: true` so apos `/canonize core/security/`.**
@@ -134,7 +135,7 @@ Reproduzidas da skill `skills/security-domains/SKILL.md` (fonte da verdade taxon
 Quando `briefing-security` aciona `/brain-map rebuild`:
 
 - `core_artifact` node para cada arquivo em `core/security/`.
-- `sibling_of` edges entre os 4 globais (README ↔ _threat-model ↔ _transversal-invariants ↔ _owasp-coverage).
+- `sibling_of` edges entre os 5 globais (README ↔ _posture-decisions ↔ _threat-model ↔ _transversal-invariants ↔ _owasp-coverage).
 - **Sem subfolders por padrao** → **sem** `derived_from` edges. `derived_from` so materializa quando um dominio denso ganhou subpasta `domains/{id}/` (sub-arquivos -> `{domain}.md` indice).
 
 Quando `/canonize core/security/` executa:

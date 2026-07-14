@@ -1,0 +1,117 @@
+---
+name: devops
+description: DevOps & Delivery Architect (v1.44.0+) — analise de senior platform & delivery engineer que le TODO briefing/ + TODO core/ (incluindo core/architecture-vision/, core/harness/ e core/system-planes/ como insumos) e desenha a postura de entrega transversal do projeto (infra, automacao, CI/CD, ambientes, GitOps, tooling, padronizacao, governanca), materializando core/devops/. Quarto vertice da familia transversal. Faz um pre-gate humano D1-D5 de postura de plataforma (D1 arquetipo obrigatorio, bloqueia enrich) + captura de sinais de plataforma nao-vinculantes. Aciona briefing-devops com modos list ou enrich. Suporta --domain=<id> para enriquecimento seletivo, refresh para re-leitura idempotente com reconciliacao pos-Stack-Gate, e sugere /canonize core/devops/ quando estabilizado.
+argument-hint: "<list | enrich | enrich --domain=<id> | refresh> + observacoes inline opcionais"
+non_user_invocable: false
+protocol_skill_role: public_invocable
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
+---
+
+# /devops — DevOps & Delivery Architect
+
+## Contexto
+
+O operador quer materializar, listar ou enriquecer a **postura de entrega transversal** do projeto — uma analise de **senior platform & delivery engineer** que desenha como o sistema e provisionado, construido, testado, promovido, entregue e operado em producao. Materializacao vai para `core/devops/` no repo root, separado do briefing. Quando estabilizado, pode ser canonizado via `/canonize core/devops/` ganhando sincronia bilateral com o briefing.
+
+Visao **complementar** a `/architecture-vision` (forma macro do sistema), `/harness` (9 dimensoes internas por agente) e `/system-planes` (14 planes externos do sistema): `/devops` **embrulha** os tres — cai por cima do que ja foi destilado no briefing — e cobre a **POSTURA DE ENTREGA ACIONAVEL TRANSVERSAL**: infraestrutura, automacao, CI/CD (ex: GitHub Actions), definicao de tooling, padronizacao e governanca de entrega, topologia de ambientes e GitOps. E o **quarto vertice da familia transversal**. Por design, `/devops` le `core/architecture-vision/` (tecido de infra + espinha de execucao), `core/harness/` (Cross-Cutting CI/CD para artefatos de harness) e `core/system-planes/` (planes Operations, Cross-Cutting, Observability) como **insumos** — destila a postura de entrega a partir da forma e das fronteiras ja materializadas, sem duplica-las.
+
+Serve **qualquer arquetipo de plataforma**: cloud primitives (AWS/GCP/Azure com IaC completo), PaaS gerenciado (Vercel/Railway/Fly/Supabase), hibrido, ou container platform (K8s/ECS). Desenha com **melhores praticas** (build-once-promote-many, zero ClickOps, OIDC no lugar de chaves long-lived, rollback-first, environment parity) no nivel de **papel ubiquo** — nomes concretos de stack sao **sinais nao-vinculantes** que alimentam o Stack Gate, nao congelamento.
+
+## Instrucoes
+
+1. **Pre-gate humano — 5 decisoes de postura de plataforma (human-gate).** Antes de acionar o agente em modo `enrich`, resolver com o operador as decisoes que a escrita firme exige. Formular como perguntas objetivas com 2-4 opcoes + recomendacao (minerada de `core/architecture-vision/` + `core/system-planes/` + briefing). **Nenhuma congela stack** — congelamento e do Stack Gate.
+
+   - **D1 — Arquetipo de plataforma (OBRIGATORIA, sem default — bloqueia enrich sem resposta):** (a) cloud primitives (AWS/GCP/Azure + IaC completo); (b) PaaS gerenciado (Vercel/Railway/Fly/Supabase — a plataforma opera a infra); (c) hibrido (PaaS para frontend/db + cloud primitives para workers); (d) container platform (K8s/ECS/Fargate).
+   - **D2 — Topologia de ambientes e promocao:** (a) dev/prod minimo; (b) dev/staging/prod; (c) + ephemeral/preview por PR.
+   - **D3 — Postura de entrega:** (a) continuous deployment trunk-based; (b) continuous delivery com approval gate; (c) release train.
+   - **D4 — Postura de IaC/GitOps:** (a) IaC completo + GitOps; (b) IaC parcial + excecao documentada; (c) plataforma gerencia (config-as-code minimo).
+   - **D5 — Postura de operacao:** (a) time dedicado/on-call; (b) solo/dev-operado (automacao maxima, superficie operacional minima); (c) managed/terceirizado.
+
+   **Captura, nao pergunta:** avisar o operador que, se ele ja tem stack em mente (nomes concretos de nuvem/ferramenta/plataforma), pode cita-la agora — a citacao vai para o anexo **nao-vinculante** `_platform-signals.md`, ligada ao dominio/papel que instancia, marcada `signal_class: operator_selected` (vira **sugestao primaria do Stack Gate**) ou `mentioned` (entrada ponderada). O corpo permanece neutro. Deixar explicito: **nenhuma dessas respostas congela stack.** O que o operador nao decidir alem de D1, o agente decide pela opcao mais defensavel e destaca.
+
+2. Acionar o agente `briefing-devops`. Interpretar argumentos:
+   - **`list`** (sem argumentos extras): materializa apenas o que o briefing efetivamente descreve sobre entrega — sem foresight, sem anti-padroes, **sem pre-gate**. Dominios nao-tocados sao flagged com justificativa.
+   - **`enrich`**: **exige pre-gate D1-D5 (D1 obrigatorio)**, depois materializa **estrutura completa** com:
+     - 12 DevOps Delivery Domains aplicaveis avaliados (ativos + nao-aplicaveis com justificativa).
+     - **Invariantes de entrega** transversais (build-once-promote-many, zero ClickOps, OIDC, rollback-first, environment parity).
+     - **Mapa de pipeline** (macro do fluxo de provisionamento -> build -> CI -> CD -> operacao).
+     - **Medidas densas** por dominio, cada uma marcada `[declarado|foresight, P0/P1/P2]`.
+     - **Anti-padroes** de entrega possiveis neste projeto.
+     - **Foresight cirurgico** — gaps fundamentais nao-cravados no briefing, nunca silenciados.
+     - **Stack bindings** por dominio quando a plataforma foi declarada nos sinais.
+   - **`enrich --domain=<id>`**: enriquecimento seletivo de um dominio (environment-topology-promotion, source-control-delivery-workflow, build-artifacts-registry, ci-quality-gates, cd-gitops-progressive-delivery, iac-provisioning-drift, runtime-platform-scaling, config-secrets-supply-chain, release-observability-incident, developer-experience-golden-paths, data-lifecycle-operations, cost-guardrails-finops).
+   - **`refresh`**: re-leitura do briefing + core/ + diff com `core/devops/` existente. Atualiza apenas o que mudou, com human-gate em duas etapas. **Reconciliacao pos-Stack-Gate:** quando ADRs de stack ja fecharam e divergem dos sinais/pre-gate, o diff apresenta a divergencia e propoe alinhar `core/devops/` aos ADRs — o gate prevalece. Nunca destroi customizacoes humanas.
+3. O agente sempre:
+   - Faz **Sistematizacao Preview** ao operador antes de gravar (human-gate bloqueante, modo enrich).
+   - Aplica **densidade tecnica + verbosidade minima** — cada medida em 1-3 linhas contextualizada ao projeto.
+   - Le `skills/devops-delivery-domains/SKILL.md` (protocolar) como fonte da verdade taxonomica + `skills/devops-production-protocol/SKILL.md` (protocolar de producao) para o repertorio de praticas concretas.
+   - Le **TODO `core/`** (incluindo `core/architecture-vision/`, `core/harness/`, `core/system-planes/` como insumos) + **TODO `briefing/`**.
+   - Marca cada medida `[declarado|foresight, P0/P1/P2]`.
+   - **NAO silencia gaps de foresight P0** nao-cravados no briefing.
+4. Apos materializacao:
+   - Aciona `/brain-map rebuild`.
+   - **NAO** canoniza automaticamente. Sugere `/canonize core/devops/`.
+
+## Comandos de exemplo
+
+```
+/devops list                                        # listar apenas o que o briefing descreve sobre entrega
+/devops enrich                                       # pre-gate D1-D5 + 12 dominios + invariantes + pipeline map + medidas densas + anti-padroes + foresight
+/devops enrich --domain=cd-gitops-progressive-delivery  # enriquecer apenas o dominio de CD/GitOps/progressive delivery
+/devops refresh                                      # re-leitura idempotente + reconciliacao pos-Stack-Gate + human-gate
+```
+
+## Pre-condicoes
+
+- Briefing existe e foi minimamente populado.
+- **Recomendado rodar APOS `/harness` e `/system-planes`** — `/devops` os consome como insumos (Cross-Cutting/Operations dos planes; tecido de infra da architecture-vision).
+- Recomendado rodar **ANTES de `/security`** (a passada de seguranca cobre o desenho de entrega) e **ANTES de `/readiness`/modelagem**.
+- Em modo `enrich`: pre-gate D1 (arquetipo de plataforma) respondido.
+- `metadata.yaml#active_track` resolvivel.
+- Em modo `refresh`: `core/devops/` deve existir previamente.
+
+## Pos-condicoes
+
+- Pasta `{repo-root}/core/devops/` materializada com estrutura canonica **FLAT** (sem subpastas, exceto subpasta opcional `domains/{id}/` quando dominio muito denso):
+  - `README.md` (visao geral + dominios aplicaveis + arquetipo de plataforma + resumo D1-D5).
+  - 4 docs globais:
+    - `_decisions-pre-gate.md` (registro D1-D5: pergunta, opcoes, escolha, racional, quem decidiu).
+    - `_platform-signals.md` (sinais de stack nao-vinculantes com `signal_class` — consumidos pelo Stack Gate).
+    - `_delivery-invariants.md` (invariantes de entrega transversais + anti-padroes cross-domain).
+    - `_pipeline-map.md` (mapa macro do fluxo de entrega — Mermaid LAZY).
+  - 1 doc tematico por dominio aplicavel: `{domain}.md` (medidas densas marcadas `[declarado|foresight, P0/P1/P2]` + secao Stack bindings quando plataforma declarada).
+  - Subpasta opcional `domains/{id}/` apenas quando um dominio for muito denso.
+- Grafo materializado atualizado via `/brain-map rebuild`.
+- `metadata.yaml` last_activity_at atualizado.
+
+## Distincao canonica vs /architecture-vision, /harness e /system-planes
+
+| Aspecto | `/architecture-vision` | `/harness` | `/system-planes` | `/devops` |
+|---------|------------------------|-----------|------------------|-----------|
+| Foco | Forma macro do sistema | Dimensoes internas de UM agente | Fronteiras externas do SISTEMA | Postura de ENTREGA ACIONAVEL TRANSVERSAL |
+| Catalogo canonico | 9 dim x 14 planes por BC | 9 Harness Dimensions | 14 Integration Planes | 12 DevOps Delivery Domains |
+| Unidade de materializacao | `core/architecture-vision/` | `core/harness/agents/{id}/` | `core/system-planes/planes/{id}/` | `core/devops/{domain}.md` |
+| Skill protocolar | `architecture-vision-narrative` | `harness-9-dimensions` | `harness-integration-planes` | `devops-delivery-domains` + `devops-production-protocol` |
+| Consome | `core/product-vision/` | — | — | `core/architecture-vision/` + `core/harness/` + `core/system-planes/` como insumos |
+| Lente 1a consumidora | — (upstream) | 21 (Harness) | 22+ (Systems) | 23 (Platform) + 25 (Release) |
+| Posicao no pipeline | pre-briefing, pos product-vision | pos-briefing | pos-briefing | pos-system-planes, pre-security |
+
+## Posicao no pipeline
+
+```
+… /harness -> /system-planes -> /devops -> /security -> /readiness -> modelagem
+```
+
+Posicao **soft** (recomendado, **nao-bloqueante**). `/readiness` emite o finding `devops_architecture_not_materialized` com severidade **medium** quando o projeto tem superficie de deploy nao-trivial e `core/devops/` esta ausente — sinaliza, mas nao trava a transicao. O `_platform-signals.md` canonizado e consumido pelo Stack Gate (Onda 7-8) como sinal (`operator_selected` = sugestao primaria; `mentioned` = entrada ponderada).
+
+## Referencias
+
+- Agente acionado: `agents/briefing/briefing-devops.md`.
+- Skill protocolar canonica (fonte da verdade taxonomica): `skills/devops-delivery-domains/SKILL.md`.
+- Skill protocolar de producao (repertorio de praticas concretas): `skills/devops-production-protocol/SKILL.md`.
+- Skills irmas (familia transversal): `skills/architecture-vision/SKILL.md` + `skills/harness/SKILL.md` + `skills/system-planes/SKILL.md` + `skills/security/SKILL.md`.
+- Skill irma (canonizacao): `skills/canonize/SKILL.md`.
+- Agente de implementacao parceiro: `agents/implementing/impl-devops.md` (materializa IaC/pipelines/ambientes na fase de implementacao).
+- Lentes consumidoras primarias: Lente 23 (Platform) + Lente 25 (Release). Tambem consumida por Lentes 17 (Observability), 19 (Cost), 13 (Orchestration), 22 (Systems), 32 (Static Code Quality).
+
+ARGUMENTS: $ARGUMENTS

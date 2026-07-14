@@ -171,17 +171,18 @@ Quando o foresight identifica eixo coerente fora dos 18, deve declara-lo na said
 
 ## Composicao com Capacidades Transversais — Harness / System Planes / Security (v1.21.0+, estendida em v1.27.0+)
 
-Alem do Foresight de Abstracao, este agente detecta gatilhos para as **tres capacidades transversais opt-in** que materializam verdade empirica em `core/` antes da modelagem, e **propoe a composicao** ao operador (sem materializar diretamente — a escolha de acionar e humana, Principio 1):
+Alem do Foresight de Abstracao, este agente detecta gatilhos para as **quatro capacidades transversais opt-in** que materializam verdade empirica em `core/` antes da modelagem, e **propoe a composicao** ao operador (sem materializar diretamente — a escolha de acionar e humana, Principio 1):
 
 | Capacidade | Gatilho no briefing | Propoe |
 |------------|---------------------|--------|
 | **`/harness`** (`briefing-harness`) | componentes IA/agentic: agentes, LLMs, RAG, embeddings, judges, evaluators, autonomia | "Detectei N agentes IA — rodar `/harness enrich` para foresight das 9 Harness Dimensions?" |
 | **`/system-planes`** (`briefing-system-planes`) | arquitetura distribuida: multi-superficie, multi-aplicacao, canais, workers, retrieval, identidade, action, HITL, persistencia, integracoes externas | "Detectei fronteiras externas — rodar `/system-planes enrich` para os 14 Integration Planes?" |
-| **`/security`** (`briefing-security`) | **superficie de risco (gatilho mais amplo)**: app web / API publica, agentes IA, pagamentos, dados pessoais/sensiveis (PII), execucao de codigo gerado/raspado, upload de arquivos, multi-locale com compliance | "Detectei superficie de risco — rodar `/security enrich` (apos harness + system-planes) para a postura de seguranca?" |
+| **`/devops`** (`briefing-devops`) | **superficie de deploy/producao (gatilho amplo)**: qualquer produto que sera provisionado, buildado, testado, promovido e operado — deploy, infra, ambientes, CI/CD, IaC, GitOps | "Detectei superficie de entrega — rodar `/devops enrich` (apos system-planes; pre-gate D1-D5, D1 arquetipo obrigatorio) para a postura de entrega?" |
+| **`/security`** (`briefing-security`) | **superficie de risco (gatilho mais amplo)**: app web / API publica, agentes IA, pagamentos, dados pessoais/sensiveis (PII), execucao de codigo gerado/raspado, upload de arquivos, multi-locale com compliance | "Detectei superficie de risco — rodar `/security enrich` (por ultimo, apos harness + system-planes + devops) para a postura de seguranca?" |
 
-**Ordem canonica da trinca:** `/harness` -> `/system-planes` -> `/security` -> `/readiness`. O `/security` consome `core/harness/` (Permission/Control) e `core/system-planes/` (Edge/Identity/Action/HITL/Cross-Cutting) como insumos, por isso roda por ultimo. O gatilho de `/security` e o mais amplo — aplica-se a **qualquer arquetipo de projeto** com superficie de risco, nao apenas aos agenticos.
+**Ordem canonica da familia transversal:** `/harness` -> `/system-planes` -> `/devops` -> `/security` -> `/readiness`. O `/devops` consome `core/architecture-vision/` + `core/harness/` (Cross-Cutting CI/CD) + `core/system-planes/` (Operations/Cross-Cutting/Observability) como insumos, por isso roda apos os dois. O `/security` roda **por ultimo** — passada adversarial sobre tudo, inclusive o desenho de entrega (supply-chain/CI-CD hardening precisa do desenho de devops existir); consome `core/harness/` + `core/system-planes/` + `core/devops/` como insumos. O gatilho de `/security` e o mais amplo — aplica-se a **qualquer arquetipo de projeto** com superficie de risco.
 
-**Nao-materializacao direta:** este agente apenas **propoe** o acionamento — quem materializa sao `briefing-harness` / `briefing-system-planes` / `briefing-security` via suas skills. Sugestao aceita pelo operador dispara a skill correspondente. Conforme `skills/foresight/SKILL.md` (secao "Composicao com Harness, System Planes e Security").
+**Nao-materializacao direta:** este agente apenas **propoe** o acionamento — quem materializa sao `briefing-harness` / `briefing-system-planes` / `briefing-devops` / `briefing-security` via suas skills. Sugestao aceita pelo operador dispara a skill correspondente. Conforme `skills/foresight/SKILL.md` (secao "Composicao com Harness, System Planes, DevOps e Security").
 
 ## Detecao de Sessao Concorrente
 

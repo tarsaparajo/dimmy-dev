@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.43.3-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.45.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -35,10 +35,10 @@ Briefing → Modeling (8 ondas + 2 gates) → SDD → Implementing → Evolving
 
 | Fase | O que faz | Agentes |
 |------|-----------|---------|
-| **Briefing** | Captura a visão do produto em linguagem natural. | 9 |
+| **Briefing** | Captura a visão do produto em linguagem natural. | 10 |
 | **Modeling** | 32 lentes em 8 ondas + 2 decision gates. | 37 |
 | **SDD** | Spec-Driven Development: specs, planos, tasks. | 4 |
-| **Implementing** | Execução test-first (TDD) + Eval-Driven Development. | 6 |
+| **Implementing** | Execução test-first (TDD) + Eval-Driven Development (EDD) + materialização de entrega (DevOps). | 7 |
 | **Quality** | Revisão de ondas e specs + ciclo de QA estruturado. | 5 |
 | **Evolving** | Features, fixes e ajustes com propagação controlada. | 3 |
 | **Transversal** | Brain, Git, grafo, init, migração e auto-melhoria. | 12 |
@@ -61,15 +61,56 @@ Onda 7 — Infraestrutura:       Plataforma · Release · Custo
 Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Static Code Quality
 ```
 
+### Capacidades transversais no briefing
+
+Antes da modelagem, capacidades **transversais opt-in** expandem e definem o produto em camadas que se embrulham — cada uma cai por cima do que a anterior destilou no briefing, com **linguagem ubíqua** e sem congelar stack (o congelamento é dos gates). A modelagem depois **fatia e lapida** essas definições; a implementação as garante.
+
+```
+/product-vision      Visão de produto ponta a ponta            -> core/product-vision/
+  └─ /architecture-vision   Visão arquitetural (embrulha)       -> core/architecture-vision/
+       ├─ /harness          9 Harness Dimensions (fatia)        -> core/harness/
+       ├─ /system-planes    14 Integration Planes (fatia)       -> core/system-planes/
+       ├─ /devops           Postura de entrega (embrulha) ★novo -> core/devops/
+       └─ /security          Postura de segurança (passada final adversarial) -> core/security/
+  ═══ cada uma destilada no briefing via /canonize ═══
+                        ↓
+                   /readiness  →  modelagem em ondas
+```
+
+Ordem recomendada: `/product-vision → /architecture-vision → /harness → /system-planes → /devops → /security`. Cada capacidade tem **human-gate** (o Product é sempre decisão do operador). `/devops` (v1.44.0+) faz um **pré-gate D1-D5 de postura de plataforma** (arquétipo obrigatório) e materializa infra/CI-CD/ambientes/GitOps; sinais de stack citados alimentam o **Stack Gate** como sugestão primária, não como congelamento.
+
+### Pipeline de implementação
+
+Na fase de implementação, o **`impl-orchestrator`** coordena por task: enriquece o contexto (frontend/backend), roteia para o executor certo por flag, e sequencia. Três executores **paralelos e complementares**, seguidos de revisão e QA:
+
+```
+                    ┌─────────────────── impl-orchestrator ───────────────────┐
+                    │  enriquecimento: impl-frontend · impl-backend            │
+                    └──────────────────────────┬──────────────────────────────┘
+                                                ↓  (por flag da task)
+   tests_required ─────► impl-executor       (TDD  — código determinístico)
+   evaluation_required ► impl-eval-executor  (EDD  — componentes estocásticos)
+   devops_required ────► impl-devops         (DevOps — IaC/CI-CD/config)  ★novo
+                                                ↓  (sequência: TDD → EDD → DevOps)
+                    impl-reviewer   verifica fidelidade contra specs/contratos/ADRs
+                                    + fidelity gaps: art_direction · harness ·
+                                      system_planes · devops · security
+                                                ↓
+                    /review  (impl-reviewer)  ·  /qa  (qa-orchestrator + qa-executor,
+                                                  planos derivados da spec, evidências)
+```
+
+O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder** (fmt/lint → validate → plan/dry-run → policy) e **nunca aplica em infra real** — o deploy é human-gated fora do agente. O `impl-reviewer` audita fidelidade ao que foi canonizado (findings `*_fidelity_gap`), e o ciclo de QA (`/qa`) executa planos derivados da spec com captura de evidências.
+
 ## Componentes
 
 | Tipo | Quantidade | Localização |
 |------|-----------|------------|
-| Agentes | **82** | `agents/` |
-| Skills | **84** | `skills/` |
-| Schemas | **78** | `schemas/` |
-| Templates | 48 | `templates/` |
-| Migrations | **57** | `migrations/` |
+| Agentes | **84** | `agents/` |
+| Skills | **88** | `skills/` |
+| Schemas | **79** | `schemas/` |
+| Templates | 53 | `templates/` |
+| Migrations | **59** | `migrations/` |
 | Core | 23 | `_core/` |
 | Manifests | 2 | `manifests/` |
 | Providers | 4 | `providers/` |
@@ -86,6 +127,7 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 | `briefing-harness` | Cognitive Harness Designer — 9 Harness Dimensions. |
 | `briefing-system-planes` | System Integration Planes Designer — 14 planes. |
 | `briefing-security` | Security Posture Designer — 12 Security Domains. |
+| `briefing-devops` | DevOps & Delivery Architect — 12 DevOps Delivery Domains + pré-gate D1-D5 de plataforma em `core/devops/`. |
 | `briefing-council` | Council Designer — conselho de personas-lente para deliberar sobre uma solicitação. |
 | `product-vision-writer` | Product Vision Writer — documento de visão de produto ponta a ponta em `core/product-vision/`. |
 | `architecture-vision-writer` | Architecture Vision Writer — visão arquitetural pré-briefing cruzando 9 Harness Dimensions × 14 Integration Planes em `core/architecture-vision/`. |
@@ -147,6 +189,7 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 | `impl-backend` | Enriquece o contexto de backend/serviço. |
 | `impl-executor` | Executa a implementação test-first (TDD). |
 | `impl-eval-executor` | Executa o ciclo Eval-Driven Development (EDD). |
+| `impl-devops` | DevOps Engineer — materializa IaC/CI-CD/config/runbooks a partir de `core/devops/`; valida via ladder, nunca aplica em infra real. |
 | `impl-reviewer` | Revisa a implementação contra a spec. |
 
 #### Quality
@@ -245,7 +288,8 @@ Onda 8 + Fase 2:               Testes · Evolução · Dados · Suporte · Stati
 |---------|-----------|
 | `/harness` | Cognitive Harness Designer — materializa as 9 Harness Dimensions em `core/harness/`. |
 | `/system-planes` | System Integration Planes Designer — 14 Integration Planes em `core/system-planes/`. |
-| `/security` | Security Posture Designer — 12 Security Domains + threat model em `core/security/`. |
+| `/devops` | DevOps & Delivery Architect — 12 DevOps Delivery Domains + pré-gate D1-D5 de plataforma em `core/devops/`. |
+| `/security` | Security Posture Designer (360) — 12 Security Domains + threat model + pré-gate S1-S3 + stack bindings em `core/security/`; consumido pelos impl agents (`security_fidelity_gap`). |
 
 #### Brain & grafo
 | Comando | O que faz |

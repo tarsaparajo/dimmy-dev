@@ -159,7 +159,8 @@ Mudanca de track somente via `/track`. Estado canonico em `{slug}-brain/metadata
 /radar                 Cobertura do briefing vs lentes + drift Brain x core/ (v1.8.0+)
 /harness               Cognitive Harness Designer -> core/harness/ (v1.21.0+, opt-in)
 /system-planes         System Integration Planes Designer -> core/system-planes/ (v1.21.0+, opt-in)
-/security              Security Posture Designer -> core/security/ (v1.27.0+, opt-in; apos harness+system-planes, antes de readiness)
+/devops                DevOps & Delivery Architect -> core/devops/ (v1.44.0+, opt-in; pre-gate D1-D5; apos system-planes, antes de security)
+/security              Security Posture Designer -> core/security/ (v1.27.0+, opt-in; por ultimo, apos harness+system-planes+devops, antes de readiness)
 /readiness             Prontidao para modelagem
 /dag                   Decision Axes Gate por onda
 /model                 Avanca modelagem de uma onda

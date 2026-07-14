@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.43.3
+**Versao do plugin:** v1.45.0
 
 ## Visao Geral
 
@@ -367,11 +367,19 @@ core/system-planes/
 Materializa em `core/security/` a **postura de seguranca transversal** do projeto seguindo os **12 Security Domains canonicos** (applicability-gated), com postura explicita de **senior cybersecurity foresight analyst**. Le o briefing + todo o `core/` (incluindo `core/harness/` e `core/system-planes/` como insumos) para cobrir do fundamental ao foresight: sanitizacao, prompt injection, RLS/owner-isolation, nao-exposicao de chaves server-only (`.env`/middleware/API routes/Server Actions/RSC), abuso/rate-limit, DoS financeiro (Denial-of-Wallet), CORS, code-execution sandbox, privacy/compliance.
 
 **Quando usar:**
-- **Apos `/harness` e `/system-planes`, antes de `/readiness`** (posicao canonica na pipeline).
+- **Por ultimo na familia transversal — apos `/harness` + `/system-planes` + `/devops`, antes de `/readiness`** (passada adversarial que cobre tambem o desenho de entrega).
 - Quando quer fechar o maximo de brechas de seguranca no `core/` antes de partir para a modelagem.
 - Projeto de **qualquer arquetipo** — dominios nao-aplicaveis sao flagged com justificativa.
 
 **Modos:** simetricos ao `/harness` (`list`, `enrich`, `enrich --domain=<id>`, `refresh`).
+
+**Security 360 (v1.45.0+):**
+- **Insumos upstream:** consome `core/architecture-vision/` + `core/devops/` (alem de harness + system-planes) — a passada de seguranca cobre o desenho de entrega (supply-chain/CI-CD hardening precisa do devops existir).
+- **Pre-gate leve S1-S3** (nao-bloqueante): jurisdicoes/regimes de compliance, postura de authn (own/IdP/platform), apetite de risco → `_posture-decisions.md`.
+- **Stack bindings** por dominio quando a stack foi declarada.
+- **Protocolo de producao** `security-production-protocol` da densidade acionavel as medidas (o *como* concreto: headers/CSP, rate-limit, hashing, OIDC, sandbox, RLS).
+- **Ciclo de implementacao:** na implementacao, `impl-backend`/`impl-executor` consultam os controles em superficie sensivel e `impl-reviewer` verifica `security_fidelity_gap` (segredo hardcoded e cross-tenant leak = bloqueio).
+- **Compliance folding:** NAO existe `/compliance` — a Lente 20 (Governance) consome `privacy-compliance.md` + `_posture-decisions.md` como lar de modelagem da conformidade.
 
 **O que materializa:**
 
@@ -392,7 +400,43 @@ core/security/
 
 **Apos materializacao:** rode `/canonize core/security/` quando estabilizado — Lente 16 Risks consome obrigatoriamente.
 
-#### 1.7.4. Eval-Driven Development (EDD) — `impl-eval-executor`
+#### 1.7.4. DevOps & Delivery Architect — `/devops`
+
+Materializa em `core/devops/` a **postura de entrega transversal** do projeto seguindo os **12 DevOps Delivery Domains canonicos** (applicability-gated), com postura explicita de **senior platform & delivery engineer** — o **quarto vertice da familia transversal**. Le o briefing + todo o `core/` (incluindo `core/architecture-vision/`, `core/harness/` e `core/system-planes/` como insumos) e desenha, com melhores praticas, como o sistema e provisionado, construido, testado, promovido, entregue e operado: infra, automacao, CI/CD (ex: GitHub Actions), tooling, padronizacao/governanca, topologia de ambientes e GitOps. Serve **qualquer arquetipo de plataforma** (cloud primitives / PaaS / hibrido / container platform).
+
+**Pre-gate D1-D5 (postura de plataforma) — antes de `enrich`:**
+- **D1 — Arquetipo de plataforma (OBRIGATORIA, bloqueia o enrich):** cloud primitives | PaaS gerenciado | hibrido | container platform.
+- **D2** topologia de ambientes · **D3** postura de entrega · **D4** postura IaC/GitOps · **D5** postura de operacao (recomendacao minerada dos insumos; o que o operador nao decidir, o agente decide e destaca).
+- Nomes concretos de stack citados vao para `_platform-signals.md` (nao-vinculante); com `signal_class: operator_selected` viram **sugestao primaria do Stack Gate** (o gate so diverge por contrariedade explicita). **Nada congela stack** — o Stack Gate e o freeze.
+
+**Quando usar:**
+- **Apos `/harness` e `/system-planes`, antes de `/security`** (posicao canonica na pipeline transversal).
+- Quando quer desenhar infra/CI-CD/ambientes/GitOps no `core/` antes de partir para a modelagem.
+- **Qualquer produto destinado a producao** — dominios nao-aplicaveis sao flagged com justificativa.
+
+**Modos:** simetricos ao `/harness` (`list`, `enrich`, `enrich --domain=<id>`, `refresh` com reconciliacao pos-Stack-Gate).
+
+**O que materializa:**
+
+```
+core/devops/
+├── README.md                         # arquetipo de plataforma + resumo D1-D5 + dominios aplicaveis + insumos
+├── _decisions-pre-gate.md            # registro D1-D5 (quem decidiu: operador | agente-default)
+├── _platform-signals.md             # sinais de stack nao-vinculantes (signal_class: operator_selected | mentioned)
+├── _delivery-invariants.md           # invariantes de entrega (build-once-promote-many, zero ClickOps, OIDC, rollback-first...)
+├── _pipeline-map.md                  # mapa macro provisionamento -> build -> CI -> promotion -> CD -> operacao
+└── {domain}.md                       # 1 doc por DevOps Delivery Domain aplicavel — medidas densas [declarado|foresight, P0/P1/P2]
+```
+
+**Postura canonica:**
+- **NAO modela** — declara medidas densas para destrinchamento nas Lentes 23 (Platform) e 25 (Release).
+- **NAO congela stack** e **NAO aplica infra** — o `impl-devops` materializa na implementacao e valida ate `plan`/`dry-run`; o deploy real e human-gated.
+- Vocabulario canonico das skills `devops-delivery-domains` (taxonomia) + `devops-production-protocol` (praticas concretas).
+- Fronteira com Security: devops possui a **mecanica** da entrega; security possui os **requisitos** de hardening.
+
+**Apos materializacao:** rode `/canonize core/devops/` quando estabilizado — Lentes 23 (Platform) e 25 (Release) consomem obrigatoriamente; na implementacao, o `impl-devops` (task com `devops_required: true`) materializa IaC/pipelines/config/runbooks e o `impl-reviewer` verifica fidelidade (`devops_fidelity_gap`).
+
+#### 1.7.5. Eval-Driven Development (EDD) — `impl-eval-executor`
 
 Disciplina canonica paralela ao TDD para componentes estocasticos. Executor `impl-eval-executor` e **paralelo** ao `impl-executor` (TDD), acionado pelo `impl-orchestrator` quando slice-spec declara `evaluation_required: true`.
 

@@ -130,6 +130,23 @@ task:
       - component_id: string
         what: string
     coverage_min: float
+
+  # Flag DevOps (v1.44.0+) — herdado de slice-spec (devops_outline), propagado pelo sdd-planner
+  devops_required: true | false   # default: false. true quando a task materializa artefato de entrega
+                                  # (IaC, pipeline, config de ambiente, runbook) — roteia para impl-devops
+
+  # Quando devops_required: true — campos derivados do devops_outline da spec
+  devops_task_details:            # null quando devops_required: false
+    target_domains:               # subset dos 12 DevOps Delivery Domains (domain_id canonicos)
+      - string
+    artifact_kinds:               # subset de [iac_module, ci_workflow, cd_config, environment_config, container_build, runbook, dev_tooling]
+      - string
+    platform_archetype: cloud_primitives | managed_paas | hybrid | container_platform
+    environments_in_scope:        # subset de [dev, staging, prod, ephemeral]
+      - string
+    verification_gates:           # subset de [fmt, lint, validate, plan, dry_run, policy_check] — o ladder nao-destrutivo
+      - string
+    rollback_note: string         # como reverter o que esta task materializa (obrigatorio)
 ```
 
 ## Definition of Done Derivado
@@ -152,6 +169,8 @@ dod:
     evaluation_required: boolean  # exige passagem da eval suite (regression_rate < threshold, cost < ceiling, p95 < SLO, adversarial_pass_rate >= seguranca)
     tests_required: boolean       # exige testes TDD passando (cobertura + assertions)
     hybrid_component: boolean     # exige TDD primeiro, EDD depois (sequencial via impl-orchestrator)
+    # v1.44.0+ DoD item condicional
+    devops_required: boolean      # exige validation-gate ladder verde (fmt/lint -> validate -> plan/dry-run -> policy) + zero segredo literal + rollback_note presente; NUNCA apply em infra real
 ```
 
 ---
@@ -167,6 +186,8 @@ dod:
 7. Quando `design_system.storybook_first: true`, storybook deve ser criado antes do componente de pagina.
 8. Tasks devem ser pequenas o suficiente para falhar barato.
 9. **Evidence graph_snapshot obrigatorio (P16, v1.2.0+).** Toda task gravada DEVE declarar `evidence.graph_snapshot.run_id` apontando para o `run_id` de `_graph/index.yaml` consultado pela skill produtora antes do write. `consulted_at` deve refletir o momento da consulta. `stale_at_read: true` quando o usuario optou prosseguir apos `/brain-map check` reportar diff. Task sem `evidence.graph_snapshot.run_id` e bloqueada pelo impl-reviewer (categoria `graph_evidence_missing`, severidade `critical`); com `stale_at_read: true` recebe finding `produced_against_stale_snapshot` (severidade `high`, nao bloqueante — auditavel).
-10. **Flags EDD + TDD obrigatorios (v1.21.0+).** Toda task declara `tests_required` e `evaluation_required` (bool). Devem ser **subset** dos flags da slice-spec ancorada — task nao pode declarar `evaluation_required: true` se spec declarou `false` (e vice-versa). Ambos `false` simultaneamente e bloqueio (`task_without_validation_strategy`, severidade `critical`) excecao apenas para tasks `type: documentation` ou `type: config`.
+10. **Flags de estrategia de validacao obrigatorios (v1.21.0+, estendido v1.44.0+).** Toda task declara `tests_required`, `evaluation_required` e (v1.44.0+) `devops_required` (bool). Devem ser **subset** dos flags da slice-spec ancorada — task nao pode declarar um flag `true` se a spec declarou `false` (e vice-versa). Os **tres** `false` simultaneamente e bloqueio (`task_without_validation_strategy`, severidade `critical`) excecao apenas para tasks `type: documentation` ou `type: config`. Uma task com `devops_required: true` e `verification_gates[]` nao-vazio conta como estrategia de validacao valida (o validation-gate ladder e o analogo do TDD para artefatos de entrega).
 11. **`eval_task_details` obrigatorio quando `evaluation_required: true` (v1.21.0+).** Campos derivados de `slice-spec#evaluation_outline`. Ausencia = bloqueio. `impl-orchestrator` aciona `impl-eval-executor` apenas quando este campo esta preenchido.
 12. **Sequencia TDD -> EDD em tasks hibridas (v1.21.0+).** Quando ambos `tests_required: true` e `evaluation_required: true`, `impl-orchestrator` aciona `impl-executor` (TDD) primeiro, depois `impl-eval-executor` (EDD). Inversao silenciosa = finding `tdd_edd_sequence_violation` (severidade `high`).
+13. **`devops_task_details` obrigatorio quando `devops_required: true` (v1.44.0+).** Campos derivados de `slice-spec#devops_outline` (`target_domains`, `artifact_kinds`, `platform_archetype`, `environments_in_scope`, `verification_gates`, `rollback_note`). Ausencia = bloqueio. `impl-orchestrator` aciona `impl-devops` apenas quando este campo esta preenchido. `rollback_note` vazio = bloqueio (todo artefato de entrega tem caminho de volta declarado).
+14. **Sequencia TDD -> EDD -> DevOps em tasks multi-estrategia (v1.44.0+).** Quando `devops_required: true` coexiste com `tests_required` e/ou `evaluation_required`, `impl-orchestrator` aciona **DevOps por ultimo** (`impl-executor` TDD -> `impl-eval-executor` EDD -> `impl-devops`), pois o pipeline materializado wire os testes/evals que precisam existir antes. Inversao silenciosa = finding `delivery_sequence_violation` (severidade `high`).

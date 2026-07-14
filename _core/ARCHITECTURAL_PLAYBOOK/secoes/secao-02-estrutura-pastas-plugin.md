@@ -69,7 +69,7 @@ dimmy-dev/
 │   └── ARCHITECTURAL_PLAYBOOK/         # 15 seções (§0–§14)
 │
 ├── agents/                             # Definições de agentes (.md com frontmatter)
-│   ├── briefing/                       # 14 agentes da fase Briefing (v1.43.0+ — inclui product-vision-writer, architecture-vision-writer e o grupo de Design)
+│   ├── briefing/                       # 16 agentes da fase Briefing (v1.44.0+ — inclui product-vision-writer, architecture-vision-writer, briefing-devops e o grupo de Design)
 │   │   ├── briefing-ingest.md          # Ingestão incremental de briefing
 │   │   ├── briefing-foresight.md       # Foresight cirúrgico
 │   │   ├── briefing-radar.md           # Radar de cobertura
@@ -77,6 +77,7 @@ dimmy-dev/
 │   │   ├── briefing-harness.md         # Cognitive Harness Designer (v1.21.0+) — 9 Harness Dimensions + 11 mecanismos transversais
 │   │   ├── briefing-system-planes.md   # System Integration Planes Designer (v1.21.0+) — 14 Integration Planes + matriz Plane x Dimension
 │   │   ├── briefing-security.md         # Security Posture Designer (v1.27.0+) — 12 Security Domains + threat model + invariantes transversais + OWASP coverage
+│   │   ├── briefing-devops.md           # DevOps & Delivery Architect (v1.44.0+) — 12 DevOps Delivery Domains + pre-gate D1-D5 + invariantes de entrega -> core/devops/
 │   │   ├── product-vision-writer.md      # Product Vision Writer (v1.37.0+) — narrativa de visao de produto pre-briefing -> core/product-vision/
 │   │   └── architecture-vision-writer.md # Architecture Vision Writer (v1.43.0+) — visao arquitetural pre-briefing cruzando 9 Harness Dimensions x 14 Integration Planes -> core/architecture-vision/ (+ grupo de Design: product-defense-writer, brand-designer, wireframe-extractor, art-director, brand-asset-producer)
 │   ├── modeling/                       # Agentes da fase Modeling (1 por lente)
@@ -134,12 +135,13 @@ dimmy-dev/
 │   │   ├── sdd-slice.md               # Recorte de entrega + spec de fatia
 │   │   ├── sdd-planner.md             # Plano de implementação + tasks
 │   │   └── sdd-stochastic.md          # Fronteira estocástico/determinístico
-│   ├── implementing/                   # 6 agentes da fase Implementing (v1.21.0+)
+│   ├── implementing/                   # 7 agentes da fase Implementing (v1.44.0+)
 │   │   ├── impl-orchestrator.md        # Orquestrador de implementação
 │   │   ├── impl-frontend.md            # Contexto frontend (enrichment, não código)
 │   │   ├── impl-backend.md             # Contexto backend
 │   │   ├── impl-executor.md            # Executor de tasks TDD (escreve código)
 │   │   ├── impl-eval-executor.md       # Executor de Eval-Driven Development (EDD) (v1.21.0+) — paralelo ao impl-executor para tasks com evaluation_required: true
+│   │   ├── impl-devops.md              # DevOps Engineer (v1.44.0+) — paralelo ao impl-executor/impl-eval-executor para tasks com devops_required: true; materializa IaC/CI-CD/config, valida via ladder, nunca aplica em infra real
 │   │   └── impl-reviewer.md            # Reviewer de implementação
 │   ├── evolving/                       # Agentes da fase Evolving
 │   │   ├── evolving-router.md          # Router de reentrada na pipeline

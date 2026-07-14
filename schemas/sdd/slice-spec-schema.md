@@ -187,9 +187,11 @@ acceptance_criteria:
 ### 8. Flags TDD + EDD (v1.21.0+)
 
 ```yaml
-# Flags canonicos para sequencia TDD -> EDD do impl-orchestrator
+# Flags canonicos para sequencia TDD -> EDD -> DevOps do impl-orchestrator
 tests_required: true | false       # default: true se ha codigo deterministico
 evaluation_required: true | false  # default: true se fatia toca componente estocastico
+devops_required: true | false      # (v1.44.0+) default: false; true se a fatia materializa artefato de entrega
+                                   # (IaC, pipeline, config de ambiente, runbook) — deriva devops_outline
 ```
 
 ### 9. Evaluation Outline (v1.21.0+, obrigatorio quando evaluation_required: true)
@@ -238,6 +240,26 @@ mock_outline:
     - lens-08-tests                     # eixo mocks_strategy_for_stochastic
 ```
 
+### 11. DevOps Outline (v1.44.0+, obrigatorio quando devops_required: true)
+
+```yaml
+devops_outline:
+  target_domains:                       # subset dos 12 DevOps Delivery Domains (domain_id canonicos)
+    - string                            # ex: iac-provisioning-drift, ci-quality-gates, cd-gitops-progressive-delivery
+  artifact_kinds:                       # subset de [iac_module, ci_workflow, cd_config, environment_config, container_build, runbook, dev_tooling]
+    - string
+  platform_archetype: cloud_primitives | managed_paas | hybrid | container_platform
+  environments_in_scope:                # subset de [dev, staging, prod, ephemeral]
+    - string
+  verification_gates:                   # o ladder nao-destrutivo — subset de [fmt, lint, validate, plan, dry_run, policy_check]
+    - string
+  rollback_note: string                 # como reverter (obrigatorio)
+  anchor_to:                            # ancoras canonicas de entrega
+    - lens-23-platform                  # IaC/runtime
+    - lens-25-release                   # CI/CD/progressive delivery
+    - core/devops/{domain}.md           # quando canonizado
+```
+
 ---
 
 ## Regras de Validacao
@@ -257,6 +279,7 @@ mock_outline:
 8. **Evidence graph_snapshot obrigatorio (P16, v1.2.0+).** Toda spec gravada DEVE declarar `evidence.graph_snapshot.run_id` apontando para o `run_id` de `_graph/index.yaml` consultado pela skill produtora antes do write. `consulted_at` deve refletir o momento da consulta. `stale_at_read: true` quando o usuario optou prosseguir apos `/brain-map check` reportar diff. Spec sem `evidence.graph_snapshot.run_id` e bloqueada pelo spec-reviewer (categoria `graph_evidence_missing`, severidade `critical`); spec com `stale_at_read: true` recebe finding `produced_against_stale_snapshot` (severidade `high`, nao bloqueante — auditavel).
 9. **Subset constraint de `applications_in_scope[]` (P18, v1.3.2+ — formalizada).** Todo subcampo (`backend[]`, `frontend[]`, `services[]`) de `applications_in_scope` deve ser **subconjunto estrito** do `metadata.yaml#applications` correspondente. Quando `active_track.type=branch`, deve ser **subconjunto adicional** de `branch-manifest.md#intent.applications_in_scope` correspondente. Severidade `critical` em quebra. Validacao opera no **gerador da spec (`sdd-slice` agent)** antes de gravar — nao depende de spec-reviewer detectar a posteriori. Finding `applications_in_scope_subset_violation` em quebra, citando: id violador, conjunto pai esperado (metadata ou branch-manifest), e a fonte de verdade aplicavel. Sub-categoria `application_scope_drift` continua sendo emitida pelo spec-reviewer apenas para casos em que a spec foi gerada contornando o gerador (edicao manual posterior).
 10. **Validacao de existencia em `metadata.yaml#applications`.** Cada id em `applications_in_scope.backend[]`, `.frontend[]`, `.services[]` deve estar declarado no bloco correspondente em `metadata.yaml#applications` (regra 21 do metadata-schema). Id ausente = `application_not_declared` (severidade `critical`). Validacao tambem opera no gerador.
-11. **Flags EDD + TDD obrigatorios (v1.21.0+).** Toda spec declara `tests_required` e `evaluation_required` (bool). Ambos `false` simultaneamente e bloqueio (`spec_without_validation_strategy`, severidade `critical`). Quando `evaluation_required: true`, `evaluation_outline` obrigatorio. Quando `tests_required: true` E spec contem ancoras Lente 21, `mock_outline` recomendado (warning `mock_outline_missing_for_hybrid`).
+11. **Flags de estrategia de validacao obrigatorios (v1.21.0+, estendido v1.44.0+).** Toda spec declara `tests_required`, `evaluation_required` e (v1.44.0+) `devops_required` (bool). Os tres `false` simultaneamente e bloqueio (`spec_without_validation_strategy`, severidade `critical`). Quando `evaluation_required: true`, `evaluation_outline` obrigatorio. Quando `devops_required: true`, `devops_outline` obrigatorio. Quando `tests_required: true` E spec contem ancoras Lente 21, `mock_outline` recomendado (warning `mock_outline_missing_for_hybrid`).
 12. **Coerencia `evaluation_outline` (v1.21.0+).** Quando declarado: `eval_dimensions[]` minimo `[final_output]`; `golden_categories[]` minimo `[happy_path]`; `pass_thresholds` obrigatorio; `anchor_to` deve incluir `lens-21-harness` (e tambem `core/harness/agents/{id}/_harness.md` quando canonizado). Quebra = finding `evaluation_outline_incomplete` (severidade `high`).
 13. **Coerencia `mock_outline` (v1.21.0+).** Quando declarado: `strategy` obrigatorio (nao `none` — se nao mocka, omitir `mock_outline` inteiro); `anchor_to` deve incluir `lens-08-tests`. Quebra = finding `mock_outline_incomplete` (severidade `medium`).
+14. **Coerencia `devops_outline` (v1.44.0+).** Quando declarado: `target_domains[]` minimo um dos 12 domain_id canonicos; `artifact_kinds[]` nao-vazio; `platform_archetype` obrigatorio; `verification_gates[]` nao-vazio (o ladder de validacao); `rollback_note` nao-vazio; `anchor_to` deve incluir `lens-23-platform` e `lens-25-release` (e `core/devops/{domain}.md` quando canonizado). Quebra = finding `devops_outline_incomplete` (severidade `high`).

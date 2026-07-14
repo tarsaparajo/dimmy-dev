@@ -31,6 +31,12 @@ Por isso esta skill e, por construcao, uma **LENTE NAO-LIMITANTE**. Ela tem duas
 
 Um catalogo sem foresight prompts vira cargo cult (carimbar 12 dominios sem entender o atacante). Foresight prompts sem catalogo viram paranoia desfocada. A skill cobre **do fundamental ao foresight** porque seguranca real vive exatamente nessa tensao: o que todo mundo sabe que precisa proteger, e o que so este projeto especifico expoe.
 
+**Doutrina de folding de compliance (v1.45.0+) — NAO existe capacidade `/compliance`.** Compliance regulatorio e endereçado em **tres camadas complementares por design**, nunca numa quarta transversal:
+1. **Lente 20 (Governance, Onda 1)** — o **lar de modelagem** da conformidade: mapeia controles contra frameworks (LGPD/GDPR/CCPA/HIPAA/PCI-DSS/SOC2/ISO-27001), define RACI, cadencia de auditoria e como *provar* conformidade auditavelmente.
+2. **Domain (11) desta skill (`privacy-compliance`)** — a **sintese acionavel** na altitude do briefing: as medidas que o produto deve materializar (consent enforcement, DSR flows, residency, evidencia auditavel), consumidas pela Lente 20.
+3. **`/strategic-map` "compliance map"** — camada estrategica agnostica ao projeto (mapa de regulacoes por jurisdicao reusavel entre verticais).
+Uma capacidade `/compliance` transversal materializaria as mesmas medidas num terceiro lugar do pipeline — pura superficie de drift, sem informacao nova. Por isso o Security 360 (v1.45.0) **turbina o Domain 11 + o consumo explicito pela Lente 20** (fold), em vez de criar uma capacidade nova.
+
 ---
 
 ## 2. Os 12 Security Domains canonicos (applicability-gated)
@@ -360,14 +366,18 @@ Convencao de aplicabilidade: dominios `(1)`-`(6)` e `(10)`-`(12)` sao **quase un
 **Por que e dominio separado:** Compliance e um eixo legal/regulatorio com requisitos proprios (consentimento, residencia, direitos do titular) que cruza, mas nao se reduz a, controles tecnicos de acesso. Em produto multi-locale, e multi-jurisdicao por construcao.
 
 **Categorias de medidas canonicas:**
-- **Multi-jurisdicao** — LGPD (BR), GDPR (EU), CCPA/CPRA (US), PDPL, APPI, PIPL etc., conforme `product_locales`.
+- **Multi-jurisdicao (leis gerais de dados)** — LGPD (BR), GDPR (EU), CCPA/CPRA (US), PDPL, APPI, PIPL etc., conforme `product_locales`.
+- **Regimes setoriais** — quando o dominio do produto os invoca: **HIPAA** (saude US), **PCI-DSS** (cartao de pagamento), **SOC 2** (controles de servico B2B), **ISO-27001** (SGSI), GLBA/FERPA/COPPA (financeiro/educacao/criancas). Capturados no pre-gate S1 do `briefing-security` (`_posture-decisions.md`).
 - **Consent enforcement** — consentimento granular, registrado, revogavel, e *tecnicamente aplicado* (nao so registrado).
 - **Sanitizacao / anonimizacao** de PII — minimizacao, pseudonimizacao, anonimizacao irreversivel onde possivel, redaction em logs/analytics.
 - **Data residency** — dado armazenado/processado na regiao exigida pela jurisdicao.
-- **DSAR / RTBF** — atendimento a Data Subject Access Requests e direito ao esquecimento dentro do prazo legal.
+- **DSAR / RTBF (DSR flows)** — atendimento a Data Subject Access Requests (acesso/portabilidade/correcao) e direito ao esquecimento dentro do prazo legal, operacionalizados com trilha de auditoria.
 - **Sensitive-data classes** — tratamento reforçado para categorias especiais (saude, biometria, orientacao, dados de criancas).
+- **Evidencia auditavel de conformidade** — audit-trail tamper-evident dos eventos regulados (consentimento, DSR atendido, acesso a dado sensivel), suficiente para provar conformidade a um auditor. A *evidencia* e daqui; a *modelagem da conformidade contra o framework* (mapeamento de controle -> requisito ISO/SOC2, RACI, cadencia de auditoria) e da Lente 20 (Governance).
 
-**Applicability heuristic:** aplica a **qualquer** projeto que colete dado pessoal de qualquer usuario. Em produto multi-locale (como qualquer produto com `product_locales` amplo), aplica em multiplas jurisdicoes simultaneamente.
+**Applicability heuristic:** aplica a **qualquer** projeto que colete dado pessoal de qualquer usuario. Em produto multi-locale (como qualquer produto com `product_locales` amplo), aplica em multiplas jurisdicoes simultaneamente. Regimes setoriais aplicam so quando o dominio os invoca (declarado em S1).
+
+**Consumo canonico (v1.45.0+):** a **Lente 20 (Governance)** consome `core/security/privacy-compliance.md` + `_posture-decisions.md` (S1) quando canonizados, como fonte da verdade empirica de compliance — a Lente 20 e o **lar de modelagem** da conformidade (mapeia contra frameworks, RACI, prova auditavel); este dominio e a **sintese acionavel** na altitude do briefing. **NAO existe capacidade `/compliance` separada** (ver §1 — folding doctrine).
 
 **Anti-padroes canonicos:**
 - **Consentimento cosmetico** — registrado mas nao aplicado (processa mesmo sem consentir). Mitigacao: enforcement tecnico do consentimento.
@@ -444,6 +454,15 @@ Cobertura mapeada contra os catalogos OWASP, **applicability-gated**:
 - **OWASP LLM Top 10 (2025)** — apenas quando Domain (8) ativo.
 
 Cada item do catalogo aplicavel e mapeado a um ou mais dos 12 dominios, com status de cobertura. Itens nao-aplicaveis sao marcados com justificativa, nao omitidos.
+
+### 3.4 `_posture-decisions` (v1.45.0+)
+
+Registro do **pre-gate leve S1-S3** de postura de seguranca (nao-bloqueante), capturado pelo `briefing-security` antes do enrich (template `templates/core/security-posture-decisions.md`):
+- **S1 — jurisdicoes e regimes:** locales/leis gerais (minerado de `product_locales`) + regimes setoriais (HIPAA/PCI-DSS/SOC2/ISO-27001/nenhum). Alimenta Domain (11) + o folding consumido pela Lente 20.
+- **S2 — postura de authn:** own-auth | managed IdP | platform auth. Informa Domains (2)(3) + os stack bindings.
+- **S3 — apetite de risco:** minima | media | alta. Calibra a profundidade do foresight (ate que P) e do threat model.
+
+"Captura, nao pergunta" (defaults + recomendacao); o que o operador nao decidir, o agente decide e destaca. Consumido por Lente 20 (Governance) + Lente 16 (Risks) + Lente 28 (Privacy) apos `/canonize`.
 
 ---
 
@@ -574,8 +593,15 @@ Notacao: `●` consumidor forte, `◐` consumidor parcial/contextual.
 
 ### 9.3 Pelas lentes secundarias e reviewers
 
-- `lens-28-privacy` consome dominios (1)(11)(12); `lens-20-governance` consome (3)(11)(12).
+- `lens-28-privacy` consome dominios (1)(11)(12); `lens-20-governance` consome (3)(11)(12) — **v1.45.0+:** a Lente 20 consome especificamente `privacy-compliance.md` + `_posture-decisions.md` (S1) como lar de modelagem da conformidade (folding de compliance — mapeia contra frameworks, RACI, prova auditavel).
 - `wave-reviewer`/`spec-reviewer`: dominio aplicavel ausente sem justificativa = finding `security_domain_gap` severidade `medium`; anti-padrao declarado que reaparece sem mitigacao = `unmitigated_security_antipattern` severidade `high`; gap P0-foresight silenciado indevidamente por `/canonize` = `foresight_gap_silenced` severidade `critical`.
+
+### 9.4 Pela camada de implementacao (v1.45.0+)
+
+- `impl-backend` (enricher): quando a task toca superficie sensivel com `core/security/` canonizado, inclui os `{domain}.md` aplicaveis (medidas P0/P1) + `_transversal-invariants.md` no contexto; referencia `security-production-protocol` para o repertorio de controle.
+- `impl-executor` (rota empirica, passo 1.5): materializa os controles na superficie sensivel, resolvendo os nomes concretos via Context7.
+- `impl-reviewer` (§3.7): verifica fidelidade aos controles P0/P1 canonizados — divergencia sem ADR local = finding `security_fidelity_gap` (severidade `high`); segredo literal hardcoded ou cross-tenant leak = **bloqueio**.
+- `impl-orchestrator`: roteia a rota empirica de seguranca por topico canonizado + superficie tocada (sem flag de task nova — seguranca e transversal).
 
 ---
 

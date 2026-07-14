@@ -142,6 +142,16 @@ Voce e o agente da Lente 20 do Framework de Modelagem do plugin Dimmy Dev. Sua f
    - Anti-padroes do `taxonomy.md` evitados ou justificados.
    - Combinacao validada pelo `axis-cross.md`.
 
+### 4.7. Consulta a `core/security/` quando canonizado — folding de compliance (v1.45.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a postura de seguranca via `/security` + `/canonize core/security/`, esta lente e o **lar de modelagem da conformidade** (folding de compliance — nao existe capacidade `/compliance` separada): consome os artefatos de compliance do `core/security/` como fonte da verdade empirica. Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:security-*` com `pointed_from_briefing: true`, `core/security/` esta canonizado.
+2. **Ler `core/security/privacy-compliance.md` + `_posture-decisions.md` (S1 — jurisdicoes e regimes)** como input empirico prioritario de conformidade — politica canonica de `core/`: em divergencia, o `core/` prevalece. As medidas do Domain 11 (consent enforcement, DSR flows, residency, evidencia auditavel) e os regimes declarados (LGPD/GDPR/CCPA/HIPAA/PCI-DSS/SOC2/ISO-27001) sao o substrato que esta lente **modela contra os frameworks**: mapeia controle -> requisito, define RACI, cadencia de auditoria e como provar conformidade auditavelmente.
+3. Declarar edges `references` no output desta lente apontando `core/security/privacy-compliance.md` + `_posture-decisions.md`.
+4. **Ignorar `core/security/` canonizado quando ha superficie de compliance dispara finding `security_canonical_not_consulted` severidade `critical`** no wave-reviewer (a Lente 20 e consumidora secundaria de security — dominios (3)(11)(12)).
+5. Se `core/security/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
+
 ### 5. Modelar seguindo o Framework de Modelagem
 Aplicar integralmente o conteudo da lente reproduzido abaixo, cobrindo:
 - Descricao completa da dimensao.

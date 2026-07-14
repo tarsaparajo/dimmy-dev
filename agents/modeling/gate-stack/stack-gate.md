@@ -129,7 +129,16 @@ Verificar que as Ondas 0-7 estao modeladas e o Architecture Gate foi concluido.
 ### 2. Carregar contexto
 Ler briefing + modelagens relevantes + ADRs do Architecture Gate.
 
-**Sinais de stack da Visao Arquitetural (v1.43.0+, nao-vinculante).** Se `core/architecture-vision/_stack-signals.md` existe e esta canonizado (`pointed_from_briefing: true`, `binding_status: non_binding_signal`), le-lo como **sinal** — a tabela liga cada tecnologia que o operador citou no pre-gate da visao arquitetural ao papel ubiquo que ela instancia e ao(s) plane(s) onde se ligaria. **E entrada, nao decisao:** o Stack Gate pondera esses sinais junto com as modelagens ao listar opcoes por categoria (passo 3), mas decide com o rigor dos ADRs e pode diverge-los com racional. Papeis ubiquos sem sinal declarado sao grau de liberdade — o gate decide livremente. Ausencia do anexo nao e lacuna.
+**Sinais de stack nao-vinculantes (v1.43.0+; semantica `signal_class` v1.44.0+).** O Stack Gate consome, quando existem e estao canonizados (`pointed_from_briefing: true`, `binding_status: non_binding_signal`), dois anexos de sinais:
+
+- `core/architecture-vision/_stack-signals.md` (v1.43.0+) — tecnologias citadas no pre-gate da Visao Arquitetural, ligadas ao papel ubiquo e ao(s) plane(s) onde se ligariam.
+- `core/devops/_platform-signals.md` (v1.44.0+) — tecnologias de plataforma/entrega citadas no pre-gate D1-D5 do DevOps & Delivery Architect, ligadas ao dominio de entrega e ao arquetipo de plataforma (D1).
+
+**Semantica canonica por `signal_class` (a coluna que cada linha de sinal carrega):**
+- **`operator_selected`** — o operador escolheu explicitamente aquela tecnologia. O Stack Gate a apresenta como **opcao principal / recomendacao default** da categoria no passo 3 (pode anexar trade-offs e riscos, mas **NAO propoe uma alternativa como recomendacao**). O gate so diverge de um sinal `operator_selected` se o operador **contrariar explicitamente no proprio gate**, com racional registrado no ADR. Isso impede o gate de "alucinar" uma alternativa a uma escolha ja tomada pelo operador.
+- **`mentioned`** — a tecnologia foi citada como ideia/tendencia. **E entrada, nao decisao:** o gate pondera junto com as modelagens e pode divergir com racional proprio.
+
+Papeis/categorias sem sinal declarado sao grau de liberdade total — o gate decide livremente. Ausencia dos anexos nao e lacuna. Divergencia pos-gate (o gate fechou diferente de um sinal) e reconciliada a jusante por `/devops refresh` / re-canonizacao da architecture-vision — os ADRs do gate prevalecem.
 
 **Cohesive read obrigatorio (v1.5.3+ / H3).** Quando uma lente referenciada como contexto esta fragmentada por P19 (`substrate_status: cohesive_index`), o Stack Gate **deve** ler o conjunto coeso completo via `/brain-query cohesive {lens-base}`, nao apenas o indice. Lentes do Grupo B/C ficam fragmentadas por aplicacao apos a Fase 2 — leitura parcial dispara `partial_substrate_read` (severidade `critical`, bloqueante) na revisao da onda. Stack Gate em particular toca multiplas lentes de uma so vez para tomar decisoes de stack: ler somente a lente raiz pode ocultar requisitos por aplicacao que invalidam a opcao escolhida (ex.: framework de frontend que nao atende restricao especifica do client mobile).
 

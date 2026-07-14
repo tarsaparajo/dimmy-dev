@@ -4,6 +4,57 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.45.0] - 2026-07-13
+
+### Added
+- **Security 360 — `/security` completa o ciclo briefing -> modelagem -> implementacao.** O lado briefing ja existia (12 Security Domains, threat model, OWASP, foresight); esta release traz a capacidade a paridade com harness/system-planes/devops adicionando o lado producao + implementacao.
+  - Skill protocolar de producao `skills/security-production-protocol/` (conjunto coeso P19 de 5 partes, `non_user_invocable`) — a **ponte de controles concretos**: authn/sessao, headers/CSP, rate-limit/sandbox, secrets/supply-chain, observabilidade de seguranca. Fronteira canonica com `devops-production-protocol`: security possui os REQUISITOS de hardening, devops a MECANICA.
+  - `templates/core/security-posture-decisions.md` — 4o doc global opcional (registro do pre-gate leve S1-S3).
+
+### Changed
+- **`briefing-security`:** consome `core/architecture-vision/` + `core/devops/` como insumos (passada adversarial sobre o desenho de entrega); **pre-gate leve S1-S3** (jurisdicoes/regimes, authn, apetite de risco — nao-bloqueante, "captura nao pergunta"); **stack-aware** (tabela de deteccao tech->dominios + secao "Stack bindings" por dominio); consome `security-production-protocol` para densidade acionavel. Posicao no pipeline: **por ultimo** (`/harness -> /system-planes -> /devops -> /security`).
+- **Impl-side (ciclo 360):** `impl-backend` (enrichment de security em superficie sensivel), `impl-executor` (§1.5 rota empirica + `core/security/`), `impl-orchestrator` (rota empirica de seguranca — dirigida por topico canonizado + superficie tocada, sem flag nova), `impl-reviewer` (**§3.7 + finding `security_fidelity_gap`** high; segredo hardcoded e cross-tenant leak = bloqueio). `skills/implement/` + `skills/review/` documentam a rota + fidelity (back-fill de `devops_fidelity_gap` no review SKILL).
+- **Compliance folding (NAO existe `/compliance`):** `security-domains` §2.11 Domain 11 turbinado (regimes setoriais HIPAA/PCI-DSS/SOC2/ISO-27001, DSR flows, evidencia auditavel, data residency) + §3.4 `_posture-decisions` + §9.4 impl-side + racional do folding em §1. `lens-20-governance` ganha passo condicional 4.7 de consumo de `privacy-compliance.md` + `_posture-decisions.md` (lar de modelagem da conformidade).
+- `schemas/core/security-artifact-schema.md`: `security_doc_kind` += `posture_decisions`; 5o doc global na estrutura.
+- `skills/security/SKILL.md`: description/pre-condicoes (apos /devops)/pos-condicoes (4o doc)/referencias. `_core/`: PLAYBOOK secao-04 (briefing-security 360) + secao-09 (impl-backend Context7 para literais de controle). GUIDE §1.7.3 (secao 360).
+
+### Migration
+- `migrations/v1.44.0-to-v1.45.0.md` — `complexity: low`, `auto_applicable: true`, `breaking_changes: false`. Aditiva/opt-in; rotas e findings so disparam quando `core/security/` canonizado. Passo opcional: `/security refresh` em projetos existentes.
+
+### Counts
+- 84 agentes, 88 skills, 79 schemas (+1 skill vs 1.44.0; sem novo agente/schema).
+
+### Future work
+- `/data-vision` (postura de dados & analytics pre-modelagem, seguindo o padrao do 4o vertice) identificada como candidata transversal futura — NAO construida; validar o padrao com /devops + /security 360 antes de estender a familia.
+
+## [1.44.0] - 2026-07-13
+
+### Added
+- **DevOps & Delivery Architect (`/devops`) — quarta capacidade transversal opt-in.** Postura de **senior platform & delivery engineer** que desenha a postura de entrega do projeto (infra, automacao, CI/CD, ambientes, GitOps, tooling, padronizacao, governanca) antes da modelagem, embrulhando o que architecture-vision + harness + system-planes ja destilaram. Serve qualquer arquetipo de plataforma (cloud primitives / PaaS / hibrido / container platform).
+  - Skill casca `skills/devops/SKILL.md` com **pre-gate humano D1-D5 de postura de plataforma** (D1 arquetipo — OBRIGATORIA, bloqueia enrich; D2 ambientes; D3 postura de entrega; D4 IaC/GitOps; D5 operacao). Modos `list` / `enrich` / `enrich --domain=<id>` / `refresh`.
+  - Skill protocolar `skills/devops-delivery-domains/SKILL.md` — **12 DevOps Delivery Domains** applicability-gated + invariantes de entrega (build-once-promote-many, zero ClickOps, OIDC, rollback-first, environment parity) + escalas P0/P1/P2 + anti-padroes + foresight prompts + doutrina foresight-gap-nao-silenciado.
+  - Skill protocolar de producao `skills/devops-production-protocol/` (conjunto coeso P19 de 5 partes, `non_user_invocable`) — a **ponte de literais concretos** (shapes de GitHub Actions, Terraform/OpenTofu, OIDC, ArgoCD/Flux; sintaxe via Context7 + AWS MCPs em runtime). Referencia `system-planes-production-protocol` parte 05 para a semantica de deploy runtime, nunca duplica.
+  - Agente `agents/briefing/briefing-devops.md` (`color: yellow`) — escritor de `core/devops/`.
+  - `schemas/core/devops-artifact-schema.md` + `templates/core/devops-{readme,domain,platform-signals,pre-gate}.md`.
+- **impl-devops (DevOps Engineer) — executor de entrega na implementacao.** Agente `agents/implementing/impl-devops.md` (`color: yellow`), **paralelo** ao `impl-executor` (TDD) e ao `impl-eval-executor` (EDD), acionado pela flag `devops_required: true`. Materializa IaC/workflows/config/runbooks em `{slug}-app/`, valida via **validation-gate ladder** (fmt/lint -> validate -> plan/dry-run -> policy) — **NUNCA aplica em infra real** (apply human-gated fora do agente). Sequencia canonica TDD -> EDD -> DevOps.
+
+### Changed
+- **Pipeline transversal agora tem 4 vertices:** `/harness -> /system-planes -> /devops -> /security`. `/security` roda por ultimo (passada adversarial sobre o desenho de entrega).
+- `hooks/brain_reverse_link_hook.py`: `CANONICAL_TOPIC_REMAP` +`devops -> devops_architecture`.
+- `skills/canonize/SKILL.md`: novo `canonical_topic: devops_architecture` (tabela + secao de canonizacao + finding `devops_canonical_not_consulted` critical nas Lentes 23/25; `_platform-signals.md` vira sinal do Stack Gate).
+- `schemas/sdd/task-schema.md` + `slice-spec-schema.md`: flag `devops_required` + `devops_task_details`/`devops_outline`; regra 10 estendida (3a estrategia de validacao) + regras 13-14 (task_details obrigatorio; sequencia TDD->EDD->DevOps, inversao = `delivery_sequence_violation`).
+- `agents/implementing/impl-orchestrator.md` (deteccao do 3o flag + sequencia + rota empirica de entrega), `impl-reviewer.md` (§3.6 + finding `devops_fidelity_gap` high; segredo literal e apply real = bloqueio), `impl-executor.md` (fronteira com a rota de entrega).
+- `agents/modeling/wave-7/lens-23-platform.md` + `lens-25-release.md`: passo 4.5 de consumo de `core/devops/` canonizado. `wave-reviewer` + `wave-review-schema`: finding `devops_canonical_not_consulted` no catalogo `canonical_core_consumption`.
+- `agents/modeling/gate-stack/stack-gate.md`: consome `core/devops/_platform-signals.md`; **nova semantica `signal_class`** unificada aos dois anexos transversais — `operator_selected` vira sugestao primaria/recomendacao default do gate (so diverge por contrariedade explicita do operador), `mentioned` e entrada ponderada. `templates/core/architecture-vision-stack-signals.md`: +coluna `signal_class` (aditivo).
+- `skills/readiness/SKILL.md` (soft finding `devops_architecture_not_materialized` medium), `skills/foresight/SKILL.md` + `agents/briefing/briefing-foresight.md` (composicao 4-passos), `skills/security/SKILL.md`/`harness`/`system-planes` (posicao no pipeline).
+- `_core/`: `CORE_FOLDER_PROTOCOL.md` (pasta fixa `core/devops/`), `EMPIRICAL_PROTOCOL.md` (topic `devops_architecture`), `PLUGIN_BRIEFING/parts/05` (release clause), `ARCHITECTURAL_PLAYBOOK/secoes/` 02/04/09/10. `templates/project-root-claude-md.md` (`/devops` no Fluxo de Trabalho). README + GUIDE (nova secao + representacao das pipelines).
+
+### Migration
+- `migrations/v1.43.3-to-v1.44.0.md` — `complexity: low`, `auto_applicable: true`, `rollback_supported: true`, `breaking_changes: false`. Capacidade opt-in pura; `devops_required` default `false` preserva tasks existentes; consumo pelas lentes condicional a canonizacao.
+
+### Counts
+- 84 agentes, 87 skills, 79 schemas (+2 agentes, +3 skills, +1 schema, +4 templates vs 1.43.3; reconcilia drift de contagem pre-existente nos docs).
+
 ## [1.43.3] - 2026-07-13
 
 ### Fixed

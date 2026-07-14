@@ -1,6 +1,6 @@
 ---
 name: security
-description: Security Posture Designer (v1.27.0+) — analise de cybersecurity foresight senior que le TODO briefing/ + TODO core/ (incluindo core/harness/ Permission/Control e core/system-planes/ Edge/Identity/Action/HITL/Cross-Cutting como insumos) e mapeia o maximo de medidas de seguranca (fundamental -> foresight) do projeto, materializando core/security/. Terceiro vertice da triade transversal. Aciona briefing-security com modos list ou enrich. Suporta --domain=<id> para enriquecimento seletivo, refresh para re-leitura idempotente, e sugere /canonize core/security/ quando estabilizado.
+description: Security Posture Designer (v1.27.0+; 360 em v1.45.0+) — analise de cybersecurity foresight senior que le TODO briefing/ + TODO core/ (incluindo core/harness/, core/system-planes/, core/architecture-vision/ e core/devops/ como insumos) e mapeia o maximo de medidas de seguranca (fundamental -> foresight) do projeto, materializando core/security/. Faz pre-gate leve de postura S1-S3 (nao-bloqueante) + stack bindings + consome security-production-protocol para densidade acionavel. Passada adversarial final da familia transversal. Aciona briefing-security com modos list ou enrich. Suporta --domain=<id> para enriquecimento seletivo, refresh para re-leitura idempotente, e sugere /canonize core/security/ quando estabilizado.
 non_user_invocable: false
 protocol_skill_role: public_invocable
 ---
@@ -51,7 +51,7 @@ Visao **complementar** a `/harness` (9 dimensoes internas por agente) e a `/syst
 ## Pre-condicoes
 
 - Briefing existe e foi minimamente populado.
-- **Recomendado rodar APOS `/harness` e `/system-planes`** — `/security` os consome como insumos (Permission/Control do harness; Edge/Identity/Action/HITL/Cross-Cutting dos planes).
+- **Recomendado rodar APOS `/harness`, `/system-planes` e `/devops`** — `/security` os consome como insumos (Permission/Control do harness; Edge/Identity/Action/HITL/Cross-Cutting dos planes; postura de entrega do devops — a passada adversarial cobre o desenho de entrega). Roda **por ultimo** na familia transversal.
 - Recomendado rodar **ANTES de `/readiness`/modelagem**.
 - `metadata.yaml#active_track` resolvivel.
 - Em modo `refresh`: `core/security/` deve existir previamente.
@@ -60,7 +60,8 @@ Visao **complementar** a `/harness` (9 dimensoes internas por agente) e a `/syst
 
 - Pasta `{repo-root}/core/security/` materializada com estrutura canonica **FLAT** (sem subpastas, exceto subpasta opcional `domains/{id}/` quando dominio muito denso):
   - `README.md` (visao geral + dominios aplicaveis + arquetipo de postura).
-  - 3 docs globais:
+  - 3 docs globais (+ 1 opcional em enrich):
+    - `_posture-decisions.md` (v1.45.0+, so em enrich — registro do pre-gate leve S1-S3: jurisdicoes/regimes, authn, apetite de risco).
     - `_threat-model.md` (assets, actors, attack surface, trust boundaries).
     - `_transversal-invariants.md` (invariantes de seguranca que atravessam harness + planes + app).
     - `_owasp-coverage.md` (Top 10 web + LLM + API conforme aplicavel).
@@ -84,7 +85,7 @@ Visao **complementar** a `/harness` (9 dimensoes internas por agente) e a `/syst
 ## Posicao no pipeline
 
 ```
-… /harness -> /system-planes -> /security -> /readiness -> modelagem
+… /harness -> /system-planes -> /devops -> /security -> /readiness -> modelagem
 ```
 
 Posicao **soft** (recomendado, **nao-bloqueante**). `/readiness` emite o finding `security_posture_not_materialized` com severidade **medium** quando `core/security/` esta ausente — sinaliza, mas nao trava a transicao.
@@ -93,7 +94,8 @@ Posicao **soft** (recomendado, **nao-bloqueante**). `/readiness` emite o finding
 
 - Agente acionado: `agents/briefing/briefing-security.md`.
 - Skill protocolar canonica (fonte da verdade taxonomica): `skills/security-domains/SKILL.md`.
-- Skills irmas (triade transversal): `skills/harness/SKILL.md` + `skills/system-planes/SKILL.md`.
+- Skill protocolar de producao (v1.45.0+, repertorio de controles concretos): `skills/security-production-protocol/SKILL.md`.
+- Skills irmas (familia transversal): `skills/harness/SKILL.md` + `skills/system-planes/SKILL.md` + `skills/devops/SKILL.md`.
 - Skill irma (canonizacao): `skills/canonize/SKILL.md`.
 - Lente consumidora primaria: Lente 16 (Risks). Tambem consumida por Lentes 28 (Privacy), 20, 17 (Observability), 12 (Integrations), 14 (Coupling), 23 (Platform), 21 (Harness).
 

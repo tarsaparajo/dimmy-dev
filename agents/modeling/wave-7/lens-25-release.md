@@ -93,6 +93,16 @@ Voce e o agente da Lente 25 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 - Ler modelagens das lentes predecessoras (Lente 23).
 - Se pos-Architecture Gate (Onda >= 2): ler ADRs do Gate.
 
+### 4.5. Consulta a `core/devops/` quando canonizado (v1.44.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a postura de entrega via `/devops` + `/canonize core/devops/`, esta lente e uma das **consumidoras primarias** de `core/devops/` (DevOps & Delivery Architect) — junto com a Lente 23 (Platform). Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:devops-*` com `pointed_from_briefing: true`, `core/devops/` esta canonizado.
+2. **Ler `core/devops/` integralmente** (README + `_delivery-invariants.md` + `_pipeline-map.md` + `_decisions-pre-gate.md` + os `{domain}.md` de fluxo de entrega aplicaveis: `source-control-delivery-workflow`, `build-artifacts-registry`, `ci-quality-gates`, `cd-gitops-progressive-delivery`, `release-observability-incident`, `developer-experience-golden-paths`, `data-lifecycle-operations`) como fonte da verdade empirica de entrega — politica canonica de `core/`: em divergencia, o `core/` prevalece. A postura de entrega (D3) e as invariantes (build-once-promote-many, rollback-first) orientam a modelagem concreta desta lente.
+3. Modelar os dominios de fluxo de entrega com a ferramenta concreta decidida (CI provider, controller GitOps, estrategia de canary — Fase 2 pos-Stack Gate).
+4. Declarar edges `references` no output desta lente apontando os `core/devops/*` consumidos.
+5. **Ignorar `core/devops/` canonizado dispara finding `devops_canonical_not_consulted` severidade `critical`** no wave-reviewer — analogo a `system_planes_canonical_not_consulted`.
+6. Se `core/devops/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
 
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 

@@ -60,13 +60,16 @@ Os MCPs condicionais só são ativados quando a stack do projeto (definida no St
 | **Modeling** | `lens-19-cost` | AWS Pricing (se stack AWS) | Calcular custos de infraestrutura com dados reais. Se stack não-AWS, usar `web_search` para estimativas de pricing do cloud provider definido. |
 | **Modeling** | `lens-23-platform` | AWS Knowledge (se stack AWS) | Consultar Well-Architected, docs de serviços. Se stack não-AWS, usar Context7 para docs do provider. |
 | **Modeling** | `lens-25-release` | — | Consultar estado de branches/pipelines via `git`/`gh` CLI quando necessário. Sem MCP. |
+| **Briefing** | `briefing-devops` (v1.44.0+) | Context7 | Resolucao de literais de IaC/CI/GitOps ao descrever a postura de entrega quando a plataforma foi declarada nos sinais. Escopo restrito: uma query por padrao (ex.: "sintaxe de OIDC federation GitHub Actions x AWS"). Nao crava sintaxe no `core/devops/` — cita o padrao. |
 | **SDD** | `sdd-stochastic` | Context7 | Docs de frameworks de AI/ML referenciados na spec. Escopo: apenas a funcionalidade estocástica da fatia. |
 | **Implementing** | `impl-executor` | Context7 | Docs de bibliotecas ANTES de implementar. **Eficiência:** consulta escopada à feature/task atual, não bulk. Uma query por biblioteca por task. Buscar apenas a API/método necessário, não a doc inteira. |
 | **Implementing** | `impl-frontend` | shadcn MCP (se stack shadcn/ui) | Consultar componentes, variantes, props. Se stack não-shadcn, usar Context7 para docs do design system definido. |
 | **Implementing** | `impl-frontend` | Context7 | Docs do framework frontend (React, Next.js, etc.). Mesma regra de eficiência: escopo restrito à feature. |
-| **Implementing** | `impl-backend` | Context7 | Docs do framework backend. Escopo restrito. |
+| **Implementing** | `impl-backend` | Context7 | Docs do framework backend. Escopo restrito. **(v1.45.0+)** Tambem para literais de controle de seguranca (sintaxe de header/CSP, lib de authn/hashing, algoritmo de rate-limit) ao consumir `core/security/` + `security-production-protocol`. |
 | **Implementing** | `impl-backend` | AWS IaC (se stack AWS) | CDK/CloudFormation para infraestrutura como código. |
 | **Implementing** | `impl-backend` | AWS IAM (se stack AWS) | Policies e roles para serviços. |
+| **Implementing** | `impl-devops` (v1.44.0+) | Context7 | Resolucao de literais de IaC/CI/GitOps (Terraform resources, GitHub Actions, ArgoCD, etc.) ao materializar. Escopo restrito por query. |
+| **Implementing** | `impl-devops` (v1.44.0+) | AWS IaC / AWS IAM / AWS Knowledge / AWS Pricing (se stack AWS) | Condicionais a stack AWS nos ADRs do Stack Gate: IaC (CloudFormation/CDK/CFN Lint), IAM (roles/OIDC trust policy), Knowledge (Well-Architected), Pricing (cost gates). Nunca `apply` — materializa + valida ate `plan`/`dry-run`. |
 | **QA** | `qa-executor` | Playwright MCP | Execução de testes e2e, validação visual. |
 | **Evolving** | `evolving-router` | — | Consultar estado de branches/PRs via `git`/`gh` CLI. Sem MCP. |
 | **Transversal** | `git-ops` | — | Operações Git com human-gate via `git`/`gh` CLI. **v1.9.0+ — single-repo:** resolve `repositories.project` em `metadata.yaml` (cobre `{repo-root}/` inteiro: brain + app + core/). Antes de cada commit, sincroniza `git config user.*` local com `metadata.yaml#git_author` (committer canonico v1.9.0+). Sem MCP. |

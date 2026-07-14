@@ -651,6 +651,8 @@ CANONICAL_TOPIC_REMAP = {
     "art-direction": "art_direction",
     # v1.43.0+ capacidade transversal pre-briefing (par arquitetural do product-vision).
     "architecture-vision": "architecture_vision",
+    # v1.44.0+ quarta capacidade transversal (DevOps & Delivery Architect).
+    "devops": "devops_architecture",
 }
 
 

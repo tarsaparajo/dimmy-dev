@@ -1,7 +1,7 @@
 # Dimmy Dev — Plugin multi-provider (Claude Code + OpenCode + Codex CLI + Antigravity)
 
-**Versao:** 1.43.3
-**Natureza:** Sistema operacional de documentacao, evolucao arquitetural e implementacao de codigo — agente schema-driven e spec-driven, **MULTI-PROVIDER** (Claude Code + OpenCode + Codex CLI + Antigravity). Substrato universal `AGENTS.md` (arquivo fisico real) + `CLAUDE.md` (symlink relativo), lido nativamente por qualquer provider (`_core/SUBSTRATE_FILENAME_PROTOCOL.md`); hook canonico provider-agnostico (`hooks/brain_reverse_link_hook.py`) com casca fina de I/O por provider; infra nao-padrao isolada no bundle privado `_dimmy-dev/` por provider home. Pipeline: briefing -> modelagem em ondas (32 lentes) -> Architecture Gate + Stack Gate -> SDD -> implementacao (TDD/EDD), com o grafo do Brain materializado em `_graph/` (indice SQLite derivado dos `.md`). Capacidades transversais opt-in: Product Vision (`/product-vision` — narrativa de visao de produto pre-briefing, materializada em `core/product-vision/`), Harness Engineering (9 Harness Dimensions + 14 Integration Planes + Camadas Transversais + lente condicional LangChain/LangGraph), Static Code Quality (Lente 32), Strategic Mapping (camada agnostica ao projeto), Security Posture (`/security`) e Council (`/council`).
+**Versao:** 1.45.0
+**Natureza:** Sistema operacional de documentacao, evolucao arquitetural e implementacao de codigo — agente schema-driven e spec-driven, **MULTI-PROVIDER** (Claude Code + OpenCode + Codex CLI + Antigravity). Substrato universal `AGENTS.md` (arquivo fisico real) + `CLAUDE.md` (symlink relativo), lido nativamente por qualquer provider (`_core/SUBSTRATE_FILENAME_PROTOCOL.md`); hook canonico provider-agnostico (`hooks/brain_reverse_link_hook.py`) com casca fina de I/O por provider; infra nao-padrao isolada no bundle privado `_dimmy-dev/` por provider home. Pipeline: briefing -> modelagem em ondas (32 lentes) -> Architecture Gate + Stack Gate -> SDD -> implementacao (TDD/EDD), com o grafo do Brain materializado em `_graph/` (indice SQLite derivado dos `.md`). Capacidades transversais opt-in: Product Vision (`/product-vision` — narrativa de visao de produto pre-briefing, materializada em `core/product-vision/`), Harness Engineering (9 Harness Dimensions + 14 Integration Planes + Camadas Transversais + lente condicional LangChain/LangGraph), Static Code Quality (Lente 32), Strategic Mapping (camada agnostica ao projeto), Security Posture 360 (`/security` — 12 Security Domains + threat model + pre-gate S1-S3 + stack bindings + protocolo de producao, materializada em `core/security/` + consumo pelos impl agents com `security_fidelity_gap`), DevOps & Delivery (`/devops` — postura de entrega: infra, CI/CD, ambientes, GitOps, materializada em `core/devops/` + executor de implementacao `impl-devops`) e Council (`/council`).
 
 > **Versao e changelog:** a **versao corrente e o arquivo `VERSION`** (espelhado em `.claude-plugin/plugin.json#version` e no campo `**Versao:**` acima). O historico completo vive em `CHANGELOG.md` e `EVOLUTION.md`. Esta secao **`**Natureza:**` descreve o plugin de forma atemporal** — NAO e changelog e NAO deve acumular marcadores `vX.Y.Z` (evita a defasagem que fazia agentes inferirem a versao errada da prosa).
 
@@ -49,8 +49,8 @@ Opera como harness completo: feedforward (cada fase alimenta a seguinte com arte
 dimmy-dev/
 ├── _core/                     # Verdade fundamental (NUNCA mover para fora)
 │   └── DESIGN_PORTAL/         # v1.41.0+ — doutrina do grupo de Design: 34 arquetipos-lente em 5 familias + DESIGN_TAXONOMY + LENS_APPLICATION_PROTOCOL
-├── agents/                    # Definicoes de agentes (.md com frontmatter) — TOTAL: 81 agentes
-│   ├── briefing/              # 14 agentes: ingest, foresight, radar, resolver, harness, system-planes, security, council, product-vision-writer, product-defense-writer, brand-designer, wireframe-extractor, art-director, brand-asset-producer (5 ultimos = grupo de Design v1.41.0+)
+├── agents/                    # Definicoes de agentes (.md com frontmatter) — TOTAL: 84 agentes
+│   ├── briefing/              # 16 agentes: ingest, foresight, radar, resolver, harness, system-planes, security, devops (v1.44.0+), council, product-vision-writer, architecture-vision-writer (v1.43.0+), product-defense-writer, brand-designer, wireframe-extractor, art-director, brand-asset-producer
 │   ├── modeling/wave-8/       # 5 agentes (v1.23.0+): lens-08-tests, lens-18-evolution, lens-26-analytics, lens-30-support, lens-32-static-code-quality
 │   ├── modeling/              # 32 agentes de lente (v1.23.0+) + 2 gates + phase-2-orchestrator + decision-axes-gate + abstraction-foresight
 │   │   ├── wave-0/ a wave-8/  # Agentes por onda
@@ -60,7 +60,7 @@ dimmy-dev/
 │   │   ├── abstraction-foresight.md # Abstraction Foresight Gate (pre-DAG)
 │   │   └── decision-axes-gate.md # Decision Axes Gate (DAG) por onda
 │   ├── sdd/                   # 4 agentes: substrate, slice, planner, stochastic
-│   ├── implementing/          # 6 agentes (v1.21.0+): orchestrator, frontend, backend, executor, reviewer, eval-executor
+│   ├── implementing/          # 7 agentes (v1.44.0+): orchestrator, frontend, backend, executor, reviewer, eval-executor, devops
 │   ├── evolving/              # 3 agentes: router, feature, bugfix
 │   ├── transversal/           # 11 agentes (v1.25.0+): brain-map, claude-md-generator, git-ops, gap-radar, self-improve, project-init, migrate-project, project-structure-curator, empirical-bootstrap (renomeado de empirico-bootstrap em v1.15.0), strategic-mapper (v1.17.0+), strategic-definer (v1.17.0+)
 │   └── quality/               # 5 agentes (v1.11.0+): qa-orchestrator, qa-executor, wave-reviewer, spec-reviewer, portal-reviewer
@@ -81,6 +81,10 @@ dimmy-dev/
 │   ├── harness-integration-planes/SKILL.md  # (v1.21.0+) skill protocolar canonica — 14 Integration Planes + matriz + stack bindings + anti-padroes
 │   ├── agent-evaluation-protocol/SKILL.md   # (v1.21.0+) skill protocolar canonica — EDD com 4 dimensoes + Multi-Judge + golden lifecycle
 │   ├── security-domains/SKILL.md  # (v1.27.0+) skill protocolar canonica — 12 Security Domains + threat model + invariantes transversais + OWASP coverage + anti-padroes
+│   ├── security-production-protocol/SKILL.md  # (v1.45.0+) skill protocolar de producao (conjunto coeso) — controles concretos: authn/sessao, headers/CSP, rate-limit/sandbox, secrets/supply-chain, audit; fronteira mecanica x hardening com devops
+│   ├── devops/SKILL.md        # /devops — DevOps & Delivery Architect (v1.44.0+; pre-gate D1-D5, modos list/enrich/--domain=/refresh)
+│   ├── devops-delivery-domains/SKILL.md  # (v1.44.0+) skill protocolar canonica — 12 DevOps Delivery Domains + invariantes de entrega + anti-padroes + foresight prompts
+│   ├── devops-production-protocol/SKILL.md  # (v1.44.0+) skill protocolar de producao (conjunto coeso, ponte de literais concretos) — plataforma/IaC/CI/CD-GitOps/operacao
 │   ├── quality/SKILL.md       # /quality — Static Code Quality Report (v1.23.0+; modos padrao, --scope, --baseline, --ci-gate)
 │   ├── claude-md/SKILL.md     # /claude-md estendida (v1.22.0+): --check e --refresh-canonized
 │   ├── empirical/SKILL.md     # /empirical — bootstrap de prova empirica em core/ (v1.13.0+, renomeado em v1.15.0; alias pt /empirico removido em v1.18.0)
@@ -347,6 +351,7 @@ Cores no frontmatter dos agentes seguem mapeamento por **fase + papel canonico**
 | Briefing — harness                 | `green`    | Cognitive Harness Designer (v1.21.0+) — sugestoes generativas        |
 | Briefing — system-planes           | `blue`     | System Integration Planes Designer (v1.21.0+) — entrada/topologia    |
 | Briefing — security                | `red`      | Security Posture Designer (v1.27.0+) — alerta de seguranca           |
+| Briefing — devops                  | `yellow`   | DevOps & Delivery Architect (v1.44.0+) — plataforma/entrega; cor estrutural (como Wave 7 Platform e git-ops) |
 | Briefing — council                 | `purple`   | Council Designer (v1.32.0+) — deliberacao multi-perspectiva transversal |
 | Briefing — product-vision          | `orange`   | Product Vision Writer — capacidade transversal pre-briefing; cor de transicao/fluxo (unica nao-usada na familia briefing) |
 | Briefing — product-defense          | `cyan`     | Product Defense Writer (v1.41.0+) — defesa verbal + lexico; grupo de Design |
@@ -363,6 +368,7 @@ Cores no frontmatter dos agentes seguem mapeamento por **fase + papel canonico**
 | Implementing — backend             | `cyan`     | Servico/fronteira                                                    |
 | Implementing — executor            | `green`    | Execucao real — cor "viva"                                           |
 | Implementing — reviewer            | `red`      | Revisao critica — cor "alerta"                                       |
+| Implementing — devops              | `yellow`   | DevOps Engineer (v1.44.0+) — materializacao de entrega (IaC/CI-CD/config). Diverge da familia Implementing por semantica de plataforma (espelha Briefing — devops e Wave 7) |
 | Evolving — router                  | `orange`   | Decisao de rota (route/branch) — cor "transicao"                     |
 | Evolving — feature                 | `green`    | Adicao de capacidade                                                 |
 | Evolving — bugfix                  | `red`      | Correcao de defeito                                                  |
