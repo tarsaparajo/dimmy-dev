@@ -35,7 +35,7 @@ Briefing → Modeling (8 ondas + 2 gates) → SDD → Implementing → Evolving
 
 | Fase | O que faz | Agentes |
 |------|-----------|---------|
-| **Briefing** | Captura a visão do produto em linguagem natural. | 10 |
+| **Briefing** | Captura a visão do produto + capacidades transversais (Product/Architecture Vision, Harness, System Planes, DevOps, Security, grupo de Design). | 16 |
 | **Modeling** | 32 lentes em 8 ondas + 2 decision gates. | 37 |
 | **SDD** | Spec-Driven Development: specs, planos, tasks. | 4 |
 | **Implementing** | Execução test-first (TDD) + Eval-Driven Development (EDD) + materialização de entrega (DevOps). | 7 |
@@ -72,12 +72,18 @@ Antes da modelagem, capacidades **transversais opt-in** expandem e definem o pro
        ├─ /system-planes    14 Integration Planes (fatia)       -> core/system-planes/
        ├─ /devops           Postura de entrega (embrulha) ★novo -> core/devops/
        └─ /security          Postura de segurança (passada final adversarial) -> core/security/
+
+  Grupo de Design (produtos com front-end, via /design):
+    /product-defense  →  /brand  →  /wireframes  →  /art-direction
+    tese + léxico        marca       telas           personalidade visual
+    -> core/product-defense/ · core/brand/ · core/wireframes/ · core/art-direction/
+
   ═══ cada uma destilada no briefing via /canonize ═══
                         ↓
                    /readiness  →  modelagem em ondas
 ```
 
-Ordem recomendada: `/product-vision → /architecture-vision → /harness → /system-planes → /devops → /security`. Cada capacidade tem **human-gate** (o Product é sempre decisão do operador). `/devops` (v1.44.0+) faz um **pré-gate D1-D5 de postura de plataforma** (arquétipo obrigatório) e materializa infra/CI-CD/ambientes/GitOps; sinais de stack citados alimentam o **Stack Gate** como sugestão primária, não como congelamento.
+Ordem recomendada (sistema): `/product-vision → /architecture-vision → /harness → /system-planes → /devops → /security`. Para produtos com **front-end**, o **grupo de Design** (`/product-defense → /brand → /wireframes → /art-direction`, orquestrado por `/design`) veste a marca e a experiência antes da modelagem de UI (Lentes 5/6/7/31), com o `art-direction` carregando um **contrato de fidelidade** que a implementação de front-end honra. Cada capacidade tem **human-gate** (o Product é sempre decisão do operador). `/devops` (v1.44.0+) faz um **pré-gate D1-D5 de postura de plataforma** (arquétipo obrigatório) e materializa infra/CI-CD/ambientes/GitOps; sinais de stack citados alimentam o **Stack Gate** como sugestão primária, não como congelamento.
 
 ### Pipeline de implementação
 
@@ -131,6 +137,15 @@ O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder**
 | `briefing-council` | Council Designer — conselho de personas-lente para deliberar sobre uma solicitação. |
 | `product-vision-writer` | Product Vision Writer — documento de visão de produto ponta a ponta em `core/product-vision/`. |
 | `architecture-vision-writer` | Architecture Vision Writer — visão arquitetural pré-briefing cruzando 9 Harness Dimensions × 14 Integration Planes em `core/architecture-vision/`. |
+
+#### Briefing — grupo de Design (Brand & Front-end)
+| Agente | Descrição |
+|--------|-----------|
+| `product-defense-writer` | Product Defense Writer — tese do produto, mapa de objeções e léxico canônico multilíngue em `core/product-defense/`. |
+| `brand-designer` | Brand Designer — mini-pipeline de identidade de marca em camadas (B0–B6) via arquétipos-lente em `core/brand/`. |
+| `wireframe-extractor` | Wireframe Extractor — páginas/telas do produto, um arquivo por página, cego à estética em `core/wireframes/`. |
+| `art-director` | Art Director — veste os wireframes com a personalidade da marca em camadas L0–L4 (tokens, motion, mobile) em `core/art-direction/`. |
+| `brand-asset-producer` | Brand Asset Producer — gera ativos de imagem intencionais para o brand book e o site (prompt à mão + QA com vision). |
 
 #### Modeling
 | Agente | Descrição |
@@ -283,13 +298,23 @@ O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder**
 | `/strategic-map` | Cria um Strategic Mapping em `_strategic/{slug}/`. |
 | `/strategic-def` | Cria/atualiza definições no mapping. |
 
-#### Harness & Security
+#### Transversais — Harness, DevOps & Security
 | Comando | O que faz |
 |---------|-----------|
 | `/harness` | Cognitive Harness Designer — materializa as 9 Harness Dimensions em `core/harness/`. |
 | `/system-planes` | System Integration Planes Designer — 14 Integration Planes em `core/system-planes/`. |
 | `/devops` | DevOps & Delivery Architect — 12 DevOps Delivery Domains + pré-gate D1-D5 de plataforma em `core/devops/`. |
 | `/security` | Security Posture Designer (360) — 12 Security Domains + threat model + pré-gate S1-S3 + stack bindings em `core/security/`; consumido pelos impl agents (`security_fidelity_gap`). |
+
+#### Transversais — grupo de Design (Brand & Front-end)
+| Comando | O que faz |
+|---------|-----------|
+| `/design` | Orquestrador do grupo de Design — percorre a sequência `/product-defense` → `/brand` → `/wireframes` → `/art-direction` com gates (`/design status` mostra o estado). |
+| `/product-defense` | Product Defense — tese, mapa de objeções e léxico canônico multilíngue em `core/product-defense/`. |
+| `/brand` | Brand Identity — mini-pipeline de marca em camadas B0–B6 (arquétipos-lente) em `core/brand/`. |
+| `/wireframes` | Wireframe Extraction — páginas/telas do produto (esqueleto de conteúdo, cego à estética) em `core/wireframes/`. |
+| `/art-direction` | Front-end Art Direction — veste os wireframes com a personalidade da marca em camadas L0–L4 (tokens, motion, mobile) em `core/art-direction/`. |
+| `/brand-assets` | Brand Asset Generation — gera ativos de imagem intencionais (prompt à mão + QA com vision). |
 
 #### Brain & grafo
 | Comando | O que faz |
