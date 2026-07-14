@@ -4,6 +4,29 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.46.0] - 2026-07-14
+
+### Added
+- **Data Vision — `/data-vision`, o 5o vertice da familia transversal (postura de dados & analytics na altitude do briefing).** Uma passada de **senior data & analytics architect** que sintetiza a arquitetura de dados de PRODUTO **antes** da modelagem, complementando (nunca duplicando) a Lente 3 (substrato fisico) e a Lente 26 (disciplina analitica), que modelam fundo depois.
+  - Agente `agents/briefing/briefing-data-vision.md` (`color: cyan` — dados como fronteira semantica, espelha Wave 4 "boundary"). Consome `core/architecture-vision/` + `core/system-planes/` (planes ⑥/⑬) + `core/harness/` (Memory) como fronteiras. Roda **apos** system-planes, **antes** de `/devops`.
+  - Skill de comando `skills/data-vision/SKILL.md` (modos list/enrich/`--domain=`/refresh; pre-gate leve **V1-V3 nao-bloqueante** — postura analitica, separacao OLTP/OLAP, ambicao data-as-product).
+  - Skill protocolar `skills/data-vision-domains/SKILL.md` — os **11 Data Domains** applicability-gated (data-plane-topology, product-signal-strategy, data-product-catalog, data-contract-posture, data-quality-doctrine, lineage-provenance-scope, experimentation-readiness, analytical-activation-loop, data-retention-tiering-intent, ai-data-provenance, cross-surface-data-consistency) + frameworks globais + escalas + anti-padroes + doutrina foresight-gap-nao-silenciado + matriz Domain x Lente. **Sem production-protocol proprio** — as Lentes 3/26 ja carregam a doutrina concreta (dbt, medallion, ODCS, tracking plans); o impl-side usa fidelity-gap.
+  - `schemas/core/data-vision-artifact-schema.md` (`data_vision_doc_kind` + `domain_id` dos 11 + regra do `_boundary-map.md` obrigatorio em enrich).
+  - Templates `templates/core/`: `data-vision-readme.md`, `data-vision-domain.md`, `data-vision-posture-decisions.md` (V1-V3), `data-vision-boundary-map.md` (o mapa de donos — o contrato de fronteira que impede duplicacao de lens-03/26/11, harness Memory, planes ⑥⑬, devops D11, security D1/D11, lens-19/21/28).
+
+### Changed
+- **Familia transversal agora tem 5 vertices — ordem canonica `/harness -> /system-planes -> /data-vision -> /devops -> /security -> /readiness`.** `briefing-foresight` + `skills/foresight/` detectam superficie de dados (analytics/eventos/experimentacao/warehouse/IA com corpora) e propoem `/data-vision` apos system-planes. Diagramas de pipeline em `skills/devops/` + `skills/security/` estendidos.
+- **Consumo canonico (modelagem):** `lens-03-data` (§4.5, dominios de substrato) e `lens-26-analytics` (§4.5, dominios analiticos) consomem `core/data-vision/` canonizado; ignorar = finding `data_vision_canonical_not_consulted`. `wave-reviewer` + `schemas/quality/wave-review-schema.md` catalogam o finding.
+- **Impl-side (ciclo 360, sem flag nova):** consumo dirigido por topico canonizado (`data_vision`) + superficie de dados tocada. `impl-orchestrator` (rota empirica de dados), `impl-backend` (enrichment de superficie de dados), `impl-executor` (§1.5 rota empirica + `core/data-vision/{domain}.md` + `_boundary-map.md`), `impl-reviewer` (**§3.8 + finding `data_vision_fidelity_gap`** high; PII em evento/corpus = bloqueio via `security_fidelity_gap`). `skills/implement/` + `skills/review/` documentam a rota + fidelity.
+- **Insumo opcional cruzado:** `briefing-devops` consome `core/data-vision/` (dominio `data-retention-tiering-intent` — intencao vs mecanica D11); `briefing-security` consome as classes de dado + `ai-data-provenance`/`product-signal-strategy`/`data-retention-tiering-intent` (requisito de protecao/RTBF em D1/D11).
+- **Wiring:** `hooks/brain_reverse_link_hook.py` remap `"data-vision" -> "data_vision"`; `skills/canonize/` (canonizacao especifica de `core/data-vision/`); `skills/readiness/` (soft finding `data_vision_not_materialized` medium, nao-bloqueante).
+
+### Migration
+- `migrations/v1.45.0-to-v1.46.0.md` — `complexity: low`, `auto_applicable: true`, `breaking_changes: false`. Aditiva/opt-in; rotas e findings so disparam quando `core/data-vision/` canonizado. Passo opcional: `/data-vision enrich` em projetos com superficie de dados.
+
+### Counts
+- 85 agentes (+1 briefing-data-vision), 90 skills (+2: data-vision + data-vision-domains), 80 schemas (+1: data-vision-artifact-schema).
+
 ## [1.45.0] - 2026-07-13
 
 ### Added

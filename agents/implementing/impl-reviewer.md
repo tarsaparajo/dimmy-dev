@@ -156,6 +156,16 @@ Quando a task toca **superficie sensivel** (auth, parsing de input externo, secr
 
 A verificacao usa a skill protocolar `security-production-protocol` como referencia do repertorio de controle correto; os nomes concretos (lib de authn, sintaxe de header) sao resolvidos via Context7. A stack decidida no Stack Gate e respeitada — o reviewer verifica **fidelidade aos controles de hardening declarados**, nao troca de stack. Fronteira com devops (§3.6): a mecanica de pipeline (OIDC wiring, scan no CI) e verificada la; os requisitos de hardening (o que o controle deve garantir) aqui. **Gaps P0 de foresight nao-cravados** que a canonizacao nao silenciou (doutrina foresight-gap-nao-silenciado) continuam findings abertos ate a modelagem (Lente 16) fechar — o reviewer nao os trata como resolvidos so porque `core/security/` foi canonizado. A fidelidade e contrato, nao inspiracao.
 
+### 3.8. Verificar fidelidade a data-vision canonizado (v1.46.0+)
+
+Quando a task toca **superficie de dados** (pipeline de dados, schema analitico, instrumentacao/tracking de eventos, contrato de dados, dataset de produto, corpus de IA que consome dado de produto) com `core/data-vision/` canonizado (espelho da rota empirica de dados do `impl-orchestrator`), comparar a implementacao contra as medidas P0/P1 canonizadas dos dominios que a superficie toca + o `_boundary-map.md`:
+
+- **Contra `core/data-vision/{domain}.md`:** o **evento instrumentado** segue a `product-signal-strategy` (schema/nomeacao/propriedades declarados; nao ad-hoc)? A **fronteira analitica** tem contrato onde a `data-contract-posture` exige? O dado respeita a **retention/tiering intent** declarada? Onde a postura pede **qualidade/lineage**, a implementacao instrumenta? O ato cross-surface e representado consistentemente onde a `cross-surface-data-consistency` exige? Divergencia sem ADR local = **finding `data_vision_fidelity_gap`** (severidade `high`; nao bloqueia DoD por si so, exige ack do operador).
+- **Verificacao dura (bloqueante, via cross-ref):** **PII em propriedade de evento/corpus** sem base = **bloqueio** — mas o finding canonico e `security_fidelity_gap` (dominio de protecao e do security D1/D11 + Lente 28); o data-vision-fidelity-gap sinaliza a origem arquitetural, o bloqueio vem da fronteira de seguranca.
+- **Respeitar o `_boundary-map.md`:** o reviewer NAO exige que a implementacao materialize territorio de dono downstream via data-vision — o transporte de evento e verificado contra `system_planes_fidelity_gap`, a protecao contra `security_fidelity_gap`, a mecanica de dados contra `devops_fidelity_gap`. O `data_vision_fidelity_gap` cobre so a arquitetura de dados de PRODUTO (planos, sinal, contratos, qualidade, lineage, consistencia cross-surface).
+
+A verificacao usa a skill `data-vision-domains` (+ o `_boundary-map.md` do projeto) como referencia; a pratica concreta de persistencia/analytics e das Lentes 3/26. Gaps P0 de foresight nao-cravados nao sao silenciados pela canonizacao (fecham via modelagem Lente 3/26). A fidelidade e contrato, nao inspiracao.
+
 ### 3. Verificar em multiplos niveis
 
 **Contra Spec de Comportamento:**

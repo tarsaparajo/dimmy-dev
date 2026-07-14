@@ -85,7 +85,7 @@ Visao **complementar** a `/harness` (9 dimensoes internas por agente) e a `/syst
 ## Posicao no pipeline
 
 ```
-… /harness -> /system-planes -> /devops -> /security -> /readiness -> modelagem
+… /harness -> /system-planes -> /data-vision -> /devops -> /security -> /readiness -> modelagem
 ```
 
 Posicao **soft** (recomendado, **nao-bloqueante**). `/readiness` emite o finding `security_posture_not_materialized` com severidade **medium** quando `core/security/` esta ausente — sinaliza, mas nao trava a transicao.

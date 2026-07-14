@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.45.0
+**Versao do plugin:** v1.46.0
 
 ## Visao Geral
 
@@ -285,7 +285,7 @@ Detalhes em `_core/STRATEGIC_MAPPING_PROTOCOL.md` + skills doutrinarias `strateg
 
 ### 1.7. Harness Engineering Suite — Cognitive Harness + System Planes + EDD (v1.21.0+)
 
-Capacidades transversais opt-in que materializam verdade empirica em `core/` antes da modelagem. As tres primeiras (Harness, System Planes, EDD) formam a trinca agentica — para projetos com componentes agenticos (LLMs, agentes, RAG). A quarta (`/security`, v1.27.0+) e a **Security Posture** — aplica-se a **qualquer arquetipo de projeto** e roda **apos** Harness + System Planes, **antes** de `/readiness`. Capacidades complementares:
+Capacidades transversais opt-in que materializam verdade empirica em `core/` antes da modelagem. As tres primeiras (Harness, System Planes, EDD) formam a trinca agentica — para projetos com componentes agenticos (LLMs, agentes, RAG). A quarta (`/security`, v1.27.0+) e a **Security Posture** — aplica-se a **qualquer arquetipo de projeto** e roda como passada adversarial final. `/data-vision` (v1.46.0+) e a quinta capacidade transversal do briefing — a **Data & Analytics Vision**: aplica-se a **qualquer projeto que produza ou consuma dados** e roda **apos** `/system-planes`, **antes** de `/devops`. Ordem canonica da familia: `/harness -> /system-planes -> /data-vision -> /devops -> /security` (antes de `/readiness`). Capacidades complementares:
 
 #### 1.7.1. Cognitive Harness Designer — `/harness`
 
@@ -367,7 +367,7 @@ core/system-planes/
 Materializa em `core/security/` a **postura de seguranca transversal** do projeto seguindo os **12 Security Domains canonicos** (applicability-gated), com postura explicita de **senior cybersecurity foresight analyst**. Le o briefing + todo o `core/` (incluindo `core/harness/` e `core/system-planes/` como insumos) para cobrir do fundamental ao foresight: sanitizacao, prompt injection, RLS/owner-isolation, nao-exposicao de chaves server-only (`.env`/middleware/API routes/Server Actions/RSC), abuso/rate-limit, DoS financeiro (Denial-of-Wallet), CORS, code-execution sandbox, privacy/compliance.
 
 **Quando usar:**
-- **Por ultimo na familia transversal — apos `/harness` + `/system-planes` + `/devops`, antes de `/readiness`** (passada adversarial que cobre tambem o desenho de entrega).
+- **Por ultimo na familia transversal — apos `/harness` + `/system-planes` + `/data-vision` + `/devops`, antes de `/readiness`** (passada adversarial que cobre tambem o desenho de entrega).
 - Quando quer fechar o maximo de brechas de seguranca no `core/` antes de partir para a modelagem.
 - Projeto de **qualquer arquetipo** — dominios nao-aplicaveis sao flagged com justificativa.
 
@@ -410,7 +410,7 @@ Materializa em `core/devops/` a **postura de entrega transversal** do projeto se
 - Nomes concretos de stack citados vao para `_platform-signals.md` (nao-vinculante); com `signal_class: operator_selected` viram **sugestao primaria do Stack Gate** (o gate so diverge por contrariedade explicita). **Nada congela stack** — o Stack Gate e o freeze.
 
 **Quando usar:**
-- **Apos `/harness` e `/system-planes`, antes de `/security`** (posicao canonica na pipeline transversal).
+- **Apos `/harness`, `/system-planes` e `/data-vision`, antes de `/security`** (posicao canonica na pipeline transversal).
 - Quando quer desenhar infra/CI-CD/ambientes/GitOps no `core/` antes de partir para a modelagem.
 - **Qualquer produto destinado a producao** — dominios nao-aplicaveis sao flagged com justificativa.
 
@@ -436,7 +436,51 @@ core/devops/
 
 **Apos materializacao:** rode `/canonize core/devops/` quando estabilizado — Lentes 23 (Platform) e 25 (Release) consomem obrigatoriamente; na implementacao, o `impl-devops` (task com `devops_required: true`) materializa IaC/pipelines/config/runbooks e o `impl-reviewer` verifica fidelidade (`devops_fidelity_gap`).
 
-#### 1.7.5. Eval-Driven Development (EDD) — `impl-eval-executor`
+#### 1.7.5. Data & Analytics Vision Designer — `/data-vision`
+
+Materializa em `core/data-vision/` a **postura de dados & analytics transversal** do projeto na **altitude do briefing**, seguindo os **11 Data Domains canonicos** (applicability-gated), com postura explicita de **senior data & analytics architect** — a **quinta capacidade transversal** da familia. Le o briefing + todo o `core/` (incluindo `core/architecture-vision/`, `core/harness/` e `core/system-planes/` como insumos) e desenha a visao de dados: topologia de plano de dados, estrategia de sinais de produto, catalogo de data products, contratos de dados, doutrina de qualidade, escopo de lineage/proveniencia, prontidao de experimentacao, loop de ativacao analitica, intencao de tiering/retencao, proveniencia de dados para IA e consistencia de dados cross-surface. **Complementa — nunca duplica** — a Lente 3 (Data, substrato fisico) e a Lente 26 (Analytics, disciplina analitica), que aprofundam depois.
+
+**Pre-gate V1-V3 (postura analitica) — nao-bloqueante, antes de `enrich`:**
+- **V1 — postura analitica:** ambicao analitica do produto (do reporting basico ao data-as-product).
+- **V2 — separacao OLTP/OLAP:** intencao de isolar carga transacional da carga analitica.
+- **V3 — ambicao data-as-product:** ate onde os dados sao tratados como produto com owner, contrato e SLA.
+- Recomendacao minerada dos insumos; o que o operador nao decidir, o agente decide e destaca → `_posture-decisions.md`. **Nada congela stack** — o Stack Gate e o freeze.
+
+**Quando usar:**
+- **Apos `/system-planes`, antes de `/devops`** (posicao canonica na pipeline transversal).
+- Quando quer desenhar a visao de dados/analytics no `core/` antes de partir para a modelagem.
+- **Qualquer projeto que produza ou consuma dados** — dominios nao-aplicaveis sao flagged com justificativa.
+
+**Modos:** simetricos ao `/harness` (`list`, `enrich`, `enrich --domain=<id>`, `refresh`).
+
+**Os 11 Data Domains (applicability-gated):**
+- `data-plane-topology` · `product-signal-strategy` · `data-product-catalog` · `data-contract-posture` · `data-quality-doctrine` · `lineage-provenance-scope` · `experimentation-readiness` · `analytical-activation-loop` · `data-retention-tiering-intent` · `ai-data-provenance` · `cross-surface-data-consistency`.
+
+**O que materializa (FLAT):**
+
+```
+core/data-vision/
+├── README.md                         # postura analitica + resumo V1-V3 + dominios aplicaveis + insumos
+├── _posture-decisions.md             # registro V1-V3 (quem decidiu: operador | agente-default)
+├── _boundary-map.md                  # contrato de ownership anti-duplicacao (ver abaixo)
+├── _data-flow-map.md                 # mapa macro do fluxo de dados end-to-end
+└── {domain}.md                       # 1 doc por Data Domain aplicavel — medidas densas [declarado|foresight, P0/P1/P2]
+```
+
+**`_boundary-map.md` — o contrato anti-duplicacao:**
+- E o **contrato de ownership** que impede o `/data-vision` de invadir territorio ja modelado por outras camadas: Lente 3 (Data, substrato fisico), Lente 26 (Analytics), Lente 11 (Events), a dimensao **Memory** do harness, os planes ⑥ (Context Assembly) e ⑬ (Stateful Persistence), o DevOps D11, o Security D1/D11, e as Lentes 19/21/28.
+- Data Vision fica na **altitude do briefing** (visao); a **profundidade** e das lentes. O boundary-map declara, por fronteira, quem possui o que.
+
+**Postura canonica:**
+- **NAO modela** — declara medidas densas na altitude do briefing para destrinchamento nas Lentes 3 (Data) e 26 (Analytics), que consomem `core/data-vision/` em §4.5 (substrate domains / analytical domains).
+- **Sem production-protocol proprio** — as Lentes 3/26 ja carregam a doutrina concreta (dbt/medallion/ODCS/tracking-plan); a skill protocolar `data-vision-domains` sustenta a taxonomia dos 11 dominios + matriz Domain x Lente.
+- Cada medida marcada `[declarado|foresight, P0/P1/P2]`.
+
+**Fidelity gap:** na implementacao, o `impl-reviewer` verifica `data_vision_fidelity_gap` (§3.8, severidade `high`) — **PII em evento ou corpus** e bloqueio via `security_fidelity_gap`.
+
+**Apos materializacao:** rode `/canonize core/data-vision/` quando estabilizado — Lentes 3 (Data) e 26 (Analytics) consomem obrigatoriamente.
+
+#### 1.7.6. Eval-Driven Development (EDD) — `impl-eval-executor`
 
 Disciplina canonica paralela ao TDD para componentes estocasticos. Executor `impl-eval-executor` e **paralelo** ao `impl-executor` (TDD), acionado pelo `impl-orchestrator` quando slice-spec declara `evaluation_required: true`.
 
@@ -492,7 +536,7 @@ Disciplina canonica paralela ao TDD para componentes estocasticos. Executor `imp
 
 **Online evaluation opt-in:** sampling estratificado, shadow (variante nova roda silenciosamente em paralelo), canary (exposicao crescente 1%→5%→25%→100%), drift detection automatica. Enrichment loop fecha o ciclo: trace interessante em producao → triagem → eval owner aprova → vira exemplo novo no golden offline.
 
-#### 1.7.5. Lente 21 + Lente 8 em v1.21.0
+#### 1.7.7. Lente 21 + Lente 8 em v1.21.0
 
 A Lente 21 (Harness Engineering AI/Agentic, Onda 6) ganha **9 eixos novos** no DAG:
 - 4 fechando 9 dimensoes: `communication_posture`, `permission_model`, `control_limits`, `observability_depth`.
@@ -502,7 +546,7 @@ Total: **20 eixos** (11 originais v1.13.0 + 9 novos v1.21.0). Maior densidade da
 
 A Lente 8 (Tests, Onda 8) tem `ai_tests` **REMOVIDO** (movido para Lente 21 — drift de 2 anos com `eval_strategy` resolvido) e ganha `mocks_strategy_for_stochastic` cobrindo TDD que mocka componente estocastico (`record_replay | deterministic_seed | mock_models | hybrid`).
 
-#### 1.7.6. Fluxo recomendado em projetos com agentes IA
+#### 1.7.8. Fluxo recomendado em projetos com agentes IA
 
 ```
 0a. /product-vision           # (opt-in) visao de produto ponta a ponta -> core/product-vision/

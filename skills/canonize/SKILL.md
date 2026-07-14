@@ -193,6 +193,7 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 | **`system_planes` (v1.21.0+)** | **`core/system-planes/`** | **`/system-planes enrich`** | **Lente 22 (Systems), Lente 12 (Integrations), Lente 13 (Orchestration), Lente 17 (Observability), Lente 23 (Platform), Lente 28 (Privacy)** |
 | **`security` (v1.27.0+)** | **`core/security/`** | **`/security enrich`** | **Lente 16 (Risks) — primaria; Lente 28 (Privacy), Lente 20 (Governance), Lente 17 (Observability), Lente 12 (Integrations), Lente 14 (Coupling), Lente 23 (Platform), Lente 21 (Harness)** |
 | **`devops_architecture` (v1.44.0+)** | **`core/devops/`** | **`/devops enrich`** | **Lente 23 (Platform) + Lente 25 (Release) — primarias; Lente 17 (Observability), Lente 19 (Cost), Lente 13 (Orchestration), Lente 22 (Systems), Lente 32 (Static Code Quality)** |
+| **`data_vision` (v1.46.0+)** | **`core/data-vision/`** | **`/data-vision enrich`** | **Lente 3 (Data) + Lente 26 (Analytics) — primarias; Lente 11 (Events), Lente 19 (Cost), Lente 21 (Harness), Lente 28 (Privacy), Lente 31 (Surfaces), Lente 9 (Variability), Lente 12 (Integrations)** |
 | **`product_defense` (v1.41.0+)** | **`core/product-defense/`** | **`/product-defense enrich`** | **Lente 24 (Positioning) — primaria; Lente 29 (Content), Lente 5 (Experience); Lente 16 (Risks) para claims-compliance** |
 | **`brand_identity` (v1.41.0+)** | **`core/brand/`** | **`/brand enrich`** | **Lente 24 (Positioning), Lente 6 (UI Macro), Lente 29 (Content), Lente 5 (Experience)** |
 | **`wireframes` (v1.41.0+)** | **`core/wireframes/`** | **`/wireframes enrich`** | **Lente 6 (UI Macro), Lente 31 (Surfaces), Lente 5 (Experience)** |
@@ -300,6 +301,27 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 7. **Sinal para o Stack Gate:** o anexo `_platform-signals.md` canonizado torna-se **sinal consultavel pelo `gate-stack`** (Onda 7-8) — nao-vinculante (`binding_status: non_binding_signal`). A coluna `signal_class` governa a semantica: `operator_selected` vira sugestao primaria/recomendacao default do gate (so diverge por contrariedade explicita do operador); `mentioned` e entrada ponderada. O corpo dos dominios permanece agnostico de stack por desenho.
 8. **Doutrina foresight-gap-nao-silenciado:** identica a `/security` — a canonizacao NAO silencia gaps P0 de foresight de entrega nao-cravados; eles fecham via modelagem (Lente 23/25/17) -> propagacao ao briefing -> so entao re-stamp.
 
+### Canonization especifica de `core/data-vision/` (v1.46.0+)
+
+```bash
+/canonize core/data-vision/                         # canoniza a postura de dados & analytics inteira
+/canonize core/data-vision/product-signal-strategy.md   # canoniza apenas um doc de dominio
+```
+
+**Comportamento especial:**
+
+1. Detecta `canonical_topic: data_vision` no header dos artefatos.
+2. **Apontamento canonico no briefing** vai para secao "Arquitetura de Dados / Data & Analytics" — se nao existe, agente cria com nome canonico.
+3. **Edges materializados** apos canonizacao:
+   - `empirical_anchor` forward: `briefing/parts/{file}.md#secao -> core/data-vision/{doc}.md`.
+   - `empirical_anchor_reverse` back-link via `pointed_from_anchors[]`.
+   - `references` edges de `lens-03-data` + `lens-26-analytics` (primarias) + lentes 11/19/21/28/31/9/12 -> `core/data-vision/*` (quando a lente consome o dominio).
+4. **Sincronia bilateral** identica a `core/harness/`, `core/system-planes/`, `core/security/` e `core/devops/`.
+5. **Status do `enrichment_status` muda para `canonized`** automaticamente; headers ganham `pointed_from_briefing: true`.
+6. **Lentes 3 (Data) e 26 (Analytics) consomem obrigatoriamente** apos canonizacao — finding `data_vision_canonical_not_consulted` severidade `critical` se ignorar.
+7. **Contrato de fronteira (`_boundary-map.md`):** a canonizacao preserva o mapa de fronteiras — data-vision declara postura, os donos downstream (Lente 3/26/11, harness Memory + planes ⑥⑬, devops D11, security D1/D11, Lente 19/21/28) materializam. Nao ha duplicacao; a canonizacao nao transfere ownership.
+8. **Doutrina foresight-gap-nao-silenciado:** identica a `/security` — a canonizacao NAO silencia gaps P0 de foresight de dados nao-cravados; eles fecham via modelagem (Lente 3/26) -> propagacao ao briefing -> so entao re-stamp.
+
 ### Anti-padroes de canonization v1.21.0+
 
 - **Canonizacao prematura.** Operador roda `/canonize` antes do `enrich` estabilizar — finding `canonization_premature` severidade `medium`. Recomendacao: rodar `/harness enrich` ou `/system-planes enrich` algumas iteracoes antes de canonizar.
@@ -336,6 +358,9 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 - `agents/briefing/briefing-devops.md` — escritor de `core/devops/` (v1.44.0+)
 - `skills/devops/SKILL.md` — comando complementar para materializar a postura de entrega (v1.44.0+)
 - `schemas/core/devops-artifact-schema.md` — schema canonico de devops artifacts (v1.44.0+)
+- `agents/briefing/briefing-data-vision.md` — escritor de `core/data-vision/` (v1.46.0+)
+- `skills/data-vision/SKILL.md` — comando complementar para materializar a postura de dados & analytics (v1.46.0+)
+- `schemas/core/data-vision-artifact-schema.md` — schema canonico de data-vision artifacts (v1.46.0+)
 - `agents/transversal/project-structure-curator.md` — atualizacao do CLAUDE.md raiz
 - `agents/transversal/brain-map.md` — re-materializacao de edges
 - `skills/empirical/SKILL.md` — comando complementar para criar pre-canonical

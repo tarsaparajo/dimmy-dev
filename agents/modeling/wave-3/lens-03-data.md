@@ -93,6 +93,16 @@ Voce e o agente da Lente 3 do Framework de Modelagem do plugin Dimmy Dev. Sua fu
 - Ler modelagens das lentes predecessoras (Lente 14).
 - Se pos-Architecture Gate (Onda >= 2): ler ADRs do Gate.
 
+### 4.5. Consulta a `core/data-vision/` quando canonizado (v1.46.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a postura de dados via `/data-vision` + `/canonize core/data-vision/`, esta lente e uma das **consumidoras primarias** de `core/data-vision/` (Data & Analytics Vision Designer) — junto com a Lente 26 (Analytics). Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:data-vision-*` com `pointed_from_briefing: true`, `core/data-vision/` esta canonizado.
+2. **Ler `core/data-vision/` integralmente** (README + `_posture-decisions.md` + `_boundary-map.md` + `_data-flow-map.md` + os `{domain}.md` de substrato aplicaveis: `data-plane-topology`, `data-product-catalog`, `data-contract-posture`, `data-quality-doctrine`, `lineage-provenance-scope`, `data-retention-tiering-intent`, `ai-data-provenance`, `cross-surface-data-consistency`) como fonte da verdade empirica de arquitetura de dados — politica canonica de `core/`: em divergencia, o `core/` prevalece. O `_boundary-map.md` fixa o que esta lente owna (substrato fisico) vs a postura que a data-vision decidiu; a lente **materializa** o substrato conforme a postura.
+3. Modelar o substrato de dados (paradigma, consistencia, sharding, schema fisico, vector store, warehouse/lakehouse fisico, migracoes) conforme a postura declarada, com artefato concreto (Fase 2 pos-Stack Gate).
+4. Declarar edges `references` no output desta lente apontando os `core/data-vision/*` consumidos.
+5. **Ignorar `core/data-vision/` canonizado dispara finding `data_vision_canonical_not_consulted` severidade `critical`** no wave-reviewer.
+6. Se `core/data-vision/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
 
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 

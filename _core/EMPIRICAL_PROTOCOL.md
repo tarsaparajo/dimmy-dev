@@ -542,6 +542,24 @@ Alem dos arquetipos A-M (que cobrem temas empiricos genericos), v1.21.0 introduz
 
 **Quando usar:** **depois de `/harness` + `/system-planes`, antes de `/security`**. Embrulha a forma macro (architecture-vision) + as fronteiras (system-planes) + o interior dos agentes (harness) numa postura de entrega acionavel. D1 (arquetipo de plataforma) e obrigatorio no pre-gate — sem ele, o enrich bloqueia. Aplica-se a qualquer produto destinado a operar em producao.
 
+### canonical_topic: `data_vision` (v1.46.0+)
+
+**Pasta canonica:** `core/data-vision/` (forma flat: `README.md` + 3 globais `_posture-decisions.md` / `_boundary-map.md` / `_data-flow-map.md` + 1 doc por Data Domain aplicavel `{domain}.md`).
+
+**Agente materializador:** `briefing-data-vision` (acionado via skill `/data-vision`).
+
+**Skill de metodologia:** `data-vision-domains` (`non_user_invocable`, taxonomia: os **11 Data Domains** applicability-gated — data-plane-topology, product-signal-strategy, data-product-catalog, data-contract-posture, data-quality-doctrine, lineage-provenance-scope, experimentation-readiness, analytical-activation-loop, data-retention-tiering-intent, ai-data-provenance, cross-surface-data-consistency — + frameworks globais + escalas P0/P1/P2 + anti-padroes + foresight prompts + doutrina foresight-gap-nao-silenciado + matriz Domain x Lente). **Sem production-protocol proprio** — as Lentes 3/26 ja carregam a doutrina concreta (dbt, medallion, ODCS, tracking plans); o impl-side usa `data_vision_fidelity_gap`.
+
+**Schema:** `schemas/core/data-vision-artifact-schema.md`.
+
+**Templates:** `templates/core/data-vision-readme.md` + `-domain.md` + `-posture-decisions.md` (V1-V3) + `-boundary-map.md`.
+
+**Lentes consumidoras primarias:** Lente 3 (Data) — Onda 3 (substrato fisico) e Lente 26 (Analytics) — Onda 8 (disciplina analitica). A `data-vision` complementa (nunca duplica) ambas: modela a postura de dados de PRODUTO na altitude do briefing, e as duas lentes cortam fundo depois.
+
+**Canonization:** `/canonize core/data-vision/` ou `/canonize core/data-vision/{domain}.md`. **Doutrina foresight-gap-nao-silenciado:** a canonizacao NAO marca como resolvidos os gaps P0 de foresight ainda nao cravados no briefing — fecham via modelagem (Lente 3/26) -> propagacao ao briefing -> so entao re-stamp. O `_boundary-map.md` (mapa de donos) e obrigatorio no modo enrich — e o contrato de fronteira que impede sobreposicao com lens-03/26/11, harness Memory, planes ⑥/⑬, devops D11, security D1/D11 e lens-19/21/28.
+
+**Quando usar:** **depois de `/system-planes`, antes de `/devops`** (pipeline `/harness -> /system-planes -> /data-vision -> /devops -> /security`). Postura senior data & analytics architect, altitude do briefing. Aplica-se a qualquer produto com superficie de dados (analytics, eventos, experimentacao, warehouse, IA com corpora). O pre-gate V1-V3 (postura analitica, separacao OLTP/OLAP, ambicao data-as-product) e **nao-bloqueante**. `/data-vision list` lista o declarado; `/data-vision enrich` faz foresight cirurgico dos 11 dominios aplicaveis.
+
 ### canonical_topics do grupo de Design (Brand & Front-end) (v1.41.0+)
 
 Quatro `canonical_topic` dedicados formam o **grupo transversal de Design** — um pipeline pos-briefing/pre-modelagem que produz a defesa do produto, a identidade de marca, os wireframes e a direcao de arte de front-end. Todos com pasta de nome fixo, schema proprio e agente materializador dedicado.

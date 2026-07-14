@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.45.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.46.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -35,7 +35,7 @@ Briefing → Modeling (8 ondas + 2 gates) → SDD → Implementing → Evolving
 
 | Fase | O que faz | Agentes |
 |------|-----------|---------|
-| **Briefing** | Captura a visão do produto + capacidades transversais (Product/Architecture Vision, Harness, System Planes, DevOps, Security, grupo de Design). | 16 |
+| **Briefing** | Captura a visão do produto + capacidades transversais (Product/Architecture Vision, Harness, System Planes, Data Vision, DevOps, Security, grupo de Design). | 17 |
 | **Modeling** | 32 lentes em 8 ondas + 2 decision gates. | 37 |
 | **SDD** | Spec-Driven Development: specs, planos, tasks. | 4 |
 | **Implementing** | Execução test-first (TDD) + Eval-Driven Development (EDD) + materialização de entrega (DevOps). | 7 |
@@ -70,7 +70,8 @@ Antes da modelagem, capacidades **transversais opt-in** expandem e definem o pro
   └─ /architecture-vision   Visão arquitetural (embrulha)       -> core/architecture-vision/
        ├─ /harness          9 Harness Dimensions (fatia)        -> core/harness/
        ├─ /system-planes    14 Integration Planes (fatia)       -> core/system-planes/
-       ├─ /devops           Postura de entrega (embrulha) ★novo -> core/devops/
+       ├─ /data-vision      11 Data Domains (fatia) ★novo       -> core/data-vision/
+       ├─ /devops           Postura de entrega (embrulha)       -> core/devops/
        └─ /security          Postura de segurança (passada final adversarial) -> core/security/
 
   Grupo de Design (produtos com front-end, via /design):
@@ -83,7 +84,7 @@ Antes da modelagem, capacidades **transversais opt-in** expandem e definem o pro
                    /readiness  →  modelagem em ondas
 ```
 
-Ordem recomendada (sistema): `/product-vision → /architecture-vision → /harness → /system-planes → /devops → /security`. Para produtos com **front-end**, o **grupo de Design** (`/product-defense → /brand → /wireframes → /art-direction`, orquestrado por `/design`) veste a marca e a experiência antes da modelagem de UI (Lentes 5/6/7/31), com o `art-direction` carregando um **contrato de fidelidade** que a implementação de front-end honra. Cada capacidade tem **human-gate** (o Product é sempre decisão do operador). `/devops` (v1.44.0+) faz um **pré-gate D1-D5 de postura de plataforma** (arquétipo obrigatório) e materializa infra/CI-CD/ambientes/GitOps; sinais de stack citados alimentam o **Stack Gate** como sugestão primária, não como congelamento.
+Ordem recomendada (sistema): `/product-vision → /architecture-vision → /harness → /system-planes → /data-vision → /devops → /security`. Para produtos com **front-end**, o **grupo de Design** (`/product-defense → /brand → /wireframes → /art-direction`, orquestrado por `/design`) veste a marca e a experiência antes da modelagem de UI (Lentes 5/6/7/31), com o `art-direction` carregando um **contrato de fidelidade** que a implementação de front-end honra. Cada capacidade tem **human-gate** (o Product é sempre decisão do operador). `/devops` (v1.44.0+) faz um **pré-gate D1-D5 de postura de plataforma** (arquétipo obrigatório) e materializa infra/CI-CD/ambientes/GitOps; sinais de stack citados alimentam o **Stack Gate** como sugestão primária, não como congelamento. `/data-vision` (v1.46.0+) faz um **pré-gate V1-V3 de postura analítica** (não-bloqueante: postura analítica, separação OLTP/OLAP, ambição data-as-product) e materializa os **11 Data Domains** applicability-gated em `core/data-vision/`, com um `_boundary-map.md` que impede duplicar as Lentes 3 (Data) e 26 (Analytics) — que aprofundam depois.
 
 ### Pipeline de implementação
 
@@ -100,7 +101,7 @@ Na fase de implementação, o **`impl-orchestrator`** coordena por task: enrique
                                                 ↓  (sequência: TDD → EDD → DevOps)
                     impl-reviewer   verifica fidelidade contra specs/contratos/ADRs
                                     + fidelity gaps: art_direction · harness ·
-                                      system_planes · devops · security
+                                      system_planes · data_vision · devops · security
                                                 ↓
                     /review  (impl-reviewer)  ·  /qa  (qa-orchestrator + qa-executor,
                                                   planos derivados da spec, evidências)
@@ -112,9 +113,9 @@ O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder**
 
 | Tipo | Quantidade | Localização |
 |------|-----------|------------|
-| Agentes | **84** | `agents/` |
-| Skills | **88** | `skills/` |
-| Schemas | **79** | `schemas/` |
+| Agentes | **85** | `agents/` |
+| Skills | **90** | `skills/` |
+| Schemas | **80** | `schemas/` |
 | Templates | 53 | `templates/` |
 | Migrations | **59** | `migrations/` |
 | Core | 23 | `_core/` |
@@ -134,6 +135,7 @@ O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder**
 | `briefing-system-planes` | System Integration Planes Designer — 14 planes. |
 | `briefing-security` | Security Posture Designer — 12 Security Domains. |
 | `briefing-devops` | DevOps & Delivery Architect — 12 DevOps Delivery Domains + pré-gate D1-D5 de plataforma em `core/devops/`. |
+| `briefing-data-vision` | Data & Analytics Vision Designer — 11 Data Domains + pré-gate V1-V3 + `_boundary-map.md` em `core/data-vision/`; consumido pelas Lentes 3/26 (`data_vision_fidelity_gap`). |
 | `briefing-council` | Council Designer — conselho de personas-lente para deliberar sobre uma solicitação. |
 | `product-vision-writer` | Product Vision Writer — documento de visão de produto ponta a ponta em `core/product-vision/`. |
 | `architecture-vision-writer` | Architecture Vision Writer — visão arquitetural pré-briefing cruzando 9 Harness Dimensions × 14 Integration Planes em `core/architecture-vision/`. |
@@ -303,6 +305,7 @@ O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder**
 |---------|-----------|
 | `/harness` | Cognitive Harness Designer — materializa as 9 Harness Dimensions em `core/harness/`. |
 | `/system-planes` | System Integration Planes Designer — 14 Integration Planes em `core/system-planes/`. |
+| `/data-vision` | Data & Analytics Vision Designer — 11 Data Domains applicability-gated + pré-gate V1-V3 + `_boundary-map.md` em `core/data-vision/`; consumido pelas Lentes 3 (Data)/26 (Analytics) e impl agents (`data_vision_fidelity_gap`). |
 | `/devops` | DevOps & Delivery Architect — 12 DevOps Delivery Domains + pré-gate D1-D5 de plataforma em `core/devops/`. |
 | `/security` | Security Posture Designer (360) — 12 Security Domains + threat model + pré-gate S1-S3 + stack bindings em `core/security/`; consumido pelos impl agents (`security_fidelity_gap`). |
 

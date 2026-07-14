@@ -69,7 +69,7 @@ dimmy-dev/
 │   └── ARCHITECTURAL_PLAYBOOK/         # 15 seções (§0–§14)
 │
 ├── agents/                             # Definições de agentes (.md com frontmatter)
-│   ├── briefing/                       # 16 agentes da fase Briefing (v1.44.0+ — inclui product-vision-writer, architecture-vision-writer, briefing-devops e o grupo de Design)
+│   ├── briefing/                       # 17 agentes da fase Briefing (v1.46.0+ — inclui product-vision-writer, architecture-vision-writer, briefing-devops, briefing-data-vision e o grupo de Design)
 │   │   ├── briefing-ingest.md          # Ingestão incremental de briefing
 │   │   ├── briefing-foresight.md       # Foresight cirúrgico
 │   │   ├── briefing-radar.md           # Radar de cobertura
@@ -78,6 +78,7 @@ dimmy-dev/
 │   │   ├── briefing-system-planes.md   # System Integration Planes Designer (v1.21.0+) — 14 Integration Planes + matriz Plane x Dimension
 │   │   ├── briefing-security.md         # Security Posture Designer (v1.27.0+) — 12 Security Domains + threat model + invariantes transversais + OWASP coverage
 │   │   ├── briefing-devops.md           # DevOps & Delivery Architect (v1.44.0+) — 12 DevOps Delivery Domains + pre-gate D1-D5 + invariantes de entrega -> core/devops/
+│   │   ├── briefing-data-vision.md       # Data & Analytics Vision Designer (v1.46.0+) — 11 Data Domains + pre-gate V1-V3 + _boundary-map -> core/data-vision/
 │   │   ├── product-vision-writer.md      # Product Vision Writer (v1.37.0+) — narrativa de visao de produto pre-briefing -> core/product-vision/
 │   │   └── architecture-vision-writer.md # Architecture Vision Writer (v1.43.0+) — visao arquitetural pre-briefing cruzando 9 Harness Dimensions x 14 Integration Planes -> core/architecture-vision/ (+ grupo de Design: product-defense-writer, brand-designer, wireframe-extractor, art-director, brand-asset-producer)
 │   ├── modeling/                       # Agentes da fase Modeling (1 por lente)

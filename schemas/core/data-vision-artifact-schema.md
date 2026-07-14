@@ -1,0 +1,151 @@
+# Schema: core/data-vision/ — Data & Analytics Posture Artifact
+
+**Tipo:** Schema canonico para artefatos materializados pelo agente `briefing-data-vision` em `core/data-vision/`.
+**Introduzido em:** v1.46.0
+**Consumidor primario:** `briefing-data-vision` (escritor), `lens-03-data` + `lens-26-analytics` (leitores quando canonizado), `wave-reviewer` + `spec-reviewer`, `impl-backend`/`impl-executor` (consumo) + `impl-reviewer` (fidelidade).
+**Skill protocolar:** `skills/data-vision-domains/SKILL.md` (catalogo canonico de 11 Data Domains + escalas + boundary map).
+
+---
+
+## Header canonico (frontmatter obrigatorio)
+
+```yaml
+---
+core_artifact_id: "data-vision-{doc-slug}"      # ex: data-vision-readme, data-vision-data-plane-topology
+canonical_topic: "data_vision"                   # canonical_topic v1.46.0+ (fixo; hook remapeia data-vision -> data_vision)
+data_vision_doc_kind: "readme | posture_decisions | boundary_map | data_flow_map | domain"
+domain_id: "data-plane-topology | product-signal-strategy | data-product-catalog | data-contract-posture | data-quality-doctrine | lineage-provenance-scope | experimentation-readiness | analytical-activation-loop | data-retention-tiering-intent | ai-data-provenance | cross-surface-data-consistency | null"
+applicability_status: "active | not_applicable" # so docs de dominio (data_vision_doc_kind: domain)
+enrichment_status: "listed_only | fully_enriched | canonized"
+analytics_posture_declared: "basic_telemetry | product_analytics | data_driven_experimentation | null"  # V1 do pre-gate
+created_at: "ISO-8601"
+last_updated_at: "ISO-8601"
+briefing_version_at_creation: "X.Y.Z"
+briefing_version_at_last_update: "X.Y.Z"
+pointed_from_briefing: false                     # vira true apos /canonize core/data-vision/
+pointed_from_anchors: []
+silence_canonization_alert: false
+canonization_alert_extended_until: null
+related_lenses: ["lens-03-data", "lens-26-analytics"]  # minimo lens-03-data + lens-26-analytics
+canonical_description: "{1-2 linhas densas: superficie de dados coberta por este doc}"
+---
+```
+
+> **NOTE:** especializa `schemas/core/core-artifact-schema.md`. `canonical_topic` fixo em `data_vision` (hook `brain_reverse_link_hook.py` remapeia `data-vision` -> `data_vision` via `CANONICAL_TOPIC_REMAP`). `domain_id` e `null` para os 4 docs globais (readme, posture_decisions, boundary_map, data_flow_map); preenchido para docs tematicos (`data_vision_doc_kind: domain`). `posture_decisions` so materializa em enrich.
+
+## Estrutura canonica da pasta `core/data-vision/`
+
+Estrutura **FLAT** — um arquivo por dominio aplicavel + 4 globais:
+
+```
+core/data-vision/
+├── README.md                              # Visao geral (data_vision_doc_kind: readme, domain_id: null)
+├── _posture-decisions.md                  # Pre-gate V1-V3 (data_vision_doc_kind: posture_decisions; so em enrich)
+├── _boundary-map.md                       # Contrato de fronteira: quem owna o que downstream (data_vision_doc_kind: boundary_map)
+├── _data-flow-map.md                      # Mapa macro dos fluxos de dados (data_vision_doc_kind: data_flow_map; Mermaid LAZY)
+├── data-plane-topology.md                 # Dominio (data_vision_doc_kind: domain)
+├── product-signal-strategy.md             # Dominio
+├── data-product-catalog.md                # Dominio
+├── data-contract-posture.md               # Dominio
+├── data-quality-doctrine.md               # Dominio
+├── lineage-provenance-scope.md            # Dominio
+├── experimentation-readiness.md           # Dominio
+├── analytical-activation-loop.md          # Dominio
+├── data-retention-tiering-intent.md       # Dominio
+├── ai-data-provenance.md                  # Dominio
+└── cross-surface-data-consistency.md      # Dominio
+```
+
+- **4 docs globais** (`data_vision_doc_kind`: `readme` / `posture_decisions` / `boundary_map` / `data_flow_map`): `domain_id: null`.
+- **{domain}.md** (ate 11): `data_vision_doc_kind: domain` + `domain_id` do catalogo. Um por dominio **aplicavel**.
+- **Subpasta `domains/{id}/` OPCIONAL** so quando denso. Em modo `list`, `_posture-decisions.md` NAO e materializado.
+
+## Estrutura canonica de um doc de dominio (`{domain}.md`)
+
+```markdown
+# Data Vision — {Titulo do dominio}
+
+**Status de enriquecimento:** {listed_only | fully_enriched | canonized}.
+**Postura analitica neste projeto:** {basic_telemetry | product_analytics | data_driven_experimentation}.
+**Briefing:** v{X.Y.Z}.
+
+## Funcao no projeto
+
+{2-4 paragrafos densos sobre como este dominio de dados se manifesta no sistema real.}
+
+## Medidas
+
+- **{Pratica}** — {1-3 linhas: risco de dados mitigado + contexto real} — {dataset/fluxo/fronteira} — [declarado|foresight, P0/P1/P2]
+
+## Stack bindings  {so quando stack declarada}
+
+- **{ferramenta}** — {como instancia; artefato concreto resolvido na modelagem}.
+
+## Fronteira / dono downstream
+
+- {qual lente/capacidade materializa — do _boundary-map.md}.
+
+## Anti-padroes possiveis neste projeto
+
+## Cross-references com outras lentes
+
+> Para detalhamento na modelagem (Lente {N}): {pontos a destrinchar}.
+```
+
+- O par `[declarado|foresight, P0/P1/P2]` e **obrigatorio** em toda medida.
+
+## Escalas canonicas
+
+Reproduzidas da skill `skills/data-vision-domains/SKILL.md`.
+
+### Priority (`P0/P1/P2`)
+
+| Valor | Definicao |
+|-------|-----------|
+| `P0` | Critico — perda/corrupcao irreversivel de dado, violacao de dado (PII em evento/corpus), ou decisao sobre dado silenciosamente errado. Bloqueia. |
+| `P1` | Importante — lacuna seria (tracking implicito, fronteira analitica sem contrato). Resolver antes de escala. |
+| `P2` | Hardening — robustez incremental (lineage parcial, tiering nao-otimizado, catalogo ausente). |
+
+### Status (`declarado/foresight`)
+
+| Valor | Definicao |
+|-------|-----------|
+| `declarado` | Medida ja afirmada no briefing/core. |
+| `foresight` | Medida proposta pelo agente por inferencia de postura + superficie. |
+
+## Regras de validacao
+
+1. **Header canonico obrigatorio** em todo arquivo.
+2. **`domain_id` consistente com o catalogo de 11** (ou `null` para os 4 globais). Renomeacao = bug.
+3. **Cada medida marcada `[declarado|foresight, P0/P1/P2]`.** Sem tag = finding `data_vision_measure_untagged` (medium).
+4. **`applicability_status: not_applicable` exige justificativa** no corpo.
+5. **`pointed_from_briefing: true` so apos `/canonize core/data-vision/`.**
+6. **Doutrina foresight-gap:** P0 `foresight` nao silenciado por re-stamp; `silence_canonization_alert` permanece `false`. Apagar P0 foresight aberto = `p0_foresight_silenced` (high).
+7. **`related_lenses[]` minimo `lens-03-data` + `lens-26-analytics`.**
+8. **Globais obrigatorios em enrich:** `_boundary-map.md` + `_data-flow-map.md` (+ `_posture-decisions.md` em enrich) quando `enrichment_status` de qualquer dominio e `fully_enriched`. Ausencia = `data_vision_global_missing` (medium).
+9. **`_boundary-map.md` obrigatorio em enrich.** E o contrato anti-duplicacao — ausencia = finding `data_vision_boundary_map_missing` (high), pois sem ele o agente/lente pode re-materializar territorio de dono downstream.
+
+## Edges materializados pelo grafo
+
+Quando `briefing-data-vision` aciona `/brain-map rebuild`:
+- `core_artifact` node por arquivo em `core/data-vision/`.
+- `derived_from`: cada `{domain}.md` -> globais (`_boundary-map.md`, `_data-flow-map.md`).
+- `sibling_of` entre arquivos da mesma pasta.
+- **Sem** `empirical_anchor` ate canonizacao.
+
+Quando `/canonize core/data-vision/` executa:
+- `empirical_anchor` forward + reverse.
+- `references` edges de `lens-03-data` + `lens-26-analytics` (primarias) + `related_lenses` para os docs consumidos.
+
+## Compatibilidade
+
+Especializa `schemas/core/core-artifact-schema.md`: herda os campos base; `canonical_topic` fixo `data_vision`; adiciona `data_vision_doc_kind`, `domain_id`, `applicability_status`, `enrichment_status`, `analytics_posture_declared`, `canonical_description`. Compativel com hook (remap `data-vision` -> `data_vision`).
+
+## Referencias cruzadas
+
+- **Schema pai:** `schemas/core/core-artifact-schema.md`.
+- **Skill protocolar canonica:** `skills/data-vision-domains/SKILL.md`.
+- **Agente escritor:** `agents/briefing/briefing-data-vision.md`.
+- **Lentes consumidoras primarias:** Lente 3 (Data), Lente 26 (Analytics).
+- **Templates:** `templates/core/data-vision-{readme,domain,posture-decisions,boundary-map}.md`.
+- **Empirical Protocol:** `_core/EMPIRICAL_PROTOCOL.md`. **Canonization:** `skills/canonize/SKILL.md`.

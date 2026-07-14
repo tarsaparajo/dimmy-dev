@@ -94,12 +94,12 @@ Serve **qualquer arquetipo de plataforma**: cloud primitives (AWS/GCP/Azure com 
 | Skill protocolar | `architecture-vision-narrative` | `harness-9-dimensions` | `harness-integration-planes` | `devops-delivery-domains` + `devops-production-protocol` |
 | Consome | `core/product-vision/` | — | — | `core/architecture-vision/` + `core/harness/` + `core/system-planes/` como insumos |
 | Lente 1a consumidora | — (upstream) | 21 (Harness) | 22+ (Systems) | 23 (Platform) + 25 (Release) |
-| Posicao no pipeline | pre-briefing, pos product-vision | pos-briefing | pos-briefing | pos-system-planes, pre-security |
+| Posicao no pipeline | pre-briefing, pos product-vision | pos-briefing | pos-briefing | pos-data-vision, pre-security |
 
 ## Posicao no pipeline
 
 ```
-… /harness -> /system-planes -> /devops -> /security -> /readiness -> modelagem
+… /harness -> /system-planes -> /data-vision -> /devops -> /security -> /readiness -> modelagem
 ```
 
 Posicao **soft** (recomendado, **nao-bloqueante**). `/readiness` emite o finding `devops_architecture_not_materialized` com severidade **medium** quando o projeto tem superficie de deploy nao-trivial e `core/devops/` esta ausente — sinaliza, mas nao trava a transicao. O `_platform-signals.md` canonizado e consumido pelo Stack Gate (Onda 7-8) como sinal (`operator_selected` = sugestao primaria; `mentioned` = entrada ponderada).

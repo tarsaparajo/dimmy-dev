@@ -653,6 +653,8 @@ CANONICAL_TOPIC_REMAP = {
     "architecture-vision": "architecture_vision",
     # v1.44.0+ quarta capacidade transversal (DevOps & Delivery Architect).
     "devops": "devops_architecture",
+    # v1.46.0+ quinta capacidade transversal (Data & Analytics Vision Designer).
+    "data-vision": "data_vision",
 }
 
 
