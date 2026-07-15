@@ -132,6 +132,16 @@ Verificar que as 6 lentes das Ondas 0 e 1 estao modeladas. Se alguma falta, list
 ### 2. Carregar contexto
 Ler briefing + todas as 6 modelagens + schema do gate. **E ler o conjunto coeso das 14 camadas** `cs-strategic-architectural-choices` via `/brain-query cohesive STRATEGIC_ARCHITECTURAL_CHOICES` (as 14 camadas + a sintese horizontal — ver secao "Consulta ao Conjunto Coeso em Runtime"). Leitura parcial = `partial_substrate_read` (critical).
 
+**Visao arquitetural como insumo nao-vinculante (v1.50.0+).** O Architecture Gate consome, quando existe e esta canonizada (`pointed_from_briefing: true`, `non_binding_upstream: true`), a visao arquitetural materializada por `/architecture-vision`:
+
+- `core/architecture-vision/` — raiz-indice `{slug}-architecture-vision.md` + as 6 partes (`01-tese-e-topologia.md`, `02-territorios.md`, `03-forca-de-trabalho-agentica.md`, `04-planes-de-integracao.md`, `05-fisiologia-transversal.md`, `06-operacao-e-falhas.md`). O anexo `_stack-signals.md` NAO e materia deste gate — ele alimenta o Stack Gate (Onda 7-8).
+
+**Semantica canonica.** A visao desenhou topologia, bounded contexts e forca de trabalho agentica em nivel de **papel ubiquo**, antes da modelagem e sem congelar stack. O gate a le como **entrada qualificada — nao como decisao**: ela e insumo que chega com lastro (foi escrita cobrindo o product-vision, com pre-gate estrutural resolvido pelo operador), e por isso pesa nas recomendacoes das 14 camadas; mas quem **congela a forma** e este gate. Divergir da visao e **legitimo** — basta registrar o racional no ADR da camada. Reciprocamente, a reconciliacao a jusante e por `/architecture-vision refresh` / re-canonizacao: os ADRs do gate prevalecem.
+
+**P1 preservado.** A visao nunca decide por ninguem. O gate **propoe e explica o trade-off** — quando uma camada tem recomendacao ancorada na visao, a recomendacao e apresentada como tal, com o racional visivel; quando a modelagem das Ondas 0-1 aponta para outra direcao, o gate apresenta as duas leituras e o conflito. **A palavra final e sempre do operador.**
+
+Se `core/architecture-vision/` nao existe ou nao foi canonizada: no-op — o gate decide livremente pelo briefing + modelagens. **Ausencia nao e lacuna** e nao gera finding.
+
 ### 3. Apresentar combinacoes estrategicas
 Antes de decidir camada por camada, apresentar as combinacoes estrategicas comuns que se aplicam ao projeto (SaaS inicial robusto, SaaS agentic, plataforma enterprise, etc.) — extraidas da `sintese-horizontal-e-casos` do conjunto coeso — como acelerador de decisao.
 

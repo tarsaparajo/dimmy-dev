@@ -649,6 +649,11 @@ CANONICAL_TOPIC_REMAP = {
     "product-defense": "product_defense",
     "brand": "brand_identity",
     "art-direction": "art_direction",
+    # v1.50.0+ fecha o par de capacidades transversais pre-briefing: o product-vision
+    # nunca teve entrada propria e caia no auto-derive do nome da pasta ("product-vision",
+    # com hifen), divergindo do topic "product_vision" que `/status` prescreve na query
+    # por node_index#canonical_topic. Entrada explicita alinha o par ao mesmo padrao.
+    "product-vision": "product_vision",
     # v1.43.0+ capacidade transversal pre-briefing (par arquitetural do product-vision).
     "architecture-vision": "architecture_vision",
     # v1.44.0+ quarta capacidade transversal (DevOps & Delivery Architect).

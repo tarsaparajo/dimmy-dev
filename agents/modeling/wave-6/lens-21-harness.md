@@ -93,6 +93,28 @@ Voce e o agente da Lente 21 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 - Ler modelagens das lentes predecessoras (Lente 13).
 - Se pos-Architecture Gate (Onda >= 2): ler ADRs do Gate.
 
+### 4.5. Consulta a `core/harness/` quando canonizado (v1.50.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** o cognitive harness via `/harness` + `/canonize core/harness/`, esta lente e a **consumidora primaria** de `core/harness/` (Cognitive Harness Designer) — os agentes IA detectados no briefing ja chegam a modelagem com materializacao tripartite das 9 Harness Dimensions. Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:harness-*` com `pointed_from_briefing: true`, `core/harness/` esta canonizado. Entrada pelo grafo, nunca por varredura de filesystem (P16).
+2. **Ler `core/harness/` integralmente** (`README.md` + `_agents-inventory.md` + `_9-dimensions-coverage.md` + `_cross-cutting-mechanisms.md` + `_meta-analysis.md` + o `agents/{agent-id}/_harness.md` de cada agente inventariado + os `agents/{agent-id}/{dimension}.md` presentes quando a dimensao foi materializada densa: `identity`, `context`, `memory`, `skills`, `protocols`, `communication`, `permission`, `control`, `observability`; `_agents-graph.md` e visualizacao humana opcional — ler apenas se presente) como fonte da verdade empirica das 9 Harness Dimensions aplicadas ao projeto — politica canonica de `core/`: em divergencia entre briefing e `core/harness/`, o `core/` prevalece. O `_agents-inventory.md` fixa o conjunto de agentes nomeados que esta lente owna; o `_meta-analysis.md` aponta as Camadas Transversais que ancoram fora desta lente.
+3. Modelar o harness de cada agente nomeado (identidade, context engineering, memoria, skills/tools, protocolos, comunicacao, permissao, controle, observabilidade), os mecanismos transversais e a fronteira estocastico/deterministico conforme a postura declarada em `core/harness/`, com artefato concreto — o `core/` traz o lastro empirico, a lente traz a modelagem canonica.
+4. Declarar edges `references` no output desta lente apontando os `core/harness/*` consumidos.
+5. **Ignorar `core/harness/` canonizado dispara finding `harness_canonical_not_consulted` severidade `critical`** no wave-reviewer.
+6. Se `core/harness/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
+
+### 4.5.1. Consulta a `core/architecture-vision/` quando canonizado (v1.50.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a visao arquitetural via `/architecture-vision` + `/canonize core/architecture-vision/`, esta lente e uma das **consumidoras primarias** — junto com a Lente 22 (Systems) e a Lente 13 (Orchestration). A visao ja narrou a **forca de trabalho agentica** (agentes nomeados, especificacao de system prompt, tools, handoffs, loops) no nivel de **papel ubiquo**, sem congelar stack. Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:architecture-vision-*` com `pointed_from_briefing: true`, `core/architecture-vision/` esta canonizado. Entrada pelo grafo, nunca por varredura de filesystem (P16).
+2. **Ler as partes relevantes ao escopo desta lente** — a raiz-indice `{slug}-architecture-vision.md` + sobretudo `03-forca-de-trabalho-agentica.md` (os agentes nomeados, seus mandatos, system prompts, tools, handoffs e loops) + `05-fisiologia-transversal.md` (os mecanismos transversais que atravessam os agentes). O anexo `_stack-signals.md` **NAO** e material desta lente — e insumo do Stack Gate.
+3. **Precedencia INVERTIDA (peculiaridade desta capacidade — leia com atencao).** Diferente da politica normal de `core/` (onde o `core/` prevalece em divergencia — inclusive a do passo 4.5 acima, para `core/harness/`), a architecture-vision e **camada nao-vinculante upstream** (`non_binding_upstream: true`): ela e **insumo qualificado, nunca decisao**. Esta lente **formaliza e refina** o papel ubiquo que ela descreve; quando ha **ADR de gate** (Architecture ou Stack) que diverge, **o ADR do gate prevalece**. Divergir da visao e legitimo com racional registrado.
+4. Modelar o harness de cada agente conforme o mandato narrado, refinando o papel ubiquo em contrato concreto (as 9 Harness Dimensions). Onde o `core/harness/` canonizado (passo 4.5) e a architecture-vision divergirem: o `core/harness/` e o lastro empirico especifico e prevalece — a visao e a narrativa macro que o antecede.
+5. Declarar edges `references` no output desta lente apontando as partes de `core/architecture-vision/*` consumidas.
+6. **Ignorar `core/architecture-vision/` canonizado dispara finding `architecture_vision_canonical_not_consulted` severidade `critical`** (primaria) no wave-reviewer. O finding cobra a **consulta**, nunca a obediencia cega.
+7. Se `core/architecture-vision/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
 
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
@@ -162,7 +184,7 @@ Voce e o agente da Lente 21 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 
 3. **Ler `skills/harness-integration-planes/SKILL.md` integralmente quando aplicavel.** Consultar apenas se modelagem tocar fronteiras funcionais do sistema (Channel, Edge, Durable Workflow, Pre-Processing, Identity Tenancy, Context Assembly, Reasoning, Action, HITL, Observability, Outbound, Operations, Persistence, Cross-Cutting). Se Lente 22 (Systems) ja modelada com `core/system-planes/` canonizado, consulta e leitura cruzada.
 
-4. **Cross-reference com `core/harness/` quando canonizado.** Se operador rodou `/harness` e canonizou (`/canonize core/harness/`), os agentes IA detectados no briefing ja tem materializacao tripartite em `core/harness/agents/{agent-id}/_harness.md`. Esta lente CONSOME esses arquivos como fonte da verdade empirica das 9 Harness Dimensions aplicadas ao projeto, alem do Portal canonico.
+4. **Cross-reference com `core/harness/` quando canonizado:** tratado no passo 4.5 — o consumo do substrato empirico e a declaracao dos edges `references` acontecem la. Aqui, apenas cruzar o vocabulario das skills protocolares com o que 4.5 leu.
 
 5. **Registrar consulta em `decisions[]` do output:**
    ```yaml

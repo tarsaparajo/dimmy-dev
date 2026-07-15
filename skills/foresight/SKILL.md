@@ -31,7 +31,7 @@ O usuario quer explorar possibilidades de expansao do briefing ou o sistema dete
 - Quando o usuario parece ter esgotado o que queria dizer.
 - Antes da avaliacao de readiness para modelagem.
 
-## Composicao com Harness, System Planes e Security (v1.21.0+, estendida em v1.27.0+)
+## Composicao com a Familia Transversal (v1.21.0+, estendida em v1.27.0+/v1.44.0+/v1.46.0+/v1.50.0+)
 
 Quando o briefing menciona componentes **IA/agentic** (agentes, LLMs, RAG, embeddings, judges, evaluators, autonomia) OU declara **arquitetura distribuida** (multi-superficie, multi-aplicacao, integracao com servicos externos), `briefing-foresight` aciona em paralelo:
 

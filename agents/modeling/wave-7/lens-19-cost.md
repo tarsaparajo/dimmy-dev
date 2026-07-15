@@ -101,6 +101,17 @@ Voce e o agente da Lente 19 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 - Se pos-Architecture Gate (Onda >= 2): ler ADRs do Gate.
 
 
+### 4.5. Consulta a `core/devops/` quando canonizado (v1.50.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a postura de entrega via `/devops` + `/canonize core/devops/`, esta lente e **consumidora secundaria** de `core/devops/` — consulta **os dominios do seu escopo quando aplicavel**, nao o substrato inteiro. As consumidoras primarias sao as Lentes 23 (Platform) e 25 (Release). Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:devops-*` com `pointed_from_briefing: true`, `core/devops/` esta canonizado. NAO varrer a pasta com `ls`/`Glob` — a entrada e pelo grafo.
+2. **Ler integralmente os dominios do escopo desta lente** (quando presentes e `applicable`): `cost-guardrails-finops` (os guardrails de custo e a postura FinOps ja declarados), `environment-topology-promotion` (quantos ambientes existem e como promovem — cada ambiente e custo recorrente), `runtime-platform-scaling` (a plataforma de execucao e a estrategia de scaling que determinam a curva de custo), `iac-provisioning-drift` (a topologia provisionada e o drift que gera custo nao-contabilizado), com leitura contextual de `cd-gitops-progressive-delivery` (rollout progressivo duplica capacidade em janela) e `build-artifacts-registry` (custo de build e retencao de artefato). Ler tambem `_platform-signals` (nao-vinculante) e `_delivery-invariants` como enquadramento. Politica canonica de `core/`: **em divergencia, o `core/` prevalece** — o briefing carrega a narrativa, o `core/` carrega o lastro empirico validado. **Fronteira de ownership:** a postura de entrega decidiu a **plataforma** — quantos ambientes, que infra, que estrategia de deploy e scaling; esta lente owna **unit economics, FinOps, margem por tenant e o modelo de custo** que resulta dessa topologia. O custo e funcao do que a postura de entrega decidiu — nao reabrir a decisao de plataforma aqui; modelar sua consequencia economica.
+3. Modelar o territorio proprio da lente conforme a postura declarada: modelo de custo derivado da topologia de ambientes e da plataforma de execucao decididas; unit economics e margem por tenant sobre essa base; guardrails de custo e budget alarms coerentes com a postura FinOps ja declarada; custo de janela de rollout progressivo quando aplicavel.
+4. **Declarar edges `references` no output desta lente** apontando cada `core/devops/*` efetivamente consumido — este e o elo auditavel da consulta.
+5. **Ignorar os dominios do seu escopo em `core/devops/` canonizado dispara finding `devops_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. **Substrato canonizado que nao toca o territorio desta lente nao emite finding** — ausencia de interseccao real nao e omissao.
+6. Se `core/devops/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 31 lentes.

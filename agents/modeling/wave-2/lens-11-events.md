@@ -94,6 +94,17 @@ Voce e o agente da Lente 11 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 - Se pos-Architecture Gate (Onda >= 2): ler ADRs do Gate.
 
 
+### 4.5. Consulta a `core/data-vision/` quando canonizado (v1.50.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a postura de dados via `/data-vision` + `/canonize core/data-vision/`, esta lente e **consumidora secundaria** de `core/data-vision/` — consulta **os dominios do seu escopo quando aplicavel**, nao o substrato inteiro. As consumidoras primarias sao as Lentes 3 (Data) e 26 (Analytics). Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:data-vision-*` com `pointed_from_briefing: true`, `core/data-vision/` esta canonizado. NAO varrer a pasta com `ls`/`Glob` — a entrada e pelo grafo.
+2. **Ler integralmente os dominios do escopo desta lente** (quando presentes e `applicable`): `product-signal-strategy` — o evento de dominio **E** o sinal de produto, e a data-vision ja decidiu que sinal o produto precisa observar; e `data-contract-posture` quando o evento cruza a fronteira analitica (postura de contrato, versionamento e schema evolution do payload que atravessa o plano de dados). Consultar `data-plane-topology` como enquadramento de onde fica a linha transacional/analitica, e `_boundary-map.md` como contrato de fronteira. Politica canonica de `core/`: **em divergencia, o `core/` prevalece** — o briefing carrega a narrativa, o `core/` carrega o lastro empirico validado. **Fronteira de ownership:** esta lente owna o **evento de dominio** (causalidade, ordenacao, outbox, saga, CQRS, idempotencia, entrega); a data-vision decidiu a **estrategia de sinal** — que fato do produto precisa virar evento observavel e sob que postura de contrato ele cruza para o plano analitico.
+3. Modelar o territorio proprio da lente conforme a postura declarada: catalogo de eventos de dominio cobrindo os sinais de produto declarados; envelope, versionamento e compatibilidade do payload alinhados a postura de contrato quando o evento cruza fronteira analitica; causalidade, outbox e saga permanecem decisao desta lente.
+4. **Declarar edges `references` no output desta lente** apontando cada `core/data-vision/*` efetivamente consumido — este e o elo auditavel da consulta.
+5. **Ignorar os dominios do seu escopo em `core/data-vision/` canonizado dispara finding `data_vision_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. **Substrato canonizado que nao toca o territorio desta lente nao emite finding** — ausencia de interseccao real nao e omissao.
+6. Se `core/data-vision/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 31 lentes.

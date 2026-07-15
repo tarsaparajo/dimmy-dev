@@ -188,6 +188,7 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 |-----------------|----------------|-------------------|-------------------------------|
 | `empirical_proof` / `freeform` | `core/{tema}/` | `/empirical` ou criacao manual | Variavel por tema |
 | `freeform` (folder livre) | `core/{request-slug}/` (**Council**, v1.32.0+) | `/council` ou `/council-idea` | Variavel por solicitacao (a entrega vive na raiz; `heuristics/` e a metodologia). **Sem tratamento especial de topic — canoniza como qualquer tema livre.** |
+| **`product_vision` (v1.50.0+)** | **`core/product-vision/`** | **`/product-vision`** | **Narrativa de visao de produto — destilada no briefing; sem lente consumidora dedicada (o briefing destilado e o veiculo). Sem finding de consumo.** |
 | **`architecture_vision` (v1.43.0+)** | **`core/architecture-vision/`** | **`/architecture-vision`** | **Lente 22 (Systems), Lente 13 (Orchestration), Lente 21 (Harness) — primarias; Lente 1 (Domain), Lente 12 (Integrations), Lente 10 (Structural), Lente 14 (Coupling), Lente 17 (Observability) — secundarias** |
 | **`harness_design` (v1.21.0+)** | **`core/harness/`** | **`/harness enrich`** | **Lente 21 (Harness Engineering AI/Agentic)** |
 | **`system_planes` (v1.21.0+)** | **`core/system-planes/`** | **`/system-planes enrich`** | **Lente 22 (Systems), Lente 12 (Integrations), Lente 13 (Orchestration), Lente 17 (Observability), Lente 23 (Platform), Lente 28 (Privacy)** |
@@ -198,6 +199,8 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 | **`brand_identity` (v1.41.0+)** | **`core/brand/`** | **`/brand enrich`** | **Lente 24 (Positioning), Lente 6 (UI Macro), Lente 29 (Content), Lente 5 (Experience)** |
 | **`wireframes` (v1.41.0+)** | **`core/wireframes/`** | **`/wireframes enrich`** | **Lente 6 (UI Macro) + Lente 7 (Components) — primarias; Lente 5 (Experience), Lente 29 (Content), Lente 31 (Surfaces)** |
 | **`art_direction` (v1.41.0+)** | **`core/art-direction/`** | **`/art-direction enrich`** | **Lente 6 (UI Macro) + Lente 7 (Components) — primarias; Lente 5 (Experience), Lente 29 (Content)** |
+
+**Severidade do consumo por papel (v1.50.0+).** Apos a canonizacao, o `wave-reviewer` (secao 5.12) cobra o consumo com severidade proporcional ao papel: **lente primaria** que ignora o substrato = `critical` (ela owna o territorio que o substrato decidiu); **lente secundaria** = `high` (consulta o(s) dominio(s) do seu escopo quando aplicavel; exige ack, nao bloqueia por si so). **Lente cujo territorio o substrato canonizado nao toca nao emite finding.** Ate v1.49.0 toda lente do mapeamento era cobrada como `critical` — o que produzia falso-positivo estrutural contra secundaria sem passo de consumo instruido no agente.
 
 ### Canonization especifica de `core/architecture-vision/` (v1.43.0+)
 

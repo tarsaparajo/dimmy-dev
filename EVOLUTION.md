@@ -88,6 +88,15 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 **Novo hook `Stop` + novo schema — projetados aos 3 providers.** A release adiciona o hook `Stop` (`hooks/brain_drift_check_hook.py`, check read-only de drift do grafo) e o `schemas/_graph/sqlite-schema.md` (fonte canonica do `brain.db`). Ambos entram na projecao multi-provider: o hook via o adapter de hook de cada provider (Claude `hooks.json`, OpenCode `plugin/dimmy-dev.ts`, Codex `hooks/codex_hook_adapter.py`); o schema como copia verbatim (targets `[claude, opencode, codex]`). Sem mudanca de namespacing. A fronteira de excecao dos underscores semanticos permanece intacta (`_graph/brain.db` e substrato de projeto, nao do plugin). Reprojetado via `node scripts/project-dimmy.mjs --apply`.
 
+## [1.50.0] - 2026-07-15
+
+**Sem mudanca de conformidade multi-provider ou namespacing.**
+
+- A release **Transversal 360** (fechamento do circuito das capacidades transversais de briefing: consumo real de `core/architecture-vision/` na modelagem + nos gates, severidade por papel no `wave-reviewer`, promocao do consumo de `core/harness/` na Lente 21, cidadania canonica do `product-vision`) e **feature/doutrina do proprio plugin** — projetada identica em Claude/OpenCode/Codex/Antigravity pela maquinaria existente. **Zero superficie nova**: 0 agentes, 0 skills, 0 schemas, 0 templates. Release de **wiring** — o conteudo editado ja era projetado; nenhuma superficie nao-padrao e nenhum underscore de namespacing novo.
+- **`hooks/brain_reverse_link_hook.py`** ganhou uma entrada no dict `CANONICAL_TOPIC_REMAP` (`"product-vision": "product_vision"`). O hook e provider-agnostico e projetado pela casca de I/O existente por provider — mudanca de dado, nao de contrato de projecao. Nenhum ajuste em `project-dimmy.mjs`.
+- **Fronteira de excecao inalterada** (`_core/NAMESPACING_EXCEPTION_PROTOCOL.md`). Reprojetado via `node scripts/project-dimmy.mjs --apply`.
+- Fora do escopo estreito deste ledger — detalhes em `CHANGELOG.md` [1.50.0].
+
 ## [1.49.0] - 2026-07-15
 
 **Sem mudanca de conformidade multi-provider ou namespacing.**

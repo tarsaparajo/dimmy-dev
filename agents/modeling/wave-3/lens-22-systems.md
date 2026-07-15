@@ -104,6 +104,17 @@ Voce e o agente da Lente 22 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 5. **Ignorar `core/system-planes/` canonizado dispara finding `system_planes_canonical_not_consulted` severidade `critical`** no wave-reviewer (categoria 5.12) — analogo a `harness_canonical_not_consulted` / `security_canonical_not_consulted`.
 6. Se a pasta NAO existe ou NAO foi canonizada: prosseguir normalmente — sem finding.
 
+### 4.5. Consulta a `core/architecture-vision/` quando canonizado (v1.50.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a visao arquitetural via `/architecture-vision` + `/canonize core/architecture-vision/`, esta lente e a **consumidora primaria** de `core/architecture-vision/` (Architecture Vision Writer) — a visao desenhou topologia, bounded contexts e tecido de infraestrutura em nivel de **papel ubiquo** antes da modelagem, e esta lente e quem os formaliza como arquitetura de referencia. Convive com o passo 4.4: `core/system-planes/` da as **fronteiras funcionais** plane a plane; `core/architecture-vision/` da a **visao macro por bounded context**. Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:architecture-vision-*` com `pointed_from_briefing: true`, `core/architecture-vision/` esta canonizado.
+2. **Ler `core/architecture-vision/` integralmente** (raiz-indice `{slug}-architecture-vision.md` + as 6 partes `01-tese-e-topologia.md`, `02-territorios.md`, `03-forca-de-trabalho-agentica.md`, `04-planes-de-integracao.md`, `05-fisiologia-transversal.md`, `06-operacao-e-falhas.md` + o anexo `_stack-signals.md`) como insumo arquitetural upstream. **Precedencia peculiar desta capacidade — leia com atencao:** a architecture-vision e **camada nao-vinculante upstream** (`non_binding_upstream: true`), e por isso NAO segue a politica normal do `core/` (onde o `core/` prevalece em divergencia). Ela e **insumo qualificado, nunca decisao**: quando existe ADR de gate (Architecture ou Stack) que diverge do que a visao descreve, **o ADR do gate prevalece** — os gates sao os pontos canonicos de congelamento, a visao os antecede. Fronteira de ownership: a visao decidiu o **papel ubiquo** (que peca existe, que mandato ela carrega, em que territorio vive); esta lente owna a **arquitetura concreta** (topologia de referencia, resiliencia, o tecido de infraestrutura como componente real).
+3. **Formalizar e refinar** — nunca meramente transcrever. Traduzir o papel ubiquo da visao para o territorio proprio desta lente conforme a postura declarada e o `_dag.md` da onda: bounded contexts -> topologia e arquitetura de referencia; tecido de infraestrutura descrito por papel (workers, event backbone, cache, tenancy) -> componentes concretos com contratos e modos de falha. Divergir da visao e legitimo quando a modelagem ou um ADR de gate exige — com racional registrado no output.
+4. Declarar edges `references` no output desta lente apontando os `core/architecture-vision/*` consumidos.
+5. **Ignorar `core/architecture-vision/` canonizado dispara finding `architecture_vision_canonical_not_consulted` severidade `critical`** no wave-reviewer.
+6. Se `core/architecture-vision/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 31 lentes.
