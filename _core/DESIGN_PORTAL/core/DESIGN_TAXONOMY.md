@@ -104,6 +104,26 @@ quiet <──────────── subtle ─────────�
 
 O brand presence e **projetado da substancia** (o posicionamento da marca, o tipo de uso do produto, a densidade da tarefa) — nunca um default. Uma ferramenta de monitoramento denso tende a `quiet`; um produto de criacao/lifestyle tende a `expressive`; a maioria vive em `subtle`. Registrado por pagina de interface no `00-paradigm-map.md`.
 
+## 5d. Espectro de expressao por pagina de marketing (expression level) (v1.49.0+)
+
+Eixo continuo decidido no L0 de marketing (gate humano, junto com o paradigma de pagina), que calibra o quanto de expressao e de animacao cada pagina de marketing carrega. Vale SO para `surface_kind: marketing` — a superficie de interface tem o seu proprio dial, o brand presence da secao 5c.
+
+```
+restrained <──────────── balanced ────────────> authorial
+(sobriedade;             (reveals + UM          (repertorio pleno;
+ reveals e micro-         momento-assinatura)     a pagina e a peca)
+ interacoes apenas)
+```
+
+A razao de existir: um mesmo projeto quase sempre tem paginas de marketing com temperaturas diferentes. A home performa alto e pode ser cinematografica; as paginas legais, de status ou de changelog servem a leitura e pedem sobriedade — e ambas sao marketing, ambas sao da mesma marca. Sem um dial por pagina, o repertorio de motion do L3 vaza uniformemente para tudo (a pagina de termos com preloader e scrubbing) ou empobrece tudo (a home reduzida a fades). O `expression_level` e o eixo que resolve isso **por pagina**, sem tocar a fisica de navegacao (que e o paradigma).
+
+- **`restrained`** — a pagina serve a leitura e a informacao. Reveals discretos e micro-interacoes, nada mais. Serve paginas legais, de politica, de status, de documentacao e de changelog, onde motion espetacular e ruido contra o conteudo.
+- **`balanced`** (o caso comum) — reveals com a easing personality da marca mais **UM momento-assinatura** por pagina: uma cena, um gesto, uma entrada que carrega o carater e nao se repete. A pagina encanta sem virar demonstracao. Serve pricing, about, features, contact.
+- **`authorial`** — o repertorio pleno de motion archetypes esta disponivel: pinned/scrubbed scenes, webgl/shader, preloader e page transitions coreografadas. A pagina e a peca; a marca fala alto. Serve a home e as landings de campanha de marcas cujo diferencial e a expressao.
+
+O default e **derivado da posicao da marca no espectro de expressividade (secao 2)** — uma marca em `restrained` propoe `restrained`/`balanced`; uma marca em `maximal` propoe `authorial` na home. Mas essa derivacao e **PROPOSTA apresentada no gate L0, NUNCA gravada silenciosamente**: como o brand presence, o expression level e projetado, nunca default. O agente chega ao gate com a proposta e o racional ancorado na marca; a decisao e humana e fica registrada por pagina.
+
+O dial governa o **orcamento expressivo do L3**: motion fora do dial e drift — tanto para cima (uma pinned scene numa pagina `restrained`) quanto para baixo (uma home `authorial` entregue so com fades). Registrado por pagina de marketing no `00-paradigm-map.md` e no header de cada page doc (`expression_level`).
 
 ## 6. Disciplina de tokens (antecipacao DTCG em 3 camadas)
 
@@ -152,6 +172,6 @@ Nos catalogos e substratos narrativos, motion e descrito por CAPACIDADE — nunc
 
 ## 9. Fronteiras com o resto do plugin
 
-- **Wireframe e cego a estetica** — vocabulario dos itens 2-8 e PROIBIDO no substrato de wireframes (varredura mecanica no wireframe-method).
+- **Wireframe e cego a ESTETICA, nao a ESTRUTURA** — **(v1.49.0+)** intencao estrutural (`intencao-estrutural`, enum whitelisted fechado: modal, retratil, tooltip, tabs, stepper, wizard, drawer, accordion, disclosure, lista, tabela, formulario, paginacao, busca-filtro, breadcrumb, toast-area, inline-edit) e componentizacao (`primitivo`/`composto`) sao **declaraveis como hints NAO-VINCULANTES** por secao; a lente formaliza, valida ou substitui com justificativa (triagem registrada em `decisions[].structural_intent_triage` — Lente 6 para os padroes de estrutura, Lente 7 para primitivo vs composto). **Vocabulario dos itens 2-8 continua PROIBIDO** no substrato de wireframes (varredura mecanica slot-scoped no wireframe-method: valida os slots contra o whitelist primeiro, depois grepa o restante do doc — `accordion` contem `cor`). Carousel/slider/marquee/scroll/hover ficam de fora do enum: sao motion (item 8), nao estrutura.
 - **Art-direction e cega a stack** — libs, frameworks e propriedades de CSS/plataforma sao PROIBIDOS nos substratos de art-direction; a ponte tecnica e feita em implementacao pelos protocolos `animation-implementation-protocol` e `shader-implementation-protocol`.
 - **Modelagem formaliza, nao re-decide** — lens-06/07/05/31 consomem os substratos canonizados como pre-decisao de direcao (analogo ao que `product_locales` faz com i18n): formalizam tokens/componentes DENTRO da direcao aprovada; reabrir a direcao exige voltar a capability com o operador.

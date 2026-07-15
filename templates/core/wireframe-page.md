@@ -32,6 +32,15 @@ canonical_description: "{1-2 linhas: o que esta pagina entrega ao usuario}"
 - **midia:** {slot de imagem/video — O QUE mostra, nunca COMO}
 - **itens/cards:** {o que se repete e quantos}
 - **cta:** {ROTULO REAL da acao (texto), na linguagem primaria + destino}
+- **intencao-estrutural:** {OPCIONAL — enum FECHADO: modal | retratil | tooltip | tabs | stepper | wizard | drawer | accordion | disclosure | lista | tabela | formulario | paginacao | busca-filtro | breadcrumb | toast-area | inline-edit. Omitir quando a secao nao pede estrutura. NAO existem carousel/slider/marquee/scroll/hover — sao motion, da art-direction}
+- **componentizacao:** {OPCIONAL — primitivo | composto | null}
+
+<!-- Intencao NAO-VINCULANTE (v1.49.0+): `intencao-estrutural` e `componentizacao` sao HINTS.
+     O wireframe declara intencao estrutural; a lente formaliza, valida ou substitui com
+     justificativa. Lente 6 (UI Macro) tria os padroes de estrutura; Lente 7 (Components) tria
+     primitivo vs composto. Ambas registram o resultado em decisions[].structural_intent_triage
+     (validated | substituted) — substituir sem justificativa e drift. Valor fora do enum =
+     bloqueio no sweep. SEM tokens, SEM motion. -->
 
 <!-- Texto na linguagem primaria (Nivel 3): headline/corpo/cta sao texto concreto na
      product_locales.primary, com ortografia completa. Sao objeto de primeira classe, adaptaveis

@@ -93,6 +93,16 @@ Voce e o agente da Lente 5 do Framework de Modelagem do plugin Dimmy Dev. Sua fu
 - Ler modelagens das lentes predecessoras (Lente 9).
 - Se pos-Architecture Gate (Onda >= 2): ler ADRs do Gate.
 
+### 4.5. Consulta a substratos de Design canonizados (v1.49.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** os substratos de Design via `/wireframes` + `/art-direction` + `/canonize`, esta lente e uma das **consumidoras** de `core/wireframes/` (esqueleto estrutural das paginas/telas) e `core/art-direction/` (direcao aprovada). Capacidade opt-in — se as pastas nao existem ou nao foram canonizadas, este passo e no-op.
+
+1. Consultar o grafo: filtrar `node_index` por `canonical_topic in {wireframes, art_direction}` com `pointed_from_briefing: true`. Se presentes, os substratos estao canonizados.
+2. **Ler `core/wireframes/` e `core/art-direction/` integralmente** como fonte da verdade empirica de Design — politica canonica de `core/`: em divergencia, o `core/` prevalece. Politica `_core/DESIGN_PORTAL/core/DESIGN_TAXONOMY.md` §9 — **"modelagem formaliza, nao re-decide"**: esta lente le os substratos como **pre-decisao de direcao** (analogo ao que `product_locales` faz com i18n) e formaliza personas/jornadas/acessibilidade/onboarding DENTRO da direcao aprovada — as paginas e telas do wireframe sao os pontos de contato reais das jornadas. Reabrir a direcao exige voltar a capability com o operador.
+3. **A intencao estrutural declarada nos wireframes e hint nao-vinculante** — a triagem formal e das Lentes 6 (padroes de estrutura) e 7 (primitivo vs composto). Esta lente **consome** a intencao como sinal de jornada (ex.: um `wizard` declarado sinaliza fluxo multi-etapa a narrar), sem decidir o padrao.
+4. Declarar edges `references` no output desta lente apontando os `core/wireframes/*` e `core/art-direction/*` consumidos.
+5. **Ignorar substrato canonizado dispara finding `wireframes_canonical_not_consulted` e/ou `art_direction_canonical_not_consulted` severidade `critical`** no wave-reviewer.
+6. Se as pastas NAO existem ou NAO foram canonizadas: prosseguir normalmente — sem finding.
 
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 

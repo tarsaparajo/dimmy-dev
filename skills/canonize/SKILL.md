@@ -196,8 +196,8 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 | **`data_vision` (v1.46.0+)** | **`core/data-vision/`** | **`/data-vision enrich`** | **Lente 3 (Data) + Lente 26 (Analytics) — primarias; Lente 11 (Events), Lente 19 (Cost), Lente 21 (Harness), Lente 28 (Privacy), Lente 31 (Surfaces), Lente 9 (Variability), Lente 12 (Integrations)** |
 | **`product_defense` (v1.41.0+)** | **`core/product-defense/`** | **`/product-defense enrich`** | **Lente 24 (Positioning) — primaria; Lente 29 (Content), Lente 5 (Experience); Lente 16 (Risks) para claims-compliance** |
 | **`brand_identity` (v1.41.0+)** | **`core/brand/`** | **`/brand enrich`** | **Lente 24 (Positioning), Lente 6 (UI Macro), Lente 29 (Content), Lente 5 (Experience)** |
-| **`wireframes` (v1.41.0+)** | **`core/wireframes/`** | **`/wireframes enrich`** | **Lente 6 (UI Macro), Lente 31 (Surfaces), Lente 5 (Experience)** |
-| **`art_direction` (v1.41.0+)** | **`core/art-direction/`** | **`/art-direction enrich`** | **Lente 6 (UI Macro), Lente 7 (Components), Lente 5 (Experience), Lente 31 (Surfaces)** |
+| **`wireframes` (v1.41.0+)** | **`core/wireframes/`** | **`/wireframes enrich`** | **Lente 6 (UI Macro) + Lente 7 (Components) — primarias; Lente 5 (Experience), Lente 29 (Content), Lente 31 (Surfaces)** |
+| **`art_direction` (v1.41.0+)** | **`core/art-direction/`** | **`/art-direction enrich`** | **Lente 6 (UI Macro) + Lente 7 (Components) — primarias; Lente 5 (Experience), Lente 29 (Content)** |
 
 ### Canonization especifica de `core/architecture-vision/` (v1.43.0+)
 
@@ -344,6 +344,8 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 2. **Apontamento canonico no briefing** vai para uma secao de Design/Marca/Front-end — se nao existe, o agente cria com nome canonico.
 3. **Edges materializados** apos canonizacao: `empirical_anchor` forward (briefing -> arquivo core/) + `empirical_anchor_reverse` (via `pointed_from_anchors[]`). As lentes consumidoras primarias (tabela acima) passam a consumir a pasta como fonte da verdade empirica.
 4. **Cadeia de consumo downstream:** os substratos canonizados de Design sao surfaced aos implementadores via a Secao 6.1 do `AGENTS.md` de cada subpasta do app (gerada por `claude-md-generator`) e resolvidos por `impl-frontend` — o `art_direction` carrega o contrato de fidelidade (element keys + tokens por secao + resultado inegociavel).
+5. **Lentes consumidoras consomem obrigatoriamente apos canonizacao (v1.49.0+):** `core/wireframes/` -> Lentes 6 + 7 (primarias) + 5/29/31 — finding `wireframes_canonical_not_consulted` severidade `critical` se ignorar. `core/art-direction/` -> Lentes 6 + 7 (primarias) + 5/29 — finding `art_direction_canonical_not_consulted` severidade `critical` se ignorar. Ambas consomem via o passo 4.5 da lente (`references` edges declarados no output).
+6. **Intencao estrutural nao-vinculante (v1.49.0+):** a canonizacao dos wireframes NAO transfere autoridade estrutural — os slots `intencao-estrutural` e `componentizacao` permanecem **hints**. O wireframe declara intencao estrutural; a lente formaliza, valida ou substitui com justificativa. As **Lentes 6 (padroes de estrutura) e 7 (primitivo vs composto)** registram a triagem em `decisions[].structural_intent_triage` (`validated` | `substituted`) — finding `wireframe_structural_intent_untriaged` severidade `high` quando consomem wireframes com intencao declarada sem registrar a triagem. Substituir sem justificativa e drift.
 ## Referencias
 
 - `_core/EMPIRICAL_PROTOCOL.md` — protocolo formal

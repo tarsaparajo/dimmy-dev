@@ -150,6 +150,18 @@ Para cada uma das 14 lentes que precisam de Fase 2:
 4. Aguardar decisao do usuario.
 5. Registrar ADR tecnologico amarrado ao ADR arquitetural.
 
+#### Lembrete condicional de Storybook (v1.49.0+)
+
+Quando a decisao da Lente 7 (Componentes) — cruzada com a Lente 31 (Superficies) — inclui **web client** (framework web concreto: React, Next, Vue, Nuxt, Svelte, SvelteKit, Astro, Solid, etc.), o gate **DEVE surfar explicitamente a decisao de Storybook** dentro do ADR de design tooling da Lente 7. Nao e opcional silenciar: catalogo de componente e decisao de stack, e esquece-la aqui e o modo de falha historico.
+
+- **Recomendacao default para web client: adotar.** Racional a apresentar: catalogo vivo dos componentes num lugar so; visao holistica do design system; story-per-component co-produzida na implementacao (`impl-executor`); montagem de pagina a partir do catalogo; superficie de teste de interacao e regressao visual (Lente 8).
+- **O operador pode recusar** — projeto sem superficie de UI rica, catalogo externo ja existente, ou custo de manutencao nao justificado. Recusa e decisao legitima, nao lacuna.
+- **Em AMBOS os casos o ADR registra a decisao explicita**: `storybook: adopted | declined` + racional. Nunca ausencia.
+
+O registro explicito e contrato a jusante: `/storybook` grepa este ADR (backfill/auditoria do catalogo) e `impl-executor` roteia a co-producao de story por ele. ADR ausente deixa as duas capacidades cegas — o `declined` explicito e o que permite ao `/storybook` respeitar a decisao em vez de tratar como legado.
+
+Principio 1 preservado: o gate propoe e explica o trade-off; a palavra final e do operador.
+
 ### 4. Gerar ADRs
 Para cada decisao, gerar ADR conforme template.
 

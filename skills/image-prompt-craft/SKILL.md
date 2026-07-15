@@ -11,7 +11,7 @@ protocol_skill_role: internal_canonical_reference
 
 Ativos de imagem intencionais para o brand book e para o site, materializados em `core/brand/assets/` ou `core/art-direction/assets/`, cada um com um sidecar de proveniencia. A skill governa tres coisas: como o agente ESCREVE o prompt (a mao, nivel de direcao de arte), como o script GERA a imagem (so gera), e como o agente AVALIA o resultado (vision + iteracao).
 
-A divisao de trabalho e o coracao. **O prompt e autoria do agente** que opera na CLI/IDE — nao ha custo de token da OpenAI na redacao do prompt, so na geracao da imagem. **O script `hooks/generate_image.py` so gera** — recebe o prompt pronto e devolve o pixel. **A avaliacao e do agente**, com sua capacidade de vision. Esta divisao permite prompts ricos e um controle de qualidade real sem terceirizar o julgamento.
+A divisao de trabalho e o coracao. **O prompt e autoria do agente** que opera na CLI/IDE — nao ha custo de token do OpenRouter na redacao do prompt, so na geracao da imagem. **O script `hooks/generate_image.py` so gera** — recebe o prompt pronto, chama o OpenRouter e devolve o pixel. **A avaliacao e do agente**, com sua capacidade de vision. Esta divisao permite prompts ricos e um controle de qualidade real sem terceirizar o julgamento.
 
 Redacao neutra multi-provider: nunca cite o provider da IDE/CLI por nome — o agente que opera pode ser qualquer cliente MCP.
 
@@ -19,7 +19,7 @@ Redacao neutra multi-provider: nunca cite o provider da IDE/CLI por nome — o a
 
 ## Contrato de invocacao
 
-O agente `brand-asset-producer` chega com: `core/brand/01-brand-universe.md` (o conceito imagetico e o tratamento fotografico — a substancia dos prompts); `core/brand/03-brand-decisions.md` (o mundo de cor da marca); quando vem da art-direction, a descricao do slot de imagem daquela secao; e a chave OpenAI + o modelo, fornecidos pelo operador EM CONVERSA (nunca persistidos). O `imagery-archetypes/_index.md` do portal fornece a lente imagetica casada (incluindo arquetipos destilados de uma referencia de inspiracao, quando houver).
+O agente `brand-asset-producer` chega com: `core/brand/01-brand-universe.md` (o conceito imagetico e o tratamento fotografico — a substancia dos prompts); `core/brand/03-brand-decisions.md` (o mundo de cor da marca); quando vem da art-direction, a descricao do slot de imagem daquela secao **mais o seu `asset_spec`** (v1.49.0+ — formato, transparencia, dimensoes, intencao de video); e a chave do OpenRouter + o slug do modelo, fornecidos pelo operador EM CONVERSA (nunca persistidos). O `imagery-archetypes/_index.md` do portal fornece a lente imagetica casada (incluindo arquetipos destilados de uma referencia de inspiracao, quando houver).
 
 **Pre-condicao:** `core/brand/01-brand-universe.md` (o tratamento fotografico e o mundo de cor alimentam o prompt). Sem universo, nao ha do que projetar o prompt.
 
@@ -48,12 +48,14 @@ Consulte a lente imagetica casada (`imagery-archetypes/`) para a gramatica de lu
 Escreva o prompt num arquivo e invoque o script:
 
 ```
-OPENAI_API_KEY=<chave-do-operador> python3 hooks/generate_image.py \
-  --model <modelo-informado-pelo-operador> --prompt-file <path> \
+OPENROUTER_API_KEY=<chave-do-operador> python3 hooks/generate_image.py \
+  --model <slug-do-modelo-no-openrouter> --prompt-file <path> \
   --out core/{brand|art-direction}/assets --basename <slug> --format webp
 ```
 
-A chave vem SO da variavel de ambiente, fornecida em conversa pelo operador — nunca escrita em disco, nunca ecoada, nunca no sidecar. O modelo e informado pelo operador (sem default). O script salva a imagem e imprime o path.
+A chave vem SO da variavel de ambiente `OPENROUTER_API_KEY`, fornecida em conversa pelo operador (rotacionavel) — nunca escrita em disco, nunca ecoada, nunca no sidecar. O modelo e um slug do OpenRouter informado pelo operador, sem default (ex.: `openai/gpt-image-1`, `google/gemini-2.5-flash-image`, `black-forest-labs/flux.2-pro`, `bytedance-seed/seedream-4.5`). O script salva a imagem e imprime o path.
+
+**Os flags saem do `asset_spec` do slot (v1.49.0+), nunca do habito.** O `--format` e o `--size` seguem o `format` e o `target_dimensions` do spec. Quando o spec pede `transparency_required: true`, a geracao passa `--background transparent` — que exige `--format png|webp` (jpeg nao tem canal alpha) e **depende de suporte do modelo**: um modelo que ignora o pedido devolve fundo opaco, e isso e um caso de tratamento humano (Fase 3), nao um motivo para afrouxar o spec.
 
 ---
 
@@ -72,11 +74,28 @@ O mesmo loop vale para as laminas do brand book (B6) — avaliar com vision se c
 
 **Nota canonica (decisao do operador):** o loop de QA com vision e do `brand-asset-producer`, NAO dos agentes de implementacao. Um implementador nao bate print de pagina para auto-avaliar — se o operador quiser essa verificacao no implement, ele a aciona manualmente. Evita-se sobrecarregar o implementador com um recurso redundante.
 
+### QA de colecao (harmonia, v1.49.0+)
+
+O loop acima julga **a peca**. Uma serie pode ter todas as pecas aprovadas isoladamente e mesmo assim nao se reconhecer como familia — cada imagem certa, o conjunto errado. Por isso, apos um batch, o agente LE O CONJUNTO de ativos com vision e julga a **harmonia cross-asset**: o mesmo universo, a mesma textura e grao, a mesma qualidade e direcao de luz, o mesmo tratamento de cor, a mesma escala de detalhe. A pergunta e uma so — estas imagens sao parentes?
+
+Esta passada **complementa** as clausulas de consistencia de serie da Fase 1: a Fase 1 escreve a intencao de parentesco no prompt; esta passada verifica se ela chegou no pixel. Os outliers voltam ao loop da Fase 3 (refinar o prompt do outlier — nunca dos irmaos ja aprovados — e regerar; max 3 tentativas, depois human-gate). O veredito vai para o `collection_qa_verdict` dos sidecars do batch (`harmonious | outlier_regenerated | pending | n/a`).
+
+Este julgamento e do AGENTE, com vision. O OpenRouter so gera — nao ha como terceirizar a leitura do conjunto.
+
+### Re-verificacao pos-tratamento humano (v1.49.0+)
+
+Quando o `asset_spec` pede o que a API nao entrega e o tratamento vira entrada `pending` no `_asset-treatments.md` (ver `schemas/core/asset-treatments-schema.md`), o operador trata o arquivo e devolve. O agente entao re-verifica em **duas pernas obrigatorias**:
+
+- **(a) Metadata do arquivo.** Inspecionar o header do arquivo: canal alpha presente (PNG/webp), formato real, dimensoes. Esta perna e indispensavel porque **vision NAO ve canal alpha** — um fundo transparente renderiza como branco ou xadrez na leitura, entao o agente aprovaria um fundo que nao existe (ou reprovaria um que existe). Alpha e fato de arquivo, nao de pixel visto.
+- **(b) Vision.** Bordas limpas, sem halo residual do recorte, enquadramento e composicao preservados apos o tratamento.
+
+So com as duas pernas fechadas o agente flipa `pending -> done`, gravando `verified_at` + `verification_note` (o que a metadata confirmou e o que a vision constatou). O operador tratar o arquivo NAO flipa o status — quem flipa e o agente, depois de conferir. Fechado o flip, o sidecar do ativo e atualizado (`treatment_ref` apontando a entrada).
+
 ---
 
 ## Fase 4 — Sidecar de proveniencia
 
-Para cada `foo.webp` gerado e aprovado, escreva `foo.md` ao lado, conforme `schemas/core/brand-asset-sidecar-schema.md`: o prompt VERBATIM da tentativa aprovada, o modelo, os parametros (size/quality/format), o numero de iteracoes, o veredito de QA, os `brand_anchor_refs` (que secoes da marca/art-direction o ativo serve), e a data. A chave NUNCA aparece no sidecar. O sidecar torna o PROMPT reproduzivel — o pixel nao e reproduzivel, e por isso o binario e versionado no git.
+Para cada `foo.webp` gerado e aprovado, escreva `foo.md` ao lado, conforme `schemas/core/brand-asset-sidecar-schema.md`: o prompt VERBATIM da tentativa aprovada, o modelo (o slug do OpenRouter), os parametros (size/quality/format e o `background` usado), o numero de iteracoes, o veredito de QA, os `brand_anchor_refs` (que secoes da marca/art-direction o ativo serve), e a data. Registre tambem os campos de v1.49.0+: `collection_qa_verdict` (o veredito da passada de harmonia), `asset_spec_ref` (o slot da art-direction que originou o ativo) e `treatment_ref` (a entrada no manifesto de tratamento humano, quando existe). A chave NUNCA aparece no sidecar. O sidecar torna o PROMPT reproduzivel — o pixel nao e reproduzivel, e por isso o binario e versionado no git.
 
 ---
 
@@ -86,6 +105,8 @@ Para cada `foo.webp` gerado e aprovado, escreva `foo.md` ao lado, conforme `sche
 - **A cor generica:** gerar imagem fora do mundo de cor da marca.
 - **O pulo do QA:** aceitar a primeira geracao sem avaliar com vision.
 - **A serie incoerente:** multiplas imagens que nao se reconhecem como do mesmo universo.
+- **A colecao sem passada de harmonia:** aprovar peca a peca e nunca ler o SET junto — cada imagem certa, a familia errada.
+- **O asset pendente entregue como final:** declarar aprovado um ativo cuja entrada no `_asset-treatments.md` ainda esta `pending`, ou flipar o status para `done` sem a re-verificacao de duas pernas (metadata + vision).
 - **A chave em disco:** escrever a chave em arquivo, log, flag ou sidecar.
 - **O QA no implementador:** embutir o vision-check de print nos agentes de implementacao (e recurso sob demanda do operador).
 

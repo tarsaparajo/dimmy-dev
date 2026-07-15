@@ -1,5 +1,5 @@
 ---
-description: "Gera storybook de componentes. Cria stories para componentes da design system seguindo a modelagem de UI (Lentes 6, 7, 31). Invoca freshness gate antes e back-link reverso depois (v0.12.4+)."
+description: "Backfill e auditoria do catalogo de Storybook (v1.49.0+). Cria stories para componentes da design system que ainda nao a tem, seguindo a modelagem de UI (Lentes 6, 7, 31) + a art direction canonizada. A rota primaria de producao de story e a co-producao no /implement (impl-executor); esta skill cobre backfill de catalogo legado, auditoria de cobertura e regeneracao pos-remodelagem. Invoca freshness gate antes e back-link reverso depois (v0.12.4+)."
 argument-hint: "[nome do componente ou 'all' para todos os pendentes]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
@@ -11,6 +11,8 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ## Contexto
 
 O usuario quer gerar stories de Storybook para componentes da design system. Como skill **write-enabled** que produz artefato no `{slug}-app/` e ancora-se em modelagens da Lente 7 (e adjacentes 6 e 31), participa do contrato graph-first: le contra grafo atualizado e back-fill automatico apos gravar.
+
+**Posicao no ciclo (v1.49.0+) — backfill e auditoria, nao a rota primaria.** Quando o ADR de stack adota Storybook, a story nasce **co-produzida com o componente** dentro do `/implement` (`impl-executor` §2.5), e o `impl-reviewer` §3.11 policia a cobertura (`storybook_coverage_gap`) e o consumo do catalogo (`storybook_catalog_bypass`). Esta skill cobre o que a co-producao nao alcanca: **backfill** de catalogo legado (componentes anteriores a v1.49.0 ou a adocao do Storybook), **auditoria** de cobertura sob demanda, e **regeneracao** apos remodelagem da Lente 7 / re-canonizacao da art-direction. E idempotente: nao regera story existente e atual.
 
 ## Instrucoes
 
@@ -47,12 +49,16 @@ Antes de ler qualquer modelagem, invocar `/brain-map check` (dry-run) para valid
 
 ### 4. Verificar pre-requisito de stack
 
-Stack deve incluir Storybook. Verificar via grep em ADRs do Stack Gate (`gates/stack/` na track ativa, com fallback para trunk se branch nao tocou): procurar `Storybook` no ADR de design tooling. Se nao incluir: parar com mensagem orientando a modelar via `/feature` (rota Stack reopen) ou descartar.
+Stack deve incluir Storybook. Verificar via grep em ADRs do Stack Gate (`gates/stack/` na track ativa, com fallback para trunk se branch nao tocou): procurar a decisao de Storybook no ADR de design tooling. **(v1.49.0+)** O Stack Gate registra a decisao explicita (`storybook: adopted | declined` + racional) sempre que ha web client — logo, distinguir **tres** estados:
+
+- **`adopted`** — prosseguir.
+- **`declined`** (v1.49.0+) — o operador **recusou** o Storybook no Stack Gate, com racional registrado. Parar citando o ADR e o racional; nao tratar como lacuna. Se o operador mudou de ideia, orientar a reabrir a decisao via `/feature` (rota Stack) — a decisao e do gate, nao desta skill.
+- **Ausente** (projeto legado, ou stack decidida antes de v1.49.0) — parar com mensagem orientando a modelar via `/feature` (rota Stack reopen) ou descartar.
 
 ### 5. Interpretar argumento
 
 - **Nome do componente:** gerar story para esse componente.
-- **`all`:** gerar stories para todos os componentes que tem modelagem (Lente 7) e nao tem story em `{slug}-app/.../stories/`.
+- **`all`:** gerar stories para todos os componentes que tem modelagem (Lente 7) e nao tem story em `{slug}-app/.../stories/`. **(v1.49.0+)** O conjunto pendente exclui as stories **co-produzidas** pelo `impl-executor` (§2.5) — a varredura e por story ausente no app, nao por rota de origem, entao a co-producao ja sai naturalmente de fora. Nao regerar story existente e atual (idempotencia); regerar apenas quando a modelagem/art-direction mudou e a story ficou defasada.
 - **Sem argumento:** listar componentes sem story e perguntar.
 
 ### 5.5. Consumir art direction canonizada quando presente (v1.41.0+)

@@ -111,7 +111,7 @@ stack_adr:
 | Lente | O que ganha na Fase 2 |
 |-------|----------------------|
 | 3 (Data) | Banco concreto, schema real, migracoes, vector store concreto, CDC tool |
-| 7 (Components) | Framework (React/Vue/Svelte), design tokens concreto, Storybook, reuso cross-runtime |
+| 7 (Components) | Framework (React/Vue/Svelte), design tokens concreto, Storybook, reuso cross-runtime. **(v1.49.0+)** Havendo web client, o ADR de design tooling registra decisao explicita de Storybook (`storybook: adopted \| declined` + racional) — nunca ausencia; contrato lido por `/storybook` e pelo `impl-executor` |
 | 8 (Tests) | Frameworks por camada (Jest/Vitest, Playwright/Cypress, k6), SAST, device farm |
 | 10 (Structural) | PSMs concretos, OpenAPI generator, Protobuf, ferramentas T2M |
 | 11 (Events) | Broker (Kafka/RabbitMQ/SQS), serializacao (Avro/Protobuf), schema registry, outbox impl |

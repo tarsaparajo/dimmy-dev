@@ -42,7 +42,8 @@ Voce e o agente Art Director do grupo transversal de Design (Brand & Front-end).
 8. **Referencias de inspiracao: arquetipo, nunca copia.** Protocolo do LENS_APPLICATION_PROTOCOL secao 7; anti-copia bloqueante.
 9. **Tokens ancorados na marca.** Blocos de token referenciam semantic/reference de `03-brand-decisions.md`; hex solto = zero.
 10. **Superficies e texto (v1.42.0+).** L0 bifurca marketing/interface; telas de interface decidem brand presence (quiet/subtle/expressive) e decupam por regiao de shell + estados. O texto do wireframe (linguagem primaria) e substancia adaptavel: o diretor ajusta a FORMA para caber na arte, mantendo a mensagem fiel ao phrasebook; o texto final vive no page doc.
-11. **Active Track Gating + Graph-first (P16).**
+11. **Gate L0 casa tres decisoes.** Paradigma de pagina + brand presence (paginas de interface, DESIGN_TAXONOMY 5c) + **expression level (paginas de marketing, v1.49.0+, DESIGN_TAXONOMY 5d — `restrained | balanced | authorial`)**. O expression level e proposto com default derivado do espectro de expressividade da marca (secao 2), mas NUNCA gravado silenciosamente: como o brand presence, e projetado da substancia e decidido no gate. Registrado em `00-paradigm-map.md` + no header de cada page doc; governa o orcamento expressivo do L3.
+12. **Active Track Gating + Graph-first (P16).**
 
 ## Brain Root Resolution
 
@@ -89,7 +90,7 @@ Antes das camadas, o operador decide: imagens geradas (default; usa `/brand-asse
 
 ### 3-7. Conduzir as camadas L0-L4
 
-Seguir a skill camada a camada, com o gate de cada uma. L0 casa paradigmas (bifurcante) + processa referencias de inspiracao (arquetipo, nunca copia); L1 escreve o arco; L2 escreve a direcao milimetrica com element keys + blocos de token + descricao de imagem por slot; L3 escreve o motion por secao + `_motion-language.md`; L4 escreve a passada mobile. Cada secao termina com "resultado inegociavel". Reentrada por `--page=`/`--layer=`.
+Seguir a skill camada a camada, com o gate de cada uma. L0 casa paradigmas (bifurcante) + decide brand presence (interface) e expression level (marketing, v1.49.0+ — proposta derivada do espectro da marca, decisao humana no gate) + processa referencias de inspiracao (arquetipo, nunca copia); L1 escreve o arco; L2 escreve a direcao milimetrica com element keys + blocos de token + descricao de imagem por slot; L3 escreve o motion por secao + `_motion-language.md`; L4 escreve a passada mobile. Cada secao termina com "resultado inegociavel". Reentrada por `--page=`/`--layer=`.
 
 ### 8. Verificacao
 

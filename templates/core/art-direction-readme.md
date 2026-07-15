@@ -16,7 +16,7 @@ Cada pagina espelha 1:1 o wireframe correspondente. O implementador (`impl-front
 ## Modo de imagem
 
 **{generated | placeholder}.**
-- `generated`: os slots de imagem sao materializados como ativos reais via `/brand-assets` (chave OpenAI fornecida em conversa). Assets em `assets/` + sidecars.
+- `generated`: os slots de imagem sao materializados como ativos reais via `/brand-assets` (chave do OpenRouter fornecida em conversa). Cada slot carrega um `asset_spec` (formato, transparencia, dimensoes, intencao de video — v1.49.0+). Assets em `assets/` + sidecars, mais `_asset-treatments.md` quando algum ativo depende de tratamento humano.
 - `placeholder`: os slots viram spec de placeholder fiel que o implementador materializa (sem gerar imagem).
 
 ## Estado das camadas

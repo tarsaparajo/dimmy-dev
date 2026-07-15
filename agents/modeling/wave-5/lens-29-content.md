@@ -93,6 +93,17 @@ Voce e o agente da Lente 29 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 - Ler modelagens das lentes predecessoras (Lente 7).
 - Se pos-Architecture Gate (Onda >= 2): ler ADRs do Gate.
 
+### 4.5. Consulta a substratos de Design canonizados (v1.49.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** os substratos de Design via `/wireframes` + `/art-direction` + `/canonize`, esta lente e uma das **consumidoras** de `core/wireframes/` (o **texto real** de headline/corpo/cta na linguagem primaria) e `core/art-direction/` (a forma final desse texto apos a direcao). Capacidade opt-in — se as pastas nao existem ou nao foram canonizadas, este passo e no-op.
+
+1. Consultar o grafo: filtrar `node_index` por `canonical_topic in {wireframes, art_direction}` com `pointed_from_briefing: true`. Se presentes, os substratos estao canonizados.
+2. **Ler `core/wireframes/` e `core/art-direction/` integralmente** como fonte da verdade empirica de Design — politica canonica de `core/`: em divergencia, o `core/` prevalece. Politica `_core/DESIGN_PORTAL/core/DESIGN_TAXONOMY.md` §9 — **"modelagem formaliza, nao re-decide"**: esta lente le os substratos como **pre-decisao de direcao** e formaliza CMS/knowledge management/i18n DENTRO da direcao aprovada.
+3. **Fronteira do texto (v1.42.0+):** o wireframe carrega o texto **origem** (Nivel 3, na `product_locales.primary`, materializando o phrasebook do product-defense); a art-direction carrega a **forma final** adaptada pelo art-director (o wireframe e origem, nao contrato de forma). Esta lente modela a estrutura de conteudo (modelo de conteudo, campos, chaves de i18n, fluxo editorial) sobre o texto ja dirigido — **nao reescreve a copy aprovada**. Em divergencia de forma entre wireframe e art-direction, a art-direction prevalece como estado final.
+4. **A intencao estrutural declarada nos wireframes e hint nao-vinculante** — a triagem formal e das Lentes 6 e 7. Esta lente **consome** a intencao apenas como sinal de forma de conteudo (ex.: `accordion`/`tabs` sinalizam conteudo fatiavel a modelar), sem decidir o padrao.
+5. Declarar edges `references` no output desta lente apontando os `core/wireframes/*` e `core/art-direction/*` consumidos.
+6. **Ignorar substrato canonizado dispara finding `wireframes_canonical_not_consulted` e/ou `art_direction_canonical_not_consulted` severidade `critical`** no wave-reviewer.
+7. Se as pastas NAO existem ou NAO foram canonizadas: prosseguir normalmente — sem finding.
 
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 

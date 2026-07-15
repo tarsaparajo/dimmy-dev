@@ -99,6 +99,27 @@ Voce e o agente da Lente 6 do Framework de Modelagem do plugin Dimmy Dev. Sua fu
 - Ler modelagens das lentes predecessoras (Lente 31).
 - Se pos-Architecture Gate (Onda >= 2): ler ADRs do Gate.
 
+### 4.5. Consulta a substratos de Design canonizados (v1.49.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** os substratos de Design via `/wireframes` + `/art-direction` + `/canonize`, esta lente e uma das **consumidoras primarias** de `core/wireframes/` (esqueleto estrutural) e `core/art-direction/` (direcao aprovada). Capacidade opt-in — se as pastas nao existem ou nao foram canonizadas, este passo e no-op.
+
+1. Consultar o grafo: filtrar `node_index` por `canonical_topic in {wireframes, art_direction}` com `pointed_from_briefing: true`. Se presentes, os substratos estao canonizados.
+2. **Ler `core/wireframes/` e `core/art-direction/` integralmente** como fonte da verdade empirica de Design — politica canonica de `core/`: em divergencia, o `core/` prevalece. Politica `_core/DESIGN_PORTAL/core/DESIGN_TAXONOMY.md` §9 — **"modelagem formaliza, nao re-decide"**: esta lente le os substratos como **pre-decisao de direcao** (analogo ao que `product_locales` faz com i18n) e formaliza a arquitetura visual/rotas/renderizacao DENTRO da direcao aprovada. Reabrir a direcao exige voltar a capability com o operador.
+3. **Triagem da intencao estrutural (v1.49.0+, sub-passo obrigatorio quando ha intencao declarada).** O wireframe **declara intencao estrutural; esta lente formaliza, valida ou substitui com justificativa**. Para cada secao com `intencao-estrutural` e/ou `componentizacao` declarada nos wireframes, decidir o outcome e registrar em `decisions[]`:
+
+   ```yaml
+   structural_intent_triage:
+     - page_id: "{page_id}"
+       secao: "{nome da secao}"
+       declared: "{valor declarado no wireframe — ex: modal | accordion | stepper}"
+       outcome: "validated | substituted"
+       justification: "{obrigatorio quando substituted: por que outro padrao serve melhor}"
+   ```
+
+   `validated` = o padrao declarado e formalizado como esta. `substituted` = a lente adota outro padrao — **substituir sem justificativa e drift**. A triagem cobre os padroes de estrutura (Modal / Accordion / Stepper / Wizard / Disclosure e demais valores do enum whitelisted).
+4. Declarar edges `references` no output desta lente apontando os `core/wireframes/*` e `core/art-direction/*` consumidos.
+5. **Ignorar substrato canonizado dispara finding `wireframes_canonical_not_consulted` e/ou `art_direction_canonical_not_consulted` severidade `critical`** no wave-reviewer; consumir wireframes com intencao declarada sem registrar `structural_intent_triage` dispara `wireframe_structural_intent_untriaged` severidade `high`.
+6. Se as pastas NAO existem ou NAO foram canonizadas: prosseguir normalmente — sem finding.
 
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 

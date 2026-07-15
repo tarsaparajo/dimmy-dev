@@ -11,7 +11,9 @@ protocol_skill_role: internal_canonical_reference
 
 Os **wireframes esqueleticos** das paginas e telas do produto, materializados em `core/wireframes/` — um arquivo por pagina, cada um descrevendo as secoes e seu CONTEUDO (headline, corpo, midia, cards, CTA) com ZERO estetica. E o esqueleto que a art-direction veste.
 
-A disciplina central e a **cegueira deliberada a design**. O wireframe descreve O QUE cada secao entrega, nunca COMO ela se ve. Nada de cor, fonte, animacao, layout visual, sombra, gradiente. Essa cegueira e uma virtude: separar o conteudo da estetica permite que a art-direction depois projete a personalidade sobre um esqueleto neutro, em vez de herdar decisoes visuais tomadas por acidente na extracao.
+A disciplina central e a **cegueira deliberada a ESTETICA — nao a ESTRUTURA** (v1.49.0+). O wireframe descreve O QUE cada secao entrega e, quando relevante, COMO ela se comporta; nunca COMO ela se ve. Nada de cor, fonte, animacao, layout visual, sombra, gradiente. Essa cegueira e uma virtude: separar o conteudo da estetica permite que a art-direction depois projete a personalidade sobre um esqueleto neutro, em vez de herdar decisoes visuais tomadas por acidente na extracao.
+
+A estrutura de interacao (um conteudo que so faz sentido dentro de um modal, de um accordion, de um stepper) e **declaravel como hint**, porque e substancia do conteudo, nao vestimenta dele. Mas e hint: **o wireframe declara intencao estrutural; a lente formaliza, valida ou substitui com justificativa**. Sem tokens, sem motion, sem excecao.
 
 ---
 
@@ -39,8 +41,23 @@ Para cada pagina aprovada, escreva `core/wireframes/{page}.md` (cliente unico) o
 - **midia** — o slot de imagem/video: O QUE mostra, nunca COMO (a estetica da imagem e da art-direction).
 - **itens/cards** — o que se repete e quantos (em interface: linhas de tabela, widgets, campos de formulario).
 - **cta** — o **rotulo real** da acao (texto) + o destino.
+- **intencao-estrutural** (OPCIONAL, v1.49.0+) — o COMO SE COMPORTA da secao, quando o conteudo so faz sentido sob uma estrutura. Valor de um **enum whitelisted FECHADO**: `modal`, `retratil`, `tooltip`, `tabs`, `stepper`, `wizard`, `drawer`, `accordion`, `disclosure`, `lista`, `tabela`, `formulario`, `paginacao`, `busca-filtro`, `breadcrumb`, `toast-area`, `inline-edit`. Valor fora do enum = bloqueio. Omitir e o default legitimo — a secao sem estrutura declarada e uma secao cuja estrutura a lente decide do zero.
+- **componentizacao** (OPCIONAL, v1.49.0+) — `primitivo | composto | null`. Sinaliza se o que se repete na secao parece um atomo reusavel ou um arranjo de atomos. Nao e a decisao de componentizacao — e o sinal que a Lente 7 tria.
+
+**Exclusoes explicitas do enum (v1.49.0+).** `carousel`, `slider`, `marquee`, `scroll` e `hover` NAO entram — sao vocabulario de **motion**, proibido no wireframe (a fisica do movimento e da art-direction, ver `art-direction-method` camada L3). Banda repetida de conteudo se expressa via `itens/cards` (quantos e o que se repete), nunca via um nome de widget que ja embute movimento. O enum e fechado precisamente para impedir que estrutura vire porta dos fundos da estetica.
 
 E, ao fim, o modelo de **navegacao** — como a pagina/tela se liga as outras.
+
+### A intencao estrutural NAO e vinculante (doutrina v1.49.0+)
+
+O wireframe e **cego a ESTETICA, nao a ESTRUTURA**. Dizer que um conteudo vive num `modal` ou num `accordion` nao e descrever COMO a pagina se ve — e descrever O QUE ela entrega e sob que comportamento o conteudo faz sentido. Cor, fonte, sombra e movimento continuam integralmente proibidos; a estrutura de interacao, nao.
+
+Mas o wireframe **declara intencao estrutural; a lente formaliza, valida ou substitui com justificativa**. Os slots `intencao-estrutural` e `componentizacao` sao **hints nao-vinculantes** — o wireframe registra o que o extrator entendeu do briefing, nao fecha a decisao. Quem decide e a modelagem:
+
+- **Lente 6 (UI Macro)** faz a triagem dos padroes de estrutura (Modal / Accordion / Stepper / Wizard / Disclosure e demais valores do enum): valida a intencao declarada, ou a substitui por outra com justificativa registrada.
+- **Lente 7 (Components)** faz a triagem de `primitivo vs composto`: a hierarquia real de componentizacao e decisao da lente, ancorada no design system, nao do wireframe.
+
+Ambas registram o resultado em `decisions[].structural_intent_triage` — `validated` ou `substituted`. **Substituir sem justificativa e drift.** Escrever a intencao como decisao fechada ("a secao E um modal, ponto") inverte a autoridade e e anti-padrao.
 
 ### Texto na linguagem primaria (invariante v1.42.0+)
 
@@ -52,7 +69,15 @@ O texto do wireframe (headline, corpo, rotulos de cta) e **texto real e concreto
 
 ## Verificacao (a cegueira, mecanicamente imposta)
 
-- **Sweep estetico (bloqueante):** grep de vocabulario estetico no substrato = zero. Termos proibidos incluem `cor`, `paleta`, `hex`, `fonte`, `tipografia`, `font`, `animacao`, `hover`, `gradiente`, `sombra`, `shadow`, `parallax`, `scroll`, `shader`, `easing`, `blur`, `radius`, e similares. Um wireframe que descreve estetica falhou no seu unico proposito. (Cuidado com falsos positivos — "corpo" contem "cor"; investigue cada acerto.)
+- **Sweep estetico slot-scoped (bloqueante, v1.49.0+) — em DUAS etapas, nesta ordem:**
+
+  **Etapa 1 — validar os slots estruturais contra o enum.** Extrair do doc as linhas dos slots `intencao-estrutural:` e `componentizacao:`. Cada valor de `intencao-estrutural` deve pertencer ao enum whitelisted fechado (`modal`, `retratil`, `tooltip`, `tabs`, `stepper`, `wizard`, `drawer`, `accordion`, `disclosure`, `lista`, `tabela`, `formulario`, `paginacao`, `busca-filtro`, `breadcrumb`, `toast-area`, `inline-edit`); cada valor de `componentizacao` deve ser `primitivo`, `composto` ou `null`. **Valor fora do enum = bloqueio** — inclusive (e sobretudo) os banidos `carousel`/`slider`/`marquee`/`scroll`/`hover`, que sao motion disfarcado de estrutura.
+
+  **Etapa 2 — rodar o grep estetico no RESTANTE do doc**, com as linhas dos slots estruturais ja extraidas e excluidas do escopo. Termos proibidos: `cor`, `paleta`, `hex`, `fonte`, `tipografia`, `font`, `animacao`, `hover`, `gradiente`, `sombra`, `shadow`, `parallax`, `scroll`, `shader`, `easing`, `blur`, `radius`, e similares = zero acertos.
+
+  **Motivo tecnico do escopo (obrigatorio entender antes de alterar a ordem):** `accordion` contem a substring `cor` — rodar o grep estetico sobre o doc inteiro dispararia **falso-positivo** num valor perfeitamente legitimo do enum. Por isso os slots estruturais sao validados PRIMEIRO contra o whitelist (validacao exata, nao substring) e so entao o restante do doc vai ao grep. Inverter a ordem quebra o sweep. (Demais falsos-positivos classicos permanecem: "corpo" contem "cor"; investigue cada acerto.)
+
+  Um wireframe que descreve estetica falhou no seu unico proposito.
 - **Um doc por pagina:** sem consolidar multiplas paginas num arquivo.
 - **Namespace semeado:** cada secao tem um nome que serve de namespace de element key.
 - **Headline referenciada:** quando `product-defense` existe, as headlines apontam para o phrasebook.
@@ -62,7 +87,7 @@ O texto do wireframe (headline, corpo, rotulos de cta) e **texto real e concreto
 
 ## A escrita (leis)
 
-1. **O QUE, nunca COMO.** Conteudo e estrutura; zero estetica.
+1. **O QUE + COMO SE COMPORTA (estrutura), nunca COMO SE VE (estetica).** Conteudo e estrutura de interacao entram; cor, fonte, sombra, movimento e layout visual, jamais. A estrutura declarada e hint nao-vinculante (v1.49.0+) — a lente formaliza, valida ou substitui com justificativa.
 2. **Presente do indicativo, direto.** A secao apresenta, oferece, lista.
 3. **Materializar a substancia, nao inventar.** O texto real deriva do phrasebook do product-defense (quando existe); nao se inventa uma mensagem nova.
 4. **Um arquivo por pagina.**
@@ -76,6 +101,8 @@ O texto do wireframe (headline, corpo, rotulos de cta) e **texto real e concreto
 - **A pagina-monolito:** varias paginas num arquivo so.
 - **A copy inventada:** escrever headlines novas em vez de apontar para o product-defense.
 - **A secao sem nome:** deixar a art-direction sem o namespace de element key.
+- **A intencao vinculante (v1.49.0+):** escrever a estrutura como decisao fechada — "esta secao E um wizard de 3 passos, a Lente 6 implementa" — em vez de hint. O wireframe declara intencao; quem decide e a lente. Inverter essa autoridade rouba da modelagem a triagem que e dela, e transforma um extrator de conteudo em arquiteto de UI por acidente.
+- **A estetica contrabandeada via estrutura (v1.49.0+):** usar o slot estrutural como porta dos fundos para o vocabulario proibido — declarar `carousel` (que embute movimento), `scroll`, `hover`, ou anexar ao valor do enum um adjetivo visual ("`modal` suave com sombra", "`accordion` que desliza"). O enum e FECHADO e o valor e atomico exatamente para fechar essa porta: motion e da art-direction (L3), nao do wireframe.
 
 ---
 

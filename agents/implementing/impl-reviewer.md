@@ -124,8 +124,9 @@ Quando a task cobre uma pagina/rota com `core/art-direction/` canonizada, compar
 
 - **Element keys** presentes e nomeados conforme o inventario (`_element-keys.md`).
 - **Tokens por secao** aplicados (cor/tipo/espaco derivados de `03-brand-decisions.md`, nao hardcoded).
-- **Motion** implementado conforme narrado (reveals, pinned scenes, micro-interacoes) COM o caminho de degradacao `prefers-reduced-motion` e a passada mobile.
+- **Motion** implementado conforme narrado (reveals, pinned scenes, micro-interacoes) COM o caminho de degradacao `prefers-reduced-motion` e a passada mobile. (v1.49.0+) Motion acima ou abaixo do `expression_level` declarado da pagina sem ADR local = mesma quebra de fidelidade.
 - **Imagens** conforme o modo (assets reais de `assets/` OU placeholder fiel).
+- **Fidelidade de asset (v1.49.0+).** Quando a implementacao consome ativo de imagem da art-direction, verificar contra o `asset_spec` do slot: **formato** entregue == `format`; **transparencia** == `transparency_required` (canal alpha e fato de METADATA do arquivo — nao inferir por leitura visual); **dimensoes** coerentes com `target_dimensions`; e o arquivo consumido == `target_filename` quando o manifesto define renomeacao. Verificar tambem que toda entrada do `_asset-treatments.md` referente aos assets consumidos esta `done` (ou `waived` com registro) — asset `pending` em codigo e quebra de contrato. Divergencia sem ADR local que a justifique dobra em **`art_direction_fidelity_gap`** (mesma regra da simplificacao de reveal/pinned scene/shader) — **nao ha finding novo**.
 
 Divergencia (reveal simplificado, pinned scene achatada, shader trocado por estatico, token hardcoded) sem um ADR local que a justifique e **finding `art_direction_fidelity_gap`** (severidade `high`; nao bloqueia DoD por si so, mas exige ack do operador — o operador pode aceitar a simplificacao ou exigir a fidelidade). A fidelidade e contrato, nao inspiracao.
 
@@ -185,6 +186,16 @@ Quando a task **produz ou consome uma fronteira de API** (endpoint, evento assin
 - **Fronteira:** a **especificacao** do contrato e autoridade da Lente 12 (nao e reescrita aqui); o **enforcement no pipeline** (breaking-change detection como gate de CI) e do `core/devops/` `ci-quality-gates` (finding `devops_fidelity_gap`). Este finding cobre a **fidelidade de implementacao/teste/versionamento** do contrato no codigo.
 
 A verificacao usa a skill `api-contract-protocol` como referencia; a pratica concreta de ferramenta (Pact, schema registry) e resolvida pela stack do Stack Gate + Context7. A fidelidade e contrato, nao inspiracao.
+
+### 3.11. Verificar cobertura de Storybook e consumo do catalogo (v1.49.0+)
+
+Quando o **ADR de design tooling do Stack Gate registra `storybook: adopted`** e a task toca superficie de UI, verificar que o catalogo de componentes permanece integro — que ele reflete o que existe no codigo, e que o codigo consome o que ele ja cataloga. Com `storybook: declined` ou ADR ausente (projeto legado), a secao inteira e no-op: nao emitir finding.
+
+- **Cobertura de story (story-per-component):** todo componente de UI **criado ou modificado** pela task tem sua `.stories` co-produzida (`impl-executor` §2.5)? Story ausente, ou story desatualizada quando **variantes/estados mudaram** (variante nova sem story, estado L3 de motion narrado na `core/art-direction/` sem story correspondente), sem ADR local que justifique = **finding `storybook_coverage_gap`** (severidade `high`; nao bloqueia DoD por si so, exige ack do operador). Componente fora do catalogo e componente que a visao holistica do design system nao enxerga.
+- **Bypass de catalogo (component-first assembly):** a pagina implementada **re-implementa ad-hoc** um componente que **JA esta catalogado** (presente em `lens-07.md#component_catalog_by_sub_ds[]` e/ou com story no app) em vez de consumi-lo, sem ADR local? = **finding `storybook_catalog_bypass`** (severidade `high`; exige ack do operador). Verificar contra os componentes que o `impl-frontend` sinalizou explicitamente para a pagina. **Nao emitir** quando o componente ainda nao existe no catalogo: construi-lo e cataloga-lo e o caminho certo em greenfield — o finding cobre duplicacao, nao criacao.
+- **Fronteira:** a **decisao** de adotar Storybook e do Stack Gate (nao e reaberta aqui); a **estrategia** (`shared_with_toolbar` vs `isolated_per_sub_ds`) e da Lente 6/7; o **backfill** de catalogo legado e do `/storybook` (ferramenta de auditoria), nao deste finding. Este cobre a integridade do catalogo **na task revisada**. A fidelidade estetica das stories a art-direction segue em `art_direction_fidelity_gap`.
+
+A verificacao consulta o ADR de stack + `lens-07.md#component_catalog_by_sub_ds[]` + `core/art-direction/_element-keys.md` (quando canonizada) como referencia. O catalogo e contrato, nao inspiracao.
 
 ### 3. Verificar em multiplos niveis
 

@@ -21,7 +21,7 @@ O usuario quer executar o Stack Decision Gate, que fica entre a Onda 7 e a Fase 
 5. Se pre-requisitos nao atendidos, alertar e listar o que falta.
 6. **Snapshot freshness gate (P16, ANTES do write):** invocar `/brain-map check`. Se reportar diff (`stale=true`), pausar e oferecer ao usuario: (a) `/brain-map rebuild` antes de prosseguir (recomendado), ou (b) prosseguir registrando `evidence.graph_snapshot.stale_at_read: true` (auditavel). Capturar `run_id` corrente de `_graph/index.yaml` e `consulted_at` ISO-8601 — o agente DEVE incluir `evidence.graph_snapshot.run_id` no frontmatter de cada ADR de stack gerado.
 7. Acionar o agente `stack-gate`.
-8. O agente retroanalisa todas as modelagens das Ondas 0-7 e os ADRs do Architecture Gate para definir a stack tecnologica.
+8. O agente retroanalisa todas as modelagens das Ondas 0-7 e os ADRs do Architecture Gate para definir a stack tecnologica. **(v1.49.0+)** Havendo web client na decisao da Lente 7 (cruzada com a Lente 31), o agente surfa explicitamente a decisao de Storybook (default recomendado: adotar; operador pode recusar) e registra `storybook: adopted | declined` + racional no ADR de design tooling — o contrato que `/storybook` e `impl-executor` leem a jusante.
 9. Em branch + `reopen`: human-gate em duas etapas com justificativa registrada antes de invalidar ADR canonico.
 10. Decisoes de stack sao geradas em `{brain}/gates/stack/` (trunk) ou `{brain}/gates/branches/{slug}/stack/` (branch), com `evidence.graph_snapshot` preenchido (P16, v1.2.0+).
 11. Atualizar progresso da track ativa em `metadata.yaml#tracks` (v0.12.0+):

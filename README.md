@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.48.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.49.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -281,9 +281,9 @@ O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder**
 #### Implementing
 | Comando | O que faz |
 |---------|-----------|
-| `/implement` | Executa uma task no ciclo testes → código → verificação. |
+| `/implement` | Executa uma task no ciclo testes → código → verificação. Quando o Stack Gate adota Storybook, a story é co-produzida com cada componente e as páginas montam a partir do catálogo. |
 | `/review` | Revisa a implementação contra a spec. |
-| `/storybook` | Gera o storybook dos componentes. |
+| `/storybook` | Backfill e auditoria do catálogo de stories (a produção primária acontece no `/implement`). |
 | `/qa` | Ciclo de QA estruturado (feature, regression, smoke, task). |
 | `/readiness launch` | Gate consultivo de go-live, depois do `/qa` e antes de subir para produção — agrega DoD, segurança, DevOps, eval, QA, reviews e bug-log. |
 
@@ -317,9 +317,9 @@ O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder**
 | `/design` | Orquestrador do grupo de Design — percorre a sequência `/product-defense` → `/brand` → `/wireframes` → `/art-direction` com gates (`/design status` mostra o estado). |
 | `/product-defense` | Product Defense — tese, mapa de objeções e léxico canônico multilíngue em `core/product-defense/`. |
 | `/brand` | Brand Identity — mini-pipeline de marca em camadas B0–B6 (arquétipos-lente) em `core/brand/`. |
-| `/wireframes` | Wireframe Extraction — páginas/telas do produto (esqueleto de conteúdo, cego à estética) em `core/wireframes/`. |
-| `/art-direction` | Front-end Art Direction — veste os wireframes com a personalidade da marca em camadas L0–L4 (tokens, motion, mobile) em `core/art-direction/`. |
-| `/brand-assets` | Brand Asset Generation — gera ativos de imagem intencionais (prompt à mão + QA com vision). |
+| `/wireframes` | Wireframe Extraction — páginas/telas do produto (esqueleto de conteúdo, cego à estética) em `core/wireframes/`. Declara **intenção estrutural** não-vinculante (modal, retrátil, tabs, lista…) + componentização (primitivo/composto), que as Lentes 6/7 triam. |
+| `/art-direction` | Front-end Art Direction — veste os wireframes com a personalidade da marca em camadas L0–L4 (tokens, motion, mobile) em `core/art-direction/`. Páginas de marketing decidem o **expression level** (`restrained \| balanced \| authorial`) no gate L0, calibrando o orçamento de motion. |
+| `/brand-assets` | Brand Asset Generation — gera ativos de imagem intencionais via OpenRouter (prompt à mão + QA com vision, incluindo passada de harmonia da coleção). Tratamento que o gerador não faz (recorte de fundo, still→vídeo) vira fila human-in-the-loop em `_asset-treatments.md`. |
 
 #### Brain & grafo
 | Comando | O que faz |

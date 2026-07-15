@@ -2,7 +2,7 @@
 
 **Tipo:** Indice canonico da pasta `_core/DESIGN_PORTAL/`.
 **Consumidores primarios:** `brand-designer`, `art-director`, `wireframe-extractor`, `product-defense-writer`, `brand-asset-producer` (agentes do grupo transversal de Design), via as skills de metodo (`brand-method`, `art-direction-method`, `wireframe-method`, `product-defense-method`, `image-prompt-craft`).
-**Consumidores secundarios:** `lens-06-ui-macro`, `lens-07-components`, `lens-05-experience`, `lens-24-positioning` (quando substratos de design canonizados existem), `impl-frontend` (via protocolos tecnicos de implementacao), `portal-reviewer` (auditoria opcional).
+**Consumidores secundarios:** `lens-06-ui-macro`, `lens-07-components`, `lens-05-experience`, `lens-24-positioning` (quando substratos de design canonizados existem), `impl-frontend` (via protocolos tecnicos de implementacao), `impl-executor` + `/storybook` (story co-produzida e backfill do catalogo — v1.49.0+), `portal-reviewer` (auditoria opcional).
 
 ---
 
@@ -107,6 +107,7 @@ Cada familia tem um `_index.md` com uma tabela de **descritores semanticos**: um
 | `/wireframes` | (nenhuma — wireframe e deliberadamente cego a estetica) | — |
 | `/art-direction` | page-paradigms **ou** interface-archetypes (L0, por superficie marketing/interface), motion-archetypes (L3, incl. os 2 de interface), imagery-archetypes (L2, slots de imagem) | por camada |
 | `/brand-assets` | imagery-archetypes (via `image-prompt-craft`) | por geracao |
+| `/storybook` (backfill/auditoria) + `impl-executor` (story co-produzida, v1.49.0+) | (nenhuma familia — consome `core/art-direction/` canonizada: element keys, tokens por secao, estados L3 de motion) | por componente |
 
 **Sempre consultar antes de qualquer familia:** `core/DESIGN_TAXONOMY.md` (vocabulario) + `core/LENS_APPLICATION_PROTOCOL.md` (metodo de projecao). As skills de metodo de cada capability ja embutem essa ordem.
 

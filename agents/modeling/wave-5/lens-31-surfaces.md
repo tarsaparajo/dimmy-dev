@@ -93,6 +93,16 @@ Voce e o agente da Lente 31 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 - Ler modelagens das lentes predecessoras (Lente 5).
 - Se pos-Architecture Gate (Onda >= 2): ler ADRs do Gate.
 
+### 4.5. Consulta a substratos de Design canonizados (v1.49.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** os wireframes via `/wireframes` + `/canonize core/wireframes/`, esta lente e uma das **consumidoras** de `core/wireframes/` — o inventario de paginas/telas e sua particao por cliente sao o mapa concreto das superficies. Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: filtrar `node_index` por `canonical_topic in {wireframes}` com `pointed_from_briefing: true`. Se presentes, os wireframes estao canonizados.
+2. **Ler `core/wireframes/` integralmente** (README com o mapa de paginas + modelo de navegacao + os `{page}.md` de cada superficie) como fonte da verdade empirica das superficies — politica canonica de `core/`: em divergencia, o `core/` prevalece. Politica `_core/DESIGN_PORTAL/core/DESIGN_TAXONOMY.md` §9 — **"modelagem formaliza, nao re-decide"**: esta lente le o substrato como **pre-decisao de direcao** e formaliza multi-superficie/distribuicao/ciclo de vida DENTRO do inventario aprovado. A particao `core/wireframes/{client}/` espelha as superficies declaradas em `metadata.yaml#applications.frontend.clients`; a navegacao do wireframe e o grafo real de rotas entre telas.
+3. **A intencao estrutural declarada nos wireframes e hint nao-vinculante** — a triagem formal e das Lentes 6 (padroes de estrutura) e 7 (primitivo vs composto). Esta lente **consome** a intencao apenas como sinal de superficie (ex.: `drawer`/`modal` sinalizam comportamento de shell a considerar no ciclo de vida da tela), sem decidir o padrao.
+4. Declarar edges `references` no output desta lente apontando os `core/wireframes/*` consumidos.
+5. **Ignorar `core/wireframes/` canonizado dispara finding `wireframes_canonical_not_consulted` severidade `critical`** no wave-reviewer.
+6. Se a pasta NAO existe ou NAO foi canonizada: prosseguir normalmente — sem finding.
 
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 

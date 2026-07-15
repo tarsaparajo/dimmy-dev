@@ -20,6 +20,7 @@ page_id: "{slug-da-pagina} | null"              # so quando art_doc_kind: page (
 client: "{client-id} | null"                    # particao por superficie (metadata.applications.frontend.clients)
 surface_kind: "marketing | interface | null"   # v1.42.0+ — marketing (site) vs interface (dashboard/app/auth). so em paradigm_map e page
 brand_presence: "quiet | subtle | expressive | null"  # v1.42.0+ — so paginas de interface: quanto da marca transparece (DESIGN_TAXONOMY 5c)
+expression_level: "restrained | balanced | authorial | null"  # v1.49.0+ — so paginas de marketing (interface usa brand_presence); decidido no gate L0
 layer_progress: "L0 | L1 | L2 | L3 | L4 | complete"  # camada corrente (lido por /design status)
 image_mode: "generated | placeholder"           # gate de modo de imagem (decidido no inicio da art-direction)
 enrichment_status: "listed_only | fully_enriched | canonized"
@@ -53,6 +54,7 @@ core/art-direction/
 │   ├── {page}.md           #   L1-L4 por secao: arco da pagina, art-direction milimetrica, tokens por secao,
 │   └── ...                 #   motion por secao, passada mobile, resultado inegociavel (art_doc_kind: page)
 └── assets/                 # Ativos de imagem gerados por secao (v1.41.0+ — versionados) + sidecars .md
+    ├── _asset-treatments.md #   manifesto de tratamento humano (v1.49.0+, lazy — schema asset-treatments-schema.md)
     ├── {slug}.{webp|png}   #   (herdam canonical_topic: art_direction do pai)
     └── {slug}.md           #   sidecar (schema brand-asset-sidecar-schema.md)
 ```
@@ -66,7 +68,7 @@ core/art-direction/
 ```markdown
 # Art Direction — {Nome da pagina} ({page_id})
 
-**Superficie:** {marketing | interface}. **Paradigma/shell:** {herdado do 00-paradigm-map}. **Modo de imagem:** {generated | placeholder}. {se interface: **Brand presence:** {quiet | subtle | expressive}.}
+**Superficie:** {marketing | interface}. **Paradigma/shell:** {herdado do 00-paradigm-map}. **Modo de imagem:** {generated | placeholder}. {se interface: **Brand presence:** {quiet | subtle | expressive}.} {se marketing: **Expression level:** {restrained | balanced | authorial}.}
 
 ## Arco da pagina (L1)
 {Densidade, espaco negativo, drama de escala tipografica, arco de contraste entre secoes.
@@ -86,6 +88,16 @@ tokens:
     color: {semantic-token-name}
     type: {semantic-token-name}
     space: {semantic-token-name}
+```
+
+```yaml
+# spec de asset por slot de imagem (L2, v1.49.0+) — so em image_mode: generated
+asset_spec:
+  element_key: "{secao}.{slot}"
+  format: {webp | png | mp4}
+  transparency_required: {true | false}
+  target_dimensions: "{ex: 1536x1024 | aspect 16:9}"
+  video_intent: {none | still_to_video}
 ```
 
 **Texto final (por element key textual):** {o texto do wireframe (linguagem primaria) adaptado
@@ -117,3 +129,5 @@ tokens:
 6. **Anti-copia de referencia:** nenhuma decisao ancora em referencia de inspiracao do operador sem ordem explicita.
 7. **Texto final por element key textual** (v1.42.0+): presente, na linguagem primaria, fiel ao phrasebook na mensagem (forma adaptavel).
 8. **Superficie e brand presence** (v1.42.0+): `surface_kind` em toda pagina; `brand_presence` em toda pagina de interface (nunca default); interface decupada por regiao + estados.
+9. **Expression level** (v1.49.0+): `expression_level` em toda pagina de marketing, decidido no gate L0 (proposta derivada do espectro de expressividade da marca — nunca default silencioso); o motion do L3 e coerente com o dial (`authorial` = repertorio pleno; `balanced` = reveals + um momento-assinatura; `restrained` = reveals + micro-interacoes). Motion fora do dial e drift.
+10. **Spec de asset e tratamento humano** (v1.49.0+): em `image_mode: generated`, todo slot de imagem carrega `asset_spec` completo (`element_key`, `format`, `transparency_required`, `target_dimensions`, `video_intent`). Slot cujo `asset_spec` o gerador **nao cumpre integralmente** — `video_intent: still_to_video`, compositing, ou transparencia recusada mesmo com `--background transparent` — exige entrada OBRIGATORIA no manifesto `assets/_asset-treatments.md` (`schemas/core/asset-treatments-schema.md`), com `instruction` + `target_filename` + `status`. Still crua entregue como final, sem entrada no manifesto, e drift: quem consome asset le o STATUS, e `pending` nao vira codigo.

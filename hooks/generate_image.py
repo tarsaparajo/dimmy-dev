@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""generate_image.py — geracao de ativo de imagem via API de imagem da OpenAI (v1.41.0+).
+"""generate_image.py — geracao de ativo de imagem via API de imagem do OpenRouter (v1.41.0+).
 
 Sub-capacidade do grupo transversal de Design (Brand & Front-end). O agente
 `brand-asset-producer` (skill /brand-assets) escreve o PROMPT a mao (nivel de direcao
@@ -12,7 +12,7 @@ imagem — o output vem em base64 e e gravado byte-a-byte).
 
 ## Chave da API (NUNCA persistida)
 
-A chave e lida EXCLUSIVAMENTE da variavel de ambiente OPENAI_API_KEY (o operador a
+A chave e lida EXCLUSIVAMENTE da variavel de ambiente OPENROUTER_API_KEY (o operador a
 fornece em conversa; e uma chave rotacionavel). A chave:
 - NUNCA e aceita por flag de linha de comando (flags vazam em listagens de processo).
 - NUNCA e lida de arquivo, escrita em disco, gravada em sidecar/log, nem ecoada.
@@ -20,15 +20,20 @@ fornece em conversa; e uma chave rotacionavel). A chave:
 
 ## Uso
 
-    OPENAI_API_KEY=<chave> python3 hooks/generate_image.py \\
+    OPENROUTER_API_KEY=<chave> python3 hooks/generate_image.py \\
       --model <obrigatorio> \\
       (--prompt-file <path> | --prompt "<texto>") \\
       --out <dir> [--basename <slug>] [--size 1536x1024] [--quality high] \\
-      [--n 1] [--format webp|png|jpeg] [--retry 2]
+      [--n 1] [--format webp|png|jpeg] [--background transparent|opaque|auto] [--retry 2]
 
-- `--model` e OBRIGATORIO (o operador informa qual modelo de imagem da OpenAI usar).
-  Sem default hardcoded — defaults de modelo apodrecem conforme a API evolui.
+- `--model` e OBRIGATORIO (o operador informa qual slug de modelo do OpenRouter usar —
+  ex: `openai/gpt-image-1`, `google/gemini-2.5-flash-image`, `black-forest-labs/flux.2-pro`).
+  Sem default hardcoded — defaults de modelo apodrecem conforme o catalogo evolui.
 - `--prompt-file` (recomendado — o prompt e multi-paragrafo) ou `--prompt` inline.
+- `--background transparent` exige `--format png|webp` (jpeg nao tem canal alpha) e depende
+  de suporte do modelo escolhido. Cobre o recorte que o gerador CONSEGUE fazer; o que ele
+  nao consegue (video, compositing, borda suja) vira entrada de tratamento humano no
+  manifest `_asset-treatments.md` (ver schemas/core/asset-treatments-schema.md).
 - Salva `{basename}-{nn}.{ext}` em `--out` e imprime os paths absolutos salvos, um por linha.
 
 ## Exit codes
@@ -45,8 +50,9 @@ import time
 import urllib.error
 import urllib.request
 
-API_URL = "https://api.openai.com/v1/images/generations"
+API_URL = "https://openrouter.ai/api/v1/images"
 EXT_BY_FORMAT = {"webp": "webp", "png": "png", "jpeg": "jpg"}
+ALPHA_FORMATS = ("png", "webp")  # jpeg nao tem canal alpha — --background transparent nao se aplica
 
 
 def die(msg, code):
@@ -56,7 +62,7 @@ def die(msg, code):
 
 def parse_args(argv):
     p = argparse.ArgumentParser(add_help=True, prog="generate_image.py")
-    p.add_argument("--model", required=True, help="modelo de imagem da OpenAI (obrigatorio)")
+    p.add_argument("--model", required=True, help="slug de modelo de imagem do OpenRouter (obrigatorio; ex: openai/gpt-image-1)")
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--prompt-file", help="arquivo com o prompt (recomendado — prompt e multi-paragrafo)")
     g.add_argument("--prompt", help="prompt inline")
@@ -66,8 +72,13 @@ def parse_args(argv):
     p.add_argument("--quality", default="high", help="ex: high, medium, low (conforme o modelo)")
     p.add_argument("--n", type=int, default=1, help="quantas imagens gerar (default: 1)")
     p.add_argument("--format", default="webp", choices=list(EXT_BY_FORMAT), help="formato de saida")
+    p.add_argument("--background", choices=["transparent", "opaque", "auto"], default=None,
+                   help="fundo do ativo (transparent exige --format png|webp; depende de suporte do modelo)")
     p.add_argument("--retry", type=int, default=2, help="tentativas em rate-limit (default: 2)")
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    if args.background == "transparent" and args.format not in ALPHA_FORMATS:
+        die(f"--background transparent exige --format png|webp (recebido: {args.format}; jpeg nao tem canal alpha)", 2)
+    return args
 
 
 def read_prompt(args):
@@ -86,10 +97,10 @@ def read_prompt(args):
 
 
 def get_key():
-    key = os.environ.get("OPENAI_API_KEY", "").strip()
+    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     if not key:
-        die("OPENAI_API_KEY nao definida no ambiente. Forneca a chave rotacionavel via variavel "
-            "de ambiente (nunca via arquivo ou flag). Ex: OPENAI_API_KEY=sk-... python3 hooks/generate_image.py ...", 3)
+        die("OPENROUTER_API_KEY nao definida no ambiente. Forneca a chave rotacionavel via variavel "
+            "de ambiente (nunca via arquivo ou flag). Ex: OPENROUTER_API_KEY=sk-or-... python3 hooks/generate_image.py ...", 3)
     return key
 
 
@@ -112,8 +123,8 @@ def call_api(key, payload, retry):
             if e.code in (401, 403):
                 # NAO repassar api_msg em erro de auth: a mensagem da API pode conter a chave
                 # (mascarada ou nao). Mensagem generica e segura por construcao.
-                die(f"autenticacao rejeitada (HTTP {e.code}): chave invalida ou expirada. "
-                    "Gere uma nova chave rotacionavel e reexporte OPENAI_API_KEY.", 3)
+                die(f"autenticacao rejeitada (HTTP {e.code}): chave invalida, expirada ou sem credito. "
+                    "Gere uma nova chave rotacionavel e reexporte OPENROUTER_API_KEY.", 3)
             if e.code == 429:
                 if attempt < retry:
                     wait = int(e.headers.get("Retry-After", 5) or 5)
@@ -143,6 +154,8 @@ def main(argv):
         "quality": args.quality,
         "output_format": args.format,
     }
+    if args.background:
+        payload["background"] = args.background
     result = call_api(key, payload, args.retry)
 
     data = result.get("data") or []

@@ -64,7 +64,12 @@ core/wireframes/
  - corpo: {TEXTO REAL do corpo, na linguagem primaria — o que a secao diz}
  - midia: {slot de imagem/video — O QUE mostra, nao COMO}
  - itens/cards: {lista do que se repete (em interface: linhas/widgets/campos)}
- - CTA: {ROTULO REAL da acao (texto) + destino}}
+ - CTA: {ROTULO REAL da acao (texto) + destino}
+ - intencao-estrutural: {OPCIONAL (v1.49.0+) — enum FECHADO: modal | retratil | tooltip | tabs |
+   stepper | wizard | drawer | accordion | disclosure | lista | tabela | formulario | paginacao |
+   busca-filtro | breadcrumb | toast-area | inline-edit. Hint NAO-VINCULANTE. Sem carousel/
+   slider/marquee/scroll/hover (motion — da art-direction)}
+ - componentizacao: {OPCIONAL (v1.49.0+) — primitivo | composto | null. Hint NAO-VINCULANTE}}
 
 Em telas de INTERFACE (`page_kind: dashboard|app-screen|auth`), o `## {Nome}` e a REGIAO do shell
 (`sidebar`/`topbar`/`canvas`/`table`/`card`/`modal`/`empty-state`...) e o conteudo descreve o que
@@ -79,9 +84,10 @@ a regiao contem (itens de navegacao, colunas, campos), ainda ZERO estetica.
 
 ## Invariantes verificadas (pelo wireframe-method)
 
-1. **Cego a estetica (varredura mecanica bloqueante):** grep de vocabulario estetico = zero — `cor|paleta|hex|fonte|tipografia|font|animacao|hover|gradiente|sombra|shadow|parallax|scroll|shader|easing|blur` e similares. Wireframe descreve O QUE, nunca COMO.
+1. **Cego a estetica, nao a estrutura (varredura mecanica bloqueante, slot-scoped em v1.49.0+):** o sweep roda em DUAS etapas. **(1)** Valida os slots estruturais opcionais contra o **whitelist fechado** — `intencao-estrutural` em `modal|retratil|tooltip|tabs|stepper|wizard|drawer|accordion|disclosure|lista|tabela|formulario|paginacao|busca-filtro|breadcrumb|toast-area|inline-edit` e `componentizacao` em `primitivo|composto|null`; valor fora do enum (incl. `carousel`/`slider`/`marquee`/`scroll`/`hover`, que sao motion) = **bloqueio**. **(2)** So entao roda o grep de vocabulario estetico (`cor|paleta|hex|fonte|tipografia|font|animacao|hover|gradiente|sombra|shadow|parallax|scroll|shader|easing|blur|radius` e similares) = zero acertos, com as linhas dos slots estruturais ja excluidas do escopo. **Motivo tecnico do escopo:** `accordion` contem a substring `cor` e dispararia falso-positivo se o grep varresse o doc inteiro — a validacao por whitelist e exata, o grep e por substring; inverter a ordem quebra o sweep. Wireframe descreve O QUE + COMO SE COMPORTA, nunca COMO SE VE.
 2. **Um doc por pagina:** sem consolidar multiplas paginas num arquivo.
 3. **Namespace de secao semeado:** cada secao tem nome que vira namespace de element key na art-direction.
 4. **Headline aponta para o phrasebook:** quando `core/product-defense/` existe, as headlines referenciam a substancia de copy, nao inventam.
 5. **Inventario com gate:** a lista de paginas passou por human-gate antes do detalhamento.
 6. **Texto real na linguagem primaria (v1.42.0+, Nivel 3):** headline/corpo/cta sao texto concreto na `product_locales.primary` (ortografia completa, com acentos — a prosa descritiva do doc segue Nivel 2 sem acento). Materializa o phrasebook quando product-defense existe; e adaptavel downstream pelo art-director (origem, nao contrato de forma).
+7. **Intencao estrutural NAO-VINCULANTE (v1.49.0+):** os slots `intencao-estrutural` e `componentizacao` sao **hints**, nunca decisoes fechadas — **o wireframe declara intencao estrutural; a lente formaliza, valida ou substitui com justificativa**. A triagem e explicita e obrigatoria nas lentes: **Lente 6 (UI Macro)** tria os padroes de estrutura (Modal/Accordion/Stepper/Wizard/Disclosure e demais valores do enum); **Lente 7 (Components)** tria `primitivo vs composto`. Ambas registram o resultado em `decisions[].structural_intent_triage` (`validated` | `substituted`, com `justification`). Substituir sem justificativa e drift — finding `wireframe_structural_intent_untriaged` severidade `high` no wave-reviewer quando a lente consome wireframes com intencao declarada e nao registra a triagem. Escrever a intencao como decisao fechada inverte a autoridade da modelagem e e anti-padrao.

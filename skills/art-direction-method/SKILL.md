@@ -37,7 +37,9 @@ Decida a fisica de navegacao **por superficie**. Um produto tem duas superficies
 - **Telas de interface** casam `interface-archetypes/_index.md` — a fisica do shell (sidebar/top-nav/focus/data-dense/card-canvas). E, alem do shell, decidem o **brand presence** (DESIGN_TAXONOMY secao 5c): `quiet | subtle | expressive` — o quanto da personalidade da marca transparece na interface. Projetado da substancia (posicionamento + densidade da tarefa), nunca default; o caso comum e `subtle`.
 - **Login/auth** e o **limiar** entre as duas — casa a lente `login-threshold` (carrega mais marca que o dashboard, mais calma que o site).
 
-Escreva `00-paradigm-map.md`: por pagina, o `surface_kind`, o paradigma/shell casado com racional ancorado na marca, e (para interface) o brand presence decidido.
+**Paginas de marketing decidem o `expression_level` no MESMO gate (v1.49.0+).** Alem do paradigma, cada pagina de marketing recebe uma posicao no espectro de expressao (DESIGN_TAXONOMY secao 5d): `restrained | balanced | authorial` — o quanto de expressao e de animacao aquela pagina carrega. E o eixo que deixa a home ser cinematografica enquanto as paginas legais permanecem sobrias, no mesmo projeto e com a mesma marca. A **proposta default e derivada da posicao da marca no espectro de expressividade** (secao 2) — mas e proposta apresentada no gate, NUNCA gravada silenciosamente: como o brand presence, o expression level e projetado da substancia, e a decisao e humana (no gate L0, ou em lote via `--batch-gates`). Registrado por pagina no `00-paradigm-map.md` e no header de cada page doc.
+
+Escreva `00-paradigm-map.md`: por pagina, o `surface_kind`, o paradigma/shell casado com racional ancorado na marca, (para interface) o brand presence decidido, e (para marketing) o expression level decidido.
 
 Este e o gate mais estrutural — o paradigma/shell constrange todas as camadas seguintes (uma cena pinada so existe em paradigmas de marketing que suportam scrubbing; um shell de interface organiza por regioes, nao por secoes narrativas).
 
@@ -63,6 +65,19 @@ O coracao da skill. Para cada secao de cada pagina, escreva a direcao de arte no
 
 **Narrativa de composicao.** A prosa milimetrica: o que o olho encontra primeiro, a hierarquia visual, a relacao figura-fundo, o peso de cada elemento, o enquadramento das imagens. Presente do indicativo, decisao narrada. Para cada slot de imagem, a descricao do que a imagem mostra e do sentimento que carrega (isso alimenta o `image-prompt-craft` no modo generated, ou vira spec de placeholder no modo placeholder).
 
+**Spec de asset por slot de imagem (v1.49.0+, modo `generated`).** A narrativa diz o que a imagem MOSTRA; o `asset_spec` diz o que o arquivo E. Cada slot de imagem em modo `generated` ganha um bloco:
+
+```yaml
+asset_spec:
+  element_key: "{secao}.{slot}"
+  format: webp | png | mp4
+  transparency_required: true | false
+  target_dimensions: "{ex: 1536x1024 | aspect 16:9}"
+  video_intent: none | still_to_video   # still gerada -> humano converte a MP4
+```
+
+O spec e o contrato tecnico do slot: o `brand-asset-producer` o le para escolher `--format`/`--size`/`--background` na geracao, e o `impl-frontend` o entrega ao executor junto com o path do ativo. Um slot que pede o que o gerador nao entrega numa passada — um MP4 (`video_intent: still_to_video`), um compositing, uma transparencia que o modelo recusa — nao vira promessa vaga: vira entrada obrigatoria no manifesto `assets/_asset-treatments.md`, com a instrucao ao operador e o nome de arquivo alvo. Ver `schemas/core/asset-treatments-schema.md`.
+
 **Bloco de tokens da secao.** Um bloco ```yaml por secao com os tokens (cor/tipo/espaco/raio) referenciando os nomes semantic/reference definidos em `03-brand-decisions.md`. NUNCA hex solto — hex solto e decisao de marca contrabandeada. Estes tokens sao a camada component que a lens-07 formaliza depois.
 
 **Texto (final) por elemento textual.** Para cada element key que carrega texto (headline, corpo, rotulo de cta), registre o **texto final** — o texto do wireframe (linguagem primaria) adaptado a direcao de arte. Ver "O texto serve a arte" abaixo. Este e o texto que o implementador usa.
@@ -78,6 +93,8 @@ O coracao da skill. Para cada secao de cada pagina, escreva a direcao de arte no
 ## Camada L3 — Motion
 
 Para cada secao, escreva a subsecao de motion: reveals com a easing personality certa, variantes de split-text, stagger, pinned scenes narradas beat a beat, micro-interacoes de hover por element key. Consulte `motion-archetypes/_index.md`, case <= 3 motions por decisao contra o temperamento de motion da marca e o paradigma do L0. Tudo em vocabulario capability-level — ZERO lib.
+
+**O `expression_level` da pagina governa o orcamento expressivo (v1.49.0+).** Em paginas de marketing, o dial decidido no L0 (DESIGN_TAXONOMY secao 5d) delimita o repertorio disponivel: **`authorial`** libera o repertorio pleno de motion archetypes (pinned/scrubbed scenes, webgl/shader, preloader e page transitions); **`balanced`** admite reveals mais UM momento-assinatura por pagina; **`restrained`** admite reveals e micro-interacoes apenas. **Motion fora do dial e drift** — tanto por excesso (a pinned scene na pagina legal) quanto por falta (a home authorial entregue so com fades). Telas de interface nao usam o dial: o brand presence do L0 e que calibra a dose.
 
 Toda decisao de motion declara sua **degradacao**: o que vira estatico sob prefers-reduced-motion, o que muda no toque. A intencao de degradacao nasce aqui; a regra tecnica vive no protocolo de implementacao.
 
@@ -138,6 +155,8 @@ Antes de sugerir `/canonize`, rode as varreduras. Todas devem ZERAR:
 - **Fidelidade:** toda secao tem "resultado inegociavel".
 - **Texto final presente:** todo element key textual tem um texto final (adaptado do wireframe), na linguagem primaria; a mensagem permanece fiel ao phrasebook (adaptacao de forma, nao de mensagem).
 - **Superficie e brand presence:** toda pagina tem `surface_kind`; toda pagina de interface tem um `brand_presence` decidido (nao default); telas de interface sao decupadas por regiao de shell + estados (empty/loading/error dirigidos).
+- **Expression level (v1.49.0+):** toda pagina de marketing tem um `expression_level` decidido no gate L0 (nunca default silencioso); o motion do L3 e coerente com o dial — nada acima nem abaixo do repertorio que a posicao libera.
+- **Spec de asset (v1.49.0+):** em modo `generated`, todo slot de imagem tem `asset_spec` completo (`element_key`, `format`, `transparency_required`, `target_dimensions`, `video_intent`); todo spec que o gerador nao cumpre integralmente (video, compositing, transparencia recusada) tem entrada correspondente em `assets/_asset-treatments.md`.
 - **Anti-copia:** nenhuma decisao ancora em referencia de inspiracao sem ordem explicita.
 - **Meta-discurso e markers:** grep de `recomendo`/`sugiro`/`poderia`/`talvez` = zero; marcador de continuacao removido.
 
@@ -166,9 +185,11 @@ Falsos positivos existem — investigue cada acerto antes de corrigir.
 - **O copista:** ancorar decisao na referencia de inspiracao em vez de na marca.
 - **A secao sem resultado inegociavel:** deixar o implementador sem o contrato de fidelidade.
 - **O motion decorativo:** aplicar motion sem projetar do temperamento da marca — efeito por efeito.
+- **O slot de imagem sem spec:** descrever o que a imagem mostra e calar sobre o que o arquivo e (formato, transparencia, dimensoes, video) — o implementador herda a ambiguidade.
+- **O tratamento prometido em conversa:** pedir o video ou o recorte ao operador sem gravar a entrada no manifesto — o pedido morre na sessao e o ativo cru vaza para o codigo.
 
 ---
 
 ## Entrega
 
-Os artefatos ficam em `core/art-direction/` conforme `schemas/core/art-direction-artifact-schema.md`: `00-paradigm-map.md`, `pages/{page}.md` (um por pagina), `_motion-language.md`, `_element-keys.md`, `README.md`, `assets/`. Ao fim (L4 concluido, varreduras zeradas), o agente atualiza o `README.md`, roda `/brain-map rebuild` e SUGERE `/canonize core/art-direction/` (e `/canonize core/brand/` se ainda nao feito). O relatorio ao operador destaca o mapa de paradigmas, o modo de imagem escolhido, e os resultados inegociaveis por pagina.
+Os artefatos ficam em `core/art-direction/` conforme `schemas/core/art-direction-artifact-schema.md`: `00-paradigm-map.md`, `pages/{page}.md` (um por pagina), `_motion-language.md`, `_element-keys.md`, `README.md`, `assets/` (com `_asset-treatments.md` quando ha tratamento humano pendente — v1.49.0+). Ao fim (L4 concluido, varreduras zeradas), o agente atualiza o `README.md`, roda `/brain-map rebuild` e SUGERE `/canonize core/art-direction/` (e `/canonize core/brand/` se ainda nao feito). O relatorio ao operador destaca o mapa de paradigmas, o modo de imagem escolhido, e os resultados inegociaveis por pagina.

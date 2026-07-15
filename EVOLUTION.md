@@ -88,6 +88,15 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 **Novo hook `Stop` + novo schema — projetados aos 3 providers.** A release adiciona o hook `Stop` (`hooks/brain_drift_check_hook.py`, check read-only de drift do grafo) e o `schemas/_graph/sqlite-schema.md` (fonte canonica do `brain.db`). Ambos entram na projecao multi-provider: o hook via o adapter de hook de cada provider (Claude `hooks.json`, OpenCode `plugin/dimmy-dev.ts`, Codex `hooks/codex_hook_adapter.py`); o schema como copia verbatim (targets `[claude, opencode, codex]`). Sem mudanca de namespacing. A fronteira de excecao dos underscores semanticos permanece intacta (`_graph/brain.db` e substrato de projeto, nao do plugin). Reprojetado via `node scripts/project-dimmy.mjs --apply`.
 
+## [1.49.0] - 2026-07-15
+
+**Sem mudanca de conformidade multi-provider ou namespacing.**
+
+- A release **Front-end 360** (intencao estrutural nos wireframes + Storybook 360 + dial de expressao de marketing + workflow humano de tratamento de assets) e **feature/doutrina do proprio plugin** — projetada identica em Claude/OpenCode/Codex/Antigravity pela maquinaria existente. Adicao liquida de superficie: **0 agentes novos, 0 skills novas, +1 schema** (`asset-treatments-schema`) e **+1 template** (`asset-treatments.md`), que seguem a projecao das familias irmas; nenhuma superficie nao-padrao e nenhum underscore de namespacing novo.
+- **Provider de geracao de imagem corrigido: OpenRouter (era OpenAI).** `hooks/generate_image.py` migra endpoint (`https://openrouter.ai/api/v1/images`), variavel de ambiente (`OPENROUTER_API_KEY`) e formato do `--model` (slug do OpenRouter), e ganha a flag aditiva `--background`. O hook e **projetado normalmente** (stdlib-only, provider-agnostico, invocado por path literal pelo agente `brand-asset-producer` — nao e hook de evento em `hooks.json`), entao a mudanca nao toca a casca de I/O por provider nem o contrato de projecao. A postura de credencial permanece a mesma e continua conforme: chave so via variavel de ambiente, nunca por flag/arquivo/disco/log/sidecar, e nunca repassada em mensagem de erro de auth.
+- **Fronteira de excecao inalterada** (`_core/NAMESPACING_EXCEPTION_PROTOCOL.md`). Reprojetado via `node scripts/project-dimmy.mjs --apply`.
+- Fora do escopo estreito deste ledger — detalhes em `CHANGELOG.md` [1.49.0].
+
 ## [1.33.0] - 2026-07-06
 
 **Sem mudanca de conformidade multi-provider ou namespacing.**

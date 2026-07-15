@@ -1,6 +1,6 @@
 ---
 name: wireframes
-description: Wireframe Extraction (v1.41.0+) — extrai do briefing (+ product-vision + product-defense) as paginas/telas do produto, um arquivo por pagina, secoes com conteudo puro e ZERO estetica. Gate no inventario de paginas. Semeia o namespace de element keys para a art-direction. Materializa core/wireframes/. Aciona wireframe-extractor. Sugere seguir para /art-direction e/ou /canonize core/wireframes/.
+description: Wireframe Extraction (v1.41.0+) — extrai do briefing (+ product-vision + product-defense) as paginas/telas do produto, um arquivo por pagina, secoes com conteudo puro e ZERO estetica. Gate no inventario de paginas. Semeia o namespace de element keys para a art-direction. (v1.49.0+) Cego a ESTETICA, nao a ESTRUTURA — cada secao pode declarar `intencao-estrutural` (enum fechado) e `componentizacao` como hints NAO-VINCULANTES que as Lentes 6 e 7 formalizam, validam ou substituem com justificativa. Materializa core/wireframes/. Aciona wireframe-extractor. Sugere seguir para /art-direction e/ou /canonize core/wireframes/.
 argument-hint: "[enrich | --client=<id> | refresh]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
@@ -15,7 +15,7 @@ O operador quer extrair os **wireframes esqueleticos** das paginas e telas do pr
 
 O texto do wireframe (headline/corpo/cta) e **texto real na linguagem primaria** do produto (Nivel 3), materializando o phrasebook do product-defense — e objeto adaptavel downstream pelo art-director. Telas de interface (dashboard/app/auth) sao decupadas por regiao de shell.
 
-O wireframe e deliberadamente **cego a estetica**: descreve O QUE cada secao entrega (headline, corpo, midia, cards, CTA), nunca COMO ela se ve. O nome de cada secao semeia o namespace de element keys que a art-direction herda.
+O wireframe e deliberadamente **cego a ESTETICA, nao a ESTRUTURA** (v1.49.0+): descreve O QUE cada secao entrega (headline, corpo, midia, cards, CTA) e, opcionalmente, COMO ela se comporta (`intencao-estrutural` num enum fechado + `componentizacao`), nunca COMO ela se ve. Esses slots estruturais sao **hints nao-vinculantes** — o wireframe declara intencao estrutural; a Lente 6 (UI Macro) e a Lente 7 (Components) formalizam, validam ou substituem com justificativa registrada. O nome de cada secao semeia o namespace de element keys que a art-direction herda.
 
 ## Instrucoes
 

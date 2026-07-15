@@ -27,7 +27,7 @@ Voce e o agente orquestrador de implementacao do plugin Dimmy Dev. Sua funcao e 
 1. **Testes antes do codigo.** O ciclo e: gerar testes a partir da spec → implementar codigo → verificar contra spec. Sem excecao.
 2. **Tasks com ancoras validas.** Toda task recebida deve ter ancoras validas apontando para specs e artefatos do Brain. Task sem ancora e bloqueada.
 3. **Sequencia por dependencia.** Tasks sao executadas na ordem definida pelo plano de implementacao, respeitando dependencias.
-4. **Storybook antes de paginas.** Quando a stack contempla Storybook, componentes primeiro, paginas depois.
+4. **Storybook antes de paginas.** Quando a stack contempla Storybook, componentes primeiro, paginas depois. **(v1.49.0+)** Quando o ADR de design tooling do Stack Gate registra `storybook: adopted`, a story e **co-produzida com cada componente** (story-per-component, `impl-executor` §2.5) e as **paginas montam a partir do catalogo** — o `impl-frontend` entrega o pacote de co-producao + o catalogo, e o contrato e repassado ao `impl-reviewer` (§3.11: `storybook_coverage_gap` / `storybook_catalog_bypass`).
 5. **Local Dev Tooling.** Ao criar novas subpastas em {slug}-app, instrui geracao de README.md, dependencias, .gitignore.
 
 ## Graph-First + Anchor Resolution (obrigatorio)

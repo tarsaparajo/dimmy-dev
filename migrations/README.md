@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
-last_updated: "2026-07-14"
-total_migrations: 62
+last_updated: "2026-07-15"
+total_migrations: 63
 ---
 
 # Migrations Index
@@ -79,6 +79,7 @@ total_migrations: 62
 | 1.45.0 | 1.46.0 | data_vision_capability, data_vision_domains_protocol, lens_03_26_consume_data_vision, impl_data_vision_consumption, data_vision_fidelity_gap_finding | low | true |
 | 1.46.0 | 1.47.0 | launch_readiness_scope, frontend_nfr_fidelity_gap_finding, api_contract_protocol_skill, contract_fidelity_gap_finding, status_transversal_family_display, housekeeping_doc_drift_retification | low | true |
 | 1.47.0 | 1.48.0 | deepen_briefing_depth_auditor, deepen_opacity_classes_protocol, briefing_depth_gaps_open_finding, transversal_family_anti_ordinal_doctrine, coherence_check_category_w, transversal_agents_frontmatter_normalization, architecture_gate_cohesive_runtime_read | low | true |
+| 1.48.0 | 1.49.0 | wireframe_structural_intent, wave5_design_canonical_consumption, storybook_360_coproduction, stack_gate_storybook_reminder, marketing_expression_dial, asset_treatment_workflow, image_provider_openrouter_migration, generate_image_background_flag | low | true |
 
 > **Nota (v1.39.0):** a migracao `v1.38.0-to-v1.39.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — a release corrige a descoberta de comandos no Codex (novo handler `skillsAsSkillsAndPrompts` em `engine/providers/codex-home.js`, que emite `.codex/prompts/<name>.md` para as skills invocaveis — superficie do menu `/`) e no Antigravity (`engine/frontmatter.js` injeta `name:` nas skills que nao carregam, corrigindo 51 skills escondidas como `<plugin>:SKILL`), espelhando global-plugins v2.3.1+v2.3.2. Adiciona guard `projection-drift` (name Antigravity) ao `compliance.js` e pre-wipe de `prompts` no driver. Mudanca 100% plugin-side de projecao (`scope: provider_install`); Claude/OpenCode byte-identicos; nenhum substrato materializado muda. Instalacoes existentes devem reprojetar/reinstalar para ganhar `.codex/prompts/` + `name:` no Antigravity. A migracao so preserva a continuidade da cadeia.
 

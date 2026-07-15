@@ -160,6 +160,24 @@ design system → tokens → componentes → hierarquia
 ```
 Respeitar sub-design-system ativo (marketing, interface, mobile).
 
+**Component-first assembly (v1.49.0+).** Paginas sao **montadas a partir dos componentes catalogados** — o catalogo entregue pelo `impl-frontend` (`component_catalog_by_sub_ds` da Lente 7 + stories existentes no app). Re-implementar ad-hoc, dentro de uma pagina, um componente que **JA esta catalogado** e violacao (`storybook_catalog_bypass`, `impl-reviewer` §3.11): consumir o componente do catalogo, ou — quando ele nao atende — estender o catalogo e registrar ADR local. Componente novo que a pagina exige e extensao de catalogo (com sua story), nunca markup inline duplicado.
+
+A regra e "nao re-implementar o que JA esta catalogado", nao "so usar catalogados": em greenfield o catalogo nasce junto com as primeiras paginas — construir o componente e cataloga-lo E o caminho certo.
+
+### 2.5. Story co-produzida por componente (v1.49.0+, condicional)
+
+**Condicao:** o ADR de design tooling do Stack Gate registra `storybook: adopted` **E** a task cria ou modifica componente de UI. Fora disso, passo inteiro e no-op.
+
+A story e **co-produzida com o componente, na mesma task** — nao e etapa posterior nem responsabilidade exclusiva do `/storybook` (que, v1.49.0+, e ferramenta de backfill e auditoria do catalogo). Componente sem story nasce fora do catalogo, e o catalogo deixa de ser a visao holistica que justifica sua existencia.
+
+1. **Escrever a `.stories`** ao lado do componente (story-per-component), cobrindo: Default, uma story por variante modelada na Lente 7, estados interativos e composicoes relevantes.
+2. **Quando `core/art-direction/` esta canonizada** (o `impl-frontend` entrega o pacote): organizar as stories pelas **element keys** de `_element-keys.md`; consumir os **blocos de token por secao** do page doc; materializar os **estados L3 de motion** como stories (default / hover / reveal / reduced-motion), resolvendo os literais de lib via `skills/animation-implementation-protocol` (que resolve API em runtime via Context7). Mesma doutrina do passo 5.5 do `/storybook` — a rota muda, o contrato nao.
+3. **Sem art-direction canonizada:** story derivada apenas da modelagem (Lente 7 + adjacentes).
+4. **Placement:** conforme o `storybook_strategy` entregue pelo `impl-frontend` — `shared_with_toolbar` (default) ou `isolated_per_sub_ds`.
+5. **Header da story declara `brain_anchor`** para o artefato da Lente 7 + o sub-DS resolvido (mesmo formato do `/storybook`), preservando a auditabilidade Brain <-> Storybook <-> Codigo via `/brain-query consumers`.
+
+Componente tocado sem story co-produzida (ou com story desatualizada quando variantes/estados mudaram) sem ADR local que justifique = `storybook_coverage_gap` (`impl-reviewer` §3.11).
+
 ### 3. Gerar testes
 - Camada deterministica: unit, integration, contract, e2e, property-based.
 - Camada estocastica: golden dataset + suite de evals (NAO testes deterministicos para output de LLM).

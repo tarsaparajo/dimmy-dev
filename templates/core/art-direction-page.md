@@ -4,6 +4,7 @@ canonical_topic: "art_direction"
 art_doc_kind: "page"
 page_id: "{page_id}"
 client: "{client_id}"
+expression_level: "{restrained | balanced | authorial | null}"
 layer_progress: "{L0 | L1 | L2 | L3 | L4 | complete}"
 image_mode: "{generated | placeholder}"
 enrichment_status: "{status}"
@@ -23,6 +24,7 @@ canonical_description: "{1-2 linhas: a direcao de arte desta pagina}"
 
 > **Superficie:** {marketing | interface}. **Paradigma/shell:** {herdado do 00-paradigm-map}. **Modo de imagem:** {generated | placeholder}.
 > {se interface:} **Brand presence:** {quiet | subtle | expressive}.
+> {se marketing:} **Expression level:** {restrained | balanced | authorial}.
 > **CEGA A STACK** — nenhuma lib/framework/propriedade de plataforma. Element keys, nunca tags HTML.
 > **Marketing:** decupa por secao narrativa. **Interface:** decupa por regiao de shell (`sidebar`/`canvas`/`table`/...) + estados (empty/loading/error) como cidadaos.
 
@@ -49,12 +51,27 @@ tokens:
     space: {semantic-token}
 ```
 
+```yaml
+# spec de asset por slot de imagem (L2, v1.49.0+) — so em image_mode: generated.
+# A narrativa acima diz o que a imagem MOSTRA; este bloco diz o que o ARQUIVO e.
+# O que o gerador nao cumprir integralmente (video, compositing, transparencia recusada)
+# vira entrada obrigatoria em assets/_asset-treatments.md.
+asset_spec:
+  element_key: "{secao}.{slot}"
+  format: {webp | png | mp4}
+  transparency_required: {true | false}
+  target_dimensions: "{ex: 1536x1024 | aspect 16:9}"
+  video_intent: {none | still_to_video}
+```
+
 **Texto final (por element key textual):**
 {O texto do wireframe (linguagem primaria) adaptado a direcao de arte — o que o implementador usa.
  Mensagem fiel ao phrasebook; forma do diretor. Ex.: `{secao}.headline` -> "Texto final".}
 
 **Motion (L3):**
-{Marketing: reveals com easing personality, split-text, stagger, pinned scenes narradas.
+{Marketing: reveals com easing personality, split-text, stagger, pinned scenes narradas —
+ respeita o expression_level da pagina (authorial = repertorio pleno; balanced = reveals +
+ UM momento-assinatura; restrained = reveals + micro-interacoes apenas). Motion fora do dial e drift.
  Interface: micro-feedback (hover/press/focus, toasts) + panel-state-transitions (skeleton,
  expansao/colapso), calmo e assinado sutilmente. Vocabulario capability-level, SEM lib.
  Degradacao prefers-reduced-motion: {o que vira estatico}.}
