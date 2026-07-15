@@ -285,6 +285,7 @@ O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder**
 | `/review` | Revisa a implementação contra a spec. |
 | `/storybook` | Gera o storybook dos componentes. |
 | `/qa` | Ciclo de QA estruturado (feature, regression, smoke, task). |
+| `/readiness launch` | Gate consultivo de go-live, depois do `/qa` e antes de subir para produção — agrega DoD, segurança, DevOps, eval, QA, reviews e bug-log. |
 
 #### Evolving
 | Comando | O que faz |
