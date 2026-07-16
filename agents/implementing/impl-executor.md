@@ -154,6 +154,15 @@ E consultar as skills protocolares de producao para o **como**: `skills/harness-
 
 **Fronteira com a rota de entrega (v1.44.0+):** a materializacao de **artefatos de entrega** (IaC, pipelines de CI/CD, config de ambiente, runbooks) NAO e deste agente — e do `impl-devops`, acionado quando a task tem `devops_required: true` (rota paralela a esta). Quando o codigo que ESTE agente escreve consome contrato de entrega (ex.: le config por ambiente, referencia um secret manager, respeita um flag), consultar `core/devops/` (quando canonizado) apenas como **contexto de leitura** — a fidelidade da entrega e verificada em `impl-devops` + `impl-reviewer` §3.6 (`devops_fidelity_gap`), nunca aqui.
 
+### 1.6. Rota de motion/graphics de front-end (v1.51.0+)
+
+Quando a task carrega perfil de front-end com motion ou graphics — detectado por `task.frontend_task_details.motion_class` in `[narrative, immersive]` OU `graphics_class` in `[canvas_2d, webgl_shader, scene_3d]`, OU por âncoras em `core/art-direction/` canonizada cobrindo a superficie —, ler **obrigatoriamente** os protocolos de implementacao correspondentes (a rota que ate v1.50.0 so era acionada dentro do sub-passo 2.5 de Storybook, agora ativada tambem no fluxo principal):
+
+- **`skills/animation-implementation-protocol/SKILL.md`** quando `motion_class` in `[narrative, immersive]` OU `smooth_scroll: true` — smooth-scroll, timelines de scroll, pinned/scrub, text-splitting, easing, budgets, `prefers-reduced-motion` e a adaptacao mobile do compact (L4).
+- **`skills/shader-implementation-protocol/SKILL.md`** quando `graphics_class` in `[canvas_2d, webgl_shader, scene_3d]` — objeto 3D heroi, campo de particulas/distorcao, texture overlays, gating por capacidade de device e fallback estatico gracioso.
+
+Ambos os protocolos leem **primeiro** o ADR de Stack Gate congelado (`frontend_task_details.stack_adr_ref` — a lib de rendering-tech/motion decidida na Fase 2 da Lente 7) e resolvem os literais de API dessa lib via Context7. Sem ADR congelado, a escolha da classe/lib e registrada como candidata a ADR-local (nunca silenciosa). O perfil responsivo (`responsive_tiers[]`) e materializado conforme a narrativa L4 da art-direction — a fidelidade e verificada pelo `impl-reviewer` (`art_direction_fidelity_gap` §3, `responsive_fidelity_gap` §3.12).
+
 ### 2. Para frontend: Rota 2
 ```
 design system → tokens → componentes → hierarquia

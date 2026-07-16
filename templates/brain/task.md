@@ -112,6 +112,7 @@ evidence:
 - [ ] Release nao-instantaneo: janela de coexistencia
 - [ ] Componente estocastico: evals + golden dataset + guardrails + degradacao
 - [ ] Cross-subsistema: politica de fluxo + testes de contrato
+- [ ] Superficie frontend (v1.51.0+): fidelidade de art-direction + adaptacao responsiva multi-tier + motion/graphics conforme protocolo
 
 ## Secoes Condicionais
 
@@ -122,6 +123,13 @@ evidence:
 ### Design System (quando task toca componentes UI)
 
 <!-- Sub-design-system ativo, tokens necessarios, hierarquia de componentes, Storybook -->
+
+### Frontend Profile (v1.51.0+, quando task toca superficie com motion/graphics/responsividade)
+
+<!-- Derivado de slice-spec#frontend_profile: motion_class (none/micro/narrative/immersive),
+     graphics_class (dom_css/canvas_2d/webgl_shader/scene_3d), smooth_scroll, tiers_in_scope
+     (wide/medium/compact), protocol_refs (animation-implementation-protocol / shader-implementation-protocol),
+     stack_adr_ref (ADR de Stack Gate que congelou a lib de rendering-tech/motion — lens-07 Fase 2). -->
 
 ### Stochastic Boundary (quando task toca componentes estocasticos)
 

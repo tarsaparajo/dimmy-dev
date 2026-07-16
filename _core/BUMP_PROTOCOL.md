@@ -22,6 +22,7 @@ Ate v1.30.x a doutrina de versionamento listava apenas 4 bump-targets (`plugin.j
 | A3 | `providers/codex/plugin.json#version` | bare | Metadata do bundle Codex (`.codex/_dimmy-dev/plugin.json` e a projecao gitignored). |
 | A4 | `_core/ARCHITECTURAL_PLAYBOOK.md` linha `**Plugin atual:** X.Y.Z` | bare | NB: o `**Versao:**` do proprio doc-Playbook e INDEPENDENTE — **NAO** bumpar junto. |
 | A5 | `AGENTS.md` linha `**Versao:** X.Y.Z` | bare | `CLAUDE.md` e symlink relativo -> `AGENTS.md` e propaga sozinho. **NUNCA** editar `CLAUDE.md` separadamente. |
+| A6 | `.claude-plugin/marketplace.json#plugins[0].version` | bare | **(v1.51.0+)** Versao voltada ao marketplace. `engine/semver.js#checkSync` JA compara este campo — esquece-lo faz compliance falhar. Historicamente defasado (ficou preso em `1.35.1` por 15 releases ate v1.51.0). O `#version` top-level do `plugin.json` (A1) NAO tem `plugins[]`; este campo vive so no marketplace.json. |
 
 ### B. Superficies visuais (refletem a versao para o usuario)
 
@@ -55,7 +56,7 @@ Ate v1.30.x a doutrina de versionamento listava apenas 4 bump-targets (`plugin.j
 
 ## 3. Formato heterogeneo dos markers
 
-- **bare `X.Y.Z`** (sem `v`): A1, A2, A3, A4, A5, e o slug do badge B6.
+- **bare `X.Y.Z`** (sem `v`): A1, A2, A3, A4, A5, A6, e o slug do badge B6.
 - **`v`-prefixed (`vX.Y.Z`)**: chip do hero B7, header do GUIDE C10.
 
 Confundir os formatos quebra a auditoria — respeitar o formato por marker.
@@ -77,7 +78,7 @@ Nao sao bump-targets — descrevem o passado e ficam congelados:
 
 ## 6. Auditoria
 
-- `/plugin-coherence-check --version-marker-audit` (Categoria R) cruza os bump-targets A+B+C10 e reporta `plugin_version_marker_drift` (sub-categorias por marker) quando divergem de `plugin.json#version`.
+- `/plugin-coherence-check --version-marker-audit` (Categoria R) cruza os bump-targets A (incl. A6 marketplace.json v1.51.0+) + B + C10 e reporta `plugin_version_marker_drift` (sub-categorias por marker, incl. `version_drift_marketplace_json`) quando divergem de `plugin.json#version`.
 - `node scripts/render-hero.mjs --check` audita especificamente o drift da chip do hero (B7), exit != 0 se defasada.
 - `/plugin-coherence-check --migration-index-audit` valida a cadeia (D14).
 

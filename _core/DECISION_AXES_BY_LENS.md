@@ -978,6 +978,10 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **App Shell Pattern adoption (v1.13.0+):** nao / opt-in / sistemic (Google pattern).
 - **Layout Shell library (v1.13.0+):** custom / Mantine AppShell / Chakra UI Layout / Tailwind patterns / shadcn/ui / MUI Drawer+AppBar.
 - **Routing features advanced (v1.13.0+):** basic / + Nested routes Remix / + Layout routes / + Parallel routes Next.js 13+ / + Intercepting routes Next.js 13+.
+- **Breakpoint strategy (v1.51.0+):** tiers semanticos wide/medium/compact / breakpoints por conteudo (content-driven) / breakpoints por device-class / escala hibrida (device-class ancora + content-driven refina) — espelha os tiers da art-direction L4; a escolha aqui e a base que o implementador traduz em media/container queries
+- **Fluid vs adaptive layout (v1.51.0+):** fixo por tier (saltos discretos) / fluido continuo (clamp/fluid type entre tiers) / hibrido (fluido dentro do tier + salto estrutural na fronteira) — fluido continuo evita saltos bruscos mas exige disciplina de min/max; hibrido e o default sofisticado
+- **Layout reflow per tier (v1.51.0+):** sem reflow declarado (implementador improvisa) / reflow por regiao (colapsar/reordenar/substituir/escalar declarados por secao) / reflow por regiao + ocultar-e-revelar de conteudo secundario — reflow por regiao e o contrato que carrega a narrativa L4 ate a modelagem; sem ele a responsividade vira afterthought
+- **Navigation transformation (v1.51.0+):** nav persistente em todos os tiers / persistente -> menu recolhido (hamburger) no compact / persistente -> bottom-bar no compact / hibrido por superficie (marketing vs interface autenticada) — a decisao adaptativa mais estrutural; sempre explicita, liga com Lente 5 (experiencia) e Lente 7 (componente de navegacao)
 
 ### Lente 7 — Componentes
 - **Hierarquia de composicao:** Atomic Design classico / sem hierarquia formal / propria adaptada.
@@ -1022,6 +1026,10 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Token categories canonical (v1.13.0+):** ad-hoc / Color+Typography+Dimension / + Duration+Number+Boolean+Cubic Bezier+Asset+Composite (W3C DTCG categories).
 - **Capacitor/Cordova Web→Mobile bridge (v1.13.0+):** nao / Capacitor (Ionic) / Cordova (legacy).
 - **ARIA per component verified (v1.13.0+):** best effort / role+aria minimo / + WCAG AA verified em CI (Storybook a11y axe-core) / + AAA em primitivos criticos.
+- **Container-level adaptivity (v1.51.0+):** media queries apenas / container queries (componente se adapta ao proprio container, nao ao viewport) / JS-driven resize observer / hibrido (container queries + resize observer para casos alem de CSS) — a peca micro da adaptacao responsiva; container queries permitem o mesmo componente responder em contextos de largura diferentes sem conhecer o viewport
+- **Rendering technology (v1.51.0+):** DOM/CSS apenas / Canvas 2D (pos-processamento, texturas 2D) / WebGL raw (shaders standalone, sem cena) / 3D scene library (objetos, camera, luz, materiais) / hibrido por secao (a home tem cena 3D, o resto e DOM/CSS) — classifica a exigencia de renderizacao de cada secao narrada no L3; a escolha determina se `shader-implementation-protocol` entra em jogo e qual lib e congelada no Stack Gate
+- **Smooth-scroll engine (v1.51.0+):** nenhum (scroll nativo) / native CSS scroll-behavior + scroll-driven animations / library-driven (inercia interpolada) / library + scroll-timeline sync (smooth-scroll acoplado a timelines de scrubbing) — o "smooth-scroll engine" e a "scroll-driven timeline" da secao 8 do DESIGN_TAXONOMY; a escolha aqui e o que `animation-implementation-protocol` implementa e o que o Stack Gate congela
+- **Shader authoring approach (v1.51.0+):** nenhum / fragment shaders standalone (efeito GPU sem cena 3D) / full 3D scene (geometria + materiais + shaders) / pre-baked video/imagem como fallback do efeito — a fronteira mais cara em performance e capability; declara se ha autoria de shader (GLSL/WGSL) real e qual o fallback estatico obrigatorio para device-capability gating
 
 ### Lente 29 — Knowledge Management e Conteudo
 - **CMS:** sem (conteudo no codigo) / tradicional acoplado / headless / + multi-tenant white-label / sem CMS / + multi-tenant para branco-rotulado.

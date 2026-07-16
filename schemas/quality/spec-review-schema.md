@@ -74,7 +74,7 @@ inputs_consulted:
 
 findings:
   - id: string                               # finding-{seq}
-    category: coverage_gaps | internal_incoherences | canonical_divergences | modeling_drift | branch_intent_drift | ubiquitous_language_drift | partial_substrate_read | application_scope_drift | partition_violation
+    category: coverage_gaps | internal_incoherences | canonical_divergences | modeling_drift | branch_intent_drift | ubiquitous_language_drift | partial_substrate_read | application_scope_drift | partition_violation | substrate_staleness | dod_completeness_gap | design_canonical_divergence
     severity: critical | high | medium | low | info
     blocking: boolean                        # default true se severity=critical
     summary: string                          # uma frase
@@ -115,6 +115,9 @@ categories_explained:
   modeling_drift: "Anchor_ref aponta para artefato de modelagem cuja secao mudou apos a spec ter sido gerada (ID instavel) ou para artefato inexistente."
   branch_intent_drift: "Spec da branch contradiz seu proprio intent declarado em branch-manifest.md (toca algo listado em out_of_scope; fica fora de scope_statement; muda purpose declarado)."
   ubiquitous_language_drift: "Termos da Lente 1 (glossario ubiquo) usados de forma divergente na spec — variantes/traducoes silenciosas."
+  substrate_staleness: "(v1.51.0+) A spec consome subsistemas/contratos consolidados em sdd/substrate.md, mas o substrate esta mais velho que uma ou mais lentes que ele consolida (edge derived_from stale via _graph), OU a spec referencia um subsistema/contrato que nao consta na matriz do substrate. O substrate e o contrato-de-transferencia macro->SDD; spec que o ignora ou que corre sobre substrate defasado carrega risco silencioso."
+  dod_completeness_gap: "(v1.51.0+) O Definition of Done derivado (§12 da slice-spec) nao cobre todas as ativacoes condicionais aplicaveis a fatia (ex: fatia toca componente estocastico mas o DoD nao exige eval; fatia materializa entrega mas o DoD nao exige o ladder devops; fatia toca superficie frontend mas o DoD nao exige fidelidade de art-direction/responsividade). O DoD e derivado pelo sdd-slice mas nunca era re-verificado por completude contra as lentes ativadas."
+  design_canonical_divergence: "(v1.51.0+) A spec cobre superficie de UI (ancora lens-05/06/07/31) mas ignora ou contradiz o substrato de design canonizado (core/art-direction/, core/wireframes/, core/brand/) que cobre aquela superficie — ex: spec sem frontend_profile onde ha art-direction canonizada; criterio de aceite que contraria o resultado inegociavel de uma secao. Analogo a como o wave-reviewer emite art_direction_canonical_not_consulted na fase de modelagem, agora no nivel da spec."
   broken_anchors_detected_in_freshness_gate: "Ancoras `broken` em anchor_refs[] da spec detectadas pelo `/brain-map check` ao iniciar review. v1.1.1+: nao bloqueia o review (era bloqueio em v1.1.0); cada ancora vira finding `critical` no relatorio. Razao: review e o lugar onde broken anchors sao descobertas — bloquear cria chicken-and-egg em projetos com multiplas branches paralelas. Princípio P1: humano decide via override ou correcao."
 ```
 
@@ -200,6 +203,29 @@ Termos do glossario do dominio (Lente 1) usados na spec de forma divergente:
 - Sinonimos silenciosos (`pedido` vs `order` vs `compra`).
 - Traducoes nao acordadas (`pagamento` vs `payment` vs `transacao`).
 - Termo presente na spec mas ausente do glossario.
+
+### `substrate_staleness` (v1.51.0+)
+O substrate (`sdd/substrate.md`) e o contrato-de-transferencia entre a pipeline macro (modelagem) e o SDD (`sdd-substrate` principio 6). O spec-reviewer valida a spec contra ele:
+- **Substrate defasado.** Alguma lente que o substrate consolida mudou apos o substrate ter sido gerado (edge `derived_from` com `status: stale` via `_graph`). A spec corre sobre um mapa de subsistemas/contratos potencialmente desatualizado.
+- **Referencia fora do substrate.** A spec referencia um subsistema, contrato ou ownership que nao consta na matriz do substrate. Sinal de que o substrate precisa ser regenerado ou de que a spec extrapola o recorte consolidado.
+
+Severidade: `high` por default (auditavel, o operador decide regenerar substrate ou prosseguir); `critical` quando a divergencia afeta um contrato de fronteira (Lente 12) ainda nao refletido no substrate.
+
+### `dod_completeness_gap` (v1.51.0+)
+O Definition of Done (§12 da slice-spec) e derivado das lentes ativadas pela fatia, mas ate v1.50.0 nunca era re-verificado por completude. O spec-reviewer confere que o DoD cobre as ativacoes condicionais aplicaveis:
+- Fatia toca componente estocastico (ancora Lente 21 / `evaluation_required: true`) mas o DoD nao exige passagem de eval.
+- Fatia materializa artefato de entrega (`devops_required: true`) mas o DoD nao exige o ladder de verificacao devops.
+- Fatia toca superficie frontend (`frontend_profile` presente) mas o DoD nao exige fidelidade de art-direction/responsividade.
+
+Severidade: `high` — um DoD incompleto deixa a fatia "pronta" sem cobrir sua verdadeira estrategia de validacao.
+
+### `design_canonical_divergence` (v1.51.0+)
+A spec cobre superficie de UI (ancora lens-05/06/07/31) mas ignora ou contradiz o substrato de design canonizado que cobre aquela superficie — o analogo, no nivel de spec, do `art_direction_canonical_not_consulted`/`wireframes_canonical_not_consulted` que o `wave-reviewer` emite na fase de modelagem:
+- Spec cobre pagina com `core/art-direction/pages/{page}.md` canonizada mas nao declara `frontend_profile` nem ancora a art-direction.
+- Criterio de aceite que contraria o "resultado inegociavel" de uma secao da art-direction.
+- Wireframe canonizado (`core/wireframes/`) define secoes que a spec silenciosamente omite.
+
+O spec-reviewer resolve a camada de design via grafo (`node_index` + `pointed_from_briefing`), nunca varrendo `core/` a mao. Severidade: `high` (a direcao de arte canonizada e contrato de fidelidade, nao inspiracao).
 
 ### `broken_anchors_detected_in_freshness_gate` (v1.1.1+)
 Ao iniciar o review, `/brain-map check` reportou ancoras `broken` em `anchor_refs[]` da spec alvo. **Nao bloqueia** o review (em v1.1.0 bloqueava — fix M-2 da auditoria pos-1.1.0): cada ancora quebrada vira finding `critical` no relatorio. Estrutura do finding:

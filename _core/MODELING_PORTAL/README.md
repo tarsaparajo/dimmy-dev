@@ -17,7 +17,7 @@ Antes de v1.11.0, cada agente de lente carregava **doutrina hardcoded** no propr
 O **Portal por Lente** resolve os tres: doutrina vira **dado canonico vivo** em `_core/MODELING_PORTAL/core/lens-{NN}-{slug}/`, lentes consultam o portal em runtime e **declaram** quais praticas foram aplicadas, e o grafo registra `consults_canonical` por consulta.
 
 A partir de **v1.13.0**, a estrutura ganha simetria com `_core/ABSTRACTION/`:
-- **`core/`** — doutrina agnostica de plataforma por lente (31 lentes, riqueza canonica determinista).
+- **`core/`** — doutrina agnostica de plataforma por lente (32 lentes desde v1.23.0, riqueza canonica determinista).
 - **`platforms/`** — refinamentos especificos por **superficie** (`client_surfaces`) + lente, roteados no Architecture Gate, materializados incrementalmente conforme necessidade real.
 - **`stack-refinements/`** (NOVO em **v1.33.0**) — refinamentos especificos por **STACK decidida no Stack Gate** + lente, roteados por **ADR de Stack Gate** (`stack_adr.category` + `stack_adr.decision`), tipicamente ativados em **Fase 2** pos-Stack-Gate. Distinto de `platforms/`: aquele roteia por superficie no Architecture Gate; este roteia por stack no Stack Gate. Tree generico reutilizavel (`_templates/` + `{stack-slug}/lens-{NN}-{slug}/{taxonomy,axis-cross}.md`); nenhum refinamento de stack materializado atualmente. Refina, nao substitui; recomendacoes, nunca hardcoded. Os termos concretos de API sao resolvidos em runtime via Context7 (a doutrina fica agnostica de API-literal).
 
@@ -37,7 +37,7 @@ _core/MODELING_PORTAL/
 │   ├── lens-02-requirements/
 │   │   ├── taxonomy.md
 │   │   └── axis-cross.md
-│   └── ... (31 lentes)
+│   └── ... (32 lentes)
 ├── platforms/                         # NOVO em v1.13.0 — refinamentos per-plataforma per-lente (incremental)
 │   ├── _templates/
 │   │   ├── platform-lens-taxonomy.template.md
@@ -59,7 +59,7 @@ _core/MODELING_PORTAL/
     └── axis-cross.template.md
 ```
 
-**Total v1.13.0:** 62 documentos canonicos ricos em `core/` (31 lentes × 2 documentos) + 2 templates de platforms.
+**Total v1.13.0:** 62 documentos canonicos ricos em `core/` (31 lentes × 2 documentos) + 2 templates de platforms. **Atual (v1.23.0+):** 64 documentos (32 lentes × 2 documentos) — Lente 32 Static Code Quality adicionada.
 
 **Total projetado v1.14+:** ate 372 documentos em `platforms/` se materializadas 6 plataformas × 31 lentes × 2 docs. Materializacao incremental conforme demanda — nunca todas de uma vez.
 
@@ -67,7 +67,7 @@ _core/MODELING_PORTAL/
 
 ## Como cada lente consulta o portal (passo 4.6 canonico)
 
-Adicionado ao fluxo de operacao de cada uma das 31 lentes:
+Adicionado ao fluxo de operacao de cada uma das 32 lentes:
 
 ```markdown
 ### 4.6. Consulta ao portal canonico da lente (obrigatorio, v1.11.0+)
@@ -134,7 +134,7 @@ Brain-map (passo 3.6) materializa via convencao de naming — sem mudanca de sch
 
 ---
 
-## Indice das 31 lentes (Onda x Lente — paths v1.13.0+)
+## Indice das 32 lentes (Onda x Lente — paths v1.13.0+; Lente 32 v1.23.0+)
 
 | Onda | Lente | Path do portal core |
 |------|-------|----------------|
@@ -169,6 +169,7 @@ Brain-map (passo 3.6) materializa via convencao de naming — sem mudanca de sch
 | 8 | 18 — Evolution | `_core/MODELING_PORTAL/core/lens-18-evolution/` |
 | 8 | 26 — Analytics | `_core/MODELING_PORTAL/core/lens-26-analytics/` |
 | 8 | 30 — Support | `_core/MODELING_PORTAL/core/lens-30-support/` |
+| 8 | 32 — Static Code Quality | `_core/MODELING_PORTAL/core/lens-32-static-code-quality/` |
 
 ---
 

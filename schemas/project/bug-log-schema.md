@@ -62,7 +62,9 @@ entries:
     actual_behavior: string       # comportamento observado
 
     root_cause: string | null     # causa-raiz identificada
-    root_cause_category: logic | data | integration | concurrency | config | dependency | design | other | null
+    root_cause_category: logic | data | integration | concurrency | config | dependency | design | stochastic | other | null
+                                  # stochastic (v1.51.0+): defeito de componente estocastico/LLM — reproduz de forma
+                                  # intermitente, saida fora do contrato de output, degradacao de qualidade do agente
 
     fix:
       description: string | null  # descricao do fix
@@ -70,6 +72,12 @@ entries:
       tests_added: string[]       # testes adicionados
       commit_ref: string | null   # hash do commit
       pr_ref: string | null       # numero/URL do PR
+
+    golden_dataset_push:          # (v1.51.0+) null exceto quando root_cause_category == stochastic
+      candidate: boolean          # o caso falho deve virar caso de golden dataset (regressao)
+      golden_category: regression | adversarial | edge_cases | null  # em qual categoria do golden entra
+      dataset_ref: string | null  # path do golden dataset alvo (ex: sdd/golden-datasets/{id}/regression.jsonl)
+      pushed: boolean             # se o caso ja foi materializado no golden (fecha o loop bug -> eval)
 
     brain_impact:
       lens_affected: string | null  # lente afetada (ex: "lens-04-behavior")
@@ -94,3 +102,4 @@ entries:
 5. Regressoes (`regression_of` preenchido) elevam a severidade em um nivel.
 6. **Active track obrigatorio (v0.8.2+).** Toda nova entrada deve ter `active_track` preenchido com a track corrente no momento do registro (resolvido a partir de `metadata.yaml#active_track`). Bugs registrados em branches mantem `active_track.type=branch` mesmo apos a branch ser merged ao trunk — preservando a rastreabilidade historica.
 7. **Manual edge obrigatorio para impacto no Brain (v0.10.0+).** Toda entrada com `brain_impact.brain_update_needed: true` exige entrada correspondente em `manual_edges[]` apontando `brain_update_ref` (mesmo path-ancora). Sem `manual_edges[]`, o brain-map nao consegue materializar `derived_from` (bug-log -> lente/spec) e o impacto fica orfão no grafo. Validador da skill `/fix`/`/brain-map check` bloqueia merge sem essa entrada.
+8. **Push de golden para bug estocastico (v1.51.0+).** Toda entrada com `root_cause_category: stochastic` deve ter `golden_dataset_push` preenchido (nao-null) com `candidate` avaliado. Quando `candidate: true`, `golden_category` e `dataset_ref` obrigatorios — o caso falho vira caso de regressao/adversarial no golden dataset, fechando o loop `bug -> eval` (o `evolving-bugfix` empurra; o `impl-eval-executor` ja consumia `regression.jsonl` derivado de incidentes). `pushed: false` com `candidate: true` e sinal acionavel (`golden_push_pending`) ate o caso ser materializado. Bug estocastico sem `golden_dataset_push` = warning `stochastic_bug_without_golden_assessment`.

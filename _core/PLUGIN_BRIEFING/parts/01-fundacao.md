@@ -25,7 +25,7 @@ E intencionalmente agnostico de infraestrutura: nao prescreve nomes de skills, a
 
 ## Visao Geral
 
-O plugin e um **sistema operacional de documentacao, evolucao arquitetural e implementacao de codigo** multi-provider (v1.29.0+) — opera nativamente em **Claude Code, OpenCode e Codex CLI** (tres providers de pleno direito; Codex elevado a co-primario). Conduz um produto de software desde a captura inicial em linguagem natural ate a implementacao executavel, mantendo coerencia entre estrategia, forma, materia e codigo.
+O plugin e um **sistema operacional de documentacao, evolucao arquitetural e implementacao de codigo** multi-provider (v1.29.0+; Antigravity como 4o provider em v1.36.0+) — opera nativamente em **Claude Code, OpenCode, Codex CLI e Antigravity** (quatro providers de pleno direito; Codex elevado a co-primario). Conduz um produto de software desde a captura inicial em linguagem natural ate a implementacao executavel, mantendo coerencia entre estrategia, forma, materia e codigo.
 
 ## Modelo Multi-Provider e Substrato Universal (v1.29.0+)
 

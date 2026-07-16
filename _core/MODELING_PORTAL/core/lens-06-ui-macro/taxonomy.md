@@ -5,8 +5,8 @@ lens_number: 6
 lens_slug: "ui-macro"
 lens_name: "Modelagem de UI Macro (Fase 1)"
 wave: 5
-portal_version: "1.1.0"
-last_updated_at: "2026-05-28"
+portal_version: "1.2.0"
+last_updated_at: "2026-07-16"
 plugin_introduced_at: "1.13.0"
 plugin_compatible_since: "1.13.0"
 ---
@@ -589,6 +589,19 @@ Esta lente modela a **arquitetura visual e navegacional do produto em visao pano
 
 ---
 
+## Adaptacao responsiva macro (v1.51.0+)
+
+Esta lente formaliza a POSTURA de layout responsivo — a peca estrutural macro da "adaptacao responsiva" narrada na art-direction L4 (DESIGN_TAXONOMY secao 8b) e detalhada nos eixos novos v1.51.0+ do axis-cross. Vocabulario capability-level:
+
+- **Tiers semanticos** (`wide`/`medium`/`compact`) espelham os tiers da art-direction — decidir aqui a **Breakpoint strategy** ancora o que o implementador traduz em media/container queries. A alternativa content-driven (breakpoints onde o conteudo pede, nao onde o device esta) e o default sofisticado quando a narrativa nao mapeia device-classes.
+- **Fluid vs adaptive layout** decide se a transicao entre tiers e discreta (saltos), fluida (clamp/fluid type continuo) ou hibrida (fluido dentro do tier + salto na fronteira estrutural).
+- **Layout reflow per tier** e o contrato que carrega a narrativa L4 ate a modelagem: colapsar / reordenar / substituir / escalar / ocultar-e-revelar declarados por regiao. Sem esse contrato, a responsividade vira afterthought do implementador (anti-padrao).
+- **Navigation transformation** — a decisao adaptativa mais estrutural: nav persistente vs menu recolhido (hamburger) vs bottom-bar por tier. Liga com lens-05 (experiencia) e lens-07 (componente de navegacao + container-level adaptivity).
+
+A adaptatividade no nivel do CONTAINER (container queries, resize observer) e a fronteira grafica (rendering technology) vivem em lens-07. A estrategia de alto nivel (mobile-first Wroblewski vs desktop-first) permanece em lens-05.
+
+---
+
 ## Limites
 
 - **Componente individual** — lens-07.
@@ -598,6 +611,8 @@ Esta lente modela a **arquitetura visual e navegacional do produto em visao pano
 - **Stack meta-framework choice** — Stack Gate.
 - **Stack Headless CMS** — Stack Gate.
 - **Stack Edge platform** — Stack Gate.
+- **Container-level adaptivity + rendering technology** — lens-07 (eixos novos v1.51.0+).
+- **Responsive strategy de alto nivel (mobile-first vs desktop-first)** — lens-05.
 
 ---
 
@@ -614,3 +629,4 @@ Esta lente modela a **arquitetura visual e navegacional do produto em visao pano
 |--------|------|----------|
 | 1.0.0 | 2026-05-27 | Versao inicial (template generico). |
 | 1.1.0 | 2026-05-28 | Materializacao completa partindo do framework canonical (taxonomy 30kB+). Termos taxonomicos canonicos em ingles. ~100 termos + 70 metodos/frameworks (Atomic Design Brad Frost 2013 + Composition Hierarchy, Information Architecture Rosenfeld-Morville Polar Bear Book 1998 + Card Sorting + Tree Testing, Progressive Disclosure Nielsen + Disclosure Triangle + Accordion + Stepper + Wizard, URL as Single Source of Truth + deep linking, Rendering strategies SPA/SSR/SSG/ISR/CSR/Streaming SSR/Islands Architecture/RSC/Resumability, Meta-frameworks React Next.js+Remix+Gatsby+Astro+Eleventy + Vue Nuxt+VitePress+Quasar + Svelte SvelteKit + Solid SolidStart + Qwik+QwikCity + Deno Fresh+Hono + MPA Revival HTMX+Hotwire+Phoenix LiveView+Blazor+Unpoly, Hydration patterns Full+Selective React 18+Progressive+Lazy+Resumability Qwik + Astro Client Directives client:load/idle/visible/media/only, Routing File-based+Config-based+Type-safe TanStack Router+Nested Remix+Layout+Parallel+Intercepting Next.js 13+Protected+Role-based+Dynamic segments, State Management Redux+Redux Toolkit+Zustand+Jotai+Recoil+MobX+Pinia+Effector+XState+Valtio+Signals Preact/Solid/Vue 3.4+, Server State TanStack Query v5+SWR Vercel+Apollo Client+urql Formidable+Relay Meta, Form State React Hook Form+Formik+TanStack Form+Final Form+VeeValidate, URL State nuqs+TanStack Router search params+use-query-params, Bundling Webpack+Vite+Module Federation Webpack 5 Zack Jackson+Bundle Analyzer, App Shell Pattern Google+Service Worker+Workbox+vite-plugin-pwa+next-pwa+@pwa-builder, Cache HTTP+Service Worker Workbox CacheFirst/NetworkFirst/StaleWhileRevalidate+TanStack Query cache+Apollo Cache+IndexedDB Dexie/idb/RxDB, Headless CMS Strapi+Sanity+Contentful+Storyblok+Hygraph+Payload+Directus+Ghost+Prismic+DatoCMS+WordPress Headless, Headless Commerce commercetools+BigCommerce+Saleor+Medusa+Shopify Hydrogen+Vendure, Microfrontends Module Federation+Single-SPA+Piral+qiankun+Native Federation, Edge Cloudflare Workers+Vercel Edge+Netlify Edge+Fastly Compute@Edge+Lambda@Edge+Edge SSR+Edge KV+D1+Durable Objects+Fastly KV, Layout Shell Mantine AppShell+Chakra UI Layout+Tailwind+shadcn/ui+MUI Drawer+AppBar, Resource Hints preload+prefetch+dns-prefetch+preconnect+modulepreload+fetchpriority+Critical CSS extraction+Performance budget per route Kadlec). 19 praticas + 19 anti-padroes + 7 categorias heuristicas + 7 lentes downstream + 10 termos compartilhados + 4 anti-padroes de fronteira + 7 limites. |
+| 1.2.0 | 2026-07-16 | Adaptacao responsiva macro (v1.51.0+) — secao nova pareando os 4 eixos novos do axis-cross (Breakpoint strategy, Fluid vs adaptive, Layout reflow per tier, Navigation transformation). Formaliza a postura de layout responsivo narrada na art-direction L4 (DESIGN_TAXONOMY 8b). Limites atualizados (container-level + rendering -> lens-07; responsive strategy alto nivel -> lens-05). |

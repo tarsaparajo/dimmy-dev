@@ -1,6 +1,6 @@
 ---
 name: art-direction
-description: Front-end Art Direction (v1.41.0+) — veste os wireframes com a personalidade da marca em camadas (L0 paradigma de pagina -> L1 arco -> L2 direcao milimetrica + tokens -> L3 motion -> L4 mobile), no nivel de um diretor de arte descrevendo cada elemento. Cega a stack, element keys ubiquas, resultado inegociavel por secao, protocolo de referencias de inspiracao (arquetipo nunca copia), gate de modo de imagem (geradas vs placeholder). Materializa core/art-direction/. Aciona art-director. Sugere /canonize core/art-direction/.
+description: Front-end Art Direction (v1.41.0+) — veste os wireframes com a personalidade da marca em camadas (L0 paradigma de pagina -> L1 arco -> L2 direcao milimetrica + tokens -> L3 motion -> L4 adaptacao responsiva multi-tier), no nivel de um diretor de arte descrevendo cada elemento. Cega a stack, element keys ubiquas, resultado inegociavel por secao, protocolo de referencias de inspiracao (arquetipo nunca copia), gate de modo de imagem (geradas vs placeholder). Materializa core/art-direction/. Aciona art-director. Sugere /canonize core/art-direction/.
 argument-hint: "[enrich | --page=<id> | --layer=L0..L4 | --batch-gates | refresh]"
 non_user_invocable: false
 protocol_skill_role: public_invocable

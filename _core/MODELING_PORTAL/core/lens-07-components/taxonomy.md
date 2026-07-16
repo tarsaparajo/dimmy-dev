@@ -5,8 +5,8 @@ lens_number: 7
 lens_slug: "components"
 lens_name: "Modelagem de Componentes (Fase 2 - Componentizacao Extrema)"
 wave: 5
-portal_version: "1.1.0"
-last_updated_at: "2026-05-28"
+portal_version: "1.2.0"
+last_updated_at: "2026-07-16"
 plugin_introduced_at: "1.13.0"
 plugin_compatible_since: "1.13.0"
 ---
@@ -604,6 +604,19 @@ Esta lente modela **a construcao do front-end a partir de unidades recombinantes
 
 ---
 
+## Fronteira grafica e adaptatividade de container (v1.51.0+)
+
+Esta lente classifica dois territorios que a narrativa criativa da art-direction atravessa mas que nenhuma lente cobria ate v1.50.0 — os eixos novos v1.51.0+ do axis-cross. Vocabulario capability-level; a lib concreta e congelada como ADR no Stack Gate e os literais de API resolvidos em runtime via Context7.
+
+- **Container-level adaptivity** — a peca micro da adaptacao responsiva (a macro vive em lens-06). Container queries permitem que o mesmo componente responda ao proprio container, nao ao viewport — indispensavel para design systems onde um card vive em larguras diferentes. Resize observer cobre o que CSS nao alcanca.
+- **Rendering technology** — o eixo que classifica a exigencia de renderizacao de cada secao narrada no L3 (motion) do DESIGN_TAXONOMY (secao 8: shader effect, canvas texture): DOM/CSS vs Canvas 2D vs WebGL raw vs cena 3D vs hibrido por secao. Esta decisao determina se o `shader-implementation-protocol` entra em jogo na implementacao.
+- **Smooth-scroll engine** — o "smooth-scroll engine" + "scroll-driven timeline" da secao 8: scroll nativo vs CSS scroll-driven animations vs motor com inercia interpolada vs motor acoplado a timelines de scrubbing. Implementado pelo `animation-implementation-protocol`.
+- **Shader authoring approach** — a fronteira mais cara: nenhum vs fragment shaders standalone vs cena 3D completa vs fallback pre-renderizado. Declara se ha autoria real de shader (GLSL/WGSL) e o fallback estatico obrigatorio para device-capability gating.
+
+O eixo pre-existente **Animation library (v1.13.0+)** cobre animadores 2D/DOM (Framer Motion, GSAP, Lottie, Rive); os eixos novos cobrem a fronteira grafica/3D/smooth-scroll — complementares, nao redundantes. A macro-adaptacao (breakpoint strategy, layout reflow, navigation transformation) vive em lens-06.
+
+---
+
 ## Limites
 
 - **Macro architecture** — lens-06.
@@ -613,6 +626,8 @@ Esta lente modela **a construcao do front-end a partir de unidades recombinantes
 - **Brand voice** — lens-24.
 - **Stack component library choice** — Stack Gate.
 - **Stack styling library choice** — Stack Gate.
+- **Rendering-tech / smooth-scroll / shader library choice** — Stack Gate (Fase 2 desta lente, eixos v1.51.0+).
+- **Macro responsive posture (breakpoint strategy, layout reflow, navigation transformation)** — lens-06.
 
 ---
 
@@ -629,3 +644,4 @@ Esta lente modela **a construcao do front-end a partir de unidades recombinantes
 |--------|------|----------|
 | 1.0.0 | 2026-05-27 | Versao inicial (template generico). |
 | 1.1.0 | 2026-05-28 | Materializacao completa partindo do framework canonical (taxonomy 30kB+). Termos taxonomicos canonicos em ingles. ~120 termos + 70 metodos/frameworks (Component-Driven Development + Storybook + Bit.dev, Atomic Design Brad Frost 2013 5-level + 5-level canonical framework Primitivos→Componentes→Compostos→Templates→Paginas, Compound Components Kent C. Dodds + Headless Components + Render Props + Hooks + Controlled vs Uncontrolled, Headless UI Radix UI WorkOS + Headless UI Tailwind + React Aria+Components Adobe + Ariakit + Floating UI + Downshift + react-spectrum + Ark UI, Component Libraries shadcn/ui+MUI+Chakra UI+Mantine+Ant Design+NextUI+Park UI+Tremor+DaisyUI+Bootstrap, Styling Tailwind CSS + CVA Joe Bell + tailwind-variants + vanilla-extract + styled-components + Emotion + PandaCSS + StyleX Meta + CSS Modules + Stitches deprecated, W3C Design Tokens Community Group DTCG + Style Dictionary Amazon + Tokens Studio Figma + Knapsack + Specify Design + 3-layer Reference→System/Semantic→Component, Animation Framer Motion + React Spring + Motion One + Auto-Animate + GSAP + Anime.js + Lottie + Rive, Forms React Hook Form Bluebill1049 + TanStack Form + Formik + Final Form + VeeValidate + Zod/Yup/Joi/Valibot/TypeBox/Ajv, Storybook 8 + CSF3 + Storybook Docs + a11y addon axe-core + design addon Figma + Test Playwright + Interaction Tests + Ladle + Histoire + react-cosmos, Visual Regression Chromatic + Percy BrowserStack + Applitools AI + BackstopJS + Playwright Screenshots + Reg-suit + Lost Pixel, Component Documentation Storybook Docs + zeroheight + Knapsack + Backlight.io + Specify Design, Component Testing Storybook Interaction + Vitest Browser + Playwright Component + Cypress Component + WebdriverIO + Jest+RTL, Cross-platform Tamagui + NativeWind + Solito BAS + Expo Router + react-native-paper + React Native Reusables + Capacitor Ionic + Cordova + KMP Kotlin Multiplatform + MAUI Microsoft + Flutter, Packaging Bit.dev Bit Cloud + Bit Harmony + Lerna + Changesets + semantic-release + npm scoped + GitHub Packages + JSR, Generators Plop.js + Hygen + Nx generators + Turborepo, WAI-ARIA Authoring Practices Guide APG 30+ patterns + ARIA Roles+States+Properties + Focus Management + Keyboard Navigation + react-aria+react-spectrum Adobe, Theme next-themes + use-theme + CSS Variables + dark mode + High Contrast + prefers-color-scheme + prefers-reduced-motion). 18 praticas + 18 anti-padroes + 7 categorias heuristicas + 4 lentes downstream + 10 termos compartilhados + 4 anti-padroes de fronteira + 7 limites. |
+| 1.2.0 | 2026-07-16 | Fronteira grafica e adaptatividade de container (v1.51.0+) — secao nova pareando os 4 eixos novos do axis-cross (Container-level adaptivity, Rendering technology DOM/Canvas/WebGL/3D, Smooth-scroll engine, Shader authoring approach). Classifica a exigencia de renderizacao das secoes narradas no L3 e liga aos protocolos anim/shader + Stack Gate. |

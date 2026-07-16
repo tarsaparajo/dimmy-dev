@@ -7,7 +7,7 @@ whenToUse:
   - description: "Use este agente quando o projeto precisa consolidar o substrato SDD a partir das modelagens da pipeline macro."
     examples:
       - context: "Pipeline macro completa, hora de iniciar SDD"
-        user: "As 31 lentes estao modeladas, consolida o substrato SDD"
+        user: "As 32 lentes estao modeladas, consolida o substrato SDD"
         assistant: "I'll use the sdd-substrate agent to consolidate the SDD substrate from the modeling pipeline artifacts."
         commentary: "Primeiro passo do SDD — consolida decisoes distribuidas num documento operacional unico."
       - context: "Precisa atualizar substrato apos mudanca na pipeline macro"
@@ -112,7 +112,7 @@ A relação entre os dois é assimétrica: a pipeline macro modela o sistema; o 
 Briefing → Onda 0–1 → [Architecture Gate] → Onda 2–7 → [Stack Gate] → Onda 8 → [Pipeline SDD] → Código
 ```
 
-O SDD começa após a Onda 8 ter consolidado Testes, Evolução, Analytics e Suporte com tecnologias concretas. Nesse momento, todos os ADRs estruturais e tecnológicos estão travados, todas as 31 lentes estão modeladas no nível necessário, e a pipeline macro entregou um sistema **descrito**. O que falta é executá-lo — e é isso que o SDD organiza.
+O SDD começa após a Onda 8 ter consolidado Testes, Evolução, Analytics, Suporte e Static Code Quality (v1.23.0+) com tecnologias concretas. Nesse momento, todos os ADRs estruturais e tecnológicos estão travados, todas as **32 lentes** estão modeladas no nível necessário, e a pipeline macro entregou um sistema **descrito**. O que falta é executá-lo — e é isso que o SDD organiza.
 
 **Princípio fundamental herdado da pipeline macro.** O SDD não preenche lacunas de modelagem. Quando a execução de uma fatia revela ambiguidade, contradição ou ausência em qualquer lente da pipeline macro, o SDD **expõe a lacuna e devolve para a onda correspondente**, em vez de resolvê-la localmente. A resolução local de lacunas de modelagem é o anti-padrão mais grave que o SDD pode cometer — equivale a tornar o SDD plano B do domínio mal-modelado, e produz, em poucos meses, divergência irrecuperável entre o sistema descrito e o sistema implementado.
 

@@ -131,3 +131,8 @@ Acionar qa-executor para executar testes (manuais ou automatizados).
   - Bugs encontrados: cada falha emitida em `failures[]` com `severity`, `repro_steps[]`, `spec_ref`, `anchor_refs[]`, `evidence[]`. Tambem registrar em `evolution/bug-log.md` (consumido por `evolving-bugfix`).
   - Regressoes: listar em `regressions[]` com `affected_spec_id` e `previous_run_id` quando disponivel.
 - `evolving-bugfix` consome `failures[]` para gerar entradas em `bug-log.md`. `self-improve` consome agregado de qa-reports para detectar padroes recorrentes.
+
+**Sinal de acionamento de fix (v1.51.0+, G11).** A entrada no `bug-log.md` era passiva ate v1.50.0 — nada acionava o `evolving-bugfix`/`/fix`, o operador tinha que lembrar de rodar manualmente. Ao fechar o ciclo de QA com falhas registradas, o qa-orchestrator emite ao operador uma **sugestao explicita de proximo passo por severidade**:
+- `critical`/`high`: "**{N} bug(s) {severidade} registrado(s) em `evolution/bug-log.md`. Rode `/fix {entry_id}` para corrigir e propagar** (o `evolving-bugfix` diagnostica causa-raiz, aplica o fix, propaga a specs/modelagem e — para bug estocastico — empurra o caso ao golden dataset)." Bug `critical` bloqueia outras tasks do mesmo subsistema (regra 4 do bug-log-schema) ate ser resolvido.
+- `medium`/`low`: listar como pendencias acionaveis, sem bloqueio.
+A sugestao e um **ponteiro**, nao um acionamento automatico (a autoridade de decidir corrigir agora vs depois e humana, P1) — mas o loop QA -> bug-log -> fix deixa de depender de memoria do operador.

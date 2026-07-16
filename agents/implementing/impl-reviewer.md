@@ -124,7 +124,7 @@ Quando a task cobre uma pagina/rota com `core/art-direction/` canonizada, compar
 
 - **Element keys** presentes e nomeados conforme o inventario (`_element-keys.md`).
 - **Tokens por secao** aplicados (cor/tipo/espaco derivados de `03-brand-decisions.md`, nao hardcoded).
-- **Motion** implementado conforme narrado (reveals, pinned scenes, micro-interacoes) COM o caminho de degradacao `prefers-reduced-motion` e a passada mobile. (v1.49.0+) Motion acima ou abaixo do `expression_level` declarado da pagina sem ADR local = mesma quebra de fidelidade.
+- **Motion** implementado conforme narrado (reveals, pinned scenes, micro-interacoes) COM o caminho de degradacao `prefers-reduced-motion` e a degradacao de motion por tier (ex.: pinned scene virando stack estatico no compact). (v1.49.0+) Motion acima ou abaixo do `expression_level` declarado da pagina sem ADR local = mesma quebra de fidelidade. (v1.51.0+) A fidelidade da ESTRUTURA adaptativa (reflow/breakpoints/navegacao) e verificada separadamente em §3.12 (`responsive_fidelity_gap`).
 - **Imagens** conforme o modo (assets reais de `assets/` OU placeholder fiel).
 - **Fidelidade de asset (v1.49.0+).** Quando a implementacao consome ativo de imagem da art-direction, verificar contra o `asset_spec` do slot: **formato** entregue == `format`; **transparencia** == `transparency_required` (canal alpha e fato de METADATA do arquivo — nao inferir por leitura visual); **dimensoes** coerentes com `target_dimensions`; e o arquivo consumido == `target_filename` quando o manifesto define renomeacao. Verificar tambem que toda entrada do `_asset-treatments.md` referente aos assets consumidos esta `done` (ou `waived` com registro) — asset `pending` em codigo e quebra de contrato. Divergencia sem ADR local que a justifique dobra em **`art_direction_fidelity_gap`** (mesma regra da simplificacao de reveal/pinned scene/shader) — **nao ha finding novo**.
 
@@ -198,6 +198,17 @@ Quando o **ADR de design tooling do Stack Gate registra `storybook: adopted`** e
 
 A verificacao consulta o ADR de stack + `lens-07.md#component_catalog_by_sub_ds[]` + `core/art-direction/_element-keys.md` (quando canonizada) como referencia. O catalogo e contrato, nao inspiracao.
 
+### 3.12. Verificar fidelidade responsiva / adaptativa multi-tier (v1.51.0+)
+
+Quando a task carrega `frontend_task_details` OU cobre pagina com narrativa de adaptacao responsiva na `core/art-direction/` (camada L4 — DESIGN_TAXONOMY secao 8b), verificar que a implementacao materializa a adaptacao multi-tier narrada. Fora disso (nem `frontend_task_details`, nem narrativa L4), a secao inteira e no-op — nao inventar breakpoints.
+
+- **Reflow por tier presente:** o que a art-direction narrou como colapsar/reordenar/substituir/escalar/ocultar-e-revelar por tier (wide/medium/compact) esta implementado? Uma grade que a narrativa mandava colapsar em coluna unica no compact mas que vaza horizontalmente, ou um aside que deveria descer e nao desce, sem ADR local = **finding `responsive_fidelity_gap`** (severidade `high`; nao bloqueia DoD por si so, exige ack do operador).
+- **Transformacao de navegacao:** a navegacao muda de forma entre tiers conforme narrado (nav persistente -> hamburger/bottom-bar no compact)? Nav que fica persistente onde a narrativa mandava recolher (ou o inverso) = mesmo finding.
+- **Deltas de token por tier + touch:** os deltas de token declarados por tier (respiro, escala tipografica, densidade) e as interacoes touch do compact estao materializados?
+- **Fronteira:** `responsive_fidelity_gap` cobre a **estrutura adaptativa** (reflow, breakpoints, navegacao) narrada na L4 e formalizada nas Lentes 6/7 (eixos v1.51.0+); `art_direction_fidelity_gap` §3 cobre a **estetica/motion** (incluindo a substituicao de uma pinned scene por stack no compact, que e degradacao de MOTION); `frontend_nfr_fidelity_gap` §3.9 cobre **a11y/web-vitals**. Um mesmo defeito nao dobra em dois findings — classificar pela natureza (estrutura vs motion vs a11y).
+
+A verificacao consulta a camada L4 de `core/art-direction/pages/{page}.md` + os eixos responsivos das Lentes 6/7 no `_dag.md` como referencia. A stack decidida no Stack Gate e respeitada — o reviewer verifica fidelidade a postura adaptativa, nao troca de abordagem de layout. A fidelidade e contrato, nao inspiracao.
+
 ### 3. Verificar em multiplos niveis
 
 **Contra Spec de Comportamento:**
@@ -222,6 +233,8 @@ Se implementacao diverge das specs do Brain:
 1. Criar proposta de atualizacao com artefato Brain afetado (via anchor_refs).
 2. Submeter a human-gate.
 3. Se aprovado: atualizar Brain → brain-map atualiza mapa → gap-radar verifica cascata.
+
+**Escalacao de divergencia em nivel de LENTE (v1.51.0+).** A Rota 4 acima resolve divergencia no nivel da **spec** (o artefato ancorado). Quando a divergencia detectada revela uma **incompletude ou contradicao em nivel de LENTE** — a implementacao so fecha se uma decisao de modelagem/gate mudar, ou o defeito atravessa multiplas fatias ancoradas na mesma lente —, **NAO tentar resolver via proposta de edicao de spec**: isso e trabalho do loop externo (SDD ↔ Pipeline-Macro), cujo dono e o `evolving-router`. Neste caso, **sinalizar para o `evolving-router`** (espelho da clausula "Sinalizar para evolving-router" do `evolving-bugfix`): registrar a divergencia de lente com o artefato de modelagem afetado, marcar a spec/task como bloqueada por descoberta de implementacao (`blocked_by: lens_level_divergence`), e deixar o `evolving-router` decidir a rota (PR na lente antes da spec, propagacao para fatias afetadas). O `impl-reviewer` propoe edicao de spec so quando a correcao cabe DENTRO da lente ja modelada; quando a lente esta errada/incompleta, escala — nunca preenche lacuna de modelagem na revisao (P3).
 
 ### 5. Emitir veredito
 - APROVADO: DoD atendido.

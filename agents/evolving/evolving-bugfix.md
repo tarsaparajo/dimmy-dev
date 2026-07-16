@@ -128,7 +128,7 @@ bug_entry:
       derived_from_reverse_index: boolean  # true = lista veio do grafo; false = fallback heuristico
   
   root_cause:
-    category: logic_error | spec_divergence | missing_validation | race_condition | integration_failure | regression | data_integrity | other
+    category: logic_error | spec_divergence | missing_validation | race_condition | integration_failure | regression | data_integrity | stochastic | other
     description: string           # descricao da causa raiz
     introduced_by: string         # quando/como foi introduzido (se identificavel)
   
@@ -140,6 +140,7 @@ bug_entry:
       specs_updated: string[]     # specs atualizadas
       modeling_flagged: string[]  # modelagens sinalizadas
       tasks_affected: string[]   # tasks afetadas
+      golden_dataset_pushed: string[]  # (v1.51.0+) goldens onde o caso falho foi materializado (bug estocastico -> regressao)
   
   regression_test:
     test_file: string             # arquivo de teste de regressao
@@ -160,6 +161,7 @@ Antes de qualquer fix:
    - `integration_failure` — Falha de integracao com servico externo. Spec pode precisar de edge case.
    - `regression` — Regressao de funcionalidade que funcionava antes. Root cause analysis obrigatorio.
    - `data_integrity` — Dados inconsistentes. Pode exigir migracao.
+   - `stochastic` (v1.51.0+) — Defeito de componente estocastico/LLM: saida fora do contrato de output, degradacao de qualidade do agente, reproducao intermitente. A correcao raramente e so codigo — envolve prompt/guardrail/eval, e o caso falho deve virar caso de regressao no golden dataset.
    - `other` — Classificar com descricao.
 
 ### 4. Determinar escopo de propagacao
@@ -176,6 +178,7 @@ Com base na causa raiz, determinar o que precisa ser atualizado:
 - `race_condition` — Pode exigir ADR ou atualizacao de modelagem.
 - `integration_failure` — Atualizar spec com edge case.
 - `data_integrity` — Pode exigir atualizacao de schema.
+- `stochastic` (v1.51.0+) — **Push ao golden dataset (fechamento do loop bug -> eval, G3).** Alem de atualizar spec/guardrail, o caso falho vira caso de **regressao** (ou **adversarial**, quando o bug e uma exploracao maliciosa) no golden dataset do componente estocastico afetado: escrever o caso em `sdd/golden-datasets/{id}/regression.jsonl` (ou `adversarial.jsonl`) e registrar em `brain_propagation.golden_dataset_pushed[]`. Marcar `golden_dataset_push` na entrada do `bug-log` (`schemas/project/bug-log-schema.md` regra 8): `candidate: true`, `golden_category`, `dataset_ref`, `pushed: true`. Ate v1.50.0 o `impl-eval-executor` so **puxava** de incidentes do bug-log; agora o `evolving-bugfix` **empurra** o caso — o loop de regressao estocastica fica fechado nos dois sentidos. Sinalizar tambem que o eval suite deve re-rodar com o novo caso.
 
 **Sinalizar para evolving-router:**
 - Se o fix revela falha estrutural que excede o escopo de bugfix.

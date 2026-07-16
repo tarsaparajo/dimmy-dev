@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.50.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.51.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -116,9 +116,9 @@ O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder**
 |------|-----------|------------|
 | Agentes | **86** | `agents/` |
 | Skills | **93** | `skills/` |
-| Schemas | **80** | `schemas/` |
-| Templates | 53 | `templates/` |
-| Migrations | **59** | `migrations/` |
+| Schemas | **81** | `schemas/` |
+| Templates | 58 | `templates/` |
+| Migrations | **65** | `migrations/` |
 | Core | 23 | `_core/` |
 | Manifests | 2 | `manifests/` |
 | Providers | 4 | `providers/` |
@@ -147,7 +147,7 @@ O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder**
 | `product-defense-writer` | Product Defense Writer — tese do produto, mapa de objeções e léxico canônico multilíngue em `core/product-defense/`. |
 | `brand-designer` | Brand Designer — mini-pipeline de identidade de marca em camadas (B0–B6) via arquétipos-lente em `core/brand/`. |
 | `wireframe-extractor` | Wireframe Extractor — páginas/telas do produto, um arquivo por página, cego à estética em `core/wireframes/`. |
-| `art-director` | Art Director — veste os wireframes com a personalidade da marca em camadas L0–L4 (tokens, motion, mobile) em `core/art-direction/`. |
+| `art-director` | Art Director — veste os wireframes com a personalidade da marca em camadas L0–L4 (tokens, motion, adaptação responsiva multi-tier) em `core/art-direction/`. |
 | `brand-asset-producer` | Brand Asset Producer — gera ativos de imagem intencionais para o brand book e o site (prompt à mão + QA com vision). |
 
 #### Modeling

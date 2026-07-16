@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.50.0
+**Versao do plugin:** v1.51.0
 
 ## Visao Geral
 
@@ -538,8 +538,8 @@ Familia transversal de capacidades para produtos com front-end, orquestrada por 
 1. **`/product-defense`** — tese honesta do produto + `core/product-defense/`: pilares de prova, mapa de objecoes, hierarquia de messaging, espaco negativo e o **lexico canonico multilingue** (brandavel / traduz-canonico / adapta-por-locale).
 2. **`/brand`** — identidade de marca em camadas, mini-pipeline **B0-B6** (minerar → bifurcar direcao → universo conceitual → briefing de logomarca → concretizar → verificar anti-template → brand book), conceito antes de selecao, cada camada com human-gate → `core/brand/`.
 3. **`/wireframes`** — esqueleto de conteudo por pagina/tela, **cego a estetica** (conteudo puro, zero direcao visual), com gate no inventario de paginas → `core/wireframes/`.
-4. **`/art-direction`** — personalidade visual/motion por pagina em camadas **L0-L4**, no nivel de um diretor de arte descrevendo cada elemento; cega a stack, element keys ubiquas → `core/art-direction/`. Carrega o **contrato de fidelidade** que a implementacao de front-end honra.
-5. **`/brand-assets`** — geracao de imagem intencional (via OpenAI; chave fornecida em conversa, nunca persistida): prompt escrito a mao no nivel de direcao de arte, QA com vision e sidecar de proveniencia. Sub-capacidade de `/brand` (B6) e `/art-direction` (slots de imagem).
+4. **`/art-direction`** — personalidade visual/motion por pagina em camadas **L0-L4** (L0 paradigma → L1 arco → L2 direcao milimetrica + tokens → L3 motion → **L4 adaptacao responsiva multi-tier**, v1.51.0+: wide/medium/compact com gramatica colapsar/reordenar/substituir/escalar + transformacao de navegacao, cega a stack — DESIGN_TAXONOMY §8b), no nivel de um diretor de arte descrevendo cada elemento; cega a stack, element keys ubiquas → `core/art-direction/`. Carrega o **contrato de fidelidade** que a implementacao de front-end honra.
+5. **`/brand-assets`** — geracao de imagem intencional (via **OpenRouter**; chave fornecida em conversa, nunca persistida; o operador informa o **slug do modelo** — sem default): prompt escrito a mao no nivel de direcao de arte, QA com vision e sidecar de proveniencia. Sub-capacidade de `/brand` (B6) e `/art-direction` (slots de imagem).
 
 **Quando usar:**
 - Produto **com front-end**, antes da modelagem de UI (Lentes 5 Experience / 6 UI Macro / 7 Components / 31 Surfaces).
@@ -551,7 +551,7 @@ Familia transversal de capacidades para produtos com front-end, orquestrada por 
 - **Cega a stack** — wireframes e art-direction usam element keys ubiquas; a stack concreta chega pelo Stack Gate + Context7.
 - **Conceito antes de selecao** e **anti-template/anti-copia** — referencias de inspiracao sao arquetipo, nunca copia.
 
-**Fidelity gap:** na implementacao, o `impl-reviewer` verifica `art_direction_fidelity_gap` — a implementacao de front-end honra o contrato de fidelidade da direcao de arte.
+**Fidelity gap:** na implementacao, o `impl-reviewer` verifica `art_direction_fidelity_gap` (estetica/motion) e `responsive_fidelity_gap` (v1.51.0+ — a estrutura adaptativa multi-tier narrada na L4: reflow, breakpoints, transformacao de navegacao) — a implementacao de front-end honra o contrato de fidelidade da direcao de arte. A stack concreta de motion/graficos (rendering-tech, smooth-scroll, shader) e congelada no Stack Gate (Fase 2 da Lente 7, v1.51.0+) e os protocolos `animation-implementation-protocol`/`shader-implementation-protocol` a leem antes de resolver literais de API via Context7.
 
 **Apos materializacao:** rode `/canonize core/product-defense/`, `/canonize core/brand/` e `/canonize core/art-direction/` quando estabilizados.
 

@@ -52,7 +52,7 @@ core/art-direction/
 │                           #   shaders/canvas narrados (art_doc_kind: motion_language)
 ├── pages/                  # Um doc por pagina do wireframe (mesmos page_id)
 │   ├── {page}.md           #   L1-L4 por secao: arco da pagina, art-direction milimetrica, tokens por secao,
-│   └── ...                 #   motion por secao, passada mobile, resultado inegociavel (art_doc_kind: page)
+│   └── ...                 #   motion por secao, adaptacao responsiva multi-tier, resultado inegociavel (art_doc_kind: page)
 └── assets/                 # Ativos de imagem gerados por secao (v1.41.0+ — versionados) + sidecars .md
     ├── _asset-treatments.md #   manifesto de tratamento humano (v1.49.0+, lazy — schema asset-treatments-schema.md)
     ├── {slug}.{webp|png}   #   (herdam canonical_topic: art_direction do pai)
@@ -109,7 +109,7 @@ asset_spec:
  (skeleton, expansao/colapso), calmo e assinado sutilmente. Vocabulario capability-level, SEM lib.
  Degradacao prefers-reduced-motion declarada.}
 
-**Mobile (L4):** {o que colapsa/reordena/substitui; deltas de token mobile; interacoes touch.}
+**Adaptacao responsiva (L4):** {por tier (wide/medium/compact): o que colapsa/reordena/substitui/escala/oculta-e-revela; deltas de token por tier; transformacao de navegacao (nav persistente -> hamburger/bottom-bar); interacoes touch do compact. Vocabulario capability-level (DESIGN_TAXONOMY secao 8b), SEM breakpoint numerico nem lib.}
 
 **Resultado inegociavel:** {uma frase — o contrato de fidelidade que o implementador persegue.}
 

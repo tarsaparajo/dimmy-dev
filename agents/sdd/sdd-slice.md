@@ -99,6 +99,8 @@ Corrija o path para apontar para trunk ou para a branch ativa antes de prossegui
 ### 1. Criar Recorte de Entrega
 Montar documento com ancoras tipadas referenciando: subsistema, bounded contexts, cenarios BDD, eventos, NFRs com SLOs, contratos com versao, ADRs, restricoes de privacy, ameacas.
 
+**Pre-check de cascata de reopen pendente (v1.51.0+, G15).** Antes de gravar a spec, quando a track ativa e branch: para cada lente que a fatia pretende ancorar, consultar `gates/branches/{slug}/{gate}/_mode.md#invalidation_cascade.lenses_affected[]` — se alguma lente ancorada esta com `remodel_status: pending` (o modo reopen invalidou o ADR canonico mas a lente ainda nao foi re-modelada nesta branch), **bloquear a geracao da spec** com finding `spec_anchors_pending_reopen_cascade` (severidade `critical`) e instruir o operador a completar a re-modelagem da lente afetada antes de especificar sobre ela. Ate v1.50.0 isso so era barrado no **merge** (evolving-router §8.1) — agora e barrado tambem no **tempo de spec**, evitando plano/implementacao sobre lente sabidamente stale. Em trunk, o pre-check e no-op (nao ha cascata de reopen).
+
 ### 2. Compor Spec de Comportamento
 Amarrar a fatia ao subconjunto especifico de cenarios BDD (Lente 4), invariantes (Lente 1), transicoes de estado (Lente 11), SLOs (Lente 2).
 
@@ -179,6 +181,36 @@ mock_outline:
 **Importante (linhas gerais, nao detalhamento):** ambos `evaluation_outline` e `mock_outline` sao **outlines** — descrevem o que o `impl-eval-executor` e o `impl-executor` precisam materializar, **sem o detalhamento executavel** (goldens completos, evaluators executaveis). Materializacao detalhada e da fase de implementacao.
 
 Quando ambos os flags sao `true`, `impl-orchestrator` sequencia: **TDD primeiro** (via `impl-executor`) -> **EDD depois** (via `impl-eval-executor`). Eval depende de codigo rodando.
+
+### 4.2 Derivar frontend profile (v1.51.0+)
+
+Quando a fatia ancora **lens-05/06/07/31** OU quando ha `core/art-direction/` canonizado cobrindo a superficie tocada, derivar o bloco `frontend_profile` do `slice-spec-schema.md` (§12). O perfil e **derivado, nao decisorio** — nao reabre a direcao de arte nem as decisoes das Lentes 6/7; formaliza a exigencia tecnica que ja esta nelas, para que o `impl-orchestrator` roteie os protocolos certos e o `impl-reviewer` verifique fidelidade.
+
+```yaml
+frontend_profile:
+  motion_class: none | micro | narrative | immersive
+  graphics_class: dom_css | canvas_2d | webgl_shader | scene_3d
+  smooth_scroll: true | false | null
+  responsive_tiers:
+    - tier: wide | medium | compact
+      adaptive_grammar: [colapsar, reordenar, substituir, escalar, ocultar-e-revelar, transformar-navegacao]
+  navigation_transformation: string | null
+  anchor_to: [lens-06-ui-macro, lens-07-components, core/art-direction/pages/{page}.md]
+```
+
+**Heuristica de derivacao:**
+
+| Sinal no substrato consumido / art-direction canonizada | motion_class | graphics_class |
+|---|---|---|
+| Superficie CRUD/formulario sem motion narrado | none ou micro | dom_css |
+| Narrativa L3 com reveals, pinned/scrubbed scenes, smooth-scroll | narrative | dom_css (ou canvas_2d se ha texture overlay) |
+| Narrativa L3 com shader effect / webgl-hero-object / particulas | immersive | webgl_shader ou scene_3d |
+| Eixo `Rendering technology` (Lente 7, v1.51.0+) resolvido para WebGL/3D no Stack Gate | herda do motion | webgl_shader / scene_3d |
+
+- `motion_class` e `graphics_class` derivam da narrativa L3 + dos eixos v1.51.0+ da Lente 7 (`Rendering technology`, `Smooth-scroll engine`, `Shader authoring approach`) congelados no Stack Gate.
+- `responsive_tiers[]` deriva da camada L4 da art-direction (wide/medium/compact) + do eixo `Breakpoint strategy` (Lente 6). `navigation_transformation` deriva do eixo homonimo (Lente 6).
+- Quando o perfil tem `motion_class` in `[narrative, immersive]` OU `graphics_class` != `dom_css`, a fatia carrega motion/graphics — o `impl-orchestrator` roteia `impl-frontend` -> os protocolos `animation-implementation-protocol`/`shader-implementation-protocol` (impl-executor §1.6).
+- **Excecao de estrategia de validacao (regra 11 do slice-spec):** uma fatia puramente de frontend cuja validacao E a fidelidade art-direction/responsiva satisfaz a estrategia de validacao com o `frontend_profile` + criterios de aceite mapeados aos findings de fidelidade — nao precisa forcar `tests_required: true` artificialmente.
 
 ### 5. Gravar e atualizar progresso da track
 

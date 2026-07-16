@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
-last_updated: "2026-07-15"
-total_migrations: 64
+last_updated: "2026-07-16"
+total_migrations: 65
 ---
 
 # Migrations Index
@@ -65,6 +65,8 @@ total_migrations: 64
 | 1.33.0 | 1.34.0 | graph_schema, metadata_yaml_schema, folder_layout | complex | false |
 | 1.34.0 | 1.35.0 | chain_continuity_bump | trivial | true |
 | 1.35.0 | 1.35.1 | chain_continuity_bump | trivial | true |
+| 1.35.1 | 1.36.0 | chain_continuity_bump | trivial | true |
+| 1.36.0 | 1.37.0 | chain_continuity_bump | trivial | true |
 | 1.37.0 | 1.38.0 | graph_projection_format | moderate | false |
 | 1.38.0 | 1.39.0 | chain_continuity_bump | trivial | true |
 | 1.39.0 | 1.40.0 | chain_continuity_bump | trivial | true |
@@ -81,6 +83,7 @@ total_migrations: 64
 | 1.47.0 | 1.48.0 | deepen_briefing_depth_auditor, deepen_opacity_classes_protocol, briefing_depth_gaps_open_finding, transversal_family_anti_ordinal_doctrine, coherence_check_category_w, transversal_agents_frontmatter_normalization, architecture_gate_cohesive_runtime_read | low | true |
 | 1.48.0 | 1.49.0 | wireframe_structural_intent, wave5_design_canonical_consumption, storybook_360_coproduction, stack_gate_storybook_reminder, marketing_expression_dial, asset_treatment_workflow, image_provider_openrouter_migration, generate_image_background_flag | low | true |
 | 1.49.0 | 1.50.0 | wave_reviewer_severity_by_lens_role, architecture_vision_lens_consumption, architecture_vision_gate_consumption, architecture_vision_canonical_not_consulted_finding, architecture_vision_fidelity_gap_finding, lens_21_harness_consumption_promoted, secondary_lenses_wiring_batch_1, product_vision_canonical_topic_remap, readiness_harness_system_planes_soft_findings, foresight_proposes_architecture_vision | low | true |
+| 1.50.0 | 1.51.0 | art_direction_l4_multi_tier, design_taxonomy_responsive_vocabulary_8b, lens_06_responsive_axes, lens_07_graphics_motion_axes, dag_rederived_from_portal, sdd_frontend_profile_optional, responsive_fidelity_gap_finding, stack_gate_freezes_motion_graphics, spec_reviewer_substrate_dod_design_categories, bug_log_stochastic_golden_push, evolving_router_git_landing_step, evolving_router_branch_abandonment, evolving_router_branch_collision, evolving_feature_design_ripple, evolving_bugfix_stochastic_golden, impl_reviewer_lens_divergence_escalation, qa_orchestrator_fix_suggestion, marketplace_version_bump_target_a6, component_count_corrections | low | true |
 
 > **Nota (v1.39.0):** a migracao `v1.38.0-to-v1.39.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — a release corrige a descoberta de comandos no Codex (novo handler `skillsAsSkillsAndPrompts` em `engine/providers/codex-home.js`, que emite `.codex/prompts/<name>.md` para as skills invocaveis — superficie do menu `/`) e no Antigravity (`engine/frontmatter.js` injeta `name:` nas skills que nao carregam, corrigindo 51 skills escondidas como `<plugin>:SKILL`), espelhando global-plugins v2.3.1+v2.3.2. Adiciona guard `projection-drift` (name Antigravity) ao `compliance.js` e pre-wipe de `prompts` no driver. Mudanca 100% plugin-side de projecao (`scope: provider_install`); Claude/OpenCode byte-identicos; nenhum substrato materializado muda. Instalacoes existentes devem reprojetar/reinstalar para ganhar `.codex/prompts/` + `name:` no Antigravity. A migracao so preserva a continuidade da cadeia.
 

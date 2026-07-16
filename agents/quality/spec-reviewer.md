@@ -155,6 +155,9 @@ Aplicar regra acima. Reportar track ativa antes de prosseguir.
 - Contratos em `contract_refs[]`.
 - Quando track e branch: lentes correspondentes do trunk (canonico) para comparacao.
 - Specs relacionadas (deliveries do mesmo subsistema ou que compartilhem bounded context) para detectar non_goals cruzados.
+- **`sdd/substrate.md` (v1.51.0+).** O contrato-de-transferencia macro->SDD: mapa de subsistemas, matriz de contratos, ownership. Carregado para os scans `substrate_staleness` (5.9) — a spec e valida contra o substrate que a fatia consolida, e o substrate nao pode estar mais velho que as lentes que consolida (edges `derived_from` via grafo).
+- **Catalogo de DoD condicional (v1.51.0+).** As ativacoes condicionais do `slice-spec-schema.md` §12 (eval quando estocastico, ladder devops quando entrega, fidelidade frontend quando UI) — para o scan `dod_completeness_gap` (5.10).
+- **Camada de design canonizada (v1.51.0+, resolvida via grafo).** Quando a spec ancora lens-05/06/07/31, resolver via `node_index` + `pointed_from_briefing: true` os nodes de `core/art-direction/`, `core/wireframes/`, `core/brand/` que cobrem a superficie — para o scan `design_canonical_divergence` (5.11). **Nunca varrer `core/` a mao** (graph-first, P16).
 
 ### 5. Executar scans por categoria
 
@@ -270,6 +273,25 @@ Quando uma fonte ancorada pela spec esta em um conjunto coeso fragmentado por P1
 **Override:** 5.7.1 e 5.7.4 sao bloqueantes. 5.7.2 e 5.7.3 sao informativos (nao bloqueiam, mas sugerem refatoracao da spec).
 
 **Cobertura de briefings (v1.4.0+; ajustado em v1.7.0):** o mecanismo 5.7 e **uniforme** — opera sobre qualquer conjunto coeso registrado em `cohesive_sets`, incluindo briefings fragmentados. Quando a spec ancora briefing da track e o briefing foi fragmentado por P19, seu conjunto coeso aparece em `cohesive_sets` com `set_id` no padrao `cs-briefing-{slug}` (trunk) ou `cs-branch-briefing-{branch-slug}` (branch). **`cs-briefing-consolidated-{slug}` foi descontinuado em v1.7.0** — `briefing-consolidated.md` nao existe mais. Spec que ancora apenas uma parte do briefing (ex: `briefing/briefing/parts/dominio.md`) sem ancorar o indice (`briefing/briefing.md`) ou as demais partes obrigatorias dispara 5.7.1/5.7.2 do mesmo modo. Leitura do briefing pelo spec-reviewer durante 5.1 (coverage_gaps) e 5.6 (ubiquitous_language_drift) **deve usar `/brain-query cohesive cs-briefing-{slug}`** quando o briefing esta fragmentado — leitura parcial dispara `partial_substrate_read` (5.7.1) bloqueante.
+
+#### 5.9 substrate_staleness (v1.51.0+)
+Comparar a spec contra `sdd/substrate.md` (o contrato-de-transferencia macro->SDD que `sdd-slice` le antes de recortar):
+1. **Substrate defasado.** Via `_graph`, verificar os edges `derived_from` do substrate para as lentes que ele consolida. Se algum esta `stale` (a lente mudou apos o substrate ter sido gerado), a spec corre sobre um mapa potencialmente desatualizado. Severidade: `high` (auditavel); `critical` se a lente stale e uma fronteira de contrato (Lente 12) que a spec ancora.
+2. **Referencia fora do substrate.** Se a spec referencia subsistema/contrato/ownership que nao consta na matriz do substrate, registrar achado — sinal de que o substrate precisa regeneracao ou de que a spec extrapola o recorte consolidado. Severidade: `high`.
+
+#### 5.10 dod_completeness_gap (v1.51.0+)
+Verificar que o DoD (§12 da slice-spec) cobre as ativacoes condicionais aplicaveis a fatia, cruzando contra as lentes ativadas e as flags declaradas:
+- Fatia com `evaluation_required: true` (ancora Lente 21) mas DoD sem criterio de passagem de eval = achado.
+- Fatia com `devops_required: true` mas DoD sem o ladder de verificacao devops = achado.
+- Fatia com `frontend_profile` presente (v1.51.0+) mas DoD sem criterio de fidelidade art-direction/responsividade = achado.
+Severidade: `high` — DoD incompleto deixa a fatia "pronta" sem cobrir sua verdadeira estrategia de validacao.
+
+#### 5.11 design_canonical_divergence (v1.51.0+)
+Quando a spec cobre superficie de UI (ancora lens-05/06/07/31), comparar contra a camada de design canonizada resolvida via grafo (`node_index` + `pointed_from_briefing: true`) — o analogo, no nivel de spec, do `art_direction_canonical_not_consulted` do wave-reviewer:
+- Pagina com `core/art-direction/pages/{page}.md` canonizada mas spec sem `frontend_profile` nem ancora a art-direction = achado.
+- Criterio de aceite que contraria o "resultado inegociavel" de uma secao da art-direction = achado.
+- Wireframe canonizado (`core/wireframes/`) com secoes que a spec silenciosamente omite = achado.
+Severidade: `high` (a direcao de arte canonizada e contrato de fidelidade). **Nunca varrer `core/` a mao** — resolver sempre via grafo (P16).
 
 ### 5.8 Override TTL enforcement (v1.4.2+)
 

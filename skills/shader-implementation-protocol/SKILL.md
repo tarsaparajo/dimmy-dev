@@ -11,7 +11,17 @@ protocol_skill_role: internal_canonical_reference
 
 Este e o lugar onde os efeitos de GPU e canvas viram tecnica concreta. Os catalogos do `_core/DESIGN_PORTAL/` descrevem `webgl-hero-object`, `webgl-particle-distortion` e `canvas-texture-overlays` em nivel de capacidade (cegos a stack); a art-direction narra a intencao ("campo de particulas ambiente atras da tipografia, reagindo sutilmente ao cursor"). Este protocolo traduz a intencao em codigo, e AQUI classes de biblioteca (WebGL wrapper, 3D scene library, GPU rendering framework) sao permitidas.
 
-Como o protocolo de animacao, e **agnostico de literais de API**: nomeia as CLASSES de ferramenta e a doutrina; os literais concretos e atuais sao resolvidos em runtime via MCP de docs (Context7, fallback web). Consumido por `impl-frontend` e `impl-executor` quando a task toca uma secao com shader/canvas canonizado. O contrato de fidelidade e o mesmo do protocolo de animacao: o resultado inegociavel e perseguido; simplificar sem ADR e finding.
+Como o protocolo de animacao, e **agnostico de literais de API**: nomeia as CLASSES de ferramenta e a doutrina; os literais concretos e atuais sao resolvidos em runtime via MCP de docs (Context7, fallback web). Consumido por `impl-frontend` e `impl-executor` quando a task toca uma secao com shader/canvas canonizado OU quando `task.frontend_task_details.graphics_class` in `[canvas_2d, webgl_shader, scene_3d]` (v1.51.0+). O contrato de fidelidade e o mesmo do protocolo de animacao: o resultado inegociavel e perseguido; simplificar sem ADR e finding.
+
+---
+
+## Resolucao de stack — ADR congelado primeiro (v1.51.0+)
+
+A escolha da tecnologia de renderizacao (Canvas 2D vs WebGL raw vs cena 3D) e da autoria de shader nao e improvisada na implementacao: e um eixo de decisao da Lente 7 (`Rendering technology`, `Shader authoring approach` — v1.51.0+) congelado como ADR no **Stack Gate** (Fase 2 da Lente 7). A ordem canonica:
+
+1. **Ler o ADR de Stack Gate primeiro.** A task carrega `frontend_task_details.stack_adr_ref` — o ADR que nomeia a tecnologia congelada (o wrapper WebGL, a scene library 3D, o approach de shader) e o fallback estatico obrigatorio para device-capability gating. Esse ADR e a fonte da verdade da CLASSE e da lib.
+2. **Context7 resolve os literais DA lib congelada.** Conhecida a lib pelo ADR, o agente consulta a documentacao mais atual via Context7 (fallback web) para a API vigente.
+3. **Fallback documentado.** Sem ADR congelado, o agente escolhe pela doutrina abaixo e registra a escolha como candidata a ADR-local — nunca silenciosa. Dado o custo da fronteira grafica, a ausencia de ADR e sinal de que o Stack Gate deveria ter congelado a decisao.
 
 ---
 

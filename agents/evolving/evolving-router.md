@@ -300,6 +300,19 @@ Algumas mudancas em lentes especificas **forcam** abertura de outras ondas espar
 
 **Por que existe:** sem esta verificacao, branches frequentemente modelavam Lente 31 (nova superficie) sem tocar Lente 5 (UI macro), produzindo specs SDD de UI sem fundamento estrategico — gerava `coverage_gaps` espalhados que so apareciam tarde no spec-reviewer. Cascata obrigatoria fecha a porta na entrada.
 
+### 4.2 Colisao branch-vs-branch na mesma lente (v1.51.0+ — fechamento de G4)
+
+O modelo de pistas paralelas esparsas (P11) permite N branches vivas simultaneas. Ate v1.50.0 havia deteccao de cross-branch **anchor** (`sdd-slice` bloqueia uma branch ancorar artefato de outra) e de divergencia branch-vs-**trunk** (`shadowed`/`invalidations` no `brain-query`), mas nenhum detector de **duas branches vivas remodelando a mesma lente independentemente** — o que produz `modeling_semantic_shifts` conflitantes que so colidem tarde, nos merges respectivos.
+
+**Algoritmo (roda na classificacao de rota, quando a evolucao corrente vai criar ou operar uma branch que toca lentes):**
+1. Listar as branches vivas: `metadata.yaml#tracks.branches[]` com `merged != true` E `archived != true` (exceto a branch corrente).
+2. Para cada branch viva, obter suas lentes tocadas via grafo — `index.yaml#node_index` filtrado por nodes `modeling/branches/{slug}/wave-*/lens-*` (nunca varrer pastas).
+3. Interseccao com as lentes que a evolucao corrente vai tocar (de `affected_artifacts.lenses[]`). Interseccao nao-vazia = **colisao potencial**.
+4. Emitir **warning** (nao bloqueio — colaboracao paralela e legitima) no `routing_proposal`: `branch_lens_collision[]` listando `{ colliding_branch_slug, shared_lenses[], risk }`. O risco e "as duas branches podem produzir modelagens divergentes da mesma lente; o segundo merge herdara conflito de `modeling_semantic_shifts`".
+5. **Human-ack obrigatorio** para prosseguir com a colisao declarada. O operador reconhece que assume a coordenacao (ex.: sequenciar os merges, ou fundir as branches). O ack e registrado em `branch-manifest.md#intent.acknowledged_lens_collisions[]` com `{ branch_slug, lenses[], acknowledged_at }` — o `wave-reviewer`/`spec-reviewer` leem esse ack e nao re-alarmam a colisao ja reconhecida.
+
+**Por que warning e nao bloqueio:** duas pessoas evoluindo a mesma lente em branches distintas e um fluxo real (nao um erro); o plugin torna a colisao **visivel e reconhecida** em vez de deixa-la emergir como conflito surpresa no merge. A autoridade e humana (P1).
+
 ### 5. Apresentar roteamento ao usuario
 
 ```yaml
@@ -376,7 +389,7 @@ Quando a branch esta pronta para fechar o ciclo:
 3. **Human-gate por secao:** usuario aprova ou rejeita o registro do relacionamento.
 4. **Registrar no manifesto:** cada secao aprovada move de `sections_pending` para `sections_propagated` com entrada no `human_gate_log` — registra confirmacao do operador, sem mutacao do trunk.
 5. **Nao atualizar arquivo derivado** — `briefing-consolidated.md` nao existe mais. O grafo materializado expoe a relacao branch ↔ trunk via edges (`extends`, `supersedes`, `derived_from`).
-6. **Quando todas as secoes estiverem registradas:** status da branch → `merged`. Remover slug de `active_branches` no trunk (o trunk mantem a lista de branches ativas, mas seu conteudo nao muda).
+6. **Quando todas as secoes estiverem registradas E os gates (§8.1) E o codigo (§8.2) aterrissados (v1.51.0+):** status da branch → `merged`. Remover slug de `active_branches` no trunk (o trunk mantem a lista de branches ativas, mas seu conteudo nao muda). **A ordem e inviolavel: §8 (Brain) -> §8.1 (gates) -> §8.2 (codigo git) -> `merged: true`.** Marcar `merged: true` antes de §8.2 e o drift G7 que a reconciliacao com `/track --mark-merged` previne.
 7. **Registrar flag de ciclo de vida em `metadata.yaml#tracks.branches[<slug>]` (v1.3.3+):**
    - Edit cirurgico em `tracks.branches[<slug>]`:
      - `merged: true`
@@ -424,6 +437,26 @@ Quando a branch tem `gates/branches/{slug}/{architecture|stack}/_mode.md` ou `mo
 **Idempotencia:** se `_mode.md#merge_resolution.consolidated_adrs[].consolidated_into` ja preenchido, pular consolidacao desse ADR (ja consolidado em merge anterior). Permite re-rodar consolidacao apos correcao parcial sem duplicar.
 
 **Validacao pos-consolidacao (delegada ao `wave-reviewer` no proximo run):** confirmar que ADRs de revisao consolidados estao referenciados por `_mode.md#merge_resolution` e que ADRs canonicos invalidados tem flag `superseded_by` apontando para branch revision. Em quebra: finding `gate_consolidation_unsynced` (severidade `critical`).
+
+### 8.2. Aterrissar o codigo da branch (git-side) (v1.51.0+ — fechamento de G1)
+
+Ate v1.50.0, o "merge" da branch consolidava **apenas** os artefatos do Brain (§8) e os gates (§8.1) + os flags de metadata — nunca orquestrava o merge git do lado `{slug}-app/`. Resultado: uma branch podia ficar `merged: true` no Brain com o codigo ainda nao mergeado na mainline (divergencia silenciosa). Este passo fecha o loop:
+
+1. **Verificar estado git da branch de codigo.** Consultar `metadata.yaml#repositories.project` (single-repo v1.9.0+) e a branch git correspondente ao `branch_slug`. Se a branch git nao existe ou nao tem commits (branch so-Brain, ex.: refinamento documental puro), registrar `code_landing: not_applicable` no manifesto e pular para o passo 6 de §8.
+2. **Delegar ao `git-ops` (human-gated, P9/P10).** O merge git e sensivel — acionar o `git-ops` para apresentar ao operador: commits a mergear, branch alvo (mainline), reversibilidade, e conflitos potenciais. O `git-ops` executa o merge/PR **apenas apos aprovacao explicita** (P9), com autoria humana exclusiva (P10 — sem Co-Authored-By de IA). O `evolving-router` NAO executa git diretamente — ele orquestra e registra.
+3. **Registrar o resultado no manifesto.** `branch-manifest.md#code_landing`: `{ status: landed | declined | not_applicable, merge_ref: <commit/PR>, landed_at: <ISO-8601>, landed_by: <operador> }`. Quando o operador **declina** o git-landing (quer mergear fora do plugin manualmente depois), registrar `status: declined` — e o `merged: true` do Brain NAO e marcado ate a reconciliacao via `/track --mark-merged` (passo 4).
+4. **Reconciliar com `/track --mark-merged` (fechamento de G7).** O flag `merged: true` em `metadata.yaml#tracks.branches[<slug>]` tem dois caminhos de escrita: este agente (fluxo orquestrado) e `/track --mark-merged` (merge git feito fora do plugin pelo operador). Para evitar divergencia (branch marcada merged sem consolidacao de gates §8.1): **o `merged: true` so e escrito quando §8.1 (gates) E §8.2 (codigo landed OU declined-registrado) estao ambos completos.** Se o operador roda `/track --mark-merged` manualmente, o skill verifica que §8.1 rodou (via `_mode.md#merge_resolution.merged_at` preenchido) — se nao rodou, avisa `gate_consolidation_pending_on_manual_merge` e instrui a rodar o fluxo orquestrado do `evolving-router` primeiro.
+
+**Ordem canonica do fecho:** §8 (Brain) -> §8.1 (gates) -> §8.2 (codigo git) -> so entao §8 passo 6/7 escreve `merged: true`. O flag `merged` significa "Brain, gates E codigo aterrissados (ou explicitamente declinado e registrado)", nunca "so o Brain".
+
+### 8.3. Abandonar uma branch (v1.51.0+ — fechamento de G5)
+
+Ate v1.50.0, o status `abandoned` do `branch-manifest-schema.md` nunca era escrito por nenhum agente — so o flag `archived` de metadata era wired, deixando dois representantes desconexos do mesmo conceito. Este passo unifica:
+
+Quando o operador decide abandonar uma branch (nao vai ser mergeada — descartada), o `evolving-router` (ou o `/track --mark-archived`) executa **atomicamente as duas escritas**:
+1. `branch-manifest.md#status: abandoned` + `abandoned_at: <ISO-8601>` (o estado terminal do manifesto, ja definido no schema).
+2. `metadata.yaml#tracks.branches[<slug>].archived: true` + `archived_at: <ISO-8601>` (o filtro consumido por `/track-cleanup` e `/status`).
+Human-gate: apresentar ao operador o que a branch tocou (lentes/specs/tasks) e confirmar o descarte. Os artefatos esparsos permanecem em disco (auditaveis) ate `/track-cleanup --purge-artifacts`. `archived: true` e `merged: true` sao mutuamente exclusivos (nao se abandona uma branch mergeada). A reconciliacao dos dois representantes (`manifest.status: abandoned` <-> `metadata.archived: true`) e invariante: escrever um sem o outro e drift detectavel por `/plugin-coherence-check` / `wave-reviewer`.
 
 ## Branches i18n-* — captura especial de i18n_targets[] (v1.0.0+)
 

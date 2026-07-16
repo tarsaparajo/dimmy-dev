@@ -170,6 +170,31 @@ Nos catalogos e substratos narrativos, motion e descrito por CAPACIDADE — nunc
 
 **`prefers-reduced-motion` e cidadao de primeira classe:** toda narrativa de motion declara sua degradacao (o que vira estatico, o que permanece). A regra tecnica vive no protocolo de implementacao; a INTENCAO de degradacao nasce na art-direction.
 
+## 8b. Vocabulario capability-level de adaptacao responsiva (v1.51.0+)
+
+Assim como o motion (secao 8), a **adaptacao responsiva** e descrita por CAPACIDADE — nunca por breakpoint numerico de CSS nem por lib de layout. A metafora do operador e o auto-layout do Figma: as mesmas secoes narradas no desktop se readequam conforme a tela encolhe, e essa readequacao e PROJETO do diretor de arte, nao afterthought do implementador. A narrativa acontece na camada L4 da art-direction (secao 8b deste vocabulario); a lente 06 (UI Macro) e a lente 07 (Componentes) formalizam a estrutura; o implementador traduz para flexbox/grid/container-queries via os protocolos de implementacao.
+
+**Tiers de adaptacao (capability-level, nao pixels):**
+
+| Tier canonico | O que nomeia |
+|---|---|
+| **wide** | a composicao plena, ancora da narrativa (o que o L2 descreveu como padrao) |
+| **medium** | a tela intermediaria (o "tablet" conceitual) — onde a grade comeca a ceder mas a hierarquia se mantem |
+| **compact** | a tela estreita (o "handset" conceitual) — onde a narrativa se reorganiza em fluxo unico e o toque governa |
+
+**Gramatica adaptativa (os verbos que o diretor usa por secao/regiao):**
+
+| Verbo canonico | O que nomeia |
+|---|---|
+| **colapsar** | multiplas colunas/trilhos viram uma coluna/fluxo unico (uma grade de 3 vira pilha vertical) |
+| **reordenar** | a ordem visual muda entre tiers (o aside que vinha a direita desce para depois do conteudo) |
+| **substituir** | um elemento e trocado por um equivalente adequado ao tier (uma pinned scene vira stack estatico; um trilho horizontal vira lista vertical) |
+| **escalar** | o mesmo elemento muda de dose (tipografia fluida, respiro comprimido, densidade ajustada) sem mudar de forma |
+| **ocultar-e-revelar** | conteudo secundario recolhe atras de um gesto no tier compacto (o que aparece so sob toque/expansao) |
+| **transformar-navegacao** | a navegacao muda de forma entre tiers — nav persistente vira menu recolhido (hamburger), abas viram bottom-bar, breadcrumb vira voltar. E a decisao adaptativa mais estrutural e sempre explicita |
+
+**A adaptacao herda mas nao repete.** Cada tier tem seu proprio arco — o que e verdade no `wide` e ponto de partida, nao contrato imutavel, para `medium` e `compact`. Deltas de token por tier (respiro, escala tipografica, densidade) sao nomeados aqui, nunca inferidos. **Adaptacao fora da narrativa e drift** — tanto por falta (uma grade de 4 colunas que nunca colapsa e vaza no compact) quanto por excesso (uma navegacao que vira hamburger onde cabia persistente). O par com o `prefers-reduced-motion` da secao 8: a intencao de adaptacao nasce na art-direction; a regra tecnica (flexbox, grid, container queries) vive no protocolo de implementacao.
+
 ## 9. Fronteiras com o resto do plugin
 
 - **Wireframe e cego a ESTETICA, nao a ESTRUTURA** — **(v1.49.0+)** intencao estrutural (`intencao-estrutural`, enum whitelisted fechado: modal, retratil, tooltip, tabs, stepper, wizard, drawer, accordion, disclosure, lista, tabela, formulario, paginacao, busca-filtro, breadcrumb, toast-area, inline-edit) e componentizacao (`primitivo`/`composto`) sao **declaraveis como hints NAO-VINCULANTES** por secao; a lente formaliza, valida ou substitui com justificativa (triagem registrada em `decisions[].structural_intent_triage` — Lente 6 para os padroes de estrutura, Lente 7 para primitivo vs composto). **Vocabulario dos itens 2-8 continua PROIBIDO** no substrato de wireframes (varredura mecanica slot-scoped no wireframe-method: valida os slots contra o whitelist primeiro, depois grepa o restante do doc — `accordion` contem `cor`). Carousel/slider/marquee/scroll/hover ficam de fora do enum: sao motion (item 8), nao estrutura.

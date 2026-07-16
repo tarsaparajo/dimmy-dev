@@ -5,8 +5,8 @@ lens_number: 7
 lens_slug: "components"
 lens_name: "Modelagem de Componentes (Fase 2 - Componentizacao Extrema)"
 wave: 5
-portal_version: "1.1.0"
-last_updated_at: "2026-05-28"
+portal_version: "1.2.0"
+last_updated_at: "2026-07-16"
 plugin_introduced_at: "1.13.0"
 plugin_compatible_since: "1.13.0"
 ---
@@ -72,6 +72,17 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 7). Arquetipos 
 | **ARIA per component verified (v1.13.0+)** | best effort / role+aria minimo / + WCAG AA verified em CI (Storybook a11y axe-core) / + AAA em primitivos criticos |
 
 **Atualizacao (v1.35.0+):** este axis-cross e a FONTE da verdade dos eixos; o DAG (`_core/DECISION_AXES_BY_LENS.md`) e DERIVADO dele via `/derive-dag` (nunca editado a mao). Editar um eixo/opcao/nota AQUI e rodar `/derive-dag rebuild`. Ver `_core/DAG_DERIVATION_CONTRACT.md` + `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (protocolo de derivacao).
+
+## Eixos novos v1.51.0+
+
+Dois territorios que a narrativa criativa (art-direction L3 motion + secao 8 do DESIGN_TAXONOMY: shader effect, canvas texture, smooth-scroll, pinned scene) atravessa mas que, ate v1.50.0, nenhuma lente classificava: (a) a **tecnologia de renderizacao** que uma secao exige (o "isso aqui e DOM/CSS vs Canvas vs WebGL vs cena 3D") e (b) a **adaptatividade no nivel do container** (a peca companheira da adaptacao macro da lente 06). O eixo "Animation library" pre-existente (v1.13.0+) cobre animadores 2D/DOM (GSAP, Framer, Lottie, Rive); estes eixos novos cobrem a fronteira grafica/3D/smooth-scroll que os protocolos `shader-implementation-protocol` e `animation-implementation-protocol` implementam. Termos capability-level; a lib concreta (a escolha entre um wrapper WebGL vs uma cena 3D vs um motor de smooth-scroll) e congelada como ADR no Stack Gate (Fase 2 desta lente) e os literais de API sao resolvidos em runtime via Context7.
+
+| Eixo | Opcoes | Nota |
+|------|--------|------|
+| **Container-level adaptivity (v1.51.0+)** | media queries apenas / container queries (componente se adapta ao proprio container, nao ao viewport) / JS-driven resize observer / hibrido (container queries + resize observer para casos alem de CSS) | a peca micro da adaptacao responsiva; container queries permitem o mesmo componente responder em contextos de largura diferentes sem conhecer o viewport |
+| **Rendering technology (v1.51.0+)** | DOM/CSS apenas / Canvas 2D (pos-processamento, texturas 2D) / WebGL raw (shaders standalone, sem cena) / 3D scene library (objetos, camera, luz, materiais) / hibrido por secao (a home tem cena 3D, o resto e DOM/CSS) | classifica a exigencia de renderizacao de cada secao narrada no L3; a escolha determina se `shader-implementation-protocol` entra em jogo e qual lib e congelada no Stack Gate |
+| **Smooth-scroll engine (v1.51.0+)** | nenhum (scroll nativo) / native CSS scroll-behavior + scroll-driven animations / library-driven (inercia interpolada) / library + scroll-timeline sync (smooth-scroll acoplado a timelines de scrubbing) | o "smooth-scroll engine" e a "scroll-driven timeline" da secao 8 do DESIGN_TAXONOMY; a escolha aqui e o que `animation-implementation-protocol` implementa e o que o Stack Gate congela |
+| **Shader authoring approach (v1.51.0+)** | nenhum / fragment shaders standalone (efeito GPU sem cena 3D) / full 3D scene (geometria + materiais + shaders) / pre-baked video/imagem como fallback do efeito | a fronteira mais cara em performance e capability; declara se ha autoria de shader (GLSL/WGSL) real e qual o fallback estatico obrigatorio para device-capability gating |
 
 ## Arquetipos canonicos
 
@@ -471,3 +482,4 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 7). Arquetipos 
 |--------|------|----------|
 | 1.0.0 | 2026-05-27 | Versao inicial (template generico). |
 | 1.1.0 | 2026-05-28 | Materializacao completa (axis-cross 22kB+). Termos taxonomicos canonicos em ingles. 7 arquetipos (A=shadcn/ui Copy-Paste Mainstream, B=Headless UI Library Heavy, C=Enterprise Design System Multi-Brand, D=Universal Cross-Platform Tamagui, E=Component Marketplace Bit.dev, F=Custom Design System from Scratch, G=Minimal Component-Light). 10 categorias anti-padroes cruzados. 7 categorias heuristicas. 18 regras invalidas R1-R18. |
+| 1.2.0 | 2026-07-16 | Eixos novos v1.51.0+ — fronteira grafica/motion classificada (Container-level adaptivity, Rendering technology DOM/Canvas/WebGL/3D, Smooth-scroll engine, Shader authoring approach). Fecha a lacuna concept->library: a narrativa de shader/canvas/smooth-scroll do L3 agora tem eixo de decisao que o Stack Gate congela como ADR e os protocolos anim/shader implementam via Context7. |

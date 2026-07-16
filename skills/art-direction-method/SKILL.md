@@ -9,13 +9,13 @@ protocol_skill_role: internal_canonical_reference
 
 ## O que esta skill produz
 
-A **direcao de arte de front-end** de um projeto, materializada em `core/art-direction/`, construida em camadas sobre os wireframes cruzados com o universo de marca. Nao e uma passada unica — e uma sequencia de camadas que decidem primeiro a fisica da pagina, depois o arco, depois a direcao milimetrica de cada secao, depois o motion, depois o mobile. Cada pagina espelha 1:1 o wireframe correspondente.
+A **direcao de arte de front-end** de um projeto, materializada em `core/art-direction/`, construida em camadas sobre os wireframes cruzados com o universo de marca. Nao e uma passada unica — e uma sequencia de camadas que decidem primeiro a fisica da pagina, depois o arco, depois a direcao milimetrica de cada secao, depois o motion, depois a adaptacao responsiva multi-tier. Cada pagina espelha 1:1 o wireframe correspondente.
 
 Esta e a etapa mais importante do grupo de Design e a de maior minucia. A barra de qualidade e a mesma do documento de visao de produto: cada secao e narrada como se um diretor de arte estivesse ao lado do implementador dizendo exatamente como cada elemento se ve, se move e degrada. O resultado precisa ser fiel — o implementador persegue o que esta descrito, nao uma versao simplificada.
 
 Duas fronteiras governam tudo. **Cega a stack:** nenhuma lib, framework ou propriedade de plataforma aparece aqui — motion e descrito em vocabulario capability-level (`_core/DESIGN_PORTAL/core/DESIGN_TAXONOMY.md` secao 8), e a ponte tecnica e feita em implementacao pelos protocolos `animation-implementation-protocol` e `shader-implementation-protocol`. **Arquetipo e lente, nunca estencil:** os paradigmas, motions e imagery archetypes do portal sao gramaticas projetadas da marca, nunca templates carimbados — o metodo e as garantias estao em `_core/DESIGN_PORTAL/core/LENS_APPLICATION_PROTOCOL.md`, lido na integra antes de projetar.
 
-O trabalho tem cinco camadas: **paradigma (L0) -> arco (L1) -> direcao milimetrica + tokens (L2) -> motion (L3) -> mobile (L4)**. As camadas sao progressivas e cada uma tem gate (L1 pode ser aprovada em lote com L0 via `--batch-gates`).
+O trabalho tem cinco camadas: **paradigma (L0) -> arco (L1) -> direcao milimetrica + tokens (L2) -> motion (L3) -> adaptacao responsiva multi-tier (L4)**. As camadas sao progressivas e cada uma tem gate (L1 pode ser aprovada em lote com L0 via `--batch-gates`).
 
 ---
 
@@ -106,9 +106,13 @@ Alem do motion por secao/regiao, escreva `_motion-language.md` — a camada tran
 
 ---
 
-## Camada L4 — Mobile
+## Camada L4 — Adaptacao responsiva
 
-Para cada secao, escreva a subsecao mobile: o que colapsa, o que reordena, o que se substitui (uma pinned scene pode virar um stack estatico no toque), os deltas de token mobile, e as interacoes touch. A adaptacao mobile e projeto, nao afterthought — o mobile tem seu proprio arco e suas proprias decisoes, herdadas mas nao identicas ao desktop.
+A metafora e o auto-layout do Figma: as mesmas secoes que voce narrou nos tiers anteriores se readequam conforme a tela encolhe, e essa readequacao e PROJETO, nao afterthought do implementador. Trabalhe em tres tiers de adaptacao (capability-level, nunca em pixels — o vocabulario canonico esta em DESIGN_TAXONOMY secao 8b): **`wide`** (a composicao plena do L2), **`medium`** (a tela intermediaria, onde a grade cede mas a hierarquia se mantem), **`compact`** (a tela estreita, fluxo unico governado pelo toque).
+
+Para cada secao, escreva as subsecoes por tier usando a gramatica adaptativa — o que **colapsa** (colunas viram fluxo unico), o que **reordena** (o aside desce para depois do conteudo), o que se **substitui** (uma pinned scene vira stack estatico; um trilho horizontal vira lista vertical), o que **escala** (tipografia fluida, respiro comprimido, densidade), o que se **oculta-e-revela** atras de um gesto, e — a decisao mais estrutural, sempre explicita — como a navegacao se **transforma** entre tiers (nav persistente -> menu recolhido/hamburger, abas -> bottom-bar). Nomeie os deltas de token por tier e as interacoes touch do `compact`. Cada tier herda mas nao repete: tem seu proprio arco, decisoes herdadas mas nao identicas ao `wide`.
+
+Alem da adaptacao por secao, registre no `_motion-language.md` (ou secao dedicada do page doc) a **politica de navegacao adaptativa** transversal — o comportamento do menu/rotas por tier, coerente com a marca. A adaptacao fora da narrativa e drift: uma grade que nunca colapsa vaza no compact; uma navegacao que vira hamburger onde cabia persistente e excesso.
 
 **Gate L4 (final).**
 

@@ -260,6 +260,29 @@ devops_outline:
     - core/devops/{domain}.md           # quando canonizado
 ```
 
+### 12. Frontend Profile (v1.51.0+, opcional; derivado quando a fatia cobre superficie frontend)
+
+> Perfil derivado pelo `sdd-slice` quando a fatia ancora lens-05/06/07/31 OU quando ha `core/art-direction/` canonizado cobrindo a superficie tocada. Classifica a exigencia de motion/graphics e os tiers responsivos para que o `impl-orchestrator` roteie os protocolos certos (`animation-implementation-protocol`, `shader-implementation-protocol`) e o `impl-reviewer` verifique a fidelidade responsiva/de motion. Cego a stack — a lib concreta e resolvida via ADR de Stack Gate (eixos v1.51.0+ da lens-07) + Context7. Ausente quando a fatia nao toca frontend.
+
+```yaml
+frontend_profile:                       # null quando a fatia nao cobre superficie frontend
+  motion_class: none | micro | narrative | immersive
+                                        # micro=hover/press/feedback; narrative=reveals+pinned+scroll-driven;
+                                        # immersive=webgl/shader/3D scene
+  graphics_class: dom_css | canvas_2d | webgl_shader | scene_3d
+                                        # deriva da Rendering technology (lens-07 axis v1.51.0+)
+  smooth_scroll: true | false | null    # deriva do Smooth-scroll engine (lens-07 axis v1.51.0+)
+  responsive_tiers:                     # deriva da art-direction L4 + Breakpoint strategy (lens-06 axis v1.51.0+)
+    - tier: wide | medium | compact
+      adaptive_grammar:                 # subset de [colapsar, reordenar, substituir, escalar, ocultar-e-revelar, transformar-navegacao]
+        - string
+  navigation_transformation: string | null  # ex: "persistente -> hamburger no compact" (lens-06 axis v1.51.0+)
+  anchor_to:                            # ancoras canonicas do perfil frontend
+    - lens-06-ui-macro                  # postura responsiva macro
+    - lens-07-components                # rendering-tech + container adaptivity
+    - core/art-direction/pages/{page}.md  # quando canonizado (o resultado inegociavel por secao)
+```
+
 ---
 
 ## Regras de Validacao
@@ -279,7 +302,8 @@ devops_outline:
 8. **Evidence graph_snapshot obrigatorio (P16, v1.2.0+).** Toda spec gravada DEVE declarar `evidence.graph_snapshot.run_id` apontando para o `run_id` de `_graph/index.yaml` consultado pela skill produtora antes do write. `consulted_at` deve refletir o momento da consulta. `stale_at_read: true` quando o usuario optou prosseguir apos `/brain-map check` reportar diff. Spec sem `evidence.graph_snapshot.run_id` e bloqueada pelo spec-reviewer (categoria `graph_evidence_missing`, severidade `critical`); spec com `stale_at_read: true` recebe finding `produced_against_stale_snapshot` (severidade `high`, nao bloqueante — auditavel).
 9. **Subset constraint de `applications_in_scope[]` (P18, v1.3.2+ — formalizada).** Todo subcampo (`backend[]`, `frontend[]`, `services[]`) de `applications_in_scope` deve ser **subconjunto estrito** do `metadata.yaml#applications` correspondente. Quando `active_track.type=branch`, deve ser **subconjunto adicional** de `branch-manifest.md#intent.applications_in_scope` correspondente. Severidade `critical` em quebra. Validacao opera no **gerador da spec (`sdd-slice` agent)** antes de gravar — nao depende de spec-reviewer detectar a posteriori. Finding `applications_in_scope_subset_violation` em quebra, citando: id violador, conjunto pai esperado (metadata ou branch-manifest), e a fonte de verdade aplicavel. Sub-categoria `application_scope_drift` continua sendo emitida pelo spec-reviewer apenas para casos em que a spec foi gerada contornando o gerador (edicao manual posterior).
 10. **Validacao de existencia em `metadata.yaml#applications`.** Cada id em `applications_in_scope.backend[]`, `.frontend[]`, `.services[]` deve estar declarado no bloco correspondente em `metadata.yaml#applications` (regra 21 do metadata-schema). Id ausente = `application_not_declared` (severidade `critical`). Validacao tambem opera no gerador.
-11. **Flags de estrategia de validacao obrigatorios (v1.21.0+, estendido v1.44.0+).** Toda spec declara `tests_required`, `evaluation_required` e (v1.44.0+) `devops_required` (bool). Os tres `false` simultaneamente e bloqueio (`spec_without_validation_strategy`, severidade `critical`). Quando `evaluation_required: true`, `evaluation_outline` obrigatorio. Quando `devops_required: true`, `devops_outline` obrigatorio. Quando `tests_required: true` E spec contem ancoras Lente 21, `mock_outline` recomendado (warning `mock_outline_missing_for_hybrid`).
+11. **Flags de estrategia de validacao obrigatorios (v1.21.0+, estendido v1.44.0+ e v1.51.0+).** Toda spec declara `tests_required`, `evaluation_required` e (v1.44.0+) `devops_required` (bool). Os tres `false` simultaneamente e bloqueio (`spec_without_validation_strategy`, severidade `critical`) — **excecao (v1.51.0+): uma fatia puramente de frontend cuja validacao E a fidelidade de art-direction/responsividade conta como estrategia de validacao valida quando `frontend_profile` esta presente E os `acceptance_criteria` mapeiam para os findings de fidelidade (`art_direction_fidelity_gap`, `responsive_fidelity_gap`, `frontend_nfr_fidelity_gap`)** — mesma logica da excecao ja concedida ao `devops_outline` (o ladder de verificacao substitui os testes deterministicos). Quando `evaluation_required: true`, `evaluation_outline` obrigatorio. Quando `devops_required: true`, `devops_outline` obrigatorio. Quando `tests_required: true` E spec contem ancoras Lente 21, `mock_outline` recomendado (warning `mock_outline_missing_for_hybrid`).
 12. **Coerencia `evaluation_outline` (v1.21.0+).** Quando declarado: `eval_dimensions[]` minimo `[final_output]`; `golden_categories[]` minimo `[happy_path]`; `pass_thresholds` obrigatorio; `anchor_to` deve incluir `lens-21-harness` (e tambem `core/harness/agents/{id}/_harness.md` quando canonizado). Quebra = finding `evaluation_outline_incomplete` (severidade `high`).
 13. **Coerencia `mock_outline` (v1.21.0+).** Quando declarado: `strategy` obrigatorio (nao `none` — se nao mocka, omitir `mock_outline` inteiro); `anchor_to` deve incluir `lens-08-tests`. Quebra = finding `mock_outline_incomplete` (severidade `medium`).
 14. **Coerencia `devops_outline` (v1.44.0+).** Quando declarado: `target_domains[]` minimo um dos 12 domain_id canonicos; `artifact_kinds[]` nao-vazio; `platform_archetype` obrigatorio; `verification_gates[]` nao-vazio (o ladder de validacao); `rollback_note` nao-vazio; `anchor_to` deve incluir `lens-23-platform` e `lens-25-release` (e `core/devops/{domain}.md` quando canonizado). Quebra = finding `devops_outline_incomplete` (severidade `high`).
+15. **Coerencia `frontend_profile` (v1.51.0+).** `frontend_profile` e obrigatorio (nao-null) quando a spec ancora lens-05/06/07/31 OU quando ha `core/art-direction/` canonizado cobrindo a superficie tocada — ausencia nesse caso e finding `frontend_profile_missing` (severidade `high`). Quando declarado: `motion_class` e `graphics_class` obrigatorios; `responsive_tiers[]` nao-vazio (minimo `[wide]`); quando `motion_class` in `[narrative, immersive]` OU `graphics_class` in `[canvas_2d, webgl_shader, scene_3d]`, `anchor_to` deve incluir `lens-07-components` (o eixo de rendering-tech/motion). Quebra = finding `frontend_profile_incomplete` (severidade `high`). O perfil e derivado (nao decisorio) — nao reabre a direcao de arte, formaliza a exigencia tecnica dela.

@@ -5,8 +5,8 @@ lens_number: 6
 lens_slug: "ui-macro"
 lens_name: "Modelagem de UI Macro (Fase 1)"
 wave: 5
-portal_version: "1.1.0"
-last_updated_at: "2026-05-28"
+portal_version: "1.2.0"
+last_updated_at: "2026-07-16"
 plugin_introduced_at: "1.13.0"
 plugin_compatible_since: "1.13.0"
 ---
@@ -76,6 +76,17 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 6). Arquetipos 
 | **Routing features advanced (v1.13.0+)** | basic / + Nested routes Remix / + Layout routes / + Parallel routes Next.js 13+ / + Intercepting routes Next.js 13+ |
 
 **Atualizacao (v1.35.0+):** este axis-cross e a FONTE da verdade dos eixos; o DAG (`_core/DECISION_AXES_BY_LENS.md`) e DERIVADO dele via `/derive-dag` (nunca editado a mao). Editar um eixo/opcao/nota AQUI e rodar `/derive-dag rebuild`. Ver `_core/DAG_DERIVATION_CONTRACT.md` + `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (protocolo de derivacao).
+
+## Eixos novos v1.51.0+
+
+Formalizacao macro da adaptacao responsiva narrada na art-direction L4 (DESIGN_TAXONOMY secao 8b). A lente 06 decide a POSTURA estrutural de layout que se readequa entre tiers; a lente 05 mantem a estrategia de alto nivel (mobile-first vs desktop-first) e a lente 07 desce ao nivel de container. Termos capability-level; literais de framework resolvidos em runtime via Context7.
+
+| Eixo | Opcoes | Nota |
+|------|--------|------|
+| **Breakpoint strategy (v1.51.0+)** | tiers semanticos wide/medium/compact / breakpoints por conteudo (content-driven) / breakpoints por device-class / escala hibrida (device-class ancora + content-driven refina) | espelha os tiers da art-direction L4; a escolha aqui e a base que o implementador traduz em media/container queries |
+| **Fluid vs adaptive layout (v1.51.0+)** | fixo por tier (saltos discretos) / fluido continuo (clamp/fluid type entre tiers) / hibrido (fluido dentro do tier + salto estrutural na fronteira) | fluido continuo evita saltos bruscos mas exige disciplina de min/max; hibrido e o default sofisticado |
+| **Layout reflow per tier (v1.51.0+)** | sem reflow declarado (implementador improvisa) / reflow por regiao (colapsar/reordenar/substituir/escalar declarados por secao) / reflow por regiao + ocultar-e-revelar de conteudo secundario | reflow por regiao e o contrato que carrega a narrativa L4 ate a modelagem; sem ele a responsividade vira afterthought |
+| **Navigation transformation (v1.51.0+)** | nav persistente em todos os tiers / persistente -> menu recolhido (hamburger) no compact / persistente -> bottom-bar no compact / hibrido por superficie (marketing vs interface autenticada) | a decisao adaptativa mais estrutural; sempre explicita, liga com Lente 5 (experiencia) e Lente 7 (componente de navegacao) |
 
 ## Arquetipos canonicos
 
@@ -471,3 +482,4 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 6). Arquetipos 
 |--------|------|----------|
 | 1.0.0 | 2026-05-27 | Versao inicial (template generico). |
 | 1.1.0 | 2026-05-28 | Materializacao completa (axis-cross 22kB+). Termos taxonomicos canonicos em ingles. 7 arquetipos (A=CSR Pure SPA Internal Tool, B=Next.js Mainstream Universal, C=Edge-First Streaming, D=Headless Multi-Head Omnichannel, E=Islands Architecture Astro, F=Resumable Qwik, G=HTML-over-the-wire Hotwire/HTMX). 8 categorias anti-padroes cruzados. 7 categorias heuristicas. 18 regras invalidas R1-R18. |
+| 1.2.0 | 2026-07-16 | Eixos novos v1.51.0+ — formalizacao macro da adaptacao responsiva (Breakpoint strategy, Fluid vs adaptive layout, Layout reflow per tier, Navigation transformation). Fecha a lacuna estrutural: a narrativa multi-tier da art-direction L4 (DESIGN_TAXONOMY 8b) agora tem contrato de decisao na modelagem de UI Macro. |

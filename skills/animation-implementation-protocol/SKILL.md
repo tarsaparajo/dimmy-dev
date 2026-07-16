@@ -13,7 +13,17 @@ Este e o unico lugar do grupo de Design onde o motion vira tecnica concreta. Os 
 
 Este protocolo e **agnostico de literais de API**: ele nomeia as CLASSES de ferramenta (smooth-scroll engine, scroll-timeline library, text-splitting utility) e a doutrina de bom uso, mas os literais concretos e atuais da API sao resolvidos em runtime pelo agente consumidor via MCP de docs (Context7, fallback web). Isso mantem o protocolo duravel quando as APIs evoluem.
 
-Consumido por `impl-frontend` (enriquecimento de contexto) e `impl-executor` (escrita de codigo) quando a task toca uma pagina com motion canonizado em `core/art-direction/`.
+Consumido por `impl-frontend` (enriquecimento de contexto) e `impl-executor` (escrita de codigo) quando a task toca uma pagina com motion canonizado em `core/art-direction/` OU quando `task.frontend_task_details.motion_class` in `[narrative, immersive]` (v1.51.0+).
+
+---
+
+## Resolucao de stack — ADR congelado primeiro (v1.51.0+)
+
+A escolha da CLASSE de ferramenta (smooth-scroll engine sim/nao, motor de scroll-timeline vs nativo) nao e mais improvisada na implementacao: ela e um eixo de decisao da Lente 7 (`Smooth-scroll engine`, `Animation library` — v1.51.0+/v1.13.0+) congelado como ADR no **Stack Gate** (Fase 2 da Lente 7). A ordem canonica de resolucao:
+
+1. **Ler o ADR de Stack Gate primeiro.** A task carrega `frontend_task_details.stack_adr_ref` — o ADR que nomeia a biblioteca congelada (ex.: o motor de smooth-scroll escolhido, o animador). Esse ADR e a fonte da verdade da CLASSE e da lib.
+2. **Context7 resolve os literais DA lib congelada.** Uma vez conhecida a lib pelo ADR, o agente consulta a documentacao mais atual via Context7 (fallback web) para a API vigente — mantendo o codigo alinhado a versao real sem hardcodar literais neste protocolo.
+3. **Fallback documentado.** Se nenhum ADR congelou a escolha (fatia frontend que correu sem Stack Gate materializado, ou motion nao previsto), o agente escolhe a classe/lib com base na doutrina abaixo e **registra a escolha como candidata a ADR-local** — nunca uma escolha silenciosa. A escolha ad-hoc e a excecao auditavel, nao o caminho padrao.
 
 ---
 

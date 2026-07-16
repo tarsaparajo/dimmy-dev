@@ -145,6 +145,12 @@ Quando task carrega `evaluation_required: true`, declara os campos derivados do 
 
 Quando task carrega `tests_required: true` E spec declara `mock_outline` (componente hibrido com mock para estocastico), declara `mocks_strategy_for_stochastic` herdado.
 
+**Propagacao do perfil frontend (v1.51.0+):** quando a slice-spec declara `frontend_profile` (§12), cada task que toca a superficie frontend correspondente herda `frontend_task_details` (derivado do perfil da spec, espelhando como `eval_task_details`/`devops_task_details` sao derivados de seus outlines):
+- `motion_class`, `graphics_class`, `smooth_scroll`, `tiers_in_scope[]` (subset dos tiers do perfil que a task toca).
+- `protocol_refs[]` — derivado das classes: `animation-implementation-protocol` quando `motion_class` in `[narrative, immersive]` ou `smooth_scroll: true`; `shader-implementation-protocol` quando `graphics_class` in `[canvas_2d, webgl_shader, scene_3d]`.
+- `stack_adr_ref` — o ADR de Stack Gate (Fase 2 da Lente 7) que congelou a rendering-tech/motion lib.
+Task de superficie frontend cuja validacao E a fidelidade art-direction/responsiva satisfaz a estrategia de validacao (regra 10 do task-schema) sem forcar `tests_required: true` artificialmente. `impl-orchestrator` roteia essas tasks a `impl-frontend` + os protocolos (impl-executor §1.6).
+
 **Tasks NAO escrevem evaluators executaveis nem goldens completos** — apenas declaram outlines. Materializacao executavel e do `impl-eval-executor` (EDD) e `impl-executor` (TDD).
 
 ### 4. Gerar testes a partir da spec

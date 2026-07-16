@@ -24,7 +24,7 @@ Read-only. Nao altera arquivos. Apenas reporta.
 - `--section <nome>`: limita verificacao a uma secao especifica do `PLUGIN_BRIEFING.md`.
 - `--structural`: roda apenas auditoria estrutural (referencias cruzadas), nao a documental.
 - `--full`: roda ambas (documental + estrutural). Recomendado antes de release.
-- `--version-marker-audit` (v1.25.0+): audita drift entre marcadores de versao em `plugin.json#version`, `CLAUDE.md#Versao`, `_core/ARCHITECTURAL_PLAYBOOK.md#Plugin atual`, `README.md` linhas de contagem com label de versao, `GUIDE.md#Versao do plugin`. Finding novo `plugin_version_marker_drift` quando qualquer um diverge. Suporta `--auto-fix` (v1.26.0+ — nao implementado em v1.25.0).
+- `--version-marker-audit` (v1.25.0+): audita drift entre marcadores de versao em `plugin.json#version`, `.claude-plugin/marketplace.json#plugins[0].version` (v1.51.0+), `CLAUDE.md#Versao`, `_core/ARCHITECTURAL_PLAYBOOK.md#Plugin atual`, `README.md` linhas de contagem com label de versao, `GUIDE.md#Versao do plugin`. Finding novo `plugin_version_marker_drift` quando qualquer um diverge. Suporta `--auto-fix` (v1.26.0+ — nao implementado em v1.25.0).
 - `--orphan-skills` (v1.25.0+): detecta skills publicas (`non_user_invocable: false`) sem consumidor em agentes, sem mencao em CLAUDE.md/PLAYBOOK, sem ser invocada por outras skills. Finding novo `orphan_skill_marker`. Exceto skills protocolares (`non_user_invocable: true` + `protocol_skill_role: internal_canonical_reference`) que sao consumo agente-side por construcao.
 - `--migration-index-audit` (v1.25.0+): detecta drift entre `migrations/README.md` indice e arquivos fisicos. Findings novos `migration_file_orphan` (arquivo `v{X}-to-v{Y}.md` sem entry no README) e `migration_index_orphan` (entry no README sem arquivo fisico). Estende Categoria G existente.
 - `--materialized-claude-md` (v1.25.0+): finding novo `materialized_claude_md_drift` — audita CLAUDE.md de projeto materializado (mantido pelo `project-structure-curator`) contra estado real do Brain (`metadata.yaml#plugin_version` vs linha "Plugin: dimmy-dev vX.Y.Z"; `briefing/briefing.md#frontmatter.version` vs linha "Briefing atual: vX.Y.Z (iteracao N)"; estrutura de pastas declarada vs real via Glob). Exige projeto materializado disponivel. **(v1.31.0+)** ganha tambem o guard `substrate_filename_violation` por location (ver Categoria V).
@@ -352,6 +352,7 @@ Detecta drift entre marcadores de versao do plugin em arquivos canonicos vivos. 
    - `.claude-plugin/plugin.json#version` (canonico — fonte da verdade)
    - `VERSION` (arquivo de uma linha; fonte do `schemaVersion` do provenance stamp) — **(v1.31.0+)**
    - `providers/codex/plugin.json#version` (metadata do bundle Codex) — **(v1.31.0+)**
+   - `.claude-plugin/marketplace.json#plugins[0].version` (versao voltada ao marketplace; `engine/semver.js#checkSync` JA compara) — **(v1.51.0+ — bump-target A6; ficou preso em `1.35.1` por 15 releases ate ser incluido aqui)**
    - `CLAUDE.md`/`AGENTS.md` raiz linha `**Versao:** X.Y.Z` (espelho operacional; `CLAUDE.md` e symlink)
    - `_core/ARCHITECTURAL_PLAYBOOK.md` linha `**Plugin atual:** X.Y.Z` (verdade tecnica)
    - `README.md` badge `versão-X.Y.Z-green` + tabela de contagem (label `(vX.Y.Z+)`)
@@ -363,6 +364,7 @@ Detecta drift entre marcadores de versao do plugin em arquivos canonicos vivos. 
 3. **Sub-categorias:**
    - `version_drift_version_file`: `VERSION` vs plugin.json — **(v1.31.0+)**.
    - `version_drift_codex_plugin_json`: `providers/codex/plugin.json` vs plugin.json — **(v1.31.0+)**.
+   - `version_drift_marketplace_json`: `.claude-plugin/marketplace.json#plugins[0].version` vs plugin.json — **(v1.51.0+)**.
    - `version_drift_claude_md`: CLAUDE.md/AGENTS.md raiz vs plugin.json.
    - `version_drift_playbook`: ARCHITECTURAL_PLAYBOOK.md vs plugin.json.
    - `version_drift_readme`: README.md (badge, tabela componentes, cabecalho de fases) vs plugin.json.

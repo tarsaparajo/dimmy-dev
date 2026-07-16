@@ -281,8 +281,9 @@ Lembre-se de revisar com /status quando quiser conferir.
 
 Os flags `merged|archived` em `tracks.branches[<slug>]` sao escritos por dois caminhos canonicos (v1.3.3+):
 
-1. **Automatico (preferido):** `evolving-router` define `merged: true` + `merged_at: <agora>` ao confirmar merge da branch via Rota de evolucao. Sem intervencao manual.
-2. **Manual (fallback):** quando merge foi feito fora do plugin (ex.: `git merge` direto pelo operador), usar `/track --mark-merged <slug>` para registrar o estado. Branches abandonadas usam `/track --mark-archived <slug>`.
+1. **Automatico (preferido):** `evolving-router` define `merged: true` + `merged_at: <agora>` ao confirmar merge da branch via Rota de evolucao — **apos §8.1 (gates) E §8.2 (codigo git aterrissado ou declinado-registrado)** (v1.51.0+). Sem intervencao manual.
+2. **Manual (fallback):** quando merge foi feito fora do plugin (ex.: `git merge` direto pelo operador), usar `/track --mark-merged <slug>` para registrar o estado. **Reconciliacao (v1.51.0+, G7):** antes de escrever `merged: true`, o skill verifica que a consolidacao de gates rodou (`_mode.md#merge_resolution.merged_at` preenchido para os gates da branch). Se nao rodou, avisa `gate_consolidation_pending_on_manual_merge` e instrui a rodar o fluxo orquestrado do `evolving-router` (§8.1) primeiro — evita branch marcada merged com ADRs de trunk ainda nao superseded.
+3. **Abandono (v1.51.0+, G5):** branches descartadas usam `/track --mark-archived <slug>`, que agora escreve **atomicamente** os dois representantes do estado terminal: `metadata.yaml#tracks.branches[<slug>].archived: true` + `archived_at`, E `branch-manifest.md#status: abandoned` + `abandoned_at`. Escrever so um dos dois e drift detectavel (o `manifest.status: abandoned` deixava de ser escrito por qualquer agente ate v1.50.0). Human-gate: confirma o descarte apresentando o que a branch tocou.
 
 Estrutura resultante em `metadata.yaml`:
 ```yaml
