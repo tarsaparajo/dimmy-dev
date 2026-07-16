@@ -82,7 +82,7 @@ Alimenta: Parte 01 (tabela de classificacao Scope + tese de topologia).
 
 Eixo: cada comportamento narrado. Para cada um:
 - E **pipeline** (sequencia deterministica) ou **workflow** (orquestracao com estado e ramificacao)?
-- Quem orquestra — **automation orchestrator** ou **agent orchestrator** (decisao Q1 do pre-gate)? O trabalho e durável (passa por `durable queue` + worker) ou sincrono?
+- Quem orquestra — **automation orchestrator** ou **agent orchestrator** (decisao Q1 do pre-gate)? O trabalho e durável (passa por `durable queue` + worker) ou sincrono? Quando ha `agent orchestrator`, **qual topologia** — um coordenador que detecta a intencao e despacha a especialistas (router/intent-dispatch), supervisor com workers, pipeline sequencial, ou hierarquico? A topologia e uma **possibilidade a servico da demanda**, nunca template; o corpo narra a escolhida como fato, com o estado tipado que atravessa o grafo e os pontos de handoff/HITL nomeados (o detalhamento de arquetipos vive no `harness-production-protocol` parte 02 e nos eixos v1.52.0+ da Lente 21).
 - Que **events** existem e quem reage (feeds o event backbone)? Que **policies** governam a decisao em runtime? Em que **layer** vive cada peca?
 
 Alimenta: Partes 03 e 05.

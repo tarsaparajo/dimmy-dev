@@ -127,6 +127,18 @@ Aplicar gatilhos de deteccao canonicos:
 
 **Distincao critica:** o que e **agente** (entidade autonoma com identidade, capacidade de raciocinio, ferramentas) vs o que e **pipeline ou worker** (executor deterministico). Quando ambiguo, perguntar ao operador via human-gate.
 
+### 4.5. Caminhar a escada de complexidade agentica (v1.52.0+)
+
+A visao de produto ja chega com uma descricao ampla de comportamento inteligente — o operador narra "agentes" na propria visao. O trabalho aqui e **encaixar cada componente no nivel minimo de complexidade que resolve a demanda**, nao presumir agente/orquestracao onde uma chamada simples basta. A distincao critica acima (agente vs pipeline) e o primeiro corte; a escada estende esse corte para dentro do territorio inteligente. Percorrer a escada COM o operador (human-gate por degrau — escalar de nivel e decisao dele):
+
+1. **Chamada LLM simples** — classificar, reescrever, resumir, extrair. Sem loop, sem ferramenta.
+2. **Chamada LLM com saida estruturada** — quando o consumidor a jusante precisa de dados tipados.
+3. **Agente unico com ferramentas** — quando resolver exige ler dados, falar com backend, agir (ferramentas como o modo de tocar dados/backend).
+4. **Agente com estado / memoria** — quando atravessa turnos ou precisa de contexto persistente.
+5. **Orquestracao multi-agente** — quando especializacao ou isolamento de contexto trazem ganho mensuravel; e onde entram os arquetipos de grafo (router por intencao, supervisor, pipeline, hierarquico) da Lente 21 (eixo `Intent routing posture` / `Agent graph state management` / `Subgraph encapsulation`, v1.52.0+).
+
+Para cada componente inteligente detectado, propor o degrau minimo e registrar o racional. **Orquestracao de agentes onde uma chamada simples resolveria e anti-padrao** — custo e fragilidade sem ganho. Propor tambem o **right-sizing de modelo por no** como decisao a registrar (o eixo `Model tiering / right-sizing` da Lente 21): como o harness fornece o raciocinio via CoT explicito, o modelo de cada no e escolhido pela capacidade que o no exige (escrever, processar, chamar ferramenta), nao por reasoning/conhecimento — modelo mais barato por no, mais barato ainda sem tool-calling. E a mentalidade de profissional de produto: margem + entrega bem desenhada = IAs verticais especialistas. O detalhamento tecnico vive no `harness-production-protocol` (parte 02 escada + parte 03 right-sizing).
+
 ### 5. Mapear relacoes entre agentes
 
 Para cada par de agentes detectados, identificar:

@@ -283,6 +283,30 @@ frontend_profile:                       # null quando a fatia nao cobre superfic
     - core/art-direction/pages/{page}.md  # quando canonizado (o resultado inegociavel por secao)
 ```
 
+### 13. Transversal Bindings (v1.52.0+, opcional; derivado nao-decisorio quando a fatia toca superficie transversal com substrato canonizado)
+
+> Bloco derivado pelo `sdd-slice` §4.3 quando a fatia toca uma superficie sensivel/de-fronteira/de-dados/agentica **E** o substrato transversal correspondente foi canonizado (graph-first: `node_index` + `pointed_from_briefing: true`). Ate v1.51.0 as medidas P0 de seguranca, os failure modes de planes, os contratos de sinal de dados e os limites de harness so entravam na pipeline no `impl-reviewer` (fidelity gaps) — DEPOIS do codigo. Este bloco os traz para o tempo de spec: a fatia **lifta** essas medidas empiricas ja decididas para dentro de `acceptance_criteria[]`/`invariants[]`/DoD. Como o perfil frontend, e **derivado (nao decisorio)** — nao reabre a modelagem, formaliza a exigencia que o substrato canonizado ja decidiu ("formaliza, nao re-decide"; em divergencia o `core/` prevalece). `core/architecture-vision/` NAO entra aqui — e `non_binding_upstream` (precedencia invertida). Ausente quando a fatia nao toca essas superficies ou o substrato nao foi canonizado.
+
+```yaml
+transversal_bindings:                   # null quando nao aplicavel
+  security:                             # quando a fatia toca superficie sensivel E core/security/ canonizado
+    domains: [string]                   # ids dos Security Domains tocados (ex: identity-auth-session, secrets-key-management)
+    p0_measures_lifted: [string]        # as medidas P0/P1 do dominio que viraram acceptance_criteria/DoD desta fatia
+    anchor_to: [string]                 # ex: core/security/{domain}.md, core/security/_transversal-invariants.md
+  system_planes:                        # quando a fatia cruza fronteira de subsistema E core/system-planes/ canonizado
+    planes: [string]                    # ids dos planes atravessados
+    failure_modes_covered: [string]     # os failure modes do plane que viraram invariantes/AC (dedup, DLQ, tenant isolation, timeout)
+    anchor_to: [string]                 # ex: core/system-planes/planes/{id}/
+  data_vision:                          # quando a fatia toca superficie de dados E core/data-vision/ canonizado
+    domains: [string]                   # ids dos Data Domains tocados (ex: product-signal-strategy, data-contract-posture)
+    signal_contracts: [string]          # os contratos de sinal/schema de evento que viraram acceptance_criteria
+    anchor_to: [string]                 # ex: core/data-vision/{domain}.md, core/data-vision/_boundary-map.md
+  harness:                              # quando a fatia e agentica E core/harness/ canonizado (complementa evaluation_outline)
+    agent_ids: [string]                 # ids dos agentes de core/harness/agents/{id}/ tocados
+    contracts_lifted: [string]          # guardrails, recursion/cost limits, HITL points, reasoning posture que viraram invariantes/AC
+    anchor_to: [string]                 # ex: core/harness/agents/{agent-id}/_harness.md
+```
+
 ---
 
 ## Regras de Validacao
@@ -307,3 +331,4 @@ frontend_profile:                       # null quando a fatia nao cobre superfic
 13. **Coerencia `mock_outline` (v1.21.0+).** Quando declarado: `strategy` obrigatorio (nao `none` — se nao mocka, omitir `mock_outline` inteiro); `anchor_to` deve incluir `lens-08-tests`. Quebra = finding `mock_outline_incomplete` (severidade `medium`).
 14. **Coerencia `devops_outline` (v1.44.0+).** Quando declarado: `target_domains[]` minimo um dos 12 domain_id canonicos; `artifact_kinds[]` nao-vazio; `platform_archetype` obrigatorio; `verification_gates[]` nao-vazio (o ladder de validacao); `rollback_note` nao-vazio; `anchor_to` deve incluir `lens-23-platform` e `lens-25-release` (e `core/devops/{domain}.md` quando canonizado). Quebra = finding `devops_outline_incomplete` (severidade `high`).
 15. **Coerencia `frontend_profile` (v1.51.0+).** `frontend_profile` e obrigatorio (nao-null) quando a spec ancora lens-05/06/07/31 OU quando ha `core/art-direction/` canonizado cobrindo a superficie tocada — ausencia nesse caso e finding `frontend_profile_missing` (severidade `high`). Quando declarado: `motion_class` e `graphics_class` obrigatorios; `responsive_tiers[]` nao-vazio (minimo `[wide]`); quando `motion_class` in `[narrative, immersive]` OU `graphics_class` in `[canvas_2d, webgl_shader, scene_3d]`, `anchor_to` deve incluir `lens-07-components` (o eixo de rendering-tech/motion). Quebra = finding `frontend_profile_incomplete` (severidade `high`). O perfil e derivado (nao decisorio) — nao reabre a direcao de arte, formaliza a exigencia tecnica dela.
+16. **Coerencia `transversal_bindings` (v1.52.0+).** Um sub-bloco de `transversal_bindings` e obrigatorio (nao-null) quando a fatia toca a superficie correspondente **E** o substrato foi canonizado (graph: `node_index` + `pointed_from_briefing: true`): superficie sensivel (auth, secrets, input externo, pagamentos, multi-tenant, upload) + `core/security/` → sub-bloco `security`; fatia que cruza fronteira de subsistema/plane + `core/system-planes/` → `system_planes`; superficie de dados (instrumentacao, contrato de dados, dataset, corpus) + `core/data-vision/` → `data_vision`; fatia agentica + `core/harness/` → `harness`. Ausencia nesse caso = finding `transversal_binding_gap` (severidade `high`). Quando declarado: `anchor_to` deve incluir os paths `core/{tema}/...` efetivamente consumidos; as medidas liftadas (`p0_measures_lifted`/`failure_modes_covered`/`signal_contracts`/`contracts_lifted`) devem mapear para itens de `acceptance_criteria[]`/`invariants[]`/DoD desta fatia — o lift e o que traz a verdade empirica ja decidida para o tempo de spec. Derivado nao-decisorio: **formaliza, nao re-decide** (em divergencia o `core/` prevalece); `core/architecture-vision/` NAO tem sub-bloco (non_binding_upstream). O sub-bloco `harness` complementa `evaluation_outline.anchor_to` (nao o duplica): o outline ancora a intencao de eval, o binding lifta os contratos concretos do agente canonizado.

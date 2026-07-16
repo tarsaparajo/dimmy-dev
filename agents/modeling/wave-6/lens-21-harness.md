@@ -116,6 +116,28 @@ Voce e o agente da Lente 21 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 6. **Ignorar `core/architecture-vision/` canonizado dispara finding `architecture_vision_canonical_not_consulted` severidade `critical`** (primaria) no wave-reviewer. O finding cobra a **consulta**, nunca a obediencia cega.
 7. Se `core/architecture-vision/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
 
+### 4.5.2. Consulta a `core/data-vision/` quando canonizado (v1.52.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a postura de dados via `/data-vision` + `/canonize core/data-vision/`, esta lente e **consumidora secundaria** de `core/data-vision/` — consulta **os dominios do seu escopo quando aplicavel**, nao o substrato inteiro. As consumidoras primarias sao as Lentes 3 (Data) e 26 (Analytics). Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:data-vision-*` com `pointed_from_briefing: true`, `core/data-vision/` esta canonizado. NAO varrer a pasta com `ls`/`Glob` — a entrada e pelo grafo.
+2. **Ler integralmente os dominios do escopo desta lente** (quando presentes e `applicable`): `ai-data-provenance` (a proveniencia do dado que alimenta o agente/corpus — o que o agente pode consumir e de onde). Ler tambem `_boundary-map` e `_posture-decisions` como enquadramento. Politica canonica de `core/`: **em divergencia, o `core/` prevalece**. **Fronteira de ownership:** data-vision decidiu a proveniencia/governanca do dado; a Lente 21 owna o harness que consome esse dado (RAG, memoria, contexto).
+3. Modelar o territorio proprio da lente conforme a postura declarada: contexto/memoria/RAG do agente respeitando a proveniencia declarada.
+4. **Declarar edges `references` no output desta lente** apontando cada `core/data-vision/*` efetivamente consumido — este e o elo auditavel da consulta.
+5. **Ignorar os dominios do seu escopo em `core/data-vision/` canonizado dispara finding `data_vision_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. **Substrato canonizado que nao toca o territorio desta lente nao emite finding** — ausencia de interseccao real nao e omissao.
+6. Se `core/data-vision/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
+
+### 4.5.3. Consulta a `core/security/` quando canonizado (v1.52.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a postura de seguranca via `/security` + `/canonize core/security/`, esta lente e **consumidora secundaria** de `core/security/` — consulta **os dominios do seu escopo quando aplicavel**, nao o substrato inteiro. A consumidora primaria e a Lente 16 (Risks). Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:security-*` com `pointed_from_briefing: true`, `core/security/` esta canonizado. NAO varrer a pasta com `ls`/`Glob` — a entrada e pelo grafo.
+2. **Ler integralmente os dominios do escopo desta lente** (quando presentes e `applicable`): `agentic-llm-security` (as ameacas especificas de agente/LLM — prompt injection, tool abuse, exfiltracao), com leitura contextual de `secrets-key-management`, `untrusted-input-code-execution` e `application-transport-surface`. Ler tambem `_threat-model` e `_transversal-invariants` como enquadramento. Politica canonica de `core/`: **em divergencia, o `core/` prevalece**. **Fronteira de ownership:** security decidiu QUE ameaca agentica existe e o controle P0; a Lente 21 owna os guardrails do harness que materializam esse controle.
+3. Modelar o territorio proprio da lente conforme a postura declarada: guardrails de entrada/saida, permission model e sandboxing do agente conforme as ameacas declaradas.
+4. **Declarar edges `references` no output desta lente** apontando cada `core/security/*` efetivamente consumido — este e o elo auditavel da consulta.
+5. **Ignorar os dominios do seu escopo em `core/security/` canonizado dispara finding `security_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. **Substrato canonizado que nao toca o territorio desta lente nao emite finding** — ausencia de interseccao real nao e omissao.
+6. Se `core/security/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 31 lentes.

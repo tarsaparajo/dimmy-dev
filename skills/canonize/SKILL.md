@@ -202,6 +202,8 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 
 **Severidade do consumo por papel (v1.50.0+).** Apos a canonizacao, o `wave-reviewer` (secao 5.12) cobra o consumo com severidade proporcional ao papel: **lente primaria** que ignora o substrato = `critical` (ela owna o territorio que o substrato decidiu); **lente secundaria** = `high` (consulta o(s) dominio(s) do seu escopo quando aplicavel; exige ack, nao bloqueia por si so). **Lente cujo territorio o substrato canonizado nao toca nao emite finding.** Ate v1.49.0 toda lente do mapeamento era cobrada como `critical` — o que produzia falso-positivo estrutural contra secundaria sem passo de consumo instruido no agente.
 
+**Topic EXCLUIDO — `design_system` (v1.52.0+).** `core/design-system/` **NAO** e canonizavel: e um artefato **DERIVADO** (`binding_status: derived_consolidation`, `pointed_from_briefing: false` permanente) — a consolidacao portavel das fontes de design ja canonizadas (brand + art-direction + wireframes). Canonizar o derivado seria canonizar duas vezes. `/canonize core/design-system/` deve ser **bloqueado** com a mensagem: "core/design-system/ e consolidacao derivada, nao canonizavel — as fontes (brand/art-direction/wireframes) e que se canonizam; regenere via `/design consolidate`." Nao ha finding de consumo (nenhuma lente deve consulta-lo — e destino portavel, nao fonte). Ver `schemas/core/design-system-artifact-schema.md`.
+
 ### Canonization especifica de `core/architecture-vision/` (v1.43.0+)
 
 ```bash

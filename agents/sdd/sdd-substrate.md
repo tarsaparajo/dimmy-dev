@@ -94,6 +94,8 @@ Posicionamento e Requisitos (Lentes 24, 2), modelo de dominio (Lente 1), cenario
 - Modelo de ownership
 - Cardapio de politicas de fluxo (3 politicas fixas)
 
+**Cross-reference com `core/system-planes/` canonizado (v1.52.0+).** Quando o grafo indica `core/system-planes/` canonizado (nodes `core:system-planes-*` com `pointed_from_briefing: true`), cruzar cada interface do mapa de subsistemas (`interfaces[]`) contra os planes empiricos: quando uma interface materializa uma fronteira que um plane descreve, preencher `plane_ref` com o id do plane (`core/system-planes/planes/{id}`). Isso liga o mapa de subsistemas (que a Lente 22×31 modela) ao contrato de fronteira + failure modes do plane empirico, para que o `sdd-slice` §4.3 saiba quais planes uma fatia atravessa. Listar tambem em `empirical_substrates_present[]` os substratos transversais canonizados detectados via grafo (security, system-planes, data-vision, harness, devops) — sinal informativo, nao-bloqueante, que orienta o sdd-slice sobre quais `transversal_bindings` sao aplicaveis. Sem `core/system-planes/` canonizado, este cross-reference e no-op.
+
 ### 3. Gravar substrato
 
 Ao gravar `{slug}-brain/sdd/substrate.md`, declarar no frontmatter `sources: [<lentes consolidadas>]` (paths-ancora das Lentes 22, 31, 12, 27, etc) para que brain-map gere edges `derived_from` automaticamente. Apos gravar, recomendar invocacao de `/brain-map reverse-link-only` para back-fillar `consumers[]` nas lentes-fonte (operacao tipicamente coordenada pela skill chamadora).

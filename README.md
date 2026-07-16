@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.51.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.52.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -115,10 +115,10 @@ O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder**
 | Tipo | Quantidade | Localização |
 |------|-----------|------------|
 | Agentes | **86** | `agents/` |
-| Skills | **93** | `skills/` |
-| Schemas | **81** | `schemas/` |
-| Templates | 58 | `templates/` |
-| Migrations | **65** | `migrations/` |
+| Skills | **94** | `skills/` |
+| Schemas | **82** | `schemas/` |
+| Templates | 60 | `templates/` |
+| Migrations | **66** | `migrations/` |
 | Core | 23 | `_core/` |
 | Manifests | 2 | `manifests/` |
 | Providers | 4 | `providers/` |

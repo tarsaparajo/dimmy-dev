@@ -5,7 +5,7 @@ lens_number: 7
 lens_slug: "components"
 lens_name: "Modelagem de Componentes (Fase 2 - Componentizacao Extrema)"
 wave: 5
-portal_version: "1.2.0"
+portal_version: "1.3.0"
 last_updated_at: "2026-07-16"
 plugin_introduced_at: "1.13.0"
 plugin_compatible_since: "1.13.0"
@@ -83,6 +83,23 @@ Dois territorios que a narrativa criativa (art-direction L3 motion + secao 8 do 
 | **Rendering technology (v1.51.0+)** | DOM/CSS apenas / Canvas 2D (pos-processamento, texturas 2D) / WebGL raw (shaders standalone, sem cena) / 3D scene library (objetos, camera, luz, materiais) / hibrido por secao (a home tem cena 3D, o resto e DOM/CSS) | classifica a exigencia de renderizacao de cada secao narrada no L3; a escolha determina se `shader-implementation-protocol` entra em jogo e qual lib e congelada no Stack Gate |
 | **Smooth-scroll engine (v1.51.0+)** | nenhum (scroll nativo) / native CSS scroll-behavior + scroll-driven animations / library-driven (inercia interpolada) / library + scroll-timeline sync (smooth-scroll acoplado a timelines de scrubbing) | o "smooth-scroll engine" e a "scroll-driven timeline" da secao 8 do DESIGN_TAXONOMY; a escolha aqui e o que `animation-implementation-protocol` implementa e o que o Stack Gate congela |
 | **Shader authoring approach (v1.51.0+)** | nenhum / fragment shaders standalone (efeito GPU sem cena 3D) / full 3D scene (geometria + materiais + shaders) / pre-baked video/imagem como fallback do efeito | a fronteira mais cara em performance e capability; declara se ha autoria de shader (GLSL/WGSL) real e qual o fallback estatico obrigatorio para device-capability gating |
+
+## Eixos novos v1.52.0+
+
+**Bibliotecas de padroes de interacao (Experience Stack).** Um territorio que a visao de produto e a direcao de arte atravessam mas que nenhuma lente classificava ate v1.51.0: os recursos de interacao ricos que potencializam a UX — arrastar-soltar, editor de nos (canvas de fluxo), grade de dados, editor de texto rico, paleta de comandos, listas virtualizadas, graficos, calendarios, upload de arquivos, e a origem dos toasts de notificacao. Cada recurso mapeia 1:1 a um intent estrutural de wireframe (v1.52.0+) e a curadoria cirurgica e feita pela skill `experience-stack-protocol` no Stack Gate: le as entrelinhas do briefing/product-vision/wireframes/art-direction, propoe a lib-fonte de cada recurso com trade-offs, evita bloat (preferir o built-in do component library salvo necessidade de experiencia declarada), so bibliotecas consolidadas e ativamente mantidas. A lib concreta e congelada como ADR no Stack Gate (Fase 2 desta lente) e os literais de API resolvidos em runtime via Context7. Opcoes com nomes concretos, como o eixo "Animation library" (v1.13.0+).
+
+| Eixo | Opcoes | Nota |
+|------|--------|------|
+| **Drag-and-drop toolkit (v1.52.0+)** | nao / built-in do component library / dnd-kit / react-dnd / SortableJS / Pragmatic drag-and-drop (Atlassian) | quando ha reordenacao, kanban, transferencia entre listas ou paineis rearranjaveis; mapeia ao intent `arrastar-soltar`/`kanban` do wireframe |
+| **Node-based canvas library (v1.52.0+)** | nao / React Flow (xyflow) / Rete.js / tldraw / Konva / diagram-js | quando o produto tem editor de fluxo/pipeline, canvas de nos, whiteboard ou automacao visual; mapeia ao intent `canvas-de-nos` |
+| **Data grid library (v1.52.0+)** | tabela simples do component library / TanStack Table (headless) / AG Grid / MUI X Data Grid / Glide Data Grid (virtualizada) | quando ha tabela densa com sort/filter/group/pin/edicao inline/virtualizacao; mapeia ao intent `grade-de-dados` |
+| **Rich text editor framework (v1.52.0+)** | nao / textarea simples / Tiptap (ProseMirror) / Lexical (Meta) / Slate / BlockNote | quando ha edicao de conteudo rico, comentarios formatados ou editor tipo documento; mapeia ao intent `editor-rico` |
+| **Command palette (v1.52.0+)** | nao / cmdk / kbar / built-in do component library | quando navegacao/acoes por teclado (Cmd+K) potencializam a produtividade em app denso; mapeia ao intent `paleta-de-comandos` |
+| **Virtualization library (v1.52.0+)** | nao / TanStack Virtual / react-window / react-virtuoso | quando listas/tabelas/feeds longos exigem render de janela para performance; mapeia ao intent `lista-virtualizada` |
+| **Charting library (v1.52.0+)** | nao / Recharts / Nivo / visx / ECharts / Chart.js / Tremor (dashboards) | quando ha dashboard, metricas, series temporais ou visualizacao de dados; mapeia ao intent `grafico-area` |
+| **Date-calendar library (v1.52.0+)** | input nativo / built-in do component library / react-day-picker / FullCalendar (agenda) / Temporal-based | quando ha selecao de data/intervalo, agenda ou calendario de eventos; mapeia ao intent `calendario` |
+| **File upload pipeline (v1.52.0+)** | input nativo / react-dropzone / Uppy (multipart+resumable) / FilePond | quando ha upload rico, drag-to-upload, preview, resumable ou upload direto para storage; mapeia ao intent `upload-arquivos` |
+| **Toast-notification sourcing (v1.52.0+)** | built-in do component library / Sonner / react-hot-toast / dedicada por necessidade de experiencia | mapeia CADA recurso de feedback a sua origem; o default e o built-in do component library — lib dedicada so quando a experiencia declarada (ex.: stacking rico, promise-toasts, undo) justifica; anti-bloat cirurgico |
 
 ## Arquetipos canonicos
 
@@ -483,3 +500,4 @@ Dois territorios que a narrativa criativa (art-direction L3 motion + secao 8 do 
 | 1.0.0 | 2026-05-27 | Versao inicial (template generico). |
 | 1.1.0 | 2026-05-28 | Materializacao completa (axis-cross 22kB+). Termos taxonomicos canonicos em ingles. 7 arquetipos (A=shadcn/ui Copy-Paste Mainstream, B=Headless UI Library Heavy, C=Enterprise Design System Multi-Brand, D=Universal Cross-Platform Tamagui, E=Component Marketplace Bit.dev, F=Custom Design System from Scratch, G=Minimal Component-Light). 10 categorias anti-padroes cruzados. 7 categorias heuristicas. 18 regras invalidas R1-R18. |
 | 1.2.0 | 2026-07-16 | Eixos novos v1.51.0+ — fronteira grafica/motion classificada (Container-level adaptivity, Rendering technology DOM/Canvas/WebGL/3D, Smooth-scroll engine, Shader authoring approach). Fecha a lacuna concept->library: a narrativa de shader/canvas/smooth-scroll do L3 agora tem eixo de decisao que o Stack Gate congela como ADR e os protocolos anim/shader implementam via Context7. |
+| 1.3.0 | 2026-07-16 | Eixos novos v1.52.0+ — Experience Stack (10 eixos de bibliotecas de padroes de interacao: drag-and-drop, node-canvas, data-grid, rich-text, command-palette, virtualizacao, charting, date-calendar, file-upload, toast-sourcing). Curadoria cirurgica pela skill experience-stack-protocol no Stack Gate; congelamento como ADR na Fase 2. |

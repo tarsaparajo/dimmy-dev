@@ -60,6 +60,7 @@ Voce e o agente da fronteira estocastico/deterministico do plugin Dimmy Dev. Sua
 - **Specs de fatia:** `{slug}-brain/sdd/deliveries/`
 - **Lente 21 (Harness):** `{slug}-brain/modeling/wave-6/lens-21-*.md`
 - **Lente 16 (Riscos):** `{slug}-brain/modeling/wave-1/lens-16-*.md`
+- **`core/harness/` canonizado (v1.52.0+):** `core/harness/agents/{agent-id}/_harness.md` — o **contrato empirico do agente** (guardrails declarados, recursion/cost limits, idempotencia de escrita, HITL nos pontos declarados, spans de observabilidade, postura de raciocinio CoT). Ate v1.51.0 este agente ancorava so a **lente** (Lente 21); agora, quando canonizado, le tambem o contrato empirico como INPUT.
 - **Schema:** `schemas/sdd/stochastic-spec-schema.md`
 - **Destino:** dentro da spec da fatia (secao stochastic_boundary)
 
@@ -72,7 +73,19 @@ Voce e o agente da fronteira estocastico/deterministico do plugin Dimmy Dev. Sua
    - **Fatias com IA → Lente 21:** `reverse_index[lens-21-harness]` lista specs/fatias que ja ancoram harness — evita duplicar evals.
    - **Risco IA → Lente 16:** `reverse_index[lens-16-risks]` para guardrails relacionados.
    - **ADRs Stack Gate sobre LLM/vector store:** `edges_by_type[depends_on]` filtrado por sources com `gates/stack/` revela escolhas concretas.
+   - **`core/harness/` canonizado (v1.52.0+):** se `node_index` tem nodes `core:harness-*` com `pointed_from_briefing: true`, o contrato empirico do agente esta canonizado — ler `core/harness/agents/{id}/_harness.md` dos agentes que a fatia materializa.
 3. Spec gravada declara `evidence.graph_snapshot.run_id`.
+
+## Consulta a `core/harness/` canonizado (v1.52.0+)
+
+Quando `core/harness/` foi canonizado, os 5 artefatos abaixo derivam do **contrato empirico do agente**, nao so da Lente 21. Ler `core/harness/agents/{agent-id}/_harness.md` e usar como INPUT direto:
+
+- **Guardrails declarados** (entrada/saida) → o artefato de guardrails materializa exatamente os declarados, nao inventa.
+- **Recursion limit / teto de custo / HITL points** → o contrato de saida e o plano de degradacao respeitam esses limites como fronteira dura.
+- **Postura de raciocinio (CoT explicito vs nativo)** → a hierarquia `reasoning_control` do contrato governa como a camada estocastica raciocina; o output-contract nao contradiz a postura canonizada.
+- Popular `degradation_plan.harness_refs[]` com o path `core/harness/agents/{id}/_harness.md` (alem do path da Lente 21) — o brain-map materializa o edge `empirical_anchor`.
+
+Politica canonica de `core/`: **em divergencia, o `core/` prevalece**. Sem `core/harness/` canonizado, este passo e no-op — o agente deriva da Lente 21 como antes.
 
 ## 5 Artefatos Obrigatorios
 

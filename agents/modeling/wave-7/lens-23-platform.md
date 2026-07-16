@@ -108,6 +108,17 @@ Voce e o agente da Lente 23 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 5. **Ignorar `core/devops/` canonizado dispara finding `devops_canonical_not_consulted` severidade `critical`** no wave-reviewer — analogo a `system_planes_canonical_not_consulted`.
 6. Se `core/devops/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
 
+### 4.5.1. Consulta a `core/security/` quando canonizado (v1.52.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a postura de seguranca via `/security` + `/canonize core/security/`, esta lente e **consumidora secundaria** de `core/security/` — consulta **os dominios do seu escopo quando aplicavel**, nao o substrato inteiro. A consumidora primaria e a Lente 16 (Risks). Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:security-*` com `pointed_from_briefing: true`, `core/security/` esta canonizado. NAO varrer a pasta com `ls`/`Glob` — a entrada e pelo grafo.
+2. **Ler integralmente os dominios do escopo desta lente** (quando presentes e `applicable`): `secrets-key-management` (o cofre/rotacao de segredos na plataforma), `application-transport-surface` (TLS, headers, WAF na borda da plataforma), `infrastructure-network-resilience` (a resiliencia de infra/rede — segmentacao, isolamento, DDoS). Ler tambem `_threat-model` e `_transversal-invariants` como enquadramento. Politica canonica de `core/`: **em divergencia, o `core/` prevalece**. **Fronteira de ownership:** security decidiu os controles P0 de infra/transport/secrets; esta lente owna a plataforma/IaC/rede que os provisiona.
+3. Modelar o territorio proprio da lente conforme a postura declarada: topologia de plataforma, IaC e rede materializando os controles de seguranca de infra declarados.
+4. **Declarar edges `references` no output desta lente** apontando cada `core/security/*` efetivamente consumido — este e o elo auditavel da consulta.
+5. **Ignorar os dominios do seu escopo em `core/security/` canonizado dispara finding `security_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. **Substrato canonizado que nao toca o territorio desta lente nao emite finding** — ausencia de interseccao real nao e omissao.
+6. Se `core/security/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 31 lentes.

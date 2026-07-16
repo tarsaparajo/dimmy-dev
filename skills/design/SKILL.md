@@ -1,7 +1,7 @@
 ---
 name: design
-description: Design Group Orchestrator (v1.41.0+) — orquestrador guarda-chuva do grupo transversal de Design (Brand & Front-end). Le o grafo + core/ e mostra o estado da etapa (quais substratos existem, gates pendentes), recomenda o proximo comando, ou percorre a sequencia completa parando em cada human-gate. Roteia para /product-defense, /brand, /wireframes, /art-direction, /brand-assets — nunca duplica logica, sempre delega.
-argument-hint: "[status | next | run]"
+description: Design Group Orchestrator (v1.41.0+) — orquestrador guarda-chuva do grupo transversal de Design (Brand & Front-end). Le o grafo + core/ e mostra o estado da etapa (quais substratos existem, gates pendentes), recomenda o proximo comando, ou percorre a sequencia completa parando em cada human-gate. Roteia para /product-defense, /brand, /wireframes, /art-direction, /brand-assets — nunca duplica logica, sempre delega. Modo `consolidate` (v1.52.0+) deriva o design system portavel em core/design-system/.
+argument-hint: "[status | next | run | consolidate]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Glob, Grep, Bash]
@@ -30,14 +30,16 @@ Interpretar o argumento:
 
 - **`status`** (default, sem args): ler `{brain}/_graph/index.yaml` + `core/` e mostrar o estado de cada substrato do grupo:
   - **product-defense / brand / wireframes / art-direction / assets** — cada um: ausente | em progresso (com o estagio/camada corrente lido do `stage_progress`/`layer_progress` no README do tema) | completo pre-canonical | canonizado (`pointed_from_briefing: true`).
+  - **design-system (v1.52.0+)** — a consolidacao derivada: ausente | derivado | stale (fonte mudou apos a ultima consolidacao — sugerir `/design consolidate --refresh`).
   - Gates pendentes por capability.
   - **Recomendar o proximo comando** com racional (ex.: "product-defense completo, brand ausente -> rode `/brand`").
 - **`next`**: resolver o proximo passo da sequencia e disparar a skill da capability correspondente (delega — nunca reimplementa). Se a sequencia esta completa, informar.
 - **`run`**: percorrer a sequencia completa capability a capability, disparando cada skill em ordem, **parando em CADA human-gate**. Os gates internos de estagio/camada de cada capability continuam valendo (o run nao os pula); entre capabilities ha um gate de continuacao ("product-defense pronto — seguir para /brand?").
+- **`consolidate [--refresh]`** (v1.52.0+): derivar o **design system portavel** em `core/design-system/` — a consolidacao das fontes de design ja canonizadas (brand + art-direction + wireframes), para servir de referencia fora do desenvolvimento deste app. Delega ao agente `art-director` em modo consolidacao (passo 10 do agente). Pre-condicao: art-direction canonizada (L4 completa). `--refresh` re-deriva pos-Stack-Gate, nomeando a ferramenta concreta de DTCG/tokens do ADR da Lente 7 Fase 2. **Artefato DERIVADO** (`no reverse writes`, nunca canonizavel) — nao muda as fontes.
 
 Regras:
 
-- **Delega, nunca duplica.** `/design` nunca materializa substrato — ele chama `/product-defense`, `/brand`, `/wireframes`, `/art-direction`, `/brand-assets`.
+- **Delega, nunca duplica.** `/design` nunca materializa substrato **por conta propria** — ele chama `/product-defense`, `/brand`, `/wireframes`, `/art-direction`, `/brand-assets`. **(v1.52.0+)** o modo `consolidate` tambem delega — ao agente `art-director` (membro do grupo) em modo consolidacao; delegacao a agente do grupo tambem e delegacao, nao duplicacao. A consolidacao produz artefato DERIVADO (projecao), nao decide nada de design.
 - **Composicao soft.** A sequencia canonica e recomendacao. O operador pode rodar as capabilities fora de ordem; `/design status` mostra o que falta.
 - **Pre-condicoes respeitadas.** `/design next`/`run` respeita as pre-condicoes de cada capability (a art-direction so dispara com wireframes + brand-decisions presentes; senao, recomenda rodar os que faltam primeiro).
 

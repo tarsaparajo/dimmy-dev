@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.51.0
+**Versao do plugin:** v1.52.0
 
 ## Visao Geral
 
@@ -106,7 +106,7 @@ O SDD e o pipeline de especificacao e implementacao:
 
 1. **Substrato** — consolida modelagens em base para recorte.
 2. **Fatia (delivery-cut)** — recorta um pedaco entregavel do produto.
-3. **Spec (slice-spec)** — especifica comportamento (BDD), decisoes locais, contrato.
+3. **Spec (slice-spec)** — especifica comportamento (BDD), decisoes locais, contrato. **(v1.52.0+)** quando a fatia toca superficie sensivel/de-fronteira/de-dados/agentica com o substrato transversal canonizado (`core/security/`, `core/system-planes/`, `core/data-vision/`, `core/harness/`), a spec **lifta** as medidas empiricas ja decididas (P0 de seguranca, failure modes de plane, contratos de sinal, contratos de harness) para os criterios de aceite/invariantes/DoD (bloco `transversal_bindings`) — a verdade transversal entra no tempo de spec, nao so no review de codigo.
 4. **Plano (impl-plan)** — sequencia tasks com dependencias.
 5. **Tasks** — unidades atomicas de implementacao com ancoras para o Brain.
 6. **Implementacao** — ciclo test-first: gerar testes → implementar → verificar.
@@ -554,6 +554,10 @@ Familia transversal de capacidades para produtos com front-end, orquestrada por 
 **Fidelity gap:** na implementacao, o `impl-reviewer` verifica `art_direction_fidelity_gap` (estetica/motion) e `responsive_fidelity_gap` (v1.51.0+ — a estrutura adaptativa multi-tier narrada na L4: reflow, breakpoints, transformacao de navegacao) — a implementacao de front-end honra o contrato de fidelidade da direcao de arte. A stack concreta de motion/graficos (rendering-tech, smooth-scroll, shader) e congelada no Stack Gate (Fase 2 da Lente 7, v1.51.0+) e os protocolos `animation-implementation-protocol`/`shader-implementation-protocol` a leem antes de resolver literais de API via Context7.
 
 **Apos materializacao:** rode `/canonize core/product-defense/`, `/canonize core/brand/` e `/canonize core/art-direction/` quando estabilizados.
+
+**Experience Stack (v1.52.0+).** Os recursos de interacao ricos (arrastar-soltar, canvas de nos, grade de dados, editor rico, paleta de comandos, virtualizacao, graficos, calendario, upload, toasts) sao declarados como intents de interacao no wireframe, triados pelas Lentes 6/7, e curados no **Stack Gate** pela skill `experience-stack-protocol` — que le as entrelinhas do briefing/product-vision e propoe a biblioteca-fonte de cada recurso com trade-offs (built-in do component library primeiro; lib dedicada so quando a experiencia justifica; so bibliotecas consolidadas), congelando como ADR de interaction-libraries.
+
+**Design system consolidado (v1.52.0+).** `/design consolidate` deriva o design system portavel em `core/design-system/` — a consolidacao das fontes ja canonizadas (brand + art-direction + wireframes) num destino usavel fora do desenvolvimento deste app (outros ecossistemas que consomem a identidade). E DERIVADO (nunca canonizavel, `no reverse writes`): a divisao brand -> art-direction -> lens-07 permanece a verdade de trabalho; isto e projecao regeneravel.
 
 #### 1.7.9. Eval-Driven Development (EDD) — `impl-eval-executor`
 

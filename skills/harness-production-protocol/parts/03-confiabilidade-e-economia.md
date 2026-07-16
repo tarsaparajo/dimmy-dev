@@ -88,3 +88,15 @@ A secao 2 trata do 429 do *provedor*. Falta o outro lado: **voce** precisa limit
 - **Teto de custo por conversa/thread:** combine com o recursion limit (Parte 02, secao 1.4) um limite de **custo acumulado**; ao atingi-lo, encerre com mensagem em vez de continuar gastando.
 - **Enfileiramento e degradacao graciosa:** sob pico, enfileirar (com backpressure) ou **degradar para um modelo menor/mais barato** e preferivel a devolver erro. Isso se conecta ao jitter (secao 1): distribuir carga e a mesma disciplina.
 - **Distincao de responsabilidade:** rate limit *da sua aplicacao* (voce define e aplica) nao e o rate limit *do provedor* (429, voce respeita). O primeiro protege seu custo e sua disponibilidade; o segundo e uma restricao externa.
+
+## 6. Right-sizing de modelo por no (v1.52.0+)
+
+O harness fornece o raciocinio — o Chain-of-Thought explicito e construido no proprio harness (ver `harness-9-dimensions` §Identity, a hierarquia `reasoning_control`), nao delegado ao thinking nativo do modelo. Isso muda o que se pede do modelo em cada no: **nao a capacidade de raciocinio nem o conhecimento dele**, e sim a capacidade de **escrever bem, processar informacao bem e chamar a ferramenta com precisao**. Um modelo mais barato faz isso muito bem quando o harness ja carrega o raciocinio.
+
+**A disciplina de tiering por no:**
+
+- **Escolha o modelo pela capacidade que o no exige, nao pela mais alta disponivel.** Um no de roteamento por intencao ou de classificacao precisa decidir bem entre poucas opcoes — modelo barato. Um no de escrita final fina, que gera a resposta que o usuario le, pode justificar um tier acima. Um no que so chama ferramenta e formata o resultado — barato. Um no que nem chama ferramenta (transformacao pura de texto) — o mais barato.
+- **O tiering vive no grafo.** Em orquestracao (Parte 02, §2.1), cada no admite seu proprio modelo; o grafo e onde o right-sizing se materializa concretamente — nos diferentes, modelos diferentes, custo proporcional a exigencia real.
+- **Combina com o teto de custo (§5) e com a Lente 19 (Custo).** O tiering por no e a alavanca de margem mais direta de um produto agentico: a maior parte das chamadas nao precisa do modelo mais caro. Decidir isso no design do harness — e nao descobrir na fatura — e a mentalidade de profissional de produto.
+
+**A logica de negocio por tras:** margem sem sacrificar a entrega. IAs verticais especialistas — bem treinadas, bem direcionadas pelo harness — entregam a melhor resposta com o modelo certo em cada no, nao com o modelo mais caro em todos. O harness bem desenhado e o que permite pegar o modelo barato e ainda entregar excelencia: porque o raciocinio, o controle e a especializacao estao no harness, nao terceirizados a um modelo caro tratado como caixa-preta.

@@ -104,6 +104,17 @@ Voce e o agente da Lente 31 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 5. **Ignorar `core/wireframes/` canonizado dispara finding `wireframes_canonical_not_consulted` severidade `critical`** no wave-reviewer.
 6. Se a pasta NAO existe ou NAO foi canonizada: prosseguir normalmente — sem finding.
 
+### 4.5.1. Consulta a `core/data-vision/` quando canonizado (v1.52.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a postura de dados via `/data-vision` + `/canonize core/data-vision/`, esta lente e **consumidora secundaria** de `core/data-vision/` — consulta **os dominios do seu escopo quando aplicavel**, nao o substrato inteiro. As consumidoras primarias sao as Lentes 3 (Data) e 26 (Analytics). Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:data-vision-*` com `pointed_from_briefing: true`, `core/data-vision/` esta canonizado. NAO varrer a pasta com `ls`/`Glob` — a entrada e pelo grafo.
+2. **Ler integralmente os dominios do escopo desta lente** (quando presentes e `applicable`): `cross-surface-data-consistency` (a consistencia do dado/ato do usuario atravessando superficies — o mesmo evento representado igual em web/mobile/etc). Ler tambem `_boundary-map` e `_posture-decisions` como enquadramento. Politica canonica de `core/`: **em divergencia, o `core/` prevalece**. **Fronteira de ownership:** data-vision decidiu o contrato de consistencia cross-surface; esta lente owna a distribuicao/ciclo-de-vida das superficies que devem honra-lo.
+3. Modelar o territorio proprio da lente conforme a postura declarada: multi-superficie e distribuicao respeitando a consistencia de dados declarada.
+4. **Declarar edges `references` no output desta lente** apontando cada `core/data-vision/*` efetivamente consumido — este e o elo auditavel da consulta.
+5. **Ignorar os dominios do seu escopo em `core/data-vision/` canonizado dispara finding `data_vision_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. **Substrato canonizado que nao toca o territorio desta lente nao emite finding** — ausencia de interseccao real nao e omissao.
+6. Se `core/data-vision/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 31 lentes.

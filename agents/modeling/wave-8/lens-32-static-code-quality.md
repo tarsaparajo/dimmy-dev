@@ -75,6 +75,17 @@ Voce e o agente da Lente 32 do Framework de Modelagem do plugin Dimmy Dev (v1.23
 - Ler Lente 8 (Tests — relacao irma).
 - Se pos-Stack Gate: ler ADRs do Gate (ferramenta concreta de analise estatica).
 
+### 4.5. Consulta a `core/devops/` quando canonizado (v1.52.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a postura de entrega via `/devops` + `/canonize core/devops/`, esta lente e **consumidora secundaria** de `core/devops/` — consulta **os dominios do seu escopo quando aplicavel**, nao o substrato inteiro. As consumidoras primarias sao as Lentes 23 (Platform) e 25 (Release). Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:devops-*` com `pointed_from_briefing: true`, `core/devops/` esta canonizado. NAO varrer a pasta com `ls`/`Glob` — a entrada e pelo grafo.
+2. **Ler integralmente os dominios do escopo desta lente** (quando presentes e `applicable`): `ci-quality-gates` (os gates de qualidade de CI onde as metricas estaticas viram bloqueio), com leitura contextual de `source-control-delivery-workflow` e `developer-experience-golden-paths`. Ler tambem `_delivery-invariants` e `_pipeline-map` como enquadramento. Politica canonica de `core/`: **em divergencia, o `core/` prevalece**. **Fronteira de ownership:** devops decidiu o pipeline de CI e seus gates; esta lente owna as metricas estaticas (complexidade, duplicacao, maintainability) e os thresholds que esses gates aplicam.
+3. Modelar o territorio proprio da lente conforme a postura declarada: metricas estaticas e thresholds cabeados como gates no pipeline de CI declarado.
+4. **Declarar edges `references` no output desta lente** apontando cada `core/devops/*` efetivamente consumido — este e o elo auditavel da consulta.
+5. **Ignorar os dominios do seu escopo em `core/devops/` canonizado dispara finding `devops_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. **Substrato canonizado que nao toca o territorio desta lente nao emite finding** — ausencia de interseccao real nao e omissao.
+6. Se `core/devops/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
+
 ### 4.6. Consulta ao Portal Canonico da Lente
 
 > Conforme `_core/MODELING_PORTAL/README.md`.

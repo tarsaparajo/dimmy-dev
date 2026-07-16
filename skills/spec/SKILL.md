@@ -38,7 +38,7 @@ O usuario quer gerar a spec de uma fatia no pipeline SDD.
    - Se Stack Gate ainda nao foi executado: nao bloquear (a fatia e legitimamente agnostica nesta etapa). Apenas registrar warning leve.
 4. Se substrato nao existe, acionar `sdd-substrate` primeiro para consolidar.
 5. **Snapshot freshness gate (P16, ANTES do write):** invocar `/brain-map check`. Se reportar diff (`stale=true`), pausar e oferecer ao usuario: (a) `/brain-map rebuild` antes de prosseguir (recomendado), ou (b) prosseguir registrando `evidence.graph_snapshot.stale_at_read: true` (auditavel). Capturar `run_id` corrente de `_graph/index.yaml` e `consulted_at` ISO-8601 — `sdd-slice` DEVE incluir `evidence.graph_snapshot.run_id` no frontmatter de delivery-cut e slice-spec gerados.
-6. Acionar `sdd-slice` para definir o recorte da fatia.
+6. Acionar `sdd-slice` para definir o recorte da fatia. **(v1.52.0+)** o `sdd-slice` §4.3 consolida os **contratos transversais canonizados** que a fatia toca (`core/security/`, `core/system-planes/`, `core/data-vision/`, `core/harness/` quando canonizados), liftando as medidas empiricas (P0 de seguranca, failure modes de plane, contratos de sinal, contratos de harness) para dentro dos criterios de aceite/invariantes/DoD — a verdade transversal entra no tempo de spec, nao so no review de codigo. Graph-first e opt-in.
 7. O agente produz:
    - Spec de Comportamento (cenarios BDD, pre/pos-condicoes).
    - Decisoes Locais (decisoes de implementacao dentro da fatia).

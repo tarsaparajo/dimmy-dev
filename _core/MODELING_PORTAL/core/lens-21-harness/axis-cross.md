@@ -5,12 +5,13 @@ lens_number: 21
 lens_slug: "harness"
 lens_name: "Modelagem de Harness Engineering (AI/Agentic)"
 wave: 6
-portal_version: "1.3.0"
-last_updated_at: "2026-07-03"
+portal_version: "1.4.0"
+last_updated_at: "2026-07-16"
 plugin_introduced_at: "1.13.0"
 plugin_compatible_since: "1.13.0"
 v1_21_0_additions: ["9_harness_dimensions_complete", "eval_driven_development_canonical"]
 v1_32_0_additions: ["reasoning_control_cot_axis", "transversal_layers_coverage_axis"]
+v1_52_0_additions: ["agentic_complexity_tier_axis", "model_tiering_right_sizing_axis", "intent_routing_posture_axis", "agent_graph_state_management_axis", "subgraph_encapsulation_axis"]
 ---
 
 # Portal Axis-Cross — Lente 21: Modelagem de Harness Engineering
@@ -102,6 +103,18 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 21). Arquetipos
 | **Transversal layers coverage (v1.32.0+)** | checklist obrigatorio das 10 Camadas Transversais (Loop / System Planes / Security / Trust & Provenance / Determinism Boundary / Failure & Resilience / Cost / Evaluation & QA / Governance / Evolution) — cada uma modeled (instanciada) / anchored (na lente-lar L13/systemplanes+L22/L16/L28/L10/L22-14-12/L19/agent-evaluation-protocol+L08-17/L20/L18-25) / not_applicable (com justificativa). Silenciar sem justificativa = finding transversal_layer_gap. Ver skill harness-9-dimensions §6.5 + Portal taxonomy#camadas-transversais |
 
 **Atualizacao (v1.35.0+):** este axis-cross e a FONTE da verdade dos eixos; o DAG (`_core/DECISION_AXES_BY_LENS.md`) e DERIVADO dele via `/derive-dag` (nunca editado a mao). Editar um eixo/opcao/nota AQUI e rodar `/derive-dag rebuild`. Ver `_core/DAG_DERIVATION_CONTRACT.md` + `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (protocolo de derivacao).
+
+## Eixos novos v1.52.0+
+
+**Escada de complexidade agentica + right-sizing de modelo + primitivos de grafo.** A visao de produto ja chega com uma descricao ampla de harness (o operador narra agentes na propria visao). Estes eixos deixam o designer encaixar a demanda no nivel MINIMO de complexidade que a resolve (nem toda demanda e agente), dimensionar o modelo por no (o harness fornece o raciocinio; do modelo se quer escrita/processamento/tool-calling, nao conhecimento), e — quando a orquestracao multi-agente e mesmo necessaria — escolher entre os arquetipos de grafo como POSSIBILIDADES a servico da demanda, nunca template. Complementam os eixos "Modelo agentes" e "Postura LLM" (que descrevem O QUE e o agente): estes descrevem QUANTA complexidade e QUAL modelo por no. Termos capability-level; a lib de orquestracao concreta e congelada no Stack Gate + resolvida via Context7.
+
+| Eixo | Opcoes | Nota |
+|------|--------|------|
+| **Agentic complexity tier (v1.52.0+)** | chamada LLM simples / chamada LLM com saida estruturada / agente unico com tools / agente com estado-memoria / orquestracao multi-agente | a escada de complexidade — encaixar a demanda no nivel MINIMO que resolve; cada degrau acima adiciona custo/latencia/superficie de falha; escalada de degrau e decisao human-gated (P1); orquestracao desnecessaria e anti-padrao. Distingue framework de construcao de agente (micro: tool-calling, montagem) de framework de orquestracao (macro: grafo, estado, handoffs) |
+| **Model tiering / right-sizing (v1.52.0+)** | modelo unico / tiered por no conforme capacidade exigida / roteamento dinamico por custo-capacidade | o harness fornece o raciocinio via CoT explicito, entao o modelo NAO e escolhido por reasoning nem por conhecimento — e escolhido pela capacidade que o no exige (escrever bem, processar, chamar ferramenta); nos sem tool-calling admitem tier ainda mais barato; liga com Lente 19 (custo). Mentalidade de profissional de produto: margem + entrega bem desenhada |
+| **Intent routing posture (v1.52.0+)** | none / static dispatch / router-agent detecta intent e despacha a especialistas / hierarchical routers | quando multi-agente: como o controle chega ao agente certo — um coordenador detecta a intencao e despacha a sub-agentes especialistas (cada um com fluxo + toolset proprios), ou roteadores em hierarquia. Uma possibilidade entre varias, ditada pela demanda |
+| **Agent graph state management (v1.52.0+)** | stateless per-call / shared typed state / state channels com reducers / checkpointed resumable | como o estado atravessa o grafo de agentes — sem estado, estado tipado compartilhado, canais de estado com reducers/merge disciplinado, ou estado com checkpoint resumivel (liga com a fronteira de trabalho duravel: o grafo owna a logica de agente, o engine duravel owna persistencia/retries) |
+| **Subgraph encapsulation (v1.52.0+)** | monolithic graph / subgraph por especialista com contrato de entrada-saida | quando um especialista e complexo o bastante para ser seu proprio grafo — encapsular como subgrafo com contrato de entrada/saida claro em vez de inflar o grafo mestre |
 
 ## Arquetipos canonicos
 
@@ -602,3 +615,4 @@ Aplicavel a: MVPs agentic, validacao de hipotese, primeiros 6-12 meses do produt
 | 1.1.0 | 2026-05-28 | Materializacao completa (axis-cross 24kB+). Termos taxonomicos canonicos em ingles. 7 arquetipos (A=Prompt-Only LLM Auxiliary UI, B=RAG Mainstream Chatbot, C=Multi-Agent System AutoGen/CrewAI, D=Hybrid Self-Hosted + Commercial, E=Production-Grade Evals SRE-Driven, F=Computer Use Agentic Anthropic, G=Multimodal Vision+Audio+Video). 10 categorias anti-padroes cruzados. 8 categorias heuristicas. 22 regras invalidas R1-R22. |
 | 1.2.0 | 2026-06-02 | v1.21.0 — fechamento das 9 Harness Dimensions (Communication, Permission, Control, Observability) via 4 eixos novos + formalizacao da disciplina Eval-Driven Development (EDD) canonica via 5 eixos novos (evaluation_dimensions, judge_strategy, golden_dataset_governance, online_evaluation_posture, enrichment_loop). 2 arquetipos novos (H=Production-Grade EDD, I=Lean Startup Agentic). 8 regras invalidas novas R23-R30. Consumo obrigatorio de `core/harness/` quando canonizado via `/canonize`. Cross-reference com skill protocolar `harness-9-dimensions` + `agent-evaluation-protocol`. |
 | 1.3.0 | 2026-07-03 | v1.32.0 — 2 eixos novos: `reasoning_control` (COT-first, hierarquia estrita de 3 niveis `cot_explicit_native_off` > `direct_no_cot_native_off` > `native_reasoning_on` com rationale obrigatorio — reasoning nativo e o ultimo recurso; ancorado em Determinism Boundary + Identity + Observability 9.6 + Loop Engineering) + `transversal_layers_coverage` (checklist de blindagem das 10 Camadas Transversais da fisiologia do harness, cada uma modeled/anchored/not_applicable). Nova regra invalida **R31** (native_reasoning_on sem rationale em produto auditavel -> PAUSAR). Sincronizado com `harness-9-dimensions` §6.5 + `DECISION_AXES_BY_LENS.md` (Lente 21) + `taxonomy.md#camadas-transversais`. Aditivo. |
+| 1.4.0 | 2026-07-16 | Eixos novos v1.52.0+ — escada de complexidade agentica (nivel minimo que resolve; escalada human-gated), right-sizing de modelo por no (harness fornece raciocinio; modelo escolhido por escrita/processamento/tool-calling, nao reasoning), e primitivos de grafo (intent routing, state management, subgraph encapsulation) como possibilidades a servico da demanda. Complementam Modelo agentes + Postura LLM. Aditivo. |

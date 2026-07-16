@@ -146,6 +146,28 @@ Conforme `skills/abstraction-protocol/SKILL.md` (Regra 3 — lentes de modelagem
 - **v1.12.0+ — Roteamento multi-plataforma:** alem de consultar `_core/ABSTRACTION/core/TAXONOMY.md` + `AXES_CATALOG.md`, consultar tambem os arquivos especificos de plataforma em `_core/ABSTRACTION/{platform}/` para as superficies detectadas em `metadata.yaml#client_surfaces[]` + `metadata.yaml#applications`. Produto multi-superficie consulta multiplos paths; agente cruza para detectar conflitos cross-platform (ex.: backend planeja Provider Registry administravel mas mobile nao planeja Remote Config sincronizado). Plataformas suportadas: `backend-saas`, `mobile`, `browser-extension`, `desktop-native`, `cli-tool`, `embedded-iot`. Detalhe em `_core/ABSTRACTION/README.md`.
 
 
+### 4.5.1. Consulta a `core/data-vision/` quando canonizado (v1.52.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a postura de dados via `/data-vision` + `/canonize core/data-vision/`, esta lente e **consumidora secundaria** de `core/data-vision/` — consulta **os dominios do seu escopo quando aplicavel**, nao o substrato inteiro. As consumidoras primarias sao as Lentes 3 (Data) e 26 (Analytics). Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:data-vision-*` com `pointed_from_briefing: true`, `core/data-vision/` esta canonizado. NAO varrer a pasta com `ls`/`Glob` — a entrada e pelo grafo.
+2. **Ler integralmente os dominios do escopo desta lente** (quando presentes e `applicable`): `data-contract-posture` (o contrato de dado nas fronteiras — schema/versionamento/SLA do dado que atravessa integracao), `analytical-activation-loop` (quando uma integracao ativa dado analitico de volta ao produto). Ler tambem `_boundary-map` e `_posture-decisions` como enquadramento. Politica canonica de `core/`: **em divergencia, o `core/` prevalece**. **Fronteira de ownership:** data-vision decidiu o contrato de dado; esta lente owna o contrato de API/integracao que o transporta.
+3. Modelar o territorio proprio da lente conforme a postura declarada: contratos de integracao que respeitam a postura de contrato de dado.
+4. **Declarar edges `references` no output desta lente** apontando cada `core/data-vision/*` efetivamente consumido — este e o elo auditavel da consulta.
+5. **Ignorar os dominios do seu escopo em `core/data-vision/` canonizado dispara finding `data_vision_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. **Substrato canonizado que nao toca o territorio desta lente nao emite finding** — ausencia de interseccao real nao e omissao.
+6. Se `core/data-vision/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
+
+### 4.5.2. Consulta a `core/security/` quando canonizado (v1.52.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a postura de seguranca via `/security` + `/canonize core/security/`, esta lente e **consumidora secundaria** de `core/security/` — consulta **os dominios do seu escopo quando aplicavel**, nao o substrato inteiro. A consumidora primaria e a Lente 16 (Risks). Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:security-*` com `pointed_from_briefing: true`, `core/security/` esta canonizado. NAO varrer a pasta com `ls`/`Glob` — a entrada e pelo grafo.
+2. **Ler integralmente os dominios do escopo desta lente** (quando presentes e `applicable`): `secrets-key-management` (as credenciais das integracoes externas), com leitura contextual de `application-transport-surface` e `untrusted-input-code-execution` (input de terceiro que entra pela integracao). Ler tambem `_threat-model` e `_transversal-invariants` como enquadramento. Politica canonica de `core/`: **em divergencia, o `core/` prevalece**. **Fronteira de ownership:** security decidiu o controle P0 de secrets/input; esta lente owna o contrato de integracao que o aplica (circuit breaker, sandbox parity, auth da integracao).
+3. Modelar o territorio proprio da lente conforme a postura declarada: contratos de integracao com auth/secrets por referencia e validacao do input de terceiro.
+4. **Declarar edges `references` no output desta lente** apontando cada `core/security/*` efetivamente consumido — este e o elo auditavel da consulta.
+5. **Ignorar os dominios do seu escopo em `core/security/` canonizado dispara finding `security_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. **Substrato canonizado que nao toca o territorio desta lente nao emite finding** — ausencia de interseccao real nao e omissao.
+6. Se `core/security/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 31 lentes.

@@ -85,7 +85,7 @@ Extrair a lista de paginas (page_id, page_kind, cliente). Apresentar ao operador
 
 Para cada pagina aprovada, escrever o doc com secoes ordenadas, conteudo puro (headline apontando pro phrasebook, corpo, midia, cards, cta) e o modelo de navegacao. ZERO estetica.
 
-Quando a secao so faz sentido sob uma estrutura, declarar os slots OPCIONAIS `intencao-estrutural` (enum FECHADO: `modal`, `retratil`, `tooltip`, `tabs`, `stepper`, `wizard`, `drawer`, `accordion`, `disclosure`, `lista`, `tabela`, `formulario`, `paginacao`, `busca-filtro`, `breadcrumb`, `toast-area`, `inline-edit`) e `componentizacao` (`primitivo | composto | null`) apos o `cta` — como **hints nao-vinculantes** (v1.49.0+). Omitir e default legitimo. Banda repetida vai em `itens/cards`, nunca como `carousel`/`slider`/`marquee` (motion — da art-direction).
+Quando a secao so faz sentido sob uma estrutura, declarar os slots OPCIONAIS `intencao-estrutural` (enum FECHADO: `modal`, `retratil`, `tooltip`, `tabs`, `stepper`, `wizard`, `drawer`, `accordion`, `disclosure`, `lista`, `tabela`, `formulario`, `paginacao`, `busca-filtro`, `breadcrumb`, `toast-area`, `inline-edit`, `kanban`, `arrastar-soltar`, `canvas-de-nos`, `grade-de-dados`, `editor-rico`, `paleta-de-comandos`, `lista-virtualizada`, `grafico-area`, `calendario`, `upload-arquivos` — v1.52.0+ recursos de interacao ricos) e `componentizacao` (`primitivo | composto | null`) apos o `cta` — como **hints nao-vinculantes** (v1.49.0+). Omitir e default legitimo. Banda repetida vai em `itens/cards`, nunca como `carousel`/`slider`/`marquee` (motion — da art-direction).
 
 ### 4. Verificacao
 

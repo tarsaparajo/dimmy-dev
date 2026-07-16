@@ -142,6 +142,17 @@ Conforme `skills/abstraction-protocol/SKILL.md` (Regra 3 — lentes de modelagem
 - **v1.12.0+ — Roteamento multi-plataforma:** alem de consultar `_core/ABSTRACTION/core/TAXONOMY.md` + `AXES_CATALOG.md`, consultar tambem os arquivos especificos de plataforma em `_core/ABSTRACTION/{platform}/` para as superficies detectadas em `metadata.yaml#client_surfaces[]` + `metadata.yaml#applications`. Produto multi-superficie consulta multiplos paths; agente cruza para detectar conflitos cross-platform (ex.: backend planeja Provider Registry administravel mas mobile nao planeja Remote Config sincronizado). Plataformas suportadas: `backend-saas`, `mobile`, `browser-extension`, `desktop-native`, `cli-tool`, `embedded-iot`. Detalhe em `_core/ABSTRACTION/README.md`.
 
 
+### 4.5.1. Consulta a `core/security/` quando canonizado (v1.52.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a postura de seguranca via `/security` + `/canonize core/security/`, esta lente e **consumidora secundaria** de `core/security/` — consulta **os dominios do seu escopo quando aplicavel**, nao o substrato inteiro. A consumidora primaria e a Lente 16 (Risks). Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:security-*` com `pointed_from_briefing: true`, `core/security/` esta canonizado. NAO varrer a pasta com `ls`/`Glob` — a entrada e pelo grafo.
+2. **Ler integralmente os dominios do escopo desta lente** (quando presentes e `applicable`): `application-transport-surface` (a superficie de ataque que o acoplamento expoe — o que fica exposto quando dois modulos se acoplam), `untrusted-input-code-execution` (o input nao-confiavel que atravessa a fronteira de acoplamento), com leitura contextual de `data-protection-access-control`. Ler tambem `_threat-model` e `_transversal-invariants` como enquadramento. Politica canonica de `core/`: **em divergencia, o `core/` prevalece**. **Fronteira de ownership:** security decidiu a superficie de ataque e o controle P0; esta lente owna as fronteiras/blast-radius do acoplamento que a contem.
+3. Modelar o territorio proprio da lente conforme a postura declarada: fronteiras de acoplamento e blast radius que minimizam a superficie de ataque declarada.
+4. **Declarar edges `references` no output desta lente** apontando cada `core/security/*` efetivamente consumido — este e o elo auditavel da consulta.
+5. **Ignorar os dominios do seu escopo em `core/security/` canonizado dispara finding `security_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. **Substrato canonizado que nao toca o territorio desta lente nao emite finding** — ausencia de interseccao real nao e omissao.
+6. Se `core/security/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 31 lentes.

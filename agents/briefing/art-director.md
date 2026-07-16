@@ -100,6 +100,15 @@ Rodar as varreduras da skill (cega a stack, element keys validos + costura, anti
 
 Atualizar `layer_progress` + headers; acionar `/brain-map rebuild`. `metadata.yaml#tracks[<active>].last_activity_at = <agora>`. Sugerir `/canonize core/art-direction/` (e `/canonize core/brand/` se pendente) quando L4 completa e varreduras zeram.
 
+### 10. Consolidacao do design system (v1.52.0+, modo `consolidate`)
+
+Acionado por `/design consolidate` (ou `--refresh`), tipicamente apos L4 completa e a art-direction/brand/wireframes canonizados. Produz a **consolidacao DERIVADA** em `core/design-system/` — a referencia portavel do design system para fora do desenvolvimento deste app. Nao e fonte da verdade: a divisao brand -> art-direction -> lens-07 permanece a verdade de trabalho; isto e projecao regeneravel (`no reverse writes`).
+
+1. **Ler as fontes canonizadas** (graph-first): `core/brand/03-brand-decisions.md` (camada reference dos tokens), `core/art-direction/` (semantic/component + element keys + motion language + paradigmas), `core/wireframes/` (inventario de paginas). Em `--refresh` pos-Stack-Gate, ler tambem o ADR de design tooling (Lente 7 Fase 2) para nomear a ferramenta concreta de DTCG/tokens.
+2. **Consolidar** conforme `schemas/core/design-system-artifact-schema.md`: `README.md` (proveniencia + como regenerar), `tokens.md` (3 camadas DTCG como bloco JSON — referenciando SEMPRE nomes das camadas, nunca hex solto), `element-inventory.md`, `motion-summary.md`, `shells-paradigms.md`, `asset-inventory.md`, `lexicon-pointers.md`. Templates: `templates/core/design-system-{readme,consolidation}.md`.
+3. **Header de proveniencia** em cada doc: `derived_from[]` (fontes + versoes) + `graph_run_id` + `binding_status: derived_consolidation` + `pointed_from_briefing: false` (permanente — NUNCA canonizavel).
+4. **Nunca reverse-write** nas fontes; `--refresh` re-deriva byte-a-byte. Acionar `/brain-map rebuild` ao fim. Design system consolidado **nao dispara** finding de consumo (nao e fonte que a modelagem deva consultar) — e destino portavel.
+
 ## Reentrada (Evolving)
 
 Reutilizado via `/feature` quando uma pagina nova entra ou a direcao de uma pagina muda. Modo idempotente por pagina/camada.

@@ -616,6 +616,7 @@ Um harness maduro e aquele em que **cada dimensao foi projetada deliberadamente*
 - **Consome:** todas as 9 dimensoes a cada iteracao (Control fornece a maioria das condicoes de parada).
 - **Anti-padroes:** loop infinito, runaway cost, patinagem (no-progress), oscilacao, desistencia precoce, fan-out descontrolado, loop cego (age sem observar), replay destrutivo.
 - **Lar canonico na modelagem:** **Lente 13 (Orchestration)** — workflows/sagas/HITL/retry policies; a Lente 21 modela o loop agentico e ancora em L13.
+- **Escada de complexidade + right-sizing (v1.52.0+):** encaixar cada componente no nivel minimo que resolve — chamada LLM simples -> saida estruturada -> agente com tools -> agente com estado -> orquestracao multi-agente (arquetipos de grafo: router/intent-dispatch, subgrafos, interrupt HITL); escalada de degrau e human-gated. Como o harness fornece o raciocinio (CoT explicito), o modelo de cada no e escolhido por escrita/processamento/tool-calling, nao por reasoning — tiering por no. Detalhamento em `harness-production-protocol` parte 02 (escada + arquetipos de grafo) + parte 03 (right-sizing); eixos v1.52.0+ da Lente 21.
 
 ### T.2 Trust & Provenance Spine — *a coluna da confianca*
 

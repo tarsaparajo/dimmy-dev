@@ -74,7 +74,7 @@ inputs_consulted:
 
 findings:
   - id: string                               # finding-{seq}
-    category: coverage_gaps | internal_incoherences | canonical_divergences | modeling_drift | branch_intent_drift | ubiquitous_language_drift | partial_substrate_read | application_scope_drift | partition_violation | substrate_staleness | dod_completeness_gap | design_canonical_divergence
+    category: coverage_gaps | internal_incoherences | canonical_divergences | modeling_drift | branch_intent_drift | ubiquitous_language_drift | partial_substrate_read | application_scope_drift | partition_violation | substrate_staleness | dod_completeness_gap | design_canonical_divergence | transversal_binding_gap
     severity: critical | high | medium | low | info
     blocking: boolean                        # default true se severity=critical
     summary: string                          # uma frase
@@ -118,6 +118,7 @@ categories_explained:
   substrate_staleness: "(v1.51.0+) A spec consome subsistemas/contratos consolidados em sdd/substrate.md, mas o substrate esta mais velho que uma ou mais lentes que ele consolida (edge derived_from stale via _graph), OU a spec referencia um subsistema/contrato que nao consta na matriz do substrate. O substrate e o contrato-de-transferencia macro->SDD; spec que o ignora ou que corre sobre substrate defasado carrega risco silencioso."
   dod_completeness_gap: "(v1.51.0+) O Definition of Done derivado (§12 da slice-spec) nao cobre todas as ativacoes condicionais aplicaveis a fatia (ex: fatia toca componente estocastico mas o DoD nao exige eval; fatia materializa entrega mas o DoD nao exige o ladder devops; fatia toca superficie frontend mas o DoD nao exige fidelidade de art-direction/responsividade). O DoD e derivado pelo sdd-slice mas nunca era re-verificado por completude contra as lentes ativadas."
   design_canonical_divergence: "(v1.51.0+) A spec cobre superficie de UI (ancora lens-05/06/07/31) mas ignora ou contradiz o substrato de design canonizado (core/art-direction/, core/wireframes/, core/brand/) que cobre aquela superficie — ex: spec sem frontend_profile onde ha art-direction canonizada; criterio de aceite que contraria o resultado inegociavel de uma secao. Analogo a como o wave-reviewer emite art_direction_canonical_not_consulted na fase de modelagem, agora no nivel da spec."
+  transversal_binding_gap: "(v1.52.0+) A spec toca uma superficie transversal (sensivel de seguranca, cruzamento de plane, superficie de dados, ou componente agentico) com o substrato correspondente canonizado (core/security/, core/system-planes/, core/data-vision/, core/harness/), mas nao declara transversal_bindings nem lifta as medidas empiricas (P0 de seguranca, failure modes de plane, contratos de sinal, limites de harness) para acceptance_criteria/invariantes/DoD. Sem isso a spec e aprovada cega a verdade empirica que o impl-reviewer vai cobrar depois (fidelity gaps). Analogo ao design_canonical_divergence, estendido as quatro superficies transversais nao-design."
   broken_anchors_detected_in_freshness_gate: "Ancoras `broken` em anchor_refs[] da spec detectadas pelo `/brain-map check` ao iniciar review. v1.1.1+: nao bloqueia o review (era bloqueio em v1.1.0); cada ancora vira finding `critical` no relatorio. Razao: review e o lugar onde broken anchors sao descobertas — bloquear cria chicken-and-egg em projetos com multiplas branches paralelas. Princípio P1: humano decide via override ou correcao."
 ```
 
@@ -226,6 +227,15 @@ A spec cobre superficie de UI (ancora lens-05/06/07/31) mas ignora ou contradiz 
 - Wireframe canonizado (`core/wireframes/`) define secoes que a spec silenciosamente omite.
 
 O spec-reviewer resolve a camada de design via grafo (`node_index` + `pointed_from_briefing`), nunca varrendo `core/` a mao. Severidade: `high` (a direcao de arte canonizada e contrato de fidelidade, nao inspiracao).
+
+### `transversal_binding_gap` (v1.52.0+)
+A spec toca uma superficie transversal com o substrato correspondente canonizado, mas nao lifta a verdade empirica ja decidida para o tempo de spec — deixando-a para o `impl-reviewer` cobrar depois do codigo. Estende o `design_canonical_divergence` as quatro superficies transversais nao-design:
+- **Seguranca:** spec toca superficie sensivel (auth, secrets, input externo, pagamentos, multi-tenant, upload) com `core/security/` canonizado mas nao declara `transversal_bindings.security` nem lifta as medidas P0/P1 dos dominios tocados (headers/CSP, rate-limit, secrets-por-referencia, tenant-do-token, validacao de input, spans de audit) para acceptance_criteria/DoD.
+- **System-planes:** spec cruza fronteira de subsistema/plane com `core/system-planes/` canonizado mas nao lifta os failure modes catalogados (dedup por id, DLQ, tenant isolation, timeout em cascata) para invariantes/AC.
+- **Data-vision:** spec toca superficie de dados com `core/data-vision/` canonizado mas nao lifta os contratos de sinal (product-signal-strategy, data-contract-posture) para AC.
+- **Harness:** spec de fatia agentica com `core/harness/` canonizado mas nao lifta os contratos do agente (guardrails, recursion/cost limits, HITL points, postura de raciocinio) para invariantes/AC — alem do `evaluation_outline` que ja aponta a intencao de eval.
+
+O spec-reviewer resolve os substratos via grafo (`node_index` + `pointed_from_briefing`), nunca varrendo `core/` a mao, e **nunca cobra substrato nao-canonizado** (opt-in). `core/architecture-vision/` NAO e cobrado aqui (non_binding_upstream). Severidade: `high` (a verdade empirica canonizada e contrato; a spec deve carrega-la, nao ignora-la ate o review de codigo).
 
 ### `broken_anchors_detected_in_freshness_gate` (v1.1.1+)
 Ao iniciar o review, `/brain-map check` reportou ancoras `broken` em `anchor_refs[]` da spec alvo. **Nao bloqueia** o review (em v1.1.0 bloqueava — fix M-2 da auditoria pos-1.1.0): cada ancora quebrada vira finding `critical` no relatorio. Estrutura do finding:

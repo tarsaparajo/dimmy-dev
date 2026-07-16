@@ -32,7 +32,7 @@ canonical_description: "{1-2 linhas: o que esta pagina entrega ao usuario}"
 - **midia:** {slot de imagem/video — O QUE mostra, nunca COMO}
 - **itens/cards:** {o que se repete e quantos}
 - **cta:** {ROTULO REAL da acao (texto), na linguagem primaria + destino}
-- **intencao-estrutural:** {OPCIONAL — enum FECHADO: modal | retratil | tooltip | tabs | stepper | wizard | drawer | accordion | disclosure | lista | tabela | formulario | paginacao | busca-filtro | breadcrumb | toast-area | inline-edit. Omitir quando a secao nao pede estrutura. NAO existem carousel/slider/marquee/scroll/hover — sao motion, da art-direction}
+- **intencao-estrutural:** {OPCIONAL — enum FECHADO: modal | retratil | tooltip | tabs | stepper | wizard | drawer | accordion | disclosure | lista | tabela | formulario | paginacao | busca-filtro | breadcrumb | toast-area | inline-edit | kanban | arrastar-soltar | canvas-de-nos | grade-de-dados | editor-rico | paleta-de-comandos | lista-virtualizada | grafico-area | calendario | upload-arquivos (v1.52.0+). Omitir quando a secao nao pede estrutura. NAO existem carousel/slider/marquee/scroll/hover — sao motion, da art-direction}
 - **componentizacao:** {OPCIONAL — primitivo | composto | null}
 
 <!-- Intencao NAO-VINCULANTE (v1.49.0+): `intencao-estrutural` e `componentizacao` sao HINTS.

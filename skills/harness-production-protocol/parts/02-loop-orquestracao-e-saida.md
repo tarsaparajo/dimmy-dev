@@ -61,16 +61,42 @@ Frameworks de orquestracao permitem escolher o modo:
 
 ## 2. Orquestracao Multi-Agente
 
-Quando um unico agente com muitas ferramentas fica sobrecarregado — system prompt inflado, decisoes ambiguas, contexto poluido —, divide-se o trabalho entre **agentes especializados**. Padroes comuns:
+### 2.0 A escada de complexidade agentica (encaixe no nivel minimo)
+
+Nem toda demanda e um agente, e nem todo agente e uma orquestracao. A visao de produto ja chega com uma descricao ampla de comportamento inteligente; o trabalho do harness e encaixar cada componente no **nivel minimo de complexidade que resolve a demanda** — cada degrau acima adiciona custo, latencia e superficie de falha. A escada canonica:
+
+1. **Chamada LLM simples.** Uma unica chamada resolve — classificar, reescrever, resumir, extrair. Sem loop, sem ferramenta. O mais barato e o mais controlavel.
+2. **Chamada LLM com saida estruturada.** A mesma simplicidade, com um schema de saida validado (Secao 4) — quando o consumidor a jusante precisa de dados tipados, nao prosa.
+3. **Agente unico com ferramentas.** Quando resolver exige ler dados, falar com o backend ou agir no mundo — o agente chama ferramentas (as ferramentas sao o modo canonico de tocar dados/backend; ver Skills + Permission). Um loop, um conjunto de ferramentas, um system prompt focado.
+4. **Agente com estado / memoria.** Quando a tarefa atravessa turnos ou precisa de contexto persistente — curto prazo, longo prazo via vector, ou estruturado (Parte 05).
+5. **Orquestracao multi-agente.** Quando a especializacao ou o isolamento de contexto trazem ganho mensuravel — divide-se o trabalho entre agentes especializados coordenados por um grafo (Secao 2.1 abaixo).
+
+**Regra de escalada.** Subir um degrau e **decisao human-gated** (P1): o operador confirma que a demanda justifica a complexidade adicional. Criar orquestracao de agentes onde uma chamada simples resolveria e anti-padrao — custo e fragilidade sem ganho. A postura de produto e cirurgica: o nivel minimo que entrega a melhor resposta.
+
+**Duas camadas de framework, uma fronteira.** A construcao do agente (montar o loop, descrever ferramentas, validar saida — a camada micro) e um territorio; a orquestracao de agentes (o grafo, o estado compartilhado, os handoffs — a camada macro) e outro. A demanda dita qual camada entra: um agente unico com ferramentas nao precisa da maquinaria de grafo; uma orquestracao complexa precisa de ambas. Manter a fronteira clara evita puxar peso macro para um problema micro.
+
+### 2.1 Orquestracao em grafo — arquetipos como possibilidades
+
+Quando a demanda chega ao degrau 5, o trabalho se divide entre **agentes especializados** coordenados por um grafo. Ha varias formas de desenhar esse grafo — os arquetipos abaixo sao **possibilidades a servico da demanda, nunca template a aplicar por default**. A escolha serve ao que a visao de produto pede.
 
 - **Supervisor / orchestrator-worker:** um agente coordenador roteia subtarefas para agentes especialistas (busca, escrita, codigo) e agrega os resultados.
-- **Handoff:** o controle passa de um agente a outro conforme a etapa (por exemplo, triagem -> especialista).
+- **Router por intencao (intent-dispatch):** um coordenador **detecta a intencao** da entrada e despacha para o sub-agente certo — cada especialista com seu proprio fluxo, seu proprio conjunto de ferramentas, seu proprio system prompt. Independente da intencao detectada, o roteador chama o agente adequado; o especialista opera isolado e devolve.
+- **Pipeline sequencial de especialistas:** o controle passa de um agente a outro conforme a etapa (triagem -> especialista -> revisor). Cada etapa e um agente com contrato de entrada/saida.
+- **Hierarquico com sub-routers:** roteadores em niveis — um roteador de topo despacha a roteadores de dominio, que despacham a especialistas. Para produtos com muitas verticais de intencao.
+
+**Primitivos de grafo que sustentam os arquetipos:**
+
+- **Estado tipado compartilhado (state channels).** O grafo carrega um estado que os nos leem e escrevem. Decida explicitamente o que e **compartilhado** (o estado tipado que atravessa o grafo, com disciplina de reducer/merge quando dois nos escrevem o mesmo campo) e o que e **isolado** (o contexto limpo de cada especialista). O isolamento de contexto e o maior ganho do multi-agente — evita a poluicao que degrada um agente monolitico.
+- **Subgrafo encapsulado.** Quando um especialista e complexo o bastante para ser seu proprio grafo, encapsule-o como subgrafo com **contrato de entrada/saida** claro — em vez de inflar o grafo mestre. O subgrafo e uma caixa com fronteira; o grafo pai so ve entrada e saida.
+- **Interrupt HITL como primitivo.** Nos de pausa declarados onde o grafo para e espera aprovacao/entrada humana, com **checkpoint resumivel** — o estado e salvo, a execucao retoma do ponto exato apos a decisao. E o gate humano (Parte 04) materializado como no do grafo, nao como afterthought.
+- **Checkpointing de estado.** O estado do grafo pode ser persistido em pontos de checkpoint — para resumir apos interrupt, para tolerar falha, para auditar a trajetoria. Aqui encosta na **fronteira com o trabalho duravel** (Parte 03/05 + `system-planes-production-protocol`): o **grafo de orquestracao owna a logica de agente** (quem decide, com que ferramentas, sob que estado); o **engine de execucao duravel owna a persistencia e os retries** (a garantia de reentrega, o checkpoint duravel, a compensacao). Quando ambos existem no projeto, essa fronteira e explicita — o grafo nao reimplementa durabilidade, o engine duravel nao raciocina.
 
 **Decisoes de projeto que importam:**
 
-- **Isolamento de contexto.** O maior ganho do multi-agente e dar a cada especialista um contexto **limpo e focado**, evitando a poluicao que degrada um agente monolitico. Decida explicitamente o que e compartilhado (memoria, estado) e o que e isolado.
-- **Quando *nao* usar.** Multi-agente **multiplica custo e latencia** (mais chamadas de LLM) e adiciona complexidade de orquestracao. Se um unico agente + ferramentas bem descritas resolve, prefira o simples. Adote multi-agente quando a especializacao ou o isolamento de contexto trouxerem ganho mensuravel — meca, nao presuma.
-- **Observabilidade encadeada.** O trace (Parte 05) precisa atravessar as fronteiras entre agentes, senao voce perde a visao hierarquica de onde o custo/latencia foi gasto. Propague o identificador de trace nos handoffs.
+- **Isolamento de contexto.** Dar a cada especialista um contexto **limpo e focado**. Decida explicitamente o que e compartilhado (estado tipado, memoria) e o que e isolado.
+- **Quando *nao* usar.** Multi-agente **multiplica custo e latencia** (mais chamadas de LLM) e adiciona complexidade de orquestracao. Se um degrau abaixo da escada resolve, prefira-o. Adote o grafo quando a especializacao ou o isolamento trouxerem ganho mensuravel — meca, nao presuma.
+- **Observabilidade encadeada.** O trace (Parte 05) precisa atravessar as fronteiras entre agentes e os nos do grafo, senao voce perde a visao hierarquica de onde o custo/latencia foi gasto. Propague o identificador de trace nos handoffs e pelos state channels.
+- **Right-sizing por no.** Cada no do grafo admite seu proprio modelo — ver Parte 03, "Right-sizing de modelo por no". Um no de roteamento simples nao precisa do modelo mais capaz; um no de escrita fina pode precisar. O grafo e onde o tiering de modelo se materializa concretamente.
 
 ## 3. Streaming de Respostas
 

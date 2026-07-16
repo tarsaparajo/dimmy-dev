@@ -158,6 +158,7 @@ Aplicar regra acima. Reportar track ativa antes de prosseguir.
 - **`sdd/substrate.md` (v1.51.0+).** O contrato-de-transferencia macro->SDD: mapa de subsistemas, matriz de contratos, ownership. Carregado para os scans `substrate_staleness` (5.9) — a spec e valida contra o substrate que a fatia consolida, e o substrate nao pode estar mais velho que as lentes que consolida (edges `derived_from` via grafo).
 - **Catalogo de DoD condicional (v1.51.0+).** As ativacoes condicionais do `slice-spec-schema.md` §12 (eval quando estocastico, ladder devops quando entrega, fidelidade frontend quando UI) — para o scan `dod_completeness_gap` (5.10).
 - **Camada de design canonizada (v1.51.0+, resolvida via grafo).** Quando a spec ancora lens-05/06/07/31, resolver via `node_index` + `pointed_from_briefing: true` os nodes de `core/art-direction/`, `core/wireframes/`, `core/brand/` que cobrem a superficie — para o scan `design_canonical_divergence` (5.11). **Nunca varrer `core/` a mao** (graph-first, P16).
+- **Substratos transversais canonizados (v1.52.0+, resolvidos via grafo).** Quando a spec toca superficie sensivel/de-fronteira/de-dados/agentica, resolver via `node_index` + `pointed_from_briefing: true` os nodes de `core/security/`, `core/system-planes/`, `core/data-vision/`, `core/harness/` que cobrem a superficie — para o scan `transversal_binding_gap` (5.12). **Nunca varrer `core/` a mao**; `core/architecture-vision/` NAO e carregado aqui (non_binding_upstream).
 
 ### 5. Executar scans por categoria
 
@@ -292,6 +293,15 @@ Quando a spec cobre superficie de UI (ancora lens-05/06/07/31), comparar contra 
 - Criterio de aceite que contraria o "resultado inegociavel" de uma secao da art-direction = achado.
 - Wireframe canonizado (`core/wireframes/`) com secoes que a spec silenciosamente omite = achado.
 Severidade: `high` (a direcao de arte canonizada e contrato de fidelidade). **Nunca varrer `core/` a mao** — resolver sempre via grafo (P16).
+
+#### 5.12 transversal_binding_gap (v1.52.0+)
+Quando a spec toca uma superficie transversal com o substrato correspondente canonizado (resolvido via grafo), verificar que a spec **lifta** a verdade empirica ja decidida para o tempo de spec (bloco `transversal_bindings` + medidas em `acceptance_criteria`/invariantes/DoD) — estendendo o `design_canonical_divergence` as quatro superficies transversais nao-design:
+- **Seguranca:** spec toca superficie sensivel (auth, secrets, input externo, pagamentos, multi-tenant, upload) com `core/security/` canonizado mas sem `transversal_bindings.security` nem medidas P0 liftadas = achado.
+- **System-planes:** spec cruza fronteira de subsistema/plane (via `substrate.md#plane_ref` ou ancoras de plane) com `core/system-planes/` canonizado mas sem os failure modes liftados = achado.
+- **Data-vision:** spec toca superficie de dados com `core/data-vision/` canonizado mas sem os contratos de sinal liftados = achado.
+- **Harness:** spec de fatia agentica com `core/harness/` canonizado mas sem os contratos do agente liftados (alem do `evaluation_outline`) = achado.
+
+Severidade: `high`. **Nunca cobra substrato nao-canonizado** (opt-in — no-op se a pasta nao existe ou nao foi canonizada). `core/architecture-vision/` NAO e cobrado (non_binding_upstream). **Nunca varrer `core/` a mao** — sempre via grafo (P16). Substrato canonizado que nao toca o territorio da fatia nao emite finding.
 
 ### 5.8 Override TTL enforcement (v1.4.2+)
 

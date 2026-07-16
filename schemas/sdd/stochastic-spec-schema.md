@@ -115,6 +115,7 @@ stochastic_components:
         - "modeling/wave-1/lens-16-risks.md#secao"
       harness_refs:
         - "modeling/wave-6/lens-21-harness-ai.md#secao"
+        - "core/harness/agents/{agent-id}/_harness.md"   # (v1.52.0+) quando core/harness/ canonizado — o contrato empirico do agente (guardrails, recursion/cost limits, HITL points, postura de raciocinio) e INPUT ao output-contract/guardrails/degradation desta spec, nao so a lente
 ```
 
 ### Coordenacao Cross-Subsistema (quando aplicavel)

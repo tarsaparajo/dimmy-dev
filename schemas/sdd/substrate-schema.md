@@ -75,6 +75,8 @@ subsystem_map:
           type: api | event | shared_db | file | webhook
           direction: provides | consumes
           contract_ref: string | null  # referencia ao contrato
+          plane_ref: string | null  # (v1.52.0+) id do plane em core/system-planes/planes/{id} quando canonizado — cruza a interface do subsystem-map com o contrato de fronteira + failure modes do plane empirico
+  empirical_substrates_present: string[]   # (v1.52.0+, informativo nao-bloqueante) substratos transversais canonizados detectados via grafo (security, system-planes, data-vision, harness, devops) — sinaliza ao sdd-slice quais transversal_bindings sao aplicaveis
   notes: string | null
 ```
 

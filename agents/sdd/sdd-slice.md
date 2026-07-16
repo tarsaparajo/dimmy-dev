@@ -212,6 +212,23 @@ frontend_profile:
 - Quando o perfil tem `motion_class` in `[narrative, immersive]` OU `graphics_class` != `dom_css`, a fatia carrega motion/graphics — o `impl-orchestrator` roteia `impl-frontend` -> os protocolos `animation-implementation-protocol`/`shader-implementation-protocol` (impl-executor §1.6).
 - **Excecao de estrategia de validacao (regra 11 do slice-spec):** uma fatia puramente de frontend cuja validacao E a fidelidade art-direction/responsiva satisfaz a estrategia de validacao com o `frontend_profile` + criterios de aceite mapeados aos findings de fidelidade — nao precisa forcar `tests_required: true` artificialmente.
 
+### 4.3 Consolidar contratos transversais canonizados (v1.52.0+)
+
+Quando a fatia toca uma **superficie transversal** e o substrato correspondente foi **canonizado**, derivar o bloco `transversal_bindings` (§13 do `slice-spec-schema.md`) e **liftar** as medidas empiricas ja decididas para dentro de `acceptance_criteria[]`/`invariants[]`/DoD. Ate v1.51.0 essas medidas so entravam no `impl-reviewer` (fidelity gaps), depois do codigo — agora entram no tempo de spec. **Derivado, nao decisorio:** formaliza a exigencia que o substrato ja decidiu (em divergencia o `core/` prevalece); nao reabre a modelagem. Graph-first e opt-in: sem substrato canonizado, no-op.
+
+Para cada superficie tocada, checar o grafo (`node_index` com `pointed_from_briefing: true`) e — se canonizado — ler os dominios do escopo da fatia e liftar:
+
+| Superficie da fatia | Substrato (se canonizado) | O que liftar para AC/invariantes/DoD | Sub-bloco |
+|---|---|---|---|
+| sensivel (auth, secrets, input externo, pagamentos, multi-tenant, upload) | `core/security/{domain}.md` + `_transversal-invariants.md` | medidas P0/P1 dos dominios tocados (headers/CSP, rate-limit, secrets-por-referencia, tenant-do-token, validacao de input, spans de audit) | `security` |
+| cruza fronteira de subsistema/plane | `core/system-planes/planes/{id}/` | failure modes catalogados (dedup por id, DLQ, tenant isolation, timeout em cascata) + contratos de fronteira in/out | `system_planes` |
+| de dados (instrumentacao, contrato de dados, dataset, corpus) | `core/data-vision/{domain}.md` + `_boundary-map.md` | contratos de sinal (product-signal-strategy, data-contract-posture) respeitando o boundary map (transporte e do plane, protecao e do security) | `data_vision` |
+| agentica (LLM, agente, RAG) | `core/harness/agents/{id}/_harness.md` | contratos do agente (guardrails, recursion/cost limits, HITL points, postura de raciocinio) — o sdd-stochastic ja le isso como INPUT; aqui viram criterios verificaveis da fatia | `harness` |
+
+- **`core/architecture-vision/` NAO entra** — e `non_binding_upstream` (insumo qualificado, nunca contrato de aceite).
+- Declarar em cada sub-bloco `anchor_to[]` os paths `core/...` efetivamente consumidos — o brain-map materializa os edges `empirical_anchor` a partir dessas referencias de path.
+- Ausencia de binding quando a superficie+substrato aplicam = finding `transversal_binding_gap` (spec-reviewer §5.12, `high`). Substrato que nao toca o territorio da fatia nao emite finding.
+
 ### 5. Gravar e atualizar progresso da track
 
 Apos gravar os artefatos (delivery-cut e/ou slice-spec), atualizar `metadata.yaml#tracks` (v0.12.0+):
@@ -220,7 +237,7 @@ Apos gravar os artefatos (delivery-cut e/ou slice-spec), atualizar `metadata.yam
 - `tracks[<active>].last_activity_at = <agora>`.
 - Se `tracks` ausente em metadata legado: auto-migrar conforme regra 7 do `schemas/project/metadata-schema.md` antes de escrever. **Nao escrever** em campos globais removidos em v0.12.0.
 
-## Conteudo Integral (SDD_PIPELINE.md — Secoes 2, 3, 12, 13)
+## Conteudo Integral (SDD_PIPELINE.md — Secoes 2, 3, 12, 13, 18)
 
 > **ATENCAO:** O conteudo abaixo e reproduzido NA INTEGRA do documento `_core/SDD_PIPELINE.md`.
 
@@ -281,3 +298,13 @@ A evolução de spec opera em dois loops aninhados. O loop interno do SDD: mudan
 **Reabertura de Gate.** Reabertura é evento sério, registrado em ADR de revisão na Lente 18, com análise de impacto retroativa nas ondas afetadas. Não é proibida, mas é cara — é dessa carestia que vem a disciplina dos Gates. SDD nunca decide reabertura de Gate; SDD detecta a necessidade e devolve para o Gate, que reabre conforme processo da pipeline macro.
 
 ---
+
+## 18. Verdade Empírica Transversal no SDD (v1.52.0+)
+
+Quando o projeto materializou e canonizou substratos transversais — `core/security/` (medidas P0/P1 por domínio), `core/system-planes/` (contratos de fronteira e failure modes dos planes), `core/data-vision/` (contratos de sinal e postura de dados), `core/harness/` (contratos empíricos dos agentes) —, essa verdade empírica é **consumida no tempo de spec**, não apenas no review de implementação.
+
+Até então, essas medidas só entravam na pipeline no reviewer de implementação (os fidelity gaps), depois do código escrito. A spec que o humano aprovava e o executor implementava era cega à postura de segurança obrigatória, aos failure modes do plane e aos contratos de sinal — uma inversão do princípio spec-driven (a fonte da verdade antes do código). A partir de v1.52.0, a fatia que toca uma superfície sensível, de fronteira, de dados ou agêntica **lifta** as medidas do substrato canonizado para dentro dos seus `acceptance_criteria`, invariantes e DoD, registrando-as no bloco `transversal_bindings` da slice-spec.
+
+O lift é **derivado, não decisório**: formaliza a exigência que o substrato canonizado já decidiu — não reabre a modelagem. Em divergência, o `core/` prevalece (o briefing carrega a narrativa, o `core/` carrega o lastro empírico validado). É a mesma disciplina que a art-direction canonizada já impõe ao front-end (`frontend_profile`), estendida às quatro superfícies transversais não-design. `core/architecture-vision/` fica de fora: é `non_binding_upstream` (precedência invertida — insumo qualificado, nunca contrato).
+
+A operação é opt-in e graph-first: sem o substrato canonizado, o passo é no-op; a resolução é sempre pelo grafo (`node_index` + `pointed_from_briefing`), nunca por varredura de `core/`. O resultado é que a fatia chega à implementação com a postura de segurança, os failure modes e os contratos de sinal já escritos como critérios verificáveis — e o fidelity gap do reviewer deixa de ser a primeira vez que essa verdade aparece.
