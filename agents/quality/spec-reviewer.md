@@ -239,7 +239,10 @@ Se a spec menciona locale ja em `metadata.product_locales.supported[]` mas nao a
 
 Heuristica de "alterar conteudo": presenca de bloco com fixture/dataset/string/template novo associado ao locale; ausencia desse bloco e mencao narrativa apenas dispara R3.
 
-**Bloqueio:** R1 e R2 com severidade `high` nao bloqueiam por default (so `critical` bloqueia). Mas o relatorio sinaliza forte recomendacao de override consciente. Override e registrado normalmente conforme protocolo geral. Casos onde a violacao revela que a branch nao deveria ser i18n (ou nao deveria existir) o usuario pode optar por reabrir o intent ou fechar a branch.
+**(R4) Spec i18n precisa externalizar strings de codigo central — severidade `high` (v1.53.0+).**
+Se a spec da branch `i18n-*` implica externalizar strings hardcoded (criar chaves de i18n onde nao existem) em codigo central — em vez de apenas traduzir chaves ja existentes: finding `i18n_intent_drift / externalization_needed` severidade `high`. Razao: a branch i18n e proibida de tocar codigo central (`out_of_scope`), entao ela nao pode externalizar. Mensagem: "Spec da branch i18n-* implica externalizar strings hardcoded (criar chaves em codigo central). A branch i18n so traduz chaves existentes; ela nao pode tocar codigo central. Acao: rotear a externalizacao por uma branch `purpose: adjust` separada primeiro, depois traduzir na branch i18n." Sinal: a spec referencia strings de UI que ainda nao tem chave de i18n no locale primario.
+
+**Bloqueio:** R1, R2 e R4 com severidade `high` nao bloqueiam por default (so `critical` bloqueia). Mas o relatorio sinaliza forte recomendacao de override consciente. Override e registrado normalmente conforme protocolo geral. Casos onde a violacao revela que a branch nao deveria ser i18n (ou nao deveria existir) o usuario pode optar por reabrir o intent ou fechar a branch.
 
 **Ausencia de `i18n_targets[]` em branch nao-i18n:** quando `intent.i18n_targets[]` nao esta preenchido e o slug nao casa `^i18n-.*`, R1/R2/R3 nao se aplicam — spec-reviewer ignora a sub-categoria.
 

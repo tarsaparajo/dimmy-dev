@@ -104,6 +104,15 @@ Voce e o agente da Lente 26 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 5. **Ignorar `core/data-vision/` canonizado dispara finding `data_vision_canonical_not_consulted` severidade `critical`** no wave-reviewer.
 6. Se `core/data-vision/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
 
+### 4.5.1. Contrato de cost-attribution com a Lente 19 (v1.53.0+, condicional)
+
+Custo-por-usuario e custo-por-acao — que a Lente 19 modela como granularidade de unit economics — so viram MENSURAVEIS em producao quando os eventos de uso sao instrumentados junto com a atribuicao de custo. A taxonomy da Lente 19 declarava esse link ("Lente 26: Cost attribution analytics") mas esta lente nao reciprocava. Este passo fecha a reciprocidade.
+
+1. **Gatilho:** a Lente 19 (Custo) declara granularidade de unit economics alem de `total_only` (ex.: `per_request`, `per_tenant`, `per_feature`, `per_journey`), OU existe `modeling/wave-7/lens-19-cost.phase-2.md` (fase 2 leve). A Onda 8 roda depois da Onda 7 — a Lente 19 ja esta modelada quando esta lente executa; sem sequenciamento a resolver.
+2. **Modelar o contrato de join usage x custo** (eixo `Cost attribution instrumentation` do axis-cross v1.53.0+): os campos de evento que ligam uma acao-usuario a atribuicao de custo — o que torna cost-per-user/cost-per-action **calculavel** em producao (nao so estimado na modelagem). Ex.: cada evento de uso carrega o identificador de tenant/usuario + o recurso consumido (chamadas de IA, computacao, storage) que a Lente 19/DevOps atribui a custo.
+3. **Declarar edges `references`** apontando `modeling/wave-7/lens-19-cost.md` (e o `.phase-2.md` quando existe) — o elo auditavel.
+4. **Fronteira de ownership:** a Lente 19 owna o modelo de custo e a margem; esta lente owna a **instrumentacao** que torna o custo real mensuravel por acao/usuario em producao. Sem granularidade declarada na Lente 19, este passo e no-op.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 31 lentes.

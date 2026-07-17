@@ -25,6 +25,7 @@ O usuario quer executar a Fase 2 de uma ou mais lentes, que contextualiza a mode
    Override: `metadata.yaml#tracks[<active>].overrides[]` categoria `gate_stack_bypass`, severidade `critical`, justificativa obrigatoria, TTL 14 dias. Nao default.
 4. Interpretar o argumento:
    - **Numero de lente (ex: `3`):** Executar Fase 2 apenas desta lente.
+   - **`19` (v1.53.0+):** Executar a **fase 2 leve OPCIONAL** da Lente 19 (Custo) — produz `lens-19-cost.phase-2.md` com o substrato de precificacao (numeros reais via AWS Pricing MCP quando stack AWS, senao web_search; unit economics + COGS + margem + impostos declarados pelo operador + `pricing_inputs`). Fora do conjunto obrigatorio; NAO seta `phase_2_completed`.
    - **`all`:** Executar Fase 2 de todas as 14 lentes na sequencia recomendada.
    - **Sem argumento:** Mostrar quais lentes tem Fase 2 pendente e perguntar.
 5. **Snapshot freshness gate (P16, ANTES do write):** invocar `/brain-map check`. Se reportar diff (`stale=true`), pausar e oferecer ao usuario: (a) `/brain-map rebuild` antes de prosseguir (recomendado), ou (b) prosseguir registrando `evidence.graph_snapshot.stale_at_read: true` em cada lente reprocessada (auditavel). Capturar `run_id` corrente de `_graph/index.yaml` e `consulted_at` ISO-8601 — agentes de lente em modo Phase 2 DEVEM incluir `evidence.graph_snapshot.run_id` no frontmatter dos outputs gerados.
@@ -51,6 +52,8 @@ O usuario quer executar a Fase 2 de uma ou mais lentes, que contextualiza a mode
 ## Lentes com Fase 2
 
 Lentes 3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31.
+
+**Fase 2 leve opcional (v1.53.0+):** a **Lente 19 (Custo)** ganha uma fase 2 leve **opt-in** via `/phase2 19` — fora do conjunto obrigatorio acima; produz o substrato de precificacao com numeros reais do provedor (unit economics, COGS, margem vs Lente 24, impostos declarados pelo operador). **Nao conta para `phase_2_completed`** — e opcional e nao altera o conjunto obrigatorio.
 
 ## Sequencia Recomendada
 

@@ -209,6 +209,25 @@ Quando a task carrega `frontend_task_details` OU cobre pagina com narrativa de a
 
 A verificacao consulta a camada L4 de `core/art-direction/pages/{page}.md` + os eixos responsivos das Lentes 6/7 no `_dag.md` como referencia. A stack decidida no Stack Gate e respeitada — o reviewer verifica fidelidade a postura adaptativa, nao troca de abordagem de layout. A fidelidade e contrato, nao inspiracao.
 
+### 3.13. Verificar fidelidade de conteudo escrito (v1.53.0+)
+
+Quando a task materializa **conteudo escrito voltado ao usuario** que a cadeia on-page NAO cobre — e-mails transacionais, push/notificacoes, texto de mensagens de erro/empty states, onboarding sem page doc, system prompts de agentes-do-produto, descricoes de tools/skills —, verificar a autoria contra a substancia canonizada (via grafo, nunca varrendo `core/`). No-op quando NAO ha `core/product-defense/`/`core/harness/` canonizado E NAO ha superficie de conteudo escrito.
+
+- **Substancia fiel:** o conteudo afirma so o que o phrasebook (`core/product-defense/02-copy-foundations.md`) e a hierarquia de mensagem (`01-defense-core.md`) sustentam? Claim fora do **espaco negativo** = **finding `content_fidelity_gap`** (severidade `high`; exige ack, nao bloqueia DoD por si so).
+- **Classes do lexico:** termo `brandable_never_translate` intocado; `translate_canonical` na forma canonica; `adapt_per_locale` adaptado ao locale.
+- **Tom + Nivel 3:** a voz do product-defense/brand governa; ortografia completa do locale-alvo (Nivel 3). Erro tecnico cru como mensagem de usuario = achado.
+- **System prompt:** o texto real cobre TODAS as diretrizes do `_harness.md` E respeita a postura de raciocinio (quando `cot_explicit_native_off`, o CoT explicito esta construido no prompt, nao delegado ao reasoning nativo)? Diretriz do `_harness.md` sem contrapartida no prompt = achado.
+- **Tool descriptions:** verbo-primeiro, sem ambiguidade, parametros documentados, quando-usar/quando-NAO — a doutrina do `content-writing-protocol`.
+- **Fronteira:** `content_fidelity_gap` cobre a AUTORIA do texto que a cadeia on-page nao alcanca; a copy on-page (element keys "texto final") fica no `art_direction_fidelity_gap` §3; a mecanica de guardrails/limites do agente fica no `harness_fidelity_gap` §3.5; ONDE a string vive (externalizada ou hardcoded) fica no §3.14. A verificacao usa `skills/content-writing-protocol/SKILL.md` como referencia.
+
+### 3.14. Verificar externalizacao i18n (v1.53.0+)
+
+Quando `metadata.yaml#product_locales` sinaliza multi-locale hoje (`len(supported) > 1`) OU expansao planejada (`expansion_strategy == i18n_via_branches`), verificar que toda string voltada ao usuario esta **referenciada por chave de i18n** (com token no arquivo do locale primario), nunca concatenada/hardcoded no codigo. No-op para projetos single-locale-para-sempre; logs e mensagens tecnicas em ingles (nao voltadas ao usuario) sao isentos.
+
+- String de UI inline em vez de chave de i18n = **finding `i18n_externalization_gap`** (severidade `high`; exige ack). Razao: a futura branch `i18n-*` so consegue traduzir se as chaves ja existem; string hardcoded na trunk forca refatoracao central que a branch i18n nao pode fazer.
+- Para plataformas nativas, a chave deve viver no resource system nativo (`.strings`/stringsdict, resource values/quantity strings, resource bundles — eixo Native-platform localization da Lente 29), nao inline.
+- **Fronteira:** o §3.14 cobre ONDE a string vive (externalizada); o §3.13 cobre O QUE a string diz (substancia/voz). Um mesmo texto pode disparar os dois se estiver hardcoded E fora do phrasebook — sao defeitos distintos com remediacoes distintas (externalizar vs reescrever).
+
 ### 3. Verificar em multiplos niveis
 
 **Contra Spec de Comportamento:**

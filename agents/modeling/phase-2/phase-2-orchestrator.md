@@ -251,6 +251,8 @@ As outras 17 lentes permanecem agnósticas porque:
 - **9**: Variabilidade pode precisar de fase 2 se a escolha de plataforma de feature flag for decisão crítica, mas o modelo lógico de entitlements, policies e tiering sobrevive intacto.
 - **14, 16, 18, 19**: Acoplamento, Riscos, Evolução e Custo ficam na fronteira — podem ganhar fase 2 leve (threat model específico da stack, unit economics com números reais do provedor) mas o modelo conceitual permanece.
 
+> **Fase 2 leve da Lente 19 operacionalizada (v1.53.0+).** A Lente 19 (Custo) NÃO entra no conjunto obrigatório de 15 lentes de Fase 2 — a contagem das 15 permanece inalterada. A partir de v1.53.0 ela ganha uma **fase 2 leve OPT-IN** acionável via `/phase2 19`: produz o substrato de precificação com números reais do provedor (unit economics, COGS, margem vs Lente 24, impostos declarados pelo operador, hand-off `pricing_inputs`), materializada em `lens-19-cost.phase-2.md`. É opt-in e NÃO seta `phase_2_completed` — não altera a contagem nem o fluxo obrigatório de Fase 2. Detalhes na seção "Fase 2 leve" do agente `lens-19-cost`.
+
 ## Fluxograma textual completo, da entrada à saída
 
 Para fechar, segue um passo-a-passo da pipeline, do briefing à entrega:

@@ -1086,6 +1086,8 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **AI Content Detection (v1.13.0+):** nao / GPTZero / Originality.ai / Copyleaks / Turnitin / Copyleaks AI Detector / Turnitin AI Detection.
 - **Content Modeling principles (v1.13.0+):** ad-hoc / Designing Connected Content (Hane-Atherton 2017 10 principles) / + Channel-Agnostic Content.
 - **Knowledge graph for content (v1.13.0+):** nao / Schema.org / Wikidata IDs canonical entity linking / Entity Linking.
+- **Native-platform localization (v1.53.0+):** web message catalog (arquivos de locale por chave) / iOS .strings + stringsdict (quantity strings) / Android resource values + quantity strings / desktop resource bundles / fallback chain por plataforma — complementa os eixos web-centricos v1.13.0+ (i18n library / Translation file format / TMS); produto multi-superficie decide por superficie; congelado na Fase 2 da stack e resolvido em runtime via Context7
+- **Chaves de i18n desde o dia 1 (v1.53.0+):** nao (single-locale para sempre) / quando multi-locale hoje (len(supported) > 1) / quando multi-locale hoje OU expansao planejada (expansion_strategy == i18n_via_branches) — Pre-decidido por `metadata.yaml#product_locales` — ver nota canonica acima da onda. O conteudo nasce externalizado (chaves + tokens do locale primario nos arquivos de locale) para que a futura branch i18n-* apenas traduza. Enforced na implementacao via a clausula §9 do AGENTS.md gerado + finding `i18n_externalization_gap`
 ---
 
 ## Onda 6 — Execucao
@@ -1439,6 +1441,8 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Third-party API cost tracking (v1.13.0+):** nao / per-vendor / per-feature / + per-tenant attribution.
 - **Hosting commissions cost cross lens-31 (v1.13.0+):** nao / Apple App Store 15-30% / Google Play 15-30% / WordPress.org free / Chrome Web Store $5 dev fee / desktop installer signing fees.
 - **Spot adoption strategy (v1.13.0+):** nao / AWS Spot up to 90% interruptible / Spot Fleet diversification / GCP Preemptible+Spot VMs up to 91% / Azure Spot VMs / Karpenter K8s autoscaler spot / Spot.io algorithmic orchestration / Zesty automation.
+- **Tax/fiscal inputs posture (v1.53.0+):** nao considerado / carga tributaria efetiva declarada pelo operador (agregada) / por jurisdicao declarada pelo operador com human-gate — o plugin NUNCA infere aliquota — input humano obrigatorio; consumido pela fase 2 leve como `tax_inputs` para a margem liquida de imposto
+- **Pricing substrate delivery (v1.53.0+):** qualitativo apenas (Fase 1 agnostica) / fase 2 leve com numeros reais do provedor (tabela cost-per-user + acao + AI-credit por cenario, COGS, margem) + hand-off pricing_inputs a Lente 24 — operacionaliza a "fase 2 leve" doutrinaria (stack-gate + phase-2-orchestrator) como opt-in; fora do conjunto obrigatorio de 15 lentes de Fase 2; nao seta `phase_2_completed`; output em `lens-19-cost.phase-2.md`
 ---
 
 ## Stack Decision Gate (entre Onda 7 e Onda 8)
@@ -1596,6 +1600,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Personalization engines (v1.13.0+):** nao / Dynamic Yield / Algolia Recommend / Constructor.io search+discovery.
 - **Causal inference platform (v1.13.0+):** nao / Microsoft EconML Python causal ML / CausalML Uber Python / DoWhy Microsoft OS / ASOS Causal Inference retail.
 - **Per-surface event taxonomy consistency (cross lens-31) (v1.13.0+):** nao / shared schema cross-surface / + identity stitching cross-surface / + cross-surface taxonomy validation in CI.
+- **Cost attribution instrumentation (v1.53.0+):** nenhuma / usage-only (eventos de uso sem custo) / join usage x custo por acao-usuario (contrato de campos que torna cost-per-user + acao mensuravel) / dashboards de unit economics em producao — reciprocidade do link da taxonomy da Lente 19; ativo quando a Lente 19 declara granularidade alem de custo total (ou existe `lens-19-cost.phase-2.md`); o contrato de campos e o que liga o evento de uso a atribuicao de custo da Lente 19
 
 ### Lente 30 — Suporte, Operacao Humana e Success
 - **Modelo de suporte:** apenas reactive / + proactive success tier alto / + implementation enterprise / + operacao interna negocio.

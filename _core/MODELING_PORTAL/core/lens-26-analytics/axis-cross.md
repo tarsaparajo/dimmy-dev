@@ -81,6 +81,14 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 26). Arquetipos
 
 **Atualizacao (v1.35.0+):** este axis-cross e a FONTE da verdade dos eixos; o DAG (`_core/DECISION_AXES_BY_LENS.md`) e DERIVADO dele via `/derive-dag` (nunca editado a mao). Editar um eixo/opcao/nota AQUI e rodar `/derive-dag rebuild`. Ver `_core/DAG_DERIVATION_CONTRACT.md` + `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (protocolo de derivacao).
 
+## Eixos novos v1.53.0+
+
+Custo-por-usuario e custo-por-acao — que a Lente 19 modela como granularidade de unit economics — so viram MENSURAVEIS em producao quando os eventos de uso sao instrumentados junto com a atribuicao de custo. A taxonomy da Lente 19 declarava o desejo desse link ("Lente 26: Cost attribution analytics") mas a Lente 26 nao reciprocava. Este eixo fecha a reciprocidade: quando a Lente 19 declara granularidade alem do custo total, esta lente modela o contrato de join usage x custo.
+
+| Eixo | Opcoes | Nota |
+|------|--------|------|
+| **Cost attribution instrumentation (v1.53.0+)** | nenhuma / usage-only (eventos de uso sem custo) / join usage x custo por acao-usuario (contrato de campos que torna cost-per-user + acao mensuravel) / dashboards de unit economics em producao | reciprocidade do link da taxonomy da Lente 19; ativo quando a Lente 19 declara granularidade alem de custo total (ou existe `lens-19-cost.phase-2.md`); o contrato de campos e o que liga o evento de uso a atribuicao de custo da Lente 19 |
+
 ## Arquetipos canonicos
 
 ### Arquetipo A — Solo Dev PostHog OS All-in-One
@@ -592,3 +600,4 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 26). Arquetipos
 |--------|------|----------|
 | 1.0.0 | 2026-05-27 | Versao inicial (template generico). |
 | 1.1.0 | 2026-05-28 | Materializacao completa (axis-cross ~25kB). Termos taxonomicos canonicos em ingles. 7 arquetipos (A=Solo Dev PostHog OS All-in-One, B=Startup Mixpanel/Amplitude + Segment + GrowthBook A/B, C=Mature SaaS dbt + Snowflake + Semantic Layer + Hightouch Reverse ETL, D=PLG Product-Led Growth Activation Funnel Focus, E=Marketplace Switchback + Causal Inference, F=Privacy-First Cookieless First-Party Server-Side, G=AI-Native Eppo Sequential + CUPED + LangSmith Integration). 12 categorias anti-padroes cruzados. 5 categorias heuristicas. 22 regras invalidas R1-R22. |
+| 1.2.0 | 2026-07-16 | Eixo novo v1.53.0+ — Cost attribution instrumentation (join usage x custo por acao-usuario). Reciproca o link da Lente 19 (custo-por-usuario/acao mensuravel em producao). |

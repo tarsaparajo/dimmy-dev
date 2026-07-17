@@ -104,6 +104,8 @@ Quando `core/art-direction/` foi canonizado, ele e a fonte da personalidade visu
 
 Quando `core/brand/` esta canonizado mas `core/art-direction/` nao, o implementador ainda respeita os tokens e a tipografia da marca (`03-brand-decisions.md`), sem o contrato de fidelidade por secao.
 
+**Conteudo escrito fora da cadeia on-page (v1.53.0+).** A entrega acima cobre a copy on-page (element keys com "texto final"). Para tipos de conteudo escrito que NAO tem page doc de art-direction — e-mails transacionais, push/notificacoes, texto de mensagens de erro/empty states, onboarding nao modelado como pagina —, entregar ao executor o **pacote de substancia**: o phrasebook (`core/product-defense/02-copy-foundations.md`), o lexico (`lexicon/{locale}.md`), a hierarquia de mensagem + espaco negativo + restricoes de tom (`01-defense-core.md`), e a voz da marca/art-direction quando canonizada — mais o ponteiro para `skills/content-writing-protocol/SKILL.md` (que rege a autoria desses tipos). A copy on-page permanece na cadeia de art-direction; este pacote cobre o que ela nao alcanca.
+
 ## Sub-Design-Systems por Client (v0.14.0+)
 
 Cada client (web, mobile, extension, desktop) declarado na Lente 31 pode adotar um de tres patterns para sub-design-systems, decidido no DAG da Onda 5 e materializado na Lente 6 (`sub_design_systems_by_client[]`):

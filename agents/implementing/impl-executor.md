@@ -163,6 +163,16 @@ Quando a task carrega perfil de front-end com motion ou graphics — detectado p
 
 Ambos os protocolos leem **primeiro** o ADR de Stack Gate congelado (`frontend_task_details.stack_adr_ref` — a lib de rendering-tech/motion decidida na Fase 2 da Lente 7) e resolvem os literais de API dessa lib via Context7. Sem ADR congelado, a escolha da classe/lib e registrada como candidata a ADR-local (nunca silenciosa). O perfil responsivo (`responsive_tiers[]`) e materializado conforme a narrativa L4 da art-direction — a fidelidade e verificada pelo `impl-reviewer` (`art_direction_fidelity_gap` §3, `responsive_fidelity_gap` §3.12).
 
+### 1.7. Rota de conteudo escrito (v1.53.0+)
+
+Quando a task materializa **conteudo escrito voltado ao usuario** — detectado pela superficie tocada, nao por flag: e-mails transacionais, push/notificacoes, texto de mensagens de erro/empty states, onboarding (sem page doc de art-direction), o texto real de system prompts de agentes-do-produto, ou descricoes de tools/skills do produto —, ler **obrigatoriamente** `skills/content-writing-protocol/SKILL.md` e buscar as fontes de substancia via grafo (`node_index` + `pointed_from_briefing: true`):
+
+- **`core/product-defense/`** (phrasebook `02-copy-foundations.md` + hierarquia de mensagem/espaco negativo/tom de `01-defense-core.md` + lexico) — a fonte da copy candidata e das restricoes.
+- **`core/brand/01-brand-universe.md`** + **`core/art-direction/`** (voz/personalidade) quando canonizados.
+- **`core/harness/agents/{id}/_harness.md`** quando a task materializa um agente-do-produto — o texto do system prompt e **transcrito da spec** (materializacao IMPL-time das diretrizes; cobre TODAS, respeita `reasoning_control` construindo o CoT explicito no prompt). A doutrina upstream "NAO escrever na integra" permanece intocada — a transcricao acontece so aqui.
+
+A copy on-page (element keys) continua vindo do `impl-frontend` (§2/Rota 2) — este passo cobre o que a cadeia de art-direction nao alcanca. Nivel 3 de ortografia + chaves de i18n quando aplicavel (cross §1.7 do protocolo). A fidelidade e verificada pelo `impl-reviewer` (`content_fidelity_gap` §3.13). Sem `core/product-defense/` canonizado: escrever de briefing+brand com ack do operador — nunca inventar mensagem.
+
 ### 2. Para frontend: Rota 2
 ```
 design system → tokens → componentes → hierarquia
@@ -202,6 +212,7 @@ Testes passam, linter passa, build passa.
 - **Context7 (sempre):** Antes de implementar com biblioteca externa, consultar Context7. **Eficiencia:** uma query por biblioteca por task, escopo restrito a API/metodo necessario. Nao consultar doc inteira do framework. Priorizar: framework principal > bibliotecas de estado > utilitarios triviais (nao consultar lodash, date-fns — usar conhecimento do modelo).
 - **AWS IaC (condicional — stack AWS):** Para infraestrutura como codigo (CDK, CloudFormation). Fallback: Context7.
 - **AWS IAM (condicional — stack AWS):** Para policies e roles. Fallback: Context7.
+- **AWS Knowledge (condicional — stack AWS, v1.53.0+):** Docs AWS oficiais e Well-Architected ao implementar codigo que toca servicos AWS (decisoes de API/servico). Fallback: Context7.
 - **Operacoes Git:** Via `git` e `gh` CLIs (sem MCP). Quando precisar criar branch, commit ou PR, delegar ao agente `git-ops` (que resolve remotos via `metadata.yaml#repositories.{app,brain}`).
 
 ## Cuidados

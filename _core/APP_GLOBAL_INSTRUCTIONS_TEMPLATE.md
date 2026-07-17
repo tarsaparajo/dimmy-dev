@@ -178,10 +178,12 @@ product_locales:
 
 2. **Resolver locale-alvo da task.** Se a task aponta um locale especifico (ex.: spec de traducao para `es-ES`), usar esse locale. Se a task e sobre conteudo no idioma principal, usar `product_locales.primary`. Se o conteudo e cross-locale (ex.: chave i18n com fallback), produzir uma entrada por locale em `product_locales.supported[]`.
 
-3. **Estrutura i18n.** Quando o produto suporta mais de um locale (`len(supported) > 1`):
-   - Strings de UI ficam em arquivos de traducao (`{locale}.json`, `{locale}.po` ou estrutura escolhida na Lente 29 e congelada na stack pos-Stack Gate).
+3. **Estrutura i18n — chaves desde o dia 1 (v1.53.0+).** Quando o produto suporta mais de um locale **hoje** (`len(supported) > 1`) **OU** planeja expansao (`expansion_strategy == i18n_via_branches`, mesmo comecando monolingue):
+   - **Toda string de UI nasce externalizada** — em chave de i18n + token no arquivo do locale primario, NUNCA concatenada/hardcoded no codigo. Assim a futura branch `i18n-*` apenas traduz, sem refatorar strings hardcoded no codigo central (que ela nao pode tocar).
+   - Layout de arquivos de locale: a estrutura escolhida na Lente 29 e congelada na stack pos-Stack Gate; **quando a Lente 29/Stack ainda nao congelou**, usar o default `locales/{bcp47}.json` (web) ou o resource system nativo da plataforma (iOS `.strings`/stringsdict, Android `res/values-{locale}/strings.xml` + quantity strings, desktop resource bundles — eixo Native-platform localization da Lente 29).
    - Conteudo CMS segue o `content_model` decidido no DAG da Onda 5.
    - Prompts de agentes-do-produto seguem a estrutura modelada na Lente 29 (knowledge management).
+   - **Enforcement:** o `impl-reviewer` cobra string hardcoded via `i18n_externalization_gap` (§3.14). Logs e mensagens tecnicas em ingles (nao voltadas ao usuario) sao isentos.
 
 4. **Validar ortografia do locale.** Antes de finalizar uma task de conteudo:
    - Conteudo em locale com diacriticos (pt-BR, fr-FR, es-ES, de-DE, etc.): conferir que palavras com acento estao corretas.

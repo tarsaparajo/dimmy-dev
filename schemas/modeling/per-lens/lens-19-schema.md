@@ -31,6 +31,10 @@ axes_consumed_from_dag:
     options_catalog: "none | per_plan | per_tenant | per_tenant_feature"
   - axis_id: ux_cost_tradeoff
     options_catalog: "not_considered | big_decisions | instrumented_per_feature"
+  - axis_id: tax_inputs_posture
+    options_catalog: "not_considered | operator_declared_aggregate | operator_declared_per_jurisdiction_human_gated"  # (v1.53.0+)
+  - axis_id: pricing_substrate_delivery
+    options_catalog: "qualitative_only | phase_2_leve_with_handoff"  # (v1.53.0+)
 ```
 
 Para cada eixo, a lente:
@@ -46,7 +50,41 @@ Custo e Unit Economics: FinOps, custo por request/tenant/token, margem, trade-of
 
 ## Referencias Cruzadas Esperadas
 
-Alimenta: Lente 15 (oportunidades). Alimentada por: Lente 23 (plataforma), Lente 25 (release).
+Alimenta: Lente 15 (oportunidades), **Lente 24 (posicionamento — via `pricing_inputs` da fase 2 leve, v1.53.0+)**, **Lente 26 (analytics — contrato de cost-attribution, v1.53.0+)**. Alimentada por: Lente 23 (plataforma), Lente 25 (release).
+
+## Campos de Fase 2 leve (v1.53.0+, opcionais)
+
+> A Lente 19 permanece agnostica na Fase 1 (fora do conjunto obrigatorio de 15 lentes de Fase 2). A partir de v1.53.0 ela ganha uma **fase 2 leve OPCIONAL** (opt-in via `/phase2 19`, pos-Stack Gate), que materializa o substrato de precificacao com numeros reais. Estes campos vivem EXCLUSIVAMENTE no arquivo separado `modeling/wave-7/lens-19-cost.phase-2.md` (convencao P17 — Fase 2 em arquivo proprio); nao aparecem no output de Fase 1. A fase 2 leve NAO seta `phase_2_completed` (nao e uma das 15 lentes obrigatorias).
+
+```yaml
+phase_2_leve:                          # so em modeling/wave-7/lens-19-cost.phase-2.md
+  unit_economics_table:                # tabela de custo real por cenario
+    - scenario: baseline | pico | crescimento
+      cost_per_user: number            # custo de infra/IA por usuario no cenario
+      cost_per_action: number          # custo por acao chave (definida com o operador)
+      cost_per_ai_credit: number | null  # custo por credito de IA quando o produto usa IA
+      pricing_source: aws_pricing_mcp | provider_web_search  # de onde vieram os numeros reais
+      computed_at: string              # ISO-8601 — usado para deteccao de staleness vs ADR do Stack Gate
+  cogs_components:                     # componentes de COGS (reusa vocabulario do eixo COGS v1.13.0+)
+    - component: string                # ex: infrastructure | third_party_apis | ai_inference | support | hosting_commissions
+      monthly_cost: number
+  margin_scenarios:                    # margem vs o pricing model JA modelado na Lente 24
+    - plan_or_tenant: string
+      price_ref: string                # ancora ao pricing_model / preco da Lente 24 (posicionamento)
+      cogs: number
+      gross_margin_pct: number
+  tax_inputs:                          # SEMPRE declarados pelo operador — o plugin NUNCA infere aliquota
+    - jurisdiction: string
+      effective_tax_burden_pct: number
+      declared_by: operator            # OBRIGATORIO fixo — nunca inferido
+      declared_at: string              # ISO-8601
+      human_gate_evidence: string      # referencia ao human-gate onde o operador declarou
+  pricing_inputs:                      # hand-off consumido por Lente 24 / readiness launch / impl-devops re-verify
+    cogs_summary: string
+    margin_floor: number               # margem minima aceitavel (net de imposto quando tax_inputs presente)
+    ltv_cac_ref: string | null         # ancora ao LTV:CAC modelado (Lente 24)
+    consumers: [string]                # ex: [lens-24-refresh, readiness-launch, impl-devops-reverify]
+```
 
 ---
 
@@ -55,3 +93,6 @@ Alimenta: Lente 15 (oportunidades). Alimentada por: Lente 23 (plataforma), Lente
 1. Herda todas as regras de `lens-output-schema.md`.
 2. Eixos de decisao consumidos do DAG devem ser registrados em `decision_axes[]` (schema base) com `chosen_option` espelhando a escolha do `_dag.md` da onda. Reabertura local de eixo nao e permitida.
 3. Referencias cruzadas esperadas devem ser verificadas quando as lentes referenciadas existirem.
+4. **(v1.53.0+)** Os campos `phase_2_leve` sao validos EXCLUSIVAMENTE em `modeling/wave-7/lens-19-cost.phase-2.md` — presenca no output de Fase 1 e invalida.
+5. **(v1.53.0+)** Todo item de `tax_inputs[]` deve ter `declared_by: operator` (valor fixo) e `human_gate_evidence` preenchido — imposto inferido pelo plugin e bloqueio (`tax_input_not_operator_declared`). O plugin nunca chuta aliquota.
+6. **(v1.53.0+)** Quando `pricing_substrate_delivery == phase_2_leve_with_handoff`, o `.phase-2.md` deve existir com `unit_economics_table[]` nao-vazio e `pricing_inputs` preenchido. `computed_at` de cada linha e comparado ao timestamp dos ADRs do Stack Gate pelo `/readiness launch` (dimensao 8) para deteccao de staleness.

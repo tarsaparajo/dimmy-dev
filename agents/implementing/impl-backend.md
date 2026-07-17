@@ -96,6 +96,12 @@ ADRs aplicaveis, estilo macro, organizacao de dominio, modelo de consistencia.
 ### 6. Fronteira estocastica
 Quando aplicavel: contratos de saida IA, guardrails, plano de degradacao.
 
+### 7. Conteudo escrito produzido no servidor (v1.53.0+)
+Quando a task materializa conteudo escrito no lado do servidor, enriquecer o contexto seguindo `skills/content-writing-protocol/SKILL.md`:
+- **Templates de e-mail transacional / notificacao** — o corpo segue o phrasebook (`core/product-defense/`) + a voz da marca; estrutura ancorada a jornada que dispara (confirmacao, recuperacao, recibo, convite); Nivel 3 de ortografia + chaves de i18n quando aplicavel.
+- **System prompt dos agentes-do-produto** — quando a task materializa um agente, o texto real do prompt e **transcrito da spec** do `core/harness/agents/{id}/_harness.md` (cobre TODAS as diretrizes; constroi o CoT explicito no prompt quando `reasoning_control: cot_explicit_native_off`; guardrails como instrucoes; versionado conforme o eixo da Lente 21). E a materializacao IMPL-time da spec — a doutrina upstream "NAO escrever na integra" permanece intocada.
+- **Descricoes de tools/skills do produto** — load-bearing para o tool-calling: verbo-primeiro, docs de parametros, quando-usar/quando-NAO. A fidelidade e verificada pelo `impl-reviewer` (`content_fidelity_gap` §3.13).
+
 ## Uso de MCPs
 
 - **Context7 (sempre):** Docs do framework backend (NestJS, Express, Django, etc.). Escopo restrito a feature/task atual — uma query por biblioteca por task.

@@ -5,7 +5,7 @@ lens_number: 29
 lens_slug: "content"
 lens_name: "Modelagem de Knowledge Management e Conteudo"
 wave: 5
-portal_version: "1.1.0"
+portal_version: "1.2.0"
 last_updated_at: "2026-05-28"
 plugin_introduced_at: "1.13.0"
 plugin_compatible_since: "1.13.0"
@@ -74,6 +74,15 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 29). Arquetipos
 | **Knowledge graph for content (v1.13.0+)** | nao / Schema.org / Wikidata IDs canonical entity linking / Entity Linking |
 
 **Atualizacao (v1.35.0+):** este axis-cross e a FONTE da verdade dos eixos; o DAG (`_core/DECISION_AXES_BY_LENS.md`) e DERIVADO dele via `/derive-dag` (nunca editado a mao). Editar um eixo/opcao/nota AQUI e rodar `/derive-dag rebuild`. Ver `_core/DAG_DERIVATION_CONTRACT.md` + `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (protocolo de derivacao).
+
+## Eixos novos v1.53.0+
+
+Dois territorios que a arquitetura de conteudo atravessa mas que os eixos web-centricos v1.13.0+ (i18n library, Translation file format, TMS) nao cobriam: (a) a **localizacao nativa por plataforma** — apps iOS/Android/desktop tem sistemas de recurso proprios (`.strings`/stringsdict, resource values/quantity strings, resource bundles), que ate v1.52.0 viviam so no `_core/ABSTRACTION/{mobile,desktop-native}/AXES_CATALOG.md` e nunca chegavam a esta lente; e (b) a **postura de chaves de i18n desde o dia 1** — quando o produto planeja locales futuros (mesmo comecando monolingue), o conteudo nasce externalizado em chaves + tokens do locale primario, para que a futura branch `i18n-*` apenas traduza, sem refatorar strings hardcoded. Termos capability-level; literais de plataforma permitidos como opcoes.
+
+| Eixo | Opcoes | Nota |
+|------|--------|------|
+| **Native-platform localization (v1.53.0+)** | web message catalog (arquivos de locale por chave) / iOS .strings + stringsdict (quantity strings) / Android resource values + quantity strings / desktop resource bundles / fallback chain por plataforma | complementa os eixos web-centricos v1.13.0+ (i18n library / Translation file format / TMS); produto multi-superficie decide por superficie; congelado na Fase 2 da stack e resolvido em runtime via Context7 |
+| **Chaves de i18n desde o dia 1 (v1.53.0+)** | nao (single-locale para sempre) / quando multi-locale hoje (len(supported) > 1) / quando multi-locale hoje OU expansao planejada (expansion_strategy == i18n_via_branches) | Pre-decidido por `metadata.yaml#product_locales` — ver nota canonica acima da onda. O conteudo nasce externalizado (chaves + tokens do locale primario nos arquivos de locale) para que a futura branch i18n-* apenas traduza. Enforced na implementacao via a clausula §9 do AGENTS.md gerado + finding `i18n_externalization_gap` |
 
 ## Arquetipos canonicos
 
@@ -502,3 +511,4 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 29). Arquetipos
 |--------|------|----------|
 | 1.0.0 | 2026-05-27 | Versao inicial (template generico). |
 | 1.1.0 | 2026-05-28 | Materializacao completa (axis-cross 22kB+). Termos taxonomicos canonicos em ingles. 7 arquetipos (A=No CMS Content-in-Code, B=Mainstream Headless CMS Multi-Locale, C=Enterprise Multi-Tenant White-Label CMS, D=Documentation-Heavy Diataxis, E=RAG Content Infrastructure AI-Native, F=Multi-Channel Single Source of Truth, G=Knowledge Graph Content). 9 categorias anti-padroes cruzados. 8 categorias heuristicas. 18 regras invalidas R1-R18. |
+| 1.2.0 | 2026-07-16 | Eixos novos v1.53.0+ — Native-platform localization (iOS/Android/desktop resource systems, fallback por plataforma) + Chaves de i18n desde o dia 1 (externalizacao quando expansao planejada, nao so multi-locale hoje). Fecha a lacuna de localizacao nativa (antes so em ABSTRACTION) e o gap keys-from-day-one. |

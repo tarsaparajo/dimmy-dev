@@ -49,6 +49,11 @@ Voce e o agente da Lente 23 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 - **Schema de saida:** `schemas/modeling/per-lens/lens-23-schema.md`
 - **Schema base:** `schemas/modeling/lens-output-schema.md`
 
+## Uso de MCPs (v1.53.0+)
+
+- **AWS Knowledge (condicional — stack AWS):** quando a stack inclui AWS, consultar Well-Architected + docs de servicos ao modelar a plataforma de execucao (compute, rede, multi-regiao, resiliencia). Fallback: Context7. (Fecha o mapeamento do `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-09-mcps-fallbacks.md`, que ja atribuia este uso a esta lente.)
+- **AWS Pricing (condicional — cross Lente 19):** a materializacao de custos com numeros reais e da Lente 19 (Custo) — esta lente decide a plataforma; a Lente 19 precifica. Quando a decisao de plataforma tem custo relevante, sinalizar a Lente 19 para a fase 2 leve.
+
 ## Detecao de Sessao Concorrente
 
 > Conforme `_core/SESSION_HEARTBEAT_PROTOCOL.md` (v1.3.1+ — Opcao A implementada via hook). Quando este agente edita arquivos do Brain, o hook PostToolUse atualiza `{brain}/_graph/.session-heartbeat.yaml` automaticamente. Se outra sessao do plugin estiver ATIVA (staleness < 5min, session_id distinto), o operador recebe warning critico via `additionalContext` antes da operacao prosseguir.

@@ -179,6 +179,8 @@ Para cada decisao, gerar ADR conforme template.
 ### 5. Acionar Fase 2
 Apos todas as decisoes, acionar o phase-2-orchestrator para que as 14 lentes produzam seu delta de Fase 2.
 
+**Sugestao de fase 2 leve da Lente 19 (v1.53.0+).** Quando o produto cobra por uso/creditos, ou tem custo de IA/infra relevante, ou roda em AWS, sugerir ao operador rodar `/phase2 19` (opt-in, fora do conjunto obrigatorio) apos o congelamento — a stack agora fornece os numeros reais para o AWS Pricing MCP (ou web_search) computar unit economics, COGS, margem vs Lente 24 e o hand-off `pricing_inputs`. Nunca automatico; e uma sugestao que respeita a autoridade humana.
+
 ---
 
 ## Modo branch — extend e reopen
@@ -272,7 +274,7 @@ As outras 17 lentes permanecem agnósticas porque:
 - **1, 2, 4, 15, 20, 24, 27, 28**: são sobre negócio, pessoas, promessa, compliance — não dependem de stack.
 - **5, 6, 29, 30**: Experiência, UI Macro, Conteúdo e Suporte têm decisões que *informam* escolha de stack (Headless, CMS escolhido, tooling de suporte), mas o modelo é sobre humano, não sobre tecnologia.
 - **9**: Variabilidade pode precisar de fase 2 se a escolha de plataforma de feature flag for decisão crítica, mas o modelo lógico de entitlements, policies e tiering sobrevive intacto.
-- **14, 16, 18, 19**: Acoplamento, Riscos, Evolução e Custo ficam na fronteira — podem ganhar fase 2 leve (threat model específico da stack, unit economics com números reais do provedor) mas o modelo conceitual permanece.
+- **14, 16, 18, 19**: Acoplamento, Riscos, Evolução e Custo ficam na fronteira — podem ganhar fase 2 leve (threat model específico da stack, unit economics com números reais do provedor) mas o modelo conceitual permanece. (A fase 2 leve da Lente 19 foi operacionalizada como opt-in em v1.53.0+ via `/phase2 19` — produz o substrato de precificação sem entrar no conjunto obrigatório.)
 
 ## Fluxograma textual completo, da entrada à saída
 

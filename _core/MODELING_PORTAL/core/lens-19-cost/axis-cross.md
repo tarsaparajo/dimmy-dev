@@ -77,6 +77,15 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 19). Arquetipos
 
 **Atualizacao (v1.35.0+):** este axis-cross e a FONTE da verdade dos eixos; o DAG (`_core/DECISION_AXES_BY_LENS.md`) e DERIVADO dele via `/derive-dag` (nunca editado a mao). Editar um eixo/opcao/nota AQUI e rodar `/derive-dag rebuild`. Ver `_core/DAG_DERIVATION_CONTRACT.md` + `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (protocolo de derivacao).
 
+## Eixos novos v1.53.0+
+
+Ate v1.52.0 esta lente permanecia agnostica (sem Fase 2) e entregava modelagem qualitativa — nenhum substrato com numeros reais de unit economics, nenhuma entrada fiscal, nenhum hand-off computado a Lente 24. Estes eixos operacionalizam uma **fase 2 leve opcional** (pos-Stack Gate, opt-in) que produz o substrato de precificacao real, e introduzem os impostos como entrada — sempre declarados pelo operador, nunca inferidos. Plataformas com infra AWS usam o AWS Pricing MCP para os numeros reais; caso contrario, web_search nas paginas de pricing do provedor.
+
+| Eixo | Opcoes | Nota |
+|------|--------|------|
+| **Tax/fiscal inputs posture (v1.53.0+)** | nao considerado / carga tributaria efetiva declarada pelo operador (agregada) / por jurisdicao declarada pelo operador com human-gate | o plugin NUNCA infere aliquota — input humano obrigatorio; consumido pela fase 2 leve como `tax_inputs` para a margem liquida de imposto |
+| **Pricing substrate delivery (v1.53.0+)** | qualitativo apenas (Fase 1 agnostica) / fase 2 leve com numeros reais do provedor (tabela cost-per-user + acao + AI-credit por cenario, COGS, margem) + hand-off pricing_inputs a Lente 24 | operacionaliza a "fase 2 leve" doutrinaria (stack-gate + phase-2-orchestrator) como opt-in; fora do conjunto obrigatorio de 15 lentes de Fase 2; nao seta `phase_2_completed`; output em `lens-19-cost.phase-2.md` |
+
 ## Arquetipos canonicos
 
 ### Arquetipo A — Solo Dev Predictable Pricing PaaS
@@ -572,3 +581,4 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 19). Arquetipos
 |--------|------|----------|
 | 1.0.0 | 2026-05-27 | Versao inicial (template generico). |
 | 1.1.0 | 2026-05-28 | Materializacao completa (axis-cross ~24kB). Termos taxonomicos canonicos em ingles. 7 arquetipos (A=Solo Dev Predictable Pricing PaaS, B=Startup Showback FinOps Basic Series A-B, C=B2B SaaS Chargeback Mature FinOps, D=AI-Heavy Cost-Optimized Multi-Model Routing, E=Enterprise Multi-Cloud FinOps Foundation, F=Edge-First Low-Egress Cost Architecture, G=GreenOps Carbon-Aware Cost Strategy). 11 categorias anti-padroes cruzados. 7 categorias heuristicas. 22 regras invalidas R1-R22. |
+| 1.2.0 | 2026-07-16 | Eixos novos v1.53.0+ — Tax/fiscal inputs posture (impostos declarados pelo operador) + Pricing substrate delivery (fase 2 leve opcional pos-Stack Gate: unit economics com numeros reais + COGS + margem + hand-off pricing_inputs a Lente 24). Operacionaliza a fase 2 leve doutrinaria. |

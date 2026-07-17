@@ -533,6 +533,21 @@ cross_wave_cascade_overrides:
     rationale: "Branch i18n — locale novo nao introduz superficie de cliente nova, apenas estende escopo de locales nas lentes 5/29/7. Cascata Onda 5 padrao nao se aplica."
 ```
 
+### Pre-check de externalizacao (v1.53.0+)
+
+Antes de abrir a branch `i18n-*`, verificar que o trunk seguiu **chaves desde o dia 1** — a branch i18n so consegue **traduzir** chaves que ja existem; ela e proibida de tocar codigo central (`out_of_scope`: "Nao alterar dominio, gates ou contratos centrais"), entao NAO pode externalizar strings hardcoded.
+
+1. **Sinais de que o trunk externalizou:** `metadata.yaml#product_locales.expansion_strategy == i18n_via_branches` (o produto sinalizou expansao desde o inicio) + a clausula §9 do AGENTS.md gerado (chaves desde o dia 1) + spot-check via grafo (a superficie de UI referencia chaves de i18n, nao strings inline).
+2. **Se strings hardcoded sao conhecidas/suspeitas** (ex.: trunk foi implementado antes da clausula, ou `expansion_strategy` nao estava setado): **NAO abrir a branch i18n-* diretamente.** Instruir o operador a rotear a externalizacao por uma branch **`purpose: adjust`** (ou `correct_propagated`) SEPARADA primeiro — essa branch pode tocar o codigo central para externalizar as strings em chaves + tokens do locale primario. So depois a branch `i18n-*` traduz. Mensagem canonica:
+   ```
+   Pre-check de externalizacao i18n falhou para a branch '{slug}'.
+     A branch i18n-* apenas traduz chaves existentes; nao pode tocar codigo central para externalizar strings hardcoded.
+   Acao: rodar uma branch `purpose: adjust` primeiro para externalizar as strings de UI em chaves de i18n + tokens do locale primario.
+     Depois, abrir a branch i18n-* para traduzir.
+   Para evitar isso em projetos futuros: setar expansion_strategy: i18n_via_branches no /init para que a implementacao ja nasca com chaves.
+   ```
+3. Registrar o resultado do pre-check no `branch-manifest.md` (campo informativo) — quando passou, a branch prossegue; quando falhou e o operador aceita prosseguir mesmo assim (assumindo que traduzira apenas o que ja tem chave), registrar o ack.
+
 ### Propagacao ao merge
 
 Quando branch i18n faz merge no consolidado:

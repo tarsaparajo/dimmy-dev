@@ -316,9 +316,10 @@ Esta subpasta produz codigo da aplicacao final. Conteudo destinado ao usuario fi
 - **Conteudo entregue ao usuario final** (esta subpasta produz): no idioma do locale-alvo com ortografia correta. Diacriticos obrigatorios.
 
 **Pattern operacional:**
-- Strings literais voltadas ao usuario residem em arquivos de i18n (estrutura definida pela Lente 7/Components ou Lente 29/Content do Brain — consultar apontamentos acima).
-- Nao concatenar copy em codigo. Sempre referenciar chave de i18n.
-- Mensagens de erro tecnicas (logs, console, exceptions internas) podem ficar em ingles — nao sao "conteudo entregue ao usuario final".
+- **Chaves desde o dia 1 (v1.53.0+).** Quando `product_locales` sinaliza multi-locale hoje (`len(supported) > 1`) OU expansao planejada (`expansion_strategy == i18n_via_branches`, mesmo comecando monolingue): toda string literal voltada ao usuario nasce externalizada em chave de i18n + token no arquivo do locale primario — nunca concatenada/hardcoded. Assim a futura branch `i18n-*` apenas traduz, sem refatorar codigo central (que ela nao pode tocar).
+- Estrutura de arquivos de i18n: definida pela Lente 7/Components ou Lente 29/Content do Brain (consultar apontamentos acima); quando ainda nao congelada, default `locales/{bcp47}.json` (web) ou o resource system nativo da plataforma (iOS `.strings`/stringsdict, Android `res/values-{locale}` + quantity strings, desktop bundles — eixo Native-platform localization da Lente 29).
+- Nao concatenar copy em codigo. Sempre referenciar chave de i18n. Enforcement: `i18n_externalization_gap` (impl-reviewer §3.14).
+- Mensagens de erro tecnicas (logs, console, exceptions internas) podem ficar em ingles — nao sao "conteudo entregue ao usuario final" e sao isentas do enforcement.
 
 > Bloco gerado a partir de `metadata.yaml#product_locales`. Se este projeto for migrado para outro conjunto de locales, atualize o metadata e regenere AGENTS.md via `/claude-md`.
 

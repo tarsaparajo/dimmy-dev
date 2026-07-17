@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.52.0
+**Versao do plugin:** v1.53.0
 
 ## Visao Geral
 
@@ -109,7 +109,7 @@ O SDD e o pipeline de especificacao e implementacao:
 3. **Spec (slice-spec)** — especifica comportamento (BDD), decisoes locais, contrato. **(v1.52.0+)** quando a fatia toca superficie sensivel/de-fronteira/de-dados/agentica com o substrato transversal canonizado (`core/security/`, `core/system-planes/`, `core/data-vision/`, `core/harness/`), a spec **lifta** as medidas empiricas ja decididas (P0 de seguranca, failure modes de plane, contratos de sinal, contratos de harness) para os criterios de aceite/invariantes/DoD (bloco `transversal_bindings`) — a verdade transversal entra no tempo de spec, nao so no review de codigo.
 4. **Plano (impl-plan)** — sequencia tasks com dependencias.
 5. **Tasks** — unidades atomicas de implementacao com ancoras para o Brain.
-6. **Implementacao** — ciclo test-first: gerar testes → implementar → verificar.
+6. **Implementacao** — ciclo test-first: gerar testes → implementar → verificar. **(v1.53.0+)** quando a task materializa **conteudo escrito voltado ao usuario** (e-mails transacionais, push/notificacoes, texto de mensagens de erro, onboarding, o texto real dos system prompts dos agentes-do-produto, descricoes de tools/skills), o `impl-executor` §1.7 autora seguindo `content-writing-protocol` — ancorado na substancia do phrasebook/lexico/voz, com o system prompt transcrito da spec do `_harness.md`. Toda string de UI nasce externalizada em chave de i18n quando o produto e multi-locale hoje OU planeja expansao (`expansion_strategy: i18n_via_branches`), para a futura branch `i18n-*` apenas traduzir. Findings `content_fidelity_gap` (§3.13) + `i18n_externalization_gap` (§3.14) no impl-reviewer.
 
 ### Loops aninhados
 
@@ -867,6 +867,12 @@ Continue ondas 2 a 7 no mesmo padrao:
 
 ```
 /phase2 all
+```
+
+**Fase 2 leve da Lente 19 (Custo) — opt-in (v1.53.0+).** A Lente 19 NAO entra no conjunto obrigatorio de 15, mas quando o produto cobra por uso/creditos ou roda em AWS, `/phase2 19` produz o substrato de **precificacao com numeros reais**: unit economics (custo por usuario/acao/AI-credit por cenario) via AWS Pricing MCP (ou web_search), COGS, margem vs o pricing model da Lente 24, e **impostos declarados pelo operador** (human-gate — o plugin nunca infere aliquota). O hand-off `pricing_inputs` alimenta a decisao de preco (Lente 24), o gate de go-live (`/readiness launch` 8a dimensao) e a re-verificacao de custo do `impl-devops`. Output em `lens-19-cost.phase-2.md`; nao conta para `phase_2_completed`.
+
+```
+/phase2 19
 ```
 
 **Onda 8** — fechamento (testes, evolucao, dados de produto, suporte, **static code quality** v1.23.0+):

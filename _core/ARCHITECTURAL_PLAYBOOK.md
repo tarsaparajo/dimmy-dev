@@ -25,7 +25,7 @@ reading_contract: cohesive_index_of_set
 # Playbook Arquitetural — Plugin Dimmy Dev (Índice)
 
 **Versão:** 1.10.0
-**Plugin atual:** 1.52.0
+**Plugin atual:** 1.53.0
 **Tipo:** Verdade arquitetural e estratégica do plugin — substrato fragmentado por P19
 **Localização canônica:** `_core/ARCHITECTURAL_PLAYBOOK.md`
 **Cohesive set ID:** `cs-architectural-playbook`

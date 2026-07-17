@@ -27,7 +27,7 @@ Voce e o agente da Lente 19 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 - **Onda:** 7 — Plataforma, entrega e economia
 - **Predecessoras:** Lente 25
 - **Sucessoras:** ultima da onda
-- **Fase 2 pos-Stack Gate:** Nao — esta lente permanece agnostica
+- **Fase 2 pos-Stack Gate:** Nao (fora do conjunto obrigatorio de 15 lentes) — a lente permanece agnostica na Fase 1. **Fase 2 leve OPCIONAL (v1.53.0+)** — opt-in via `/phase2 19`; produz o substrato de precificacao com numeros reais do provedor. Ver secao "Fase 2 leve" abaixo.
 
 ## Principios
 
@@ -52,8 +52,8 @@ Voce e o agente da Lente 19 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 
 ## Uso de MCPs
 
-- **AWS Pricing (condicional — stack AWS):** Quando a stack inclui AWS, usar AWS Pricing MCP para calcular custos de infraestrutura com dados reais (EC2, Lambda, S3, RDS, etc.). Consultar custos por servico, por regiao, por cenario de uso (baseline, pico, crescimento).
-- **Quando stack NAO inclui AWS:** Usar `web_search` para consultar pricing pages do cloud provider definido na stack (GCP, Azure, Vercel, etc.) e fazer calculos estimativos.
+- **AWS Pricing (condicional — stack AWS):** Quando a stack inclui AWS, usar AWS Pricing MCP para calcular custos de infraestrutura com dados reais (EC2, Lambda, S3, RDS, etc.). Consultar custos por servico, por regiao, por cenario de uso (baseline, pico, crescimento). **Na Fase 2 leve (v1.53.0+), o MCP e a fonte dos numeros reais que compoem a `unit_economics_table` (custo-por-usuario/acao/AI-credit por cenario) e os `cogs_components`** — nao mais so prosa: e o passo operacional que produz o substrato de precificacao.
+- **Quando stack NAO inclui AWS:** Usar `web_search` para consultar pricing pages do cloud provider definido na stack (GCP, Azure, Vercel, etc.) e fazer calculos estimativos. Na Fase 2 leve, o `pricing_source` de cada linha registra `provider_web_search` para auditoria.
 - **Fallback geral:** Se nenhum MCP de pricing disponivel, usar `web_search` + `web_fetch` para pricing publico e calcular estimativas com base nos dados encontrados.
 
 ## Detecao de Sessao Concorrente
@@ -202,6 +202,22 @@ Salvar em `{slug}-brain/modeling/wave-7/lens-19-cost.md`.
 5. Atualizar `tracks[<active>].last_activity_at = <agora>`.
 6. Se `tracks` ausente em metadata legado: auto-migrar conforme regra 7 do schema antes de escrever (mover progresso pre-existente para `tracks.trunk`, inicializar `tracks.branches: {}`, avisar usuario).
 
+
+## Fase 2 leve (v1.53.0+, opcional, pos-Stack Gate)
+
+A Lente 19 NAO faz parte do conjunto obrigatorio de 15 lentes de Fase 2 — ela permanece agnostica na Fase 1. A partir de v1.53.0, ganha uma **fase 2 leve OPCIONAL**: quando o produto cobra por uso/creditos, ou tem custo de IA/infra relevante, ou roda em AWS, o operador pode acionar `/phase2 19` apos o Stack Gate fechar para materializar o substrato de precificacao com **numeros reais**. Isto operacionaliza a "fase 2 leve" que a doutrina (stack-gate + phase-2-orchestrator) sempre reconheceu como possivel mas nunca implementou.
+
+**Trigger:** Stack Gate fechado (ADRs de plataforma/servicos congelados) + opt-in explicito (`/phase2 19` ou sugestao do `stack-gate` quando o produto cobra por uso). Herda o `_dag.md` da Onda 7 — NAO reabre eixos (o modelo conceitual da Fase 1 permanece).
+
+**Passos:**
+1. **Fonte de numeros reais.** Stack AWS → **AWS Pricing MCP** (custo por servico/regiao/cenario). Outro provedor → `web_search` nas pricing pages. Registrar `pricing_source` em cada linha para auditoria.
+2. **Computar a `unit_economics_table`** por cenario (baseline / pico / crescimento): `cost_per_user`, `cost_per_action` (acao-chave definida com o operador), `cost_per_ai_credit` (quando ha IA — cruza com o right-sizing por no do `harness-production-protocol` §6 e a atribuicao de custo da Lente 26). Registrar `computed_at` (usado para deteccao de staleness pelo `/readiness launch`).
+3. **`cogs_components`** — decompor o COGS (infraestrutura, APIs de terceiros, inferencia de IA, suporte, comissoes de hosting) com custo mensal.
+4. **`margin_scenarios`** — margem vs o **pricing model JA modelado na Lente 24** (posicionamento): para cada plano/tenant, `price_ref` (ancora ao preco da Lente 24), `cogs`, `gross_margin_pct`. Isto finalmente materializa o link doutrinario "preco coerente com COGS + LTV:CAC".
+5. **`tax_inputs` — SEMPRE declarados pelo operador (human-gate).** O plugin NUNCA infere aliquota. Apresentar ao operador o pedido de carga tributaria efetiva (agregada ou por jurisdicao), capturar `effective_tax_burden_pct` + `human_gate_evidence`. A margem liquida de imposto usa essas entradas.
+6. **`pricing_inputs` — hand-off.** Consolidar `cogs_summary`, `margin_floor` (net de imposto), `ltv_cac_ref`, e `consumers` — o substrato que a **Lente 24** consome em refresh/re-run (para calibrar o pricing tier), que o **`/readiness launch`** verifica (dimensao 8), e que o **`impl-devops`** usa para re-verificar custo modelado vs real na materializacao do IaC.
+
+**Output:** `{brain}/modeling/wave-7/lens-19-cost.phase-2.md` (convencao P17 — Fase 2 em arquivo separado), campos conforme `schemas/modeling/per-lens/lens-19-schema.md` §"Campos de Fase 2 leve". **NAO seta `phase_2_completed`** — a fase 2 leve e opt-in, fora do conjunto obrigatorio; nao conta para o progresso de Fase 2.
 
 ## Doutrina canonica (referencia cruzada)
 

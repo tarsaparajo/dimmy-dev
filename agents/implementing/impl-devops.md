@@ -155,11 +155,13 @@ Ler os ADRs do Stack Gate para a plataforma concreta (arquetipo D1 confirmado + 
 O ladder substitui o TDD para artefatos de entrega. Rodar na ordem, capturando evidencia:
 
 10.1. **fmt/lint** — formatacao + lint dos artefatos (IaC fmt, workflow lint via ferramenta do provider, yaml lint). Resolver comando via Context7 conforme a stack.
-10.2. **validate** — validacao de sintaxe/schema (IaC validate, workflow schema check, `docker build --check` quando container).
-10.3. **plan/dry-run** — `plan` do IaC (SEM apply), `helm template`/render de manifests, dry-run de workflow quando suportado. Capturar o diff.
-10.4. **policy check** — policy-as-code quando declarada (conformidade + requisitos de hardening de `core/security/`).
+10.2. **validate** — validacao de sintaxe/schema (IaC validate, workflow schema check, `docker build --check` quando container). **Stack AWS (v1.53.0+):** usar o **AWS IaC MCP** — `validate_cloudformation_template` (cfn-lint) para CloudFormation, `cdk_best_practices` para CDK. Fallback: Context7.
+10.3. **plan/dry-run** — `plan` do IaC (SEM apply), `helm template`/render de manifests, dry-run de workflow quando suportado. Capturar o diff. **Stack AWS (v1.53.0+):** seguir as instrucoes de pre-deploy change-set do AWS IaC MCP (`get_cloudformation_pre_deploy_validation_instructions`) para validar contra o estado da conta sem aplicar.
+10.4. **policy check** — policy-as-code quando declarada (conformidade + requisitos de hardening de `core/security/`). **Stack AWS (v1.53.0+):** usar `check_cloudformation_template_compliance` (cfn-guard) do AWS IaC MCP para as regras de compliance/hardening.
 
 Falha em qualquer degrau = task nao avanca; reportar `devops_validation_failed` com o degrau e a saida. **NUNCA rodar `apply`/deploy real** — o ladder para no plan/dry-run.
+
+**Re-verificacao de custo na materializacao do IaC (v1.53.0+).** Quando a Lente 19 produziu uma fase 2 leve (`lens-19-cost.phase-2.md`) e o IaC materializado tem custo relevante (AWS), re-verificar os custos modelados vs o pricing real (AWS Pricing MCP) no momento da materializacao. Divergencia material vs a `unit_economics_table` (ex.: o recurso provisionado custa mais que o estimado) → reportar `cost_estimate_drift` e sugerir refresh da fase 2 leve (`/phase2 19`). Consultivo, nunca bloqueante.
 
 ### 11. Reportar ao impl-orchestrator
 
