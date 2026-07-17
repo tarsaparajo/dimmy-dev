@@ -126,6 +126,7 @@ Litmus: se a lente daquela onda EXISTE para tomar essa decisao, defira; se e uma
 | Vizinho | O que e dele | O que e do `/deepen` |
 |---------|--------------|----------------------|
 | `/foresight` | expandir com dominios/atores/superficies/features NOVAS (o que nao existe) | detalhar o que JA existe; capacidade implicada-e-exigida (litmus classe 4) |
+| `/completeness-audit` (v1.56.0+) | achar o **essencial-mas-AUSENTE** num **substrato** (default `core/product-vision/`; tambem o briefing) + elicitar requisitos latentes, escrevendo no registro do alvo e materializando em `core/completeness-audit/` (rodadas datadas) | detalhar a profundidade do que JA existe **no briefing** (litmus 'quebra o que ja esta escrito'), escrevendo no briefing via `briefing-ingest`. Complementares: Deepen = profundidade do briefing; completeness-audit = omissao essencial em substrato |
 | `/radar` | cobertura (dimensoes de Onda 0 presentes?) + drift Brain x core/ (read-only) | profundidade (o que esta presente esta detalhado o suficiente?) |
 | `briefing-resolver` | contradicao/ambiguidade/nomenclatura (conflito interno) | opacidade/sub-detalhamento (ausencia de profundidade — nao conflito) |
 | DAG (decision-axes-gate) | eixos de MODELAGEM por onda (escolhas tecnicas que a lente decide) | decisoes de DONO DE PRODUTO (o que o produto faz/e); defere eixos de modelagem via Secao 5 |

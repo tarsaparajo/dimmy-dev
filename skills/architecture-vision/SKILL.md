@@ -77,7 +77,7 @@ A visao arquitetural e o insumo upstream que `/harness` e `/system-planes` conso
 
 ## Posicao no pipeline
 
-Capacidade **transversal opt-in**. Ordem recomendada: `/product-vision` -> **`/architecture-vision`** -> `/canonize` (ambos) -> briefing destilado -> `/harness enrich` -> `/system-planes enrich` -> `/data-vision enrich` -> `/devops enrich` -> `/security enrich` -> `/deepen` -> `/readiness` -> modelagem. Nao bloqueia nem gate nenhuma transicao. O `_stack-signals.md` canonizado e consumido pelo Stack Gate (Onda 7-8) como sinal nao-vinculante.
+Capacidade **transversal opt-in**. Ordem recomendada: `/product-vision` -> **`/architecture-vision`** -> `/architecture-tribunal` (opcional — loop critico tecnico: a autarquia tecnica de 5 autoridades contesta adversarialmente o design agentico e de sistema desta visao arquitetural, com veredito de prontidao, antes de congelar) -> `/canonize` (ambos) -> briefing destilado -> `/harness enrich` -> `/system-planes enrich` -> `/data-vision enrich` -> `/devops enrich` -> `/security enrich` -> `/deepen` -> `/readiness` -> modelagem. Nao bloqueia nem gate nenhuma transicao. O `_stack-signals.md` canonizado e consumido pelo Stack Gate (Onda 7-8) como sinal nao-vinculante.
 
 ## Referencias
 

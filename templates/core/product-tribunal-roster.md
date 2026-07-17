@@ -51,8 +51,13 @@ pointed_from_anchors: []
 
 > O Adversary (07) **nunca** e dispensado — o piso adversarial e inviolavel.
 
+## Linha estrategica
+
+{Quando o strategic-intent gate detectou bifurcacoes: "A linha estrategica escolhida esta em `_strategic-intent.md`; a critica corre ao longo dela." Quando nao houve forks: "Sem bifurcacoes estrategicas — o alvo compromete as linhas relevantes; `_strategic-intent.md` omitido nesta rodada."}
+
 ## Como ler esta rodada
 
+- `_strategic-intent.md` (quando presente) declara a **linha estrategica** capturada no gate — as autoridades criticam ao longo dela.
 - Cada `authority-NN-*.md` e uma **critica completa** por uma lente senior, com achados ancorados no alvo, cada um com severidade, horizonte e trade-off.
-- `_verdict.md` **sintetiza** todas as lentes e emite o **veredito de prontidao** (`advance` \| `iterate`).
+- `_verdict.md` **sintetiza** todas as lentes, lista as **suposicoes declaradas** e emite o **veredito de prontidao** (`advance` \| `iterate`).
 - Estado nao-canonico: o que fazer com esta rodada e decisao do operador (canonizar, absorver, aprofundar, descartar).

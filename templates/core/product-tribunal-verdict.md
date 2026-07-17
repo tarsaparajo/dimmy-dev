@@ -12,6 +12,10 @@ critique_target:
 authorities_activated: [{authority_ids}]
 findings_ledger_count: {N}
 readiness_verdict: "{advance | iterate}"
+declared_assumptions:
+  - fork_id: "{Fn}"
+    assumed: "{opcao mais defensavel}"
+    rationale: "{racional}"
 non_binding_upstream: true
 immutable_run: true
 created_at: "{timestamp}"
@@ -41,6 +45,10 @@ pointed_from_anchors: []
 ## Maior ponto cego coletivo
 
 - {o que NENHUMA autoridade cobriu mas o alvo precisa — a lacuna que ate a autarquia deixou}.
+
+## Suposicoes declaradas
+
+- {cada fork que o operador deixou aberto no strategic-intent gate: a opcao mais defensavel que a autarquia adotou + por que — a critica a tratou como premissa, nao como fato. Se nao houve forks abertos, "nenhuma — a linha estrategica foi decidida integralmente no gate"}.
 
 ## Ledger de achados (severidade x horizonte)
 

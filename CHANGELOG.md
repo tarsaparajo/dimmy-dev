@@ -4,6 +4,27 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.56.0] - 2026-07-17
+
+Release da **Critique Family v2** — evolui a familia de critica inaugurada pelo Product Tribunal em tres frentes interligadas: (1) um **strategic-intent gate** que captura a intencao estrategica do operador antes de as autoridades criticarem; (2) um **Architecture Tribunal** tecnico separado; (3) um **Completeness Audit** que acha o essencial-mas-ausente e elicita requisitos. Extrai o motor compartilhado dos tribunais. Aditiva/opt-in.
+
+### Added
+
+- **Motor compartilhado `tribunal-protocol`** (skill protocolar) — extrai de `product-tribunal-board` tudo que e generico: a disciplina critica (ancoragem + 3 selos + frameworks + verificacao), a gramatica da rodada datada imutavel, o card de achado, o veredito de prontidao, a ativacao cirurgica, a P19, o para-na-materializacao, os anti-padroes, **e o novo strategic-intent gate**. Os boards (`product-tribunal-board` refatorado + `architecture-tribunal-board` novo) declaram so identidade + topic + roster e consomem o motor.
+- **Strategic-intent gate (Thread 1)** — o human-gate leve de convocacao vira **gate de duas partes**: Parte 1 a convocacao; Parte 2 as **bifurcacoes estrategicas** (as decisoes de dono de que o caminho critico da critica depende — as tensoes inter-autoridade trazidas para a frente), no formato do **DAG** (opcoes + recomendacao + risco + trade-off), graduadas pelas 4 classes de deteccao. O operador escolhe a **linha estrategica** (`_strategic-intent.md`); as autoridades criticam **ao longo dela**; forks abertos viram **suposicoes declaradas** (`declared_assumptions`, opcao mais defensavel) no veredito. Schema + templates + agente do Product Tribunal atualizados; novo `file_kind: tribunal_strategic_intent`; finding `tribunal_strategic_line_missing`.
+- **Architecture Tribunal (`/architecture-tribunal`, Thread 2)** — o **par tecnico** do Product Tribunal, reusando o motor: a autarquia tecnica de **5 autoridades** (`harness-architecture` [9 dimensions + escada de right-sizing + COT-first + EDD], `system-integration` [14 planes + invariantes cross-plane], `reliability-failure` [T.4/T.1 + Control], `cost-unit-economics` [T.5 + tiering], `adversary-architecture` [pre-mortem tecnico + falha combinada]) que critica adversarialmente o design agentico e de sistema **implicado** por `core/architecture-vision/` (fallback `core/harness/`+`core/system-planes/`; fallback `core/product-vision/`). Agente + board + 5 skills de disciplina + schema + 5 templates. `/security` **nao** e duplicado (consome-se o vocabulario).
+- **Completeness Audit (`/completeness-audit`, Thread 3)** — auditor **single-agent** (nao-tribunal) que detecta o **essencial-mas-AUSENTE** num substrato (default `core/product-vision/`; parametrizavel para o briefing): capabilities, engines, jornadas, telas, affordances (o checkbox de consentimento implicado pela compliance), NFRs nao descritos mas essenciais — e **elicita e destrincha os requisitos latentes** (enunciados "DEVE..." ancorados), adaptando o **registro por alvo**. Reusa a doutrina do Deepen (opacity classes 4/9, P0/P1/P2, card, deferral ao DAG) como **biblioteca**, sem forka-la (boundary-map do Deepen atualizado). Materializa relatorio em rodadas datadas; para na materializacao. Agente + method skill + schema + 2 templates.
+- **Integracao:** 2 entradas no `CANONICAL_TOPIC_REMAP` do hook (`architecture-tribunal`, `completeness-audit`); registro dos 2 topics fixos em `_core/CORE_FOLDER_PROTOCOL.md` + `core-artifact-schema.md`; wiring dos loops opt-in no `/product-vision` + `/architecture-vision`.
+
+### Docs
+- README: as tres capacidades entram na **secao da pipeline** ("Capacidades transversais no briefing") — **retroativo** para o `product-tribunal` (que na v1.55.0 so entrou nas tabelas), atemporal. GUIDE + AGENTS + Playbook §10 + PLUGIN_BRIEFING atualizados.
+
+### Counts
+89 agentes (+2), 114 skills (+10), 85 schemas (+2), 72 templates (+8), **70 migracoes** (+1).
+
+### Migration
+`migrations/v1.55.0-to-v1.56.0.md` — aditiva/opt-in, `affects_materialized_projects: false`. Nota: a refatoracao de `product-tribunal-board` para consumir `tribunal-protocol` preserva o comportamento do v1.55.0 (o agente carrega board + motor).
+
 ## [1.55.0] - 2026-07-17
 
 Release do **Product Tribunal (`/product-tribunal`)** — uma nova capacidade transversal **critica** (a primeira que critica em vez de produzir): um conselho canonico FIXO de 7 autoridades senioras de produto & negocio (a autarquia) que submete um substrato upstream JA materializado — por padrao `core/product-vision/`, parametrizavel para o briefing ou outro `core/` — ao escrutinio adversarial de cada lente, materializando UMA analise critica por autoridade + um veredito de prontidao. Aditiva/opt-in.

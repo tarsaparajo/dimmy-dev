@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.55.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.56.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -35,7 +35,7 @@ Briefing → Modeling (8 ondas + 2 gates) → SDD → Implementing → Evolving
 
 | Fase | O que faz | Agentes |
 |------|-----------|---------|
-| **Briefing** | Captura a visão do produto + auditoria de profundidade (`/deepen`) + capacidades transversais (Product/Architecture Vision, Harness, System Planes, Data Vision, DevOps, Security, grupo de Design). | 18 |
+| **Briefing** | Captura a visão do produto + auditoria de profundidade (`/deepen`) + capacidades transversais (Product/Architecture Vision, Harness, System Planes, Data Vision, DevOps, Security, grupo de Design) + loops de crítica/completude (Product/Architecture Tribunal, Completeness Audit). | 21 |
 | **Modeling** | 32 lentes em 8 ondas + 2 decision gates. | 37 |
 | **SDD** | Spec-Driven Development: specs, planos, tasks. | 4 |
 | **Implementing** | Execução test-first (TDD) + Eval-Driven Development (EDD) + materialização de entrega (DevOps). | 7 |
@@ -79,12 +79,17 @@ Antes da modelagem, capacidades **transversais opt-in** expandem e definem o pro
     tese + léxico        marca       telas           personalidade visual
     -> core/product-defense/ · core/brand/ · core/wireframes/ · core/art-direction/
 
+  Loops de crítica/completude (opt-in, sobre a visão/arquitetura antes de /canonize):
+    /product-tribunal       autarquia de produto & negócio critica a visão      -> core/product-tribunal/
+    /architecture-tribunal  autarquia técnica critica o design agêntico/sistema  -> core/architecture-tribunal/
+    /completeness-audit     acha o essencial-mas-ausente + elicita requisitos    -> core/completeness-audit/
+
   ═══ cada uma destilada no briefing via /canonize ═══
                         ↓
                    /readiness  →  modelagem em ondas
 ```
 
-Ordem recomendada (sistema): `/product-vision → /architecture-vision → /harness → /system-planes → /data-vision → /devops → /security → /deepen → /readiness` — o **`/deepen`** roda por último (após a família transversal, antes de `/readiness`, com contexto máximo) para auditar profundidade e capturar decisões de produto ainda abertas; uma passada leve `/deepen scan` logo após `/product-vision` também é legítima. Para produtos com **front-end**, o **grupo de Design** (`/product-defense → /brand → /wireframes → /art-direction`, orquestrado por `/design`) veste a marca e a experiência antes da modelagem de UI (Lentes 5/6/7/31), com o `art-direction` carregando um **contrato de fidelidade** que a implementação de front-end honra. Cada capacidade tem **human-gate** (o Product é sempre decisão do operador). `/devops` (v1.44.0+) faz um **pré-gate D1-D5 de postura de plataforma** (arquétipo obrigatório) e materializa infra/CI-CD/ambientes/GitOps; sinais de stack citados alimentam o **Stack Gate** como sugestão primária, não como congelamento. `/data-vision` (v1.46.0+) faz um **pré-gate V1-V3 de postura analítica** (não-bloqueante: postura analítica, separação OLTP/OLAP, ambição data-as-product) e materializa os **11 Data Domains** applicability-gated em `core/data-vision/`, com um `_boundary-map.md` que impede duplicar as Lentes 3 (Data) e 26 (Analytics) — que aprofundam depois.
+Ordem recomendada (sistema): `/product-vision → /architecture-vision → /harness → /system-planes → /data-vision → /devops → /security → /deepen → /readiness` — o **`/deepen`** roda por último (após a família transversal, antes de `/readiness`, com contexto máximo) para auditar profundidade e capturar decisões de produto ainda abertas; uma passada leve `/deepen scan` logo após `/product-vision` também é legítima. Para produtos com **front-end**, o **grupo de Design** (`/product-defense → /brand → /wireframes → /art-direction`, orquestrado por `/design`) veste a marca e a experiência antes da modelagem de UI (Lentes 5/6/7/31), com o `art-direction` carregando um **contrato de fidelidade** que a implementação de front-end honra. Cada capacidade tem **human-gate** (o Product é sempre decisão do operador). `/devops` (v1.44.0+) faz um **pré-gate D1-D5 de postura de plataforma** (arquétipo obrigatório) e materializa infra/CI-CD/ambientes/GitOps; sinais de stack citados alimentam o **Stack Gate** como sugestão primária, não como congelamento. `/data-vision` (v1.46.0+) faz um **pré-gate V1-V3 de postura analítica** (não-bloqueante: postura analítica, separação OLTP/OLAP, ambição data-as-product) e materializa os **11 Data Domains** applicability-gated em `core/data-vision/`, com um `_boundary-map.md` que impede duplicar as Lentes 3 (Data) e 26 (Analytics) — que aprofundam depois. Loops de **crítica/completude** opt-in (sobre a visão/arquitetura, antes de `/canonize`): o **`/product-tribunal`** (autarquia de produto & negócio) e o **`/architecture-tribunal`** (autarquia técnica) contestam adversarialmente o que foi produzido, com **veredito de prontidão** e um **human-gate que captura a intenção estratégica** antes de criticar; o **`/completeness-audit`** acha o essencial-mas-ausente e elicita requisitos latentes. Não bloqueiam nenhuma transição — iteram a visão antes de congelar.
 
 ### Pipeline de implementação
 

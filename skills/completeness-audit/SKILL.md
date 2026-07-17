@@ -1,0 +1,78 @@
+---
+name: completeness-audit
+description: Completeness Audit — auditor de completude que detecta o ESSENCIAL-MAS-AUSENTE num substrato materializado (default core/product-vision/; parametrizavel para o briefing ou outro core/): capabilities, engines, jornadas, telas, affordances (ex.: a tela de login sem o checkbox de consentimento que a propria secao de compliance exige), requisitos nao-funcionais que o produto exige e que o substrato nao descreve. ELICITA e destrincha os requisitos latentes que percebe, tornando o implicito explicito em enunciados de requisito, e adapta o registro por alvo (prosa de product-vision para product-vision; de briefing para o briefing). Materializa um relatorio de completude em rodada DATADA e IMUTAVEL em core/completeness-audit/; para na materializacao (nao escreve no alvo/briefing automaticamente). Reusa a doutrina do Deepen como biblioteca — distinto do /deepen (que aprofunda o briefing) e do /foresight (que expande com o que enriqueceria). Capacidade transversal opt-in.
+argument-hint: "[alvo a auditar — default core/product-vision/ | o briefing | outro substrato core/ | refresh -> nova rodada datada]"
+non_user_invocable: false
+protocol_skill_role: public_invocable
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
+---
+
+# /completeness-audit — Completeness Audit
+
+## Contexto
+
+O operador tem um substrato materializado — tipicamente a visao de produto (`core/product-vision/`), tambem o briefing — e quer descobrir **o que e essencial para o produto e nao foi descrito**: jornadas, telas, capabilities, engines, affordances (o checkbox de consentimento implicado pela secao de compliance), requisitos nao-funcionais que passaram batido. O Completeness Audit **acha o essencial-mas-ausente**, **elicita e destrincha os requisitos latentes** que percebe (tornando o implicito explicito em enunciados "O sistema DEVE..."), e propoe o preenchimento **no registro do alvo** (narrativo para o product-vision; tecnico para o briefing).
+
+E distinto dos irmaos: o **`/deepen`** aprofunda o **briefing** (detalha o que ja existe, escrevendo nele); o **`/foresight`** **expande** (o que enriqueceria o produto); os **tribunais** criticam adversarialmente. O Completeness Audit e o **auditor de completude**: sobre um **substrato**, acha o **essencial** que falta e propoe — nada de enriquecimento (isso e foresight), nada de aprofundar o briefing (isso e deepen). E **loop opt-in**, tipicamente durante a iteracao da visao ou antes da modelagem.
+
+## Instrucoes
+
+1. **Pre-condicao dura.** Verificar que o alvo existe. Default `core/product-vision/`. Se ausente, **bloquear** com sugestao de `/product-vision`.
+
+2. **Resolver o alvo + o registro.** Sem argumento -> `core/product-vision/` (registro product-vision). Argumento e o briefing -> o briefing da track ativa (registro briefing). Argumento e outro `core/...` -> aquele substrato. `refresh` **nao** faz refresh in-place: vira **nova rodada datada**.
+
+3. **Acionar o agente `completeness-audit`** passando o alvo resolvido + o registro + o path de saida `core/completeness-audit/`. O agente roda autonomo, mas **pausa** no human-gate de convocacao (e nos cards P0).
+
+4. O agente: captura o timestamp e o run-id; le o alvo INTEIRO (graph-first); detecta os **gaps essenciais-mas-ausentes** (por classe: implied-and-required, missing-capability, missing-journey, missing-affordance, silent-edge-path, unstated-nfr) e **elicita os requisitos latentes** (enunciados DEVE... ancorados, com prioridade P0/P1/P2); **defere ao DAG** os gaps que sao eixos de modelagem; **PAUSA** apresentando os gaps por prioridade + os **cards P0** (gaps que sao decisao de produto) para o operador decidir; materializa o **relatorio** em `core/completeness-audit/completeness-audit-{run-id}/_completeness-report.md` (propostas no registro do alvo; P19 se >50kB); roda a verificacao; aciona `/brain-map rebuild`; retorna o relatorio.
+
+5. **Pos.** **NAO** escrever no alvo/briefing automaticamente nem canonizar. Sugerir aplicar as propostas (editar o alvo / `/product-vision refresh` / `/ingest`), ou `/canonize`. A capacidade **para aqui**.
+
+## Reentrada / refresh (rodadas datadas imutaveis)
+
+Cada invocacao — inclusive com `refresh` — cria uma **nova rodada datada**; as anteriores permanecem inalteradas. Historico comparavel (ex.: quantos gaps restaram depois que voce aplicou as propostas da rodada anterior?).
+
+## Comandos de exemplo
+
+```
+/completeness-audit
+/completeness-audit core/product-vision/
+/completeness-audit briefing — audita o briefing antes da modelagem
+/completeness-audit core/architecture-vision/
+```
+
+## Pre-condicoes
+
+- Alvo materializado (default `core/product-vision/`; senao bloqueia com sugestao de `/product-vision`).
+- `metadata.yaml#active_track` resolvivel.
+
+## Pos-condicoes
+
+- Pasta `{repo-root}/core/completeness-audit/completeness-audit-{run-id}/` materializada (datada, imutavel): `_completeness-report.md` (gaps + requisitos elicitados + propostas no registro do alvo + `deferred_axes`). Header especializado; `non_binding_upstream: true`; `immutable_run: true`; `pointed_from_briefing: false`.
+- Relatorio ao operador (gaps por prioridade, requisitos elicitados, deferidos). Cards P0 decididos.
+- Sugestao de aplicar / `/canonize` (nao executada).
+
+## Distincao canonica
+
+| Capacidade | O que faz |
+|------------|-----------|
+| **`/completeness-audit`** | Sobre um **substrato**, acha o **essencial-mas-ausente** + elicita requisitos + propoe no registro do alvo. |
+| **`/deepen`** | Aprofunda o **briefing** (detalha o que ja existe, escrevendo nele via ingest). |
+| **`/foresight`** | **Expande** — o que enriqueceria o produto (features, optionality). |
+| **Lente 02 Requirements** | **Modela** requisitos formalmente na modelagem (NFRs, rastreabilidade) — consome os requisitos elicitados aqui, apos `/canonize`. |
+| **tribunais** | **Criticam** adversarialmente a qualidade (produto&negocio / arquitetura). |
+
+## Posicao no pipeline
+
+Capacidade **transversal opt-in** — um **loop de completude** sobre a visao (durante a iteracao, antes de `/canonize`) ou sobre o briefing (antes da modelagem). Nao bloqueia nenhuma transicao. Os requisitos elicitados, apos canonizados, alimentam a Lente 02 Requirements.
+
+## Referencias
+
+- Agente acionado: `agents/briefing/completeness-audit.md`.
+- Skill de metodologia: `skills/completeness-audit-method/SKILL.md`.
+- Biblioteca reusada: `skills/deepen-opacity-classes/SKILL.md`, `skills/foresight-presentation/SKILL.md`.
+- Registros de saida: `skills/product-vision-narrative/SKILL.md`, `agents/briefing/briefing-ingest.md`.
+- Fronteira de modelagem: `agents/modeling/wave-0/lens-02-requirements.md`.
+- Schema: `schemas/core/completeness-audit-artifact-schema.md`.
+- Protocolos: `_core/CORE_FOLDER_PROTOCOL.md`, `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`, `_core/TIMESTAMP_PROTOCOL.md`, `_core/EMPIRICAL_PROTOCOL.md`.
+
+ARGUMENTS: $ARGUMENTS

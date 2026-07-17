@@ -21,13 +21,13 @@ E uma **capacidade transversal opt-in**, um **loop critico** recomendado **depoi
 
 2. **Resolver o alvo.** Sem argumento -> `core/product-vision/`. Argumento e path `core/...` -> aquele substrato. Argumento indica o briefing -> o briefing da track ativa. `refresh` **nao** faz refresh in-place: cada rodada e datada e imutavel; `refresh` vira **nova rodada** comparavel com as anteriores.
 
-3. **Acionar o agente `product-tribunal`** passando o alvo resolvido + o path de saida `core/product-tribunal/` (repo root). O agente roda autonomo, mas **pausa** no human-gate de convocacao (passo 4 do seu fluxo).
+3. **Acionar o agente `product-tribunal`** passando o alvo resolvido + o path de saida `core/product-tribunal/` (repo root). O agente roda autonomo, mas **pausa** no strategic-intent gate (passo 4 do seu fluxo).
 
 4. O agente:
    - Captura o timestamp canonico e deriva o **run-id fs-safe** (`get_timestamp.py`; `+00:00 -> Z`; `: -> -`).
    - Le o alvo INTEIRO (graph-first) + briefing + `core/` relevante — minera as afirmacoes ancoraveis + a municao de dominio.
-   - **Projeta a convocacao** (ativacao cirurgica do board; o Adversary sempre) e **PAUSA no human-gate leve** — apresenta alvo (+versao), autoridades ativadas + porque, substratos estimados, pasta da rodada -> `[aprovar / ajustar roster / cancelar]`.
-   - Materializa a rodada datada `core/product-tribunal/product-tribunal-{run-id}/`: `_roster.md` + uma `authority-NN-*.md` por autoridade (carregando a skill de disciplina de cada uma, aplicando a disciplina critica) + `_verdict.md` (ledger severidade x horizonte + veredito de prontidao). Fragmentacao P19 se algum substrato cruzar 50kB. Header especializado injetado/reconhecido pelo hook.
+   - **Projeta a convocacao** (ativacao cirurgica do board; o Adversary sempre) + **detecta as bifurcacoes estrategicas** e **PAUSA no strategic-intent gate de duas partes** — Parte 1 a convocacao (alvo, autoridades ativadas, substratos), Parte 2 os **forks** (opcoes + recomendacao + risco + trade-off) para o operador escolher a **linha estrategica** que a critica vai seguir; o que ele nao decidir vira suposicao declarada -> `[aprovar convocacao + linha estrategica / ajustar roster ou forks / cancelar]`.
+   - Materializa a rodada datada `core/product-tribunal/product-tribunal-{run-id}/`: `_roster.md` + `_strategic-intent.md` (quando houve forks) + uma `authority-NN-*.md` por autoridade (carregando a skill de disciplina de cada uma, aplicando a disciplina critica **ao longo da linha estrategica capturada**) + `_verdict.md` (suposicoes declaradas + ledger severidade x horizonte + veredito de prontidao). Fragmentacao P19 se algum substrato cruzar 50kB. Header especializado injetado/reconhecido pelo hook.
    - Roda a verificacao mecanica, aciona `/brain-map rebuild`, e retorna o relatorio de entrega.
 
 5. **Pos.** **NAO** canonizar automaticamente. Sugerir `/canonize core/product-tribunal/{run-id}/{substrato}.md` para os substratos que o operador escolher, ou `/ingest` de trechos, ou iterar a visao e rodar de novo. A capacidade **para aqui**.

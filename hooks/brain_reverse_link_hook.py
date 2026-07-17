@@ -665,6 +665,10 @@ CANONICAL_TOPIC_REMAP = {
     "design-system": "design_system",
     # v1.55.0+ Product Tribunal - capacidade transversal critica; rodadas datadas imutaveis em core/product-tribunal/{run-id}/.
     "product-tribunal": "product_tribunal",
+    # v1.56.0+ Architecture Tribunal - par tecnico do Product Tribunal (critica adversarial do design agentico/sistema); rodadas datadas imutaveis em core/architecture-tribunal/{run-id}/.
+    "architecture-tribunal": "architecture_tribunal",
+    # v1.56.0+ Completeness Audit - auditor single-agent de completude (essencial-mas-ausente + elicitacao de requisitos); rodadas datadas em core/completeness-audit/{run-id}/.
+    "completeness-audit": "completeness_audit",
 }
 
 
