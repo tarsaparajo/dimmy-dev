@@ -153,6 +153,23 @@ Voce e o agente da Lente 29 do Framework de Modelagem do plugin Dimmy Dev. Sua f
    - Anti-padroes do `taxonomy.md` evitados ou justificados.
    - Combinacao validada pelo `axis-cross.md`.
 
+### 4.7. Content surface inventory 360 (v1.54.0+, condicional ao eixo do DAG)
+
+Quando o eixo **Content surface inventory 360** do `_dag.md` da onda decidir inventariar (opcoes `inventario das superficies obvias` ou `inventario 360 por familia F1-F6 com gate do operador`), produzir o bloco `content_surface_inventory` do output (campos opcionais do `schemas/modeling/per-lens/lens-29-schema.md`).
+
+**O que e:** a enumeracao das superficies de **conteudo escrito** que o produto demanda — qualquer artefato cujo valor primario e o TEXTO, lido por um humano ou por um modelo. As familias canonicas vivem em `skills/content-writing-protocol/SKILL.md` (referencia canonica — nao duplicar a taxonomia aqui): F1 transacional/UX (e-mails, push, mensagens de erro, onboarding), F2 model-facing (system prompts, tool descriptions, prompts de guardrail estocastico, rubricas de judge, itens de golden, prompts de simulador), F3 schema-como-conteudo (descricoes de campo de structured output/JSON Schema/OpenAPI, textos de erro de API), F4 legal/institucional (termos, privacidade, consent), F5 suporte/ajuda (macros, help center, release notes), F6 projeto-especifico (o que este produto demanda e nao cabe nas anteriores — a familia catch-all e o caso normal, nao a excecao).
+
+**Como enumerar:**
+
+- **Applicability-gated.** Familia sem superficie no produto nao gera entrada. Produto sem agente nao tem F2; produto sem operacao de suporte nao tem F5. Enumerar o que existe, nunca preencher por simetria.
+- **Fontes, graph-first.** As superficies emergem do que ja foi modelado: jornadas e telas (Lentes 5/6/7 + `core/wireframes/`), agentes (`core/harness/agents/{id}/`), contratos (Lente 12 + `sdd/contracts/`), politicas e bases legais (Lentes 20/28), operacao de suporte (Lente 30), cadencia de release (Lente 25). Resolver via `node_index`/`reverse_index` — nunca varrer `core/`.
+- **Cada entrada declara:** `surface_id` (slug estavel e ubiquo), `family`, `description` (uma frase), `substance_source[]` (de onde o texto tira o que afirma), `authoring_owner` (quem autora na implementacao) e `sensitivity` (`legal_requires_human_gate` para F4 e para qualquer F6 de dominio sensivel).
+- **Gate na lista.** Espelha o inventario de paginas do `wireframe-method`: **o operador APROVA o inventario antes de qualquer consumo downstream** (`approved_by_operator: true`). Isto evita enumerar conteudo que nao existe e esquecer conteudo que existe — a lista e a fundacao. Inventario nao-aprovado nunca e liftado pelo `sdd-slice`.
+- **Idempotente na reentrada.** Re-execucao da onda reconcilia (adiciona o que falta, preserva o aprovado), nunca destroi.
+- **Quando o eixo `Legal & institutional content authorship` decidir "operador fornece texto pronto":** a entrada F4 continua no inventario (a superficie existe), com `authoring_owner` refletindo apenas a integracao do texto fornecido.
+
+**O inventario NAO escreve conteudo — enumera.** A autoria e da implementacao, regida pelo `content-writing-protocol`; o `sdd-slice` lifta as pecas para o `content_profile` da fatia (§14 da slice-spec) e o `impl-reviewer` cobra a cobertura (`content_fidelity_gap / coverage`). Materializar texto de produto aqui e anti-padrao.
+
 ### 5. Modelar seguindo o Framework de Modelagem
 Aplicar integralmente o conteudo da lente reproduzido abaixo, cobrindo:
 - Descricao completa da dimensao.
@@ -169,6 +186,7 @@ Gerar o output conforme o schema da lente, incluindo:
 - Cross-references.
 - Detected gaps.
 - Data flow at this level.
+- **(v1.54.0+)** `content_surface_inventory` quando o eixo `Content surface inventory 360` do DAG decidir inventariar (passo 4.7) — com `approved_by_operator` refletindo o gate do operador.
 
 ### 7. Gravar
 Salvar em `{slug}-brain/modeling/wave-5/lens-29-content.md`.

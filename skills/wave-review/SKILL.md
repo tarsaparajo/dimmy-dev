@@ -38,7 +38,7 @@ O usuario quer revisar semanticamente uma onda de modelagem ja completa. Diferen
    - Carrega briefing + ondas anteriores + DAG + ADRs aplicaveis.
    - Le `_graph/edges.yaml` para queries estruturais (sem reabrir todos os artefatos): consumers de cada lente, edges quebrados, divergencias canonicas branch x trunk.
    - Se track e branch: tambem carrega ondas correspondentes do trunk.
-   - Executa scans por categoria (coverage_gaps, internal_incoherences, canonical_divergences, dag_drift, ubiquitous_language_drift).
+   - Executa scans por categoria (coverage_gaps, internal_incoherences, canonical_divergences, dag_drift, ubiquitous_language_drift, `stack_adr_consistency_check` — v1.54.0+, roda em trunk E branch: onda (re-)executada apos o Stack Gate fechar que declara tecnologia de categoria ja decidida divergente do ADR congelado, sem revision/extend registrado; `critical`, roteia ao fluxo formal de reabertura sem alterar ADR nem modelagem).
    - Apresenta relatorio com severidades.
    - Para `critical`: oferece override com justificativa.
    - Grava `_review.md` no path resolvido.

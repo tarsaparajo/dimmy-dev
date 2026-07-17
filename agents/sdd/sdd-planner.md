@@ -151,6 +151,13 @@ Quando task carrega `tests_required: true` E spec declara `mock_outline` (compon
 - `stack_adr_ref` — o ADR de Stack Gate (Fase 2 da Lente 7) que congelou a rendering-tech/motion lib.
 Task de superficie frontend cuja validacao E a fidelidade art-direction/responsiva satisfaz a estrategia de validacao (regra 10 do task-schema) sem forcar `tests_required: true` artificialmente. `impl-orchestrator` roteia essas tasks a `impl-frontend` + os protocolos (impl-executor §1.6).
 
+**Propagacao do perfil de conteudo (v1.54.0+):** quando a slice-spec declara `content_profile` (§14), cada task que materializa peca de conteudo escrito herda `content_task_details` (derivado do profile da spec, espelhando como `frontend_task_details`/`eval_task_details` sao derivados):
+- `pieces_in_scope[]` — subset de `content_profile.pieces[].piece_id` que esta task materializa; `families[]` espelha as familias dessas pecas.
+- `substance_sources[]` — as ancoras de substancia que a autoria consome (phrasebook, `_harness.md`, Lentes 20/28/30, contrato).
+- `protocol_ref: content-writing-protocol` — o protocolo de autoria (familias F1-F6 + decupagem).
+- `human_gate_required: true` quando alguma peca e `legal_institutional` — o DoD da task carrega aprovacao humana explicita do texto legal + disclaimer de que nao e aconselhamento juridico (P1).
+`impl-orchestrator` roteia essas tasks ao `impl-executor` (§1.7, rota de conteudo escrito), acrescentando `impl-backend` (§7) quando a peca nasce no servidor (template de e-mail, system prompt, prompt de guardrail, descricao de schema, texto de erro de API) ou `impl-frontend` quando e superficie de cliente. **Pecas de familia `model_facing` que o `impl-eval-executor` materializa** (goldens, rubricas, simuladores) permanecem sob `eval_task_details` para estrutura/execucao — `content_task_details` cobre a autoria do texto delas, nao as re-decide.
+
 **Tasks NAO escrevem evaluators executaveis nem goldens completos** — apenas declaram outlines. Materializacao executavel e do `impl-eval-executor` (EDD) e `impl-executor` (TDD).
 
 ### 4. Gerar testes a partir da spec

@@ -49,6 +49,8 @@ Antes de escrever código com biblioteca externa, consultar Context7 com escopo 
 
 Os MCPs condicionais só são ativados quando a stack do projeto (definida no Stack Gate) inclui a tecnologia correspondente. A verificação é feita lendo os ADRs do Stack Gate em `{slug}-brain/gates/stack/`.
 
+> **(v1.54.0+)** Essa mesma leitura direta de `gates/stack/` é **contexto obrigatório do `impl-executor` e do `impl-backend` antes de escrever código** — não apenas para rotear MCP. Os `adr_refs[]` da spec continuam a rota primária; a leitura direta é a rede de segurança para o caso de a spec não ter ancorado o ADR aplicável. Dependência que materializa decisão de categoria já congelada e diverge do ADR é **devolvida ao gate**, nunca resolvida localmente (guard no `impl-executor` §1.8; verificação no `impl-reviewer` §3.15 — `stack_fidelity_gap`).
+
 - **Stack inclui AWS:** Ativa AWS Knowledge, AWS IaC, AWS IAM, AWS Pricing.
 - **Stack inclui shadcn/ui:** Ativa shadcn MCP.
 - **Stack não inclui nenhum dos acima:** Usa fallbacks (Context7, `web_fetch`, `web_search`).

@@ -306,6 +306,25 @@ Valida, **apenas quando a Onda 6 (Lente 21 Harness) esta sob revisao**, a cobert
 
 **Override:** operador pode aceitar com justificativa registrada (TTL 14 dias). Contratos-fonte: `skills/harness-9-dimensions/SKILL.md` §6.5 (Camadas Transversais) + diretriz COT-first (Identity) + `_core/MODELING_PORTAL/core/lens-21-harness/axis-cross.md` R31.
 
+#### 5.14 stack_adr_consistency_check (v1.54.0+ — roda em trunk E branch)
+
+> **Categoria nova e separada.** Diferente de `5.3 canonical_divergences`, `5.4.1 dag_drift_from_canonical` e `5.6 canonical_adr_invalidation_check` — todas **apenas se track e branch** e INTOCADAS —, esta categoria roda **tambem em trunk**. Ela existe porque, ate v1.53.0, uma onda re-executada no trunk depois do Stack Gate fechado podia declarar tecnologia divergente do ADR congelado **sem nenhum detector**: as tres categorias de divergencia canonica sao branch-only, e o trunk nao tinha equivalente.
+
+**Aplicabilidade.** So dispara quando o **Stack Gate da track ja fechou** E a onda sob revisao foi (re-)executada **depois** disso — Onda 8, Fase 2, ou re-execucao de lente pos-gate (comparar `last_updated_at`/versao da lente contra a data do gate; em duvida, comparar e reportar, nao suprimir). Onda anterior ao gate: no-op (nao havia ADR para divergir).
+
+**Como detectar.** Ler os ADRs de `gates/stack/` da track (trunk canonico; em branch, + `gates/branches/{slug}/stack/` com fallback esparso branch->trunk, incluindo `adr-NNN-extend-*.md` e `adr-NNN-revision-*.md`). Comparar as **tecnologias concretas declaradas na modelagem da onda** contra as categorias ja decididas:
+
+- **Lente declara tecnologia de categoria JA decidida, divergente do ADR congelado, sem revision-ADR (reopen) nem extend registrado** = finding `stack_adr_consistency_check`, severidade `critical`. A stack e decisao do operador no gate (P1); divergencia silenciosa na modelagem contamina toda a implementacao downstream (o `impl-executor` recebe a spec como verdade).
+- **Lente declara tecnologia de categoria NAO decidida no gate** (slot novo): nao e divergencia — registrar como `info` sinalizando candidata a extend no proximo gate.
+
+**Acao (o detector roteia, nunca decide).** O finding instrui o **fluxo formal**, jamais a correcao local:
+- Em **branch:** `stack-gate` em modo `reopen` — human-gate em duas etapas + `adr-NNN-revision-*.md` com `replaces_trunk_adr` + `reason_for_revision` + registro em `branch-manifest.md#canonical_divergences.adr_invalidations[]` + cascata `lenses_to_remodel[]`. Se a categoria e slot novo, modo `extend`.
+- Em **trunk:** o fluxo de **reabertura explicita do trunk** (human-gate enfatico + revision-ADR gravado por append — ver `agents/evolving/evolving-router.md`). Alternativa legitima: reverter a modelagem para a tecnologia congelada.
+
+**O detector NAO altera ADR nem modelagem** — detecta e roteia. O trunk permanece imutavel: quem decide e o fluxo formal com aprovacao humana (P1). Override possivel com justificativa registrada (TTL 14 dias), como nas demais categorias.
+
+**Fronteira.** `5.6 canonical_adr_invalidation_check` opera via edges `invalidates` e cobra a **remodelagem das lentes consumidoras DEPOIS** de um reopen legitimo; `5.14` cobra a **divergencia que nunca passou pelo gate**. Sao complementares, nao substitutos. A fidelidade da IMPLEMENTACAO a stack congelada e do `impl-reviewer` (`stack_fidelity_gap` §3.15) — esta categoria cobre a camada de modelagem.
+
 ### 5.9 Override TTL enforcement (v1.4.2+)
 
 > **Contrato canonico de TTL** — overrides registrados em `_review.md` anteriores tem `expires_at = at + 14 dias` (ver `schemas/quality/wave-review-schema.md` Secao "TTL de Override"). Esta secao **opera o TTL**, fechando o gap entre schema definido e enforcement real.

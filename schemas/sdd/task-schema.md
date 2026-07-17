@@ -158,6 +158,17 @@ task:
     protocol_refs:                # protocolos de implementacao a carregar (derivado das classes acima)
       - string                    # ex: animation-implementation-protocol, shader-implementation-protocol
     stack_adr_ref: string | null  # ADR de Stack Gate que congelou a rendering-tech/motion lib (lens-07 Fase 2)
+
+  # Content Profile (v1.54.0+) — derivado de slice-spec#content_profile, propagado pelo sdd-planner
+  content_task_details:           # null quando a task nao materializa conteudo escrito
+    pieces_in_scope:              # subset de content_profile.pieces[].piece_id tocados por esta task
+      - string
+    families:                     # subset de [transactional_ux, model_facing, schema_as_content, legal_institutional, support_help, project_specific]
+      - string
+    substance_sources:            # ancoras da substancia que a autoria consome (graph-first)
+      - string                    # ex: core/product-defense/02-copy-foundations.md, core/harness/agents/{id}/_harness.md
+    protocol_ref: string          # sempre content-writing-protocol (o protocolo de autoria)
+    human_gate_required: boolean  # true quando alguma peca e legal_institutional — texto legal exige aprovacao humana + disclaimer
 ```
 
 ## Definition of Done Derivado
@@ -203,3 +214,4 @@ dod:
 13. **`devops_task_details` obrigatorio quando `devops_required: true` (v1.44.0+).** Campos derivados de `slice-spec#devops_outline` (`target_domains`, `artifact_kinds`, `platform_archetype`, `environments_in_scope`, `verification_gates`, `rollback_note`). Ausencia = bloqueio. `impl-orchestrator` aciona `impl-devops` apenas quando este campo esta preenchido. `rollback_note` vazio = bloqueio (todo artefato de entrega tem caminho de volta declarado).
 14. **Sequencia TDD -> EDD -> DevOps em tasks multi-estrategia (v1.44.0+).** Quando `devops_required: true` coexiste com `tests_required` e/ou `evaluation_required`, `impl-orchestrator` aciona **DevOps por ultimo** (`impl-executor` TDD -> `impl-eval-executor` EDD -> `impl-devops`), pois o pipeline materializado wire os testes/evals que precisam existir antes. Inversao silenciosa = finding `delivery_sequence_violation` (severidade `high`).
 15. **`frontend_task_details` obrigatorio quando o perfil frontend se aplica (v1.51.0+).** Quando a slice-spec ancorada declara `frontend_profile` nao-null e a task toca a superficie frontend correspondente, `frontend_task_details` deve estar preenchido (derivado do perfil da spec). Ausencia = finding `frontend_task_details_missing` (severidade `high`). Quando `motion_class` in `[narrative, immersive]` OU `graphics_class` in `[canvas_2d, webgl_shader, scene_3d]`, `protocol_refs[]` deve incluir `animation-implementation-protocol` (motion) e/ou `shader-implementation-protocol` (graphics) — o `impl-orchestrator` roteia o `impl-frontend`/`impl-executor` a carregar esses protocolos, resolvendo a lib congelada no `stack_adr_ref` via Context7. Perfil sem `protocol_refs` quando as classes exigem = finding `frontend_protocol_ref_missing` (severidade `medium`).
+16. **`content_task_details` obrigatorio quando a task materializa conteudo escrito (v1.54.0+).** Quando a slice-spec ancorada declara `content_profile` nao-null e a task materializa peca de conteudo correspondente, `content_task_details` deve estar preenchido (derivado do profile da spec). Ausencia = finding `content_task_details_missing` (severidade `high`). Quando declarado: `pieces_in_scope[]` nao-vazio e subset de `content_profile.pieces[].piece_id`; `families[]` espelha as familias dessas pecas; `protocol_ref: content-writing-protocol`. Quando `human_gate_required: true` (alguma peca `legal_institutional`), o DoD da task carrega aprovacao humana explicita do texto legal + disclaimer de que nao e aconselhamento juridico — ausencia = bloqueio (P1). Pecas de familia `model_facing` que o `impl-eval-executor` materializa (goldens, rubricas, simuladores) permanecem sob `eval_task_details` para estrutura/execucao — `content_task_details` cobre a autoria do texto delas, nao as re-decide.

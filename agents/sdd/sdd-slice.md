@@ -99,6 +99,8 @@ Corrija o path para apontar para trunk ou para a branch ativa antes de prossegui
 ### 1. Criar Recorte de Entrega
 Montar documento com ancoras tipadas referenciando: subsistema, bounded contexts, cenarios BDD, eventos, NFRs com SLOs, contratos com versao, ADRs, restricoes de privacy, ameacas.
 
+**Ancoragem de stack (v1.54.0+).** Ao montar `adr_refs[]`, incluir — alem dos ADRs de Architecture e dos ADR-locais — os **ADRs de `gates/stack/` das categorias tecnologicas que a fatia toca** (persistencia, mensageria, auth, runtime, framework de UI, o que for materia da fatia). E por aqui que a stack congelada chega ao `impl-executor` pela **rota primaria** da spec: sem essa ancora, o executor so ve o ADR se a rede de seguranca (§1.8 — leitura direta de `gates/stack/`) pegar. Em branch, ancorar o ADR canonico do trunk + o `adr-NNN-extend|revision-*.md` da branch quando a categoria foi estendida/reaberta.
+
 **Pre-check de cascata de reopen pendente (v1.51.0+, G15).** Antes de gravar a spec, quando a track ativa e branch: para cada lente que a fatia pretende ancorar, consultar `gates/branches/{slug}/{gate}/_mode.md#invalidation_cascade.lenses_affected[]` — se alguma lente ancorada esta com `remodel_status: pending` (o modo reopen invalidou o ADR canonico mas a lente ainda nao foi re-modelada nesta branch), **bloquear a geracao da spec** com finding `spec_anchors_pending_reopen_cascade` (severidade `critical`) e instruir o operador a completar a re-modelagem da lente afetada antes de especificar sobre ela. Ate v1.50.0 isso so era barrado no **merge** (evolving-router §8.1) — agora e barrado tambem no **tempo de spec**, evitando plano/implementacao sobre lente sabidamente stale. Em trunk, o pre-check e no-op (nao ha cascata de reopen).
 
 ### 2. Compor Spec de Comportamento
@@ -109,6 +111,8 @@ Derivar DoD das lentes ativadas pela fatia (criterios universais + condicionais 
 
 ### 4. Detectar fronteira estocastica e delegar
 Se a fatia toca componentes com saida nao-deterministica (LLMs, classificadores, recomendadores, geracao de conteudo, ranking probabilistico), acionar `sdd-stochastic` para anexar o stochastic-spec da fatia (entradas, contratos, oraculos, harness AI, evals, drift). Sem fronteira estocastica detectada, seguir adiante sem stochastic-spec.
+
+> **Fronteira com o conteudo escrito (v1.54.0+).** "Geracao de conteudo" aqui significa conteudo **gerado em runtime pelo produto** (saida nao-deterministica que exige eval/guardrail) — territorio deste passo. Conteudo **escrito na implementacao** (o texto que os desenvolvedores/agentes autoram uma vez e versionam: e-mails, prompts, rubricas, descricoes de schema, termos) e territorio do `content_profile` (§4.4). Uma fatia pode ter os dois: um agente que gera respostas em runtime (§4) e cujo system prompt precisa ser escrito (§4.4).
 
 ### 4.1 Declarar flags EDD + TDD para `impl-orchestrator` (v1.21.0+)
 
@@ -228,6 +232,29 @@ Para cada superficie tocada, checar o grafo (`node_index` com `pointed_from_brie
 - **`core/architecture-vision/` NAO entra** — e `non_binding_upstream` (insumo qualificado, nunca contrato de aceite).
 - Declarar em cada sub-bloco `anchor_to[]` os paths `core/...` efetivamente consumidos — o brain-map materializa os edges `empirical_anchor` a partir dessas referencias de path.
 - Ausencia de binding quando a superficie+substrato aplicam = finding `transversal_binding_gap` (spec-reviewer §5.12, `high`). Substrato que nao toca o territorio da fatia nao emite finding.
+
+### 4.4 Derivar content profile (v1.54.0+)
+
+Quando a fatia materializa **conteudo escrito** — qualquer artefato cujo valor primario e o TEXTO, lido por um humano ou por um modelo —, derivar o bloco `content_profile` (§14 do `slice-spec-schema.md`). Ate v1.53.0 a rota de conteudo era acionada so por deteccao de superficie DENTRO do `impl-executor`: a fatia chegava a implementacao sem saber que pecas de texto demandava, e o que ninguem detectasse ninguem escrevia. Este passo traz a **decupagem** para o tempo de spec. **Derivado, nao decisorio:** formaliza a exigencia de autoria que a modelagem ja decidiu — nao escolhe o que o produto diz. O profile **nao escreve o texto** (mesma doutrina de `evaluation_outline`/`mock_outline` — L181: outlines nao detalham; a materializacao e da implementacao).
+
+**Duas rotas de deteccao (nesta ordem):**
+
+1. **Lift do inventario (preferencial).** Quando a Lente 29 da track declara `content_surface_inventory` com `approved_by_operator: true`, liftar as pecas cujas superficies a fatia toca — `inventory_ref` aponta o inventario. Inventario **nao-aprovado nunca e liftado** (a lista e decisao do operador, P1).
+2. **Deteccao por superficie (fallback).** Sem inventario aprovado (ou quando ele nao cobre a superficie), decupar aqui cruzando as superficies da fatia com as familias F1-F6 do `skills/content-writing-protocol/SKILL.md` — referencia canonica das familias (nao duplicar a taxonomia aqui).
+
+| Superficie da fatia | Familia | Substancia tipica |
+|---|---|---|
+| e-mail/notificacao/erro/empty state/onboarding sem page doc | `transactional_ux` (F1) | `core/product-defense/` + `core/brand/` |
+| agente-do-produto, tool, guardrail estocastico, judge, golden, simulador | `model_facing` (F2) | `core/harness/agents/{id}/_harness.md` + Lentes 16/21 |
+| structured output, JSON Schema/OpenAPI, codigos de erro de API | `schema_as_content` (F3) | Lente 12 + `sdd/contracts/` |
+| termos, privacidade, consent | `legal_institutional` (F4) | Lentes 20/28 modeladas |
+| macro de suporte, help center, release note | `support_help` (F5) | Lente 30 + Lente 25 |
+| conteudo escrito que o produto demanda e nao cabe acima | `project_specific` (F6) | a lente/`core/{tema}/` que modela o territorio |
+
+- **Peca `legal_institutional` entra no DoD com human-gate explicito + disclaimer** de que o rascunho nao e aconselhamento juridico (P1 — ausencia = `content_profile_gap` `critical`).
+- **Peca `model_facing` nao re-decide a estrutura EDD** — `evaluation_outline` continua mandando na estrutura de goldens/rubricas/simuladores; o profile registra que o TEXTO delas tem dono e substancia.
+- Declarar `anchor_to[]` com `lens-29-content` + as fontes de substancia efetivamente consumidas — o brain-map materializa os edges a partir dessas referencias de path.
+- Ausencia de profile quando a fatia toca superficie de conteudo = finding `content_profile_gap` (spec-reviewer §5.13, `high`). Fatia que nao toca conteudo escrito: no-op.
 
 ### 5. Gravar e atualizar progresso da track
 

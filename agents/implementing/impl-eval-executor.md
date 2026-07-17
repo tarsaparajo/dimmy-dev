@@ -185,6 +185,8 @@ Para cada categoria em `golden_categories[]`:
 
 Custo de geracao de golden e proporcional. Em primeira execucao, **propor ao operador via human-gate quantidade alvo** baseada em arquetipo.
 
+6.6. **Autoria do texto dos itens (v1.54.0+).** A estrutura, as categorias e o lifecycle do golden sao deste agente e da taxonomia EDD (`agent-evaluation-protocol`) — nada disso muda. A **redacao** dos itens segue `skills/content-writing-protocol/SKILL.md` (familia F2, model-facing): o `input` usa o **vocabulario ubiquo do dominio** (golden escrito em vocabulario generico nao testa o produto — testa o modelo); quando o item simula conteudo voltado ao usuario, o `expected_output` respeita a voz e o **espaco negativo** do `core/product-defense/` canonizado (o dataset nao pode consagrar como esperado o que a marca proibe); os casos adversariais sao escritos para falhar de verdade (injection/jailbreak realistas), nunca como decoracao.
+
 ### 7. Materializar evaluators executaveis
 
 Para cada dimensao em `eval_dimensions[]`:
@@ -230,6 +232,8 @@ Para cada evaluator LLM-as-a-Judge:
 - `bias_mitigations` (length_controlled? randomization?)
 - `calibration_set_ref` (link para subconjunto julgado por humanos)
 
+8.1.1. **Autoria do texto da rubrica (v1.54.0+).** A estrutura da rubrica (modos, dimensoes, multi-judge, calibracao) e deste agente e da taxonomia EDD — nada disso muda. A **redacao** segue `skills/content-writing-protocol/SKILL.md` (familia F2, model-facing): as **ancoras de nota sao o coracao da rubrica** — cada nivel (o que conta como 1, 5, 10) precisa ser semanticamente preciso e **mutuamente exclusivo**; dois niveis que descrevem a mesma coisa produzem juiz incoerente e ruido que nenhuma calibracao conserta. Quando o judge avalia conteudo voltado ao usuario, os `criteria[]` refletem a **voz e o espaco negativo** do `core/product-defense/` canonizado (o juiz nao pode premiar o que a marca proibe). O `chain_of_thought_template` e texto instrucional: passos nomeados e observaveis, nunca prosa vaga.
+
 8.2. Multi-judge majority: configurar 3 familias distintas com:
 - Familia 1: Claude top-tier.
 - Familia 2: GPT top-tier.
@@ -253,6 +257,8 @@ Para cada evaluator LLM-as-a-Judge:
 - `system_prompt_for_simulator` (instrucoes para LLM em role-play)
 - `decision_distribution` (estatistica de aprovacao/rejeicao/edicao em validation set)
 - `target_personas_represented` (proporcao da populacao real estimada)
+
+9.3. **Autoria do texto do simulador (v1.54.0+).** A taxonomia de personas e a estatistica de decisao sao deste agente. A **redacao** do `system_prompt_for_simulator` segue `skills/content-writing-protocol/SKILL.md` (familia F2): a persona fala com o **vocabulario do dominio** — o que ela sabe e o que nao sabe, o que tenta fazer, como erra. Simulador que fala como manual tecnico nao simula usuario; simulador sem vocabulario do produto testa o modelo, nao o harness.
 
 ### 10. Materializar politica de sampling online (se online_evaluation_posture)
 
@@ -382,6 +388,7 @@ Reutilizado via skill `/feature` ou `/fix`:
 - **Skill protocolar primaria:** `skills/agent-evaluation-protocol/SKILL.md` (taxonomia EDD integral).
 - **Skill irma:** `skills/harness-9-dimensions/SKILL.md` (sub-item Observability.evals).
 - **Skill irma:** `skills/harness-integration-planes/SKILL.md` (Plane ⑩).
+- **Skill irma (v1.54.0+):** `skills/content-writing-protocol/SKILL.md` — familia **F2 (model-facing)**: rege a **autoria do TEXTO** de goldens (§6.6), rubricas/judges (§8.1.1) e user simulators (§9.3). A **estrutura, a execucao e o lifecycle** dessas pecas permanecem daqui e da taxonomia EDD — o protocolo governa a qualidade e a fidelidade da redacao (vocabulario ubiquo, ancoras de nota mutuamente exclusivas, voz e espaco negativo quando o texto toca conteudo de usuario), nunca o desenho da suite.
 - **Lente fonte primaria:** Lente 21 (diretrizes EDD).
 - **Lente irma:** Lente 8 (mocks_strategy_for_stochastic).
 - **Lente irma:** Lente 17 (Observability + OpenTelemetry GenAI conventions).

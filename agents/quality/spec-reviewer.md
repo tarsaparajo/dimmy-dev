@@ -306,6 +306,18 @@ Quando a spec toca uma superficie transversal com o substrato correspondente can
 
 Severidade: `high`. **Nunca cobra substrato nao-canonizado** (opt-in — no-op se a pasta nao existe ou nao foi canonizada). `core/architecture-vision/` NAO e cobrado (non_binding_upstream). **Nunca varrer `core/` a mao** — sempre via grafo (P16). Substrato canonizado que nao toca o territorio da fatia nao emite finding.
 
+#### 5.13 content_profile_gap (v1.54.0+)
+Quando a fatia materializa **conteudo escrito** — qualquer artefato cujo valor primario e o TEXTO, lido por um humano ou por um modelo —, verificar que a spec declara `content_profile` (§14) com a decupagem das pecas. Sem isso, a fatia chega a implementacao sem saber que texto ela demanda, e o que ninguem detecta ninguem escreve. Superficies que disparam (familias F1-F6 do `skills/content-writing-protocol/SKILL.md` — referencia canonica):
+- **F1 transacional/UX:** e-mails transacionais, push/notificacoes, texto de mensagens de erro/empty states, onboarding sem page doc = achado quando ausente do profile.
+- **F2 model-facing:** system prompt de agente-do-produto, tool descriptions, prompt de guardrail estocastico/classificador, rubrica de judge, itens de golden, prompt de simulador = achado.
+- **F3 schema-como-conteudo:** descricoes de campo de structured output/JSON Schema/OpenAPI, textos de codigo de erro de API = achado.
+- **F4 legal/institucional:** termos de uso, politica de privacidade, consent copy = achado.
+- **F5 suporte/ajuda:** macros de resposta, help center/FAQ, release notes = achado.
+- **F6 projeto-especifico:** conteudo escrito que o produto demanda e nao cabe nas familias anteriores = achado.
+- **Cobertura do inventario:** quando a Lente 29 da track declara `content_surface_inventory` **aprovado** (`approved_by_operator: true`), peca do inventario cuja superficie a fatia toca e que o `content_profile.pieces[]` omite = achado.
+
+Severidade: `high` (exige ack). **`critical`** quando ha peca `legal_institutional` sem item de DoD com human-gate explicito + disclaimer de nao-aconselhamento juridico — P1: texto legal nunca entra no produto sem aprovacao humana. **Nunca cobra inventario nao-aprovado** (a lista e decisao do operador) nem superficie que a fatia nao toca; sem substrato canonizado E sem superficie de conteudo, no-op. **Nunca varrer `core/` a mao** — resolver inventario e substancia via grafo (P16). **Fronteira:** a copy on-page (element keys com "texto final") continua no `design_canonical_divergence` (§5.11) — este cobre o conteudo escrito que a cadeia de art-direction nao alcanca.
+
 ### 5.8 Override TTL enforcement (v1.4.2+)
 
 > **Contrato canonico de TTL** — overrides registrados em relatorios anteriores tem `expires_at = at + 14 dias` (ver `schemas/quality/spec-review-schema.md` Secao "TTL de Override"). Esta secao **opera o TTL**, fechando o gap entre schema definido e enforcement real.

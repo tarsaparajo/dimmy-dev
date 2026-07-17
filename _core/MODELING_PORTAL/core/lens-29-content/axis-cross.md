@@ -5,8 +5,8 @@ lens_number: 29
 lens_slug: "content"
 lens_name: "Modelagem de Knowledge Management e Conteudo"
 wave: 5
-portal_version: "1.2.0"
-last_updated_at: "2026-05-28"
+portal_version: "1.3.0"
+last_updated_at: "2026-07-17"
 plugin_introduced_at: "1.13.0"
 plugin_compatible_since: "1.13.0"
 ---
@@ -83,6 +83,15 @@ Dois territorios que a arquitetura de conteudo atravessa mas que os eixos web-ce
 |------|--------|------|
 | **Native-platform localization (v1.53.0+)** | web message catalog (arquivos de locale por chave) / iOS .strings + stringsdict (quantity strings) / Android resource values + quantity strings / desktop resource bundles / fallback chain por plataforma | complementa os eixos web-centricos v1.13.0+ (i18n library / Translation file format / TMS); produto multi-superficie decide por superficie; congelado na Fase 2 da stack e resolvido em runtime via Context7 |
 | **Chaves de i18n desde o dia 1 (v1.53.0+)** | nao (single-locale para sempre) / quando multi-locale hoje (len(supported) > 1) / quando multi-locale hoje OU expansao planejada (expansion_strategy == i18n_via_branches) | Pre-decidido por `metadata.yaml#product_locales` — ver nota canonica acima da onda. O conteudo nasce externalizado (chaves + tokens do locale primario nos arquivos de locale) para que a futura branch i18n-* apenas traduza. Enforced na implementacao via a clausula §9 do AGENTS.md gerado + finding `i18n_externalization_gap` |
+
+## Eixos novos v1.54.0+
+
+O conteudo escrito de um produto vai muito alem do CMS e da copy on-page que os eixos anteriores cobrem. Todo artefato cujo valor primario e o TEXTO — lido por um humano ou por um modelo — precisa de autor: e-mails e notificacoes, mensagens de erro, system prompts e descricoes de tools dos agentes-do-produto, prompts de guardrails estocasticos, rubricas de judge, itens de golden dataset, descricoes de campos de schema e textos de erro de API, termos de uso e politica de privacidade, macros de suporte e help center, alem do que for especifico daquele projeto e nao cabe em nenhuma categoria previa. As familias canonicas dessa taxonomia aberta (F1 transacional/UX, F2 model-facing, F3 schema-como-conteudo, F4 legal/institucional, F5 suporte/ajuda, F6 projeto-especifico) vivem em `skills/content-writing-protocol/SKILL.md`. Estes dois eixos decidem (a) se o projeto ENUMERA essas superficies antes da implementacao e (b) quem autora o conteudo legal.
+
+| Eixo | Opcoes | Nota |
+|------|--------|------|
+| **Content surface inventory 360 (v1.54.0+)** | nao inventariar / inventario das superficies obvias (F1 transacional-UX) / inventario 360 por familia F1-F6 com gate do operador | Familias canonicas em `skills/content-writing-protocol/SKILL.md`. O inventario ENUMERA (nao escreve) as pecas de conteudo com fonte de substancia + dono de autoria + sensibilidade; espelha o inventario de paginas do wireframe-method (o operador aprova a lista antes do detalhamento; idempotente na reentrada). Consumido pelo `sdd-slice` ao derivar o content_profile (§14 da slice-spec); a autoria acontece na implementacao |
+| **Legal & institutional content authorship (v1.54.0+)** | operador fornece texto pronto / plugin rascunha com revisao juridica humana obrigatoria / hibrido por artefato | Cobre termos de uso, politica de privacidade e consent copy. O rascunho ancora nas Lentes 20 (governance) e 28 (privacy) modeladas — nunca em invencao. Todo texto legal carrega human-gate obrigatorio + disclaimer explicito de que nao e aconselhamento juridico. A pagina `page_kind: legal` do inventario de wireframes ganha autor de TEXTO por esta rota |
 
 ## Arquetipos canonicos
 
@@ -512,3 +521,4 @@ Dois territorios que a arquitetura de conteudo atravessa mas que os eixos web-ce
 | 1.0.0 | 2026-05-27 | Versao inicial (template generico). |
 | 1.1.0 | 2026-05-28 | Materializacao completa (axis-cross 22kB+). Termos taxonomicos canonicos em ingles. 7 arquetipos (A=No CMS Content-in-Code, B=Mainstream Headless CMS Multi-Locale, C=Enterprise Multi-Tenant White-Label CMS, D=Documentation-Heavy Diataxis, E=RAG Content Infrastructure AI-Native, F=Multi-Channel Single Source of Truth, G=Knowledge Graph Content). 9 categorias anti-padroes cruzados. 8 categorias heuristicas. 18 regras invalidas R1-R18. |
 | 1.2.0 | 2026-07-16 | Eixos novos v1.53.0+ — Native-platform localization (iOS/Android/desktop resource systems, fallback por plataforma) + Chaves de i18n desde o dia 1 (externalizacao quando expansao planejada, nao so multi-locale hoje). Fecha a lacuna de localizacao nativa (antes so em ABSTRACTION) e o gap keys-from-day-one. |
+| 1.3.0 | 2026-07-17 | Eixos novos v1.54.0+ — Content surface inventory 360 (enumeracao das superficies de conteudo escrito por familia F1-F6 com gate do operador, consumida pelo content_profile do SDD) + Legal & institutional content authorship (quem autora termos/privacidade/consent; rascunho com human-gate e revisao juridica obrigatoria). Fecha a lacuna de decupagem: ate v1.53.0 nenhuma lente enumerava o conteudo escrito que o produto demanda. |

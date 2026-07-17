@@ -108,7 +108,9 @@ anchor_refs:
     - path: string                # ex: sdd/contracts/{id}.md
       what: string
   adr_refs:                       # -> EdgeType adr_ref
-    - path: string                # ex: gates/architecture/adr-{id}.md ou sdd/deliveries/{id}/local-adrs/
+    - path: string                # ex: gates/architecture/adr-{id}.md, gates/stack/adr-{id}.md ou sdd/deliveries/{id}/local-adrs/
+                                  # (v1.54.0+) incluir os ADRs de gates/stack/ das categorias tecnologicas que a fatia toca —
+                                  # e por aqui que a stack congelada chega ao executor pela rota primaria da spec
       what: string
   component_refs:                 # -> EdgeType component_ref
     - path: string                # ex: modeling/wave-5/lens-07-components.md#componente
@@ -307,6 +309,26 @@ transversal_bindings:                   # null quando nao aplicavel
     anchor_to: [string]                 # ex: core/harness/agents/{agent-id}/_harness.md
 ```
 
+### 14. Content Profile (v1.54.0+, opcional; derivado nao-decisorio quando a fatia toca superficie de conteudo escrito)
+
+> Bloco derivado pelo `sdd-slice` §4.4 quando a fatia materializa **conteudo escrito** — qualquer artefato cujo valor primario e o TEXTO, lido por um humano ou por um modelo (familias F1-F6 do `skills/content-writing-protocol/SKILL.md`). Ate v1.53.0 a rota de conteudo era acionada so por deteccao de superficie DENTRO do executor — a fatia chegava a implementacao sem saber que pecas de texto ela demandava. Este bloco traz a **decupagem** para o tempo de spec: lifta as pecas do `content_surface_inventory` da Lente 29 quando existe e foi aprovado (`inventory_ref`), e cai na deteccao por superficie quando nao existe. Como o `frontend_profile` e os `transversal_bindings`, e **derivado (nao decisorio)** — nao reabre a modelagem nem escolhe o que o produto diz; formaliza a exigencia de autoria que a modelagem ja decidiu ("formaliza, nao re-decide"). O profile **nao escreve o texto** — materializacao e da implementacao (mesma doutrina de `evaluation_outline`/`mock_outline`). Ausente quando a fatia nao toca superficie de conteudo escrito.
+
+```yaml
+content_profile:                        # null quando a fatia nao toca superficie de conteudo escrito
+  pieces:
+    - piece_id: string                  # slug ubiquo (herda o surface_id do inventario quando liftado)
+      family: transactional_ux | model_facing | schema_as_content | legal_institutional | support_help | project_specific
+      surface: string                   # ex: e-mail de confirmacao, prompt do guardrail classifier, descricao de campo do
+                                        #     structured output, pagina de termos, macro de suporte
+      substance_source: [string]        # graph-first: core/product-defense/..., core/brand/..., core/harness/agents/{id}/_harness.md,
+                                        #              lens-20-governance, lens-28-privacy, lens-30-support
+      authoring_owner: impl-executor | impl-backend | impl-frontend | impl-eval-executor
+      sensitivity: normal | legal_requires_human_gate
+      locales: [string]                 # de metadata.yaml#product_locales (o texto nasce no locale primario; chaves conforme §9 do AGENTS.md)
+  inventory_ref: string | null          # ancora ao content_surface_inventory da Lente 29 quando existe E aprovado; null = decupagem por superficie
+  anchor_to: [string]                   # ex: lens-29-content + as fontes de substancia efetivamente consumidas por familia
+```
+
 ---
 
 ## Regras de Validacao
@@ -332,3 +354,4 @@ transversal_bindings:                   # null quando nao aplicavel
 14. **Coerencia `devops_outline` (v1.44.0+).** Quando declarado: `target_domains[]` minimo um dos 12 domain_id canonicos; `artifact_kinds[]` nao-vazio; `platform_archetype` obrigatorio; `verification_gates[]` nao-vazio (o ladder de validacao); `rollback_note` nao-vazio; `anchor_to` deve incluir `lens-23-platform` e `lens-25-release` (e `core/devops/{domain}.md` quando canonizado). Quebra = finding `devops_outline_incomplete` (severidade `high`).
 15. **Coerencia `frontend_profile` (v1.51.0+).** `frontend_profile` e obrigatorio (nao-null) quando a spec ancora lens-05/06/07/31 OU quando ha `core/art-direction/` canonizado cobrindo a superficie tocada — ausencia nesse caso e finding `frontend_profile_missing` (severidade `high`). Quando declarado: `motion_class` e `graphics_class` obrigatorios; `responsive_tiers[]` nao-vazio (minimo `[wide]`); quando `motion_class` in `[narrative, immersive]` OU `graphics_class` in `[canvas_2d, webgl_shader, scene_3d]`, `anchor_to` deve incluir `lens-07-components` (o eixo de rendering-tech/motion). Quebra = finding `frontend_profile_incomplete` (severidade `high`). O perfil e derivado (nao decisorio) — nao reabre a direcao de arte, formaliza a exigencia tecnica dela.
 16. **Coerencia `transversal_bindings` (v1.52.0+).** Um sub-bloco de `transversal_bindings` e obrigatorio (nao-null) quando a fatia toca a superficie correspondente **E** o substrato foi canonizado (graph: `node_index` + `pointed_from_briefing: true`): superficie sensivel (auth, secrets, input externo, pagamentos, multi-tenant, upload) + `core/security/` → sub-bloco `security`; fatia que cruza fronteira de subsistema/plane + `core/system-planes/` → `system_planes`; superficie de dados (instrumentacao, contrato de dados, dataset, corpus) + `core/data-vision/` → `data_vision`; fatia agentica + `core/harness/` → `harness`. Ausencia nesse caso = finding `transversal_binding_gap` (severidade `high`). Quando declarado: `anchor_to` deve incluir os paths `core/{tema}/...` efetivamente consumidos; as medidas liftadas (`p0_measures_lifted`/`failure_modes_covered`/`signal_contracts`/`contracts_lifted`) devem mapear para itens de `acceptance_criteria[]`/`invariants[]`/DoD desta fatia — o lift e o que traz a verdade empirica ja decidida para o tempo de spec. Derivado nao-decisorio: **formaliza, nao re-decide** (em divergencia o `core/` prevalece); `core/architecture-vision/` NAO tem sub-bloco (non_binding_upstream). O sub-bloco `harness` complementa `evaluation_outline.anchor_to` (nao o duplica): o outline ancora a intencao de eval, o binding lifta os contratos concretos do agente canonizado.
+17. **Coerencia `content_profile` (v1.54.0+).** `content_profile` e obrigatorio (nao-null) quando a fatia toca superficie de **conteudo escrito** — qualquer artefato cujo valor primario e o texto lido por humano ou por modelo (familias F1-F6 do `content-writing-protocol`): e-mails/notificacoes/mensagens de erro/onboarding (F1); system prompts, tool descriptions, prompts de guardrail estocastico, rubricas de judge, itens de golden, prompts de simulador (F2); descricoes de campo de structured output/JSON Schema/OpenAPI e textos de codigo de erro de API (F3); termos/privacidade/consent (F4); macros de suporte, help center, release notes (F5); conteudo especifico do projeto (F6). A deteccao e por **superficie tocada E/OU pelo `content_surface_inventory` aprovado da Lente 29** cobrindo a superficie. Ausencia nesse caso = finding `content_profile_gap` (severidade `high`, `spec-reviewer` §5.13). Quando declarado: `pieces[]` nao-vazio; cada peca com `family`, `substance_source[]` e `authoring_owner`; peca `legal_institutional` exige `sensitivity: legal_requires_human_gate` **e** item de DoD com human-gate explicito + disclaimer de que o rascunho nao e aconselhamento juridico (ausencia = `content_profile_gap` severidade `critical` — P1); `inventory_ref` preenchido quando o inventario existe e foi aprovado (`approved_by_operator: true` — inventario nao-aprovado nunca e liftado); `anchor_to` inclui `lens-29-content` + as fontes de substancia consumidas. Peca de familia `model_facing` **nao re-decide a estrutura EDD** — `evaluation_outline` continua mandando na estrutura de goldens/rubricas/simuladores; o profile governa a **autoria do texto** dessas pecas. Derivado nao-decisorio: **formaliza, nao re-decide**. O profile NAO escreve o texto — a materializacao e da implementacao (`impl-executor` §1.7).
