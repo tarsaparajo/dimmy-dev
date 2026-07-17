@@ -26,6 +26,7 @@ Esta é uma **capacidade transversal opt-in**, recomendada como **primeira etapa
    - Retorna o relatório de entrega: caminho + tamanho, decisões de dono tomadas em nome dele, enriquecimentos além do briefing, resultado da verificação.
 4. **Sugerir a destilação.** Ao final, **NÃO** canoniza automaticamente. Sugere `/canonize core/product-vision/` (ou `/ingest --from-core core/product-vision/{doc}.md`) para que o `briefing-ingest` destile a visão no briefing estruturado. O operador pode antes ler e refinar o documento e só então pedir a destilação.
 5. **Sugerir a camada arquitetural (opcional, v1.43.0+).** Para projetos com superfície de sistema ou componente agêntico, sugerir como etapa seguinte `/architecture-vision` — a visão arquitetural que **cobre** esta visão de produto, cruzando as 9 Harness Dimensions com os 14 Integration Planes por bounded context. Os dois substratos (product-vision + architecture-vision) são então destilados juntos no briefing, deixando o produto muito bem delimitado antes da modelagem. Não é obrigatória; produtos simples sem topologia relevante podem seguir direto para `/canonize`.
+6. **Sugerir o escrutínio crítico (opcional, v1.55.0+).** Quando a visão estiver avançada e o operador quiser contestá-la antes de congelar, sugerir `/product-tribunal` — o conselho canônico fixo de 7 autoridades sênior de produto & negócio (a autarquia) que critica rigorosamente a visão, aponta trade-offs e riscos de curto/médio/longo prazo, e emite um veredito de prontidão. É um **loop crítico opt-in** (rodar → revisar a visão → repetir) antes de `/canonize`; materializa em rodadas datadas em `core/product-tribunal/` e não canoniza nada — o operador decide o que fazer com a crítica.
 
 ## Reentrada / refresh (v1.47.0+)
 
@@ -54,13 +55,14 @@ Quando o argumento é **`refresh`** (e `core/product-vision/` já existe), a cap
 
 Capacidade **transversal opt-in**, recomendada como **primeira etapa** — **antes** do `briefing-ingest`. Nao bloqueia nem gate nenhuma transicao. Alimenta o briefing: a entrega e destilada no briefing estruturado via `/canonize` (ou `/ingest --from-core`), que é o modo canonico de absorver artefato empirico de `core/`. Invocavel tambem em projeto ja iniciado (propaga a partir do briefing e re-destila via canonizacao).
 
-**Sequencia recomendada (v1.43.0+):** `/product-vision` -> `/architecture-vision` (opcional, para projetos com topologia de sistema/agentica — a camada arquitetural que cobre a visao de produto) -> `/canonize` (ambos) -> briefing destilado -> `/harness` -> `/system-planes` -> `/data-vision` -> `/devops` -> `/security` -> `/deepen` -> `/readiness`.
+**Sequencia recomendada (v1.43.0+, estendida em v1.55.0+):** `/product-vision` -> `/architecture-vision` (opcional, para projetos com topologia de sistema/agentica — a camada arquitetural que cobre a visao de produto) -> `/product-tribunal` (opcional — loop critico: submete a visao a autarquia de 7 autoridades senior de produto & negocio, iterando antes de congelar) -> `/canonize` (ambos) -> briefing destilado -> `/harness` -> `/system-planes` -> `/data-vision` -> `/devops` -> `/security` -> `/deepen` -> `/readiness`.
 
 ## Referencias
 
 - Agente acionado: `agents/briefing/product-vision-writer.md`.
 - Skill de metodologia canonica (fonte da verdade do estilo): `skills/product-vision-narrative/SKILL.md`.
 - Skill de destilacao: `skills/canonize/SKILL.md` (alias de `/ingest --from-core`) · `skills/ingest/SKILL.md`.
+- Escrutinio critico opt-in (v1.55.0+): `skills/product-tribunal/SKILL.md` — o Product Tribunal critica a visao (loop critico) antes de `/canonize`.
 - Protocolos: `_core/CORE_FOLDER_PROTOCOL.md`, `_core/EMPIRICAL_PROTOCOL.md`, `_core/SUBSTRATE_FILENAME_PROTOCOL.md`.
 
 ARGUMENTS: $ARGUMENTS

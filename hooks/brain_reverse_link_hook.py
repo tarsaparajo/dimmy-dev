@@ -663,6 +663,8 @@ CANONICAL_TOPIC_REMAP = {
     # v1.52.0+ consolidacao DERIVADA do design system (core/design-system/). Nunca canonizavel
     # (pointed_from_briefing sempre false) — projecao portavel das fontes de design ja canonizadas.
     "design-system": "design_system",
+    # v1.55.0+ Product Tribunal - capacidade transversal critica; rodadas datadas imutaveis em core/product-tribunal/{run-id}/.
+    "product-tribunal": "product_tribunal",
 }
 
 

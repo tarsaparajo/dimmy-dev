@@ -4,6 +4,31 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.55.0] - 2026-07-17
+
+Release do **Product Tribunal (`/product-tribunal`)** — uma nova capacidade transversal **critica** (a primeira que critica em vez de produzir): um conselho canonico FIXO de 7 autoridades senioras de produto & negocio (a autarquia) que submete um substrato upstream JA materializado — por padrao `core/product-vision/`, parametrizavel para o briefing ou outro `core/` — ao escrutinio adversarial de cada lente, materializando UMA analise critica por autoridade + um veredito de prontidao. Aditiva/opt-in.
+
+### Added
+
+- **Comando `/product-tribunal` (casca) + agente `product-tribunal`** (`agents/briefing/`, `color: purple` — familia council/critica multi-perspectiva). O agente le o alvo inteiro (graph-first), projeta a convocacao cirurgica do board (o Adversary sempre), roda um **human-gate leve de convocacao**, passa o alvo por cada autoridade carregando a skill de disciplina dela, e materializa uma rodada datada.
+- **Skill protocolar `product-tribunal-board`** — declara o roster fixo das 7 autoridades, a **disciplina critica** (todo achado ancorado numa afirmacao literal do alvo + os tres selos `severidade`/`horizonte`/`trade-off` + frameworks canonicos em negrito + revisao recomendada acionavel + verificacao mecanica), o formato do card de achado, a forma do `_verdict.md` (convergencias / risco mais afiado / maior ponto cego coletivo / ledger severidade x horizonte / veredito `advance`|`iterate`), a gramatica da rodada e os anti-padroes.
+- **7 skills de disciplina (uma por autoridade)** — o "cada profissional busca numa skill diferente" literal: `product-strategy-authority` (Cagan, product strategy stack, opportunity solution tree), `business-model-authority` (Business Model Canvas, CAC/LTV/payback, margem), `market-positioning-authority` (7 Powers Helmer, Porter, April Dunford, Moore), `gtm-growth-authority` (AARRR, growth loops, cold-start), `jtbd-customer-authority` (forces of progress, switching costs), `risk-governance-authority` (risco por horizonte, dependencia, horizon scanning regulatorio) e `adversary-premortem-authority` (pre-mortem Klein, inversion Munger, reference-class forecasting — MANDATORIO).
+- **Schema `product-tribunal-artifact-schema`** (`canonical_topic: product_tribunal`; `file_kind`: `tribunal_readme`/`tribunal_roster`/`tribunal_authority_analysis`/`tribunal_verdict`; `tribunal_run_id`, `critique_target`, `findings[]` com os tres selos, `readiness_verdict`) + **4 templates** (`product-tribunal-{readme,roster,authority,verdict}`).
+- **Entrada no `CANONICAL_TOPIC_REMAP` do hook** (`product-tribunal -> product_tribunal`) + registro do topic fixo em `_core/CORE_FOLDER_PROTOCOL.md` e na tabela de canonical topics especializados do `core-artifact-schema.md`.
+- **Wiring no `/product-vision`** — o `/product-tribunal` entra como **loop critico opt-in** na sequencia recomendada (apos `/product-vision`, antes de `/canonize`).
+
+### Design notes
+
+- **Rodadas datadas e IMUTAVEIS** `core/product-tribunal/product-tribunal-{run-id}/` (run-id fs-safe via `hooks/get_timestamp.py`; `+00:00 -> Z`, `: -> -`). Cada invocacao cria uma rodada nova; **nunca refresh in-place** — divergencia intencional das oito capacidades transversais irmas, para permitir comparacao no tempo. Um argumento `refresh` e redirecionado para nova rodada.
+- **Para na materializacao** — `pointed_from_briefing: false`, `non_binding_upstream: true`; **nao canoniza** (sugere `/canonize` dos substratos que o operador escolher). Fragmentacao P19 verbatim se um substrato cruzar 50kB. Sem `AGENTS.md` nas pastas do Tribunal (`_roster.md` e o indice) — evita `substrate_filename_violation`.
+- **Ortogonal ao Council** — o Council projeta lentes sob medida sobre uma solicitacao aberta para produzir uma entrega; o Tribunal critica um substrato ja materializado com um board fixo e produz criticas + veredito. **NAO** e posture-designer — nao entra na cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /security` (Categoria W INALTERADA).
+
+### Counts
+87 agentes (+1), 104 skills (+9), 83 schemas (+1), 64 templates (+4), **69 migracoes** (+1).
+
+### Migration
+`migrations/v1.54.0-to-v1.55.0.md` — aditiva/opt-in, `affects_materialized_projects: false` (nova capacidade transversal; projetos existentes nao precisam migrar).
+
 ## [1.54.0] - 2026-07-17
 
 Release de **Content Writing 360 + Fidelidade de Stack** — generaliza a autoria de conteudo de uma lista fechada de 6 tipos para uma **taxonomia aberta** por familias (com decupagem em 3 alturas: inventario da Lente 29 -> content_profile do SDD -> deteccao por task na impl), e fecha a malha de deteccao que garantia que **nenhuma alteracao de stack escape do fluxo formal** — nem na modelagem, nem no codigo. Aditiva/opt-in.

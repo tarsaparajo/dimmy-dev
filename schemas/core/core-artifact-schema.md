@@ -68,6 +68,7 @@ Alem de `empirical_proof` / `freeform` (governados por este schema base), `core/
 | `system_planes` | `core/system-planes/` | `schemas/core/system-plane-schema.md` | `briefing-system-planes` | folder `system-planes/` remapeado -> `system_planes` (v1.28.0+) |
 | `security` | `core/security/` | `schemas/core/security-artifact-schema.md` | `briefing-security` | folder `security/` == canonico (sem remap) |
 | `architecture_vision` | `core/architecture-vision/` | `schemas/core/architecture-vision-artifact-schema.md` | `architecture-vision-writer` | folder `architecture-vision/` remapeado -> `architecture_vision` (v1.43.0+) |
+| `product_tribunal` | `core/product-tribunal/` | `schemas/core/product-tribunal-artifact-schema.md` | `product-tribunal` | folder `product-tribunal/` remapeado -> `product_tribunal` (v1.55.0+); rodadas datadas imutaveis `product-tribunal-{run-id}/`; capacidade critica (nao postura) |
 | `strategic_mapping` | `_strategic/{slug}/` | — (sibling de core/) | `strategic-mapper` | injetado por `is_strategic_artifact()` |
 
 O hook `brain_reverse_link_hook.py` (v1.28.0+) reconhece headers especializados (que declaram `canonical_topic`/`core_artifact_id` sem `type: core_artifact`) e **nao injeta header duplicado** acima deles. Detalhes em `_core/EMPIRICAL_PROTOCOL.md` (secao "Canonical Topics dedicados").

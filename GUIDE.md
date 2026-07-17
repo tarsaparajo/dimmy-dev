@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.54.0
+**Versao do plugin:** v1.55.0
 
 ## Visao Geral
 
@@ -285,7 +285,7 @@ Detalhes em `_core/STRATEGIC_MAPPING_PROTOCOL.md` + skills doutrinarias `strateg
 
 ### 1.7. Harness Engineering Suite — Cognitive Harness + System Planes + EDD (v1.21.0+)
 
-Capacidades transversais opt-in que materializam verdade empirica em `core/` antes da modelagem. As duas primeiras (`/product-vision`, `/architecture-vision`) sao a **camada de visao upstream** — nao-vinculante (os gates congelam), recomendada como ponto de partida de qualquer projeto. Seguem `/harness` (ambiente cognitivo do agente) e `/system-planes` (fronteiras do sistema) — para projetos com componentes agenticos (LLMs, agentes, RAG); `/data-vision` (v1.46.0+) e a **Data & Analytics Vision** para qualquer projeto que produza ou consuma dados; `/devops` (v1.44.0+) e a **postura de entrega**; `/security` (v1.27.0+) e a **Security Posture**, que roda como passada adversarial final. O **grupo de Design** (Brand & Front-end) e a familia transversal para produtos com front-end, antes da modelagem de UI. Ordem canonica da familia: `/product-vision -> /architecture-vision -> /harness -> /system-planes -> /data-vision -> /devops -> /security` (antes de `/readiness`). Capacidades complementares:
+Capacidades transversais opt-in que materializam verdade empirica em `core/` antes da modelagem. As duas primeiras (`/product-vision`, `/architecture-vision`) sao a **camada de visao upstream** — nao-vinculante (os gates congelam), recomendada como ponto de partida de qualquer projeto. Seguem `/harness` (ambiente cognitivo do agente) e `/system-planes` (fronteiras do sistema) — para projetos com componentes agenticos (LLMs, agentes, RAG); `/data-vision` (v1.46.0+) e a **Data & Analytics Vision** para qualquer projeto que produza ou consuma dados; `/devops` (v1.44.0+) e a **postura de entrega**; `/security` (v1.27.0+) e a **Security Posture**, que roda como passada adversarial final. O **grupo de Design** (Brand & Front-end) e a familia transversal para produtos com front-end, antes da modelagem de UI. O **Product Tribunal** (`/product-tribunal`, v1.55.0+) e a capacidade transversal **critica** — um conselho canonico fixo de 7 autoridades senioras de produto & negocio (a autarquia) que critica um substrato ja materializado (default `core/product-vision/`) antes de congelar, em rodadas datadas e imutaveis em `core/product-tribunal/`; e um **loop critico opt-in** (rodar -> revisar a visao -> repetir, antes de `/canonize`), ortogonal a familia — **nao** e posture-designer e nao entra na cadeia canonica. Ordem canonica da familia: `/product-vision -> /architecture-vision -> /harness -> /system-planes -> /data-vision -> /devops -> /security` (antes de `/readiness`). Capacidades complementares:
 
 #### 1.7.1. Product Vision Writer — `/product-vision`
 
