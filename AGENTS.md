@@ -1,6 +1,6 @@
 # Dimmy Dev — Plugin multi-provider (Claude Code + OpenCode + Codex CLI + Antigravity)
 
-**Versao:** 1.58.0
+**Versao:** 1.59.0
 **Natureza:** Sistema operacional de documentacao, evolucao arquitetural e implementacao de codigo — agente schema-driven e spec-driven, **MULTI-PROVIDER** (Claude Code + OpenCode + Codex CLI + Antigravity). Substrato universal `AGENTS.md` (arquivo fisico real) + `CLAUDE.md` (symlink relativo), lido nativamente por qualquer provider (`_core/SUBSTRATE_FILENAME_PROTOCOL.md`); hook canonico provider-agnostico (`hooks/brain_reverse_link_hook.py`) com casca fina de I/O por provider; infra nao-padrao isolada no bundle privado `_dimmy-dev/` por provider home. Pipeline: briefing -> modelagem em ondas (32 lentes) -> Architecture Gate + Stack Gate -> SDD -> implementacao (TDD/EDD), com o grafo do Brain materializado em `_graph/` (indice SQLite derivado dos `.md`). Capacidades transversais opt-in: Product Vision (`/product-vision` — narrativa de visao de produto pre-briefing, materializada em `core/product-vision/`), Harness Engineering (9 Harness Dimensions + 14 Integration Planes + Camadas Transversais), Static Code Quality (Lente 32), Strategic Mapping (camada agnostica ao projeto), Security Posture 360 (`/security` — 12 Security Domains + threat model + pre-gate S1-S3 + stack bindings + protocolo de producao, materializada em `core/security/` + consumo pelos impl agents com `security_fidelity_gap`), DevOps & Delivery (`/devops` — postura de entrega: infra, CI/CD, ambientes, GitOps, materializada em `core/devops/` + executor de implementacao `impl-devops`), Data Vision (`/data-vision` — postura de dados & analytics na altitude do briefing: 11 Data Domains + pre-gate V1-V3 + `_boundary-map.md`, materializada em `core/data-vision/` + consumo pelas Lentes 3/26 e impl agents com `data_vision_fidelity_gap`), Council (`/council`), Product Tribunal (`/product-tribunal` — critica adversarial de um conselho canonico fixo de 7 autoridades senioras de produto & negocio, a autarquia, sobre um substrato upstream ja materializado, ex. `core/product-vision/`; materializa rodadas datadas e imutaveis em `core/product-tribunal/`, para na materializacao e sugere `/canonize`), Architecture Tribunal (`/architecture-tribunal` — o par tecnico: autarquia tecnica de 5 autoridades que critica adversarialmente o design agentico e de sistema implicado por `core/architecture-vision/`; ambos os tribunais reusam o motor compartilhado `tribunal-protocol` com um strategic-intent gate que captura a intencao estrategica do operador antes de criticar) e Completeness Audit (`/completeness-audit` — auditor single-agent que detecta o essencial-mas-ausente num substrato e elicita os requisitos latentes, materializado em rodadas datadas em `core/completeness-audit/`).
 
 > **Versao e changelog:** a **versao corrente e o arquivo `VERSION`** (espelhado em `.claude-plugin/plugin.json#version` e no campo `**Versao:**` acima). O historico completo vive em `CHANGELOG.md` e `EVOLUTION.md`. Esta secao **`**Natureza:**` descreve o plugin de forma atemporal** — NAO e changelog e NAO deve acumular marcadores `vX.Y.Z` (evita a defasagem que fazia agentes inferirem a versao errada da prosa).
@@ -9,7 +9,7 @@
 
 ## Identidade
 
-Este plugin conduz um produto desde a captura do briefing em linguagem natural, passando por modelagem multi-lente (**32 lentes** em 8 ondas com 2 decision gates), decisoes arquiteturais estrategicas, congelamento de stack, especificacao executavel (SDD) e implementacao, ate a evolucao incremental — mantendo coerencia entre estrategia, forma, materia e execucao. v1.23.0+ adiciona Lente 32 Static Code Quality (cyclomatic + cognitive complexity + module size + nesting + duplication).
+Este plugin conduz um produto desde a captura do briefing em linguagem natural, passando por modelagem multi-lente (**32 lentes** em 9 ondas com 2 decision gates), decisoes arquiteturais estrategicas, congelamento de stack, especificacao executavel (SDD) e implementacao, ate a evolucao incremental — mantendo coerencia entre estrategia, forma, materia e execucao. v1.23.0+ adiciona Lente 32 Static Code Quality (cyclomatic + cognitive complexity + module size + nesting + duplication).
 
 Opera como harness completo: feedforward (cada fase alimenta a seguinte com artefatos estaveis), feedback (cada fase pode devolver a anterior ao detectar lacuna), separacao de papeis (capacidades de captura, modelagem, decisao, especificacao e implementacao distintas), e autorregulacao (ondas, gates e pipeline SDD se auto-verificam).
 
@@ -204,7 +204,7 @@ dimmy-dev/
 ### Fases e fluxo macro
 
 ```
-BRIEFING -> MODELING (8 ondas + 2 gates) -> SDD -> IMPLEMENTING -> EVOLVING
+BRIEFING -> MODELING (9 ondas + 2 gates) -> SDD -> IMPLEMENTING -> EVOLVING
                  |                               |
     Architecture Decision Gate          Stack Decision Gate
     (entre Onda 1 e Onda 2)            (entre Onda 7 e Onda 8)
@@ -243,7 +243,7 @@ BRIEFING -> MODELING (8 ondas + 2 gates) -> SDD -> IMPLEMENTING -> EVOLVING
 │   ├── briefing/                            # Briefing estruturado
 │   │   ├── briefing.md                      # trunk (imutavel apos congelamento). v1.7.0+: briefing-consolidated.md descontinuado.
 │   │   └── branches/{NNN}-{slug}/           # v1.7.0+ pasta numerada — branch-briefing.md + branch-manifest.md
-│   ├── modeling/                            # 8 ondas + phase-2 (cada onda com _dag.md)
+│   ├── modeling/                            # 9 ondas + phase-2 (cada onda com _dag.md)
 │   │   ├── wave-N/                          # trunk
 │   │   └── branches/{NNN}-{slug}/           # v0.4.0+ — modelagem da branch (esparsa). v1.7.0+ pasta numerada.
 │   │       └── wave-N/                      # so para ondas tocadas pela branch
@@ -264,6 +264,7 @@ BRIEFING -> MODELING (8 ondas + 2 gates) -> SDD -> IMPLEMENTING -> EVOLVING
 │   │       └── evals/{run-id}.md            # v1.58.0+ — eval-report ancorado (EDD; run bruto no App)
 │   ├── sdd/                                 # Substrate, deliveries, contracts (golden datasets vivem no App: {slug}-app/evals/datasets/, P15)
 │   │   ├── deliveries/, plans/, tasks/      # trunk
+│   │   ├── model-playbook.md                # v1.59.0+: playbook de selecao de modelo (EDD) — rankings/benchmarks por task_fingerprint (append-only)
 │   │   └── branches/{NNN}-{slug}/           # v0.4.0+. v1.7.0+ pasta numerada.
 │   ├── specs/                               # Specs executaveis
 │   │   └── branches/{NNN}-{slug}/           # v0.4.0+. v1.7.0+ pasta numerada.

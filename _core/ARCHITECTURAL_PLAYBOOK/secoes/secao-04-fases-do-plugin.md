@@ -34,7 +34,7 @@ must_read_together_with:
 ### 4.1. Fluxo de fases
 
 ```
-BRIEFING → MODELING (8 ondas + 2 gates) → SDD → IMPLEMENTING → EVOLVING
+BRIEFING → MODELING (9 ondas + 2 gates) → SDD → IMPLEMENTING → EVOLVING
                 ↑                              ↑
    Architecture Decision Gate          Stack Decision Gate
    (entre Onda 1 e Onda 2)            (entre Onda 7 e Onda 8)
@@ -87,7 +87,7 @@ BRIEFING → MODELING (8 ondas + 2 gates) → SDD → IMPLEMENTING → EVOLVING
 
 ### 4.3. Fase de Modeling
 
-**Objetivo:** Modelar o sistema em **32 lentes** (v1.23.0+) organizadas em 8 ondas com 2 gates, produzindo artefatos documentais no Brain com saída estruturada por lente.
+**Objetivo:** Modelar o sistema em **32 lentes** (v1.23.0+) organizadas em 9 ondas com 2 gates, produzindo artefatos documentais no Brain com saída estruturada por lente.
 
 **Princípio fundamental (v1.13.0+):** Cada lente tem um agente dedicado. O conteúdo canônico de cada lente vive no **MODELING_PORTAL** (`_core/MODELING_PORTAL/core/lens-NN-{slug}/taxonomy.md` + `axis-cross.md`), e é **consultado canonicamente** pelo agente correspondente — taxonomy traz termos canonicos em ingles + filosofia + heuristicas + bibliografia + ferramentas + anti-padroes + conexoes; axis-cross traz eixos + 7 arquetipos canonicos A-G + regras invalidas R1-RN + heuristicas calibracao. O DAG da onda (`_dag.md`) é input estruturado das decisões. **Substrato legado `MODELING_FRAMEWORK.md` foi DEPRECATED em v1.13.0** (preservado para referência histórica, sunset em v2.0.0). A razão da consulta canônica: o agente precisa dominar o contexto canônico para identificar tudo o que é pertinente ao projeto a partir do briefing e das decisões anteriores, e produzir saída estruturada que contemple toda a abrangência possível.
 

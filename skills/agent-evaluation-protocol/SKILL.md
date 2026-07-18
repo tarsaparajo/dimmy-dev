@@ -219,6 +219,14 @@ Padrao consolidado em producao:
 
 Quando ha variantes do agente para comparar — qual modelo coloco no no *planner*? qual versao de prompt entrega melhor resultado? — a metodologia canonica e **prompt x model matrix evaluation**: rodar o mesmo golden dataset sobre cada variante e comparar lado a lado. Sinonimo canonico: **agent configuration sweep**.
 
+**Metodologia (materializada como Model benchmark sweep — `impl-eval-executor` §12.6, v1.59.0+):**
+1. **Candidatos vem do operador (P1).** O operador declara `candidate_models[]` na task (`eval_task_details`); a metodologia nunca inventa candidatos.
+2. **Mesmo golden, mesma rubrica.** Cada candidato roda contra o MESMO golden dataset com os MESMOS evaluators + rubricas multi-judge — so o modelo (ou a variante de prompt) muda. Isola a variavel sob teste.
+3. **Pontuacao multidimensional.** Cada candidato recebe nota nas 4 dimensoes (§4) + metrics operacionais (p95, cost_per_run, regression_rate). Nenhuma dimensao isolada decide — a matriz e lida inteira.
+4. **Agregacao em ranking.** Reusa a maquinaria do §5.5 — **Bradley-Terry / Elo** para consolidar rankings parciais num ranking global dos candidatos. Distincao inegociavel: o multi-judge do §5.5 agrega N **juizes** sobre uma saida; o sweep agrega N **modelos-candidatos** sobre a funcao. O sweep **usa** o multi-judge para pontuar cada candidato sem viés.
+5. **Decisao human-gated + playbook.** O ranking e recomendacao; o `chosen` e decisao do operador (pode pesar custo/latencia/lock-in acima do top-score) com `rationale` registrado. Decisao + ranking + refs sao consolidados no **Model Selection Playbook** (`schemas/quality/model-selection-playbook-schema.md`, artefato `{brain}/sdd/model-playbook.md`), append-only, consultavel por `task_fingerprint` em tarefas futuras similares (`sdd-stochastic`, Lente 21, Stack Gate).
+6. **Reprodutibilidade.** O sweep herda o §7.4 — seeds + model_version registrados em cada eval-report, para o benchmark ser re-executavel e o ranking auditavel.
+
 ### 7.4 Reproducibility e seeds
 
 Pipelines maduros tratam **reproducibility** como invariante operacional: mesmo dataset + mesma versao do agente + mesma versao do modelo + mesma seed deve produzir resultados consistentes. Quando isso falha, distingue *flaky test* (estocasticidade legitima, mitigada por replicacoes N=3 ou N=5 e agregacao) de *real regression* (mudanca sistematica).

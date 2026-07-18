@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
-last_updated: "2026-07-17"
-total_migrations: 72
+last_updated: "2026-07-18"
+total_migrations: 73
 ---
 
 # Migrations Index
@@ -91,6 +91,7 @@ total_migrations: 72
 | 1.55.0 | 1.56.0 | tribunal_protocol_engine_extraction, product_tribunal_strategic_intent_gate, product_tribunal_board_refactor, architecture_tribunal_capability, architecture_tribunal_discipline_skills, completeness_audit_capability, completeness_audit_requirements_elicitation, canonical_topic_remap_architecture_tribunal, canonical_topic_remap_completeness_audit, core_folder_protocol_two_topics, product_vision_architecture_vision_pipeline_wiring, deepen_boundary_map_completeness_sibling | trivial | true |
 | 1.56.0 | 1.57.0 | chain_continuity_bump | trivial | true |
 | 1.57.0 | 1.58.0 | task_status_lifecycle_done, impl_review_report_schema, eval_report_schema, bug_cycle_hardening, golden_home_app_p15, sdd_progress_track_aware_engine_fix, roadmap_lifecycle | trivial | true |
+| 1.58.0 | 1.59.0 | deployment_gate_policy_schema, lens_25_deployment_gate_composition_axis, impl_devops_deploy_gate_materialization, model_selection_playbook_schema, impl_eval_executor_model_benchmark_sweep, task_schema_candidate_models, metadata_quality_thresholds_deploy_gate, waves_8_to_9_wording | trivial | true |
 
 > **Nota (v1.39.0):** a migracao `v1.38.0-to-v1.39.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — a release corrige a descoberta de comandos no Codex (novo handler `skillsAsSkillsAndPrompts` em `engine/providers/codex-home.js`, que emite `.codex/prompts/<name>.md` para as skills invocaveis — superficie do menu `/`) e no Antigravity (`engine/frontmatter.js` injeta `name:` nas skills que nao carregam, corrigindo 51 skills escondidas como `<plugin>:SKILL`), espelhando global-plugins v2.3.1+v2.3.2. Adiciona guard `projection-drift` (name Antigravity) ao `compliance.js` e pre-wipe de `prompts` no driver. Mudanca 100% plugin-side de projecao (`scope: provider_install`); Claude/OpenCode byte-identicos; nenhum substrato materializado muda. Instalacoes existentes devem reprojetar/reinstalar para ganhar `.codex/prompts/` + `name:` no Antigravity. A migracao so preserva a continuidade da cadeia.
 

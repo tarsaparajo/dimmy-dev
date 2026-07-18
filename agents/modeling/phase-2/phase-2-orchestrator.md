@@ -281,7 +281,7 @@ Para fechar, segue um passo-a-passo da pipeline, do briefing à entrega:
 
 **Etapa 11 (Onda 8):** modelar Testes, Evolução, Analytics, Suporte e Static Code Quality (Lente 32), agora com tecnologias concretas. Output: validação, evolução, operação e qualidade estática. Ordem canônica da onda: 8 → 18 → 26 → 30 → 32.
 
-**Saída:** sistema modelado em duas camadas (agnóstica + concreta) com dois conjuntos de ADRs (arquiteturais + tecnológicos) e modelagens completas de 32 lentes, estruturadas em 8 ondas, com gates explícitos protegendo as transições mais sensíveis.
+**Saída:** sistema modelado em duas camadas (agnóstica + concreta) com dois conjuntos de ADRs (arquiteturais + tecnológicos) e modelagens completas de 32 lentes, estruturadas em 9 ondas, com gates explícitos protegendo as transições mais sensíveis.
 
 ## Uma observação honesta sobre a pipeline
 

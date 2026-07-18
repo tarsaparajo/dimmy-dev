@@ -33,6 +33,8 @@ axes_consumed_from_dag:
     options_catalog: "same_as_normal | separate_fast_track | plus_minimal_gates"
   - axis_id: dora_metrics
     options_catalog: "not_tracked | tracked | tracked_with_targets | tracked_actionable"
+  - axis_id: deployment_gate_composition
+    options_catalog: "minimal_exit_code_checks | per_dimension_hard_gates | progressive_with_canary_gates | advisory_first_then_harden"
 ```
 
 Para cada eixo, a lente:
@@ -45,6 +47,10 @@ Para cada eixo, a lente:
 ## Modelagem Detalhada
 
 Release Engineering e Entrega Continua: branching, progressive delivery, DORA, artifact management, rollback, hotfix.
+
+## Deployment Gate Policy (v1.59.0+)
+
+Esta lente produz o `deployment_gate_policy` — o contrato unico de gates de deploy do projeto (applicability-gated, "pontes nao portoes"), conforme `schemas/modeling/deployment-gate-policy-schema.md`. A Lente 25 **compoe** (nao re-decide) as contribuicoes das lentes donas de cada threshold: Lente 8 (coverage), Lente 32 (static quality gate), Lente 12 (can-i-deploy de contrato), Lente 16/`core/security` (SAST/P0), Lente 21/EDD (eval thresholds via `metadata#quality_thresholds.deploy_gate`) e a propria Lente 25 (canary/rollback/DORA). O eixo `deployment_gate_composition` do DAG decide a **postura**; o policy resultante e materializado pelo `impl-devops` como required-check de CI que bloqueia a **promocao** a producao (nunca o `apply`, que segue human-gated). Preview consultivo pelo `/readiness launch`.
 
 ## Referencias Cruzadas Esperadas
 
@@ -62,3 +68,4 @@ Esta lente requer fase 2 apos Stack Decision Gate. Na fase 2, o campo `phase_2_d
 1. Herda todas as regras de `lens-output-schema.md`.
 2. Eixos de decisao consumidos do DAG devem ser registrados em `decision_axes[]` (schema base) com `chosen_option` espelhando a escolha do `_dag.md` da onda. Reabertura local de eixo nao e permitida.
 3. Referencias cruzadas esperadas devem ser verificadas quando as lentes referenciadas existirem.
+4. **`deployment_gate_policy` (v1.59.0+):** quando o projeto tem superficie de deploy, a lente produz o `deployment_gate_policy` conforme `schemas/modeling/deployment-gate-policy-schema.md` — applicability-gated (so entra gate cuja dimensao o projeto tem; "pontes nao portoes"), com `threshold_ref` sempre apontando a decisao da lente dona (nunca re-decide, P3). Projeto sem superficie de deploy: `deployment_gate_policy: null`.

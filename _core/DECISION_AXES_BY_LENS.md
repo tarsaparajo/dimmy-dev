@@ -1395,6 +1395,7 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Build provenance attestation (v1.13.0+):** nao / opt-in / sistemic (in-toto + Tekton Chains + Sigstore Rekor).
 - **Auto-rollback policy (v1.13.0+):** nao / opt-in / sistemic (SLO burn rate threshold triggers automatic rollback).
 - **Release notes automation (v1.13.0+):** nao / manual / semantic-release automated / Release Please Google / Changesets monorepo.
+- **Deployment gate composition (v1.59.0+):** minimal exit-code checks / per-dimension hard gates / progressive-with-canary-gates / advisory-first then harden.
 
 ### Lente 19 — Custo e Unit Economics
 - **Granularidade unit economics:** custo total / por request / por tenant / por feature / por jornada / por jornada de usuario.

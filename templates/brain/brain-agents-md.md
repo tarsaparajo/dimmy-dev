@@ -39,7 +39,7 @@ graph_entry_points:
 ├── AGENTS.md                # Este arquivo — mapa de navegacao (CLAUDE.md symlink -> AGENTS.md)
 ├── briefing/
 │   └── briefing.md          # Briefing trunk (vazio — aguardando /ingest)
-├── modeling/                # 32 lentes em 8 ondas + phase-2 (vazio)
+├── modeling/                # 32 lentes em 9 ondas + phase-2 (vazio)
 ├── gates/                   # ADRs dos gates Architecture + Stack (vazio)
 ├── sdd/                     # Deliveries, plans, tasks (vazio)
 ├── specs/                   # Specs executaveis (vazio)

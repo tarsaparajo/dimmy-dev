@@ -178,6 +178,8 @@ Convencao de aplicabilidade: dominios `(1)`-`(6)` e `(9)`-`(10)` sao **quase uni
 - O gate de eval do componente estocastico esta wired no CI, ou so roda manual?
 
 > Para detalhamento na modelagem (Lente 25 — Release + Lente 32 — Static Code Quality + Lente 8 — Tests): thresholds concretos, provider de CI, politica de flakiness.
+>
+> **Deployment Gate Policy (v1.59.0+).** A postura de gates que este dominio declara (required checks, gate de eval, thresholds de qualidade) e **formalizada** no `deployment_gate_policy` da Lente 25 (`schemas/modeling/deployment-gate-policy-schema.md`) — o contrato unico, applicability-gated, por dimensao (deterministico + estocastico) — e **enforçada** pelo `impl-devops` como required-check que bloqueia a promocao a producao. Fecha a cadeia briefing (postura de gates aqui) -> modelagem (contrato na Lente 25) -> implementacao (gate materializado no CD). O readiness `launch` e o preview consultivo do mesmo contrato.
 
 ---
 

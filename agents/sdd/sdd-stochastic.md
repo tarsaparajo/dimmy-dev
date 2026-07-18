@@ -87,6 +87,10 @@ Quando `core/harness/` foi canonizado, os 5 artefatos abaixo derivam do **contra
 
 Politica canonica de `core/`: **em divergencia, o `core/` prevalece**. Sem `core/harness/` canonizado, este passo e no-op — o agente deriva da Lente 21 como antes.
 
+## Consulta ao Model Selection Playbook (v1.59.0+, consultiva)
+
+Quando a fronteira estocastica especifica um agente cuja **funcao** ja pode ter lastro empirico, consultar o `model-playbook` (`{brain}/sdd/model-playbook.md`, `schemas/quality/model-selection-playbook-schema.md`) por `task_fingerprint` similar (mesmo `architectural_pattern` + `eval_dimensions` sobrepostas). Havendo entrada, **sugerir** o modelo com melhor lastro para a funcao — recomendacao consultiva (P1: o operador decide; Lente 21 right-sizing + ADR de LLM do Stack Gate continuam as fontes). Sem playbook ou sem match, no-op — o agente deriva da Lente 21 como antes. Quando a fatia justifica um benchmark novo, declarar `candidate_models[]` no `eval_task_details` da task para o `impl-eval-executor` rodar o Model benchmark sweep (§12.6) e alimentar o playbook.
+
 ## 5 Artefatos Obrigatorios
 
 ### 1. Contrato de saida da camada estocastica

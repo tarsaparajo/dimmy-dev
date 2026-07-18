@@ -1,13 +1,13 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.58.0
+**Versao do plugin:** v1.59.0
 
 ## Visao Geral
 
 Dimmy Dev e um plugin **multi-provider** (roda nativamente em **Claude Code, OpenCode, Codex CLI e Antigravity** — v1.29.0+) que muda como voce constroi software. Em vez de pular do briefing direto para o codigo, ele guia voce por cinco fases que se alimentam — cada fase produz artefatos estaveis para a proxima e pode devolver a anterior quando detecta lacuna.
 
 1. **Briefing** — voce descreve o produto em linguagem natural; o plugin estrutura, sugere expansoes, detecta lacunas.
-2. **Modelagem** — **32 lentes** em 8 ondas + 2 decision gates (Architecture, Stack) modelam o produto sob multiplas dimensoes. v1.23.0+ adiciona Lente 32 Static Code Quality (cyclomatic + cognitive complexity + module size + nesting + duplication).
+2. **Modelagem** — **32 lentes** em 9 ondas + 2 decision gates (Architecture, Stack) modelam o produto sob multiplas dimensoes. v1.23.0+ adiciona Lente 32 Static Code Quality (cyclomatic + cognitive complexity + module size + nesting + duplication).
 3. **SDD (Spec-Driven Development)** — o plugin recorta fatias entregaveis, escreve specs com BDD/contratos, decompoe em tasks.
 4. **Implementacao** — implementacao test-first sob contrato da spec, com revisao automatica.
 5. **Evolucao** — features, fixes e branches paralelas com propagacao controlada.
@@ -38,7 +38,7 @@ O hook de reverse-link (`hooks/brain_reverse_link_hook.py`) e **unico e provider
 
 ### Pipeline de Ondas
 
-As **32 lentes** de modelagem sao organizadas em 8 ondas, da mais abstrata (posicionamento) a mais concreta (suporte ao usuario). Cada onda foca um aspecto:
+As **32 lentes** de modelagem sao organizadas em 9 ondas, da mais abstrata (posicionamento) a mais concreta (suporte ao usuario). Cada onda foca um aspecto:
 
 | Onda | Foco | Lentes |
 |------|------|--------|
@@ -562,6 +562,8 @@ Familia transversal de capacidades para produtos com front-end, orquestrada por 
 #### 1.7.9. Eval-Driven Development (EDD) — `impl-eval-executor`
 
 Disciplina canonica paralela ao TDD para componentes estocasticos. Executor `impl-eval-executor` e **paralelo** ao `impl-executor` (TDD), acionado pelo `impl-orchestrator` quando slice-spec declara `evaluation_required: true`.
+
+**Model benchmark sweep + playbook (v1.59.0+).** Quando o operador declara `candidate_models[]` numa task, o `impl-eval-executor` roda o **Model benchmark sweep**: o MESMO golden dataset sobre cada modelo-candidato, pontuado pelas 4 dimensoes + metrics, ranqueado via Bradley-Terry/Elo (distinto do multi-judge — la sao N juizes sobre UMA saida; aqui sao N modelos sobre a MESMA funcao). A escolha e **human-gated** (o operador decide — pode pesar custo/latencia acima do top-score) e fica registrada no **Model Selection Playbook** (`{brain}/sdd/model-playbook.md`), append-only e consultavel por `task_fingerprint` — `sdd-stochastic`, Lente 21 (right-sizing) e o Stack Gate (ADR de LLM) consultam-no para dar lastro empirico a escolha de modelo em tarefas futuras semelhantes.
 
 **Distincao canonica TDD vs EDD:**
 

@@ -140,6 +140,17 @@ Ler os ADRs do Stack Gate para a plataforma concreta (arquetipo D1 confirmado + 
 - Config de CD/GitOps conforme parte 04: promotion entre ambientes, progressive delivery (canary/blue-green — semantica em system-planes parte 05), rollback automatizado por metrica, feature-flag wiring.
 - Estado desejado declarado (GitOps) quando o arquetipo pede.
 
+### 7.5. Materializar o deployment-gate enforçado (dominio ci-quality-gates, v1.59.0+)
+
+Quando a Lente 25 modelou um `deployment_gate_policy` (`modeling/wave-7/lens-25-release-engineering.md`, schema `schemas/modeling/deployment-gate-policy-schema.md`), materializar o contrato como um **gate de promocao enforçado** no CD — um job `deploy-gate` (ou `can-i-deploy`) em `{slug}-app/.github/workflows/` (ou equivalente) que agrega os required-checks das dimensoes `applicable: true`:
+
+- Para cada gate `blocking: hard` aplicavel, wire o `check_binding` como required status check / step com exit-code que **bloqueia a promocao** quando o threshold nao e cumprido. Resolver o `threshold_value` da lente dona via `threshold_ref` (coverage=Lente 8, static_quality=Lente 32, eval=`metadata#quality_thresholds.deploy_gate`, contract=Lente 12, sast/P0=`core/security`). Escrever o `threshold_value` resolvido de volta no policy.
+- Gates estocasticos (eval_regression / eval_latency / eval_adversarial / guardrail_score): **referenciar** `ci/eval_workflow.yaml` (do `impl-eval-executor`) como step do deploy-gate SEM reescreve-lo — o gate le `eval-report.verdict`/`metrics` e reprova se fora do threshold declarado.
+- Gates `advisory`: emitir warning nao-bloqueante (com o `advisory_rationale` no log), nunca bloquear.
+- Preencher `materialization.workflow_ref` + `materialization.materialized: true` no policy (proposta via output ao orchestrator / Rota 4, nunca escrita direta no Brain fora do human-gate).
+
+**Fronteira inegociavel (P1 + invariante devops):** o deploy-gate bloqueia a **promocao / required-check** que precede o deploy — **NUNCA aplica infra nem executa o deploy real** (human-gated, fora deste agente). O ladder (§10) segue parando no plan/dry-run. Um deploy-gate que dispare `apply`/deploy incorre no mesmo bloqueio da §10.
+
 ### 8. Config de ambientes + wiring de secrets (dominio config-secrets-supply-chain)
 
 - Config por ambiente como config-as-code versionada; `.env.example` documentando as chaves (nunca valores).

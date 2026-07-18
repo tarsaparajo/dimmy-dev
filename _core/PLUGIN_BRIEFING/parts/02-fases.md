@@ -17,7 +17,7 @@ reading_contract: fragment_of_cohesive_set
 
 # Fases do Plugin
 
-A pipeline opera em fases sequenciais com **fluxo bidirecional** — cada fase pode devolver a anterior ao detectar lacuna. As fases sao: **Briefing → Modelagem (8 ondas + 2 gates + Fase 2) → Especificacao Executavel → Implementacao → Evolucao**.
+A pipeline opera em fases sequenciais com **fluxo bidirecional** — cada fase pode devolver a anterior ao detectar lacuna. As fases sao: **Briefing → Modelagem (9 ondas + 2 gates + Fase 2) → Especificacao Executavel → Implementacao → Evolucao**.
 
 ## Fase de Briefing
 
@@ -39,7 +39,7 @@ Quando o briefing cresce e o arquivo narrativo cruza o limite operacional de lei
 
 ## Fase de Modelagem
 
-A modelagem ocorre em **8 ondas mais 2 decision gates intermediarios e uma Fase 2 pos-Stack Gate**, totalizando **32 lentes** consolidadas (v1.23.0+). Cada lente cobre uma dimensao do produto (dominio, comportamento, eventos, dados, sistemas, acoplamento, times, integracoes, variabilidade, estrutural, experiencia, superficies, UI macro, componentes, conteudo, orquestracao, harness IA, observabilidade, plataforma, release, custo, testes, evolucao, analytics, suporte, **static code quality**, posicionamento, requisitos, oportunidades, governanca, privacy, riscos).
+A modelagem ocorre em **9 ondas mais 2 decision gates intermediarios e uma Fase 2 pos-Stack Gate**, totalizando **32 lentes** consolidadas (v1.23.0+). Cada lente cobre uma dimensao do produto (dominio, comportamento, eventos, dados, sistemas, acoplamento, times, integracoes, variabilidade, estrutural, experiencia, superficies, UI macro, componentes, conteudo, orquestracao, harness IA, observabilidade, plataforma, release, custo, testes, evolucao, analytics, suporte, **static code quality**, posicionamento, requisitos, oportunidades, governanca, privacy, riscos).
 
 **Fonte canonica de cada lente (v1.13.0+):** o **Portal de Modelagem** em `_core/MODELING_PORTAL/core/lens-NN-{slug}/`. Cada lente tem dois artefatos canonicos consultaveis: `taxonomy.md` (termos canonicos em ingles + filosofia + heuristicas + bibliografia + ferramentas + anti-padroes + conexoes com outras lentes) e `axis-cross.md` (eixos de decisao + 7 arquetipos canonicos A-G + regras de combinacao invalida R1-RN + heuristicas de calibracao). O substrato legado `_core/MODELING_FRAMEWORK.md` foi deprecated em v1.13.0 (sunset em v2.0.0) — preservado apenas para referencia historica. Os eixos de decisao sao sincronizados bidirecionalmente entre `axis-cross.md` de cada lente e o catalogo consolidado `_core/DECISION_AXES_BY_LENS.md`, seguindo o `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`.
 

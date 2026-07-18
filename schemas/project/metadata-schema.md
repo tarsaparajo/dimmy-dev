@@ -194,6 +194,11 @@ quality_thresholds:                 # opcional
     high: integer                   # default canonico: 5
   consecutive_broken_runs:
     critical: integer               # default canonico: 2
+  deploy_gate:                      # opcional v1.59.0+ — thresholds estocasticos do deployment_gate_policy (Lente 25)
+    regression_rate_max: number     # ex: 0.05 — regression rate maxima do eval para promover a producao
+    p95_latency_max_ms: integer     # ex: 2000 — p95 de latencia maxima do componente estocastico
+    adversarial_pass_rate_min: number  # ex: 0.90 — taxa minima de aprovacao no golden adversarial
+    guardrail_score_min: number     # ex: 0.80 — score minimo do guardrail estocastico (quando aplicavel)
 ```
 
 ---
@@ -237,7 +242,7 @@ quality_thresholds:                 # opcional
     - **Default:** branches recem-criadas tem ambos os flags como `null` (nao `false`) — distincao entre "ainda viva" e "explicitamente arquivada".
 17. **`quality_thresholds` (v0.13.0+) e opcional.** Quando ausente, agentes consumidores (`wave-reviewer`, `gap-radar`, `spec-reviewer`, `brain-trend`) usam thresholds canonicos definidos em `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.7. Quando presente, **cada subcampo** declarado sobrescreve o canonico; subcampos ausentes mantem default. Ex.: declarar apenas `consecutive_stale_runs.high: 5` mantem `consecutive_stale_runs.critical: 6` (canonico). Caso de uso: projeto com cadencia diferente do default (sprint quinzenal vs daily) — eleva `high` para 5 e `critical` para 10 para nao gerar criticals espurios.
 
-18. **Invariante de monotonicidade de `quality_thresholds` (v0.15.0+ — validacao forte).** Para cada par (`high`, `critical`) declarado em `quality_thresholds`, a relacao `0 < high < critical` deve ser **estritamente** satisfeita. Subcampos `total_stale_episodes.high` e `consecutive_broken_runs.critical` (singletons sem par no canonico) devem ser inteiros positivos. **Toda agente consumidor (`wave-reviewer`, `spec-reviewer`, `gap-radar`, `brain-trend`) DEVE validar esta invariante como pre-requisito de init**, antes de qualquer scan ou leitura do snapshot. Casos de quebra que abortam operacao com mensagem clara e instrucao de correcao:
+18. **Invariante de monotonicidade de `quality_thresholds` (v0.15.0+ — validacao forte).** Para cada par (`high`, `critical`) declarado em `quality_thresholds`, a relacao `0 < high < critical` deve ser **estritamente** satisfeita. Subcampos `total_stale_episodes.high` e `consecutive_broken_runs.critical` (singletons sem par no canonico) devem ser inteiros positivos. O sub-bloco `deploy_gate` (v1.59.0+) **NAO participa** desta invariante — seus campos sao thresholds absolutos de metrica (maximos/minimos), nao pares `high`/`critical`; cada um deve ser um numero positivo (taxas em `[0,1]`, latencia em ms `> 0`). **Toda agente consumidor (`wave-reviewer`, `spec-reviewer`, `gap-radar`, `brain-trend`) DEVE validar esta invariante como pre-requisito de init**, antes de qualquer scan ou leitura do snapshot. Casos de quebra que abortam operacao com mensagem clara e instrucao de correcao:
     - `high >= critical` em qualquer par: ex. `consecutive_stale_runs: { high: 6, critical: 6 }` ou `{ high: 7, critical: 6 }`. Severidade: `error_init`. Razao: descaracteriza escalada — findings nao podem ser ao mesmo tempo `high` e nao-`critical`.
     - `high <= 0` ou `critical <= 0`: severidade `error_init`. Razao: thresholds nao-positivos invertem a logica de contagem de runs consecutivos.
     - `critical: 0` (mascara desabilitada): severidade `error_init`. Razao: zerar `critical` desabilita silenciosamente a deteccao de drift cronico — agentes passariam a aceitar findings criticos como triviais (cenario de bypass do principio "fonte da verdade"). Para desabilitar threshold, **remover o subcampo** ao inves de zera-lo (ausencia → fallback canonico).

@@ -168,6 +168,7 @@ Gerar o output conforme o schema da lente, incluindo:
 - Cross-references.
 - Detected gaps.
 - Data flow at this level.
+- **Deployment Gate Policy (v1.59.0+):** quando o projeto tem superficie de deploy, produzir o `deployment_gate_policy` (`schemas/modeling/deployment-gate-policy-schema.md`) — **compor** (nao re-decidir) via grafo as contribuicoes das lentes donas de cada threshold (Lente 8 coverage, Lente 32 static quality, Lente 12 contract, Lente 16/`core/security` SAST/P0, Lente 21/EDD eval via `metadata#quality_thresholds.deploy_gate`) dentro da postura decidida no eixo `deployment_gate_composition` do DAG. Applicability-gated: so entra o gate cuja dimensao o projeto efetivamente tem ("pontes nao portoes"). O `impl-devops` materializa este policy como required-check de CI que bloqueia a promocao a producao. Projeto sem superficie de deploy: `deployment_gate_policy: null`.
 
 ### 7. Gravar
 Salvar em `{slug}-brain/modeling/wave-7/lens-25-release-engineering.md`.

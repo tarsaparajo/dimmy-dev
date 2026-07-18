@@ -280,7 +280,7 @@ Ate v1.57.0 o enum aceitava shadow/canary mas **nenhum output era materializado*
 - `{slug}-app/online/canary_policy.yaml` (canary): rollout gradual com gates de metrica (rollback automatico se regressao/erro acima do limiar).
 - `{slug}-app/online/drift_monitor.{ext}` (stub): monitora distribuicao de entrada/saida vs baseline; alerta ao desviar.
 
-**Nota de doutrina (v1.58.0+):** checkpointing / replay / time-travel (`agent-evaluation-protocol` §10) e comparative benchmarking / prompt-x-model matrix (§7.3) sao **biblioteca de referencia consumida contextualmente** — materializados quando a stack/framework os suporta e a postura os exige, nao passos obrigatorios deste agente. O agente materializa o que a postura declarada pede; o protocolo cobre o espaco completo.
+**Nota de doutrina (v1.58.0+; estendida v1.59.0+):** checkpointing / replay / time-travel (`agent-evaluation-protocol` §10) e comparative benchmarking / prompt-x-model matrix (§7.3) sao **biblioteca de referencia consumida contextualmente** — materializados quando a stack/framework os suporta e a postura os exige, nao passos obrigatorios deste agente. O agente materializa o que a postura declarada pede; o protocolo cobre o espaco completo. **v1.59.0+:** quando o operador declara `candidate_models[]` na task (`eval_task_details`), o comparative benchmarking (§7.3) deixa de ser so referencia e vira o **Model benchmark sweep** materializado (§12.6) — ranqueia os candidatos e anexa a decisao ao `model-playbook` (`schemas/quality/model-selection-playbook-schema.md`).
 
 ### 11. Materializar CI/CD workflow
 
@@ -290,10 +290,10 @@ Ate v1.57.0 o enum aceitava shadow/canary mas **nenhum output era materializado*
 11.2. Roda eval suite sobre golden dataset completo.
 11.3. Compara contra baseline (commit anterior em main).
 11.4. Thresholds canonicos:
-- `regression_rate > 0.05` — bloqueia merge.
-- `cost_per_eval > threshold_absoluto` — bloqueia merge.
-- `p95_latency > slo_producao` — bloqueia merge.
-- `adversarial_pass_rate < threshold_seguranca` — bloqueia merge.
+- `regression_rate > metadata#quality_thresholds.deploy_gate.regression_rate_max` (lar canonico v1.59.0+; default 0.05) — bloqueia merge.
+- `cost_per_eval > eval_task_details.pass_thresholds.cost_per_eval_max_usd` — bloqueia merge.
+- `p95_latency > metadata#quality_thresholds.deploy_gate.p95_latency_max_ms` (lar canonico v1.59.0+; fallback `pass_thresholds.p95_latency_max_ms`) — bloqueia merge.
+- `adversarial_pass_rate < metadata#quality_thresholds.deploy_gate.adversarial_pass_rate_min` (lar canonico v1.59.0+; fallback `pass_thresholds.adversarial_pass_rate_min`) — bloqueia merge.
 - Outras metricas degradadas em tolerancia: warning com ack explicito.
 
 11.5. Multi-judge majority configurado.
@@ -323,6 +323,17 @@ Ate v1.57.0 o enum aceitava shadow/canary mas **nenhum output era materializado*
 - `traces/` — OpenTelemetry GenAI Semantic Conventions.
 - `judge_logs/` — input + output + rationale de cada juiz.
 - `failures.json` — exemplos que falharam + diff vs golden.
+
+### 12.6. Model benchmark sweep (condicional — quando a task declara `candidate_models[]`) — v1.59.0+
+
+Materializa o comparative benchmarking do §7.3 do protocolo (`prompt x model matrix`) quando — e **somente quando** — o operador declarou `candidate_models[]` em `task.eval_task_details` (P1 — candidatos sao do operador, nunca inventados). Distinto do multi-judge (N juizes reduzindo viés sobre UMA saida): aqui sao **N modelos-candidatos** para a MESMA funcao do agente, ranqueados entre si.
+
+1. **Lookup antes de rodar.** Se o `model-playbook` (`{brain}/sdd/model-playbook.md`) ja tem entrada com `task_fingerprint` similar (mesmo `architectural_pattern` + `eval_dimensions` sobrepostas), apresentar a recomendacao com lastro empirico — o operador pode dispensar o sweep e aceitar o modelo ja validado (consultivo).
+2. **Rodar o MESMO golden dataset sobre cada candidato.** Reusar o pipeline dos passos 7-12 (evaluators + rubricas multi-judge + suite) trocando apenas o modelo sob teste. Respeitar `eval_budget_per_run` (12.1-12.3) somado sobre os candidatos — abortar com human-gate se estourar.
+3. **Pontuar cada candidato** pelas 4 dimensoes EDD + metrics (p95, cost_per_run, regression_rate).
+4. **Ranquear** via Bradley-Terry/Elo (mesma maquinaria do §5.5 do protocolo, aqui aplicada a modelos-candidatos).
+5. **Gravar um eval-report por candidato** em `reviews/evals/{run-id}.md` (passo 13.5) — um run bruto por candidato em `{slug}-app/evals/runs/` (P15).
+6. **Anexar a decisao ao playbook** (`schemas/quality/model-selection-playbook-schema.md`): nova entrada append-only com `task_fingerprint`, `candidates`, `scores`, `ranking`, `eval_report_refs[]` e `chosen` — o **`chosen` e human-gated (P1)**: apresentar o ranking ao operador, que decide (pode pesar custo/latencia acima do top-score) e registra o `rationale`.
 
 ### 13. Reportar ao impl-orchestrator
 

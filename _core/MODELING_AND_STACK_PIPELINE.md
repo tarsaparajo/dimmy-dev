@@ -14,7 +14,7 @@ Um quarto princípio justifica o Architecture Decision Gate:
 
 **4. Forma antes de conteúdo, mas depois de moldura.** Decisões arquiteturais estratégicas — monolito vs microsserviços, multi-tenant vs single-tenant, headless vs acoplado, mapa de superfícies — não podem ser feitas a partir do briefing puro porque ele não tem informação suficiente; mas também não podem ser deixadas para depois da modelagem semântica porque elas restringem o que é modelável. Existe uma janela específica em que essas decisões têm informação suficiente sem ter custo retroativo: depois do enquadramento estratégico (Onda 0) e da moldura de risco (Onda 1), antes do núcleo semântico (Onda 2). O Architecture Decision Gate ocupa exatamente essa janela.
 
-## O fluxo em oito ondas com dois gates
+## O fluxo em nove ondas com dois gates
 
 A estrutura geral fica assim:
 
@@ -22,7 +22,7 @@ A estrutura geral fica assim:
 Onda 0 → Onda 1 → [ARCHITECTURE DECISION GATE] → Onda 2 → Onda 3 → Onda 4 → Onda 5 → Onda 6 → Onda 7 → [STACK DECISION GATE] → Onda 8
 ```
 
-> **Convenção de contagem.** A numeração operacional das ondas é `wave-0`..`wave-8` (nove pastas no Brain); a prosa canônica do plugin usa "oito ondas" como nome histórico consolidado do fluxo (a Onda 0 é o enquadramento estratégico, não contabilizado no rótulo). A fonte operacional é sempre a numeração 0-8.
+> **Convenção de contagem.** A pipeline tem **nove ondas** — `wave-0`..`wave-8` (nove pastas no Brain; a Onda 0 é o enquadramento estratégico). A fonte operacional é sempre a numeração 0-8.
 
 Cada onda e antecedida por um **Decision Axes Gate (DAG)** e seguida por um **Wave Review** consultivo:
 
@@ -185,6 +185,8 @@ Orquestração e Harness são especialmente sensíveis ao que o Gate decidiu na 
 
 Plataforma modela topologia de rede, IaC como disciplina, multi-região, primitivas — *agnóstica em escolha de provedor mas explícita em decisões estruturais* (este é o ponto mais sutil do framework). Release Engineering modela branching, cadência, progressive delivery, DORA metrics — sem escolher GitHub Actions vs GitLab CI. Custo modela unit economics, FinOps, custo por 1000 requests de LLM — com ranges estimados por ordem de grandeza, sem preço final de provedor.
 
+Release Engineering também **compõe a política de gates de deploy** do projeto (`deployment_gate_policy`, v1.59.0+): quais gates guardam a promoção a produção, applicability-gated por dimensão (determinística — testes, cobertura, qualidade estática, contrato, SAST, build; estocástica — regressão de eval, latência, adversarial, guardrail; cross — DoD, P0 de segurança, canary burn-rate, rollback), referenciando os thresholds das lentes donas (Lente 8, 32, 12, 16/security, 21/EDD) sem re-decidi-los. É *ponte não portão* — só entra o gate cuja dimensão o projeto efetivamente tem. O `impl-devops` materializa esse contrato como required-check que bloqueia a promoção a produção (o `apply` real segue human-gated); o `/readiness launch` é o preview consultivo. Contrato: `schemas/modeling/deployment-gate-policy-schema.md`.
+
 Release Engineering ganha complexidade adicional pela presença de múltiplas superfícies, cada uma com seu ciclo de release próprio. Web atualiza no F5; mobile depende de aprovação de loja; extensão depende de review da Chrome Web Store ou Firefox Add-ons; desktop pode ter auto-update próprio mas exige assinatura de código e notarização (Apple notarization, Windows code signing); plugin WordPress depende de aprovação no diretório oficial WordPress.org se for distribuído lá, ou tem distribuição própria; webhook receivers atualizam com seu serviço. A Onda 7 modela essa coreografia de releases ainda em nível agnóstico — qual é a estratégia de release coordenado entre superfícies, qual o tempo aceitável de fragmentação de versão em produção, qual a política de breaking change da API que serve N superfícies — sem escolher ferramenta concreta. Custo também muda: cada superfície tem economia diferente (mobile com IAP tem comissão de 15-30% da loja; extensão pode ter limite de uso de quotas do browser; plugin WordPress pode ter modelo de licença anual; web tem custo de banda e CDN; webhook receivers têm custo de garantia de entrega).
 
 ### Stack Decision Gate
@@ -311,7 +313,7 @@ Para fechar, segue um passo-a-passo da pipeline, do briefing à entrega:
 
 **Etapa 11 (Onda 8):** modelar Testes, Evolução, Analytics, Suporte, **Static Code Quality (v1.23.0+)**, agora com tecnologias concretas (Fase 2 da Lens 32 obrigatória desde v1.26.0+). Output: validação, evolução, operação humana e qualidade estática.
 
-**Saída:** sistema modelado em duas camadas (agnóstica + concreta) com dois conjuntos de ADRs (arquiteturais + tecnológicos) e modelagens completas de **32 lentes (v1.23.0+)**, estruturadas em 8 ondas, com gates explícitos protegendo as transições mais sensíveis.
+**Saída:** sistema modelado em duas camadas (agnóstica + concreta) com dois conjuntos de ADRs (arquiteturais + tecnológicos) e modelagens completas de **32 lentes (v1.23.0+)**, estruturadas em 9 ondas, com gates explícitos protegendo as transições mais sensíveis.
 
 ## Uma observação honesta sobre a pipeline
 

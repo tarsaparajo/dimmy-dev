@@ -150,6 +150,10 @@ Para cada uma das 15 lentes que precisam de Fase 2:
 4. Aguardar decisao do usuario.
 5. Registrar ADR tecnologico amarrado ao ADR arquitetural.
 
+#### Lembrete condicional de Model Playbook (v1.59.0+)
+
+Quando a decisao de stack toca **LLM/modelo** (Lente 21 — Postura LLM, provider, self-hosted) e o `model-playbook` (`{brain}/sdd/model-playbook.md`, `schemas/quality/model-selection-playbook-schema.md`) ja tem entradas, o gate **consulta** o playbook por `task_fingerprint` das funcoes agenticas do projeto — o ADR de LLM ganha **lastro empirico** (qual modelo pontuou melhor para funcao similar) alem da heuristica. Consultivo (P1): o playbook informa o racional do ADR; a decisao permanece do operador. Sem playbook, o gate decide por modelagem como antes.
+
 #### Lembrete condicional de Storybook (v1.49.0+)
 
 Quando a decisao da Lente 7 (Componentes) — cruzada com a Lente 31 (Superficies) — inclui **web client** (framework web concreto: React, Next, Vue, Nuxt, Svelte, SvelteKit, Astro, Solid, etc.), o gate **DEVE surfar explicitamente a decisao de Storybook** dentro do ADR de design tooling da Lente 7. Nao e opcional silenciar: catalogo de componente e decisao de stack, e esquece-la aqui e o modo de falha historico.
@@ -306,7 +310,7 @@ Para fechar, segue um passo-a-passo da pipeline, do briefing à entrega:
 
 **Etapa 11 (Onda 8):** modelar Testes, Evolução, Analytics, Suporte, agora com tecnologias concretas. Output: validação, evolução e operação.
 
-**Saída:** sistema modelado em duas camadas (agnóstica + concreta) com dois conjuntos de ADRs (arquiteturais + tecnológicos) e modelagens completas de 32 lentes, estruturadas em 8 ondas, com gates explícitos protegendo as transições mais sensíveis.
+**Saída:** sistema modelado em duas camadas (agnóstica + concreta) com dois conjuntos de ADRs (arquiteturais + tecnológicos) e modelagens completas de 32 lentes, estruturadas em 9 ondas, com gates explícitos protegendo as transições mais sensíveis.
 
 ## Uma observação honesta sobre a pipeline
 

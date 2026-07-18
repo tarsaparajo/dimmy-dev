@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.58.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.59.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -24,7 +24,7 @@ Dimmy Dev conduz um produto do briefing à evolução incremental, mantendo uma 
 ## Pipeline
 
 ```
-Briefing → Modeling (8 ondas + 2 gates) → SDD → Implementing → Evolving
+Briefing → Modeling (9 ondas + 2 gates) → SDD → Implementing → Evolving
                                                                     ↕
                                                             (loops aninhados)
 ```
@@ -36,7 +36,7 @@ Briefing → Modeling (8 ondas + 2 gates) → SDD → Implementing → Evolving
 | Fase | O que faz | Agentes |
 |------|-----------|---------|
 | **Briefing** | Captura a visão do produto + auditoria de profundidade (`/deepen`) + capacidades transversais (Product/Architecture Vision, Harness, System Planes, Data Vision, DevOps, Security, grupo de Design) + loops de crítica/completude (Product/Architecture Tribunal, Completeness Audit). | 21 |
-| **Modeling** | 32 lentes em 8 ondas + 2 decision gates. | 37 |
+| **Modeling** | 32 lentes em 9 ondas + 2 decision gates. | 37 |
 | **SDD** | Spec-Driven Development: specs, planos, tasks. | 4 |
 | **Implementing** | Execução test-first (TDD) + Eval-Driven Development (EDD) + materialização de entrega (DevOps). | 7 |
 | **Quality** | Revisão de ondas e specs + ciclo de QA estruturado. | 5 |
@@ -114,6 +114,8 @@ Na fase de implementação, o **`impl-orchestrator`** coordena por task: enrique
 ```
 
 O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder** (fmt/lint → validate → plan/dry-run → policy) e **nunca aplica em infra real** — o deploy é human-gated fora do agente. O `impl-reviewer` audita fidelidade ao que foi canonizado (findings `*_fidelity_gap`), e o ciclo de QA (`/qa`) executa planos derivados da spec com captura de evidências.
+
+Quando a Lente 25 desenhou uma **política de gates de deploy** (`deployment_gate_policy` — applicability-gated por dimensão, determinística + estocástica, *pontes não portões*), o `impl-devops` a materializa como um **required-check de CI que bloqueia a promoção a produção** se qualquer gate obrigatório falhar (o `apply` real segue human-gated); o `/readiness launch` é o preview consultivo desse gate. Na EDD, quando o operador fornece **modelos-candidatos** para uma função estocástica, o `impl-eval-executor` roda um **benchmark** entre eles, ranqueia por evidência e registra a escolha num **model-playbook** consultável por tarefas futuras semelhantes.
 
 Toda verdade que o código será cobrado entra já no tempo de spec — direção de arte, contratos transversais, postura de entrega, prova empírica canonizada e o esqueleto estrutural dos wireframes —, para que a spec que o operador aprova não seja cega ao que o reviewer verifica depois. O ciclo de QA deriva seu plano também do **Definition of Done** da fatia, não apenas dos cenários e critérios de aceite; e o `impl-reviewer` confere cada critério de aceite contra o teste ou a avaliação que o cobre.
 

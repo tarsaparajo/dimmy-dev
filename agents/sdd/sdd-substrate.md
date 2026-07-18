@@ -106,7 +106,7 @@ Ao gravar `{slug}-brain/sdd/substrate.md`, declarar no frontmatter `sources: [<l
 
 ## 0. Posicionamento do documento
 
-Este documento descreve a **camada de execução** que opera sobre a pipeline macro de modelagem. O Spec-Driven Development (SDD) aqui não é um regime auto-suficiente: ele consome como entrada autoritativa o resultado consolidado das oito ondas de modelagem, dos dois Gates (Architecture Decision Gate e Stack Decision Gate) e da fase 2 das lentes que a exigem. Sem esses artefatos disponíveis em forma estável, o SDD não tem matéria-prima para operar.
+Este documento descreve a **camada de execução** que opera sobre a pipeline macro de modelagem. O Spec-Driven Development (SDD) aqui não é um regime auto-suficiente: ele consome como entrada autoritativa o resultado consolidado das nove ondas de modelagem, dos dois Gates (Architecture Decision Gate e Stack Decision Gate) e da fase 2 das lentes que a exigem. Sem esses artefatos disponíveis em forma estável, o SDD não tem matéria-prima para operar.
 
 A relação entre os dois é assimétrica: a pipeline macro modela o sistema; o SDD modela o trabalho sobre o sistema. Em termos de fluxo:
 
