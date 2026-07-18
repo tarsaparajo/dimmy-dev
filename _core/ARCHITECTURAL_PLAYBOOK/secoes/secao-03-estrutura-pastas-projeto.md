@@ -119,7 +119,7 @@ must_read_together_with:
     │   │   ├── lens-26-analytics.md    # Dados de Produto e Experimentação (taxonomia eventos, warehouse, A/B, north star)
     │   │   └── lens-30-support.md      # Suporte, Operação Humana e Success (reactive, proactive, HITL, ferramentas internas)
     │   │
-    │   └── phase-2/                    # Fase 2 das 14 lentes pós-Stack Gate — modelo agnóstico ganha linguagem da stack
+    │   └── phase-2/                    # Fase 2 das 15 lentes pós-Stack Gate — modelo agnóstico ganha linguagem da stack
     │       ├── lens-03-data-p2.md      # Dados P2: Postgres/MySQL/Mongo, schema real, migrações, vector store concreto, CDC tool
     │       ├── lens-07-components-p2.md # Componentes P2: framework (React/Vue/Svelte), design tokens concreto, Storybook, reuso cross-runtime
     │       ├── lens-08-tests-p2.md     # Testes P2: frameworks por camada (Jest/Vitest, Playwright/Cypress, k6), SAST da stack, device farm
@@ -156,9 +156,9 @@ must_read_together_with:
     │   │           └── task-{id}.md    # §8 Tasks (âncora na spec, critério de aceitação local, tamanho para falhar barato, adaptação para agentes IA)
     │   ├── contracts/                  # Contratos versionados — artefatos de spec de primeira classe
     │   │   └── {contract-id}.md        # Produtor, consumidor(es), protocolo (REST/GraphQL/gRPC/evento/webhook), versão semântica, link à spec
-    │   └── golden-datasets/            # §5+§9 Golden datasets versionados por componente estocástico
-    │       └── {component-id}/
-    │           └── dataset-v{version}.jsonl
+    │   # golden-datasets: MOVIDOS para o App em v1.58.0+ — golden e dado executável .jsonl e vive em
+    │   # {slug}-app/evals/datasets/{component-id}/ (P15: dado executável no App, não no Brain-Markdown;
+    │   # o eval suite e o CI rodam de lá). Ver impl-eval-executor + agent-evaluation-protocol.
     │
     ├── specs/                          # Specs executáveis (referenciadas pelas tasks)
     │   └── {spec-id}.md

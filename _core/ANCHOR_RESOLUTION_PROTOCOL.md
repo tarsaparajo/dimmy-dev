@@ -192,10 +192,10 @@ A regra exata vive em `schemas/_graph/edge-schema.md` Secao "Regras de Status". 
 
 ### 4.1 Sub-status `stale_by_phase2_reprocessing` (v1.1.0+)
 
-Caso especial de `stale`: a ancora aponta uma das **14 lentes elegiveis a Phase 2** (3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31), o `from` foi criado **antes** do Stack Gate fechar e da execucao de Phase 2, e o `to` recebeu `phase_2_delta` apos a criacao do edge. O `last_modified(to) > last_modified(from)` resulta da reprocessamento Phase 2 — nao de mudanca de modelagem agnostica.
+Caso especial de `stale`: a ancora aponta uma das **15 lentes elegiveis a Phase 2** (3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31, 32), o `from` foi criado **antes** do Stack Gate fechar e da execucao de Phase 2, e o `to` recebeu `phase_2_delta` apos a criacao do edge. O `last_modified(to) > last_modified(from)` resulta da reprocessamento Phase 2 — nao de mudanca de modelagem agnostica.
 
 **Detecao:** `brain-map check`/`rebuild` deteta este sub-status comparando:
-1. `to` esta na lista das 14 lentes elegiveis.
+1. `to` esta na lista das 15 lentes elegiveis.
 2. `to` tem secao `phase_2_delta` presente.
 3. `last_modified(to.phase_2_delta_block) > last_modified(from)`.
 4. `last_modified(to.phase_1_block) <= last_modified(from)` (a Fase 1 nao mudou — apenas o delta de Fase 2 foi adicionado).
@@ -208,13 +208,13 @@ Se as 4 condicoes valem: marcar `status: stale` com `stale_reason: phase2_reproc
 - **Skill `/brain-map check`:** lista transicoes para `stale_by_phase2_reprocessing` separadamente das transicoes `stale` regulares no relatorio, com mensagem canonica:
   ```
   N edges entraram em status stale_by_phase2_reprocessing nesta sessao.
-    Razao: as 14 lentes elegiveis a Phase 2 receberam delta concreto apos /phase2 all.
+    Razao: as 15 lentes elegiveis a Phase 2 receberam delta concreto apos /phase2 all.
     Acao recomendada: rodar /spec-review nas fatias afetadas (severidade medium, nao bloqueante).
     Se nenhuma fatia precisa re-spec: nao acao — o sub-status e benigno e coexiste com edges valid.
   ```
 - **Override:** consumidor pode declarar `accepts_phase2_drift: true` no frontmatter da spec para suprimir warnings em re-runs de `/spec-review` referente a este edge especifico (registro auditavel).
 
-**Por que existe:** sem este sub-status, todo Phase 2 produz "mar de stale" — 14 lentes mudam, dezenas de edges entram em stale, reviewers reportam tudo como `modeling_drift` `high` e usuario perde sinal versus ruido. Distinguir reprocessamento esperado de drift real e essencial para o ciclo agnostico → concreto funcionar sem fadiga de alertas.
+**Por que existe:** sem este sub-status, todo Phase 2 produz "mar de stale" — 15 lentes mudam, dezenas de edges entram em stale, reviewers reportam tudo como `modeling_drift` `high` e usuario perde sinal versus ruido. Distinguir reprocessamento esperado de drift real e essencial para o ciclo agnostico → concreto funcionar sem fadiga de alertas.
 
 Status nao e auto-curativo — `brain-map` apenas detecta. Resolucao e sempre humana.
 

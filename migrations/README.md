@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
 last_updated: "2026-07-17"
-total_migrations: 70
+total_migrations: 72
 ---
 
 # Migrations Index
@@ -89,6 +89,8 @@ total_migrations: 70
 | 1.53.0 | 1.54.0 | content_writing_open_taxonomy, content_families_f1_f6, content_decoupage_protocol, content_writing_legal_human_gate, lens_29_inventory_axes, lens_29_content_surface_inventory_step, lens_29_schema_inventory_fields, dag_rederived_from_portal, slice_spec_content_profile, sdd_slice_content_profile_derivation, task_schema_content_task_details, sdd_planner_content_propagation, spec_reviewer_content_profile_gap, sdd_pipeline_section_19, impl_executor_content_route_rewrite, impl_backend_content_families, impl_frontend_content_families, impl_eval_executor_content_wiring, impl_reviewer_content_coverage_subtypes, impl_executor_stack_guard, impl_reviewer_stack_fidelity_gap, wave_reviewer_stack_adr_consistency_check, evolving_router_trunk_stack_reopen_note, sdd_slice_stack_adr_anchoring, secao_09_stack_read_note | low | true |
 | 1.54.0 | 1.55.0 | product_tribunal_capability, product_tribunal_board_skill, product_tribunal_discipline_skills, product_tribunal_artifact_schema, product_tribunal_templates, canonical_topic_remap_product_tribunal, core_folder_protocol_product_tribunal, core_artifact_schema_topic_table, product_vision_pipeline_wiring | trivial | true |
 | 1.55.0 | 1.56.0 | tribunal_protocol_engine_extraction, product_tribunal_strategic_intent_gate, product_tribunal_board_refactor, architecture_tribunal_capability, architecture_tribunal_discipline_skills, completeness_audit_capability, completeness_audit_requirements_elicitation, canonical_topic_remap_architecture_tribunal, canonical_topic_remap_completeness_audit, core_folder_protocol_two_topics, product_vision_architecture_vision_pipeline_wiring, deepen_boundary_map_completeness_sibling | trivial | true |
+| 1.56.0 | 1.57.0 | chain_continuity_bump | trivial | true |
+| 1.57.0 | 1.58.0 | task_status_lifecycle_done, impl_review_report_schema, eval_report_schema, bug_cycle_hardening, golden_home_app_p15, sdd_progress_track_aware_engine_fix, roadmap_lifecycle | trivial | true |
 
 > **Nota (v1.39.0):** a migracao `v1.38.0-to-v1.39.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — a release corrige a descoberta de comandos no Codex (novo handler `skillsAsSkillsAndPrompts` em `engine/providers/codex-home.js`, que emite `.codex/prompts/<name>.md` para as skills invocaveis — superficie do menu `/`) e no Antigravity (`engine/frontmatter.js` injeta `name:` nas skills que nao carregam, corrigindo 51 skills escondidas como `<plugin>:SKILL`), espelhando global-plugins v2.3.1+v2.3.2. Adiciona guard `projection-drift` (name Antigravity) ao `compliance.js` e pre-wipe de `prompts` no driver. Mudanca 100% plugin-side de projecao (`scope: provider_install`); Claude/OpenCode byte-identicos; nenhum substrato materializado muda. Instalacoes existentes devem reprojetar/reinstalar para ganhar `.codex/prompts/` + `name:` no Antigravity. A migracao so preserva a continuidade da cadeia.
 

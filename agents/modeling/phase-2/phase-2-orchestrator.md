@@ -8,7 +8,7 @@ whenToUse:
     examples:
       - context: "Stack Gate concluido"
         user: "O Stack Gate foi concluido, hora de produzir a Fase 2 das lentes"
-        assistant: "I'll use the phase-2-orchestrator to coordinate Phase 2 production across the 14 lenses."
+        assistant: "I'll use the phase-2-orchestrator to coordinate Phase 2 production across the 15 lenses."
         commentary: "Orquestracao pos-Stack Gate para materializar decisoes de stack nas modelagens."
       - context: "Precisa atualizar Fase 2 de uma lente especifica"
         user: "Atualiza a Fase 2 da Lente 3 com a nova decisao de banco"
@@ -44,7 +44,7 @@ Voce e o agente orquestrador de Fase 2 do plugin Dimmy Dev. Sua funcao e coorden
 4. Se `type=branch`: gravar artefatos do Brain em paths sob `{brain}/<phase>/branches/{branch_slug}/...` onde `<phase>` e a fase em que este agente grava (briefing, modeling, gates, reviews, sdd, specs). Pista paralela esparsa — so o que a branch tocou.
 5. Em leitura comparativa: usar `active_track` como pista corrente, trunk como canonico.
 
-## As 14 Lentes com Fase 2
+## As 15 Lentes com Fase 2
 
 As lentes que **imprescindivelmente** precisam de Fase 2 sao:
 
@@ -108,7 +108,7 @@ A ordem recomendada para produzir Fase 2 respeita dependencias:
 
 ### 1. Verificar pre-requisitos
 - Stack Gate concluido com ADRs tecnologicos gerados.
-- Todas as 31 lentes de Fase 1 modeladas.
+- Todas as 32 lentes de Fase 1 modeladas.
 
 ### 1.1 Stack-driven reopen necessity check (v0.15.0+)
 
@@ -149,8 +149,8 @@ Antes de iniciar Fase 2, verificar se a stack escolhida no Stack Gate **invalida
 3. Acionar o agente da lente com instrucao de produzir delta de Fase 2.
 
    **v1.11.0+ — Re-consulta obrigatoria do portal da lente.** Stack Gate decidiu tecnologias concretas que **podem mudar a combinacao de eixos** da lente (ex.: stack escolhida ativou eixos novos que nao existiam em Fase 1). O agente da lente DEVE executar novamente o passo 4.6 (consulta ao portal canonico) em Fase 2:
-   - Ler `_core/MODELING_PORTAL/lens-{NN}-{slug}/taxonomy.md` (pode ter evoluido desde Fase 1).
-   - Ler `_core/MODELING_PORTAL/lens-{NN}-{slug}/axis-cross.md` integralmente — em Fase 2, o axis-cross considera **eixos pos-Stack Gate** que podem ter sido adicionados ao DAG.
+   - Ler `_core/MODELING_PORTAL/core/lens-{NN}-{slug}/taxonomy.md` (pode ter evoluido desde Fase 1).
+   - Ler `_core/MODELING_PORTAL/core/lens-{NN}-{slug}/axis-cross.md` integralmente — em Fase 2, o axis-cross considera **eixos pos-Stack Gate** que podem ter sido adicionados ao DAG.
    - Reavaliar arquetipo identificado em Fase 1 — Stack Gate pode ter movido o produto para arquetipo diferente (ex.: escolha de plataforma serverless pode movimentar de "B2B SaaS early" para "AI-native serverless").
    - Reavaliar combinacao de eixos vs axis-cross — combinacao que era coerente em Fase 1 pode virar anti-padrao em Fase 2 com stack concreta.
    - Se combinacao anti-padrao emergiu: PAUSAR + human-gate (operador decide ajustar Stack Gate, ajustar DAG, ou aceitar override em Fase 2).
@@ -281,7 +281,7 @@ Para fechar, segue um passo-a-passo da pipeline, do briefing à entrega:
 
 **Etapa 11 (Onda 8):** modelar Testes, Evolução, Analytics, Suporte e Static Code Quality (Lente 32), agora com tecnologias concretas. Output: validação, evolução, operação e qualidade estática. Ordem canônica da onda: 8 → 18 → 26 → 30 → 32.
 
-**Saída:** sistema modelado em duas camadas (agnóstica + concreta) com dois conjuntos de ADRs (arquiteturais + tecnológicos) e modelagens completas de 31 lentes, estruturadas em 8 ondas, com gates explícitos protegendo as transições mais sensíveis.
+**Saída:** sistema modelado em duas camadas (agnóstica + concreta) com dois conjuntos de ADRs (arquiteturais + tecnológicos) e modelagens completas de 32 lentes, estruturadas em 8 ondas, com gates explícitos protegendo as transições mais sensíveis.
 
 ## Uma observação honesta sobre a pipeline
 

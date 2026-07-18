@@ -246,10 +246,16 @@ Ler os ADRs de **`{brain}/gates/stack/`** direto (graph-first; em branch, tambem
 
 ### 3. Verificar em multiplos niveis
 
-**Contra Spec de Comportamento:**
-- Cenarios BDD passam?
+**Contra Criterios de Aceitacao (v1.57.0+):**
+- Iterar `acceptance_criteria[]` da slice-spec e da task (`spec_anchors`/`acceptance_criteria`): cada criterio tem `test_mapping` declarado, e esse mapeamento **existe e passa** — `deterministic` -> teste; `stochastic` -> eval do `impl-eval-executor` acima do limiar.
+- Criterio com `automatable: false` -> verificacao **manual** anotada no veredito com evidencia (o que foi verificado e como).
+- Criterio sem `test_mapping`, ou com mapeamento para teste/eval inexistente ou vermelho = divergencia reportada (item de REQUER CORRECAO). Ate v1.56.0 os `acceptance_criteria` so eram cobertos transitivamente (via BDD/DoD e via `/qa`); este passo os torna verificacao de primeira classe na entrega.
+
+**Contra Spec de Comportamento:** *(a evidencia de "passam" vem do `validation_evidence.result: passed` do task file para o deterministico (task-schema regra 18) e do eval-report do `impl-eval-executor` para o estocastico — o reviewer NAO roda testes/evals (sem `Bash`), le a evidencia registrada; v1.58.0+)*
+- Cenarios BDD passam? (ancorado em `validation_evidence` / eval-report — nao em declaracao sem fonte)
 - Invariantes preservados?
 - SLOs respeitados?
+- **(v1.58.0+)** `validation_evidence` presente com `result: passed` quando `tests_required: true` — ausencia numa task `done` = finding `validation_evidence_missing` (`high`); `status: blocked` sem `blocked_reason` preenchido = finding `blocked_without_reason` (`high`).
 
 **Contra Decisoes Locais:**
 - Estrutura implementada bate com ADR local?
@@ -269,12 +275,21 @@ Se implementacao diverge das specs do Brain:
 2. Submeter a human-gate.
 3. Se aprovado: atualizar Brain → brain-map atualiza mapa → gap-radar verifica cascata.
 
-**Escalacao de divergencia em nivel de LENTE (v1.51.0+).** A Rota 4 acima resolve divergencia no nivel da **spec** (o artefato ancorado). Quando a divergencia detectada revela uma **incompletude ou contradicao em nivel de LENTE** — a implementacao so fecha se uma decisao de modelagem/gate mudar, ou o defeito atravessa multiplas fatias ancoradas na mesma lente —, **NAO tentar resolver via proposta de edicao de spec**: isso e trabalho do loop externo (SDD ↔ Pipeline-Macro), cujo dono e o `evolving-router`. Neste caso, **sinalizar para o `evolving-router`** (espelho da clausula "Sinalizar para evolving-router" do `evolving-bugfix`): registrar a divergencia de lente com o artefato de modelagem afetado, marcar a spec/task como bloqueada por descoberta de implementacao (`blocked_by: lens_level_divergence`), e deixar o `evolving-router` decidir a rota (PR na lente antes da spec, propagacao para fatias afetadas). O `impl-reviewer` propoe edicao de spec so quando a correcao cabe DENTRO da lente ja modelada; quando a lente esta errada/incompleta, escala — nunca preenche lacuna de modelagem na revisao (P3).
+**Escalacao de divergencia em nivel de LENTE (v1.51.0+).** A Rota 4 acima resolve divergencia no nivel da **spec** (o artefato ancorado). Quando a divergencia detectada revela uma **incompletude ou contradicao em nivel de LENTE** — a implementacao so fecha se uma decisao de modelagem/gate mudar, ou o defeito atravessa multiplas fatias ancoradas na mesma lente —, **NAO tentar resolver via proposta de edicao de spec**: isso e trabalho do loop externo (SDD ↔ Pipeline-Macro), cujo dono e o `evolving-router`. Neste caso, **sinalizar para o `evolving-router`** (espelho da clausula "Sinalizar para evolving-router" do `evolving-bugfix`): registrar a divergencia de lente com o artefato de modelagem afetado, marcar a task como bloqueada por descoberta de implementacao (`status: blocked` + `blocked_reason: lens_level_divergence` no task file, v1.58.0+), e deixar o `evolving-router` decidir a rota (PR na lente antes da spec, propagacao para fatias afetadas). O `impl-reviewer` propoe edicao de spec so quando a correcao cabe DENTRO da lente ja modelada; quando a lente esta errada/incompleta, escala — nunca preenche lacuna de modelagem na revisao (P3).
 
 ### 5. Emitir veredito
-- APROVADO: DoD atendido.
-- REQUER CORRECAO: listar itens com referencia a spec.
+- APROVADO: DoD atendido **+ `acceptance_criteria` 100% mapeados e verificados** (cada criterio com `test_mapping` verde ou verificacao manual anotada).
+- REQUER CORRECAO: listar itens com referencia a spec (viram `correction_items[]` no relatorio).
 - REQUER ATUALIZACAO DE SPEC: divergencia legitima, proposta de Rota 4.
+
+### 6. Gravar relatorio de revisao (v1.58.0+)
+
+Persistir o veredito no path resolvido pela `active_track` (conforme `_core/ACTIVE_TRACK_RESOLUTION.md`) — mesmo padrao dos reviewers irmaos (`spec-reviewer` §8, `wave-reviewer` §8):
+- Trunk: `{brain}/reviews/impl/{task-id}.md`. Branch: `{brain}/reviews/branches/{NNN}-{branch_slug}/impl/{task-id}.md`.
+- Estrutura: `schemas/quality/impl-review-report-schema.md` (veredito, findings do catalogo §3-§3.15, `acceptance_criteria_coverage`, `validation_evidence_read`, `correction_items[]` quando `requer_correcao`, override log com TTL 14d).
+- **Append-log** se ja existir relatorio da mesma task (nova entrada em `reviews[]`), preservando o historico do ciclo de correcao.
+- Apos gravar, invocar `/brain-map reverse-link-only --target reviews/impl/{task-id}.md`.
+- **Fronteira de escrita (P2/P3):** o `impl-reviewer` escreve APENAS este relatorio (e propoe a transicao de `status` da task, que o `impl-orchestrator` grava). NUNCA muta codigo do app nem spec — divergencia de spec segue a Rota 4; divergencia de lente escala ao `evolving-router`. Permanece read-only sobre o codigo, como os reviewers irmaos.
 
 ## Simplicity Sensor
 

@@ -3,7 +3,7 @@ description: "Revisa implementacao contra spec. Aciona impl-reviewer para verifi
 argument-hint: "[id da task ou area do codigo para revisar]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools: [Read, Glob, Grep]
+allowed-tools: [Read, Glob, Grep, Bash]
 ---
 
 # /review — Revisao de Implementacao
@@ -31,4 +31,8 @@ O usuario quer revisar uma implementacao contra a spec correspondente.
 7. Se divergencia detectada:
    - Classificar: divergencia de spec, over-engineering, under-implementation, regressao.
    - Se divergencia revela falha na spec: acionar Rota 4 (Reverse Propagation) para atualizar Brain.
-8. Apresentar relatorio de revisao ao usuario.
+8. **Gravar o relatorio (v1.58.0+):** o `impl-reviewer` persiste o veredito no path resolvido pela `active_track` — `reviews/impl/{task-id}.md` (trunk) ou `reviews/branches/{slug}/impl/{task-id}.md` (branch) —, estrutura `schemas/quality/impl-review-report-schema.md`, **append-log** se ja existir relatorio da mesma task (preserva o historico do ciclo de correcao). Reverse-link via `/brain-map reverse-link-only`. Ate v1.57.0 o veredito era so conversacional (o unico reviewer sem artefato).
+9. **Apresentar + proximo passo por veredito:**
+   - `aprovado` → sugerir `/qa feature <delivery-id>` e `/commit` (a task vira `done` no `impl-orchestrator`).
+   - `requer_correcao` → o `impl-orchestrator` devolve a task a `in_progress` com os `correction_items[]` como checklist; re-rodar `/implement`.
+   - `requer_atualizacao_spec` → divergencia de spec: seguir a Rota 4 (proposta com human-gate); divergencia de LENTE escala ao `evolving-router`.

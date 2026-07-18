@@ -1,6 +1,6 @@
 ---
-description: "Auditoria read-only dos portais de lente (v1.11.0+) — compara cada portal com (a) doutrina hardcoded ainda presente como fallback nos agentes, (b) entries manuais que o operador alimenta sobre estado da arte do metodo, (c) declaracoes de praticas aplicadas pelos projetos materializados. Produz relatorio de gaps + recomendacoes. v1.25.0+: argumento `--scan-projects` exposto explicitamente."
-argument-hint: "[lens-NN | --all | --orphans | --version-lag | --scan-projects]"
+description: "Auditoria read-only dos portais de lente (v1.11.0+) — compara cada portal com (a) doutrina hardcoded ainda presente como fallback nos agentes, (b) entries manuais que o operador alimenta sobre estado da arte do metodo, (c) declaracoes de praticas aplicadas pelos projetos materializados. Produz relatorio de gaps + recomendacoes. v1.25.0+: argumento `--scan-projects` exposto explicitamente. v1.57.0+: `--portal=modeling|design|abstraction` estende a mesma auditoria read-only ao DESIGN_PORTAL e ao Portal de Abstracao (sem findings novos)."
+argument-hint: "[lens-NN | --all | --orphans | --version-lag | --scan-projects | --portal=modeling|design|abstraction]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Glob, Grep]
@@ -10,10 +10,10 @@ allowed-tools: [Read, Glob, Grep]
 
 ## Contexto
 
-Portais de lente (`_core/MODELING_PORTAL/lens-{NN}-{slug}/`) sao **doutrina viva** — devem refletir estado da arte do metodo de cada lente. Esta skill audita cada portal contra tres fontes:
+Portais de lente (`_core/MODELING_PORTAL/core/lens-{NN}-{slug}/`) sao **doutrina viva** — devem refletir estado da arte do metodo de cada lente. Esta skill audita cada portal contra tres fontes:
 
 1. **Doutrina hardcoded ainda presente como fallback** no proprio agente da lente — detecta drift entre portal e fallback (portal evoluiu, fallback ficou para tras; ou vice-versa).
-2. **Manual updates do operador** — operador alimenta opcionalmente notas sobre tecnicas que surgiram (ex.: "RICE substituiu MoSCoW em produtos cedo?") em `_core/MODELING_PORTAL/lens-{NN}-{slug}/_review-notes.md` (arquivo livre, opcional). Skill consolida.
+2. **Manual updates do operador** — operador alimenta opcionalmente notas sobre tecnicas que surgiram (ex.: "RICE substituiu MoSCoW em produtos cedo?") em `_core/MODELING_PORTAL/core/lens-{NN}-{slug}/_review-notes.md` (arquivo livre, opcional). Skill consolida.
 3. **Declaracoes de praticas aplicadas pelos projetos materializados** — se algum projeto declarou `taxonomy_practices_applied` que o portal nem cataloga, sinal de que o portal esta incompleto. Skill cruza com grafo se rodada com `--scan-projects`.
 
 **Read-only.** Nao muta portais. Apenas relata e recomenda.
@@ -25,6 +25,7 @@ Portais de lente (`_core/MODELING_PORTAL/lens-{NN}-{slug}/`) sao **doutrina viva
 - **`--orphans`**: audita apenas portais nao consultados por nenhuma lente em projetos materializados (orfaos no grafo).
 - **`--version-lag`**: audita apenas portais com `portal_version` defasado em relacao a versao corrente de doutrina (detectado por marcadores nos `_review-notes.md`).
 - **`--scan-projects`** (v1.25.0+): cruzamento com `taxonomy_practices_applied` declarados em projetos materializados. Exige projeto materializado disponivel no contexto. Detecta `portal_gap_from_project` — projeto declarou pratica que o portal nao cataloga.
+- **`--portal=modeling|design|abstraction`** (v1.57.0+): escolhe qual portal canonico auditar. `modeling` (default) = os 32 portais de lente; `design` = o `_core/DESIGN_PORTAL/` (DESIGN_TAXONOMY + LENS_APPLICATION_PROTOCOL + 6 familias de arquetipos); `abstraction` = o `_core/ABSTRACTION/` (TAXONOMY + AXES_CATALOG + refinamentos por plataforma). Composavel com os demais argumentos; reusa os mesmos findings (sem tipo novo).
 
 ## Quando usar
 
@@ -40,6 +41,7 @@ Portais de lente (`_core/MODELING_PORTAL/lens-{NN}-{slug}/`) sao **doutrina viva
    - `target_lens`: NN | "all"
    - `mode`: `orphans` | `version_lag` | `default`
    - `scan_materialized_projects`: bool (se `metadata.yaml` presente)
+   - `portal_scope`: `modeling` (default) | `design` | `abstraction` (v1.57.0+)
 3. Apos conclusao, validar o relatorio:
    - Findings categorizados (drift / gap / orfao / version_lag).
    - Recomendacoes especificas por portal.

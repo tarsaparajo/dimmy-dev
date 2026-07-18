@@ -1,0 +1,171 @@
+# Schema: Impl Review Report (Relatorio de Revisao de Implementacao)
+
+**Tipo:** Schema de saida estruturada
+**Consumidores:** skill `/review`, agente `impl-reviewer` (produtor), agente `impl-orchestrator` (le o veredito para o loop de correcao), skills `/readiness launch` (dimensao Reviews) e `/status` (ultimo veredito por delivery), `self-improve` (analise agregada de padroes de fidelity gap)
+**Fase:** Implementing (post-executor, pre-QA)
+**Catalogo canonico de EdgeType:** `schemas/_graph/edge-schema.md`
+
+> **Convencao canonica de paths de branch (v1.7.0+):** todos os paths `branches/{slug}/`, `branches/{branch-slug}/` ou `branches/{branch_slug}/` referenciados neste schema devem ser interpretados como `branches/{NNN}-{slug}/` no filesystem real (NNN = indice cronologico zero-padded). O `branch_slug` canonico (sem prefixo) e a identidade. Path resolution via `metadata.yaml#tracks.branches[{slug}].index` ou glob `branches/*-{slug}/`. Ver `_core/BRANCH_FOLDER_NAMING.md`.
+
+---
+
+## Posicao no fluxo
+
+O `impl-reviewer` (via `/review`) produz o relatorio no path resolvido pela track ativa:
+
+- Trunk: `{brain}/reviews/impl/{task-id}.md`.
+- Branch: `{brain}/reviews/branches/{slug}/impl/{task-id}.md`.
+
+Um arquivo **por task**; **re-revisoes sao append-log** no mesmo arquivo (como o `spec-review`), preservando o historico do ciclo de correcao. O `impl-reviewer` e **read-only sobre codigo do app** — escreve apenas este relatorio e o `status`/pointer no task file, nunca codigo.
+
+Ate v1.57.0 o veredito do impl-reviewer era **so conversacional** (o unico reviewer da pipeline sem artefato persistido, ao contrario de `spec-review`/`wave-review`/`qa-report`): ficava fora do `/readiness launch` e o veredito `requer_correcao` nao tinha loop com dono. Este schema fecha o gap.
+
+Diferente do `qa-report` (nao-bloqueante por default), o veredito `requer_correcao`/`requer_atualizacao_spec` **devolve a task ao ciclo**: o `impl-orchestrator` re-despacha (correcao dentro do escopo da spec) ou aciona a Rota 4 (divergencia de spec).
+
+Operadores consumidores:
+- **impl-orchestrator:** le o ultimo veredito; `requer_correcao` → task volta a `in_progress` com os `correction_items[]` como checklist; `aprovado` → task vira `done`.
+- **/readiness launch (dimensao Reviews):** agrega impl-reviews com `critical`/veredito `!= aprovado` aberto.
+- **/status:** ultimo veredito por delivery.
+- **Usuario humano / self-improve:** decisao de proximo passo / padroes recorrentes de fidelity gap.
+
+---
+
+## Estrutura (YAML + Markdown)
+
+Cabecalho YAML obrigatorio:
+
+```yaml
+---
+id: "impl-review-{task-id}"
+type: impl-review-report
+schema_version: "1.0"
+generated_at: "<iso-timestamp-utc>"
+generated_by: "/review"
+
+active_track:
+  type: trunk | branch
+  branch_slug: string | null
+
+snapshot:
+  run_id: "<id do _graph/index.yaml usado>"
+  generated_against_stale_snapshot: false
+
+task_ref: "task-{id}"                 # task revisada
+spec_ref: "slice-spec-{delivery-id}"  # spec ancorada
+delivery_ref: "delivery-{id}"
+
+# Historico de revisoes (append-log — cada /review da task adiciona uma entrada)
+reviews:
+  - run: "<iso-timestamp-utc>-<short-sha>"
+    verdict: aprovado | requer_correcao | requer_atualizacao_spec
+    findings:                         # fidelity gaps + checks (catalogo do impl-reviewer)
+      - id: "finding-{seq}"
+        category: string              # ex: art_direction_fidelity_gap, harness_fidelity_gap, system_planes_fidelity_gap,
+                                      #     architecture_vision_fidelity_gap, devops_fidelity_gap, security_fidelity_gap,
+                                      #     data_vision_fidelity_gap, frontend_nfr_fidelity_gap, contract_fidelity_gap,
+                                      #     storybook_coverage_gap, storybook_catalog_bypass, responsive_fidelity_gap,
+                                      #     content_fidelity_gap, i18n_externalization_gap, stack_fidelity_gap,
+                                      #     validation_evidence_missing, blocked_without_reason, acceptance_criteria_unmapped,
+                                      #     over_engineering, under_implementation
+        severity: critical | high | medium | low | info
+        blocking: boolean             # default true se severity=critical
+        summary: string
+        detail: string
+        affected: string              # arquivo/componente/anchor tocado
+        remediation: string           # acao sugerida (ou "devolver ao gate" para stack_fidelity_gap decidido)
+    acceptance_criteria_coverage:
+      total: integer
+      mapped: integer                 # criterios com test_mapping declarado
+      verified: integer               # mapeamento existe e passa (teste verde / eval acima do limiar)
+      manual_verified: integer        # automatable:false verificados a mao com evidencia anotada
+      unmapped: string[]              # criterion ids sem mapeamento ou vermelhos
+    validation_evidence_read:         # o que o reviewer LEU como prova de "passa" (nao roda — le; sem Bash)
+      tdd: passed | failed | absent   # de task#validation_evidence.result (task-schema regra 18)
+      edd: passed | failed | absent | not_applicable  # de reviews/evals/{run}.md (eval-report)
+    correction_items:                 # preenchido quando verdict=requer_correcao — vira checklist no re-despacho
+      - item: string
+        anchor: string                # spec/task/ADR de referencia
+    override_log:                     # v1.4.2+ contrato de TTL — igual spec-review/qa
+      - at: "<iso-timestamp>"
+        rationale: string
+        finding_ref: "finding-{seq}"
+        expires_at: "<iso-timestamp>" # at + 14 dias
+        status: active | expired
+
+verdict: aprovado | requer_correcao | requer_atualizacao_spec   # espelho do veredito da ULTIMA entrada de reviews[]
+
+consumers: []                         # back-filled pelo /brain-map
+sources:                              # forward — task + spec revisadas
+  - kind: task | slice_spec
+    path: "<path-ancora>"
+---
+```
+
+## Corpo Markdown
+
+Apos o YAML, corpo livre com:
+
+1. **Veredito** — uma frase + racional (o que aprovou / o que devolve a task).
+2. **Findings por categoria** — uma subsecao por finding com evidencia e remediacao.
+3. **Cobertura de criterios de aceite** — mapeados / verificados / pendentes.
+4. **Itens de correcao** (quando `requer_correcao`) — checklist acionavel para o re-despacho.
+5. **Override (se aplicavel)** — justificativa explicita.
+6. **Proximo passo** — `aprovado` → `/qa` + `/commit`; `requer_correcao` → re-`/implement`; `requer_atualizacao_spec` → Rota 4.
+
+---
+
+## Regras
+
+1. **Path resolution:** sempre via `active_track`. Trunk usa `reviews/impl/`; branch usa `reviews/branches/{slug}/impl/`. Um arquivo por task; re-revisoes append no mesmo arquivo (nova entrada em `reviews[]`).
+2. **Anchor canonico:** todos os paths em `sources[].path` e `correction_items[].anchor` sao **relativos ao Brain root** (sem prefixo `{slug}-brain/`).
+3. **Snapshot freshness:** `snapshot.run_id` obrigatorio; `generated_against_stale_snapshot=true` exige cautela (warning visivel em quem cita este run).
+4. **Read-only sobre codigo (P2/P3):** o relatorio nunca altera codigo do app nem spec — divergencia de spec segue a Rota 4 (`requer_atualizacao_spec`); divergencia em nivel de LENTE escala ao `evolving-router` (nunca preenche lacuna de modelagem na revisao); correcao dentro do escopo da spec devolve a task ao `impl-orchestrator` (`requer_correcao`).
+5. **Veredito → ciclo:** `requer_correcao` exige `correction_items[]` nao-vazio; `aprovado` exige `acceptance_criteria_coverage.unmapped` vazio **E** `validation_evidence_read.tdd != failed` (quando a task tem `tests_required`).
+6. **Reverse link:** apos gravar, `/review` invoca `/brain-map reverse-link-only --target reviews/impl/{task-id}.md` (e `--target reviews/branches/{slug}/impl/{task-id}.md` em branch).
+7. **Consumo no go-live:** `/readiness launch` (dimensao Reviews) agrega este relatorio quando o ultimo `verdict != aprovado` OU ha finding `critical` sem override ativo dentro do TTL.
+
+---
+
+## Exemplo minimo
+
+```yaml
+---
+id: "impl-review-task-042"
+type: impl-review-report
+schema_version: "1.0"
+generated_at: "2026-07-18T10:14:00Z"
+generated_by: "/review"
+active_track: { type: trunk, branch_slug: null }
+snapshot: { run_id: "snap-2026-07-18T10-10-00Z-c4a1", generated_against_stale_snapshot: false }
+task_ref: "task-042"
+spec_ref: "slice-spec-checkout-v2"
+delivery_ref: "delivery-checkout-v2"
+reviews:
+  - run: "2026-07-18T10-14-00Z-c4a1b90"
+    verdict: requer_correcao
+    findings:
+      - id: "finding-01"
+        category: security_fidelity_gap
+        severity: high
+        blocking: false
+        summary: "Rate-limit ausente no endpoint de cupom (medida P1 de core/security/abuse-rate-limit)."
+        detail: "core/security/ canonizado exige rate-limit por IP+conta; o handler nao aplica."
+        affected: "backend/checkout-api/coupon_handler.ts"
+        remediation: "Aplicar o rate-limit declarado no dominio abuse-rate-limit-fraud-dos."
+    acceptance_criteria_coverage: { total: 5, mapped: 5, verified: 4, manual_verified: 0, unmapped: ["ac-03"] }
+    validation_evidence_read: { tdd: passed, edd: not_applicable }
+    correction_items:
+      - item: "Aplicar rate-limit no coupon_handler e cobrir com teste."
+        anchor: "core/security/abuse-rate-limit-fraud-dos.md"
+      - item: "Mapear e verificar ac-03 (total com cupom + frete gratis)."
+        anchor: "slice-spec-checkout-v2#ac-03"
+    override_log: []
+verdict: requer_correcao
+consumers: []
+sources:
+  - kind: task
+    path: "sdd/deliveries/checkout-v2/tasks/task-042.md"
+  - kind: slice_spec
+    path: "sdd/deliveries/checkout-v2/slice-spec.md"
+---
+```

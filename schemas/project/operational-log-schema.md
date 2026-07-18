@@ -71,7 +71,7 @@ Logs operacionais vivem em `{slug}-brain/operational/logs/` e seguem dois padroe
 
 ### Ownership
 
-- **Quem escreve:** todas as capacidades write-enabled do plugin (modeling, SDD, implementing, evolving, transversal). Cada agente apenda sua entrada antes de fechar a operacao.
+- **Quem escreve (v1.58.0+ — escopo real):** as **capacidades transversais com run-artifacts** — `brain-map`, `strategic-mapper`/`strategic-definer`, `migrate-project`, `project-init` e a skill `plugin-coherence-check` (modo write). O contrato ate v1.57.0 afirmava "todas as capacidades write-enabled (modeling/SDD/impl/evolving/transversal)", mas na pratica os agentes de modelagem/SDD/impl/evolving/QA **nao** escrevem log operacional — a rastreabilidade deles vive nos proprios artefatos versionados (lentes, specs, tasks, reviews, bug-log, eval-report). O log operacional cobre operacoes transversais cujo rastro nao cabe num artefato de dominio.
 - **Quem nao escreve:** capacidades read-only (gap-radar, wave-reviewer, spec-reviewer, brain-query, brain-graph-export, brain-trend, plugin-coherence-check em modo nao-write) **nao** escrevem em logs operacionais. Sua execucao nao precisa rastro porque nao muta estado do Brain.
 - **Quem audita:** `plugin-coherence-check` e `wave-reviewer` podem ler logs para detectar drift operacional (ex.: agentes que nao logam, gaps detectados sem `gap_devolved_to`), mas nao escrevem nesses arquivos.
 - **Resolucao de path:** segue `active_track`. Trunk: `{brain}/operational/logs/...`. Branch: `{brain}/operational/logs/branches/{slug}/...` (esparso — fallback para trunk em ausencia).

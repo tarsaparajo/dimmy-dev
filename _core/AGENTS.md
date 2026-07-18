@@ -76,7 +76,7 @@ Documentos canonicos sobre abstracao em produto vivendo em `_core/ABSTRACTION/`.
 
 ### Portais de Lente (v1.11.0+)
 
-Documentos canonicos por lente vivendo em `_core/MODELING_PORTAL/lens-{NN}-{slug}/`. Cada lente tem **2 documentos** (`taxonomy.md` + `axis-cross.md`). Consumidor primario: agente da lente correspondente (passo 4.6). Consumidores secundarios: `phase-2-orchestrator`, `evolving-feature`, `evolving-bugfix`, `wave-reviewer` (categoria `lens_portal_compliance`), `portal-reviewer` (skill `/portal-review` — Lote 4).
+Documentos canonicos por lente vivendo em `_core/MODELING_PORTAL/core/lens-{NN}-{slug}/`. Cada lente tem **2 documentos** (`taxonomy.md` + `axis-cross.md`). Consumidor primario: agente da lente correspondente (passo 4.6). Consumidores secundarios: `phase-2-orchestrator`, `evolving-feature`, `evolving-bugfix`, `wave-reviewer` (categoria `lens_portal_compliance`), `portal-reviewer` (skill `/portal-review` — Lote 4).
 
 **Materializacao:** Fase A (v1.11.0) entrega apenas infraestrutura (README + 2 templates) + refactor dos 31 agentes pre-existentes com **fallback transitional**. Conteudo das 31 lentes materializa onda por onda em v1.11.1..v1.11.9 (uma onda por release). **Lente 32 (v1.23.0+)** nasce ja com Portal completo (sem fallback transitional) em `_core/MODELING_PORTAL/core/lens-32-static-code-quality/`.
 

@@ -20,7 +20,11 @@ slice_ref: "slice-{id}"           # fatia interna do plano
 spec_ref: "slice-spec-{delivery-id}"  # referencia a spec de comportamento
 impl_plan_ref: "impl-plan-{delivery-id}"  # referencia ao plano de implementacao
 date: "{ISO-8601}"
-status: pending | in_progress | review | approved | blocked
+status: pending | in_progress | review | approved | blocked | done
+# status: done e o terminal operacional (v1.58.0+) — DoD atendido + veredito de impl-review aprovado.
+# review/approved sao intermediarios opcionais; blocked exige blocked_reason preenchido.
+blocked_reason: eval_failed | devops_validation_failed | stack_undecided | lens_level_divergence | bug_critical_subsystem | other | null  # (v1.58.0+) so quando status: blocked
+blocked_note: string | null      # (v1.58.0+) detalhe humano do bloqueio (qual bug/subsistema, qual eixo de lente, etc.)
 executor_type: human | ai_agent  # quem executa
 
 # Active Track (canon: _core/ACTIVE_TRACK_RESOLUTION.md) — herdado do impl-plan
@@ -49,6 +53,14 @@ evidence:
     run_id: string                # run_id de _graph/index.yaml consultado (ULID|UUID)
     consulted_at: string          # ISO-8601 do momento da consulta
     stale_at_read: boolean        # true se /brain-map check reportou diff e usuario optou prosseguir
+
+# Evidencia de validacao (v1.58.0+) — preenchida pelo impl-executor no passo 5 (verificacao local)
+validation_evidence:              # null ate a task ser executada
+  command: string | null          # comando efetivamente rodado (ai_agent_contract.validation_command ou fallback da stack via ADR)
+  ran_at: string | null           # ISO-8601 da execucao
+  result: passed | failed | null  # resultado da ultima tentativa
+  attempts: integer | null        # tentativas ate passar (limite: ai_agent_contract.max_attempts)
+  summary: string | null          # resumo curto (ex: "42 testes, 0 falhas"; "lint 3 erros")
 ---
 ```
 
@@ -215,3 +227,5 @@ dod:
 14. **Sequencia TDD -> EDD -> DevOps em tasks multi-estrategia (v1.44.0+).** Quando `devops_required: true` coexiste com `tests_required` e/ou `evaluation_required`, `impl-orchestrator` aciona **DevOps por ultimo** (`impl-executor` TDD -> `impl-eval-executor` EDD -> `impl-devops`), pois o pipeline materializado wire os testes/evals que precisam existir antes. Inversao silenciosa = finding `delivery_sequence_violation` (severidade `high`).
 15. **`frontend_task_details` obrigatorio quando o perfil frontend se aplica (v1.51.0+).** Quando a slice-spec ancorada declara `frontend_profile` nao-null e a task toca a superficie frontend correspondente, `frontend_task_details` deve estar preenchido (derivado do perfil da spec). Ausencia = finding `frontend_task_details_missing` (severidade `high`). Quando `motion_class` in `[narrative, immersive]` OU `graphics_class` in `[canvas_2d, webgl_shader, scene_3d]`, `protocol_refs[]` deve incluir `animation-implementation-protocol` (motion) e/ou `shader-implementation-protocol` (graphics) — o `impl-orchestrator` roteia o `impl-frontend`/`impl-executor` a carregar esses protocolos, resolvendo a lib congelada no `stack_adr_ref` via Context7. Perfil sem `protocol_refs` quando as classes exigem = finding `frontend_protocol_ref_missing` (severidade `medium`).
 16. **`content_task_details` obrigatorio quando a task materializa conteudo escrito (v1.54.0+).** Quando a slice-spec ancorada declara `content_profile` nao-null e a task materializa peca de conteudo correspondente, `content_task_details` deve estar preenchido (derivado do profile da spec). Ausencia = finding `content_task_details_missing` (severidade `high`). Quando declarado: `pieces_in_scope[]` nao-vazio e subset de `content_profile.pieces[].piece_id`; `families[]` espelha as familias dessas pecas; `protocol_ref: content-writing-protocol`. Quando `human_gate_required: true` (alguma peca `legal_institutional`), o DoD da task carrega aprovacao humana explicita do texto legal + disclaimer de que nao e aconselhamento juridico — ausencia = bloqueio (P1). Pecas de familia `model_facing` que o `impl-eval-executor` materializa (goldens, rubricas, simuladores) permanecem sob `eval_task_details` para estrutura/execucao — `content_task_details` cobre a autoria do texto delas, nao as re-decide.
+17. **Ciclo de vida canonico do status (v1.58.0+).** A task transita `pending -> in_progress -> done`, com escritor canonico unico: o `impl-orchestrator`. Ao despachar a task, grava `status: in_progress`; ao concluir com DoD atendido **e** veredito de impl-review `aprovado`, grava `status: done` (o terminal que o `brain-map` conta em `deliveries_implemented`). `review`/`approved` sao rotulos intermediarios opcionais (nao obrigatorios no fluxo automatico). Qualquer parada nao-terminal grava `status: blocked` **com `blocked_reason` preenchido e persistido no task file** — os estados antes efemeros (`eval_failed`, `devops_validation_failed`, `stack_undecided`, `lens_level_divergence`, `bug_critical_subsystem`) sao agora valores de `blocked_reason`, nunca strings soltas de report. Task `blocked` sem `blocked_reason` = finding `blocked_without_reason` (severidade `high`) no impl-reviewer.
+18. **Evidencia de validacao para tasks deterministicas (v1.58.0+).** Quando `tests_required: true`, uma task so vira `done` com `validation_evidence.result: passed` preenchido pelo `impl-executor` (passo 5): o executor roda o `ai_agent_contract.validation_command` (fallback: o comando de teste/build da stack conforme ADR), captura o resultado, e persiste `command`/`ran_at`/`result`/`attempts`/`summary`. Falha repetida ate `ai_agent_contract.max_attempts` aciona a `degradation_policy` (rollback -> `status: blocked` + `blocked_reason`; ou parada com human-gate). Ate v1.57.0 o TDD nao registrava resultado em lugar nenhum (o EDD ja persistia `evals/runs/`); esta evidencia e a fonte canonica que o `impl-reviewer` le no nivel "Contra Spec de Comportamento" (antes documental, sem fonte). Task `done` com `tests_required: true` e sem `validation_evidence.result: passed` = finding `validation_evidence_missing` (severidade `high`).

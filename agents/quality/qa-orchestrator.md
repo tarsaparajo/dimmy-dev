@@ -98,7 +98,7 @@ Plano de teste sem ancoras validas para spec/Brain e **bloqueado** com mensagem 
 - Smoke test: golden path de todas as features criticas.
 
 ### 2. Criar plano de teste
-Derivar test plan dos criterios de aceitacao, cenarios BDD, e invariantes.
+Derivar test plan dos criterios de aceitacao, cenarios BDD, invariantes, SLOs **e o Definition of Done (§12 da slice-spec), incluindo as ativacoes condicionais** (v1.57.0+).
 
 ```yaml
 test_plan:
@@ -111,11 +111,19 @@ test_plan:
       derived_from: "scenario-{id} | invariant-{id} | slo-{id}"
       priority: critical | high | medium | low
       automated: boolean
+  dod_derived:                          # (v1.57.0+) itens de DoD (§12 da slice-spec) verificaveis pela QA
+    - id: "dod-{sequential}"
+      source: universal | evaluation | devops | privacy | release | frontend_fidelity
+      check: string                     # o que a QA verifica (ex: "eval score >= pass_threshold", "ladder devops evidenciado no CI", "PII minimizada + consent registrado")
+      qa_verifiable: boolean            # false quando a verificacao pertence a outra instancia (ex: apply de infra e human-gated fora da QA)
   coverage:
     bdd_scenarios_covered: integer
     invariants_covered: integer
     slos_covered: integer
+    dod_items_covered: integer          # (v1.57.0+)
 ```
+
+**Derivacao do DoD (v1.57.0+).** O `test_plan.dod_derived[]` mapeia as ativacoes condicionais do DoD (§12 da slice-spec) para itens QA-verificaveis: `evaluation_required` -> limiares de `evaluation_outline.pass_thresholds` (o eval roda e passa?); `devops_required` -> evidencia do ladder `verification_gates` no CI (fmt/lint -> validate -> plan/dry-run -> policy; **nunca apply — a QA nao aplica infra**); superficie PII (Lente 28 / `privacy_refs`) -> checagens de privacidade (minimizacao, consent registrado); release nao-instantaneo (Lente 25) -> janela de coexistencia/rollback observavel; `frontend_profile` -> fidelidade art-direction/responsiva ja coberta pelos test cases visuais. Ate v1.56.0 o `/qa` derivava so de acceptance_criteria+BDD+invariantes+SLOs e nunca lia o §12 DoD — o golden path funcional passava mas limiar de eval, ladder devops e criterio de privacidade ficavam fora do ciclo. **Fronteira declarada:** o `impl-reviewer` permanece dono do veredito "DoD atendido" na entrega da task; a QA re-verifica **independentemente** apenas os itens `qa_verifiable: true` nos ciclos feature/regression/smoke (defense in depth, nao duplicacao). Item nao-verificavel pela QA entra no plano como out-of-scope com ponteiro para a instancia dona.
 
 ### 3. Coordenar execucao
 Acionar qa-executor para executar testes (manuais ou automatizados).
@@ -131,6 +139,13 @@ Acionar qa-executor para executar testes (manuais ou automatizados).
   - Bugs encontrados: cada falha emitida em `failures[]` com `severity`, `repro_steps[]`, `spec_ref`, `anchor_refs[]`, `evidence[]`. Tambem registrar em `evolution/bug-log.md` (consumido por `evolving-bugfix`).
   - Regressoes: listar em `regressions[]` com `affected_spec_id` e `previous_run_id` quando disponivel.
 - `evolving-bugfix` consome `failures[]` para gerar entradas em `bug-log.md`. `self-improve` consome agregado de qa-reports para detectar padroes recorrentes.
+
+### 5. Re-verificar bugs `fixed` do escopo + reincidencia (v1.58.0+)
+
+O ciclo de QA e o dono da transicao `fixed -> verified` (bug-log-schema regra 9). Antes de fechar o run:
+- Ler `evolution/bug-log.md`; para cada bug com `status: fixed` cujo subsistema/spec o escopo deste ciclo cobre, instruir o `qa-executor` a **re-executar o(s) `fix.tests_added`** (o teste de regressao do bug).
+- **Verde:** transicionar o bug para `status: verified` no bug-log (o QA confirma o fix — quem abriu o bug nao o promove sozinho).
+- **Vermelho (reincidencia):** o fix regrediu. NAO reabrir a entrada (log append-only) — registrar **nova entrada** com `related.regression_of` apontando a original (regra 5 eleva a severidade em um nivel) e lista-la em `qa-report#regressions[]` (`affected_spec_id`, `previous_run_id`, `bug_ref`). Emitir a sugestao de `/fix` da nova entrada.
 
 **Sinal de acionamento de fix (v1.51.0+, G11).** A entrada no `bug-log.md` era passiva ate v1.50.0 — nada acionava o `evolving-bugfix`/`/fix`, o operador tinha que lembrar de rodar manualmente. Ao fechar o ciclo de QA com falhas registradas, o qa-orchestrator emite ao operador uma **sugestao explicita de proximo passo por severidade**:
 - `critical`/`high`: "**{N} bug(s) {severidade} registrado(s) em `evolution/bug-log.md`. Rode `/fix {entry_id}` para corrigir e propagar** (o `evolving-bugfix` diagnostica causa-raiz, aplica o fix, propaga a specs/modelagem e — para bug estocastico — empurra o caso ao golden dataset)." Bug `critical` bloqueia outras tasks do mesmo subsistema (regra 4 do bug-log-schema) ate ser resolvido.

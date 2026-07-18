@@ -40,7 +40,7 @@ manual_edges: []
 
 **Data:** {ISO-8601}
 **Severidade:** critical | high | medium | low
-**Status:** open | investigating | fixed | verified | wont_fix
+**Status:** open | investigating | fixing | fixed | verified | wont_fix
 **Active track:** trunk | branch ({slug se branch})
 
 **Descricao:** ...
@@ -49,7 +49,7 @@ manual_edges: []
 **Comportamento observado:** ...
 
 **Causa-raiz:** ...
-**Categoria:** logic | data | integration | concurrency | config | dependency | design | other
+**Categoria:** logic | data | integration | concurrency | config | dependency | design | stochastic | spec_divergence | other
 
 **Fix:**
 - Descricao: ...

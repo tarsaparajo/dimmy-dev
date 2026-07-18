@@ -194,7 +194,7 @@ Seguir a ordem natural da pipeline:
   - Esta relacao determina como a saida da lente se integra: expansao gera artefatos complementares, extensao amplia artefatos existentes, substituicao reescreve artefatos (com human-gate enfatico).
 - **v1.11.0+ — Re-consulta obrigatoria do portal da lente.** Feature pode mudar a combinacao de eixos da lente (ex.: branch adiciona Tenant que muda arquetipo do produto):
   - Agente da lente DEVE executar novamente o passo 4.6 (consulta ao portal canonico).
-  - Ler `_core/MODELING_PORTAL/lens-{NN}-{slug}/taxonomy.md` + `axis-cross.md`.
+  - Ler `_core/MODELING_PORTAL/core/lens-{NN}-{slug}/taxonomy.md` + `axis-cross.md`.
   - Reavaliar arquetipo: feature pode ter movido o produto para arquetipo diferente.
   - Reavaliar combinacao de eixos vs axis-cross — combinacao previa pode virar anti-padrao com a feature.
   - Se combinacao anti-padrao emergiu: PAUSAR + human-gate (operador decide ajustar feature, aceitar override, ou ajustar DAG da branch).

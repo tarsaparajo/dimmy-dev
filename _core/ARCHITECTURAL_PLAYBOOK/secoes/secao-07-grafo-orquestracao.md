@@ -69,7 +69,7 @@ must_read_together_with:
                     │  stack-gate (retroanalisa Ondas 0-7)                 │
                     │  → Produz: {slug}-brain/gates/stack/                 │
                     │                                                      │
-                    │  Fase 2: phase-2-orchestrator (14 lentes)            │
+                    │  Fase 2: phase-2-orchestrator (15 lentes)            │
                     │  Onda 8: lens-08 → lens-18 → lens-26 → lens-30      │
                     │  (lentes 8 e 26 aparecem em ambos os fluxos)         │
                     │                                                      │

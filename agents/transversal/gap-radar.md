@@ -131,6 +131,8 @@ brain_code_alignment:
     description: string           # descricao do desalinhamento
 ```
 
+**`app_instructions_missing` (v1.58.0+).** Subpasta de 1o nivel de `{slug}-app/` (cada client em `frontend/{client}/`, cada service em `backend/{service}/`) **sem `AGENTS.md`** — o executor perde as instrucoes globais + os apontamentos canonizados (§6.1) + a fidelidade de stack (§6.2). Finding severidade `medium`, sugere `/claude-md {subpasta}`. Detectado por Glob leve nas subpastas de 1o nivel do App (fora do snapshot — como `brain_code_alignment`); nao dispara para o `{slug}-app/` raiz nem para pastas de tooling (`node_modules`, `dist`, `.git`). Fecha o gap em que o `/claude-md` era 100% manual e nada detectava a subpasta sem instrucoes.
+
 ### 4. Tasks sem ancora em spec
 
 ```yaml
@@ -214,7 +216,7 @@ Varrer pastas do Brain e App **apenas** para scans que nao saem do snapshot (ex:
 
 ### 3. Executar scans
 
-Executar cada tipo de scan na ordem: `recent_drift_transitions` (mais acionavel — delta recente) → `core_drift_gaps` (v1.8.0+, transversal) → `cross_reference_gaps` (broken/stale do snapshot) → `unanchored_tasks` → `uncovered_specs` → `wave_completeness` → `brain_code_alignment`.
+Executar cada tipo de scan na ordem: `recent_drift_transitions` (mais acionavel — delta recente) → `core_drift_gaps` (v1.8.0+, transversal) → `cross_reference_gaps` (broken/stale do snapshot) → `unanchored_tasks` → `uncovered_specs` → `wave_completeness` → `brain_code_alignment` → `app_instructions_missing` (v1.58.0+).
 
 ### 4. Classificar lacunas
 

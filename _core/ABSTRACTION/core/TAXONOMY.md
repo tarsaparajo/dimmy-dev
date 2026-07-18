@@ -163,7 +163,7 @@ Estas 14 heuristicas sao o nucleo doutrinario sobre **quando** e **como** abstra
 
 - Catalogo de eixos transversais de abstracao: `_core/ABSTRACTION/core/AXES_CATALOG.md`
 - Glossario taxonomico canonico (vocabulario macro): `_core/PRODUCT_TAXONOMY_GLOSSARY.md`
-- Modelagem (31 lentes): `_core/MODELING_PORTAL/core/lens-NN-{slug}/{taxonomy,axis-cross}.md` (v1.13.0+ — fonte canonica). Substrato legado `_core/MODELING_FRAMEWORK.md` deprecated em v1.13.0.
+- Modelagem (32 lentes): `_core/MODELING_PORTAL/core/lens-NN-{slug}/{taxonomy,axis-cross}.md` (v1.13.0+ — fonte canonica). Substrato legado `_core/MODELING_FRAMEWORK.md` deprecated em v1.13.0.
 - Edge type para genealogia de consulta: `consults_canonical` (definido em `schemas/_graph/edge-schema.md`)
 - Skill protocolar: `skills/abstraction-protocol/SKILL.md`
 - Meta-schema da saida do foresight: `schemas/briefing/abstraction-output-schema.md`

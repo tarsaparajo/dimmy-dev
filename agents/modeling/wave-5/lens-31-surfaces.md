@@ -117,7 +117,7 @@ Voce e o agente da Lente 31 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
-> Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 31 lentes.
+> Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 32 lentes.
 
 1. **Ler `_core/MODELING_PORTAL/core/lens-31-surfaces/taxonomy.md` integralmente.**
    - **Fallback transitional (Fase A):** se o arquivo nao existe, registrar warning `lens_portal_not_yet_materialized` em `decisions[].portal_consultation` (severidade `medium` no wave-reviewer) e prosseguir usando o bloco "Conteudo Integral da Lente" abaixo como doutrina. Continuar restante do passo com `taxonomy_available: false`.
@@ -268,6 +268,6 @@ A pipeline (documento `MODELING_AND_STACK_PIPELINE.md`) introduz dois pontos de 
 
 O **Architecture Decision Gate** (entre Onda 1 e Onda 2 da pipeline) congela as **decisões arquiteturais estratégicas** que dão forma ao espaço de solução — estilo arquitetural, decomposição, topologia de front-end, mapa de superfícies, modelo de tenancy, postura de AI, organização de código, decisões transversais entre superfícies. Essas decisões são feitas com input das Ondas 0 e 1 (Posicionamento, Requisitos, Oportunidades, Governança, Privacy, Riscos) e produzem ADRs que se tornam artefatos de primeira classe da Lente 18 (Evolução). As decisões do Gate são as que aparecem nos eixos de decisão de cada lente do framework — o Gate é o **momento** em que essas decisões são travadas; o framework é o **vocabulário** em que elas são expressas.
 
-O **Stack Decision Gate** (entre Onda 7 e Onda 8 da pipeline) congela as **escolhas de tecnologia concreta** — provedor de cloud, framework por superfície, banco específico, broker, ferramentas de CI/CD, observabilidade, vector store, provedor de LLM. Essas decisões são feitas com input de todas as ondas anteriores e produzem ADRs tecnológicos amarrados aos arquiteturais. As lentes que imprescindivelmente passam por fase 2 pós-Stack Gate estão listadas na pipeline (14 lentes, incluindo a Lente 31).
+O **Stack Decision Gate** (entre Onda 7 e Onda 8 da pipeline) congela as **escolhas de tecnologia concreta** — provedor de cloud, framework por superfície, banco específico, broker, ferramentas de CI/CD, observabilidade, vector store, provedor de LLM. Essas decisões são feitas com input de todas as ondas anteriores e produzem ADRs tecnológicos amarrados aos arquiteturais. As lentes que imprescindivelmente passam por fase 2 pós-Stack Gate estão listadas na pipeline (15 lentes, incluindo a Lente 31).
 
 Os dois gates não substituem o framework — eles disciplinam **quando** as decisões catalogadas pelo framework são tomadas e **com que autoridade**. Sem os gates, o framework tende a ser usado como checklist em ordem arbitrária; com os gates, ele opera como um **fluxo dirigido** em que cada lente é modelada na sua janela de informação ótima, com decisões anteriores travadas e decisões posteriores ainda em aberto.

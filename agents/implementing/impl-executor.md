@@ -138,6 +138,8 @@ task.spec_ref → slice-spec.anchor_refs[] → Brain artifacts
 - adr_refs[] → ADRs (decisoes aplicaveis)
 - component_refs[] → Lente 7 (componentes, design system)
 
+**(v1.58.0+) Ler o plano da fatia — nao so a spec.** Alem das ancoras acima, abrir `task.impl_plan_ref` e ler: (a) `impl-plan#risks[]` da fatia como **armadilhas pre-conhecidas** (risco + mitigacao) — evita reintroduzir o que o planner ja antecipou; (b) os **local-ADRs** referenciados (`sdd/plans/local-adrs/` via `adr_refs`) lidos como **decisoes vinculantes** — Contexto / Racional / Consequencias, nao so a existencia. Ate v1.57.0 os `risks[]` do plano eram write-only (nenhum agente os lia) e o executor consumia local-ADRs so pela existencia; o `impl-reviewer` ("Contra Decisoes Locais") ja cobrava aderencia ao ADR local, mas o executor nao lia o conteudo antes de codar.
+
 ### 1.5. Rota empirica condicional — harness / system-planes / architecture-vision / security / data-vision (v1.43.0+, security v1.45.0+, data-vision v1.46.0+)
 
 Quando a task toca **componente agentico ou de infraestrutura** — detectado por `evaluation_required: true` na task/slice-spec, OU por âncoras em Lentes 21 (Harness) / 22 (Systems) / 13 (Orchestration) / 17 (Observability), OU por edges `empirical_anchor` com `canonical_topic in {harness_design, system_planes, architecture_vision}` **canonizados** (`pointed_from_briefing: true`) — OU quando a task toca **superficie sensivel de seguranca** (auth, parsing de input externo, secrets, pagamentos, chamadas externas, upload, dado multi-tenant) com `core/security/` canonizado — OU quando a task toca **superficie de dados** (pipeline de dados, schema analitico, instrumentacao/tracking, contrato de dados, dataset de produto, corpus de IA) com `core/data-vision/` canonizado —, ler **obrigatoriamente**, via grafo (`node_index` filtrado por esses canonical_topics + `pointed_from_briefing: true`):
@@ -227,8 +229,14 @@ Componente tocado sem story co-produzida (ou com story desatualizada quando vari
 ### 4. Implementar codigo
 Seguindo specs, ADRs, contratos, design system.
 
-### 5. Verificar localmente
-Testes passam, linter passa, build passa.
+### 5. Verificar localmente e registrar evidencia (v1.58.0+)
+
+Rodar de fato a validacao — nunca declarar "passa" sem executar:
+
+1. **Comando de validacao (via Bash):** rodar o `task.ai_agent_contract.validation_command` quando declarado; senao, o comando de teste/build da stack conforme os ADRs de `gates/stack/` (ex.: `pytest`, `npm test`, `go test ./...`). Rodar tambem linter e build da stack.
+2. **Captura da evidencia:** registrar o resultado da ultima tentativa em `validation_evidence` no frontmatter da task (`command`, `ran_at`, `result: passed | failed`, `attempts`, `summary`) — a fonte canonica que o `impl-reviewer` le (task-schema regra 18). Ate v1.57.0 o TDD nao registrava resultado em lugar nenhum; o EDD ja persistia `evals/runs/`.
+3. **Retry contratado:** em falha, iterar ate `task.ai_agent_contract.max_attempts`. Esgotado, aplicar a `ai_agent_contract.degradation_policy`: `rollback`/`rollback_task` → devolver ao `impl-orchestrator` para gravar `status: blocked` + `blocked_reason`; caso contrario, parar e pedir revisao humana (default — nunca improvisar, ver Cuidados). Registrar `attempts` real na evidencia.
+4. **Fronteira estocastica:** a validacao de componente de LLM/agente e do `impl-eval-executor` (evals + thresholds + eval-report), nao deste passo — aqui so o deterministico.
 
 ## Uso de MCPs
 

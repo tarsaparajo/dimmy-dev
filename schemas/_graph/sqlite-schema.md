@@ -273,7 +273,7 @@ O status depende do **mtime do filesystem** (não é derivável só do relaciona
 
 - **`broken`** — `to_path` não existe em `files` (artefato ausente) OU `target_section` não encontrada no `to_path` (a checagem de seção é feita na ingestão, gravando o resultado).
 - **`stale`** — `to_path` existe + seção existe, MAS `files.mtime(to) > files.mtime(from)` (destino mudou depois do edge).
-  - **sub-status `stale_reason='phase2_reprocessing'`** (§4.1, benigno): quando o `to` é uma das 14 lentes Phase-2-elegíveis e o delta veio de reprocessamento Phase 2. Recompute na ingestão; não escala severidade.
+  - **sub-status `stale_reason='phase2_reprocessing'`** (§4.1, benigno): quando o `to` é uma das 15 lentes Phase-2-elegíveis e o delta veio de reprocessamento Phase 2. Recompute na ingestão; não escala severidade.
 - **`valid`** — `to_path` existe + seção existe + `mtime(to) <= mtime(from)`.
 
 `consults_canonical` NÃO computa `stale` por mtime (o `_core/` do plugin evolui por SemVer) — é `valid` se o `to` existe no plugin instalado, `broken` se removido.

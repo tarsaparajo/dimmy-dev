@@ -16,7 +16,7 @@ O usuario quer gerar a spec de uma fatia no pipeline SDD.
 
 1. Resolver o contexto do projeto lendo `metadata.yaml`.
 2. Verificar pre-requisitos: modelagem completa (ou ao menos as ondas relevantes) e substrato consolidado.
-3. **Phase 2 gate (v1.1.0+, inherited handling refinado em v1.4.2+):** se o Stack Gate da track ativa esta fechado (`gates/stack/` populado) e a fatia consome qualquer das 14 lentes elegiveis a Phase 2 (Lentes 3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31), verificar `metadata.yaml#tracks[<active>].phase_2_completed`:
+3. **Phase 2 gate (v1.1.0+, inherited handling refinado em v1.4.2+):** se o Stack Gate da track ativa esta fechado (`gates/stack/` populado) e a fatia consome qualquer das 15 lentes elegiveis a Phase 2 (Lentes 3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31, 32), verificar `metadata.yaml#tracks[<active>].phase_2_completed`:
    - **`phase_2_completed: true`** → prosseguir.
    - **`phase_2_completed: inherited`** (apenas em branches): verificar `tracks.trunk.phase_2_completed`:
      - Trunk tem `phase_2_completed: true`: prosseguir (branch herda Phase 2 completo do trunk legitimamente — v1.4.2+ fechamento contratual; antes da v1.4.2 esse caso bloqueava incorretamente).
@@ -24,10 +24,10 @@ O usuario quer gerar a spec de uma fatia no pipeline SDD.
    - **`phase_2_completed: false`** ou ausente em trunk → bloquear com:
      ```
      BLOQUEIO — Phase 2 nao executada na track ativa.
-       Stack Gate fechado em <data>, mas as 14 lentes elegiveis ainda estao em versao agnostica.
+       Stack Gate fechado em <data>, mas as 15 lentes elegiveis ainda estao em versao agnostica.
        Esta fatia consome <lista das lentes elegiveis tocadas pela fatia>.
        Acao recomendada antes de /spec:
-         /phase2 all      # reprocessa todas as 14 lentes com stack concreta.
+         /phase2 all      # reprocessa todas as 15 lentes com stack concreta.
        Pular Phase 2 produz spec sobre modelagem agnostica — anchors podem virar stale
        quando Phase 2 rodar depois (ver _core/ANCHOR_RESOLUTION_PROTOCOL.md status
        'stale_by_phase2_reprocessing').
@@ -56,7 +56,7 @@ O usuario quer gerar a spec de uma fatia no pipeline SDD.
 10. **Back-link reverso automatico** (conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 13): apos `sdd-slice` gravar a spec com novos `sources[]` e `anchor_refs.{kind}_refs[]`, invocar `/brain-map reverse-link-only` para back-fillar `consumers[]` nos artefatos-alvo (lentes, ADRs, contratos referenciados). Operacao idempotente, sem human-gate.
 11. Acionar `/brain-map check` para verificar `status` das ancoras criadas — `broken` bloqueia entrega da spec; `stale` exige reabrir destino.
 12. **Atualizar progresso da track ativa em `metadata.yaml#tracks` (v0.12.0+):**
-    - `tracks[<active>].sdd_progress.deliveries_spec += 1` (incrementar pelo numero de delivery-cuts gerados nesta execucao).
+    - **`sdd_progress.deliveries_spec` NAO e incrementado a mao (v1.34.0+).** O contador e DERIVADO do grafo pelo `brain-map` (conta os nodes `sdd:slice-spec-*`) no proximo `rebuild` — NAO fazer `+= 1` aqui. Elimina o drift de contadores (ver `agents/sdd/sdd-slice.md` passo 5 + `schemas/_graph/sqlite-schema.md`).
     - `tracks[<active>].current_phase: sdd` (se nao estava).
     - `tracks[<active>].last_activity_at = <agora>`.
     - Se `tracks` ausente em metadata legado: auto-migrar conforme regra 7 do `schemas/project/metadata-schema.md` antes de escrever. **Nao escrever** em campos globais removidos em v0.12.0.

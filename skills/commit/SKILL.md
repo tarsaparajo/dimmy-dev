@@ -32,7 +32,7 @@ O usuario quer fazer commit das mudancas com rastreabilidade e aprovacao.
 4. Acionar `git-ops` em modo commit.
 5. O agente:
    - Mostra arquivos staged e unstaged no `{repo-root}/` (single-repo v1.9.0+ — Brain + App + core/ podem ser misturados livremente no mesmo commit).
-   - Propoe mensagem de commit (baseada nas mudancas ou no argumento do usuario).
+   - Propoe mensagem de commit em **Conventional Commits** por default (`feat|fix|refactor|docs|test|chore(escopo): ...`) + **rastreabilidade** no corpo (ids de delivery/task da fatia em andamento, quando ha contexto SDD ativo) — **proposta, nunca enforcement** (a convencao de commit e decisao de projeto no eixo da Lente 25/Release; o plugin sugere, o operador edita livremente antes do human-gate).
    - Mostra estado atual do repositorio.
    - Mostra efeito esperado do commit.
    - Usa autoria do `metadata.yaml#git_author` ja sincronizada no Step 0.

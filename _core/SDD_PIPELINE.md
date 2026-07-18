@@ -164,6 +164,8 @@ Aqui sim, código. Os ganhos de produtividade com agentes de IA aparecem aqui �
 
 A implementação respeita as fronteiras estabelecidas: fatia mexe no seu subsistema, não atravessa para outros; mudanças em contrato seguem a política declarada; ADRs locais são escritos quando decisões de implementação produzem decisão durável. Sem as etapas anteriores, a implementação é só código rápido a ser reescrito rápido.
 
+**Ciclo de vida e evidência (v1.58.0+).** A task tem um `status` canônico com escritor único (o `impl-orchestrator`): `pending → in_progress → done`, com `blocked` + `blocked_reason` persistido em qualquer parada — os estados de falha antes efêmeros (eval, devops, stack, divergência de lente) agora vivem em disco. Antes de despachar, o orquestrador honra o gate de bug crítico do subsistema (bug-log regra 4, antes sem enforcer). O executor **roda** a validação e persiste `validation_evidence` no task file; o `impl-reviewer` — que não roda testes — lê essa evidência e grava seu veredito num relatório ancorado (`reviews/impl/{task-id}.md`, schema próprio, como spec-review/wave-review/qa-report); veredito `requer_correcao` devolve a task ao ciclo com os itens de correção. O planejamento de tasks emite os edges `depends_on` para a ordenação topológica ser graph-first.
+
 ---
 
 ## 11. Verificação contra Spec
@@ -175,6 +177,8 @@ Verificação não é apenas "os testes passam". É a pergunta mais ampla: a spe
 **Diferenças entre spec e comportamento real são bugs.** São bugs de spec ou bugs de código — ambos contam, ambos exigem correção. Diferença crônica indica que ou a spec está desatualizada (caso em que se atualiza a spec, e potencialmente devolve para a onda correspondente da pipeline macro) ou o código está errado (caso em que se corrige o código).
 
 **Property-based testing, fuzzing e — quando aplicável — verificação formal entram aqui** para a camada determinística. Para a camada estocástica, a contraparte é a expansão contínua do golden dataset com casos descobertos em produção via telemetria.
+
+**A evidência de "os testes passam" é ancorada, não declarada (v1.58.0+).** Para o determinístico, é o `validation_evidence.result: passed` que o executor gravou no task file; para o estocástico, é o eval-report ancorado no Brain (`reviews/evals/{run-id}.md`, com pointer ao run completo no App). O revisor lê a evidência registrada — não reexecuta —, e o ciclo de QA promove um bug `fixed → verified` só ao re-executar o teste de regressão dele.
 
 ---
 
@@ -297,6 +301,10 @@ Até então, essas medidas só entravam na pipeline no reviewer de implementaç�
 O lift é **derivado, não decisório**: formaliza a exigência que o substrato canonizado já decidiu — não reabre a modelagem. Em divergência, o `core/` prevalece (o briefing carrega a narrativa, o `core/` carrega o lastro empírico validado). É a mesma disciplina que a art-direction canonizada já impõe ao front-end (`frontend_profile`), estendida às quatro superfícies transversais não-design. `core/architecture-vision/` fica de fora: é `non_binding_upstream` (precedência invertida — insumo qualificado, nunca contrato).
 
 A operação é opt-in e graph-first: sem o substrato canonizado, o passo é no-op; a resolução é sempre pelo grafo (`node_index` + `pointed_from_briefing`), nunca por varredura de `core/`. O resultado é que a fatia chega à implementação com a postura de segurança, os failure modes e os contratos de sinal já escritos como critérios verificáveis — e o fidelity gap do reviewer deixa de ser a primeira vez que essa verdade aparece.
+
+**(v1.57.0+) Entrega (devops).** A postura de entrega canonizada em `core/devops/` — invariantes como build-once-promote-many, credenciais efêmeras via OIDC, segredo por referência, zero ClickOps e rollback — também entra no tempo de spec, mas por um caminho próprio: a fatia que materializa artefato de entrega (IaC, pipeline de CI/CD, configuração de ambiente, container, runbook) declara `devops_required: true` e preenche o bloco `devops_outline` (§11 da slice-spec) com os `verification_gates` do ladder de validação, em vez de um sub-bloco de `transversal_bindings`. Era o único substrato transversal sem passo de derivação no gerador de spec até v1.56.0 — a postura de entrega só aparecia no impl-time; agora o `spec-reviewer` cobra o flag omitido (finding `transversal_binding_gap`, categoria devops).
+
+**(v1.57.0+) Verdade empírica genérica.** Além dos substratos com designer transversal nomeado, o projeto pode ter canonizado **prova empírica genérica** via `/empirical` + `/canonize` — pastas `core/{tema}/` de tópico `empirical_proof` ou `freeform`, carregando seletores validados, payloads de API reais, limites e fluxos provados em campo. Essa verdade também é liftada no tempo de spec, registrada no sub-bloco `transversal_bindings.empirical[]`, com uma disciplina de proveniência em duas rotas: a rota primária é a **provenance de lente** (a lente ancorada na fatia já roteou a verdade ao formalizar — respeita a camada de modelagem); a rota complementar é o **empirical_anchor** da seção de briefing em escopo. Quando só a segunda rota encontra o substrato — a lente competente nunca o roteou —, é sinal de possível lacuna de modelagem, registrado como warning e nunca resolvido na spec (P3/P8). Ficam de fora, por design: `architecture_vision` (non_binding_upstream), `design_system` (derivado), os tribunais (materialização imutável), `product_vision` (destilado no briefing, cuja linguagem ubíqua pertence à Lente 1) e `_strategic/` (fora do grafo). O `spec-reviewer` cobra a ausência com o finding `empirical_binding_gap` (severidade proporcional à contradição objetiva).
 
 ## 19. Conteúdo Escrito no SDD (v1.54.0+)
 

@@ -128,7 +128,7 @@ dimmy-dev/
 │   │   │   ├── lens-30-support.md
 │   │   │   └── lens-32-static-code-quality.md  # v1.23.0+ — Static Code Quality (cyclomatic + cognitive complexity + module size + nesting + duplication + tooling)
 │   │   ├── phase-2/                    # Agentes de fase 2 (pós-Stack Gate)
-│   │   │   └── phase-2-orchestrator.md # Orquestra fase 2 das 14 lentes
+│   │   │   └── phase-2-orchestrator.md # Orquestra fase 2 das 15 lentes
 │   │   ├── abstraction-foresight.md    # Abstraction Foresight Gate — pre-DAG ondular (v1.11.0+)
 │   │   └── decision-axes-gate.md       # Decision Axes Gate (DAG) por onda
 │   ├── sdd/                            # Agentes da fase SDD

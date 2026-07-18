@@ -1999,7 +1999,9 @@ def rebuild(brain_root, apply, self_check):
             delivery = rel.split("/tasks/")[0]
             task_status_by_delivery.setdefault(delivery, []).append(
                 fm.get("status"))
-    derived = derive_counters(con, task_status_by_delivery)
+    derived = derive_counters(con, task_status_by_delivery,
+                              meta["active_track_type"],
+                              meta["active_track_branch_slug"])
     counter_drift = {k: {"metadata": meta["sdd_progress"].get(k), "derived": v}
                      for k, v in derived.items()
                      if meta["sdd_progress"].get(k) is not None
@@ -2066,7 +2068,9 @@ def rebuild(brain_root, apply, self_check):
                  "agents_md": agents_md, "brain_root": brain_root,
                  "graph_dir": graph_dir,
                  "metadata_path": os.path.join(brain_root, "metadata.yaml"),
-                 "sdd_progress": derived}
+                 "sdd_progress": derived,
+                 "active_track_type": meta["active_track_type"],
+                 "active_track_branch_slug": meta["active_track_branch_slug"]}
 
     if apply:
         _commit(artifacts, report)
@@ -2095,20 +2099,42 @@ def load_prev_files_from_prev(prev, db_path):
     return out
 
 
-def derive_counters(con, task_status_by_delivery):
-    """Passo 11.8 — contadores SDD derivados do grafo (nunca hand-`+1`).
+def derive_counters(con, task_status_by_delivery,
+                    track_type="trunk", branch_slug=None):
+    """Passo 11.8 — contadores SDD derivados do grafo (nunca hand-`+1`),
+    ESCOPADOS A TRACK ATIVA (v1.58.0+).
 
     deliveries_spec = nodes sdd:slice-spec-*; deliveries_planned = sdd:impl-plan-*
     (ou sdd:plan-*); deliveries_implemented = deliveries cujas tasks estao TODAS
-    `done`. task_status_by_delivery: {delivery_key: [status,...]}."""
+    `done`. task_status_by_delivery: {delivery_key: [status,...]}.
+
+    Ate v1.57.0 contava nodes/deliveries GLOBALMENTE (trunk + todas as branches
+    misturados) e o valor era escrito em todos os blocos sdd_progress. Agora conta
+    so a track ativa (coluna `nodes.track`/`branch_slug` + prefixo de path do
+    delivery_key), coerente com o active-track gating (P11)."""
+    is_branch = bool(track_type == "branch" and branch_slug)
+
     def count_like(pattern):
-        r = con.execute(
-            "SELECT count(*) FROM nodes WHERE node_id LIKE ?", (pattern,)
-        ).fetchone()
+        if is_branch:
+            r = con.execute(
+                "SELECT count(*) FROM nodes WHERE node_id LIKE ? "
+                "AND track='branch' AND branch_slug=?",
+                (pattern, branch_slug)).fetchone()
+        else:
+            r = con.execute(
+                "SELECT count(*) FROM nodes WHERE node_id LIKE ? AND track='trunk'",
+                (pattern,)).fetchone()
         return int(r[0]) if r else 0
 
+    def in_active_track(delivery_key):
+        if is_branch:
+            return f"branches/{branch_slug}/" in delivery_key
+        return "/branches/" not in delivery_key  # trunk exclui qualquer branch
+
     implemented = 0
-    for _delivery, statuses in task_status_by_delivery.items():
+    for delivery, statuses in task_status_by_delivery.items():
+        if not in_active_track(delivery):
+            continue
         if statuses and all(s == "done" for s in statuses):
             implemented += 1
     return {
@@ -2119,24 +2145,90 @@ def derive_counters(con, task_status_by_delivery):
     }
 
 
-def write_sdd_progress(metadata_path, counters):
-    """Edit cirurgico de metadata.yaml#sdd_progress.{spec,planned,implemented}.
+def _active_track_sdd_span(text, track_type, branch_slug):
+    """(start, end) offsets do bloco `sdd_progress:` da track ativa em
+    metadata.yaml#tracks, ou None. Localiza o header da track (trunk: ou o
+    {slug}: sob branches:) e, dentro do seu bloco (por indentacao), o
+    `sdd_progress:` e seu corpo. Puro-stdlib, sem PyYAML (v1.58.0+).
 
-    Preserva o resto do arquivo (regex por chave). No-op se a chave nao existe
-    (projeto pre-sdd) — nao inventa o bloco."""
+    Fallback legado: quando track_type=trunk e nao ha bloco `trunk:` (metadata
+    antigo com sdd_progress em nivel unico), usa o primeiro `sdd_progress:` do
+    arquivo — seguro porque so ha um bloco (sem clobber possivel)."""
+    lines = text.splitlines(keepends=True)
+    offs, o = [], 0
+    for ln in lines:
+        offs.append(o); o += len(ln)
+    n = len(lines)
+
+    def indent_of(s):
+        return len(s) - len(s.lstrip(" "))
+
+    def body_span(sp_idx):
+        sp_indent = indent_of(lines[sp_idx])
+        end_idx = n
+        for j in range(sp_idx + 1, n):
+            l2 = lines[j]
+            if not l2.strip():
+                continue
+            if indent_of(l2) <= sp_indent:
+                end_idx = j; break
+        return (offs[sp_idx], offs[end_idx] if end_idx < n else len(text))
+
+    if track_type == "branch" and branch_slug:
+        hdr_re = re.compile(rf"^(\s*){re.escape(branch_slug)}\s*:\s*$")
+    else:
+        hdr_re = re.compile(r"^\s*trunk\s*:\s*$")
+
+    hdr_idx = hdr_indent = None
+    for i, ln in enumerate(lines):
+        if hdr_re.match(ln.rstrip("\n")):
+            hdr_idx, hdr_indent = i, indent_of(ln); break
+
+    if hdr_idx is None:
+        if track_type == "branch" and branch_slug:
+            return None  # branch sem bloco proprio — nao inventa
+        for i, ln in enumerate(lines):   # fallback legado (trunk unico)
+            if re.match(r"^\s*sdd_progress\s*:\s*$", ln):
+                return body_span(i)
+        return None
+
+    for i in range(hdr_idx + 1, n):      # sdd_progress: dentro do bloco da track
+        ln = lines[i]
+        if not ln.strip():
+            continue
+        if indent_of(ln) <= hdr_indent:
+            break  # saiu do bloco da track sem achar sdd_progress
+        if re.match(r"^\s*sdd_progress\s*:\s*$", ln):
+            return body_span(i)
+    return None
+
+
+def write_sdd_progress(metadata_path, counters,
+                       track_type="trunk", branch_slug=None):
+    """Edit cirurgico do bloco sdd_progress DA TRACK ATIVA (v1.58.0+).
+
+    Ate v1.57.0 fazia `re.subn` file-wide e escrevia o valor derivado (global) em
+    TODOS os blocos sdd_progress (trunk + branches) — clobber dos contadores de
+    branch num metadata multi-track. Agora localiza o bloco da track ativa (via
+    `_active_track_sdd_span`) e substitui so ali (P11). No-op se a chave/bloco nao
+    existe (projeto pre-sdd ou metadata legado sem tracks)."""
     try:
         with open(metadata_path, encoding="utf-8") as f:
             text = f.read()
     except OSError:
         return False
-    changed = False
+    span = _active_track_sdd_span(text, track_type, branch_slug)
+    if span is None:
+        return False
+    start, end = span
+    block, changed = text[start:end], False
     for key, val in counters.items():
-        new_text, n = re.subn(
-            rf"({re.escape(key)}\s*:\s*)\d+", rf"\g<1>{val}", text)
-        if n:
-            text = new_text
-            changed = True
+        new_block, k = re.subn(
+            rf"({re.escape(key)}\s*:\s*)\d+", rf"\g<1>{val}", block)
+        if k:
+            block, changed = new_block, True
     if changed:
+        text = text[:start] + block + text[end:]
         with open(metadata_path, "w", encoding="utf-8") as f:
             f.write(text)
     return changed
@@ -2175,7 +2267,8 @@ def _commit(artifacts, report):
     report["symlink"] = ensure_symlink(artifacts["brain_root"])
     # contadores derivados -> metadata.yaml#sdd_progress (Edit cirurgico)
     report["sdd_progress_written"] = write_sdd_progress(
-        artifacts["metadata_path"], artifacts["sdd_progress"])
+        artifacts["metadata_path"], artifacts["sdd_progress"],
+        artifacts["active_track_type"], artifacts["active_track_branch_slug"])
     report["applied"] = True
 
 

@@ -48,7 +48,7 @@ O usuario quer revisar semanticamente uma onda de modelagem ja completa. Diferen
    - **Onda 8 (next-step canonico — v1.1.0+):** Wave 8 e a ultima onda agnostica. Sugerir explicitamente:
      ```
      Wave 8 revisada com sucesso. Proximo passo canonico:
-       /phase2 all      # reprocessa as 14 lentes elegiveis com stack concreta
+       /phase2 all      # reprocessa as 15 lentes elegiveis com stack concreta
                         # (Lentes 3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31)
      Pular Phase 2 deixa SDD operando contra modelagem agnostica e gera anchors stale
      em fatias planejadas antes do reprocessamento. Ver _core/MODELING_AND_STACK_PIPELINE.md.

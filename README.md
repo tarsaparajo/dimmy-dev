@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.56.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.58.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -114,6 +114,10 @@ Na fase de implementação, o **`impl-orchestrator`** coordena por task: enrique
 ```
 
 O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder** (fmt/lint → validate → plan/dry-run → policy) e **nunca aplica em infra real** — o deploy é human-gated fora do agente. O `impl-reviewer` audita fidelidade ao que foi canonizado (findings `*_fidelity_gap`), e o ciclo de QA (`/qa`) executa planos derivados da spec com captura de evidências.
+
+Toda verdade que o código será cobrado entra já no tempo de spec — direção de arte, contratos transversais, postura de entrega, prova empírica canonizada e o esqueleto estrutural dos wireframes —, para que a spec que o operador aprova não seja cega ao que o reviewer verifica depois. O ciclo de QA deriva seu plano também do **Definition of Done** da fatia, não apenas dos cenários e critérios de aceite; e o `impl-reviewer` confere cada critério de aceite contra o teste ou a avaliação que o cobre.
+
+Na execução, a task carrega um ciclo de vida canônico (pendente → em progresso → concluída, ou bloqueada com motivo em disco), o executor **roda** a validação e registra a evidência, e a revisão de código passa a **persistir** seu veredito num relatório ancorado — o mesmo status de primeira classe que a revisão de spec e de onda já tinham, agora presente no gate de go-live e no loop de correção. Um bug crítico bloqueia as tasks do seu subsistema até ser verificado no ciclo de QA; a avaliação de componentes estocásticos vira relatório ancorado no Brain; e a ordenação de tasks é topológica sobre o grafo de dependências.
 
 ## Componentes
 

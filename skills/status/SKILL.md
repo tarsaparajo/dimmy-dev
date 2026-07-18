@@ -56,6 +56,9 @@ O usuario quer ver o estado atual do projeto na pipeline do Dimmy Dev.
 7. Coletar metricas auxiliares (read do filesystem, nao da metadata):
    - Bugs abertos por severidade (de `evolution/bug-log.md`).
    - Reviews pendentes (ondas completas sem `_review.md` na track).
+   - **(v1.58.0+)** Ultimo veredito de impl-review por delivery (de `reviews/impl/{task-id}.md`): deliveries com veredito `requer_correcao`/`requer_atualizacao_spec` aberto.
+   - **(v1.58.0+)** Ultimo eval-report por delivery estocastica (de `reviews/evals/`): `verdict` + se dentro dos thresholds.
+   - **(v1.58.0+)** Roadmap (`roadmap/roadmap.md`): itens do Horizonte Curto + Decisoes Pendentes abertas.
 7.0.1. **Pending overrides com TTL (v1.4.2+, fechamento contratual de Override TTL).** Ler `metadata.yaml#pending_overrides[]` se existir (campo agregado por `/sync`):
    - Se ausente ou vazio: campo `pending_overrides: []` no relatorio.
    - Para cada override:

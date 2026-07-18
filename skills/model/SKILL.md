@@ -45,7 +45,7 @@ O usuario quer avancar a modelagem do projeto, seja uma lente especifica ou uma 
      ```
      BLOQUEIO — Stack Gate nao fechado.
        {Phase 2 | Onda 8} exige Stack Gate fechado (materia congelada antes de validar e implementar).
-       Ondas dependentes: Phase 2 (reprocessamento de 14 lentes com stack concreta) + Onda 8 (tests, evolution, analytics, support).
+       Ondas dependentes: Phase 2 (reprocessamento de 15 lentes com stack concreta) + Onda 8 (tests, evolution, analytics, support).
        Acao: rodar `/gate-stack` apos Onda 7 completa (lens-23, lens-25, lens-19) e wave-review aprovado.
      ```
    - Override: mesma politica do Architecture Gate (`gate_stack_bypass`, severidade `critical`, justificativa obrigatoria, TTL 14 dias).

@@ -110,7 +110,7 @@ bug_entry:
   reported_at: datetime
   reporter: user | qa_executor | implementation_discovery
   severity: critical | high | medium | low
-  status: open | investigating | fixing | fixed | verified
+  status: open | investigating | fixing | fixed | verified | wont_fix
   
   description: string             # descricao detalhada
   steps_to_reproduce: string[]    # passos para reproduzir
@@ -128,7 +128,7 @@ bug_entry:
       derived_from_reverse_index: boolean  # true = lista veio do grafo; false = fallback heuristico
   
   root_cause:
-    category: logic_error | spec_divergence | missing_validation | race_condition | integration_failure | regression | data_integrity | stochastic | other
+    category: logic | data | integration | concurrency | config | dependency | design | stochastic | spec_divergence | other
     description: string           # descricao da causa raiz
     introduced_by: string         # quando/como foi introduzido (se identificavel)
   
@@ -153,16 +153,19 @@ Antes de qualquer fix:
 
 1. **Ler a spec da area afetada.** O bug e divergencia da spec ou a spec esta incompleta?
 2. **Ler o codigo afetado.** Onde exatamente o comportamento diverge?
-3. **Classificar a causa raiz:**
-   - `logic_error` — Erro de logica no codigo. Spec esta correta.
-   - `spec_divergence` — Codigo nao segue a spec. Spec esta correta, codigo precisa mudar.
-   - `missing_validation` — Validacao ausente. Spec pode nao ter previsto o cenario.
-   - `race_condition` — Condicao de corrida. Pode exigir mudanca arquitetural.
-   - `integration_failure` — Falha de integracao com servico externo. Spec pode precisar de edge case.
-   - `regression` — Regressao de funcionalidade que funcionava antes. Root cause analysis obrigatorio.
-   - `data_integrity` — Dados inconsistentes. Pode exigir migracao.
+3. **Classificar a causa raiz (taxonomia canonica unica do `bug-log-schema.md` — v1.58.0+):**
+   - `logic` — Erro de logica no codigo; a spec esta correta (inclui validacao ausente que a spec previa — o antigo `missing_validation`).
+   - `spec_divergence` — A causa esta na spec/modelagem: o codigo diverge da spec correta OU a spec esta incompleta/errada. Quando a spec esta errada, o fix roteia pela **Rota 4** (atualizar Brain), nao por patch local.
+   - `data` — Dados inconsistentes / integridade de dados (o antigo `data_integrity`). Pode exigir migracao.
+   - `integration` — Falha de integracao com servico externo (o antigo `integration_failure`). Spec pode precisar de edge case.
+   - `concurrency` — Condicao de corrida / concorrencia (o antigo `race_condition`). Pode exigir mudanca arquitetural.
+   - `config` — Configuracao incorreta (ambiente, flag, secret por referencia).
+   - `dependency` — Dependencia externa (versao, breaking change de lib).
+   - `design` — Lacuna de design/arquitetura que a modelagem nao cobriu; escala como divergencia de lente quando atravessa multiplas fatias.
    - `stochastic` (v1.51.0+) — Defeito de componente estocastico/LLM: saida fora do contrato de output, degradacao de qualidade do agente, reproducao intermitente. A correcao raramente e so codigo — envolve prompt/guardrail/eval, e o caso falho deve virar caso de regressao no golden dataset.
    - `other` — Classificar com descricao.
+
+   **Reincidencia:** quando o defeito e regressao de algo que ja funcionava, NAO usar categoria propria — classificar pela causa REAL e preencher `related.regression_of` (o antigo `regression`; bug-log-schema regra 5 eleva a severidade).
 
 ### 4. Determinar escopo de propagacao
 
@@ -178,7 +181,7 @@ Com base na causa raiz, determinar o que precisa ser atualizado:
 - `race_condition` — Pode exigir ADR ou atualizacao de modelagem.
 - `integration_failure` — Atualizar spec com edge case.
 - `data_integrity` — Pode exigir atualizacao de schema.
-- `stochastic` (v1.51.0+) — **Push ao golden dataset (fechamento do loop bug -> eval, G3).** Alem de atualizar spec/guardrail, o caso falho vira caso de **regressao** (ou **adversarial**, quando o bug e uma exploracao maliciosa) no golden dataset do componente estocastico afetado: escrever o caso em `sdd/golden-datasets/{id}/regression.jsonl` (ou `adversarial.jsonl`) e registrar em `brain_propagation.golden_dataset_pushed[]`. Marcar `golden_dataset_push` na entrada do `bug-log` (`schemas/project/bug-log-schema.md` regra 8): `candidate: true`, `golden_category`, `dataset_ref`, `pushed: true`. Ate v1.50.0 o `impl-eval-executor` so **puxava** de incidentes do bug-log; agora o `evolving-bugfix` **empurra** o caso — o loop de regressao estocastica fica fechado nos dois sentidos. Sinalizar tambem que o eval suite deve re-rodar com o novo caso.
+- `stochastic` (v1.51.0+) — **Push ao golden dataset (fechamento do loop bug -> eval, G3).** Alem de atualizar spec/guardrail, o caso falho vira caso de **regressao** (ou **adversarial**, quando o bug e uma exploracao maliciosa) no golden dataset do componente estocastico afetado: escrever o caso em `{slug}-app/evals/datasets/regression.jsonl` (ou `adversarial.jsonl`) — o lar canonico do golden e o **App** (P15: golden e dado executavel `.jsonl`; o eval suite e o CI rodam de `evals/datasets/`) — e registrar em `brain_propagation.golden_dataset_pushed[]`. Marcar `golden_dataset_push` na entrada do `bug-log` (`schemas/project/bug-log-schema.md` regra 8): `candidate: true`, `golden_category`, `dataset_ref`, `pushed: true`. Ate v1.50.0 o `impl-eval-executor` so **puxava** de incidentes do bug-log; agora o `evolving-bugfix` **empurra** o caso — o loop de regressao estocastica fica fechado nos dois sentidos. Sinalizar tambem que o eval suite deve re-rodar com o novo caso.
 
 **Sinalizar para evolving-router:**
 - Se o fix revela falha estrutural que excede o escopo de bugfix.
@@ -200,8 +203,8 @@ Apos confirmacao do usuario (human-gate):
    - Referencia ao bug (BUG-NNNN).
 2. Se modelagem afetada, sinalizar lentes com nota de revisao.
    - **v1.11.0+ — Re-consulta obrigatoria do portal.** Quando lente e sinalizada para revisao por causa de bug fix, o agente da lente DEVE executar novamente o passo 4.6 (consulta ao portal canonico):
-     - Ler `_core/MODELING_PORTAL/lens-{NN}-{slug}/taxonomy.md` (pode catalogar anti-padrao que o bug revelou).
-     - Ler `_core/MODELING_PORTAL/lens-{NN}-{slug}/axis-cross.md` (bug pode indicar combinacao anti-padrao detectada tardiamente).
+     - Ler `_core/MODELING_PORTAL/core/lens-{NN}-{slug}/taxonomy.md` (pode catalogar anti-padrao que o bug revelou).
+     - Ler `_core/MODELING_PORTAL/core/lens-{NN}-{slug}/axis-cross.md` (bug pode indicar combinacao anti-padrao detectada tardiamente).
      - Avaliar se o bug expoe gap no portal — neste caso, sinalizar para `portal-reviewer` (skill `/portal-review` v1.11.0+, Lote 4): bug encontrado em campo + ausencia no catalogo de anti-padroes da lente = recomendacao de adicionar ao portal.
      - Declarar novos edges `consults_canonical` com `consultation_kind: lens_portal_taxonomy` / `lens_portal_axis_cross` e `consultation_context: bugfix_revalidation`.
 3. Se tasks afetadas, atualizar status e notas.
@@ -209,7 +212,7 @@ Apos confirmacao do usuario (human-gate):
 ### 7. Atualizar log de bugs (com manual_edges — v0.10.0+)
 
 Atualizar a entrada do bug com:
-- Status: `fixed` ou `verified`.
+- Status: `fixing` durante o fix; `fixed` ao concluir o fix + `fix.tests_added` — **o `evolving-bugfix` para em `fixed`.** A promocao a `verified` e do **ciclo de QA** (`qa-orchestrator` §5), que re-executa o teste de regressao (bug-log-schema regra 9); o `evolving-bugfix` nao se auto-verifica. `wont_fix` e decisao humana registrada.
 - Detalhes do fix.
 - Detalhes da propagacao ao Brain.
 - **Espelhar `brain_impact.brain_update_ref` em `manual_edges[]` do bug-log.** Para cada entrada com `brain_impact.brain_update_needed: true`, adicionar `manual_edges[]` apontando o `brain_update_ref` com `type: derived_from` (a lente/spec foi atualizada por causa deste bug) ou `type: invalidates` (o bug invalidou regra previa). Sem essa entrada, o bug fica orfão no grafo (regra de validacao 7 do `bug-log-schema.md`). Apos gravar a entrada, recomendar `/brain-map reverse-link-only` para back-fill de `consumers[]` na lente/spec apontada.

@@ -119,9 +119,20 @@ Voce e o agente da Lente 17 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 5. **Ignorar os dominios do seu escopo em `core/security/` canonizado dispara finding `security_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. **Substrato canonizado que nao toca o territorio desta lente nao emite finding** — ausencia de interseccao real nao e omissao.
 6. Se `core/security/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
 
+### 4.5.2. Consulta a `core/architecture-vision/` quando canonizada (v1.57.0+, condicional, secundaria)
+
+> Quando o projeto materializou e **canonizou** a visao arquitetural via `/architecture-vision` + `/canonize core/architecture-vision/`, esta lente e **consumidora secundaria** de `core/architecture-vision/` — consulta **a(s) parte(s) do seu escopo quando aplicavel**, nao o documento inteiro. As consumidoras primarias sao as Lentes 22 (Systems), 13 (Orchestration) e 21 (Harness). **Peculiaridade non-binding:** a architecture-vision e camada **nao-vinculante upstream** (`non_binding_upstream: true`) — insumo qualificado, nunca decisao; **ADR de gate (Architecture/Stack) que diverge prevalece**. Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:architecture-vision-*` com `pointed_from_briefing: true`, `core/architecture-vision/` esta canonizada. NAO varrer a pasta com `ls`/`Glob` — a entrada e pelo grafo.
+2. **Ler a(s) parte(s) do escopo desta lente** (quando presentes e aplicaveis): `06-operacao-e-falhas.md` (a operacao e os modos de falha que a visao antecipou, com os spans por papel), com leitura contextual de `05-fisiologia-transversal.md`. Ler tambem a raiz-indice `{slug}-architecture-vision.md` como enquadramento. **Precedencia non-binding:** ao contrario dos outros substratos, o `core/` NAO prevalece automaticamente — a visao antecede a modelagem e ADR de gate que diverge prevalece. **Fronteira de ownership:** a visao decidiu a operacao e os modos de falha em nivel de papel; esta lente owna a **arquitetura de observabilidade** — SLIs/SLOs, OpenTelemetry, spans, dashboards, alerta.
+3. **Formalizar e refinar** — nunca transcrever: traduzir a operacao-e-falhas narrada em arquitetura de observabilidade formal (SLIs/SLOs, spans, tracing distribuido, alerta) conforme o `_dag.md` da onda. Divergir da visao e legitimo quando a modelagem ou um ADR de gate exige — com racional registrado no output.
+4. **Declarar edges `references` no output desta lente** apontando cada `core/architecture-vision/*` efetivamente consumido — elo auditavel da consulta.
+5. **Ignorar a(s) parte(s) do seu escopo em `core/architecture-vision/` canonizada dispara finding `architecture_vision_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. **Parte canonizada que nao toca o territorio desta lente nao emite finding** — ausencia de interseccao real nao e omissao.
+6. Se `core/architecture-vision/` NAO existe ou NAO foi canonizada: prosseguir normalmente — sem finding.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
-> Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 31 lentes.
+> Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 32 lentes.
 
 1. **Ler `_core/MODELING_PORTAL/core/lens-17-observability/taxonomy.md` integralmente.**
    - **Fallback transitional (Fase A):** se o arquivo nao existe, registrar warning `lens_portal_not_yet_materialized` em `decisions[].portal_consultation` (severidade `medium` no wave-reviewer) e prosseguir usando o bloco "Conteudo Integral da Lente" abaixo como doutrina. Continuar restante do passo com `taxonomy_available: false`.

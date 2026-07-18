@@ -268,6 +268,7 @@ slice_paralysis_assessment:
 
 - Se `invalidates_behavior_spec` ou `invalidates_local_decisions`: fatia PARA e reabre sob regra nova.
 - Se `compatible_with_future_slice`: fatia SEGUE e evolucao vira input do proximo Recorte.
+- **(v1.58.0+) Registro no roadmap:** quando a decisao e `continue_and_defer` (ou o roteamento adia um item para depois), registrar o item deferido em `{brain}/roadmap/roadmap.md` (Horizonte Curto ou Decisoes Pendentes) com ref a fatia/lente de origem. Ate v1.57.0 o roadmap era substrato ORFAO (template nunca renderizado, zero escritor/leitor); agora o `project-init` o materializa e o `/status` o le — este passo lhe da um escritor vivo.
 
 ### 4.1 Coerencia cross-onda — cascatas obrigatorias (v0.15.0+)
 

@@ -1,6 +1,6 @@
 # Dimmy Dev — Plugin multi-provider (Claude Code + OpenCode + Codex CLI + Antigravity)
 
-**Versao:** 1.56.0
+**Versao:** 1.58.0
 **Natureza:** Sistema operacional de documentacao, evolucao arquitetural e implementacao de codigo — agente schema-driven e spec-driven, **MULTI-PROVIDER** (Claude Code + OpenCode + Codex CLI + Antigravity). Substrato universal `AGENTS.md` (arquivo fisico real) + `CLAUDE.md` (symlink relativo), lido nativamente por qualquer provider (`_core/SUBSTRATE_FILENAME_PROTOCOL.md`); hook canonico provider-agnostico (`hooks/brain_reverse_link_hook.py`) com casca fina de I/O por provider; infra nao-padrao isolada no bundle privado `_dimmy-dev/` por provider home. Pipeline: briefing -> modelagem em ondas (32 lentes) -> Architecture Gate + Stack Gate -> SDD -> implementacao (TDD/EDD), com o grafo do Brain materializado em `_graph/` (indice SQLite derivado dos `.md`). Capacidades transversais opt-in: Product Vision (`/product-vision` — narrativa de visao de produto pre-briefing, materializada em `core/product-vision/`), Harness Engineering (9 Harness Dimensions + 14 Integration Planes + Camadas Transversais), Static Code Quality (Lente 32), Strategic Mapping (camada agnostica ao projeto), Security Posture 360 (`/security` — 12 Security Domains + threat model + pre-gate S1-S3 + stack bindings + protocolo de producao, materializada em `core/security/` + consumo pelos impl agents com `security_fidelity_gap`), DevOps & Delivery (`/devops` — postura de entrega: infra, CI/CD, ambientes, GitOps, materializada em `core/devops/` + executor de implementacao `impl-devops`), Data Vision (`/data-vision` — postura de dados & analytics na altitude do briefing: 11 Data Domains + pre-gate V1-V3 + `_boundary-map.md`, materializada em `core/data-vision/` + consumo pelas Lentes 3/26 e impl agents com `data_vision_fidelity_gap`), Council (`/council`), Product Tribunal (`/product-tribunal` — critica adversarial de um conselho canonico fixo de 7 autoridades senioras de produto & negocio, a autarquia, sobre um substrato upstream ja materializado, ex. `core/product-vision/`; materializa rodadas datadas e imutaveis em `core/product-tribunal/`, para na materializacao e sugere `/canonize`), Architecture Tribunal (`/architecture-tribunal` — o par tecnico: autarquia tecnica de 5 autoridades que critica adversarialmente o design agentico e de sistema implicado por `core/architecture-vision/`; ambos os tribunais reusam o motor compartilhado `tribunal-protocol` com um strategic-intent gate que captura a intencao estrategica do operador antes de criticar) e Completeness Audit (`/completeness-audit` — auditor single-agent que detecta o essencial-mas-ausente num substrato e elicita os requisitos latentes, materializado em rodadas datadas em `core/completeness-audit/`).
 
 > **Versao e changelog:** a **versao corrente e o arquivo `VERSION`** (espelhado em `.claude-plugin/plugin.json#version` e no campo `**Versao:**` acima). O historico completo vive em `CHANGELOG.md` e `EVOLUTION.md`. Esta secao **`**Natureza:**` descreve o plugin de forma atemporal** — NAO e changelog e NAO deve acumular marcadores `vX.Y.Z` (evita a defasagem que fazia agentes inferirem a versao errada da prosa).
@@ -48,7 +48,7 @@ Opera como harness completo: feedforward (cada fase alimenta a seguinte com arte
 ```
 dimmy-dev/
 ├── _core/                     # Verdade fundamental (NUNCA mover para fora)
-│   └── DESIGN_PORTAL/         # v1.41.0+ — doutrina do grupo de Design: 34 arquetipos-lente em 5 familias + DESIGN_TAXONOMY + LENS_APPLICATION_PROTOCOL
+│   └── DESIGN_PORTAL/         # v1.41.0+ — doutrina do grupo de Design: 42 arquetipos-lente em 6 familias + DESIGN_TAXONOMY + LENS_APPLICATION_PROTOCOL
 ├── agents/                    # Definicoes de agentes (.md com frontmatter) — TOTAL: 89 agentes
 │   ├── briefing/              # 21 agentes: ingest, foresight, deepen (v1.48.0+), radar, resolver, harness, system-planes, security, devops (v1.44.0+), data-vision (v1.46.0+), council, product-vision-writer, architecture-vision-writer (v1.43.0+), product-defense-writer, brand-designer, wireframe-extractor, art-director, brand-asset-producer, product-tribunal (v1.55.0+), architecture-tribunal (v1.56.0+), completeness-audit (v1.56.0+)
 │   ├── modeling/wave-8/       # 5 agentes (v1.23.0+): lens-08-tests, lens-18-evolution, lens-26-analytics, lens-30-support, lens-32-static-code-quality
@@ -259,8 +259,10 @@ BRIEFING -> MODELING (8 ondas + 2 gates) -> SDD -> IMPLEMENTING -> EVOLVING
 │   │   ├── wave-N/_review.md                # trunk
 │   │   └── branches/{NNN}-{slug}/           # v0.4.0+. v1.7.0+ pasta numerada.
 │   │       ├── wave-N/_review.md
-│   │       └── spec-review/{spec_id}.md
-│   ├── sdd/                                 # Substrate, deliveries, contracts, golden-datasets
+│   │       ├── spec-review/{spec_id}.md
+│   │       ├── impl/{task-id}.md            # v1.58.0+ — impl-review persistido (veredito + correction_items)
+│   │       └── evals/{run-id}.md            # v1.58.0+ — eval-report ancorado (EDD; run bruto no App)
+│   ├── sdd/                                 # Substrate, deliveries, contracts (golden datasets vivem no App: {slug}-app/evals/datasets/, P15)
 │   │   ├── deliveries/, plans/, tasks/      # trunk
 │   │   └── branches/{NNN}-{slug}/           # v0.4.0+. v1.7.0+ pasta numerada.
 │   ├── specs/                               # Specs executaveis
@@ -438,7 +440,7 @@ Cores no frontmatter dos agentes seguem mapeamento por **fase + papel canonico**
 ### Spec Review pos-spec SDD (NOVO em v0.4.0)
 - Apos `delivery-cut` e/ou `slice-spec` gerados, antes de `/plan`, `/task` ou `/implement` da fatia, o `spec-reviewer` revisa semanticamente a spec.
 - Compara spec contra: briefing da track, briefing consolidado, modelagens ancoradas em `anchor_refs`, ADRs aplicaveis, trunk canonico (quando branch), e — sobretudo — `branch-manifest.md#intent` (quando branch).
-- Categorias: coverage_gaps, internal_incoherences, canonical_divergences, modeling_drift, branch_intent_drift, ubiquitous_language_drift.
+- Categorias: coverage_gaps, internal_incoherences, canonical_divergences, modeling_drift, branch_intent_drift, ubiquitous_language_drift, substrate_staleness, dod_completeness_gap, design_canonical_divergence, transversal_binding_gap, content_profile_gap, empirical_binding_gap (v1.57.0+).
 - `branch_intent_drift` e categoria propria — detecta spec da branch que toca `out_of_scope`, contradiz `purpose` ou desvia de `scope_statement`.
 - Severidade `critical` bloqueia `/plan`, `/task` e `/implement` da fatia revisada; usuario pode override com justificativa registrada.
 - Path do relatorio: `reviews/spec-review/{spec_id}.md` (trunk) ou `reviews/branches/{slug}/spec-review/{spec_id}.md` (branch).

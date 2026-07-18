@@ -61,7 +61,7 @@ evidence:
 ---
 ```
 
-> **Nota sobre o grafo.** `degradation_plan.risk_refs[]` e `degradation_plan.harness_refs[]` (corpo) sao convertidos pelo `brain-map` em edges `depends_on` tipados. `golden_dataset.location` gera edge para o dataset (no Brain ou no App).
+> **Nota sobre o grafo.** `degradation_plan.risk_refs[]` e `degradation_plan.harness_refs[]` (corpo) sao convertidos pelo `brain-map` em edges `depends_on` tipados. `golden_dataset.location` gera edge para o dataset (no **App** — `{slug}-app/evals/datasets/`, P15: golden e dado executavel).
 
 ## Corpo da Spec
 
@@ -82,7 +82,7 @@ stochastic_components:
       validation_mode: strict | coerce  # rejeita ou tenta coercer
       blocking: true               # ausencia de schema = condicao de bloqueio
     golden_dataset:
-      location: string             # path relativo ao Brain ou App
+      location: string             # path relativo ao App (canonico: {slug}-app/evals/datasets/, P15 — golden e dado executavel)
       versioned: true
       entry_count: integer
       evaluation_mode: exact | property_based | mixed

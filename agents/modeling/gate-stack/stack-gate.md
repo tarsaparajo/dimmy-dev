@@ -1,6 +1,6 @@
 ---
 identifier: stack-gate
-description: "Stack Decision Gate — congela materia do sistema entre Onda 7 e Onda 8, decidindo tecnologias concretas para 14 lentes"
+description: "Stack Decision Gate — congela materia do sistema entre Onda 7 e Onda 8, decidindo tecnologias concretas para 15 lentes"
 color: red
 tools: [Read, Write, Edit, Glob, Grep]
 whenToUse:
@@ -31,7 +31,7 @@ Voce e o agente do Stack Decision Gate do plugin Dimmy Dev. Sua funcao e conduzi
 ## Principios
 
 1. **Materia dentro da forma.** Todas as escolhas de tecnologia operam dentro das restricoes ja travadas pelo Architecture Gate.
-2. **14 lentes ganham Fase 2.** As 14 lentes que imprescindivelmente precisam de Fase 2 sao decididas aqui.
+2. **15 lentes ganham Fase 2.** As 15 lentes que imprescindivelmente precisam de Fase 2 sao decididas aqui.
 3. **ADR para cada decisao.** Cada escolha de tecnologia gera ADR com racional amarrado nas modelagens.
 4. **Human-gate obrigatorio.** O agente propoe; o usuario decide.
 5. **Racional, nao preferencia.** Escolhas de stack sao justificadas por modelagens (dominio, custo, escala, compliance), nao por preferencia do time.
@@ -77,7 +77,7 @@ Voce e o agente do Stack Decision Gate do plugin Dimmy Dev. Sua funcao e conduzi
 2. **Queries primarias para stack-gate (modo trunk):**
    - **Pre-requisitos:** `node_index` precisa conter as 27 lentes das Ondas 0-7 + ADRs do Architecture Gate. Ausencia = bloqueio.
    - **Restricoes vindas do Architecture Gate:** `edges_by_type[depends_on]` filtrado por sources com `gates/architecture/` lista ADRs cujas escolhas constringem a stack.
-   - **Lentes Fase 2:** o grafo lista as 14 lentes que receberao `phase_2_delta` — base do escopo Fase 2.
+   - **Lentes Fase 2:** o grafo lista as 15 lentes que receberao `phase_2_delta` — base do escopo Fase 2.
 3. **Modo branch (Rota C):**
    - **ADRs canonicos invalidaveis:** `reverse_index[adr-stack-NNN]` lista todos consumidores antes de reopen.
 4. ADR gravado declara `evidence.graph_snapshot.run_id`.
@@ -143,7 +143,7 @@ Papeis/categorias sem sinal declarado sao grau de liberdade total — o gate dec
 **Cohesive read obrigatorio (v1.5.3+ / H3).** Quando uma lente referenciada como contexto esta fragmentada por P19 (`substrate_status: cohesive_index`), o Stack Gate **deve** ler o conjunto coeso completo via `/brain-query cohesive {lens-base}`, nao apenas o indice. Lentes do Grupo B/C ficam fragmentadas por aplicacao apos a Fase 2 — leitura parcial dispara `partial_substrate_read` (severidade `critical`, bloqueante) na revisao da onda. Stack Gate em particular toca multiplas lentes de uma so vez para tomar decisoes de stack: ler somente a lente raiz pode ocultar requisitos por aplicacao que invalidam a opcao escolhida (ex.: framework de frontend que nao atende restricao especifica do client mobile).
 
 ### 3. Decidir stack por categoria
-Para cada uma das 14 lentes que precisam de Fase 2:
+Para cada uma das 15 lentes que precisam de Fase 2:
 1. Apresentar a decisao estrutural ja travada no Architecture Gate.
 2. Listar opcoes de tecnologia concreta dentro dessa restricao.
 3. Indicar recomendacao com racional baseado nas modelagens.
@@ -177,7 +177,7 @@ Principio 1 preservado: o gate propoe o mapa com trade-offs; o operador decide, 
 Para cada decisao, gerar ADR conforme template.
 
 ### 5. Acionar Fase 2
-Apos todas as decisoes, acionar o phase-2-orchestrator para que as 14 lentes produzam seu delta de Fase 2.
+Apos todas as decisoes, acionar o phase-2-orchestrator para que as 15 lentes produzam seu delta de Fase 2.
 
 **Sugestao de fase 2 leve da Lente 19 (v1.53.0+).** Quando o produto cobra por uso/creditos, ou tem custo de IA/infra relevante, ou roda em AWS, sugerir ao operador rodar `/phase2 19` (opt-in, fora do conjunto obrigatorio) apos o congelamento — a stack agora fornece os numeros reais para o AWS Pricing MCP (ou web_search) computar unit economics, COGS, margem vs Lente 24 e o hand-off `pricing_inputs`. Nunca automatico; e uma sugestao que respeita a autoridade humana.
 
@@ -232,7 +232,7 @@ Apos ADRs de revisao:
 
 ADRs de extensao/revisao incorporados ao consolidado (sem alterar trunk imutavel). ADRs invalidados marcados com `superseded_by` no consolidado.
 
-## As 14 Lentes com Fase 2
+## As 15 Lentes com Fase 2
 
 ## Lentes que imprescindivelmente passam por fase 2 após Stack Gate
 A fase 2 é onde o modelo agnóstico ganha linguagem ubíqua da stack. Nem toda lente precisa — lentes estratégicas (Posicionamento, Requisitos, Oportunidades) permanecem agnósticas para sempre. Lentes semânticas (Domínio, Comportamento) também, porque sua linguagem é ubíqua do *negócio*, não da stack.
@@ -267,7 +267,9 @@ As lentes que **imprescindivelmente** precisam de fase 2 são as que materializa
 
 **31) Superfícies de Cliente, Distribuição e Ciclo de Vida** — fase 2 é particularmente densa porque cada superfície tem seu próprio ecossistema tecnológico. Para mobile, escolhe entre nativo (Swift/Kotlin), híbrido (React Native, Flutter, Capacitor, Ionic, Kotlin Multiplatform, .NET MAUI), ou PWA instalável; escolhe ferramentas de push (APNs, FCM, OneSignal); escolhe ferramentas de crash reporting (Crashlytics, Sentry mobile, Bugsnag); escolhe estratégia de code push (Microsoft App Center CodePush, EAS Update). Para extensão de browser, escolhe Manifest V3 cross-browser via WebExtension API ou Chrome-only; escolhe bundler com suporte a extensão (Vite com plugin, webpack com webextension-polyfill, Plasmo, WXT); escolhe estratégia de testes (Playwright com extension support, Puppeteer). Para desktop, escolhe entre Electron (web-based, mais pesado, ecossistema maduro), Tauri (Rust+web, mais leve, mais novo), nativo (Swift/SwiftUI, .NET MAUI/WPF, Qt), ou PWA instalável; escolhe auto-updater (Squirrel, Sparkle, Tauri updater, próprio); escolhe ferramentas de assinatura e distribuição (Apple Developer Program para notarização, Microsoft Store ou code signing certificate, repositórios Linux). Para plugin WordPress, escolhe entre PHP puro com hooks tradicionais, React no admin via Gutenberg blocks, ou híbrido; escolhe ferramentas de build (npm scripts, @wordpress/scripts, webpack); escolhe estratégia de distribuição (WordPress.org official directory com review, distribuição própria com licenciamento, marketplaces de terceiros como CodeCanyon). Para webhook receivers, escolhe estratégia de hospedagem (mesmo backend ou serviço dedicado), ferramenta de assinatura e verificação, política de retry, ferramenta de visualização de payloads (Hookdeck, ngrok para dev, próprio dashboard).
 
-**São 14 lentes que imprescindivelmente ganham fase 2.**
+**32) Static Code Quality** — fase 2 escolhe a ferramenta concreta de análise estática (SonarQube Community self-hosted vs SonarCloud SaaS vs Qodana vs CodeClimate vs CodeScene vs Codacy vs DeepSource vs hybrid linters), os plugins específicos por linguagem do stack (Python → Pylint/Ruff; JS/TS → ESLint; Java → SpotBugs/PMD; cada um com o plugin SonarQube correspondente), a integração dos quality gates ao pipeline de CI/CD conforme o provider escolhido na Lente 25 (GitHub Actions vs GitLab CI vs Azure DevOps vs Buildkite vs CircleCI), o baseline de métricas (cyclomatic/cognitive complexity, module size, nesting, duplication) e o trend dashboard via a stack de observabilidade da Lente 17. É a última lente da sequência de fase 2 — depende de stack completa (linguagens decididas em 22/23/8) + Release Engineering (25) + Observabilidade (17).
+
+**São 15 lentes que imprescindivelmente ganham fase 2.**
 
 As outras 17 lentes permanecem agnósticas porque:
 
@@ -300,11 +302,11 @@ Para fechar, segue um passo-a-passo da pipeline, do briefing à entrega:
 
 **Etapa 9 (Onda 7):** modelar Plataforma, Release Engineering, Custo. Output: infraestrutura agnóstica e economia.
 
-**Etapa 10 (Stack Decision Gate):** consolidar inputs das Ondas 0-7. Decidir tecnologias concretas para cada lente que precisa de fase 2 (14 lentes). Output: conjunto de ADRs tecnológicos amarrados aos arquiteturais.
+**Etapa 10 (Stack Decision Gate):** consolidar inputs das Ondas 0-7. Decidir tecnologias concretas para cada lente que precisa de fase 2 (15 lentes). Output: conjunto de ADRs tecnológicos amarrados aos arquiteturais.
 
 **Etapa 11 (Onda 8):** modelar Testes, Evolução, Analytics, Suporte, agora com tecnologias concretas. Output: validação, evolução e operação.
 
-**Saída:** sistema modelado em duas camadas (agnóstica + concreta) com dois conjuntos de ADRs (arquiteturais + tecnológicos) e modelagens completas de 31 lentes, estruturadas em 8 ondas, com gates explícitos protegendo as transições mais sensíveis.
+**Saída:** sistema modelado em duas camadas (agnóstica + concreta) com dois conjuntos de ADRs (arquiteturais + tecnológicos) e modelagens completas de 32 lentes, estruturadas em 8 ondas, com gates explícitos protegendo as transições mais sensíveis.
 
 ## Uma observação honesta sobre a pipeline
 

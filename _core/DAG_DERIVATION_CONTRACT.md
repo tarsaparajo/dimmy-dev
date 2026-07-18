@@ -184,7 +184,7 @@ Demais lentes: `### Lente {n} — {nome curto canonico}` (tabela de nomes curtos
 
 ### Trailers globais (apos a ultima lente)
 
-- `## Phase 2 (pos-Stack Gate) — Lentes que reabrem com stack concreta` + blockquote + lista `Lentes com Phase 2: 3, 6, 7, 8, 9, 11, 12, 13, 16, 17, 19, 23, 25, 31 (14 lentes ...)`.
+- `## Phase 2 (pos-Stack Gate) — Lentes que reabrem com stack concreta` + blockquote + lista `Lentes com Phase 2: 3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31, 32 (15 lentes ...)`.
 - `## Princípio de uso` + paragrafo.
 
 > **Notas canonicas por-eixo/onda** (ex.: a nota de i18n nos eixos das lentes 5 e 29, `**Pre-decidido por metadata.yaml#product_locales...**`) sao absorvidas como parte da **col1 verbatim** ou da coluna **Nota** do eixo no Portal — nao sao frame. Ver Nota de migracao abaixo.

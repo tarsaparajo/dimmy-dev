@@ -34,9 +34,9 @@ O usuario quer implementar uma task especifica ou avancar para a proxima task pe
    - Gerar testes a partir da spec (test-first).
    - Implementar codigo via `impl-executor`.
    - Revisar via `impl-reviewer` (verifica `art_direction_fidelity_gap` + `frontend_nfr_fidelity_gap` — a11y/web-vitals, §3.9 — no front-end; `storybook_coverage_gap` / `storybook_catalog_bypass` — §3.11 — no catalogo de componentes; `harness_fidelity_gap` / `system_planes_fidelity_gap` / `architecture_vision_fidelity_gap` (v1.50.0+, divergencia silenciosa do desenho macro) / `data_vision_fidelity_gap` em componente agentico/infra/dados; `contract_fidelity_gap` — §3.10 — em fronteira de API; `content_fidelity_gap` — §3.13 — na autoria de conteudo escrito, incl. cobertura da decupagem e gate do legal; `stack_fidelity_gap` — §3.15, v1.54.0+ — na identidade da stack: tecnologia de categoria decidida divergente do ADR congelado = `critical`, dependencia de categoria nao decidida sem ADR-local = `high`).
-8. Task marcada como concluida quando DoD atendido.
+8. Task marcada `done` quando DoD atendido **e o veredito de `/review` (impl-reviewer) e `aprovado`** — o `impl-orchestrator` e o escritor unico do `status` (ciclo `pending -> in_progress -> done`, task-schema regra 17). Veredito `requer_correcao` devolve a task a `in_progress` com os itens de correcao como checklist (ver passo 7 do orquestrador); `requer_atualizacao_spec` segue a Rota 4.
 9. **Atualizar progresso da track ativa em `metadata.yaml#tracks` quando fatia completa (v0.12.0+):**
-   - Quando a ultima task de uma fatia e marcada concluida: `tracks[<active>].sdd_progress.deliveries_implemented += 1`.
+   - **`sdd_progress.deliveries_implemented` NAO e incrementado a mao (v1.34.0+).** E DERIVADO pelo `brain-map` (conta deliveries cujas tasks estao todas `done`, escopado a track ativa) no proximo `rebuild` — NAO fazer `+= 1`. O `impl-orchestrator` apenas marca a task `done` (task-schema regra 17); o brain-map deriva o resto (elimina drift de contadores).
    - `tracks[<active>].current_phase: implementing` (se nao estava).
    - `tracks[<active>].last_activity_at = <agora>`.
    - Se `tracks` ausente em metadata legado: auto-migrar conforme regra 7 do `schemas/project/metadata-schema.md` antes de escrever. **Nao escrever** em campos globais removidos em v0.12.0.
@@ -45,9 +45,10 @@ O usuario quer implementar uma task especifica ou avancar para a proxima task pe
     - Se a fatia e somente refactor sem mudanca comportamental observavel: sugerir `/qa regression <area>` como alternativa.
     - Mensagem canonica:
       ```
-      Fatia <delivery-id> concluida (DoD atendido). Sugerido:
+      Fatia <delivery-id> concluida (DoD atendido + impl-review aprovado). Sugerido:
         /qa feature <delivery-id>   # planeja e executa QA estruturado da fatia
-      Pular nao bloqueia, mas o ciclo Brain ↔ App fica sem evidencia auditavel ate /qa rodar.
+        /commit                     # registra a fatia (mensagem proposta com rastreabilidade delivery/task)
+      Pular nao bloqueia, mas o ciclo Brain ↔ App fica sem evidencia auditavel (QA) e sem checkpoint (git) ate rodarem.
       ```
 
 ## Rotas de Navegacao (SDD_PIPELINE.md)

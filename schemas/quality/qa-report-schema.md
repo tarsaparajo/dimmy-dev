@@ -53,8 +53,8 @@ snapshot:
 
 test_plan:
   derived_from:
-    - kind: scenario | invariant | slo
-      ref: "<path-ancora>"   # ex.: "sdd/deliveries/checkout/slice-spec.md#scenario-bdd-03"
+    - kind: scenario | invariant | slo | dod
+      ref: "<path-ancora>"   # ex.: "sdd/deliveries/checkout/slice-spec.md#scenario-bdd-03"; kind=dod -> "...slice-spec.md#dod-{id}"
   total_test_cases: integer
   automated: integer
   manual: integer
@@ -73,11 +73,13 @@ coverage:
   invariants_total: integer
   slos_covered: integer
   slos_total: integer
+  dod_items_covered: integer     # (v1.57.0+) itens de DoD qa_verifiable cobertos por test case
+  dod_items_total: integer       # (v1.57.0+) itens de DoD qa_verifiable no test_plan
 
 failures:
   - test_case_id: "tc-<seq>"
     type: e2e | integration | contract | visual | accessibility | performance | manual
-    derived_from: "scenario-<id> | invariant-<id> | slo-<id>"
+    derived_from: "scenario-<id> | invariant-<id> | slo-<id> | dod-<id>"
     severity: critical | high | medium | low
     summary: <string curto>
     reproduction_steps: <string ou path>
@@ -89,6 +91,12 @@ failures:
 bugs_registered:                   # ids gravados em evolution/bug-log.md neste run
   - "<bug-id>"
 
+regressions:                       # (v1.58.0+) cenarios/invariantes de features JA entregues que voltaram a falhar
+  - affected_spec_id: string       # spec da feature previamente entregue que regrediu
+    previous_run_id: string | null # run de qa anterior que passava (quando disponivel)
+    bug_ref: string | null         # nova entrada em bug-log.md com related.regression_of preenchido (R5 eleva severidade)
+    derived_from: "scenario-<id> | invariant-<id>"
+
 override_log:                      # populado se usuario forcou prosseguir com falhas critical
   - reason: <string explicita>
     overridden_at: <iso-timestamp>
@@ -99,7 +107,7 @@ next_steps:                        # sugeridos pelo skill para o usuario
 
 consumers: []                      # back-link reverso pelo /brain-map (nao escrever a mao)
 sources:                           # back-link forward (specs/cenarios cobertos por este run)
-  - kind: scenario | invariant | slo
+  - kind: scenario | invariant | slo | dod
     path: "<path-ancora>"
 ---
 ```

@@ -61,7 +61,7 @@ _core/MODELING_PORTAL/
 
 **Total v1.13.0:** 62 documentos canonicos ricos em `core/` (31 lentes × 2 documentos) + 2 templates de platforms. **Atual (v1.23.0+):** 64 documentos (32 lentes × 2 documentos) — Lente 32 Static Code Quality adicionada.
 
-**Total projetado v1.14+:** ate 372 documentos em `platforms/` se materializadas 6 plataformas × 31 lentes × 2 docs. Materializacao incremental conforme demanda — nunca todas de uma vez.
+**Total projetado v1.14+:** ate 384 documentos em `platforms/` se materializadas 6 plataformas × 32 lentes × 2 docs. Materializacao incremental conforme demanda — nunca todas de uma vez.
 
 ---
 

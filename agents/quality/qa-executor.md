@@ -105,6 +105,7 @@ Resultado estruturado ao qa-orchestrator para consolidacao no `qa-report` final 
 - `evidence[]`: paths para screenshots, logs, traces (formato apropriado por tipo de teste).
 - `failure_details` (quando outcome=failed): `repro_steps[]`, `expected`, `actual`, `severity` (critical | high | medium | low).
 - `anchor_refs[]`: ancoras para cenarios BDD/invariantes/SLOs validados.
+- **(v1.57.0+)** test case derivado de um item de DoD (`dod-{id}`) reporta o outcome **por item** com evidencia tipada — path do relatorio de eval (limiar), logs do ladder de CI (devops, sem apply), ou a checagem de privacidade —, e inclui o `dod-{id}` em `anchor_refs[]`.
 
 ## Tipos de Teste
 

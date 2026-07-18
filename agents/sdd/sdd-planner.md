@@ -160,6 +160,8 @@ Task de superficie frontend cuja validacao E a fidelidade art-direction/responsi
 
 **Tasks NAO escrevem evaluators executaveis nem goldens completos** — apenas declaram outlines. Materializacao executavel e do `impl-eval-executor` (EDD) e `impl-executor` (TDD).
 
+**Emissao de edges de dependencia entre tasks (v1.58.0+):** ao gravar as tasks, para cada `dependencies.upstream_tasks[]` declarado, emitir um `manual_edges[]` `{ to: "<upstream-task-path>", type: depends_on, rationale: "sequencing" }` no frontmatter da task dependente (mecanismo existente — `task-schema` §manual_edges + `edge-schema.md#depends_on`; zero mudanca de engine). Ate v1.57.0 as dependencias task↔task viviam **so** como dado de frontmatter (`upstream_tasks[]`), sem virar edge — o `impl-orchestrator` nao conseguia ordenar via grafo (tinha de abrir cada task file). Com o edge materializado pelo `brain-map`, a ordenacao topologica da fase de execucao passa a ser graph-first (`impl-orchestrator` §2).
+
 ### 4. Gerar testes a partir da spec
 Testes como traducao executavel — unit, integration, contract, e2e, property-based.
 

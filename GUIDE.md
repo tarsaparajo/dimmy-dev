@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.56.0
+**Versao do plugin:** v1.58.0
 
 ## Visao Geral
 
@@ -70,7 +70,7 @@ Antes de modelar qualquer onda, o **DAG** trava as decisoes dos eixos das lentes
 
 Apos cada onda completa, o **wave-reviewer** faz revisao **semantica consultiva** — diferente do `gap-radar` (estrutural). Compara o conteudo da onda com briefing da track, ondas anteriores, ondas correspondentes do trunk (se branch), `_dag.md` da onda e ADRs dos gates fechados.
 
-Apos `delivery-cut` ou `slice-spec`, o **spec-reviewer** valida coverage, coerencia interna, divergencia canonica, drift de modelagem e — em branches — drift de intent. Categorias de findings: `coverage_gaps`, `internal_incoherences`, `canonical_divergences`, `dag_drift`, `ubiquitous_language_drift`, `branch_intent_drift` (so em branches), `cohesive_set_drift`. Severidades: `critical`, `high`, `medium`, `low`, `info`.
+Apos `delivery-cut` ou `slice-spec`, o **spec-reviewer** valida coverage, coerencia interna, divergencia canonica, drift de modelagem e — em branches — drift de intent. Categorias de findings (ver `schemas/quality/spec-review-schema.md`): `coverage_gaps`, `internal_incoherences`, `canonical_divergences`, `modeling_drift`, `ubiquitous_language_drift`, `branch_intent_drift` (so em branches), `substrate_staleness`, `dod_completeness_gap`, `design_canonical_divergence`, `transversal_binding_gap`, `content_profile_gap`, `empirical_binding_gap`. Severidades: `critical`, `high`, `medium`, `low`, `info`.
 
 `critical` bloqueia avanco com opcao de override registrado. **Override expira em 14 dias**; renovacao via `extends_override: true` (max 3). `metadata.yaml#pending_overrides[]` agrega visibilidade transversal. `/status` e `/sync` alertam <3 dias antes da expiracao.
 
@@ -106,7 +106,7 @@ O SDD e o pipeline de especificacao e implementacao:
 
 1. **Substrato** — consolida modelagens em base para recorte.
 2. **Fatia (delivery-cut)** — recorta um pedaco entregavel do produto.
-3. **Spec (slice-spec)** — especifica comportamento (BDD), decisoes locais, contrato. **(v1.52.0+)** quando a fatia toca superficie sensivel/de-fronteira/de-dados/agentica com o substrato transversal canonizado (`core/security/`, `core/system-planes/`, `core/data-vision/`, `core/harness/`), a spec **lifta** as medidas empiricas ja decididas (P0 de seguranca, failure modes de plane, contratos de sinal, contratos de harness) para os criterios de aceite/invariantes/DoD (bloco `transversal_bindings`) — a verdade transversal entra no tempo de spec, nao so no review de codigo.
+3. **Spec (slice-spec)** — especifica comportamento (BDD), decisoes locais, contrato. **(v1.52.0+)** quando a fatia toca superficie sensivel/de-fronteira/de-dados/agentica com o substrato transversal canonizado (`core/security/`, `core/system-planes/`, `core/data-vision/`, `core/harness/`), a spec **lifta** as medidas empiricas ja decididas (P0 de seguranca, failure modes de plane, contratos de sinal, contratos de harness) para os criterios de aceite/invariantes/DoD (bloco `transversal_bindings`) — a verdade transversal entra no tempo de spec, nao so no review de codigo. **(v1.57.0+)** o lift alcanca agora tambem a postura de entrega (`core/devops/` via `devops_outline` + `devops_required`), a prova empirica generica canonizada (`core/{tema}/` de `/empirical`, via `transversal_bindings.empirical[]`) e o esqueleto de secoes do wireframe (`core/wireframes/` -> `frontend_profile.structural_skeleton`).
 4. **Plano (impl-plan)** — sequencia tasks com dependencias.
 5. **Tasks** — unidades atomicas de implementacao com ancoras para o Brain.
 6. **Implementacao** — ciclo test-first: gerar testes → implementar → verificar. **(v1.53.0+, generalizado em v1.54.0+)** quando a task materializa **conteudo escrito** — qualquer artefato cujo valor primario e o texto, lido por um humano ou por um modelo —, o `impl-executor` §1.7 autora seguindo `content-writing-protocol`, ancorado na substancia canonizada. A taxonomia e **aberta**, organizada em 6 familias: F1 transacional/UX (e-mails, push, mensagens de erro, onboarding), F2 model-facing (system prompts transcritos da spec do `_harness.md`, tool descriptions, prompts de guardrail estocastico, rubricas de judge, itens de golden, prompts de simulador), F3 schema-como-conteudo (descricoes de campo de structured output/OpenAPI, textos de erro de API), F4 legal (termos/privacidade/consent — **rascunho com human-gate obrigatorio + disclaimer de nao-aconselhamento juridico**), F5 suporte/ajuda (macros, help center, release notes), F6 projeto-especifico (o catch-all — se o valor do artefato esta no texto, ele tem autor). Quando a fatia declara `content_profile` (§14 da slice-spec), a **decupagem ja vem feita**; sem ele, o executor decupa por superficie. **(v1.54.0+)** o executor tambem le os ADRs de `gates/stack/` antes de escrever codigo (§1.8): tecnologia de categoria ja decidida nunca e trocada (divergencia volta ao gate); dependencia de categoria nao decidida vira ADR-local candidato, nunca escolha silenciosa. Toda string de UI nasce externalizada em chave de i18n quando o produto e multi-locale hoje OU planeja expansao (`expansion_strategy: i18n_via_branches`), para a futura branch `i18n-*` apenas traduzir. Findings `content_fidelity_gap` (§3.13, com subtipos `coverage` e `legal_gate_missing`) + `i18n_externalization_gap` (§3.14) + `stack_fidelity_gap` (§3.15) no impl-reviewer.
@@ -900,7 +900,7 @@ Continue ondas 2 a 7 no mesmo padrao:
 /task fatia-autenticacao    # decompoem fatia em tasks atomicas
 ```
 
-`/spec-review` compara a spec com modelagens ancoradas, briefing da track, gates fechados e — em branches — `branch-manifest.md#intent`. Categorias: `coverage_gaps`, `internal_incoherences`, `canonical_divergences`, `modeling_drift`, `branch_intent_drift` (so em branches), `ubiquitous_language_drift`, `cohesive_set_drift`. `critical` bloqueia `/plan`/`/task`/`/implement` ate ser corrigido ou ate registrar override com justificativa (TTL 14 dias).
+`/spec-review` compara a spec com modelagens ancoradas, briefing da track, gates fechados e — em branches — `branch-manifest.md#intent`. Categorias (schema `spec-review-schema.md`): `coverage_gaps`, `internal_incoherences`, `canonical_divergences`, `modeling_drift`, `branch_intent_drift` (so em branches), `ubiquitous_language_drift`, `substrate_staleness`, `dod_completeness_gap`, `design_canonical_divergence`, `transversal_binding_gap`, `content_profile_gap`, `empirical_binding_gap` (v1.57.0+). `critical` bloqueia `/plan`/`/task`/`/implement` ate ser corrigido ou ate registrar override com justificativa (TTL 14 dias).
 
 **Caso de uso — fatia que toca duas aplicacoes:** se a fatia recorta funcionalidade que vive em backend + frontend (ex: autenticacao com auth-api + login-page), a spec declara `applications_in_scope: [backend.auth-api, frontend.web]`. O spec-reviewer aplica `application_scope_drift` se a spec tocar aplicacao fora do escopo.
 
@@ -914,7 +914,7 @@ Continue ondas 2 a 7 no mesmo padrao:
 /review               # revisa implementacao da ultima task
 ```
 
-`/implement` segue o ciclo test-first: gera testes da spec, implementa codigo para passar nos testes, valida com `/review`. Ao concluir DoD da fatia, `/implement` sugere `/qa feature <delivery-id>`.
+`/implement` segue o ciclo test-first: gera testes da spec, implementa codigo, **roda a validacao e registra `validation_evidence` no task file**, e revisa com `/review`. A task tem `status` canonico (`pending → in_progress → done`; `blocked` + `blocked_reason` em parada) escrito pelo `impl-orchestrator`, que antes de despachar honra o gate de **bug critical do subsistema** (bug-log regra 4). **(v1.58.0+)** o `/review` **persiste** o veredito em `reviews/impl/{task-id}.md` (schema proprio, como spec-review/wave-review): `requer_correcao` devolve a task a `in_progress` com os itens de correcao; `aprovado` fecha o DoD. Ao concluir, `/implement` sugere `/qa feature <delivery-id>` e `/commit` (mensagem proposta em Conventional Commits com rastreabilidade delivery/task).
 
 ```
 /qa feature <delivery-id>     # QA estruturado da fatia
@@ -923,7 +923,7 @@ Continue ondas 2 a 7 no mesmo padrao:
 /qa task <task-id>            # QA pontual de uma task
 ```
 
-QA aciona `qa-orchestrator` (planejamento derivado da spec) e `qa-executor` (execucao com captura de evidencias). Resultado em `reviews/qa/<run-id>.md`; bugs registrados em `evolution/bug-log.md`.
+QA aciona `qa-orchestrator` (planejamento derivado da spec) e `qa-executor` (execucao com captura de evidencias). Resultado em `reviews/qa/<run-id>.md`; bugs registrados em `evolution/bug-log.md`. **(v1.57.0+)** o planejamento deriva tambem do **Definition of Done** (§12 da slice-spec): a QA re-verifica de forma independente os itens `qa_verifiable` (limiar de eval, ladder devops sem apply, checagem de privacidade), como defense in depth — o veredito de DoD na entrega continua sendo do `impl-reviewer`.
 
 **Gate de go-live (v1.47.0+) — `/readiness launch`.** Quando a implementacao se aproxima do fim, antes de colocar em producao, rode o **gate consultivo de go-live**:
 

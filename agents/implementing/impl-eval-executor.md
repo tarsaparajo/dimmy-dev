@@ -273,6 +273,15 @@ Para cada evaluator LLM-as-a-Judge:
 
 10.5. Pipeline canonico: trace -> sampling -> triagem (surprise/silent_failure/novel_adversarial/long_tail/incident_derived) -> review -> annotate -> approval (eval owner) -> golden update.
 
+### 10.6. Materializar shadow / canary / drift (condicional — quando `online_evaluation_posture` in `[shadow, canary, shadow_plus_canary]`) — v1.58.0+
+
+Ate v1.57.0 o enum aceitava shadow/canary mas **nenhum output era materializado** (so `sampling_policy` + `enrichment_loop`). Quando a postura declara shadow/canary, gerar os scaffolds stack-aware — config declarativa, runtime concreto resolvido por ADR de Stack Gate + Context7 (mesmo padrao do `sampling_policy.yaml`):
+- `{slug}-app/online/shadow_config.yaml` (shadow): roteia % do trafego de producao para a versao candidata em paralelo, compara saidas, sem afetar o usuario.
+- `{slug}-app/online/canary_policy.yaml` (canary): rollout gradual com gates de metrica (rollback automatico se regressao/erro acima do limiar).
+- `{slug}-app/online/drift_monitor.{ext}` (stub): monitora distribuicao de entrada/saida vs baseline; alerta ao desviar.
+
+**Nota de doutrina (v1.58.0+):** checkpointing / replay / time-travel (`agent-evaluation-protocol` §10) e comparative benchmarking / prompt-x-model matrix (§7.3) sao **biblioteca de referencia consumida contextualmente** — materializados quando a stack/framework os suporta e a postura os exige, nao passos obrigatorios deste agente. O agente materializa o que a postura declarada pede; o protocolo cobre o espaco completo.
+
 ### 11. Materializar CI/CD workflow
 
 `{slug}-app/ci/eval_workflow.yaml`:
@@ -339,6 +348,13 @@ eval_execution_result:
   evaluator_cost_overhead_pct: float
   runs_persisted_at: "{slug}-app/evals/runs/{timestamp}/"
 ```
+
+### 13.5. Persistir eval-report canonico no Brain (v1.58.0+)
+
+Alem do `summary.json` no App (dado bruto, fora do grafo), gravar um **eval-report ancorado** no Brain — a fonte canonica que o `/readiness launch` (dim Eval) e o `/status` leem (ate v1.57.0 o run vivia so no App, sem schema nem ancora):
+- Path (track-aware): `{brain}/reviews/evals/{run-id}.md` (trunk) ou `{brain}/reviews/branches/{slug}/evals/{run-id}.md` (branch); `run-id` = `<iso-timestamp-utc>-<short-sha>`.
+- Estrutura: `schemas/quality/eval-report-schema.md` — veredito, resultado por dimensao vs `pass_thresholds`, as `metrics` do CI, `run_pointer` ao run completo no App, `reproducibility` (seeds / model_version / judge_models / dataset_ref / framework), `consumers`/`sources`.
+- Reverse-link via `/brain-map reverse-link-only --target reviews/evals/{run-id}.md`.
 
 ### 14. Atualizar grafo materializado + metadata
 

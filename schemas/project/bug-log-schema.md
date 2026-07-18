@@ -50,7 +50,7 @@ entries:
   - entry_id: string              # identificador unico (ex: "BUG-001")
     date: "{ISO-8601}"            # data de registro
     severity: critical | high | medium | low
-    status: open | investigating | fixed | verified | wont_fix
+    status: open | investigating | fixing | fixed | verified | wont_fix
 
     active_track:                 # v0.8.2+ — track em que o bug foi observado/registrado
       type: trunk | branch
@@ -62,9 +62,14 @@ entries:
     actual_behavior: string       # comportamento observado
 
     root_cause: string | null     # causa-raiz identificada
-    root_cause_category: logic | data | integration | concurrency | config | dependency | design | stochastic | other | null
+    root_cause_category: logic | data | integration | concurrency | config | dependency | design | stochastic | spec_divergence | other | null
                                   # stochastic (v1.51.0+): defeito de componente estocastico/LLM — reproduz de forma
                                   # intermitente, saida fora do contrato de output, degradacao de qualidade do agente
+                                  # spec_divergence (v1.58.0+): a causa e a spec/modelagem errada, nao o codigo — o fix
+                                  # roteia pela Rota 4 (atualizar Brain), nao por patch local. TAXONOMIA CANONICA UNICA:
+                                  # o evolving-bugfix alinha a esta (termos antigos: race_condition->concurrency,
+                                  # integration_failure->integration, data_integrity->data, missing_validation->design,
+                                  # regression->use related.regression_of + a causa real).
 
     fix:
       description: string | null  # descricao do fix
@@ -76,7 +81,7 @@ entries:
     golden_dataset_push:          # (v1.51.0+) null exceto quando root_cause_category == stochastic
       candidate: boolean          # o caso falho deve virar caso de golden dataset (regressao)
       golden_category: regression | adversarial | edge_cases | null  # em qual categoria do golden entra
-      dataset_ref: string | null  # path do golden dataset alvo (ex: sdd/golden-datasets/{id}/regression.jsonl)
+      dataset_ref: string | null  # path do golden dataset alvo no APP (ex: {slug}-app/evals/datasets/regression.jsonl — lar canonico, P15)
       pushed: boolean             # se o caso ja foi materializado no golden (fecha o loop bug -> eval)
 
     brain_impact:
@@ -103,3 +108,4 @@ entries:
 6. **Active track obrigatorio (v0.8.2+).** Toda nova entrada deve ter `active_track` preenchido com a track corrente no momento do registro (resolvido a partir de `metadata.yaml#active_track`). Bugs registrados em branches mantem `active_track.type=branch` mesmo apos a branch ser merged ao trunk — preservando a rastreabilidade historica.
 7. **Manual edge obrigatorio para impacto no Brain (v0.10.0+).** Toda entrada com `brain_impact.brain_update_needed: true` exige entrada correspondente em `manual_edges[]` apontando `brain_update_ref` (mesmo path-ancora). Sem `manual_edges[]`, o brain-map nao consegue materializar `derived_from` (bug-log -> lente/spec) e o impacto fica orfão no grafo. Validador da skill `/fix`/`/brain-map check` bloqueia merge sem essa entrada.
 8. **Push de golden para bug estocastico (v1.51.0+).** Toda entrada com `root_cause_category: stochastic` deve ter `golden_dataset_push` preenchido (nao-null) com `candidate` avaliado. Quando `candidate: true`, `golden_category` e `dataset_ref` obrigatorios — o caso falho vira caso de regressao/adversarial no golden dataset, fechando o loop `bug -> eval` (o `evolving-bugfix` empurra; o `impl-eval-executor` ja consumia `regression.jsonl` derivado de incidentes). `pushed: false` com `candidate: true` e sinal acionavel (`golden_push_pending`) ate o caso ser materializado. Bug estocastico sem `golden_dataset_push` = warning `stochastic_bug_without_golden_assessment`.
+9. **Contrato de fechamento e reincidencia (v1.58.0+).** `fixed` e escrito pelo `evolving-bugfix` apos o fix + `fix.tests_added` (regra 1). `verified` e escrito pelo **ciclo de QA** (`qa-orchestrator`), que re-executa o(s) `fix.tests_added` do bug quando o escopo o cobre e confirma verde — o agente/skill que ABRIU o bug (qa-executor, impl-reviewer, operador) nao o promove a `verified` sozinho; `fixing` marca o fix em andamento. `wont_fix` e decisao humana registrada. **Reincidencia:** um bug `verified` (ou `fixed`) que volta a falhar NAO reabre a entrada (log append-only) — gera **nova entrada** com `related.regression_of` apontando a original; a regra 5 eleva a severidade em um nivel, e a nova falha entra em `qa-report#regressions[]`. Enforca o loop bug->fix->verificacao sem deixar o fechamento ambiguo (ate v1.57.0 `fixed`/`verified` nao tinham dono declarado).

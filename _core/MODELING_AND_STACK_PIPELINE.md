@@ -22,6 +22,8 @@ A estrutura geral fica assim:
 Onda 0 → Onda 1 → [ARCHITECTURE DECISION GATE] → Onda 2 → Onda 3 → Onda 4 → Onda 5 → Onda 6 → Onda 7 → [STACK DECISION GATE] → Onda 8
 ```
 
+> **Convenção de contagem.** A numeração operacional das ondas é `wave-0`..`wave-8` (nove pastas no Brain); a prosa canônica do plugin usa "oito ondas" como nome histórico consolidado do fluxo (a Onda 0 é o enquadramento estratégico, não contabilizado no rótulo). A fonte operacional é sempre a numeração 0-8.
+
 Cada onda e antecedida por um **Decision Axes Gate (DAG)** e seguida por um **Wave Review** consultivo:
 
 ```

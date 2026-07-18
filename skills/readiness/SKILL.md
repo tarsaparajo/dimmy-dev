@@ -18,7 +18,7 @@ O usuario quer saber se o estado atual esta completo o suficiente para uma trans
 - **`wave-N`** (ex.: `wave-2`, `wave-7`): readiness para iniciar a onda N (todas as predecessoras + DAG aplicaveis).
 - **`gate-arch`**: readiness para Architecture Gate (Onda 1 completa, lentes 20+28+16, wave-review aprovado).
 - **`gate-stack`**: readiness para Stack Gate (Onda 7 completa, lentes 23+25+19, wave-review aprovado).
-- **`phase2`**: readiness para Fase 2 (Stack Gate fechado, todas as 14 lentes elegiveis disponiveis).
+- **`phase2`**: readiness para Fase 2 (Stack Gate fechado, todas as 15 lentes elegiveis disponiveis).
 - **`sdd`**: readiness para iniciar pipeline SDD (Onda 8 completa, wave-review aprovado, substrato derivavel).
 - **`launch`** (v1.47.0+): **gate consultivo de go-live** — a prontidao para colocar em producao o que ja foi implementado. Agrega DoD, seguranca (P0), entrega (DevOps ladder), eval (EDD), QA smoke, reviews, bug-log e (v1.53.0+, condicional) custo/pricing via grafo + metadata + artefatos. Findings `critical` bloqueiam por default com override registrado. Ver secao dedicada.
 - **`next`**: detectar automaticamente a proxima transicao pendente na track ativa via `metadata.yaml#tracks` e avaliar.
@@ -68,7 +68,7 @@ O usuario quer saber se o estado atual esta completo o suficiente para uma trans
 
 ### Escopo `phase2`
 - Stack Gate fechado (`gates/stack/adr-NNN-*.md` com `status: approved`).
-- 14 lentes elegiveis (3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31) modeladas em Fase 1.
+- 15 lentes elegiveis (3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31, 32) modeladas em Fase 1.
 - Snapshot do grafo fresh.
 
 ### Escopo `sdd`
@@ -87,9 +87,9 @@ Avaliar as **8 dimensoes de prontidao de producao** (a 8a e condicional, v1.53.0
 1. **DoD agregado.** Todas as tasks das deliveries em escopo com `status: done` (query no grafo + `tracks[<active>].sdd_progress.deliveries_implemented`). Task pendente/em-progresso numa delivery declarada pronta = finding **`launch_dod_incomplete`** (`critical`).
 2. **Seguranca — zero P0 aberto.** Cruzar `core/security/` canonizado (foresight-gaps P0 nao-fechados: medidas `[foresight, P0]` sem `silence_canonization_alert`/sem edge de fechamento na modelagem) + bug-log (`evolution/bug-log.md`) sem bug de seguranca `critical`/`high` aberto. Qualquer P0 de seguranca aberto = finding **`launch_security_p0_open`** (`critical`).
 3. **Entrega (DevOps).** Quando ha superficie de deploy: tasks `devops_required: true` com validation-ladder verde (registrado no review/task) + `rollback_note` presente; `core/devops/` materializado. Ladder incompleto ou rollback ausente = finding **`launch_devops_ladder_pending`** (`high`).
-4. **Eval (EDD).** Quando ha componente estocastico (`evaluation_required: true` em qualquer task): ultimo eval run dentro dos thresholds declarados (regression_rate / p95 / adversarial). Threshold estourado ou eval ausente = finding **`launch_eval_threshold_breach`** (`critical` se estourado; `high` se ausente).
+4. **Eval (EDD).** Quando ha componente estocastico (`evaluation_required: true` em qualquer task): o **ultimo eval-report da track (`reviews/evals/{run-id}.md`, v1.58.0+)** com `verdict: passed` e `metrics` dentro dos thresholds declarados (regression_rate / p95 / adversarial). Threshold estourado ou eval-report ausente = finding **`launch_eval_threshold_breach`** (`critical` se estourado; `high` se ausente).
 5. **QA smoke.** `/qa smoke` executado e verde (relatorio em `reviews/qa/`). Ausente = finding **`launch_smoke_missing`** (`high`).
-6. **Reviews.** Wave-review + spec-review das deliveries em escopo sem `critical` aberto (ou override ativo dentro do TTL). Critical aberto = finding **`launch_reviews_open`** (`critical`).
+6. **Reviews.** Wave-review + spec-review + **impl-review (v1.58.0+, `reviews/impl/{task-id}.md`)** das deliveries em escopo sem `critical` aberto (ou override ativo dentro do TTL). Critical aberto, OU impl-review cujo ultimo veredito e `requer_correcao`/`requer_atualizacao_spec`, = finding **`launch_reviews_open`** (`critical`).
 7. **Bug-log.** `evolution/bug-log.md` sem bug `critical`/`high` aberto (nao-resolvido). Presente = finding **`launch_bugs_open`** (`critical` para critical; `high` para high).
 8. **Custo/Pricing (condicional, v1.53.0+).** Quando o produto **cobra por uso/creditos** OU a stack inclui **AWS**: verificar que o substrato de fase 2 leve da Lente 19 (`modeling/wave-7/lens-19-cost.phase-2.md`) existe e nao esta **stale** vs a stack congelada — comparar o `computed_at` das linhas da `unit_economics_table` com o timestamp dos ADRs do Stack Gate (se a stack mudou depois do calculo, o custo modelado pode nao valer mais). Ausente ou stale = finding **`launch_pricing_unverified`** (`medium`, **consultivo — nunca bloqueia**). Quando o produto nao cobra por uso e nao roda em AWS: `not_applicable`.
 

@@ -148,7 +148,7 @@ tracks:
     gates_completed:
       architecture: passed | null # passed quando ADR canonico fechado; null caso contrario
       stack: passed | null        # passed quando ADR canonico fechado; null caso contrario
-    phase_2_completed: boolean    # Fase 2 das 14 lentes concluida?
+    phase_2_completed: boolean    # Fase 2 das 15 lentes concluida?
     sdd_progress:
       deliveries_spec: integer    # quantos delivery-cuts ja foram spec'd
       deliveries_planned: integer # quantos tem impl-plan
@@ -436,10 +436,10 @@ Este schema e projetado para operacao **single-session**: um unico terminal de C
 | Lente (lens-XX) | Quando ultima lente de uma onda fecha, adiciona onda em `tracks[<active>].waves_completed[]`. |
 | `architecture-gate` | Trunk: `tracks.trunk.gates_completed.architecture: passed`. Branch: `tracks.branches[<slug>].gates_completed.architecture: extend|reopen` conforme `_mode.md`. |
 | `stack-gate` | Trunk: `tracks.trunk.gates_completed.stack: passed`. Branch: `tracks.branches[<slug>].gates_completed.stack: extend|reopen` conforme `_mode.md`. |
-| `phase-2-orchestrator` (via `/phase2`) | Trunk: `tracks.trunk.phase_2_completed: true` ao concluir todas as 14 lentes. Branch: `tracks.branches[<slug>].phase_2_completed: true` (completo) ou `false` (em andamento) — transita de `inherited` para `false` ao primeiro delta, e para `true` ao concluir. Nunca volta para `inherited`. |
-| `sdd-slice` (via `/spec`) | Incrementa `tracks[<active>].sdd_progress.deliveries_spec`. Atualiza `current_phase: sdd` e `last_activity_at`. |
-| `sdd-planner` (via `/plan`) | Incrementa `tracks[<active>].sdd_progress.deliveries_planned`. Atualiza `current_phase: sdd` e `last_activity_at`. |
-| `impl-orchestrator` (via `/implement`) | Incrementa `tracks[<active>].sdd_progress.deliveries_implemented` ao completar ultima task de fatia. Atualiza `current_phase: implementing` e `last_activity_at`. |
+| `phase-2-orchestrator` (via `/phase2`) | Trunk: `tracks.trunk.phase_2_completed: true` ao concluir todas as 15 lentes. Branch: `tracks.branches[<slug>].phase_2_completed: true` (completo) ou `false` (em andamento) — transita de `inherited` para `false` ao primeiro delta, e para `true` ao concluir. Nunca volta para `inherited`. |
+| `sdd-slice` (via `/spec`) | **NAO incrementa `deliveries_spec` a mao (v1.34.0+):** o contador e DERIVADO pelo `brain-map` (conta nodes `sdd:slice-spec-*` da track ativa). Atualiza apenas `current_phase: sdd` e `last_activity_at`. |
+| `sdd-planner` (via `/plan`) | **NAO incrementa `deliveries_planned` a mao (v1.34.0+):** DERIVADO pelo `brain-map` (nodes `sdd:impl-plan-*` da track ativa). Atualiza apenas `current_phase: sdd` e `last_activity_at`. |
+| `impl-orchestrator` (via `/implement`) | **NAO incrementa `deliveries_implemented` a mao (v1.34.0+):** DERIVADO pelo `brain-map` (deliveries cujas tasks estao todas `done`, escopado a track ativa em v1.58.0+). Marca a task como `done` (task-schema regra 17), atualiza `current_phase: implementing` e `last_activity_at`. |
 | `evolving-router` (criar branch) | Insere `tracks.branches[<novo-slug>]` com `index: <max_index + 1>` (v1.7.0+ — proximo indice cronologico monotonico), `current_phase: briefing`, gates `inherited`, `phase_2_completed: inherited`, `base_track: trunk`, `base_at_run: <ultimo run_id ou null>`, `merged: null`, `archived: null`. Materializa pasta filesystem como `{NNN}-{slug}` na fase correspondente. |
 | `evolving-router` (apos confirmar merge da branch — v1.3.3+) | Define `tracks.branches[<slug>].merged: true` e `merged_at: <ISO-8601>`. Idempotente: ja merged → no-op com aviso. Removido tambem de `briefing.active_branches[]` (ja existente). |
 | `/track <slug>` | Se `tracks.branches[<slug>]` ausente mas slug consta em `briefing.active_branches[]`: inicializa registro derivando `current_phase` do filesystem (passos avaliados via glob `*/branches/*-<slug>/` em cada fase, na ordem: tem `specs/branches/*-<slug>/`? `sdd/branches/*-<slug>/`? `gates/branches/*-<slug>/stack/`? `gates/branches/*-<slug>/architecture/`? `modeling/branches/*-<slug>/wave-N/`? caso contrario: `briefing`). Tambem auto-atribui `index` se ausente — proximo `max_index + 1`. |

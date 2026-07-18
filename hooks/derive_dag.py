@@ -78,7 +78,7 @@ TRAILER = """## Phase 2 (pos-Stack Gate) — Lentes que reabrem com stack concre
 
 > O DAG da Phase 2 **herda** o `_dag.md` da Fase 1 da mesma lente. As mesmas escolhas valem; o que muda e a **materializacao concreta** com a stack travada no Stack Gate. Eixos exclusivos de tecnologia concreta sao decididos no Stack Gate, nao no DAG.
 
-Lentes com Phase 2: 3, 6, 7, 8, 9, 11, 12, 13, 16, 17, 19, 23, 25, 31 (14 lentes — ver `_core/MODELING_AND_STACK_PIPELINE.md`).
+Lentes com Phase 2: 3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31, 32 (15 lentes — ver `_core/MODELING_AND_STACK_PIPELINE.md`).
 
 ---
 

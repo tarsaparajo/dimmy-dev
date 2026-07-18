@@ -163,7 +163,7 @@ Adaptar o template para a realidade do projeto:
 
 1. **Carregar grafo:** ler `{slug}-brain/_graph/index.yaml` (ja cacheado no passo 0).
 2. **Filtrar nodes canonizados consumidos por esta subpasta:**
-   - `node_index` filtrado por `path-prefix in [core/, _strategic/]` E `canonical_topic in [harness_design, system_planes, strategic_mapping, empirical_proof, freeform, product_defense, brand_identity, wireframes, art_direction]` E `pointed_from_briefing: true`.
+   - `node_index` filtrado por `path-prefix in [core/, _strategic/]` E `canonical_topic in [harness_design, system_planes, security, devops_architecture, data_vision, architecture_vision, strategic_mapping, empirical_proof, freeform, product_defense, brand_identity, wireframes, art_direction]` E `pointed_from_briefing: true`. **(v1.58.0+)** o filtro ganhou `security` (que o template `APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md` §6.1 ja documentava mas o gerador nao materializava — drift fechado), `devops_architecture`, `data_vision` e `architecture_vision` — antes esses substratos so chegavam ao executor pela rota empirica do `impl-orchestrator`, nunca pelo AGENTS.md da subpasta.
    - Cross-filter por `reverse_index[esta-subpasta]` (apenas artefatos onde subpasta aparece como consumer).
    - Cross-filter por edges `references` ou `depends_on` indo desta subpasta para o node canonizado.
 3. **Para cada artefato canonizado relevante a esta subpasta:**
@@ -177,6 +177,10 @@ Adaptar o template para a realidade do projeto:
      - **`brand_identity`:** `- **Brand canonizada** (`{path}`) — universo de marca + decisoes nomeadas (paleta, tipografia, tokens reference->semantic). Respeite os tokens da marca.`
      - **`wireframes`:** `- **Wireframes canonizados** (`{path}`) — esqueleto de conteudo por pagina (secoes + element key namespaces).`
      - **`art_direction`:** `- **Art Direction canonizada** (`{path}`) — CONTRATO DE FIDELIDADE: respeite element keys, tokens por secao, motion narrado e o resultado inegociavel de cada secao em core/art-direction/pages/. Nao simplifique reveals/pinned scenes/shaders sem ADR local.`
+     - **`security`** (v1.58.0+): `- **Security canonizada** (`{path}`) — medidas P0/P1 dos dominios que esta subpasta toca (headers/CSP, rate-limit, secrets por referencia, tenant/owner-isolation, input validado, audit). Materialize o hardening declarado; nunca exponha segredo literal.`
+     - **`devops_architecture`** (v1.58.0+): `- **DevOps/Entrega canonizada** (`{path}`) — invariantes de entrega (build-once-promote-many, OIDC/sem credencial long-lived, segredo por referencia, rollback) relevantes ao codigo que consome config/secret/flag por ambiente.`
+     - **`data_vision`** (v1.58.0+): `- **Data Vision canonizada** (`{path}`) — contratos de sinal/product-signal-strategy + fronteira do _boundary-map.md (transporte e do plane, protecao e do security). Instrumente conforme a postura, sem re-owna territorio downstream.`
+     - **`architecture_vision`** (v1.58.0+): `- **Architecture Vision canonizada** (`{path}`) — visao macro por bounded context (mandato de agente, handoffs, fluxo). INSUMO QUALIFICADO non-binding: ADR de gate prevalece; contexto de fidelidade macro, nao contrato rigido.`
 4. **Quando nenhum artefato canonizado for relevante:** omitir Secao 6.1 inteiramente (nao materializar header vazio).
 5. **Quando subpasta consome artefato `core/`/`_strategic/` mas NAO canonizado** (pointed_from_briefing: false): NAO materializar aqui — esses sao trabalho em progresso, nao orientam impl-executor.
 6. **Registrar no frontmatter:**

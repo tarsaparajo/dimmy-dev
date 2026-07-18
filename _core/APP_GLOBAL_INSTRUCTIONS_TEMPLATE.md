@@ -123,10 +123,23 @@ graph_entry_points:
 - **`canonical_topic: harness_design`** (`core/harness/agents/{agent-id}/_harness.md`, v1.21.0+) — diretrizes das 9 Harness Dimensions canonizadas para o agente IA que esta subpasta implementa.
 - **`canonical_topic: system_planes`** (`core/system-planes/planes/{plane-id}/README.md`, v1.21.0+) — funcao do plane + contratos de fronteira + decisoes + failure modes que esta subpasta materializa.
 - **`canonical_topic: security`** (`core/security/{domain}.md`, v1.27.0+) — medidas de seguranca densas (12 Security Domains + threat model + invariantes transversais + OWASP coverage) marcadas `[declarado|foresight, P0/P1/P2]` relevantes a esta subpasta.
+- **`canonical_topic: devops_architecture`** (`core/devops/{domain}.md`, v1.44.0+) — invariantes de entrega (build-once-promote-many, OIDC, segredo por referencia, rollback) relevantes ao codigo que consome config/secret/flag por ambiente.
+- **`canonical_topic: data_vision`** (`core/data-vision/{domain}.md`, v1.46.0+) — contratos de sinal + fronteira do `_boundary-map.md` que esta subpasta respeita ao instrumentar/persistir dado.
+- **`canonical_topic: architecture_vision`** (`core/architecture-vision/`, v1.43.0+) — visao macro por bounded context; INSUMO non-binding (ADR de gate prevalece), contexto de fidelidade macro.
+- **Grupo de Design** (`product_defense`, `brand_identity`, `wireframes`, `art_direction`) — quando a subpasta e front-end e consome esses substratos canonizados, o apontamento tambem materializa (copy/tokens/element keys/contrato de fidelidade).
 - **`canonical_topic: strategic_mapping`** (`_strategic/{slug-mapping}/README.md`, v1.20.0+) — modelo conceitual estruturado (positioning, segmentation, stack options, compliance map, etc.) consumido por esta subpasta.
 - **`canonical_topic: empirical_proof`** ou **`freeform`** (`core/{tema}/README.md`, v1.13.0+) — prova empirica validada (raspagem, integracao, fluxo, eval, etc.) ancorando decisoes desta subpasta.
 
 Cada apontamento materializado e **1 linha diretiva** declarando do que se trata + path canonico. Lentes de modelagem consomem obrigatoriamente o canonizado quando ancorado; este apontamento orienta o `impl-executor` ao mesmo lastro empirico.
+
+### 6.2 Fidelidade de stack (v1.58.0+)
+
+A stack decidida nos ADRs de `gates/stack/` e **contrato**, nao sugestao:
+- Tecnologia de **categoria ja decidida** (banco, framework, broker, cloud, CI, etc.) NUNCA e trocada aqui — divergencia volta ao Stack Gate (revision-ADR com human-gate), nunca se resolve localmente.
+- Dependencia nova de **categoria ainda nao decidida** vira **ADR-local candidato** (registrado, com racional), nunca escolha silenciosa.
+- Utilitario trivial (helper de data, slug) e isento.
+
+O `impl-reviewer` verifica via `stack_fidelity_gap` (§3.15): tecnologia de categoria decidida divergente do ADR = `critical`; dependencia de categoria nao decidida sem ADR-local = `high`.
 
 ## 7. Disciplinas de Validacao (TDD + EDD — v1.21.0+)
 

@@ -142,9 +142,20 @@ Conforme `skills/abstraction-protocol/SKILL.md` (Regra 3 — lentes de modelagem
 - **v1.12.0+ — Roteamento multi-plataforma:** alem de consultar `_core/ABSTRACTION/core/TAXONOMY.md` + `AXES_CATALOG.md`, consultar tambem os arquivos especificos de plataforma em `_core/ABSTRACTION/{platform}/` para as superficies detectadas em `metadata.yaml#client_surfaces[]` + `metadata.yaml#applications`. Produto multi-superficie consulta multiplos paths; agente cruza para detectar conflitos cross-platform (ex.: backend planeja Provider Registry administravel mas mobile nao planeja Remote Config sincronizado). Plataformas suportadas: `backend-saas`, `mobile`, `browser-extension`, `desktop-native`, `cli-tool`, `embedded-iot`. Detalhe em `_core/ABSTRACTION/README.md`.
 
 
+### 4.5.1. Consulta a `core/architecture-vision/` quando canonizada (v1.57.0+, condicional, secundaria)
+
+> Quando o projeto materializou e **canonizou** a visao arquitetural via `/architecture-vision` + `/canonize core/architecture-vision/`, esta lente e **consumidora secundaria** de `core/architecture-vision/` — consulta **a(s) parte(s) do seu escopo quando aplicavel**, nao o documento inteiro. As consumidoras primarias sao as Lentes 22 (Systems), 13 (Orchestration) e 21 (Harness). **Peculiaridade non-binding:** a architecture-vision e camada **nao-vinculante upstream** (`non_binding_upstream: true`) — insumo qualificado, nunca decisao; **ADR de gate (Architecture/Stack) que diverge prevalece**. Capacidade opt-in — se a pasta nao existe ou nao foi canonizada, este passo e no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:architecture-vision-*` com `pointed_from_briefing: true`, `core/architecture-vision/` esta canonizada. NAO varrer a pasta com `ls`/`Glob` — a entrada e pelo grafo.
+2. **Ler a(s) parte(s) do escopo desta lente** (quando presentes e aplicaveis): `02-territorios.md` (os bounded contexts e o papel ubiquo de cada territorio que a visao narrou), com leitura contextual de `01-tese-e-topologia.md`. Ler tambem a raiz-indice `{slug}-architecture-vision.md` como enquadramento. **Precedencia non-binding:** ao contrario dos outros substratos, o `core/` NAO prevalece automaticamente — a visao antecede a modelagem e ADR de gate que diverge prevalece. **Fronteira de ownership:** a visao decidiu os bounded contexts e o papel ubiquo de cada territorio; esta lente owna o **modelo de dominio formal** — agregados, entidades, eventos de dominio, linguagem ubiqua consolidada, invariantes.
+3. **Formalizar e refinar** — nunca transcrever: traduzir os bounded contexts narrados por papel para o modelo de dominio formal conforme o `_dag.md` da onda. Divergir da visao e legitimo quando a modelagem ou um ADR de gate exige — com racional registrado no output.
+4. **Declarar edges `references` no output desta lente** apontando cada `core/architecture-vision/*` efetivamente consumido — elo auditavel da consulta.
+5. **Ignorar a(s) parte(s) do seu escopo em `core/architecture-vision/` canonizada dispara finding `architecture_vision_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. **Parte canonizada que nao toca o territorio desta lente nao emite finding** — ausencia de interseccao real nao e omissao.
+6. Se `core/architecture-vision/` NAO existe ou NAO foi canonizada: prosseguir normalmente — sem finding.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
-> Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 31 lentes.
+> Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 32 lentes.
 
 1. **Ler `_core/MODELING_PORTAL/core/lens-01-domain/taxonomy.md` integralmente.**
    - **Fallback transitional (Fase A):** se o arquivo nao existe, registrar warning `lens_portal_not_yet_materialized` em `decisions[].portal_consultation` (severidade `medium` no wave-reviewer) e prosseguir usando o bloco "Conteudo Integral da Lente" abaixo como doutrina. Continuar restante do passo com `taxonomy_available: false`.

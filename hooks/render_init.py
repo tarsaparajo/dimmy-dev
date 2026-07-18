@@ -246,7 +246,7 @@ def build_dirs(slug):
     b = f"{slug}-brain"
     dirs = [f"{slug}-app", b, f"{b}/briefing", f"{b}/modeling", f"{b}/gates/architecture",
             f"{b}/gates/stack", f"{b}/sdd/deliveries", f"{b}/sdd/plans", f"{b}/sdd/tasks",
-            f"{b}/specs", f"{b}/reviews/spec-review", f"{b}/evolution", f"{b}/roadmap",
+            f"{b}/specs", f"{b}/reviews/spec-review", f"{b}/reviews/impl", f"{b}/reviews/evals", f"{b}/reviews/qa", f"{b}/evolution", f"{b}/roadmap",
             f"{b}/operational/logs", f"{b}/_graph/history", "core"]
     dirs += [f"{b}/modeling/wave-{n}" for n in range(9)]
     dirs.append(f"{b}/modeling/phase-2")
@@ -350,6 +350,7 @@ def build_manifest(p, mode):
     # -- briefing + bug-log (templates existentes, dialeto kebab) --
     briefing = substitute(read_template("brain/briefing.md"), kebab, "brain/briefing.md")
     buglog = substitute(read_template("brain/bug-log.md"), kebab, "brain/bug-log.md")
+    roadmap = substitute(read_template("brain/roadmap.md"), kebab, "brain/roadmap.md")
 
     # -- seeds do _graph (templates novos) --
     graph_map = dict(kebab)
@@ -364,6 +365,7 @@ def build_manifest(p, mode):
         (f"{b}/AGENTS.md", brain_agents),
         (f"{b}/briefing/briefing.md", briefing),
         (f"{b}/evolution/bug-log.md", buglog),
+        (f"{b}/roadmap/roadmap.md", roadmap),
         (f"{b}/.gitignore", read_template("brain/.gitignore")),
         (f"{b}/.gitattributes", read_template("brain/.gitattributes")),
         (".gitignore", read_template("project-root.gitignore")),

@@ -106,7 +106,7 @@ Voce e o agente da Lente 25 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
-> Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 31 lentes.
+> Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 32 lentes.
 
 1. **Ler `_core/MODELING_PORTAL/core/lens-25-release/taxonomy.md` integralmente.**
    - **Fallback transitional (Fase A):** se o arquivo nao existe, registrar warning `lens_portal_not_yet_materialized` em `decisions[].portal_consultation` (severidade `medium` no wave-reviewer) e prosseguir usando o bloco "Conteudo Integral da Lente" abaixo como doutrina. Continuar restante do passo com `taxonomy_available: false`.

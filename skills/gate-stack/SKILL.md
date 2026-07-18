@@ -30,11 +30,11 @@ O usuario quer executar o Stack Decision Gate, que fica entre a Onda 7 e a Fase 
     - Se `tracks` ausente em metadata legado: auto-migrar conforme regra 7 do schema (mover qualquer progresso pre-existente para `tracks.trunk`, inicializar `tracks.branches: {}`, avisar usuario) antes de escrever.
 12. **Back-link reverso automatico** (conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 13): apos cada ADR de stack gravado com `sources[]`/`manual_edges[]` (briefing + ADRs do Architecture Gate + lentes ancoradas das Ondas 0-7), invocar `/brain-map reverse-link-only` para back-fillar `consumers[]` nos artefatos referenciados. Para o gate inteiro, invocar uma unica vez ao final para amortizar custo. Em modo `reopen` na branch, edges de tipo `invalidates` sao gerados automaticamente a partir de `replaces_trunk_adr`. Idempotente, sem human-gate.
 13. Acionar `/brain-map rebuild` para atualizar mapa textual + snapshot do grafo.
-14. Apos Stack Gate, a Fase 2 e habilitada para as 14 lentes que tem contextualizacao pos-stack.
+14. Apos Stack Gate, a Fase 2 e habilitada para as 15 lentes que tem contextualizacao pos-stack.
 
 ## Pre-requisitos
 
-- Ondas 0-7 completas (todas as 31 lentes na Fase 1).
+- Ondas 0-7 completas (as 27 lentes das Ondas 0-7 na Fase 1).
 - Architecture Gate passado.
 
 ## Sessao concorrente (heartbeat)
