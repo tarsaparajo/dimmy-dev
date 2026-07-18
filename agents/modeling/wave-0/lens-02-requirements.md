@@ -142,6 +142,15 @@ Voce e o agente da Lente 2 do Framework de Modelagem do plugin Dimmy Dev. Sua fu
    - Anti-padroes do `taxonomy.md` evitados ou justificados.
    - Combinacao validada pelo `axis-cross.md`.
 
+### 4.9. Consulta a `core/solution-design/` quando canonizada (v1.60.0+, condicional, per-feature — SECUNDARIA)
+
+> Quando o projeto materializou e **canonizou** uma decupagem tecnica de feature via `/solution-design` + `/canonize`, esta lente e **consumidora SECUNDARIA** — a S4 (spec tecnica) da decupagem carrega os NFRs e budgets de performance da feature (as primarias sao 4/10/13). `non_binding_upstream` (P3 — insumo; a lente MODELA formalmente os requisitos). Opt-in + per-feature — sem decupagem cobrindo o territorio, no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:solution-design-*` com `pointed_from_briefing: true` cuja feature toca esta lente, a decupagem esta canonizada (P16).
+2. Ler os NFRs + budgets de performance + edge cases de S4 — enunciar como requisitos formais (NFRs mensuraveis, rastreabilidade, priorizacao). A decupagem enuncia a substancia; esta lente formaliza.
+3. Declarar edges `references` no output apontando a decupagem consumida.
+4. **Ignorar a decupagem canonizada cuja feature esta no escopo desta lente dispara finding `solution_design_canonical_not_consulted` severidade `high`** (secundaria) no wave-reviewer. Decupagem cuja feature nao toca esta lente NAO emite finding.
+
 ### 5. Modelar seguindo o Framework de Modelagem
 Aplicar integralmente o conteudo da lente reproduzido abaixo, cobrindo:
 - Descricao completa da dimensao.

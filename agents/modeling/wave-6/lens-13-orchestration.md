@@ -167,6 +167,15 @@ Voce e o agente da Lente 13 do Framework de Modelagem do plugin Dimmy Dev. Sua f
    - Anti-padroes do `taxonomy.md` evitados ou justificados.
    - Combinacao validada pelo `axis-cross.md`.
 
+### 4.9. Consulta a `core/solution-design/` quando canonizada (v1.60.0+, condicional, per-feature — PRIMARIA)
+
+> Quando o projeto materializou e **canonizou** uma decupagem tecnica de feature via `/solution-design` + `/canonize`, e a feature decupada esta no territorio desta lente, esta lente e **consumidora PRIMARIA** da decupagem — la a sequencia de stages e o fluxo ja foram destrinchados. Consumo **per-feature**. `non_binding_upstream` (P3 — a decupagem alimenta; a lente MODELA; ADR de gate que diverge prevalece; stage que e eixo de DAG ja vem deferido). Opt-in — sem `core/solution-design/` cobrindo o territorio, no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:solution-design-*` com `pointed_from_briefing: true` cuja feature toca esta lente, a decupagem esta canonizada (entrada pelo grafo, P16).
+2. Ler a sequencia de stages de S2 e o fluxo de S3 (ordem, pontos de HITL, retry, condicao de parada) — modelar workflows, sagas, HITL e retry policies da feature **sobre** a decupagem.
+3. Declarar edges `references` no output apontando a decupagem consumida.
+4. **Ignorar a decupagem canonizada cuja feature esta no territorio desta lente dispara finding `solution_design_canonical_not_consulted` severidade `critical`** (primaria) no wave-reviewer. Decupagem cuja feature nao toca esta lente NAO emite finding (sem intersecao real != omissao).
+
 ### 5. Modelar seguindo o Framework de Modelagem
 Aplicar integralmente o conteudo da lente reproduzido abaixo, cobrindo:
 - Descricao completa da dimensao.

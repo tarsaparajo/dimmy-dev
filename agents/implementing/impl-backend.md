@@ -55,7 +55,7 @@ Voce e o agente de enriquecimento de contexto backend do plugin Dimmy Dev. Sua f
 
 1. Ler `{brain}/_graph/edges.yaml` e `{brain}/_graph/index.yaml`. Cachear `run_id`.
 2. **Queries primarias para impl-backend:**
-   - **Task → spec → lentes:** `reverse_index[task-id]` → spec; `reverse_index[spec-id]` → lentes ancoradas. Filtrar para Lente 1 (Domain), 3 (Data), 4 (Behavior), 11 (Events), 12 (Integrations), 22 (Systems).
+   - **Task → spec → lentes:** `reverse_index[task-id]` → spec; `reverse_index[spec-id]` → lentes ancoradas. Filtrar para Lente 1 (Domain), 3 (Data), 4 (Behavior), 11 (Events), 12 (Integrations), 22 (Systems) + (v1.60.0+, quando modelam o subsistema tocado) as **code-shape lenses** Lente 10 (Structural), 9 (Variability), 14 (Coupling), 18 (Evolution) — lidas por enrichment mesmo sem anchor tipado (espelha a leitura ja-existente da Lente 22).
    - **Servico em escopo (P18):** quando Lente 22 esta particionada, ler fragmento `applications/backend/services/{service}.md` + indice + `_all.md` (conjunto coeso P19).
    - **Contratos versionados:** `edges_by_type[contract_ref]` partindo da spec lista contratos; consumidores externos vem em `reverse_index[contract-id]`.
    - **Eventos produzidos/consumidos:** `edges_by_type[event_ref]` lista schemas de evento ancorados.
@@ -69,6 +69,7 @@ Voce e o agente de enriquecimento de contexto backend do plugin Dimmy Dev. Sua f
 - **Lente 4 (Comportamento):** `{slug}-brain/modeling/wave-2/lens-04-*.md`
 - **Lente 11 (Eventos):** `{slug}-brain/modeling/wave-2/lens-11-*.md`
 - **Lente 12 (Integracoes):** `{slug}-brain/modeling/wave-4/lens-12-*.md`
+- **Code-shape lenses (v1.60.0+, quando modelam o subsistema tocado):** Lente 10 (Structural) `{slug}-brain/modeling/wave-4/lens-10-*.md`, Lente 9 (Variability) `{slug}-brain/modeling/wave-4/lens-09-*.md`, Lente 14 (Coupling) `{slug}-brain/modeling/wave-3/lens-14-*.md`, Lente 18 (Evolution) `{slug}-brain/modeling/wave-8/lens-18-*.md`.
 - **Substrato SDD:** `{slug}-brain/sdd/substrate.md`
 - **ADRs:** `{slug}-brain/gates/`
 - **Substratos empiricos de sistema (v1.43.0+, quando canonizados):** quando a rota toca Lentes 22 (Systems) / 13 (Orchestration) / 12 (Integrations) e existe `core/system-planes/` e/ou `core/architecture-vision/` canonizado (via grafo, `node_index` filtrado por `canonical_topic in {system_planes, architecture_vision}` + `pointed_from_briefing: true`), incluir no contexto: `core/system-planes/planes/{plane-id}/` (contratos de fronteira, componentes, failure modes) + as partes relevantes de `core/architecture-vision/` (a topologia macro por bounded context, o fluxo mestre pelos planes, os workers/event backbone/tenancy descritos no nivel de papel ubiquo). Referenciar as skills protocolares de producao `system-planes-production-protocol` e `harness-production-protocol` para o repertorio de praticas (filas duraveis, DLQ, backpressure, event backbone, tenancy, idempotencia de infra). Os nomes concretos de framework chegam via ADRs do Stack Gate + Context7 — o enriquecimento nunca contradiz a stack decidida.
@@ -91,8 +92,10 @@ Eventos de dominio produzidos/consumidos, schemas de eventos, garantias de entre
 ### 4. Integracoes
 Contratos com versao, protocolo, produtor/consumidor, sandbox parity.
 
-### 5. Padroes arquiteturais
+### 5. Padroes arquiteturais + forma de codigo
 ADRs aplicaveis, estilo macro, organizacao de dominio, modelo de consistencia.
+
+**Forma de codigo (code-shape lenses, v1.60.0+).** Quando o subsistema tocado pela task e modelado por elas, enriquecer tambem com — **Lente 10 (Structural):** a particao de modulo/pacote, as fronteiras estruturais, as transformacoes (CIM/PIM/PSM); **Lente 9 (Variability):** os pontos de variacao, os seams de feature-flag/strategy/plugin, o tiering/entitlements; **Lente 14 (Coupling):** a direcao de dependencia permitida, as restricoes de acoplamento, o blast radius; **Lente 18 (Evolution):** os pontos de extensao, a postura de deprecacao/migracao (expand-contract, strangler-fig). Ate v1.59.0 essas quatro lentes de forma de codigo nao tinham read-path para a implementacao (nem anchor tipado, nem enrichment) — a modelagem de **como o codigo e particionado/variado/acoplado/evoluido** morria na modelagem. O enriquecimento as nomeia como leitura (espelhando a Lente 22, ja lida) para o executor escrever **dentro** da forma modelada; a fidelidade e verificada pelo `impl-reviewer §3.16` (`code_shape_fidelity_gap`).
 
 ### 6. Fronteira estocastica
 Quando aplicavel: contratos de saida IA, guardrails, plano de degradacao.

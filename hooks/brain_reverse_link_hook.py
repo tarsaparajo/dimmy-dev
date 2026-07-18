@@ -669,6 +669,8 @@ CANONICAL_TOPIC_REMAP = {
     "architecture-tribunal": "architecture_tribunal",
     # v1.56.0+ Completeness Audit - auditor single-agent de completude (essencial-mas-ausente + elicitacao de requisitos); rodadas datadas em core/completeness-audit/{run-id}/.
     "completeness-audit": "completeness_audit",
+    # v1.60.0+ Solution Design - decupador tecnico construtivo de UMA feature/algoritmo (viabilidade -> arquitetura -> algoritmo -> spec); rodadas datadas per-feature em core/solution-design/{capability}/{run-id}/.
+    "solution-design": "solution_design",
 }
 
 

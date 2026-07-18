@@ -201,6 +201,15 @@ Conforme `skills/abstraction-protocol/SKILL.md` (Regra 3 — lentes de modelagem
    - Anti-padroes do `taxonomy.md` evitados ou justificados.
    - Combinacao validada pelo `axis-cross.md`.
 
+### 4.9. Consulta a `core/solution-design/` quando canonizada (v1.60.0+, condicional, per-feature — SECUNDARIA)
+
+> Quando o projeto materializou e **canonizou** uma decupagem tecnica de feature via `/solution-design` + `/canonize`, esta lente e **consumidora SECUNDARIA** — consulta a decupagem da(s) feature(s) do seu escopo (as primarias sao 4/10/13). `non_binding_upstream` (P3 — insumo; a lente MODELA; ADR de gate que diverge prevalece). Opt-in + per-feature — sem decupagem cobrindo o territorio, no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:solution-design-*` com `pointed_from_briefing: true` cuja feature toca esta lente, a decupagem esta canonizada (P16).
+2. Ler a linguagem ubiqua dos conceitos da feature e as invariantes de S2 — consolidar no modelo de dominio (agregados, entidades, eventos de dominio, invariantes).
+3. Declarar edges `references` no output apontando a decupagem consumida.
+4. **Ignorar a decupagem canonizada cuja feature esta no escopo desta lente dispara finding `solution_design_canonical_not_consulted` severidade `high`** (secundaria) no wave-reviewer. Decupagem cuja feature nao toca esta lente NAO emite finding.
+
 ### 5. Modelar seguindo o Framework de Modelagem
 Aplicar integralmente o conteudo da lente reproduzido abaixo, cobrindo:
 - Descricao completa da dimensao.

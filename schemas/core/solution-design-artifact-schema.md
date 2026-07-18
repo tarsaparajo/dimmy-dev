@@ -1,0 +1,109 @@
+# Schema: core/solution-design/ — Solution Design Artifact
+
+**Tipo:** Schema canonico para artefatos materializados pelo agente `solution-design-writer` em `core/solution-design/{capability}/`.
+**Introduzido em:** v1.60.0
+**Consumidor primario:** `solution-design-writer` (escritor); `briefing-ingest --from-core` / `/canonize` (quando o operador canoniza uma decupagem); as lentes consumidoras apos canonizacao — **primarias** `lens-04-behavior`, `lens-10-structural`, `lens-13-orchestration`; **secundarias (gated)** `lens-01-domain`, `lens-21-harness`, `lens-08-tests`, `lens-02-requirements`.
+**Skill de metodologia:** `skills/solution-design-method/SKILL.md` (fonte da verdade: as 4 stages S1-S4, outputs, deferral ao DAG, boundary map, verificacao).
+
+---
+
+## Natureza (o que distingue este artefato)
+
+Solution Design e a **decupagem tecnica CONSTRUTIVA de UMA feature/algoritmo**: estudo de viabilidade -> arquitetura da solucao -> desenho de algoritmo -> especificacao tecnica. Vive na altitude do briefing/pre-modelagem, **uma altitude ABAIXO de architecture-vision** (que e system-wide; esta e per-feature). Existe para que "a modelagem nao deixe a brecha" — uma feature cuja solucao tecnica ficaria sub-especificada chega a modelagem ja decupada.
+
+- **vs `completeness-audit`:** aquele e AUDITOR (detecta o essencial-ausente, defere o "como" ao DAG); este e **CONSTRUTIVO** (produz o "como"). Auditar substrato vs construir decupagem de feature.
+- **vs `architecture-vision`:** aquele e macro system (9 dims x 14 planes, todos os bounded contexts); este e uma feature. Um produto tem **UMA** architecture-vision e **MUITAS** solution-designs.
+- **vs `harness`/`system-planes`:** stage agentico entrega a especificidade cognitiva ao harness (nao duplica as 9 dimensoes); stage que cruza fronteira referencia um plane (nao redesenha os 14). Solution Design e dono da **decupagem algoritmica**.
+- **vs as lentes (P3):** `non_binding_upstream` + deferral ao DAG. Alimenta a modelagem; a modelagem MODELA. Nunca preenche eixo de lente.
+
+---
+
+## Header canonico (frontmatter obrigatorio)
+
+Todo arquivo em `core/solution-design/**/*.md` declara header especializado. O header base de `core_artifact` e reconhecido pelo hook `brain_reverse_link_hook.py` (que remapeia via `CANONICAL_TOPIC_REMAP["solution-design"] = "solution_design"`) e **nao e re-injetado** (o header ja declara `canonical_topic`/`core_artifact_id`; o hook so atualiza `last_updated_at`). O segmento extra `{capability}` no path e tratado nativamente pelo hook (`canonical_topic = parts[0]` apos `core/`).
+
+```yaml
+---
+core_artifact_id: "solution-design-{capability}-{run-id}-{file_kind}-{nanoid-curto}"
+canonical_topic: "solution_design"               # remap solution-design -> solution_design (v1.60.0+)
+file_kind: "solution_design_readme | solution_design_report | solution_design_stack_signals"
+design_run_id: "2026-07-18T14-32-09Z"            # fs-safe: get_timestamp.py, +00:00 -> Z, ':' -> '-'
+design_target:                                    # o FEATURE decupado (nao um substrato inteiro)
+  capability_slug: "video-color-transfer"         # o namespace {capability} da pasta
+  feature_statement: "..."                        # a feature em uma frase
+  source_anchor: "core/product-vision/...#feature | briefing/parts/...#feature"
+non_binding_upstream: true                        # invariante — os gates congelam, nao esta decupagem
+immutable_run: true                               # invariante — rodadas datadas nao sofrem refresh in-place
+# --- campos so em solution_design_report ---
+feasibility_verdict: "go | no_go | go_with_conditions"   # o veredito de S1 (o human-gate natural)
+decupage:                                          # S2: os stages nomeados com contrato de fronteira
+  - stage_id: "S2.3"
+    name: "analyze reference frame"
+    io_contract: "in: frame -> out: perfil de cor/contraste/iluminacao/estilo"
+    preserved_invariants: ["..."]                  # a invariante que o stage preserva
+    approach_ref: "#s3-analyze-reference-frame"     # link ao algorithm design (S3) do stage
+open_decisions: []                                 # P0 tecnico/produto -> card (reusa deepen-opacity-classes)
+deferred_axes: []                                  # stage que E eixo de DAG -> deferido a modelagem (lens-NN#eixo), NAO decidido
+# --- campos base de core_artifact (reconhecidos pelo hook; nao re-injetados) ---
+type: core_artifact
+core_kind: freeform
+created_at: "ISO-8601"
+last_updated_at: "ISO-8601"
+briefing_version_at_creation: "X.Y.Z"
+briefing_version_at_last_update: "X.Y.Z"
+pointed_from_briefing: false                       # PARA na materializacao; vira true so apos /canonize
+pointed_from_anchors: []
+---
+```
+
+## Estrutura canonica de pasta `core/solution-design/`
+
+```
+core/solution-design/                                       # topic canonico FIXO
+├── README.md                                               # file_kind: solution_design_readme (indice de capabilities + historico de rodadas)
+└── {capability}/                                           # per-feature namespace (ex: video-color-transfer)
+    └── solution-design-{run-id}/                           # UMA por invocacao; datada e imutavel
+        ├── _solution-design.md                             # file_kind: solution_design_report (S1-S4)
+        ├── _solution-design/parts/                         # SO se o report cruzar 50kB (P19)
+        │   ├── 01-feasibility.md
+        │   ├── 02-architecture.md
+        │   ├── 03-algorithm.md
+        │   └── 04-spec.md
+        └── _stack-signals.md                               # file_kind: solution_design_stack_signals (bibliotecas/produtos citados; nao-vinculante)
+```
+
+- **Rodadas datadas e imutaveis** — cada invocacao cria `solution-design-{run-id}/` sob `{capability}/`; nunca refresh in-place. O `README.md` do topic lista as capabilities e rodadas.
+- **Namespace per-feature `{capability}`** — cada feature decupada tem sua subpasta; o mesmo produto acumula multiplas capabilities.
+- **Sem `AGENTS.md`/`CLAUDE.md` nas pastas** — o `_solution-design.md` (ou o indice, se fragmentado por P19) e o substrato.
+- **Gatilho P17 de 50kB** — se o report estourar, fragmenta por P19 (eixo `parts`, discriminadores 01-feasibility/02-architecture/03-algorithm/04-spec) na mesma rodada.
+
+## Regras de validacao
+
+1. **Header especializado obrigatorio** (declarando `canonical_topic: solution_design`).
+2. **`non_binding_upstream: true` e `immutable_run: true` invariantes** — o writer decupa, nao decide a stack/forma final, e nao sobrescreve rodada.
+3. **`design_target.capability_slug` + `feature_statement` obrigatorios** — sem alvo de feature, nao ha decupagem. Ausencia = finding `solution_design_target_missing` severidade `high`.
+4. **S1 produz veredito** — `feasibility_verdict` obrigatorio no report. Ausencia = finding `solution_design_feasibility_missing` severidade `high`.
+5. **Todo `decupage[]` stage tem `io_contract` + `preserved_invariants`** — stage sem contrato de fronteira/invariante = finding `solution_design_stage_uncontracted` severidade `medium`.
+6. **Lei dura suavizada (divergencia deliberada de architecture-vision).** O corpo PODE nomear **tecnicas/algoritmos** (vocabulario consolidado de mercado — P4; desenho de algoritmo exige isto). **Nomes de biblioteca/framework/produto** vao para `_stack-signals.md` (nao-vinculante). Produto no corpo do report = finding `solution_design_stack_leakage` severidade `medium`.
+7. **Deferral ao DAG (P3)** — stage cujo "como" e um eixo de DAG de lente e registrado em `deferred_axes[]`, nao decidido. Decidir um eixo de modelagem = finding `solution_design_modeling_overreach` severidade `medium`.
+8. **Litmus de escopo** — a rodada decupa **UMA** feature/capability (nao o produto inteiro; isso e architecture-vision). Decupar mais de uma feature = finding `solution_design_scope_creep` severidade `medium`.
+9. **`pointed_from_briefing: true` so apos `/canonize`** — edicao manual = finding critico `unauthorized_canonization`.
+
+## Edges materializados pelo grafo
+
+`references` de `core/solution-design/{capability}/{run-id}/` -> `design_target.source_anchor`; `cohesive_sets` se P19. Apos `/canonize`: `empirical_anchor` (+reverse) para as lentes consumidoras cujo territorio cobre a feature — primarias (L4/L10/L13) e secundarias gated (L1/L21/L8/L2) leem a decupagem como INPUT nao-vinculante.
+
+## Compatibilidade
+
+Este schema **especializa** `schemas/core/core-artifact-schema.md`: herda os campos base, adiciona os campos de decupagem (`file_kind`, `design_run_id`, `design_target`, `non_binding_upstream`, `immutable_run`, `feasibility_verdict`, `decupage`, `open_decisions`, `deferred_axes`), especializa `canonical_topic` para `solution_design`, e e compativel com o hook via `CANONICAL_TOPIC_REMAP` (incluindo o segmento extra `{capability}`).
+
+## Referencias cruzadas
+
+- **Schema pai:** `schemas/core/core-artifact-schema.md`.
+- **Skill de metodologia:** `skills/solution-design-method/SKILL.md`.
+- **Bibliotecas reusadas:** `skills/deepen-opacity-classes/SKILL.md` (regua P0/P1/P2 + decision card), `skills/foresight-presentation/SKILL.md` (invariantes schema-first).
+- **Agente escritor:** `agents/briefing/solution-design-writer.md`.
+- **Consumidores (apos canonizacao):** `agents/modeling/wave-2/lens-04-behavior.md`, `agents/modeling/wave-4/lens-10-structural.md`, `agents/modeling/wave-6/lens-13-orchestration.md` (primarias); `agents/modeling/wave-2/lens-01-domain.md`, `agents/modeling/wave-6/lens-21-harness.md`, `agents/modeling/wave-8/lens-08-tests.md`, `agents/modeling/wave-0/lens-02-requirements.md` (secundarias gated). Verificacao de consumo: `agents/quality/wave-reviewer.md §5.12` (finding `solution_design_canonical_not_consulted`, escopo per-feature).
+- **Templates:** `templates/core/solution-design-readme.md`, `templates/core/solution-design-report.md`, `templates/core/solution-design-stack-signals.md`.
+- **Protocolos:** `_core/CORE_FOLDER_PROTOCOL.md`, `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`, `_core/TIMESTAMP_PROTOCOL.md`, `_core/EMPIRICAL_PROTOCOL.md`.
+- **Canonizacao:** `skills/canonize/SKILL.md` (subsecao especifica de `core/solution-design/`, per-feature).

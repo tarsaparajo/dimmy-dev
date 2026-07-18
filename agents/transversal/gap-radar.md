@@ -67,6 +67,7 @@ Voce e o agente de radar de lacunas do plugin Dimmy Dev. Sua funcao e vasculhar 
    - **`cross_reference_gaps`:** `index.yaml#brokenness_index.broken[]` ja entrega a lista pronta com path, target_section e evidencia. Severidade `critical`. `index.yaml#brokenness_index.stale[]` entrega lista candidata a `medium` (modeling drift).
    - **`unanchored_tasks`:** `index.yaml#orphan_artifacts` filtrado por path em `sdd/.../tasks/` ou `branches/{slug}/sdd/.../tasks/` lista tasks sem incoming/outgoing edge.
    - **`uncovered_specs`:** `index.yaml#reverse_index[spec]` vazio = spec sem task derivada.
+   - **`lens_never_consumed` (v1.60.0+):** `reverse_index[lens-path]` / `consumers[]` vazio para uma lente cuja `expected-consumer-class` (tabela §8) exige consumidor a jusante apos a fase SDD. Advisory (`medium`), nunca bloqueia; lentes `substrate-framing`/`upstream-only` (15/24/27) excluidas.
    - **`wave_completeness`:** comparacao filesystem (Glob) — nao depende do snapshot.
    - **`brain_code_alignment`:** combinacao snapshot (Brain side) + Glob no App.
    - **`recent_drift_transitions` (v0.7.0+):** `index.yaml#stale_transitions[]` e `broken_transitions[]` (delta desde ultimo rebuild) — listas de edges que mudaram de status. Permite distinguir **drift recente** (acionavel agora) de **drift cronico** (ja conhecido). Severidade: `valid -> stale` = `medium`; `valid -> broken` ou `stale -> broken` = `critical`. Conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.
@@ -194,6 +195,32 @@ core_drift_gaps:
 A pasta `_strategic/` (Strategic Mapping) **nao gera findings em nenhuma categoria** deste agente. SM e camada paralela transversal **agnostica ao projeto** — nao participa de cross-reference gaps, modeling drift, brain-code sync, core drift, schema misalignment ou contract drift. Os 5 invariantes da agnose ao projeto (`_core/STRATEGIC_MAPPING_PROTOCOL.md` Secao 10) sao inviolaveis.
 
 **Procedimento operacional:** todo Glob/Grep deste agente exclui `_strategic/**` explicitamente. `_graph/edges.yaml` e `_graph/index.yaml` (consumidos como fonte unica deste agente) nao contem nodes/edges referenciando `_strategic/` (brain-map v1.24.0+ exclui da varredura) — portanto a salvaguarda primaria e estrutural (snapshot livre de SM); a exclusao em Glob/Grep e defense-in-depth.
+
+### 8. Lente modelada mas nunca consumida a jusante (v1.60.0+)
+
+Uma lente pode ser modelada, passar wave-review, satisfazer o gate de readiness do SDD e ser consumida por **nada** a jusante — sem sinal de nenhum gate/radar/reviewer. Este scan fecha esse ponto cego: uma lente cujo substrato existe mas cuja `expected-consumer-class` exige um consumidor a jusante que **nao** apareceu **apos a fase SDD**.
+
+```yaml
+lens_never_consumed:
+  - lens: "lens-NN-{slug}"
+    wave: N
+    expected_consumer_class: "spec-anchor | derived-block | enrichment | impl-reviewer"
+    consumers_found: []          # via reverse_index[lens-path] / consumers[] (back-fill do brain-map)
+    severity: medium             # advisory — NUNCA bloqueia (como core_drift)
+    suggested_action: "confirmar se a lente deveria ser consumida por spec/impl/review; se sim, verificar o read-path"
+```
+
+**Tabela de calibracao (expected-consumer-class por lente).** O scan so dispara quando a classe exige um consumidor ausente — lentes upstream-by-design NAO emitem finding (evita ruido).
+
+| expected-consumer-class | Lente(s) | Dispara se ausente? |
+|-------------------------|----------|---------------------|
+| `spec-anchor` (anchor_ref tipado) | 1, 2, 3, 4, 7, 11, 12, 16, 28 | sim — spec sem anchor a jusante apos SDD |
+| `derived-block` (evaluation/mock/devops/frontend/content outline) | 6, 8, 21, 23, 25, 29 | sim — nenhum derived-block a referencia |
+| `enrichment` + `impl-reviewer` (code-shape) | 9, 10, 14, 18 (+22 ja lida) | sim — sem read-path de impl (fechado em v1.60.0 W2) |
+| `enrichment` / specialized-agent | 5, 13, 17, 19, 20, 26, 30, 31, 32 | sim quando a superficie existe e nada consome |
+| **`substrate-framing` / `upstream-only`** | **15, 24, 27** | **NAO — param no substrato/briefing por design (opportunities/positioning/teams)** |
+
+**Politica:** `lens_never_consumed` e **advisory** (`blocking: false` sempre), severidade `medium`. Nao substitui o wave-review (revisa a modelagem) nem o spec-reviewer (revisa a spec) — cobre a lacuna estrutural "modelada e consumida por nada". Reusa `reverse_index`/`consumers[]` (back-fill do brain-map) — sem varredura (P16).
 
 ## Fluxo de Operacao
 

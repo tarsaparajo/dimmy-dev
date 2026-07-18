@@ -243,6 +243,15 @@ Voce e o agente da Lente 21 do Framework de Modelagem do plugin Dimmy Dev. Sua f
    - 14 Integration Planes consultados quando lente toca fronteira funcional.
    - Skills protocolares sao **fonte da verdade taxonomica integral** — Portal complementa com filosofia + heuristicas + bibliografia.
 
+### 4.9. Consulta a `core/solution-design/` quando canonizada (v1.60.0+, condicional, per-feature — SECUNDARIA, gated em stage agentico)
+
+> Quando o projeto materializou e **canonizou** uma decupagem tecnica de feature via `/solution-design` + `/canonize` **e a decupagem tem um stage agentico/estocastico** (S2/S3 marcam um stage como AI/LLM), esta lente e **consumidora SECUNDARIA** para modelar o harness desses stages (as primarias da decupagem sao 4/10/13). `non_binding_upstream` (P3 — insumo; a lente MODELA; ADR de gate que diverge prevalece). Opt-in + per-feature + gated — sem stage agentico na decupagem, no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:solution-design-*` com `pointed_from_briefing: true` cuja feature tem stage agentico, a decupagem esta canonizada (P16).
+2. Ler os stages agenticos/estocasticos da decupagem (S2/S3) — modelar o harness desses stages (as 9 Harness Dimensions), com a fronteira estocastico/deterministico da feature. O solution-design ENTREGA a esta lente a especificidade cognitiva; nao a duplica.
+3. Declarar edges `references` no output apontando a decupagem consumida.
+4. **Ignorar a decupagem canonizada com stage agentico no escopo desta lente dispara finding `solution_design_canonical_not_consulted` severidade `high`** (secundaria) no wave-reviewer. Decupagem sem stage agentico NAO emite finding.
+
 ### 5. Modelar seguindo o Framework de Modelagem
 Aplicar integralmente o conteudo da lente reproduzido abaixo, cobrindo:
 - Descricao completa da dimensao.

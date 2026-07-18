@@ -190,6 +190,7 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 | `freeform` (folder livre) | `core/{request-slug}/` (**Council**, v1.32.0+) | `/council` ou `/council-idea` | Variavel por solicitacao (a entrega vive na raiz; `heuristics/` e a metodologia). **Sem tratamento especial de topic — canoniza como qualquer tema livre.** |
 | **`product_vision` (v1.50.0+)** | **`core/product-vision/`** | **`/product-vision`** | **Narrativa de visao de produto — destilada no briefing; sem lente consumidora dedicada (o briefing destilado e o veiculo). Sem finding de consumo.** |
 | **`architecture_vision` (v1.43.0+)** | **`core/architecture-vision/`** | **`/architecture-vision`** | **Lente 22 (Systems), Lente 13 (Orchestration), Lente 21 (Harness) — primarias; Lente 1 (Domain), Lente 12 (Integrations), Lente 10 (Structural), Lente 14 (Coupling), Lente 17 (Observability) — secundarias** |
+| **`solution_design` (v1.60.0+)** | **`core/solution-design/{capability}/`** | **`/solution-design`** | **Lente 4 (Behavior), Lente 10 (Structural), Lente 13 (Orchestration) — primarias; Lente 1 (Domain), Lente 21 (Harness), Lente 8 (Tests), Lente 2 (Requirements) — secundarias (gated per-feature)** |
 | **`harness_design` (v1.21.0+)** | **`core/harness/`** | **`/harness enrich`** | **Lente 21 (Harness Engineering AI/Agentic)** |
 | **`system_planes` (v1.21.0+)** | **`core/system-planes/`** | **`/system-planes enrich`** | **Lente 22 (Systems), Lente 12 (Integrations), Lente 13 (Orchestration), Lente 17 (Observability), Lente 23 (Platform), Lente 28 (Privacy)** |
 | **`security` (v1.27.0+)** | **`core/security/`** | **`/security enrich`** | **Lente 16 (Risks) — primaria; Lente 28 (Privacy), Lente 20 (Governance), Lente 17 (Observability), Lente 12 (Integrations), Lente 14 (Coupling), Lente 23 (Platform), Lente 21 (Harness)** |
@@ -224,6 +225,25 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 6. **Lentes consumidoras primarias** consomem obrigatoriamente apos canonizacao — finding `architecture_vision_canonical_not_consulted` severidade `critical` se ignorar.
 7. **Sinal para o Stack Gate:** o anexo `_stack-signals.md` canonizado torna-se **sinal consultavel pelo `gate-stack`** (Onda 7-8) — nao-vinculante (`binding_status: non_binding_signal`). O corpo (partes 01-06) permanece agnostico de stack por desenho; a visao arquitetural nao congela nada, apenas alimenta o gate.
 8. **Nao-rivalidade com `/harness` e `/system-planes`:** a visao arquitetural e a camada macro upstream (`non_binding_upstream: true`). Quando `/harness enrich` e `/system-planes enrich` rodam pos-briefing, eles leem `core/architecture-vision/` como insumo, alinham nomes de agentes/planes ao inventario dela e cortam fino — divergencia aparece como drift-flag no preview deles, nunca sobrescrita silenciosa.
+
+### Canonization especifica de `core/solution-design/` (v1.60.0+)
+
+```bash
+/canonize core/solution-design/video-color-transfer/                           # canoniza a decupagem de uma feature (rodada mais recente)
+/canonize core/solution-design/video-color-transfer/solution-design-{run-id}/  # canoniza uma rodada especifica
+```
+
+**Comportamento especial (per-feature):**
+
+1. Detecta `canonical_topic: solution_design` no header + o `design_target.capability_slug` (o namespace da feature).
+2. **Apontamento canonico no briefing** vai para a secao da feature correspondente (a parte do briefing/visao que descreve a capability) — o apontamento e **per-feature**, nao global.
+3. **Edges materializados** apos canonizacao:
+   - `empirical_anchor` forward: `briefing/parts/{file}.md#feature -> core/solution-design/{capability}/{run-id}/_solution-design.md`.
+   - `empirical_anchor_reverse` back-link via `pointed_from_anchors[]`.
+   - `references` edges das lentes consumidoras cujo **territorio cobre a feature** — primarias (lens-04-behavior, lens-10-structural, lens-13-orchestration) + secundarias gated (lens-01-domain, lens-21-harness, lens-08-tests, lens-02-requirements) -> a decupagem.
+4. **Consumo per-feature (nao whole-substrate):** o finding `solution_design_canonical_not_consulted` (`wave-reviewer` §5.12) dispara **apenas** quando a lente modela o territorio da feature decupada e ignora a decupagem — primaria `critical`, secundaria `high`. Lente cujo escopo nao toca a feature **nao emite finding** (sem intersecao real != omissao). Esta e a divergencia deliberada vs architecture-vision (que e whole-substrate).
+5. **Sinal para o Stack Gate:** o anexo `_stack-signals.md` canonizado torna-se sinal consultavel pelo `gate-stack` (`binding_status: non_binding_signal`). O corpo permanece agnostico de stack (tecnicas, nao produtos).
+6. **Nao-rivalidade:** a decupagem e per-feature nao-vinculante; consulta `core/architecture-vision/` (macro), `core/harness/` (stage agentico), `core/system-planes/` (stage que cruza fronteira) como insumos — nao os redesenha. Os gates congelam.
 
 ### Canonization especifica de `core/harness/` (v1.21.0+)
 

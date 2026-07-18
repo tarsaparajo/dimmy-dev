@@ -31,7 +31,7 @@ briefing_version_at_creation: string           # versao do briefing no momento d
 briefing_version_at_last_update: string        # versao do briefing no ultimo update (ex: "0.12.0")
 pointed_from_briefing: bool                    # true apos /ingest --from-core registrar a ancora bidirecional
 pointed_from_anchors: array[string]            # paths das secoes do briefing que apontam para este artefato; preenchido por /ingest --from-core
-canonical_topic: string                        # tema da subpasta (auto-derivado de core/{tema}/); ex: "partner-discovery". Valores ESPECIALIZADOS (v1.21.0+, ver secao abaixo): harness_design, system_planes, strategic_mapping, security (v1.27.0+), architecture_vision (v1.43.0+)
+canonical_topic: string                        # tema da subpasta (auto-derivado de core/{tema}/); ex: "partner-discovery". Valores ESPECIALIZADOS (v1.21.0+, ver secao abaixo): harness_design, system_planes, strategic_mapping, security (v1.27.0+), architecture_vision (v1.43.0+), solution_design (v1.60.0+)
 ---
 ```
 
@@ -71,6 +71,7 @@ Alem de `empirical_proof` / `freeform` (governados por este schema base), `core/
 | `product_tribunal` | `core/product-tribunal/` | `schemas/core/product-tribunal-artifact-schema.md` | `product-tribunal` | folder `product-tribunal/` remapeado -> `product_tribunal` (v1.55.0+); rodadas datadas imutaveis `product-tribunal-{run-id}/`; capacidade critica (nao postura) |
 | `architecture_tribunal` | `core/architecture-tribunal/` | `schemas/core/architecture-tribunal-artifact-schema.md` | `architecture-tribunal` | folder remapeado -> `architecture_tribunal` (v1.56.0+); par tecnico do Product Tribunal; rodadas datadas imutaveis; motor `tribunal-protocol` |
 | `completeness_audit` | `core/completeness-audit/` | `schemas/core/completeness-audit-artifact-schema.md` | `completeness-audit` | folder remapeado -> `completeness_audit` (v1.56.0+); auditor single-agent (essencial-mas-ausente + elicitacao); rodadas datadas |
+| `solution_design` | `core/solution-design/{capability}/` | `schemas/core/solution-design-artifact-schema.md` | `solution-design` | folder remapeado -> `solution_design` (v1.60.0+); decupador tecnico construtivo per-feature (viabilidade->arquitetura->algoritmo->spec); rodadas datadas; non_binding_upstream |
 | `strategic_mapping` | `_strategic/{slug}/` | — (sibling de core/) | `strategic-mapper` | injetado por `is_strategic_artifact()` |
 
 O hook `brain_reverse_link_hook.py` (v1.28.0+) reconhece headers especializados (que declaram `canonical_topic`/`core_artifact_id` sem `type: core_artifact`) e **nao injeta header duplicado** acima deles. Detalhes em `_core/EMPIRICAL_PROTOCOL.md` (secao "Canonical Topics dedicados").

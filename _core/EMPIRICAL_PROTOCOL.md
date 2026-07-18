@@ -524,6 +524,24 @@ Alem dos arquetipos A-M (que cobrem temas empiricos genericos), v1.21.0 introduz
 
 **Quando usar:** **depois de `/product-vision`, antes de `/harness` + `/system-planes`**. Cobre a visao de produto cruzando as 9 Harness Dimensions com os 14 Integration Planes por bounded context, no nivel de papel ubiquo (sem congelar stack). Aplica-se a projetos com superficie de sistema ou componente agentico. Os dois substratos (product-vision + architecture-vision) sao destilados juntos no briefing.
 
+### canonical_topic: `solution_design` (v1.60.0+)
+
+**Pasta canonica:** `core/solution-design/{capability}/` (namespace per-feature; cada feature decupada tem subpasta `{capability}/` com rodadas datadas imutaveis `solution-design-{run-id}/`: `_solution-design.md` indice S1-S4 + anexo `_stack-signals.md` + `parts/` se P19).
+
+**Agente materializador:** `solution-design-writer` (acionado via skill `/solution-design`).
+
+**Skill de metodologia:** `solution-design-method` (`non_user_invocable`, as 4 stages S1 viabilidade / S2 arquitetura da solucao / S3 desenho de algoritmo / S4 spec tecnica + boundary map + deferral ao DAG + verificacao). **Bibliotecas reusadas:** `deepen-opacity-classes` (card P0/P1/P2 + deferral), `foresight-presentation` (invariantes schema-first).
+
+**Schema:** `schemas/core/solution-design-artifact-schema.md`.
+
+**Templates:** `templates/core/solution-design-readme.md` + `-report.md` + `-stack-signals.md`.
+
+**Lentes consumidoras primarias:** Lente 4 (Behavior), 10 (Structural), 13 (Orchestration). Secundarias (gated): Lente 1 (Domain), 21 (Harness), 8 (Tests), 2 (Requirements).
+
+**Canonization:** `/canonize core/solution-design/{capability}/` (per-feature). **Doutrina non_binding_upstream:** a decupagem e verdade tecnica **per-feature nao-vinculante** (`non_binding_upstream: true`) — constroi o "como" de uma feature mas NUNCA congela decisao; os pontos de congelamento sao o Architecture Gate (forma) e o Stack Gate (materia). Cega a stack (tecnicas no corpo; o anexo `_stack-signals.md` com `binding_status: non_binding_signal` alimenta o Stack Gate como sinal). Um stage cujo "como" e um eixo de DAG e **deferido** (`deferred_axes[]`), nao decidido (P3). Nao-rivalidade: consulta `core/architecture-vision/` (macro), `core/harness/` (stage agentico) e `core/system-planes/` (stage que cruza fronteira) como insumos — entrega a especificidade cognitiva/de-fronteira a eles, nao redesenha.
+
+**Quando usar:** **depois de `/architecture-vision`** (a decupagem vive dentro do macro), quando o briefing/visao nomeia uma feature/algoritmo de substancia tecnica nao-trivial. **NAO entra na cadeia linear** `/harness -> /system-planes -> /data-vision -> /devops -> /security` (e per-feature, nao postura transversal). Distinto do `completeness-audit` (auditor, defere o "como") e do `architecture-vision` (macro, o produto inteiro). Um produto tem UMA architecture-vision e MUITAS solution-designs.
+
 ### canonical_topic: `devops_architecture` (v1.44.0+)
 
 **Pasta canonica:** `core/devops/` (forma flat: `README.md` + 5 globais `_decisions-pre-gate.md` / `_platform-signals.md` / `_delivery-invariants.md` / `_pipeline-map.md` + 1 doc por dominio aplicavel `{domain}.md`; subpasta `domains/{id}/` opcional quando denso).

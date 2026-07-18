@@ -245,6 +245,26 @@ Ler os ADRs de **`{brain}/gates/stack/`** direto (graph-first; em branch, tambem
 
 **Fronteira:** `stack_undecided` (`impl-devops`) cobre a **AUSENCIA** de decisao (o gate nao fechou); os `*_fidelity_gap` das §3-§3.14 cobrem o **COMO** dentro da stack; este cobre a **troca ou adicao silenciosa do QUE**. Na camada de modelagem, a divergencia equivalente e detectada pelo `wave-reviewer` (`stack_adr_consistency_check` §5.14) — os dois juntos fecham a malha: nenhuma alteracao de stack escapa do fluxo formal, nem na modelagem nem no codigo. O guard operacional que previne o defeito vive no `impl-executor` §1.8.
 
+### 3.16. Verificar fidelidade a forma de codigo modelada (code-shape, v1.60.0+)
+
+As code-shape lenses (Lente 10 Structural, 9 Variability, 14 Coupling, 18 Evolution) modelam **como o codigo e particionado, variado, acoplado e evoluido** — mas ate v1.59.0 nenhuma tinha read-path para a implementacao nem check de fidelidade. Quando a task toca um subsistema **modelado por essas lentes** (via grafo — `reverse_index` da spec/subsistema aponta lens-10/09/14/18 com material do subsistema tocado), verificar:
+
+- **Particao (Lente 10):** o codigo respeita a particao de modulo/pacote e as fronteiras estruturais que a lente decidiu (CIM/PIM/PSM)? Um modulo que a modelagem separou e o codigo fundiu, ou uma transformacao prevista que o codigo pulou, sem ADR-local = finding.
+- **Variacao (Lente 9):** os pontos de variacao (feature-flags, strategy/plugin seams, tiering/entitlements) estao onde a lente os modelou? Variacao hardcoded onde a modelagem pediu um seam = finding.
+- **Direcao de acoplamento (Lente 14):** a direcao de dependencia permitida e as fronteiras de acoplamento sao respeitadas? Uma dependencia que inverte a direcao modelada (o modulo de baixo importando o de cima), ou que cruza uma fronteira que a lente proibiu, sem ADR-local = finding.
+- **Postura de evolucao (Lente 18):** os pontos de extensao e a postura de deprecacao/migracao (expand-contract, strangler-fig) que a lente modelou estao honrados? Mudanca destrutiva onde a modelagem exigia expand-contract = finding (cross-ref §3.17 quando toca dado).
+
+Divergencia sem ADR-local que a justifique = **finding `code_shape_fidelity_gap`** (severidade `high`; nao bloqueia DoD por si so, mas exige ack do operador). **Fronteira:** distinto de `architecture_vision_fidelity_gap §3.5` (o papel MACRO — que agente/handoff/fluxo) e de `stack_fidelity_gap §3.15` (a IDENTIDADE da tecnologia); este cobre a forma **MICRO** do codigo (particao/variacao/acoplamento/evolucao). Respeita a escalada P3 (§4): divergencia a nivel de lente (a forma modelada esta errada/incompleta) escala ao `evolving-router`, nunca se resolve preenchendo lacuna de modelagem no review.
+
+### 3.17. Verificar fidelidade de dados e eventos de dominio (v1.60.0+)
+
+O impl-reviewer verifica fidelidade de dominio-invariante (Lente 1, §3), comportamento (Lente 4), SLOs (Lente 2) e contrato de API (Lente 12, §3.10) como checks de primeira classe — mas o **dado que o dominio persiste** (Lente 3) e os **eventos de dominio que o comportamento emite** (Lente 11) so eram alcancados transitivamente. Quando a task materializa persistencia ou emissao de evento de dominio modelada por essas lentes:
+
+- **Dados (Lente 3):** o schema/tabela materializado honra o modelo de dados da lente (campos, tipos, constraints, indices, relacoes)? A **migracao** respeita a postura modelada? **Verificacao dura (bloqueante):** **migracao destrutiva** (drop/rename/re-tipagem de coluna com dado) **sem caminho expand-contract** (a coluna velha coexiste ate os consumidores migrarem) = **bloqueio** — perda de dados nao e ack-avel (mesma classe do segredo literal).
+- **Eventos de dominio (Lente 11):** o schema do evento emitido bate com o modelado (nome, versao, payload, causalidade)? A **garantia de entrega** (at-least-once/exactly-once, outbox, idempotencia de consumidor) esta materializada onde a lente a exige?
+
+Divergencia sem ADR-local = **finding `data_fidelity_gap`** (severidade `high`; exige ack). **Cross-ref:** um evento de dominio que e **contrato publicado** (>= 2 consumidores externos) tem a fidelidade de contrato coberta pelo `contract_fidelity_gap §3.10` — o `data_fidelity_gap` cobre a fidelidade ao **modelo de dominio** do evento (Lente 11), nao o contrato publicado (Lente 12); classificar pela natureza para nao duplo-disparar. Respeita a escalada P3 (§4).
+
 ### 3. Verificar em multiplos niveis
 
 **Contra Criterios de Aceitacao (v1.57.0+):**
