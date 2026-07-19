@@ -294,14 +294,6 @@ CREATE TABLE IF NOT EXISTS transitions (
   PRIMARY KEY (run_id, edge_id, kind)
 );
 
-CREATE TABLE IF NOT EXISTS briefing_graph_drift (
-  briefing_path TEXT PRIMARY KEY,
-  briefing_version_current TEXT,
-  graph_reflects_version TEXT,
-  drift_severity TEXT,
-  detected_at_run_id TEXT
-);
-
 CREATE VIEW IF NOT EXISTS v_forward_index AS
   SELECT from_path AS artifact, id AS edge_id, to_path AS "to", type FROM edges;
 CREATE VIEW IF NOT EXISTS v_reverse_index AS
@@ -1138,6 +1130,258 @@ def cohesive_autofix_proposals(fragments, cohesive_sets):
 
 
 # ===========================================================================
+# A1 — core/ canonizado: descoberta + drift core<->briefing (version-based)
+# ===========================================================================
+def read_briefing_version_local(brain_root):
+    """Le briefing.version de {brain_root}/briefing/briefing.md (stdlib, sem
+    PyYAML). Replica a semantica de brain_reverse_link_hook.read_briefing_version.
+    Devolve string ou None (degradacao graciosa — sem briefing/version)."""
+    try:
+        path = os.path.join(brain_root, "briefing", "briefing.md")
+        with open(path, encoding="utf-8", errors="replace") as f:
+            content = f.read()
+    except OSError:
+        return None
+    m = re.match(r"^---\s*\n(.*?)\n---", content, re.DOTALL)
+    if not m:
+        return None
+    vm = re.search(r"(?m)^version\s*:\s*(.+)$", m.group(1))
+    return _scalar(vm.group(1)) if vm else None
+
+
+def parse_core_drift_thresholds(brain_root):
+    """Override opcional de metadata.yaml#core_drift_thresholds (EIXO DE VERSAO
+    apenas). Bloco/campos ausentes = defaults canonicos de
+    _core/CORE_FOLDER_PROTOCOL.md#thresholds (info=1 patch, medium=1 minor,
+    high=2+ minor, critical=1 major). O eixo de tempo (dias) NAO e lido aqui —
+    e overlay de leitura do consumidor (a view v_core_drift ja o exclui)."""
+    th = {"info_min_patch": 1, "medium_min_minor": 1,
+          "high_min_minor": 2, "critical_min_major": 1}
+    try:
+        with open(os.path.join(brain_root, "metadata.yaml"),
+                  encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    except OSError:
+        return th
+
+    def _int(key):
+        m = re.search(rf"(?m)^\s*{re.escape(key)}\s*:\s*(\d+)", text)
+        return int(m.group(1)) if m else None
+    over = {"info_min_patch": _int("semver_max_patches_behind"),
+            "medium_min_minor": _int("semver_max_minor_behind"),
+            "high_min_minor": _int("semver_min_minor_behind"),
+            "critical_min_major": _int("semver_min_major_behind")}
+    for k, v in over.items():
+        if v is not None:
+            th[k] = v
+    return th
+
+
+def _parse_semver(s):
+    """(major, minor, patch) de 'MAJOR.MINOR.PATCH' (aceita prefixo v). None se
+    nao-parseavel (degradacao graciosa — sem entrada de drift, nunca excecao)."""
+    if not s:
+        return None
+    m = re.match(r"^\s*v?(\d+)\.(\d+)\.(\d+)",
+                 str(s).strip().strip('"').strip("'"))
+    if not m:
+        return None
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+
+
+def _plural(n, singular, plural=None):
+    """'1 minor' / '2 patches' — pluraliza o descritor de magnitude do drift."""
+    return f"{n} {singular if n == 1 else (plural or singular + 's')}"
+
+
+def compute_version_drift(current, at_last_update, thresholds):
+    """Drift DETERMINISTICO version-based (SEM eixo de tempo). current e
+    at_last_update sao SemVer string. Devolve (drift_detected 0/1,
+    drift_magnitude TEXT|None, drift_severity TEXT|None). drift_detected=1 se
+    current > at_last_update (version-wise). Ladder canonica (defaults; override
+    por eixo de versao em thresholds): info=1 patch atras; medium=1 minor atras;
+    high=2+ minor atras; critical=1 major atras."""
+    cur = _parse_semver(current)
+    at = _parse_semver(at_last_update)
+    if cur is None or at is None or cur <= at:
+        return (0, None, None)
+    (cM, cm, cp), (aM, am, ap) = cur, at
+    major_d, minor_d, patch_d = cM - aM, cm - am, cp - ap
+    if major_d >= 1:
+        severity = ("critical" if major_d >= thresholds["critical_min_major"]
+                    else "high")
+        return (1, _plural(major_d, "major") + " behind", severity)
+    if minor_d >= thresholds["high_min_minor"]:
+        severity = "high"
+    elif minor_d >= thresholds["medium_min_minor"]:
+        severity = "medium"
+    else:
+        severity = "info"
+    if minor_d >= 1:
+        magnitude = (_plural(minor_d, "minor", "minor")
+                     + (" + " + _plural(cp, "patch", "patches") if cp > 0 else "")
+                     + " behind")
+    else:
+        magnitude = _plural(patch_d, "patch", "patches") + " behind"
+    return (1, magnitude, severity)
+
+
+def glob_all_core_artifacts(repo_root):
+    """Todos os .md sob {repo-root}/core/ (repo-relativos posix, ordenados).
+    Sibling do Brain — base da descoberta do conjunto canonizado (A1)."""
+    core_root = os.path.join(os.path.abspath(repo_root), "core")
+    out = []
+    if not os.path.isdir(core_root):
+        return out
+    for abspath in glob.glob(os.path.join(core_root, "**", "*.md"),
+                             recursive=True):
+        rel = os.path.relpath(abspath, os.path.abspath(repo_root)).replace(
+            os.sep, "/")
+        out.append(rel)
+    return sorted(out)
+
+
+def _top_list_of_scalars(fm_text, key):
+    """Lista de escalares top-level: forma inline `[a, b]` OU bloco `- a` OU `[]`.
+    Estende o parser localmente (headers core/ usam ambas as formas de
+    pointed_from_anchors) SEM tocar no accent-stripping."""
+    m = re.search(rf"(?m)^{re.escape(key)}\s*:\s*\[(.*?)\]", fm_text)
+    if m:
+        return [x.strip().strip('"').strip("'")
+                for x in m.group(1).split(",") if x.strip()]
+    return _list_of_scalars(fm_text, key)
+
+
+def parse_core_header(fm_text):
+    """Extrai os campos do header canonico de artefato core/ (vocabulario
+    fechado; ver hooks/brain_reverse_link_hook.inject_core_header). Lida com
+    `pointed_from_anchors` inline (`[a, b]`), multi-linha (`- a`) e `[]`."""
+    def _b(k):
+        return _top_scalar(fm_text, k)
+    pfb = _b("pointed_from_briefing")
+    return {
+        "core_artifact_id": _b("core_artifact_id"),
+        "core_kind": _b("core_kind"),
+        "canonical_topic": _b("canonical_topic"),
+        "created_at": _b("created_at"),
+        "last_updated_at": _b("last_updated_at"),
+        "briefing_version_at_creation": _b("briefing_version_at_creation"),
+        "briefing_version_at_last_update": _b("briefing_version_at_last_update"),
+        "pointed_from_briefing": (str(pfb).strip().lower() == "true")
+        if pfb is not None else False,
+        "pointed_from_anchors": _top_list_of_scalars(
+            fm_text, "pointed_from_anchors"),
+    }
+
+
+def discover_canonized_core(repo_root, brain_slug, run_id,
+                            briefing_version_current, thresholds):
+    """A1 — inclui no grafo todo core/**/*.md CANONIZADO (header
+    `pointed_from_briefing: true`) como node `core:` de primeira classe +
+    edges empirical_anchor (forward, de cada anchor de pointed_from_anchors[]
+    para o core) + empirical_anchor_reverse + meta de drift version-based.
+    NAO-canonizados seguem a politica referenced-only (nao puxa core/ solto).
+    Devolve (core_nodes, core_files, empirical_candidates, core_meta,
+    core_anchors). Os edges reusam _mk_edge/compute_edge_id/normalize_path_anchor
+    INALTERADOS — passam pelo laco de resolucao existente."""
+    core_nodes, core_files = {}, {}
+    empirical_candidates, core_meta, core_anchors = [], {}, {}
+    for rel in glob_all_core_artifacts(repo_root):
+        abspath = os.path.join(os.path.abspath(repo_root), rel)
+        try:
+            with open(abspath, encoding="utf-8", errors="replace") as f:
+                content = f.read()
+        except OSError:
+            continue
+        fm_text, body = split_frontmatter(content)
+        hdr = parse_core_header(fm_text)
+        if not hdr["pointed_from_briefing"]:
+            continue                      # referenced-only para os nao-canonizados
+        cid = hdr["core_artifact_id"]
+        if not cid:
+            continue                      # canonizado sem id -> sem node (graceful)
+        node_id = f"core:{cid}"
+        topic, kind = hdr.get("canonical_topic"), hdr.get("core_kind")
+        desc = _truncate(f"{topic} - {kind}" if kind else topic) if topic else None
+        core_nodes[node_id] = {
+            "node_id": node_id, "current_path": rel, "namespace": "core",
+            "track": "trunk", "branch_slug": None, "last_seen_run_id": run_id,
+            "canonical_description": desc, "previous_paths": [],
+        }
+        core_files[rel] = {"abspath": abspath, "body": body}
+        anchors = hdr["pointed_from_anchors"] or []
+        core_meta[node_id] = {
+            "core_artifact_id": cid, "core_kind": kind, "canonical_topic": topic,
+            "created_at": hdr.get("created_at"),
+            "last_updated_at": hdr.get("last_updated_at"),
+            "briefing_version_at_creation": hdr.get("briefing_version_at_creation"),
+            "briefing_version_at_last_update": hdr.get(
+                "briefing_version_at_last_update"),
+            "pointed_from_briefing": 1, "incoming_anchors_count": len(anchors),
+            "outgoing_anchors_count": 0, "validation_errors": "[]",
+            "validation_warnings": "[]",
+        }
+        core_anchors[node_id] = list(anchors)
+        at_lu = hdr.get("briefing_version_at_last_update")
+        detected, magnitude, severity = compute_version_drift(
+            briefing_version_current, at_lu, thresholds)
+        for anchor in anchors:
+            fwd = _mk_edge(anchor, rel, "empirical_anchor", None, None,
+                           "empirical_anchor", rel)
+            fwd["_empirical_meta"] = {
+                "core_artifact_briefing_version_at_last_update": at_lu,
+                "briefing_version_current": briefing_version_current,
+                "drift_detected": detected, "drift_magnitude": magnitude,
+                "drift_severity": severity,
+            }
+            empirical_candidates.append(fwd)
+            empirical_candidates.append(
+                _mk_edge(rel, anchor, "empirical_anchor_reverse", None, None,
+                         "empirical_anchor", rel))
+    return core_nodes, core_files, empirical_candidates, core_meta, core_anchors
+
+
+def detect_dependency_cycles(con):
+    """A8 — ciclos no subgrafo depends_on (from_path -> to_path). DFS stdlib
+    ORDENADA (deterministica); cada ciclo e uma lista de paths rotacionada para
+    comecar no menor path; a lista final e ordenada. Ciclo = erro de plano
+    (bloqueia independentemente do diff)."""
+    adj = {}
+    for frm, to in con.execute(
+            "SELECT from_path, to_path FROM edges WHERE type='depends_on' "
+            "ORDER BY from_path, to_path"):
+        adj.setdefault(frm, [])
+        adj.setdefault(to, [])
+        if to not in adj[frm]:
+            adj[frm].append(to)
+    for k in adj:
+        adj[k].sort()
+    WHITE, GREY, BLACK = 0, 1, 2
+    color = {n: WHITE for n in adj}
+    stack, found = [], set()
+
+    def _canon(seq):
+        i = min(range(len(seq)), key=lambda j: seq[j])
+        return tuple(seq[i:] + seq[:i])
+
+    def _dfs(u):
+        color[u] = GREY
+        stack.append(u)
+        for v in adj.get(u, []):
+            if color[v] == GREY:
+                found.add(_canon(stack[stack.index(v):]))
+            elif color[v] == WHITE:
+                _dfs(v)
+        stack.pop()
+        color[u] = BLACK
+
+    for n in sorted(adj):
+        if color[n] == WHITE:
+            _dfs(n)
+    return [list(c) for c in sorted(found)]
+
+
+# ===========================================================================
 # Edge id + status + bidirectional pair (passo 5, 6, 8)
 # ===========================================================================
 def compute_edge_id(from_node_id, to_node_id, from_path, to_path, etype,
@@ -1323,8 +1567,10 @@ def _emit_header_lines(header, kind):
     return out
 
 
-def emit_index_yaml(con, header):
-    """Projeta index.yaml enxuto das VIEWs/tabelas do .db."""
+def emit_index_yaml(con, header, dependency_cycles=None):
+    """Projeta index.yaml enxuto das VIEWs/tabelas do .db.
+    dependency_cycles (A8): lista de ciclos (cada = lista de paths); se None,
+    computa via detect_dependency_cycles(con)."""
     lines = ["---"]
     lines += _emit_header_lines(header, kind="index")
     lines.append("---")
@@ -1418,6 +1664,69 @@ def emit_index_yaml(con, header):
         lines.append("    parts:")
         for (p,) in parts:
             lines.append(f"      - {yaml_scalar(p)}")
+
+    # *_transitions (A2) — delta per-run projetado da tabela transitions
+    # (JOIN edges para from/to). VOLATEIS (detected_at_run_id/previous_run_id):
+    # nao entram na asserção de idempotencia. Consumidos por spec-reviewer,
+    # wave-reviewer, impl-reviewer, impl-executor, gap-radar, brain-trend.
+    for yaml_key, kind in (("stale_transitions", "stale"),
+                           ("broken_transitions", "broken"),
+                           ("resolved_transitions", "resolved")):
+        lines.append(f"{yaml_key}:")
+        trows = con.execute(
+            "SELECT t.edge_id, e.from_path, e.to_path, t.transition, t.run_id, "
+            "t.previous_status, t.previous_run_id, t.cause "
+            "FROM transitions t JOIN edges e ON e.id = t.edge_id "
+            "WHERE t.kind = ? ORDER BY t.edge_id", (kind,)).fetchall()
+        if not trows:
+            lines[-1] = f"{yaml_key}: []"
+        for (eid, frm, to, trans, rid, pstatus, prid, cause) in trows:
+            lines.append(f"  - edge_id: {yaml_scalar(eid)}")
+            lines.append(f"    from: {yaml_scalar(frm)}")
+            lines.append(f"    to: {yaml_scalar(to)}")
+            lines.append(f"    transition: {yaml_scalar(trans)}")
+            lines.append(f"    detected_at_run_id: {yaml_scalar(rid)}")
+            lines.append(f"    previous_status: {yaml_scalar(pstatus)}")
+            lines.append(f"    previous_run_id: {yaml_scalar(prid)}")
+            if cause:
+                lines.append(f"    cause: {yaml_scalar(cause)}")
+
+    # core_drift_index (A1) — projetado de v_core_drift (subconjunto
+    # DETERMINISTICO version-based; drift_magnitude_days + severidade-por-tempo
+    # sao overlay de leitura do consumidor, NAO materializados — a view exclui).
+    lines.append("core_drift_index:")
+    cd_rows = con.execute(
+        "SELECT edge_id, \"from\", from_section, \"to\", to_node_id, "
+        "briefing_version_current, core_artifact_briefing_version_at_last_update, "
+        "drift_magnitude, drift_severity FROM v_core_drift "
+        "ORDER BY edge_id").fetchall()
+    if not cd_rows:
+        lines[-1] = "core_drift_index: []"
+    for (eid, frm, fsec, to, tnid, bvc, cablu, mag, sev) in cd_rows:
+        lines.append(f"  - edge_id: {yaml_scalar(eid)}")
+        lines.append(f"    from: {yaml_scalar(frm)}")
+        lines.append(f"    from_section: {yaml_scalar(fsec)}")
+        lines.append(f"    to: {yaml_scalar(to)}")
+        lines.append(f"    to_node_id: {yaml_scalar(tnid)}")
+        lines.append(f"    briefing_version_current: {yaml_scalar(bvc)}")
+        lines.append("    core_artifact_briefing_version_at_last_update: "
+                     f"{yaml_scalar(cablu)}")
+        lines.append(f"    drift_magnitude: {yaml_scalar(mag)}")
+        lines.append(f"    drift_severity: {yaml_scalar(sev)}")
+        action = ("revisar se o briefing absorveu mudancas do core OU se o core "
+                  f"precisa atualizar para {bvc}")
+        lines.append(f"    suggested_action: {yaml_scalar(action)}")
+
+    # dependency_cycles (A8) — ciclos determinsiticos no subgrafo depends_on
+    if dependency_cycles is None:
+        dependency_cycles = detect_dependency_cycles(con)
+    lines.append("dependency_cycles:")
+    if not dependency_cycles:
+        lines[-1] = "dependency_cycles: []"
+    for cyc in dependency_cycles:
+        for i, p in enumerate(cyc):
+            lines.append((f"  - - {yaml_scalar(p)}" if i == 0
+                          else f"    - {yaml_scalar(p)}"))
 
     return "\n".join(lines) + "\n"
 
@@ -1541,8 +1850,12 @@ def apply_ddl(con):
 
 
 def upsert_all(con, files, nodes, edges, cohesive_sets, snapshot, meta,
-               stale_history):
-    """UPSERT completo numa transacao. files/nodes/edges: listas de dicts."""
+               stale_history, node_core_meta=None,
+               node_pointed_from_anchors=None, transitions=None):
+    """UPSERT completo numa transacao. files/nodes/edges: listas de dicts.
+    node_core_meta: {node_id: meta} (A1 — namespace core:); node_pointed_from_
+    anchors: {node_id: [anchor_path]}; transitions: lista de dicts de delta
+    per-run (A2 — projetados como *_transitions[] no index.yaml)."""
     cur = con.cursor()
     cur.execute("BEGIN")
     cur.execute("DELETE FROM files")
@@ -1552,6 +1865,8 @@ def upsert_all(con, files, nodes, edges, cohesive_sets, snapshot, meta,
         [(f["path"], f["sha256"], f["mtime"], f["last_seen_run_id"],
           f.get("is_core", 0)) for f in files])
     cur.execute("DELETE FROM node_previous_paths")
+    cur.execute("DELETE FROM node_core_meta")
+    cur.execute("DELETE FROM node_pointed_from_anchors")
     cur.execute("DELETE FROM nodes")
     for n in nodes:
         cur.execute(
@@ -1567,6 +1882,28 @@ def upsert_all(con, files, nodes, edges, cohesive_sets, snapshot, meta,
                 "renamed_at_run_id,renamed_at) VALUES(?,?,?,?,?)",
                 (n["node_id"], pp["path"], pp["ord"],
                  pp.get("renamed_at_run_id"), pp.get("renamed_at")))
+    # A1 — node_core_meta (todos os campos do header) + node_pointed_from_anchors
+    for node_id, cm in (node_core_meta or {}).items():
+        cur.execute(
+            "INSERT INTO node_core_meta(node_id,core_artifact_id,core_kind,"
+            "canonical_topic,created_at,last_updated_at,"
+            "briefing_version_at_creation,briefing_version_at_last_update,"
+            "pointed_from_briefing,incoming_anchors_count,outgoing_anchors_count,"
+            "validation_errors,validation_warnings) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (node_id, cm.get("core_artifact_id"), cm.get("core_kind"),
+             cm.get("canonical_topic"), cm.get("created_at"),
+             cm.get("last_updated_at"), cm.get("briefing_version_at_creation"),
+             cm.get("briefing_version_at_last_update"),
+             cm.get("pointed_from_briefing"), cm.get("incoming_anchors_count", 0),
+             cm.get("outgoing_anchors_count", 0),
+             cm.get("validation_errors", "[]"),
+             cm.get("validation_warnings", "[]")))
+    for node_id, anchors in (node_pointed_from_anchors or {}).items():
+        for ap in anchors:
+            cur.execute(
+                "INSERT OR IGNORE INTO node_pointed_from_anchors("
+                "node_id,anchor_path) VALUES(?,?)", (node_id, ap))
     cur.execute("DELETE FROM edges")   # cascades edge_* tables
     for e in edges:
         cur.execute(
@@ -1593,6 +1930,18 @@ def upsert_all(con, files, nodes, edges, cohesive_sets, snapshot, meta,
                 "VALUES(?,?,?,?,?)",
                 (e["id"], cm.get("outcome"), cm.get("consultation_kind"),
                  cm.get("plugin_version_at_consultation"), cm.get("stack")))
+        em = e.get("_empirical_meta")
+        if em and e["type"] == "empirical_anchor":   # A1 — so o forward
+            cur.execute(
+                "INSERT OR REPLACE INTO edge_empirical_meta(edge_id,"
+                "core_artifact_briefing_version_at_last_update,"
+                "briefing_version_current,drift_detected,drift_magnitude,"
+                "drift_severity) VALUES(?,?,?,?,?,?)",
+                (e["id"],
+                 em.get("core_artifact_briefing_version_at_last_update"),
+                 em.get("briefing_version_current"),
+                 em.get("drift_detected", 0), em.get("drift_magnitude"),
+                 em.get("drift_severity")))
         sh = stale_history.get(e["id"])
         if sh:
             cur.execute(
@@ -1623,6 +1972,16 @@ def upsert_all(con, files, nodes, edges, cohesive_sets, snapshot, meta,
             cur.execute(
                 "INSERT INTO cohesive_set_parts(cohesive_set_id,part_path,ord) "
                 "VALUES(?,?,?)", (cs["cohesive_set_id"], part, i))
+    # A2 — transitions (delta per-run): fonte de projecao dos *_transitions[]
+    cur.execute("DELETE FROM transitions")
+    for t in (transitions or []):
+        cur.execute(
+            "INSERT OR REPLACE INTO transitions(run_id,edge_id,kind,transition,"
+            "previous_status,previous_run_id,cause,detected_at) "
+            "VALUES(?,?,?,?,?,?,?,?)",
+            (t["run_id"], t["edge_id"], t["kind"], t["transition"],
+             t.get("previous_status"), t.get("previous_run_id"), t.get("cause"),
+             t["detected_at"]))
     cur.execute(
         "INSERT OR REPLACE INTO snapshots(run_id,generated_at,active_track_type,"
         "active_track_branch_slug,totals_json,metrics_json) VALUES(?,?,?,?,?,?)",
@@ -1809,6 +2168,31 @@ def rebuild(brain_root, apply, self_check):
     # --- files_index (mtime) para status: todos os arquivos varridos ---
     files_index = {p: scanned[p][0] for p in scanned}
 
+    # --- A1: descoberta de core/ canonizado (pointed_from_briefing: true) ---
+    # Roda ANTES da resolucao de node_ids para o node core: existir quando os
+    # edges empirical_anchor resolvem to_node_id. Merge dos arquivos core/ nos
+    # indices de scan (files/section) para nao virarem falso-broken.
+    briefing_version_current = read_briefing_version_local(brain_root)
+    drift_thresholds = parse_core_drift_thresholds(brain_root)
+    (core_nodes, core_files, empirical_candidates, core_meta,
+     core_anchors) = discover_canonized_core(
+        repo_root, brain_slug, run_id, briefing_version_current,
+        drift_thresholds)
+    for rel, info in core_files.items():
+        if rel in scanned:      # nunca sobrescreve um .md do Brain
+            continue
+        try:
+            mtime, sha = stat_and_hash(info["abspath"])
+        except OSError as exc:
+            warnings.append({"path": rel, "warning": f"core_read_error: {exc}"})
+            continue
+        scanned[rel] = (mtime, sha)
+        files_index[rel] = mtime
+        slugs, _dups = build_section_index(info["body"])
+        section_index[rel] = slugs
+        body_by_path[rel] = info["body"]
+        core_scanned.add(rel)
+
     # --- passo 4.5/4.6: nodes ---
     nodes = {}
     node_desc = {}
@@ -1829,6 +2213,9 @@ def rebuild(brain_root, apply, self_check):
                 "canonical_description": desc,
                 "previous_paths": [],
             }
+    # A1 — nodes core: de primeira classe (para os edges resolverem to_node_id)
+    for node_id, cn in core_nodes.items():
+        nodes[node_id] = cn
     renames = detect_renames(nodes, prev["node_index"], run_id, now)
     path_to_node = {n["current_path"]: nid for nid, n in nodes.items()}
     # BUG B: indices reversos id -> current_path (para anchors que citam node-id
@@ -1867,6 +2254,7 @@ def rebuild(brain_root, apply, self_check):
         candidates += conf
         inline_ambiguous += amb
     candidates += sibling_edges_for_cohesive_sets(cohesive_sets)
+    candidates += empirical_candidates   # A1 — empirical_anchor (fwd) + reverse
     autofix = cohesive_autofix_proposals(fragments, cohesive_sets)
 
     # --- BUG A: indexar core/ referenciado (sibling do Brain, fora do brain_root) ---
@@ -1895,8 +2283,11 @@ def rebuild(brain_root, apply, self_check):
         section_index[rel] = slugs
         files_index[rel] = mtime
         core_scanned.add(rel)
-        # NB: core/ NAO entra em fm_by_path — sao ALVOS, nao geram edges de saida
-        # (coerente com to_node_id: null dos empirical_anchor no grafo).
+        # NB: este bloco cobre core/ referenciado mas NAO-canonizado — file-target
+        # only, sem node de saida (edges source/data_ref a ele podem ter to_node_id
+        # null). O core/ CANONIZADO (pointed_from_briefing: true) e materializado
+        # como node `core:` pela descoberta de core/ canonizado (A1, v1.63.0), e os
+        # edges empirical_anchor a ele carregam to_node_id.
 
     # --- resolver node_ids nos edges + normalizar paths + id + status ---
     edges_by_id = {}
@@ -1953,6 +2344,10 @@ def rebuild(brain_root, apply, self_check):
         prev["run_id"], now)
 
     # --- materializar .db temp ---
+    # garante _graph/ antes de abrir o .db temp (Brain novo sem _graph/ ainda —
+    # open_db falha se o diretorio-pai nao existe; idempotente para projeto
+    # materializado, onde _graph/ ja existe).
+    os.makedirs(graph_dir, exist_ok=True)
     tmp_db = db_path + f".tmp-{run_id}"
     if os.path.exists(tmp_db):
         os.remove(tmp_db)
@@ -1976,12 +2371,16 @@ def rebuild(brain_root, apply, self_check):
                 "totals": totals_placeholder}
     upsert_all(con, files_rows, list(nodes.values()),
                list(edges_by_id.values()), cohesive_sets, snapshot,
-               header_meta, stale_history)
+               header_meta, stale_history, node_core_meta=core_meta,
+               node_pointed_from_anchors=core_anchors, transitions=transitions)
     totals = select_totals(con)
     # regravar snapshot com totals reais
     con.execute("UPDATE snapshots SET totals_json=? WHERE run_id=?",
                 (json.dumps(totals, sort_keys=True), run_id))
     con.commit()
+
+    # A8 — ciclos depends_on (computados uma vez; alimentam gate + index.yaml)
+    dependency_cycles = detect_dependency_cycles(con)
 
     header = {"project_slug": brain_slug or "", "generated_at": now,
               "generated_by": GENERATOR, "run_id": run_id,
@@ -1989,7 +2388,7 @@ def rebuild(brain_root, apply, self_check):
               "active_track_branch_slug": meta["active_track_branch_slug"],
               "totals": totals}
     edges_yaml = emit_edges_yaml(con, header)
-    index_yaml = emit_index_yaml(con, header)
+    index_yaml = emit_index_yaml(con, header, dependency_cycles)
     agents_md = generate_agents_md(con, header, node_desc)
 
     # --- contadores SDD derivados (passo 11.8) ---
@@ -2008,8 +2407,10 @@ def rebuild(brain_root, apply, self_check):
                      and meta["sdd_progress"].get(k) != v}
 
     self_check_ok = True
+    index_self_check_ok = True
     if self_check:
         self_check_ok = _run_self_check(con, edges_yaml)
+        index_self_check_ok = _run_index_self_check(con, index_yaml)
     con.close()
 
     # --- three-way diff vs disco (gate) ---
@@ -2038,9 +2439,11 @@ def rebuild(brain_root, apply, self_check):
         "consumers_backfill": backfill,
         "transitions": transitions,
         "counter_drift": counter_drift,
+        "dependency_cycles": dependency_cycles,   # A8 — ciclo = erro de plano
         "frontmatter_warnings": warnings,
     }
-    gate_needed = bool(
+    # A8: ciclo depends_on bloqueia independentemente do diff (erro de plano).
+    gate_needed = bool(dependency_cycles) or bool(
         diff["changed"] and (
             gate_items["new_broken"] or gate_items["new_stale"]
             or renames or autofix or inline_ambiguous or backfill
@@ -2060,6 +2463,7 @@ def rebuild(brain_root, apply, self_check):
         "sdd_progress_derived": derived,
         "gate": gate_items,
         "self_check": self_check_ok,
+        "index_self_check": index_self_check_ok,
         "applied": False,
     }
 
@@ -2317,6 +2721,26 @@ def _run_self_check(con, edges_yaml):
     return yaml_ids == db_ids
 
 
+# Contrato de chaves top-level do index.yaml (schema 1.3 — projecao .db->YAML).
+INDEX_CONTRACT_KEYS = (
+    "node_index", "forward_index", "reverse_index", "brokenness_index",
+    "edges_by_type", "orphan_artifacts", "cohesive_sets",
+    "stale_transitions", "broken_transitions", "resolved_transitions",
+    "core_drift_index", "dependency_cycles",
+)
+
+
+def _run_index_self_check(con, index_yaml):
+    """A2 — guard que fecha a lacuna que deixou A1/A2 passar: afirma que o
+    index.yaml emitido contem TODAS as chaves top-level do contrato. Falha
+    (False) se faltar alguma. As chaves do body ficam apos o 2o `---` (o header
+    do frontmatter e ignorado para a checagem — so importa que as do contrato
+    estejam presentes)."""
+    body = index_yaml.split("\n---\n", 1)[-1]
+    present = set(re.findall(r"(?m)^([a-z_]+)\s*:", body))
+    return all(k in present for k in INDEX_CONTRACT_KEYS)
+
+
 # ===========================================================================
 # Fast-path --status-only (task pending -> done)
 # ===========================================================================
@@ -2380,17 +2804,21 @@ def status_only_rebuild(brain_root, task_rel, apply):
 # ===========================================================================
 USAGE = (
     "usage: brain_rebuild.py [rebuild|check] [--apply] [--self-check] "
-    "[--status-only <task_path>] [--root <dir>]\n"
+    "[--status-only <task_path>] [--root <dir>] | [--self-test]\n"
     "  rebuild               dry-report + human-gate (exit 2 se drift)\n"
     "  rebuild --apply       comita .db + edges.yaml + index.yaml + AGENTS.md\n"
     "  check                 dry-run read-only (exit 2 se drift; modo do Stop hook)\n"
     "  rebuild --status-only <task_path>   fast-path done-flip\n"
+    "  --self-test           roda o rebuild contra hooks/fixtures/ e assere "
+    "(core_drift_index/medium + .db meta + dependency_cycles + idempotencia)\n"
 )
 
 
 def main(argv):
     if not argv:
         argv = ["rebuild"]
+    if "--self-test" in argv:
+        return _self_test()
     mode = argv[0]
     apply = "--apply" in argv
     self_check = "--self-check" in argv
@@ -2433,10 +2861,197 @@ def main(argv):
         sys.stderr.write("[brain_rebuild] SELF-CHECK FALHOU — "
                          "projecao YAML diverge do .db.\n")
         return 1
+    if not report.get("index_self_check", True):
+        sys.stderr.write("[brain_rebuild] INDEX SELF-CHECK FALHOU — index.yaml "
+                         "nao contem todas as chaves top-level do contrato.\n")
+        return 1
     if apply:
         return 0
     # dry-run (rebuild sem --apply, ou check): exit 2 se ha drift para o gate
     return 2 if gate_needed else 0
+
+
+# ===========================================================================
+# --self-test — harness stdlib contra hooks/fixtures/ (A1/A2/A8 + idempotencia)
+# ===========================================================================
+def _extract_block(text, key):
+    """Extrai o bloco top-level `key:` ate a proxima chave top-level (coluna 0).
+    Usado para isolar core_drift_index / dependency_cycles no assert."""
+    out, capturing = [], False
+    key_re = re.compile(rf"^{re.escape(key)}\s*:")
+    for ln in text.splitlines():
+        if not capturing:
+            if key_re.match(ln):
+                capturing, out = True, [ln]
+            continue
+        if re.match(r"^\S", ln) and not key_re.match(ln):
+            break
+        out.append(ln)
+    return "\n".join(out)
+
+
+def _norm_selftest(text):
+    """Normaliza campos volateis de header para o assert de idempotencia."""
+    text = re.sub(
+        r"(?m)^\s*(generated_at|generator_run_id|last_verified_at|"
+        r"last_seen_run_id|detected_at)\s*:.*$", "", text or "")
+    text = re.sub(r"run-[0-9a-f]{16}", "run-X", text)
+    return "\n".join(l.rstrip() for l in text.splitlines() if l.strip())
+
+
+def _self_test_transitions(scenario):
+    """Sub-cenario A2 — prova uma transição de status NAO-VAZIA entre dois
+    rebuilds: ancora task-a/task-b num mtime antigo (depends_on task-a->task-b
+    VALID), depois torna o alvo (task-b) mais novo (valid -> stale) e assere que
+    stale_transitions[] é EMITIDO não-vazio (projetado da tabela transitions).
+    Determinismo: a transição em si é volátil (per-run) — só a EMISSAO é
+    asserida. Devolve (ok, mensagem)."""
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-tr-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        if not brain_root:
+            return False, "brain root nao encontrado no sub-cenario de transicao"
+        task_a = os.path.join(brain_root, "sdd", "tasks", "task-a.md")
+        task_b = os.path.join(brain_root, "sdd", "tasks", "task-b.md")
+        # ancora ambos num mtime antigo igual -> task-a->task-b VALID no run 1
+        os.utime(task_a, (1_000_000_000, 1_000_000_000))
+        os.utime(task_b, (1_000_000_000, 1_000_000_000))
+        rebuild(brain_root, apply=True, self_check=False)
+        # alvo (task-b) fica mais novo -> task-a->task-b vira STALE no run 2
+        os.utime(task_b, (2_000_000_000, 2_000_000_000))
+        rebuild(brain_root, apply=True, self_check=False)
+        idx = _read_file(os.path.join(brain_root, "_graph", "index.yaml"))
+        st = _extract_block(idx, "stale_transitions")
+        if st.strip() == "stale_transitions: []" or "valid -> stale" not in st:
+            return False, "stale_transitions vazio apos mudanca de status:\n" + st
+        if "sdd/tasks/task-b.md" not in st:
+            return False, "stale_transitions sem o edge task-a->task-b:\n" + st
+        return True, st
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _self_test():
+    """Copia hooks/fixtures/drift-and-cycle/ para um tempdir, roda rebuild
+    --apply DUAS vezes e assere A1 (core_drift_index/medium + .db meta), A8
+    (dependency_cycles nao-vazio), A2 (*_transitions[] emitidos + uma transicao
+    nao-vazia) e idempotencia (so core_drift_index + dependency_cycles — os
+    *_transitions sao delta per-run, volateis). Exit 0 se tudo passa; 1 + stderr
+    no primeiro fracasso."""
+    import shutil
+    import tempfile
+    fixtures = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "fixtures")
+    scenario = os.path.join(fixtures, "drift-and-cycle")
+    if not os.path.isdir(scenario):
+        sys.stderr.write(f"[self-test] FALHA — fixture ausente: {scenario}\n")
+        return 1
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        if not brain_root:
+            sys.stderr.write("[self-test] FALHA — Brain root nao encontrado no "
+                             "fixture (nenhum {slug}-brain/ com metadata.yaml).\n")
+            return 1
+        graph_dir = os.path.join(brain_root, "_graph")
+
+        rep1, _gate1, _art1 = rebuild(brain_root, apply=True, self_check=True)
+        if not rep1.get("self_check", True):
+            sys.stderr.write("[self-test] FALHA — self_check (edges) falhou.\n")
+            return 1
+        if not rep1.get("index_self_check", True):
+            sys.stderr.write("[self-test] FALHA — index_self_check falhou "
+                             "(index.yaml sem chave de contrato).\n")
+            return 1
+        idx1 = _read_file(os.path.join(graph_dir, "index.yaml"))
+        cd1 = _extract_block(idx1, "core_drift_index")
+        dc1 = _extract_block(idx1, "dependency_cycles")
+
+        # (a) core_drift_index tem a entrada esperada com drift_severity: medium
+        if "drift_severity: medium" not in cd1:
+            sys.stderr.write("[self-test] FALHA (a) — core_drift_index sem "
+                             "drift_severity medium:\n" + cd1 + "\n")
+            return 1
+        if "core/partner-discovery/_engine-decisions-log.md" not in cd1:
+            sys.stderr.write("[self-test] FALHA (a) — core_drift_index nao "
+                             "aponta o artefato core/ esperado:\n" + cd1 + "\n")
+            return 1
+
+        # (b) .db tem edge_empirical_meta / node_core_meta / node_pointed_from_anchors
+        con = sqlite3.connect(os.path.join(graph_dir, "brain.db"))
+        try:
+            n_em = con.execute(
+                "SELECT count(*) FROM edge_empirical_meta").fetchone()[0]
+            n_cm = con.execute(
+                "SELECT count(*) FROM node_core_meta").fetchone()[0]
+            n_pa = con.execute(
+                "SELECT count(*) FROM node_pointed_from_anchors").fetchone()[0]
+            n_drift = con.execute("SELECT count(*) FROM v_core_drift").fetchone()[0]
+        finally:
+            con.close()
+        if not (n_em > 0 and n_cm > 0 and n_pa > 0):
+            sys.stderr.write(f"[self-test] FALHA (b) — .db meta vazio: "
+                             f"edge_empirical_meta={n_em} node_core_meta={n_cm} "
+                             f"node_pointed_from_anchors={n_pa}\n")
+            return 1
+        if n_drift < 1:
+            sys.stderr.write("[self-test] FALHA (b) — v_core_drift vazia.\n")
+            return 1
+
+        # (c) cenario de ciclo produz dependency_cycles[] nao-vazio
+        if dc1.strip() == "dependency_cycles: []" or "task-a" not in dc1:
+            sys.stderr.write("[self-test] FALHA (c) — dependency_cycles vazio "
+                             "ou sem o ciclo esperado:\n" + dc1 + "\n")
+            return 1
+
+        # (e) *_transitions[] sao EMITIDOS (presentes; vazios no run inicial —
+        #     sem prev — mas o contrato exige a chave). O guard de contrato ja
+        #     falharia; esta asserção documenta a expectativa A2.
+        for tkey in ("stale_transitions", "broken_transitions",
+                     "resolved_transitions"):
+            if not re.search(rf"(?m)^{tkey}\s*:", idx1):
+                sys.stderr.write(f"[self-test] FALHA (e) — index.yaml sem a "
+                                 f"chave {tkey}.\n")
+                return 1
+
+        # (d) idempotencia: segundo rebuild produz blocos byte-identicos
+        #     (SO core_drift_index + dependency_cycles; *_transitions sao delta
+        #     per-run volatil e NAO entram nesta asserção).
+        rebuild(brain_root, apply=True, self_check=True)
+        idx2 = _read_file(os.path.join(graph_dir, "index.yaml"))
+        cd2 = _extract_block(idx2, "core_drift_index")
+        dc2 = _extract_block(idx2, "dependency_cycles")
+        if _norm_selftest(cd1) != _norm_selftest(cd2):
+            sys.stderr.write("[self-test] FALHA (d) — core_drift_index nao "
+                             "idempotente entre dois rebuilds.\n")
+            return 1
+        if _norm_selftest(dc1) != _norm_selftest(dc2):
+            sys.stderr.write("[self-test] FALHA (d) — dependency_cycles nao "
+                             "idempotente entre dois rebuilds.\n")
+            return 1
+
+        # (f) prova de transicao NAO-VAZIA (mudanca de status entre 2 rebuilds)
+        ok_tr, msg_tr = _self_test_transitions(scenario)
+        if not ok_tr:
+            sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
+            return 1
+
+        sys.stdout.write(
+            "[self-test] OK — (a) core_drift_index drift_severity: medium; "
+            "(b) edge_empirical_meta/node_core_meta/node_pointed_from_anchors "
+            f"populados (em={n_em} cm={n_cm} pa={n_pa}); "
+            "(c) dependency_cycles nao-vazio; (d) idempotencia byte-identica "
+            "(core_drift_index + dependency_cycles); (e) *_transitions[] "
+            "emitidos; (f) transicao valid->stale projetada.\n")
+        return 0
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 if __name__ == "__main__":

@@ -4,6 +4,33 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.63.0] - 2026-07-19
+
+**Graph 360.** Release dedicada ao conserto de engine dos três grafos do plugin (Brain graph materializado, DAG derivado, task dependency graph), determinístico-first: o que é função pura dos artefatos commitados passa a ser materializado pelo engine, não deferido a prosa de agente. Primeiro harness de fixture do plugin.
+
+### Fixed
+- **A1 (HIGH): detecção de drift core↔briefing revivida, determinística e version-based.** O subsistema `empirical_anchor`/core-drift estava declarado ponta a ponta (EdgeTypes `empirical_anchor`/`empirical_anchor_reverse`, tabelas `edge_empirical_meta`/`node_core_meta`/`node_pointed_from_anchors`, view `v_core_drift`, Princípio 16) porém nunca populado: zero `INSERT`, nenhum builder gerava `empirical_anchor`, e `emit_index_yaml` não emitia `core_drift_index`. `hooks/brain_rebuild.py` agora materializa nós `core:{core_artifact_id}` no `node_index`; gera os edges `empirical_anchor`/`empirical_anchor_reverse` a partir de `pointed_from_anchors[]` dos headers `core/`; popula as três tabelas de drift; computa o drift version-based (`briefing.version` contra `briefing_version_at_last_update`; severidade info/medium/high/critical por `_core/CORE_FOLDER_PROTOCOL.md`, override via `metadata.yaml#core_drift_thresholds`; o eixo de tempo fica como overlay de leitura do consumidor, preservando a idempotência do rebuild); e projeta `index.yaml#core_drift_index[]`. Os consumidores (`/radar`, `spec-reviewer`, `wave-reviewer`, `gap-radar`, `project-structure-curator`) que liam um índice sempre vazio passam a receber dados reais. Os inputs já eram mantidos deterministicamente pelo `brain_reverse_link_hook.py`.
+- **A2 (MED): contrato de projeção do `index.yaml` reconciliado + guard.** Novo `_run_index_self_check` valida que o `index.yaml` carrega todas as chaves do contrato, fechando a lacuna que deixou A1/A2 passarem despercebidos (o `--self-check` só validava `edges.yaml`). O `index.yaml#{stale,broken,resolved}_transitions[]` (6 consumidores: spec-reviewer, wave-reviewer, impl-reviewer, impl-executor, gap-radar, brain-trend) passa a ser emitido, projetado da tabela `transitions` (antes computado só para o report JSON). `totals` documentado como campo do header de `edges.yaml`. Contratos `schemas/_graph/sqlite-schema.md` e `graph-snapshot-schema.md` alinhados à emissão real.
+- **A5 (MED): DAG, cross-check do agrupamento de ondas.** `hooks/derive_dag.py` hardcodava `WAVE_ORDER`/`WAVE_HDR` enquanto o contrato afirmava derivação do `wave:` frontmatter, abrindo espaço para drift silencioso. O `check`/`rebuild` agora lê o `wave:` dos 32 axis-cross e falha (`wave_frontmatter_drift`, exit 2) na divergência; `_core/DAG_DERIVATION_CONTRACT.md` corrigido para descrever o mecanismo real (frame autoritativo, frontmatter cross-checado). Novo modo `selftest`.
+- **A8 (MED): detecção determinística de ciclo em `depends_on`.** Novo `detect_dependency_cycles` (DFS stdlib) sobre o subgrafo `depends_on`, emitido em `index.yaml#dependency_cycles[]` e bloqueando o gate. Antes, só prosa em `impl-orchestrator.md` mandava o LLM pausar ao notar um ciclo.
+
+### Added
+- **Primeiro harness de fixture do plugin** (`hooks/fixtures/`, stdlib-only, sem pytest). `python3 hooks/brain_rebuild.py --self-test` e `python3 hooks/derive_dag.py selftest` rodam contra fixtures copiadas para tempdir e asseveram A1/A2/A8 + idempotência byte-idêntica de `core_drift_index`/`dependency_cycles`. O plugin não tinha `tests/`; fixes de engine passam a ser validados por golden.
+- Tabela `transitions` do `.db` agora populada (antes declarada e vazia).
+
+### Changed
+- **Convenção de Idioma Nível 3: sem travessão em conteúdo product-facing.** Nova regra canônica (convenção de Idioma em `AGENTS.md`/`CLAUDE.md` + `_core/PLUGIN_BRIEFING/parts/01-fundacao.md` + `ARCHITECTURAL_PLAYBOOK` §8): nenhum conteúdo Nível 3 gerado (copy, microcopy, mensagens de sistema, e-mails transacionais, notificações, prompts expostos ao usuário, i18n, CMS) usa o travessão (em-dash, U+2014), marcador estilístico de texto de IA. Herdada por toda a saída Nível 3 independentemente da cadeia autora, incluindo a copy on-page de frontend. Enforcement universal no `impl-reviewer` (`content_fidelity_gap / em_dash_in_product_content`) + `content-writing-protocol`.
+- `brain_rebuild.rebuild` chama `os.makedirs(graph_dir, exist_ok=True)` antes de abrir o `.db`, corrigindo bug latente (rebuild de um Brain novo sem `_graph/` falhava).
+
+### Removed
+- Tabela `briefing_graph_drift` do `.db` (declarada, nunca populada nem consultada, sem produtor nem consumidor). Schema honesto.
+
+### Docs
+- `agents/transversal/brain-map.md`, `schemas/_graph/sqlite-schema.md`, `schemas/_graph/graph-snapshot-schema.md`, `_core/DAG_DERIVATION_CONTRACT.md` alinhados à realidade do engine pós-Graph 360.
+
+### Counts
+- 91 agentes, 117 skills, 91 schemas, 78 templates, 77 migrações.
+
 ## [1.62.0] - 2026-07-19
 
 Release **Council 360 (topic dedicado) + Component Orchestration + README (ordem + fases)** — três workstreams. W1: o Council vira um **topic dedicado datado** (`core/council/`) e o `/council-idea` (Good-Idea Council fixo) é descontinuado. W2: nova capacidade **Component Orchestration** — mapeia a saga de negócio cross-componente de um processo ponta-a-ponta. W3: README ganha o bloco de fases + situa `/council`/`/completeness-audit`/`/solution-design`/`/component-orchestration` na ordem recomendada.

@@ -195,7 +195,8 @@ CREATE TABLE snapshots (
   metrics_json TEXT              -- métricas agregadas p/ brain-trend (drift velocity, hot-spots, ...)
 );
 
--- Transições de status (delta por run — informativo p/ brain-trend) ---------
+-- Transições de status (delta por run — projetado como *_transitions[] no ------
+-- index.yaml; populado por upsert_all a partir de compute_transitions) --------
 CREATE TABLE transitions (
   run_id TEXT NOT NULL,
   edge_id TEXT NOT NULL,
@@ -207,15 +208,8 @@ CREATE TABLE transitions (
   detected_at TEXT NOT NULL,
   PRIMARY KEY (run_id, edge_id, kind)
 );
-
--- Detector briefing↔grafo (5.3 — molde de core_drift) -----------------------
-CREATE TABLE briefing_graph_drift (
-  briefing_path TEXT PRIMARY KEY,  -- part do briefing que mudou sem o grafo re-materializar
-  briefing_version_current TEXT,
-  graph_reflects_version TEXT,     -- versão que o grafo reflete p/ essa part
-  drift_severity TEXT,             -- info|medium|high|critical
-  detected_at_run_id TEXT
-);
+-- (v1.63.0) A tabela `briefing_graph_drift` foi REMOVIDA: era declarada mas
+-- nunca populada nem consultada (sem produtor nem consumidor) — schema honesto.
 ```
 
 ### VIEWs — os índices derivados (queries, não tabelas-fonte)
@@ -292,8 +286,11 @@ A cada rebuild, o `brain-map` atualiza `edge_stale_history` deterministicamente 
 
 Após materializar o `.db`, o `brain-map` **projeta**:
 
-- **`edges.yaml`** (enxuto) — 1 entrada por edge com **apenas** os campos que os consumidores usam em runtime: `id`, `from`, `to`, `from_node_id`, `to_node_id`, `type`, `source_section`, `target_section`, `bidirectional_pair`, `created_at`, `last_verified_at`, `status`, `metadata.{track,branch_slug}`. **Removidos do YAML** (vivem só no `.db`): `evidence.raw_snippet`, `metadata.notes` (tabela `edge_audit`, auditoria on-demand), `stale_history` verboso por edge (tabela `edge_stale_history` — o brain-trend lê do `.db`).
-- **`index.yaml`** (enxuto) — os mesmos índices de hoje (`node_index`, `forward_index`, `reverse_index`, `brokenness_index`, `edges_by_type`, `orphan_artifacts`, `cohesive_sets`, `core_drift_index`, `*_transitions`, `totals`), projetados das VIEWs. `canonical_description` só onde presente (opcional). **`edges_by_type_index` (o bloco rico com `diff_hint`) deixa de ser materializado no YAML** — passa a ser query no `.db` quando o brain-trend precisa; o `index.yaml` mantém o `edges_by_type` simples (mapa type→lista de ids) para os consumidores.
+- **`edges.yaml`** (enxuto) — 1 entrada por edge com **apenas** os campos que os consumidores usam em runtime: `id`, `from`, `to`, `from_node_id`, `to_node_id`, `type`, `source_section`, `target_section`, `bidirectional_pair`, `created_at`, `last_verified_at`, `status`, `metadata.{track,branch_slug}`. **Removidos do YAML** (vivem só no `.db`): `evidence.raw_snippet`, `metadata.notes` (tabela `edge_audit`, auditoria on-demand), `stale_history` verboso por edge (tabela `edge_stale_history` — o brain-trend lê do `.db`). O bloco **`totals`** (contadores agregados: `edges_total`, `edges_by_type`, `edges_by_status`, `artifacts_indexed`) vive no **header do `edges.yaml`** (`_emit_header_lines(kind="edges")`), **não** no `index.yaml` — nenhum consumidor lê `index.yaml#totals` (auditado por grep sobre `agents/`+`skills/`+`schemas/` em v1.63.0; o único `totals` do plugin é o do header de `edges.yaml`).
+- **`index.yaml`** (enxuto) — chaves top-level do contrato, projetadas das VIEWs/tabelas: `node_index`, `forward_index`, `reverse_index`, `brokenness_index`, `edges_by_type`, `orphan_artifacts`, `cohesive_sets`, **`core_drift_index`** (v1.63.0 — agora **emitido**, ver abaixo), **`dependency_cycles`** (v1.63.0 — agora **emitido**, ver abaixo). `canonical_description` só onde presente (opcional). **`edges_by_type_index` (o bloco rico com `diff_hint`) deixa de ser materializado no YAML** — passa a ser query no `.db` quando o brain-trend precisa; o `index.yaml` mantém o `edges_by_type` simples (mapa type→lista de ids) para os consumidores. **Guard de contrato (v1.63.0):** `_run_index_self_check` (ligado com `--self-check`) afirma que o `index.yaml` emitido contém TODAS essas chaves top-level; falha → `exit 1` + stderr.
+  - **`core_drift_index[]` (v1.63.0 — emitido, version-based).** Projetado de `v_core_drift` (edges `empirical_anchor` com `drift_detected=1`), com os campos da view na ordem: `edge_id`, `from`, `from_section`, `to`, `to_node_id`, `briefing_version_current`, `core_artifact_briefing_version_at_last_update`, `drift_magnitude`, `drift_severity` + um `suggested_action` determinístico. O drift é **puramente version-based** (SemVer `MAJOR.MINOR.PATCH`; `drift_detected=1` sse `briefing.version` corrente > `core_artifact.briefing_version_at_last_update`; ladder de severidade `info`/`medium`/`high`/`critical` dos defaults de `_core/CORE_FOLDER_PROTOCOL.md#thresholds`, override por eixo de versão em `metadata.yaml#core_drift_thresholds`). **`drift_magnitude_days` e a severidade-por-tempo NÃO são materializados** — são **overlay de leitura do consumidor** (a view `v_core_drift` já os exclui). Vazio → `core_drift_index: []`. Populado por `edge_empirical_meta` (só os forward `empirical_anchor`), `node_core_meta` e `node_pointed_from_anchors`, materializados a partir do conjunto de `core/**/*.md` **canonizado** (header `pointed_from_briefing: true`) — nodes `core:{core_artifact_id}` de primeira classe (os não-canonizados seguem a política referenced-only).
+  - **`dependency_cycles[]` (v1.63.0 — emitido, determinístico).** Ciclos no subgrafo `depends_on` (`from_path → to_path`), detectados por DFS stdlib ordenada (`detect_dependency_cycles`); cada ciclo é uma lista ordenada de paths (rotacionada para começar no menor path; lista final ordenada). Vazio → `dependency_cycles: []`. **Gate:** ciclo é erro de plano — bloqueia o rebuild independentemente do diff (`check`/`rebuild` sem `--apply` saem `2` quando há ciclo).
+  - **`*_transitions[]` (`stale_transitions`/`broken_transitions`/`resolved_transitions`) (v1.63.0 — emitido).** Delta per-run projetado da tabela **`transitions`** (agora populada por `upsert_all` a partir do delta de `compute_transitions`), com JOIN em `edges` para `from`/`to`. Campos: `edge_id`, `from`, `to`, `transition`, `detected_at_run_id` (= `run_id`), `previous_status`, `previous_run_id`, `cause` (só em `broken_transitions`). Vazio → `stale_transitions: []` etc. São consumidos de `index.yaml#*_transitions[]` por 6 agentes (`spec-reviewer`, `wave-reviewer`, `impl-reviewer`, `impl-executor`, `gap-radar`, `brain-trend`), verificado por grep em v1.63.0. **São delta VOLÁTIL** (`detected_at_run_id`/`previous_run_id` mudam por run; a lista se limpa no próximo rebuild que não altera status) — por isso **não** entram na asserção de idempotência (`--self-test` só afirma que as 3 chaves são emitidas e que uma transição não-vazia é projetada quando um status muda). O `totals` continua no header do `edges.yaml` (não no `index.yaml`).
 
 Os dois YAMLs continuam sendo **projeção read-only** — nenhum agente os edita. São regenerados do `.db` a cada rebuild, e o `.db` é regenerado dos `.md`. Cadeia: `.md` (fonte) → `brain.db` (índice derivado) → `edges.yaml`/`index.yaml` (projeção diffável).
 

@@ -6,7 +6,11 @@ Contrato canonico: _core/DAG_DERIVATION_CONTRACT.md (regra 1a-col=Eixo, verbatim
 Runtime: Python 3 stdlib apenas (zero dependencia externa; sem PyYAML — frontmatter por regex).
 Invocado por: agents/transversal/dag-derive.md (skill /derive-dag).
 Modos: `rebuild` (deriva + human-gate no three-way diff; --apply para escrever apos revisao),
-        `check` (dry-run; exit 0 se DAG == generate(Portal), exit 2 se divergente).
+        `check` (dry-run; exit 0 se DAG == generate(Portal) E frame == `wave:` frontmatter, exit 2 se divergente),
+        `selftest` (auto-teste stdlib-only da logica de cross-check de ondas; exit 0/1).
+Frame de ondas (WAVE_ORDER/WAVE_HDR) e AUTORIDADE; `check`/`rebuild` cross-checam o `wave:` frontmatter
+dos 32 axis-cross contra o frame e FALHAM (finding wave_frontmatter_drift) na divergencia — frame e
+frontmatter nunca driftam em silencio.
 Principio "no reverse writes": o DAG e projecao read-only; editar eixo = editar o axis-cross + rebuild."""
 import re, glob, os
 
@@ -171,6 +175,71 @@ def three_way(generated, current):
             if k not in gm: changes.append((n,"REMOVED",k,cm[k],None))
     return changes
 
+def wave_membership_from_portal():
+    """Le o campo `wave:` do frontmatter dos 32 axis-cross.md do Portal.
+    Retorna (membership, missing_wave):
+      membership: dict[int, set[int]]  -- wave_int -> set(lens_ints) declarada no frontmatter
+      missing_wave: list[int]          -- lentes cujo axis-cross NAO tem campo `wave:`
+    Espelha o parse de lens_bullets() (glob lens-*, read, lens_number por regex);
+    stdlib-only, sem PyYAML (frontmatter por regex — mesma disciplina do resto do arquivo)."""
+    membership={}; missing=[]
+    for d in sorted(glob.glob(os.path.join(PORTAL,"lens-*"))):
+        ax=os.path.join(d,"axis-cross.md")
+        if not os.path.exists(ax): continue
+        txt=read(ax)
+        m=re.search(r"^lens_number:\s*(\d+)",txt,re.M)
+        if not m: continue
+        n=int(m.group(1))
+        wm=re.search(r"^wave:\s*(\d+)",txt,re.M)
+        if not wm:
+            missing.append(n); continue
+        membership.setdefault(int(wm.group(1)),set()).add(n)
+    return membership, missing
+
+def diff_membership(frame, membership, missing):
+    """Comparacao pura (nao le disco) do `wave:` frontmatter do Portal contra o frame.
+    frame:      dict[int, set[int]]  -- wave -> lentes (autoridade, de WAVE_ORDER)
+    membership: dict[int, set[int]]  -- wave -> lentes (do frontmatter dos axis-cross)
+    missing:    list[int]            -- lentes sem campo `wave:` no axis-cross
+    Retorna lista de findings (strings ASCII). Prefixos:
+      wave_frontmatter_missing: -- campo `wave:` ausente no axis-cross da lente
+      wave_frontmatter_drift:   -- lente em onda diferente / ausente / fora do frame
+    Fatorada para poder ser testada isolada (modo selftest)."""
+    findings=[]
+    frame_lens={}   # lens -> wave esperada pelo frame
+    for w,lenses in frame.items():
+        for n in lenses: frame_lens[n]=w
+    portal_lens={}  # lens -> wave declarada no frontmatter
+    for w,lenses in membership.items():
+        for n in lenses: portal_lens[n]=w
+    # 1. campo `wave:` ausente no axis-cross
+    for n in sorted(missing):
+        exp=frame_lens.get(n,"?")
+        findings.append(f"wave_frontmatter_missing: lens {n} axis-cross has no `wave:` field (frame expects wave {exp})")
+    # 2. lente do frame totalmente ausente do frontmatter (axis-cross faltando por completo)
+    for n in sorted(frame_lens):
+        if n not in portal_lens and n not in missing:
+            findings.append(f"wave_frontmatter_drift: lens {n} expected in wave {frame_lens[n]} by frame but absent from Portal frontmatter")
+    # 3. lente em onda diferente da do frame
+    for n in sorted(portal_lens):
+        if n in frame_lens and portal_lens[n]!=frame_lens[n]:
+            findings.append(f"wave_frontmatter_drift: lens {n} in wave {portal_lens[n]} per frontmatter but frame assigns it to wave {frame_lens[n]}")
+    # 4. lente no frontmatter mas nao no frame WAVE_ORDER
+    for n in sorted(portal_lens):
+        if n not in frame_lens:
+            findings.append(f"wave_frontmatter_drift: lens {n} present in frontmatter (wave {portal_lens[n]}) but not in frame WAVE_ORDER")
+    return findings
+
+def check_wave_frontmatter():
+    """Cross-check do `check`/`rebuild`: WAVE_ORDER/WAVE_HDR sao a AUTORIDADE (frame);
+    esta funcao le o `wave:` frontmatter dos 32 axis-cross e FALHA na divergencia.
+    Retorna lista de findings ASCII (vazia = frame e frontmatter batem byte a byte hoje).
+    Impede drift silencioso: sem este cross-check, editar `wave:` de uma lente passaria
+    despercebido (o gerador so le lens_number, nunca wave)."""
+    frame={w:set(WAVE_ORDER[w]) for w in WAVE_ORDER}
+    membership, missing = wave_membership_from_portal()
+    return diff_membership(frame, membership, missing)
+
 if __name__=="__main__":
     import sys
     mode = sys.argv[1] if len(sys.argv)>1 else "rebuild"
@@ -180,21 +249,50 @@ if __name__=="__main__":
     changes = three_way(generated, current)
     def norm(t): return "\n".join(l for l in t.splitlines() if l.strip())
     content_equal = norm(generated)==norm(current)
+    wave_findings = check_wave_frontmatter()   # frame (WAVE_ORDER) x `wave:` frontmatter cross-check
     if mode=="check":
         print(f"[derive-dag check] content_equal={content_equal} changes={len(changes)}")
         for n,kind,axis,before,after in changes:
             print(f"  L{n} {kind}: {axis}")
             if before: print(f"     - {before[:160]}")
             if after:  print(f"     + {after[:160]}")
-        sys.exit(0 if content_equal else 2)
+        if wave_findings:
+            print(f"[derive-dag check] {len(wave_findings)} wave_frontmatter finding(s) — frame x Portal divergence:")
+            for wf in wave_findings: print(f"  {wf}")
+        sys.exit(0 if (content_equal and not wave_findings) else 2)
     elif mode=="rebuild":
+        if wave_findings:
+            print(f"[derive-dag rebuild] {len(wave_findings)} wave_frontmatter finding(s) — frame x Portal divergence (blocks write like dag_corrected_from_portal):")
+            for wf in wave_findings: print(f"  {wf}")
         if changes:
             print(f"[derive-dag rebuild] {len(changes)} dag_corrected_from_portal — HUMAN-GATE required before write:")
             for n,kind,axis,before,after in changes:
                 print(f"  L{n} {kind}: {axis}")
+        if changes or wave_findings:
             print("\nRe-run with `rebuild --apply` to write after review.")
             if "--apply" not in sys.argv: sys.exit(2)
         with open(out_path,"w",encoding="utf-8") as f: f.write(generated)
         print(f"[derive-dag rebuild] wrote {out_path} ({len(generated.splitlines())} lines)")
+    elif mode=="selftest":
+        frame={w:set(WAVE_ORDER[w]) for w in WAVE_ORDER}
+        # (a) membership REAL do Portal deve bater com o frame hoje
+        real_membership, real_missing = wave_membership_from_portal()
+        real_findings = diff_membership(frame, real_membership, real_missing)
+        ok_real = not real_findings
+        # (b) membership sintetica divergente (lente 2: onda 0 -> onda 1) deve ser detectada
+        synth={w:set(WAVE_ORDER[w]) for w in WAVE_ORDER}
+        synth[0].discard(2); synth[1].add(2)
+        synth_findings = diff_membership(frame, synth, [])
+        ok_synth = bool(synth_findings)
+        if ok_real and ok_synth:
+            print(f"[derive-dag selftest] PASS — real Portal membership == frame ({len(real_membership)} waves, {sum(len(s) for s in real_membership.values())} lenses); synthetic drift detected ({len(synth_findings)} finding(s))")
+            sys.exit(0)
+        sys.stderr.write("[derive-dag selftest] FAIL:\n")
+        if not ok_real:
+            sys.stderr.write(f"  real Portal membership diverges from frame ({len(real_findings)} finding(s)):\n")
+            for wf in real_findings: sys.stderr.write(f"    {wf}\n")
+        if not ok_synth:
+            sys.stderr.write("  synthetic drift (lens 2 wave 0->1) NOT detected by diff_membership\n")
+        sys.exit(1)
     else:
-        sys.stderr.write("usage: derive_dag.py [rebuild|check] [--apply]\n"); sys.exit(1)
+        sys.stderr.write("usage: derive_dag.py [rebuild|check|selftest] [--apply]\n"); sys.exit(1)

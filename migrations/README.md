@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
 last_updated: "2026-07-19"
-total_migrations: 76
+total_migrations: 77
 ---
 
 # Migrations Index
@@ -95,6 +95,7 @@ total_migrations: 76
 | 1.59.0 | 1.60.0 | solution_design_capability, solution_design_artifact_schema, solution_design_lens_consumption, lens_never_consumed_gap_radar, code_shape_read_path_l9_l10_l14_l18, code_shape_fidelity_gap, data_fidelity_gap | trivial | true |
 | 1.60.0 | 1.61.0 | impl_architecture_gate_read_path, architecture_gate_fidelity_gap, impl_generic_empirical_read, task_implementation_record, impl_review_report_drift_detected, impl_orphan_log_refs_redirected, utf8_canonical_standard | trivial | true |
 | 1.61.0 | 1.62.0 | council_dedicated_topic_reorg, council_idea_removal, component_orchestration_capability, component_orchestration_artifact_schema, component_orchestration_lens_consumption, pipeline_stages_readme_block, recommended_order_council_fix | trivial | true |
+| 1.62.0 | 1.63.0 | core_drift_index_projection, index_yaml_transitions_projection, dependency_cycles_detection, briefing_graph_drift_table_removal | trivial | true |
 
 > **Nota (v1.39.0):** a migracao `v1.38.0-to-v1.39.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — a release corrige a descoberta de comandos no Codex (novo handler `skillsAsSkillsAndPrompts` em `engine/providers/codex-home.js`, que emite `.codex/prompts/<name>.md` para as skills invocaveis — superficie do menu `/`) e no Antigravity (`engine/frontmatter.js` injeta `name:` nas skills que nao carregam, corrigindo 51 skills escondidas como `<plugin>:SKILL`), espelhando global-plugins v2.3.1+v2.3.2. Adiciona guard `projection-drift` (name Antigravity) ao `compliance.js` e pre-wipe de `prompts` no driver. Mudanca 100% plugin-side de projecao (`scope: provider_install`); Claude/OpenCode byte-identicos; nenhum substrato materializado muda. Instalacoes existentes devem reprojetar/reinstalar para ganhar `.codex/prompts/` + `name:` no Antigravity. A migracao so preserva a continuidade da cadeia.
 

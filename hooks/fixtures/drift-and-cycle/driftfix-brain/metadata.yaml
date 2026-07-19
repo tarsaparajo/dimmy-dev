@@ -1,0 +1,13 @@
+# Fixture minima do harness --self-test do brain_rebuild.py (v1.63.0+).
+# NAO e um projeto real — arvore-Brain esparsa para exercer A1 (drift core<->
+# briefing) e A8 (ciclo depends_on) de forma stdlib-testavel e deterministica.
+project_slug: driftfix
+
+active_track:
+  type: trunk
+  branch_slug: null
+
+product_locales:
+  primary: "pt-BR"
+  supported:
+    - "pt-BR"

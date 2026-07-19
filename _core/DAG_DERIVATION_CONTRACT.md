@@ -96,8 +96,9 @@ Transform da celula: `| **Name** | opts |` → `- **Name:** opts.` — inserir `
 
 ### Agrupamento e ordem
 
-- Lentes agrupam por `wave:` (frontmatter do `axis-cross.md`) sob os headers `## Onda N — {Nome}`.
-- **Ordem intra-onda** e AUTORIDADE de `_core/MODELING_AND_STACK_PIPELINE.md` (bloco "Resumo visual da pipeline", `Onda N (...): DAG → NN → NN → ... → Wave Review`). O `wave:` do frontmatter e cross-check.
+- **O agrupamento de ondas, a ordem intra-onda e os nomes de onda sao FRAME** (autoritativos), codificados em `WAVE_ORDER`/`WAVE_HDR` do gerador (`hooks/derive_dag.py`) e espelhados na secao **frame-template** deste contrato (tabela de nomes + bloco "Ordem intra-onda"). As lentes agrupam sob os headers `## Onda N — {Nome}` na ordem `WAVE_ORDER[N]`; o gerador NAO le o campo `wave:` do frontmatter para montar o agrupamento (le apenas `lens_number:` de cada `axis-cross.md`).
+- O campo `wave:` do frontmatter dos 32 `axis-cross.md` NAO e a fonte do agrupamento — e um **cross-check**. O modo `check` do gerador LE o `wave:` dos 32 axis-cross e compara a membership declarada contra a membership do frame (`WAVE_ORDER`); qualquer divergencia (lente em onda diferente, lente sem campo `wave:`, lente no frontmatter fora do frame) FALHA com exit 2 e finding `wave_frontmatter_drift` (ou `wave_frontmatter_missing` para campo ausente). O modo `rebuild` trata a mesma divergencia como um `dag_corrected_from_portal`: bloqueia a escrita sem `--apply`. Assim frame e frontmatter **nunca driftam em silencio** — editar o `wave:` de uma lente sem alinhar o frame e detectado, em vez de ignorado.
+- **Ordem intra-onda** espelha `_core/MODELING_AND_STACK_PIPELINE.md` (bloco "Resumo visual da pipeline", `Onda N (...): DAG → NN → NN → ... → Wave Review`), congelada literalmente em `WAVE_ORDER` (ver secao frame-template).
 
 ---
 

@@ -28,7 +28,7 @@ Snapshot e **derivado**, **idempotente** e **track-aware**. Editar manualmente e
 | `1.0`          | v1.2.0 (P16 baseline)  | Inicial: edges, totals, generator metadata. |
 | `1.1`          | v1.3.0                 | Adiciona `cohesive_set_calculated_id` em `cohesive_sets[]` (id calculado por brain-map), `external_edits_detected[]` em `index.yaml`, `cohesive_set_autofix[]` no run report, `cohesive_set_inconsistency[]` (renomeado de warning para diagnostic). Compatibilidade reversa: consumidores 1.0 ignoram campos 1.1 silenciosamente. |
 | `1.2`          | v1.5.0                 | (1) Alinhamento `edges.yaml` e `index.yaml` no mesmo `schema_version` (antes `index.yaml` ficava em `1.0` enquanto `edges.yaml` em `1.1` — divergencia que confundia consumidores). (2) Adiciona `auto_fix_runs[]` em `index.yaml` apontando para logs em `_graph/history/auto-fix-{run_id}.yaml` (suporte ao novo modo `auto-fix` do brain-map). (3) Schema_version sempre derivado do plugin canonico — alinhamento automatico em rebuild. |
-| `1.3`          | v1.34.0                | **Grafo migrado para SQLite (`brain.db`).** O `.db` (ver `schemas/_graph/sqlite-schema.md`) e a fonte derivada dos `.md`; `edges.yaml`/`index.yaml` viram projecoes read-only enxutas. (1) `edges.yaml` projetado sem `raw_snippet`/`notes`/`stale_history` por edge (tabelas `edge_audit`/`edge_stale_history` no `.db`). (2) `node_index.canonical_description` opcional (antes obrigatorio). (3) `edges_by_type_index` rico deixa de ser materializado no YAML — vira query no `.db`. (4) `index.yaml` ganha `briefing_graph_drift[]` (detector briefing↔grafo). (5) History migra de `_graph/history/*.yaml` para a tabela `snapshots` do `.db` (janela ilimitada). (6) Contadores (`totals`, `sdd_progress`) derivados. Compatibilidade: consumidores 1.2 leem a projecao enxuta sem quebrar (campos removidos eram de auditoria, nao lidos em runtime). |
+| `1.3`          | v1.34.0                | **Grafo migrado para SQLite (`brain.db`).** O `.db` (ver `schemas/_graph/sqlite-schema.md`) e a fonte derivada dos `.md`; `edges.yaml`/`index.yaml` viram projecoes read-only enxutas. (1) `edges.yaml` projetado sem `raw_snippet`/`notes`/`stale_history` por edge (tabelas `edge_audit`/`edge_stale_history` no `.db`). (2) `node_index.canonical_description` opcional (antes obrigatorio). (3) `edges_by_type_index` rico deixa de ser materializado no YAML — vira query no `.db`. (4) `index.yaml` ganha `briefing_graph_drift[]` (detector briefing↔grafo) — **projetado nunca materializado; a tabela `briefing_graph_drift` foi REMOVIDA em v1.63.0 por não ter produtor nem consumidor (schema honesto)**. (5) History migra de `_graph/history/*.yaml` para a tabela `snapshots` do `.db` (janela ilimitada). (6) Contadores (`totals`, `sdd_progress`) derivados. Compatibilidade: consumidores 1.2 leem a projecao enxuta sem quebrar (campos removidos eram de auditoria, nao lidos em runtime). |
 
 **Regra v1.5.0+ (alinhamento de schema_version entre edges.yaml e index.yaml):** ambos os arquivos DEVEM ter o mesmo valor de `schema_version`. Brain-map no rebuild aplica o canonico do plugin atual em ambos. Consumidores que detectam divergencia entre `edges.yaml.schema_version` e `index.yaml.schema_version` reportam `schema_version_mismatch` (severidade `critical`, bloqueante) e instruem `/brain-map rebuild` para realinhar. Snapshots pre-1.5.0 onde `index.yaml` aparece em `1.0` e `edges.yaml` em `1.1`: brain-map aplica bump implicito de `index.yaml` para `1.1` no primeiro rebuild pos-upgrade, registrando a transicao em `schema_version_history[]` com `from: "1.0", to: "1.1", bump_reason: "alignment_with_edges_yaml"`.
 
@@ -263,6 +263,11 @@ canonical_divergences_index:
 # Transicoes de status detectadas neste run vs run anterior (v0.7.0+)
 # Conforme _core/ANCHOR_RESOLUTION_PROTOCOL.md Secao 14
 # Delta — limpo a cada novo rebuild que altera algum status. Nao e log historico.
+# v1.63.0 — AGORA EMITIDO: projetado da tabela `transitions` do .db (populada por
+# upsert_all a partir de compute_transitions), com JOIN em edges para from/to.
+# Consumido por spec-reviewer, wave-reviewer, impl-reviewer, impl-executor,
+# gap-radar, brain-trend. VOLATIL (detected_at_run_id/previous_run_id per-run):
+# fora da asserção de idempotência do --self-test.
 stale_transitions:
   - edge_id: "edge-a1b2c3d4e5f6"
     from: "sdd/deliveries/delivery-007/slice-spec.md"
@@ -292,8 +297,11 @@ resolved_transitions:
     detected_at_run_id: "01HXYZ..."
 
 # v1.8.0+ — Core Drift Index (alimenta findings core_drift no /radar)
-# Cada entrada e um edge `empirical_anchor` cujo briefing_version_at_last_update do
-# artefato `core/` esta defasado vs briefing.version corrente alem do threshold.
+# v1.63.0 — AGORA EMITIDO, version-based. Projetado da view v_core_drift (edges
+# `empirical_anchor` com drift_detected=1). Cada entrada carrega EXATAMENTE os
+# campos da view (subconjunto DETERMINISTICO) + suggested_action. O drift e
+# puramente por SemVer: drift_detected=1 sse briefing.version corrente >
+# core_artifact.briefing_version_at_last_update (version-wise).
 core_drift_index:
   - edge_id: "edge-..."
     from: "briefing/parts/04-monetization.md"
@@ -302,14 +310,28 @@ core_drift_index:
     to_node_id: "core:cd-partner-discovery-engine-decisions-log"
     briefing_version_current: "0.13.2"
     core_artifact_briefing_version_at_last_update: "0.12.0"
-    core_artifact_last_updated_at: "2026-05-27T02:28:47+00:00"
-    drift_magnitude_version: "1 minor + 2 patches behind"
-    drift_magnitude_days: 14
+    drift_magnitude: "1 minor + 2 patches behind"   # TEXT, version-based
     drift_severity: "info | medium | high | critical"
-    suggested_action: "revisar se o briefing absorveu mudancas do core OU se o core precisa atualizar para v0.13.2"
+    suggested_action: "revisar se o briefing absorveu mudancas do core OU se o core precisa atualizar para {briefing_version_current}"
+# Vazio -> `core_drift_index: []`. Degradacao graciosa (v1.63.0): header sem
+# stamps / SemVer nao-parseavel / sem briefing.version -> sem entrada de drift
+# (nunca excecao). Populado por edge_empirical_meta (so os forward
+# empirical_anchor), node_core_meta e node_pointed_from_anchors, materializados
+# do conjunto de core/**/*.md CANONIZADO (header pointed_from_briefing: true) —
+# nodes core:{core_artifact_id} de primeira classe (nao-canonizados seguem
+# referenced-only). Ver schemas/_graph/sqlite-schema.md (view v_core_drift).
+
+# v1.63.0 — Dependency Cycles (ciclos determinsticos no subgrafo depends_on)
+# Detectados por DFS stdlib ORDENADA (detect_dependency_cycles). Cada ciclo e
+# uma lista ordenada de paths (rotacionada para comecar no menor path). Vazio ->
+# `dependency_cycles: []`. GATE: ciclo = erro de plano — bloqueia o rebuild
+# independentemente do diff (`check`/`rebuild` sem `--apply` saem 2 quando ha ciclo).
+dependency_cycles:
+  - - "sdd/tasks/task-a.md"
+    - "sdd/tasks/task-b.md"
 ```
 
-> **Severidade canonica (max(versao, tempo)):** `info` (1 patch atras), `medium` (1 minor OU 7+ dias), `high` (2+ minor OU 30+ dias), `critical` (1 major atras). Thresholds customizaveis em `{slug}-brain/metadata.yaml#core_drift_thresholds` (ver `schemas/project/metadata-schema.md`). Detalhamento em `_core/CORE_FOLDER_PROTOCOL.md#thresholds-de-drift-defaults-canonicos`.
+> **Severidade version-based (v1.63.0 — o que o grafo MATERIALIZA):** `info` (1 patch atras), `medium` (1 minor atras), `high` (2+ minor atras), `critical` (1 major atras). Thresholds customizaveis por **eixo de versao** em `{slug}-brain/metadata.yaml#core_drift_thresholds` (ver `schemas/project/metadata-schema.md`); defaults em `_core/CORE_FOLDER_PROTOCOL.md#thresholds-de-drift-defaults-canonicos`. **`drift_magnitude_days` e a severidade-por-tempo (eixo de dias / `max(versao, tempo)`) NAO sao materializados** — sao **overlay de leitura do consumidor** (a view `v_core_drift` ja os exclui). Consumidores que queiram escalar por tempo derivam `drift_magnitude_days` de `node_core_meta.last_updated_at` (no `.db`) na leitura.
 
 > **Politica:** core_drift e **alerta, nao bloqueio**. Edges com drift continuam `status: valid` (campo `status` do edge nao escala). `core_drift_index[]` alimenta finding `core_drift` no `briefing-radar` (passo 4.5) e no `gap-radar` (`core_drift_gaps`). Edges com drift recebem campos extras em `metadata.drift_detected`, `metadata.drift_magnitude`, `metadata.drift_severity` (ver `schemas/_graph/edge-schema.md#regras-especificas-de-empirical_anchor-v180`).
 
