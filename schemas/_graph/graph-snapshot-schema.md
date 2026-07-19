@@ -321,6 +321,40 @@ core_drift_index:
 # nodes core:{core_artifact_id} de primeira classe (nao-canonizados seguem
 # referenced-only). Ver schemas/_graph/sqlite-schema.md (view v_core_drift).
 
+# v1.64.0 — core_index: roster DETERMINISTICO de TODO core/**/*.md (canonizado +
+# PRE-CANONICAL), enumeracao pura dos headers via build_core_index(repo_root).
+# Fecha o furo em que a visao pre-canonical do project-structure-curator (idade +
+# nudge de canonizacao) era consumidor sem produtor: o core_drift_index/node_index
+# so materializam o CANONIZADO; este roster tambem lista o pre-canonical (o
+# discover_canonized_core descartava os pointed_from_briefing: false). A idade em
+# dias e o nudge (>14/>30) sao overlay de LEITURA do curator, NAO materializados
+# (so created_at STAMPADO entra — o golden do fixture prova a idempotencia). O
+# drift NAO se duplica aqui: fica no core_drift_index; o consumidor faz o join por
+# path. Ordenado por path. Alimenta tambem radar/brain-query (roster completo).
+core_index:
+  - path: "core/partner-discovery/_engine-decisions-log.md"
+    canonical_topic: "partner-discovery"
+    core_artifact_id: "cd-partner-discovery-engine-decisions-log"
+    state: "canonized"                # canonized | pre_canonical
+    created_at: "2026-05-26T19:34:00+00:00"
+    pointed_from_anchors_count: 1
+    archetype: null                   # A-M (opcional; null quando ausente)
+    silence_canonization_alert: false
+    canonization_alert_extended_until: null
+  - path: "core/pricing-experiments/notes.md"
+    canonical_topic: "pricing-experiments"
+    core_artifact_id: "cd-pricing-experiments-notes"
+    state: "pre_canonical"
+    created_at: "2026-05-20T10:00:00+00:00"
+    pointed_from_anchors_count: 0
+    archetype: "L"
+    silence_canonization_alert: false   # header silence_canonization_alert
+    canonization_alert_extended_until: null  # data de extensao do nudge (>agora=ativo)
+# Vazio -> `core_index: []`. Degradacao graciosa: header sem created_at/archetype
+# -> campo null, nunca excecao. silence_canonization_alert + o extended_until sao
+# campos stampados (materializados); a comparacao do extended_until com "agora" e
+# a idade em dias sao overlay de LEITURA do curator (nao materializados).
+
 # v1.63.0 — Dependency Cycles (ciclos determinsticos no subgrafo depends_on)
 # Detectados por DFS stdlib ORDENADA (detect_dependency_cycles). Cada ciclo e
 # uma lista ordenada de paths (rotacionada para comecar no menor path). Vazio ->

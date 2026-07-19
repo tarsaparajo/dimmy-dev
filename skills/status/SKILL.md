@@ -58,7 +58,7 @@ O usuario quer ver o estado atual do projeto na pipeline do Dimmy Dev.
    - Reviews pendentes (ondas completas sem `_review.md` na track).
    - **(v1.58.0+)** Ultimo veredito de impl-review por delivery (de `reviews/impl/{task-id}.md`): deliveries com veredito `requer_correcao`/`requer_atualizacao_spec` aberto.
    - **(v1.58.0+)** Ultimo eval-report por delivery estocastica (de `reviews/evals/`): `verdict` + se dentro dos thresholds.
-   - **(v1.58.0+)** Roadmap (`roadmap/roadmap.md`): itens do Horizonte Curto + Decisoes Pendentes abertas.
+   - **(v1.58.0+)** Roadmap (`roadmap/roadmap.md`): itens do Horizonte Curto + Decisoes Pendentes abertas. **(v1.64.0+)** Estas secoes agora carregam tambem **deferrals de origem de implementacao** — itens de `task.implementation_record.deferred_work[]` (incl. `wiring_deferred` do impl-devops) que o `impl-orchestrator` propaga no fecho da task, nao so o roteamento de evolucao. Exibir esses itens para que wiring/edge-cases/integracoes conscientemente adiados durante a execucao fiquem visiveis (com a task/slice de origem quando anotada).
 7.0.1. **Pending overrides com TTL (v1.4.2+, fechamento contratual de Override TTL).** Ler `metadata.yaml#pending_overrides[]` se existir (campo agregado por `/sync`):
    - Se ausente ou vazio: campo `pending_overrides: []` no relatorio.
    - Para cada override:

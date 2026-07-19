@@ -143,6 +143,7 @@ feature_ripple_map:
       rerun_wireframes: boolean    # nova pagina/secao -> re-extrair wireframe (/wireframes)
       rerun_art_direction: boolean # superficie nova/alterada -> vestir com /art-direction (--page= reentrada)
       rerun_brand: boolean         # raro — so quando a identidade em si evolui
+      rerun_product_defense: boolean # mudança de messaging/posicionamento/oferta/léxico -> re-destilar a defesa (/product-defense)
 
     gates:
       affected: boolean
@@ -178,10 +179,11 @@ Seguir a ordem natural da pipeline:
 - Apresentar mudancas ao usuario. Human-gate.
 
 **Camada 1.5 — Design (Brand & Front-end, se afetada) (v1.51.0+):**
-- Quando a feature adiciona/altera **superficie, pagina ou secao de UI** e existe substrato de Design canonizado (`core/wireframes/`, `core/art-direction/`, `core/brand/`), a feature ripple deve alcancar essa camada — ate v1.50.0 ela era invisivel ao ripple, produzindo modelagem de UI (Lente 5/6/7) sem o wireframe/art-direction correspondente atualizado.
+- Quando a feature adiciona/altera **superficie, pagina ou secao de UI** (ou muda **mensagem, posicionamento, oferta ou léxico**) e existe substrato de Design canonizado (`core/product-defense/`, `core/wireframes/`, `core/art-direction/`, `core/brand/`), a feature ripple deve alcancar essa camada — ate v1.50.0 ela era invisivel ao ripple, produzindo modelagem de UI (Lente 5/6/7) sem o wireframe/art-direction correspondente atualizado.
 - **`rerun_wireframes: true`** — nova pagina/secao: acionar `/wireframes` (reentrada) para extrair o esqueleto da nova superficie antes da modelagem de UI.
 - **`rerun_art_direction: true`** — superficie nova ou alterada com art-direction canonizada: acionar `/art-direction --page={id}` (reentrada por pagina) para vestir a nova superficie nas camadas L0-L4 (incluindo a adaptacao responsiva multi-tier). O sinal e emitido aqui; a execucao segue o human-gate por camada do art-director.
 - **`rerun_brand: true`** (raro) — so quando a identidade em si evolui; acionar `/brand` na camada afetada.
+- **`rerun_product_defense: true`** — mudança de **mensagem, posicionamento, proposta de valor, oferta ou léxico**: acionar `/product-defense` (reentrada) para re-destilar a tese / pilares de prova / hierarquia de messaging / phrasebook (`02-copy-foundations.md`) / léxico antes da re-canonização. A defesa é o substrato upstream verbal do grupo de Design (alimenta `core/brand/` e as headlines dos wireframes); mexer na mensagem sem re-destilá-la deixa a Lente 24 (posicionamento) e as headlines desatualizadas. Ao concluir, re-canonizar via `/canonize core/product-defense/`.
 - Esta camada precede a Modelagem de UI: o wireframe/art-direction atualizado e a pre-decisao que as Lentes 5/6/7 formalizam (analogo a como `product_locales` pre-decide i18n). Apresentar mudancas ao usuario. Human-gate. Ao concluir, re-canonizar via `/canonize core/art-direction/` (e `/canonize core/wireframes/` se tocado).
 
 **Camada 2 — Modelagem (se afetada):**

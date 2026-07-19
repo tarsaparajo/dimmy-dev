@@ -102,6 +102,7 @@ Do `index.yaml`:
 - `node_index` — todos os artefatos indexados com `canonical_description` (populado pelo brain-map v1.9.0+)
 - `cohesive_sets` — substratos P19 (agrupar parts no display)
 - `core_drift_index` — para alerta opcional na tabela "Pasta core/" quando severidade >= medium
+- `core_index` (v1.64.0) — **roster completo de `core/` (canonizado + PRE-CANONICAL)**; fonte ÚNICA do estado pré-canonical (o `node_index` só tem os `core:` canonizados). Cada entrada: `path`, `canonical_topic`, `core_artifact_id`, `state`, `created_at`, `pointed_from_anchors_count`, `archetype`. A idade e o nudge de canonização são computados aqui no read-time a partir de `created_at` (não vêm materializados).
 - `forward_index[briefing/parts/<part>.md]` — para detectar edges `empirical_anchor` saindo do briefing (Pasta core/ Apontamentos Vivos)
 
 Do `{slug}-brain/AGENTS.md` (arquivo real; CLAUDE.md e symlink, v1.29.0+):
@@ -175,22 +176,22 @@ Artefatos da pasta `core/` apontados pelo briefing (via `/canonize` ou alias his
 | `core/{tema-3}/` (N artefatos) | tema completo | {A-M} | pre-canonical ({X} dias) | — | — |
 ```
 
-**Estado:**
+**Estado (fonte: `index.yaml#core_index[]`, v1.64.0):** o roster lista TODO `core/` (canonizado + pré-canonical). Antes de v1.64.0 o pré-canonical não tinha produtor — o `node_index` só carrega os `core:` canonizados; agora o `core_index[]` fecha isso.
 
-- `canonizado` — `pointed_from_briefing: true` em todos artefatos do tema. Coluna `Apontado em` preenchida.
-- `pre-canonical` — `pointed_from_briefing: false`. Coluna `Apontado em` vazia. Idade calculada via `created_at` mais antigo do tema. Categorias:
+- `canonizado` — entrada com `state: canonized` (`pointed_from_briefing: true`). Coluna `Apontado em` preenchida (via `forward_index`/`core_drift_index`).
+- `pre-canonical` — entrada com `state: pre_canonical`. Coluna `Apontado em` vazia. Idade calculada no **read-time** via `core_index[].created_at` mais antigo do tema (o roster materializa `created_at` stampado; a idade em dias é overlay de leitura, não vem no roster). Categorias:
   - `pre-canonical ({X} dias)` — abaixo do threshold (default 14 dias)
   - `pre-canonical ({X} dias)` ⚠️ — > 14 dias
   - `pre-canonical ({X} dias)` ⚠️ — > 30 dias (aviso elevado)
-  - `pre-canonical (silenciado)` 🔕 — header com `silence_canonization_alert: true`
-  - `pre-canonical (prazo estendido ate {data})` ⏸ — header com `canonization_alert_extended_until` futuro
+  - `pre-canonical (silenciado)` 🔕 — `core_index[].silence_canonization_alert: true`
+  - `pre-canonical (prazo estendido ate {data})` ⏸ — `core_index[].canonization_alert_extended_until` no futuro (comparado com "agora" no read-time)
 
 Regra de agrupamento canonica:
 - **>= 3 artefatos** com mesmo `canonical_topic` apontados → mostrar como **tema completo** (`core/{tema}/` na coluna)
 - **< 3 artefatos** → mostrar arquivos individualmente
 
 Coluna `Drift` lida de `core_drift_index[edge_id].drift_severity` (se entrada existe; caso contrario `none`).
-Coluna `Arquetipo` lida de `archetype` no header canonico do artefato (v1.13.0+, se presente; caso contrario `—`).
+Coluna `Arquetipo` lida de `core_index[].archetype` (v1.64.0; fallback `—` quando `null`).
 
 ### 5.5 Compor secao "Pasta `_strategic/` — Mappings Vivos" (v1.20.0+)
 

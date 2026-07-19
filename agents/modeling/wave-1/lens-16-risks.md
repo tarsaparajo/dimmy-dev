@@ -153,6 +153,16 @@ Voce e o agente da Lente 16 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 5. **Ignorar `core/security/` canonizado dispara finding `security_canonical_not_consulted` severidade `critical`** no wave-reviewer — analogo a `harness_canonical_not_consulted` / `system_planes_canonical_not_consulted`.
 6. Se `core/security/` NAO existe ou NAO foi canonizado: prosseguir normalmente — sem finding.
 
+### 4.8. Consulta a `core/product-defense/` para claims-compliance quando canonizado (v1.64.0+, condicional)
+
+> Quando o projeto canonizou a defesa do produto via `/product-defense` + `/canonize core/product-defense/`, esta lente é **consumidora secundária para claims-compliance** — o espaço negativo de `01-defense-core.md` (o que o produto NUNCA afirma) e a fronteira de claims são insumo do modelo de risco: uma copy que ultrapassa o lastro de prova ou entra no espaço negativo é um risco de compliance/credibilidade a policiar. Capacidade opt-in — se a pasta não existe ou não foi canonizada, este passo é no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:product-defense-*` (canonical_topic `product_defense`) com `pointed_from_briefing: true`, `core/product-defense/` está canonizado.
+2. **Ler `core/product-defense/01-defense-core.md`** — em especial o **espaço negativo** (claims proibidos, o que o produto NUNCA afirma) e o mapa objeção->contra-argumento — como fronteira de claims. Um claim de produto (copy, marketing, phrasebook) que ultrapassa o lastro de prova ou entra no espaço negativo é modelado como **risco de claim** (regulatório / compliance / credibilidade) nesta lente, com o guardrail correspondente.
+3. Declarar edges `references` no output desta lente apontando os `core/product-defense/*` consumidos.
+4. **Ignorar `core/product-defense/` canonizado dispara finding `product_defense_canonical_not_consulted` severidade `high`** (lente secundária — claims-compliance) no wave-reviewer.
+5. Se `core/product-defense/` NÃO existe ou NÃO foi canonizado: prosseguir normalmente — sem finding.
+
 ### 5. Modelar seguindo o Framework de Modelagem
 Aplicar integralmente o conteudo da lente reproduzido abaixo, cobrindo:
 - Descricao completa da dimensao.

@@ -93,6 +93,15 @@ Voce e o agente da Lente 24 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 - Ler modelagens das lentes predecessoras (nenhuma (primeira da onda)).
 - Se pos-Architecture Gate (Onda >= 2): ler ADRs do Gate.
 
+### 4.5. Consulta a `core/product-defense/` quando canonizado (v1.64.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a defesa do produto via `/product-defense` + `/canonize core/product-defense/`, esta lente é a **consumidora primária** de `core/product-defense/` (Product Defense Writer) — a tese de valor, os pilares de prova, a hierarquia de messaging, o tom e o posicionamento são a **fonte da verdade de posicionamento**. Capacidade opt-in — se a pasta não existe ou não foi canonizada, este passo é no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:product-defense-*` (canonical_topic `product_defense`) com `pointed_from_briefing: true`, `core/product-defense/` está canonizado.
+2. **Ler `core/product-defense/` integralmente** (`01-defense-core.md` — tese honesta + pilares de prova + hierarquia de messaging + tom + espaço negativo; `02-copy-foundations.md` — phrasebook; `lexicon/`) como fonte da verdade empírica de posicionamento — política canônica de `core/`: em divergência, o `core/` prevalece como lastro operacional validado. **"Modelagem formaliza, não re-decide"**: esta lente formaliza proposta de valor / moats / go-to-market DENTRO da tese e da hierarquia de messaging já decididas — não reabre a defesa.
+3. Declarar edges `references` no output desta lente apontando os `core/product-defense/*` consumidos.
+4. **Ignorar `core/product-defense/` canonizado dispara finding `product_defense_canonical_not_consulted` severidade `critical`** (lente primária) no wave-reviewer — análogo a `security_canonical_not_consulted` / `wireframes_canonical_not_consulted`.
+5. Se `core/product-defense/` NÃO existe ou NÃO foi canonizado: prosseguir normalmente — sem finding.
 
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 

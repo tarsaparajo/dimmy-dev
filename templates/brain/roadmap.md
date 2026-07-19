@@ -35,4 +35,6 @@ manual_edges: []
 
 ## Decisoes Pendentes
 
-<!-- Decisoes que precisam ser tomadas antes de avancar -->
+<!-- Decisoes que precisam ser tomadas antes de avancar. -->
+<!-- v1.64.0+: esta secao (e o Horizonte Curto) recebe TAMBEM deferrals de implementacao — itens de wiring/edge-case/integracao conscientemente adiados durante a execucao (task.implementation_record.deferred_work[], incl. wiring_deferred do impl-devops), escritos pelo impl-orchestrator no fecho da task com ref a task/slice de origem. Nao mais so roteamento de evolucao (evolving-router continue_and_defer). Exibidos pelo /status. -->
+

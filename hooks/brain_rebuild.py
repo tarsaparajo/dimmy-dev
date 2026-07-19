@@ -1341,6 +1341,50 @@ def discover_canonized_core(repo_root, brain_slug, run_id,
     return core_nodes, core_files, empirical_candidates, core_meta, core_anchors
 
 
+def build_core_index(repo_root):
+    """v1.64.0 — roster DETERMINISTICO de TODO core/**/*.md (canonizado +
+    pre-canonical), projetado dos headers. Funcao pura dos campos stampados:
+    a IDADE (dias desde created_at) e o nudge de canonizacao (>14/>30 dias) sao
+    overlay de LEITURA do consumidor (project-structure-curator), NAO
+    materializados aqui — mesma doutrina do drift version-based (o golden so e
+    estavel se a saida for funcao pura de inputs stampados; wall-clock
+    apodreceria o golden). Fecha o furo em que a visao pre-canonical do curator
+    (+ o roster de radar/brain-query) era consumidor sem produtor: o
+    discover_canonized_core descarta os pointed_from_briefing: false, e este
+    roster os enumera. NAO cria node nem edge — enumeracao pura. O drift fica no
+    core_drift_index; o consumidor faz o join por path."""
+    out = []
+    for rel in glob_all_core_artifacts(repo_root):
+        abspath = os.path.join(os.path.abspath(repo_root), rel)
+        try:
+            with open(abspath, encoding="utf-8", errors="replace") as f:
+                content = f.read()
+        except OSError:
+            continue
+        fm_text, _body = split_frontmatter(content)
+        hdr = parse_core_header(fm_text)
+        state = "canonized" if hdr["pointed_from_briefing"] else "pre_canonical"
+        silence = _top_scalar(fm_text, "silence_canonization_alert")
+        out.append({
+            "path": rel,
+            "canonical_topic": hdr.get("canonical_topic"),
+            "core_artifact_id": hdr.get("core_artifact_id"),
+            "state": state,
+            "created_at": hdr.get("created_at"),
+            "pointed_from_anchors_count": len(
+                hdr.get("pointed_from_anchors") or []),
+            "archetype": _top_scalar(fm_text, "archetype"),
+            # nudge de canonizacao (curator, read-time): campos stampados; a
+            # COMPARACAO com "agora" e overlay de leitura (nao materializada).
+            "silence_canonization_alert": (
+                str(silence).strip().lower() == "true"
+                if silence is not None else False),
+            "canonization_alert_extended_until": _top_scalar(
+                fm_text, "canonization_alert_extended_until"),
+        })
+    return sorted(out, key=lambda e: e["path"])
+
+
 def detect_dependency_cycles(con):
     """A8 — ciclos no subgrafo depends_on (from_path -> to_path). DFS stdlib
     ORDENADA (deterministica); cada ciclo e uma lista de paths rotacionada para
@@ -1567,10 +1611,13 @@ def _emit_header_lines(header, kind):
     return out
 
 
-def emit_index_yaml(con, header, dependency_cycles=None):
+def emit_index_yaml(con, header, dependency_cycles=None, core_index=None):
     """Projeta index.yaml enxuto das VIEWs/tabelas do .db.
     dependency_cycles (A8): lista de ciclos (cada = lista de paths); se None,
-    computa via detect_dependency_cycles(con)."""
+    computa via detect_dependency_cycles(con).
+    core_index (v1.64.0): roster de todo core/ (canonizado + pre-canonical) via
+    build_core_index(repo_root); enumeracao pura de headers, computada no
+    rebuild (pre-canonical nao vive no .db). Se None, emite `core_index: []`."""
     lines = ["---"]
     lines += _emit_header_lines(header, kind="index")
     lines.append("---")
@@ -1716,6 +1763,28 @@ def emit_index_yaml(con, header, dependency_cycles=None):
         action = ("revisar se o briefing absorveu mudancas do core OU se o core "
                   f"precisa atualizar para {bvc}")
         lines.append(f"    suggested_action: {yaml_scalar(action)}")
+
+    # core_index (v1.64.0) — roster DETERMINISTICO de todo core/ (canonizado +
+    # pre-canonical), passado pelo rebuild (build_core_index). A idade em dias e
+    # o nudge de canonizacao (>14/>30) sao overlay de LEITURA do curator, NAO
+    # materializados (so created_at stampado entra). Alimenta a visao
+    # pre-canonical do project-structure-curator + roster de radar/brain-query.
+    lines.append("core_index:")
+    if not core_index:
+        lines[-1] = "core_index: []"
+    for ci in (core_index or []):
+        lines.append(f"  - path: {yaml_scalar(ci.get('path'))}")
+        lines.append(f"    canonical_topic: {yaml_scalar(ci.get('canonical_topic'))}")
+        lines.append(f"    core_artifact_id: {yaml_scalar(ci.get('core_artifact_id'))}")
+        lines.append(f"    state: {yaml_scalar(ci.get('state'))}")
+        lines.append(f"    created_at: {yaml_scalar(ci.get('created_at'))}")
+        lines.append("    pointed_from_anchors_count: "
+                     f"{yaml_scalar(ci.get('pointed_from_anchors_count'))}")
+        lines.append(f"    archetype: {yaml_scalar(ci.get('archetype'))}")
+        lines.append("    silence_canonization_alert: "
+                     f"{yaml_scalar(ci.get('silence_canonization_alert'))}")
+        lines.append("    canonization_alert_extended_until: "
+                     f"{yaml_scalar(ci.get('canonization_alert_extended_until'))}")
 
     # dependency_cycles (A8) — ciclos determinsiticos no subgrafo depends_on
     if dependency_cycles is None:
@@ -2381,6 +2450,9 @@ def rebuild(brain_root, apply, self_check):
 
     # A8 — ciclos depends_on (computados uma vez; alimentam gate + index.yaml)
     dependency_cycles = detect_dependency_cycles(con)
+    # v1.64.0 — roster de todo core/ (canonizado + pre-canonical) para o
+    # index.yaml (pre-canonical nao vive no .db; enumeracao pura de headers).
+    core_index = build_core_index(repo_root)
 
     header = {"project_slug": brain_slug or "", "generated_at": now,
               "generated_by": GENERATOR, "run_id": run_id,
@@ -2388,7 +2460,7 @@ def rebuild(brain_root, apply, self_check):
               "active_track_branch_slug": meta["active_track_branch_slug"],
               "totals": totals}
     edges_yaml = emit_edges_yaml(con, header)
-    index_yaml = emit_index_yaml(con, header, dependency_cycles)
+    index_yaml = emit_index_yaml(con, header, dependency_cycles, core_index)
     agents_md = generate_agents_md(con, header, node_desc)
 
     # --- contadores SDD derivados (passo 11.8) ---
@@ -2726,7 +2798,7 @@ INDEX_CONTRACT_KEYS = (
     "node_index", "forward_index", "reverse_index", "brokenness_index",
     "edges_by_type", "orphan_artifacts", "cohesive_sets",
     "stale_transitions", "broken_transitions", "resolved_transitions",
-    "core_drift_index", "dependency_cycles",
+    "core_drift_index", "core_index", "dependency_cycles",
 )
 
 
@@ -2810,7 +2882,8 @@ USAGE = (
     "  check                 dry-run read-only (exit 2 se drift; modo do Stop hook)\n"
     "  rebuild --status-only <task_path>   fast-path done-flip\n"
     "  --self-test           roda o rebuild contra hooks/fixtures/ e assere "
-    "(core_drift_index/medium + .db meta + dependency_cycles + idempotencia)\n"
+    "(core_drift_index/medium + .db meta + dependency_cycles + core_index "
+    "canonized/pre_canonical + idempotencia)\n"
 )
 
 
@@ -2972,6 +3045,7 @@ def _self_test():
         idx1 = _read_file(os.path.join(graph_dir, "index.yaml"))
         cd1 = _extract_block(idx1, "core_drift_index")
         dc1 = _extract_block(idx1, "dependency_cycles")
+        ci1 = _extract_block(idx1, "core_index")
 
         # (a) core_drift_index tem a entrada esperada com drift_severity: medium
         if "drift_severity: medium" not in cd1:
@@ -3010,6 +3084,18 @@ def _self_test():
                              "ou sem o ciclo esperado:\n" + dc1 + "\n")
             return 1
 
+        # (g) v1.64.0 — core_index roster lista os DOIS estados (canonizado +
+        #     pre-canonical); prova que o pre-canonical (descartado por
+        #     discover_canonized_core) agora tem produtor para o curator.
+        if "state: canonized" not in ci1 or "state: pre_canonical" not in ci1:
+            sys.stderr.write("[self-test] FALHA (g) — core_index sem os dois "
+                             "estados (canonized + pre_canonical):\n" + ci1 + "\n")
+            return 1
+        if "core/pricing-experiments/notes.md" not in ci1:
+            sys.stderr.write("[self-test] FALHA (g) — core_index nao lista o "
+                             "artefato pre-canonical esperado:\n" + ci1 + "\n")
+            return 1
+
         # (e) *_transitions[] sao EMITIDOS (presentes; vazios no run inicial —
         #     sem prev — mas o contrato exige a chave). O guard de contrato ja
         #     falharia; esta asserção documenta a expectativa A2.
@@ -3027,6 +3113,7 @@ def _self_test():
         idx2 = _read_file(os.path.join(graph_dir, "index.yaml"))
         cd2 = _extract_block(idx2, "core_drift_index")
         dc2 = _extract_block(idx2, "dependency_cycles")
+        ci2 = _extract_block(idx2, "core_index")
         if _norm_selftest(cd1) != _norm_selftest(cd2):
             sys.stderr.write("[self-test] FALHA (d) — core_drift_index nao "
                              "idempotente entre dois rebuilds.\n")
@@ -3034,6 +3121,11 @@ def _self_test():
         if _norm_selftest(dc1) != _norm_selftest(dc2):
             sys.stderr.write("[self-test] FALHA (d) — dependency_cycles nao "
                              "idempotente entre dois rebuilds.\n")
+            return 1
+        if _norm_selftest(ci1) != _norm_selftest(ci2):
+            sys.stderr.write("[self-test] FALHA (d) — core_index nao "
+                             "idempotente entre dois rebuilds (vazamento de "
+                             "wall-clock?).\n")
             return 1
 
         # (f) prova de transicao NAO-VAZIA (mudanca de status entre 2 rebuilds)
@@ -3047,8 +3139,9 @@ def _self_test():
             "(b) edge_empirical_meta/node_core_meta/node_pointed_from_anchors "
             f"populados (em={n_em} cm={n_cm} pa={n_pa}); "
             "(c) dependency_cycles nao-vazio; (d) idempotencia byte-identica "
-            "(core_drift_index + dependency_cycles); (e) *_transitions[] "
-            "emitidos; (f) transicao valid->stale projetada.\n")
+            "(core_drift_index + core_index + dependency_cycles); "
+            "(e) *_transitions[] emitidos; (f) transicao valid->stale projetada; "
+            "(g) core_index roster canonized + pre_canonical.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

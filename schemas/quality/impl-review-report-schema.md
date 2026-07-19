@@ -67,7 +67,8 @@ reviews:
                                       #     content_fidelity_gap, i18n_externalization_gap, stack_fidelity_gap,
                                       #     validation_evidence_missing, blocked_without_reason, acceptance_criteria_unmapped,
                                       #     over_engineering, under_implementation, code_shape_fidelity_gap (v1.60.0),
-                                      #     data_fidelity_gap (v1.60.0), architecture_gate_fidelity_gap (v1.61.0)
+                                      #     data_fidelity_gap (v1.60.0), architecture_gate_fidelity_gap (v1.61.0),
+                                      #     deferred_without_registration (v1.64.0)
         severity: critical | high | medium | low | info
         blocking: boolean             # default true se severity=critical
         summary: string
@@ -131,6 +132,7 @@ Apos o YAML, corpo livre com:
 6. **Reverse link:** apos gravar, `/review` invoca `/brain-map reverse-link-only --target reviews/impl/{task-id}.md` (e `--target reviews/branches/{slug}/impl/{task-id}.md` em branch).
 7. **Consumo no go-live:** `/readiness launch` (dimensao Reviews) agrega este relatorio quando o ultimo `verdict != aprovado` OU ha finding `critical` sem override ativo dentro do TTL.
 8. **`drift_detected[]` (v1.61.0+):** quando o reviewer detecta divergencia codigo<->Brain (Rota 4), registra em `drift_detected[]` da entrada de review — `route_4` (correcao dentro da lente ja modelada) ou `evolving_router` (divergencia a nivel de lente, P3, nunca preenchida no review). E o **home persistido** do drift que antes so vivia no turno; o `gap-radar` (`brain_code_alignment`) le esta lista em vez de re-derivar por Glob a cada scan.
+9. **`deferred_without_registration` (v1.64.0+):** finding que fecha o gap do DEFER silencioso. Uma implementacao **incompleta vs a slice** — um hook-up, edge-case ou integracao que a task deixou de fora — que **NAO** esta coberta por nenhum `*_fidelity_gap` (nao era `contract_pinned`) **NEM** declarada em `task.implementation_record.deferred_work[]` = um adiamento que passou batido. Severidade `high` (**requer ack**): o desfecho legitimo e ou (a) o item virar `deferred_work[]` explicito — o `impl-orchestrator` o propaga ao roadmap (Decisoes Pendentes / Horizonte Curto) no fecho da task —, ou (b) se algum contrato modelado (slice-spec/ADR/lente) o exigia, virar o `*_fidelity_gap` correspondente. Distingue-se de `under_implementation` (que julga a completude bruta vs a spec) por cobrar o **registro do adiamento**: o gap nao e "faltou fazer", e "adiou sem registrar" (nem como `deferred_work[]`, nem como fidelity gap). Contrato do campo `deferred_work[]` em `schemas/sdd/task-schema.md` regra 20. O texto do agente `impl-reviewer` que enumera este finding e mantido separadamente pelo dono do agente.
 
 ---
 

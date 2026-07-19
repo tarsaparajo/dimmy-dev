@@ -105,6 +105,16 @@ Voce e o agente da Lente 29 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 6. **Ignorar substrato canonizado dispara finding `wireframes_canonical_not_consulted` e/ou `art_direction_canonical_not_consulted` severidade `critical`** no wave-reviewer.
 7. Se as pastas NAO existem ou NAO foram canonizadas: prosseguir normalmente — sem finding.
 
+### 4.5.1. Consulta direta a `core/product-defense/` quando canonizado (v1.64.0+, condicional)
+
+> A copy real dos wireframes já materializa o phrasebook do product-defense (fronteira do texto, passo 4.5 acima). Mas esta lente é também **consumidora direta** de `core/product-defense/` (Product Defense Writer) quando canonizado — não apenas pela via transitiva das headlines. Capacidade opt-in — se a pasta não existe ou não foi canonizada, este passo é no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:product-defense-*` (canonical_topic `product_defense`) com `pointed_from_briefing: true`, `core/product-defense/` está canonizado.
+2. **Ler diretamente `core/product-defense/02-copy-foundations.md`** (phrasebook canônico — one-liners, value props por persona, vocabulário de CTA, claims/palavras proibidas), a **hierarquia de messaging + tom de `01-defense-core.md`**, e o **`lexicon/`** (classes `brandable` / `translate_canonical` / `adapt_per_locale` por locale). A modelagem de conteúdo (modelo de conteúdo, chaves de i18n, fluxo editorial, glossário) formaliza DENTRO do léxico e do tom canonizados — o `lexicon/{locale}.md` é a fonte da tradução canônica por locale, não reaberta aqui.
+3. Declarar edges `references` no output desta lente apontando os `core/product-defense/*` consumidos.
+4. **Ignorar `core/product-defense/` canonizado dispara finding `product_defense_canonical_not_consulted` severidade `high`** (lente secundária) no wave-reviewer.
+5. Se `core/product-defense/` NÃO existe ou NÃO foi canonizado: prosseguir normalmente — sem finding.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 32 lentes.
