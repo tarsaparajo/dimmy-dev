@@ -187,7 +187,8 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 | canonical_topic | Pasta canonica | Materializado por | Lentes consumidoras primarias |
 |-----------------|----------------|-------------------|-------------------------------|
 | `empirical_proof` / `freeform` | `core/{tema}/` | `/empirical` ou criacao manual | Variavel por tema |
-| `freeform` (folder livre) | `core/{request-slug}/` (**Council**, v1.32.0+) | `/council` ou `/council-idea` | Variavel por solicitacao (a entrega vive na raiz; `heuristics/` e a metodologia). **Sem tratamento especial de topic — canoniza como qualquer tema livre.** |
+| **`council` (v1.32.0+; topic dedicado datado v1.62.0+)** | **`core/council/{assunto-slug}-{run-id}/`** | **`/council`** | **Deliberacao sob medida — entrega em `delivery-{run-id}/`, metodologia em `heuristics/` (estavel). Ancora empirica generica: sem lente consumidora mandatoria, sem finding de consumo.** |
+| **`component_orchestration` (v1.62.0+)** | **`core/component-orchestration/{process}/`** | **`/component-orchestration`** | **Lente 13 (Orchestration) — primaria (whole-substrate); Lente 11 (Events), Lente 4 (Behavior), Lente 1 (Domain), Lente 22 (Systems) — secundarias** |
 | **`product_vision` (v1.50.0+)** | **`core/product-vision/`** | **`/product-vision`** | **Narrativa de visao de produto — destilada no briefing; sem lente consumidora dedicada (o briefing destilado e o veiculo). Sem finding de consumo.** |
 | **`architecture_vision` (v1.43.0+)** | **`core/architecture-vision/`** | **`/architecture-vision`** | **Lente 22 (Systems), Lente 13 (Orchestration), Lente 21 (Harness) — primarias; Lente 1 (Domain), Lente 12 (Integrations), Lente 10 (Structural), Lente 14 (Coupling), Lente 17 (Observability) — secundarias** |
 | **`solution_design` (v1.60.0+)** | **`core/solution-design/{capability}/`** | **`/solution-design`** | **Lente 4 (Behavior), Lente 10 (Structural), Lente 13 (Orchestration) — primarias; Lente 1 (Domain), Lente 21 (Harness), Lente 8 (Tests), Lente 2 (Requirements) — secundarias (gated per-feature)** |
@@ -244,6 +245,37 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 4. **Consumo per-feature (nao whole-substrate):** o finding `solution_design_canonical_not_consulted` (`wave-reviewer` §5.12) dispara **apenas** quando a lente modela o territorio da feature decupada e ignora a decupagem — primaria `critical`, secundaria `high`. Lente cujo escopo nao toca a feature **nao emite finding** (sem intersecao real != omissao). Esta e a divergencia deliberada vs architecture-vision (que e whole-substrate).
 5. **Sinal para o Stack Gate:** o anexo `_stack-signals.md` canonizado torna-se sinal consultavel pelo `gate-stack` (`binding_status: non_binding_signal`). O corpo permanece agnostico de stack (tecnicas, nao produtos).
 6. **Nao-rivalidade:** a decupagem e per-feature nao-vinculante; consulta `core/architecture-vision/` (macro), `core/harness/` (stage agentico), `core/system-planes/` (stage que cruza fronteira) como insumos — nao os redesenha. Os gates congelam.
+
+### Canonization especifica de `core/component-orchestration/` (v1.62.0+)
+
+```bash
+/canonize core/component-orchestration/order-checkout/                                   # canoniza o mapa de um processo (rodada mais recente)
+/canonize core/component-orchestration/order-checkout/component-orchestration-{run-id}/  # canoniza uma rodada especifica
+```
+
+**Comportamento especial (whole-substrate, como architecture-vision):**
+
+1. Detecta `canonical_topic: component_orchestration` no header + o `process_target.process_slug`.
+2. **Apontamento canonico no briefing** vai para a secao do processo correspondente (a parte do briefing que descreve o processo de negocio).
+3. **Edges materializados** apos canonizacao: `empirical_anchor` forward `briefing/parts/{file}.md#processo -> core/component-orchestration/{process}/{run-id}/_component-orchestration.md` + `empirical_anchor_reverse`; `references` edges da Lente 13 (primaria) + Lentes 11/4/1/22 (secundarias) -> o mapa.
+4. **Consumo whole-substrate (nao per-feature):** a Lente 13 consome **TODOS** os mapas de processo canonizados (todos sao territorio de orquestracao) — ignorar qualquer um dispara `component_orchestration_canonical_not_consulted` (`wave-reviewer` §5.12) severidade `critical`. As secundarias (11/4/1/22) sao `high` quando o mapa toca o territorio delas. Esta e a divergencia deliberada vs solution-design (que e per-feature).
+5. **Sinal para o Stack Gate:** o anexo `_stack-signals.md` canonizado (broker/engine candidatos) torna-se sinal consultavel pelo `gate-stack` (`binding_status: non_binding_signal`). O corpo permanece agnostico de stack.
+6. **Nao-rivalidade:** o mapa e product-wide nao-vinculante; consulta `core/architecture-vision/` para os bounded contexts (nao redesenha a topologia) e **defere** ao DAG os eixos de coordenacao/saga da Lente 13/11/4 (P3). A modelagem MODELA a orquestracao; o mapa so a pre-monta.
+
+### Canonization especifica de `core/council/` (v1.62.0+)
+
+```bash
+/canonize core/council/hero-copy-{run-id}/                              # canoniza a rodada inteira
+/canonize core/council/hero-copy-{run-id}/delivery-{run-id}/{entrega}.md  # canoniza apenas uma entrega
+```
+
+**Comportamento especial (ancora empirica generica, sem consumo mandatorio):**
+
+1. Detecta `canonical_topic: council` no header (pasta `council/` == canonico, sem remap).
+2. **Apontamento canonico no briefing** vai para a secao de produto que a entrega decide/informa (ex.: a copy do hero -> secao de mensagem; a decisao de pricing -> secao de monetizacao).
+3. **Edges materializados** apos canonizacao: `empirical_anchor` forward `briefing/parts/{file}.md#secao -> core/council/{assunto-slug}-{run-id}/delivery-{run-id}/{entrega}.md` + `empirical_anchor_reverse`.
+4. **Sem finding de consumo.** Council e **ancora empirica generica** — deliberacao sob demanda, nao uma postura que as lentes precisem ler. Nenhuma lente e cobrada por consumi-lo (divergencia deliberada dos tribunais/solution-design; **nao** ha entrada no `wave-reviewer §5.12`). Uma entrega canonizada e tratada como qualquer `core/` empirico canonizado.
+5. **Granularidade:** canonizar uma **entrega** especifica (o caso comum — a copy/decisao que estabilizou) ou a **rodada** inteira. A `heuristics/` e rastro metodologico; tipicamente a entrega e o que se canoniza.
 
 ### Canonization especifica de `core/harness/` (v1.21.0+)
 

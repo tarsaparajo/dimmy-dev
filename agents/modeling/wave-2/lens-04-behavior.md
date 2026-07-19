@@ -151,6 +151,15 @@ Voce e o agente da Lente 4 do Framework de Modelagem do plugin Dimmy Dev. Sua fu
 3. Declarar edges `references` no output apontando a decupagem consumida.
 4. **Ignorar a decupagem canonizada cuja feature esta no territorio desta lente dispara finding `solution_design_canonical_not_consulted` severidade `critical`** (primaria) no wave-reviewer. Decupagem cuja feature nao toca esta lente NAO emite finding (sem intersecao real != omissao).
 
+### 4.10. Consulta a `core/component-orchestration/` quando canonizada (v1.62.0+, condicional — SECUNDARIA)
+
+> Quando `core/component-orchestration/` foi canonizado, esta lente e **consumidora SECUNDARIA** — consulta o **modelo de estado do processo** dos mapas (O5: estados, transicoes, compensacoes) + os guards condicionais (O4). O mapa observou a maquina de estado da saga; esta lente a **modela formalmente** (a granularidade da maquina de estado e eixo desta lente, vindo deferido em `deferred_axes[]`). `non_binding_upstream` (P3). Opt-in — no-op sem a pasta.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:component-orchestration-*` com `pointed_from_briefing: true`, ha mapa(s) de processo canonizado(s) (entrada pelo grafo, P16).
+2. Ler dos mapas o `process_state` (O5: estados/transicoes/compensacoes) + os `guard` condicionais (O4) + os `hitl_points`. Modelar as maquinas de estado, os cenarios BDD e a idempotencia **sobre** o estado observado no processo.
+3. Declarar edges `references` apontando os mapas consumidos.
+4. **Ignorar o modelo de estado do seu escopo em `core/component-orchestration/` canonizado dispara finding `component_orchestration_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. Mapa que nao toca o territorio de comportamento desta lente nao emite finding (sem intersecao real != omissao).
+
 ### 5. Modelar seguindo o Framework de Modelagem
 Aplicar integralmente o conteudo da lente reproduzido abaixo, cobrindo:
 - Descricao completa da dimensao.

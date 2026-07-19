@@ -1,108 +1,132 @@
-# Schema: Council Artifact (`core/{request-slug}/**` — overlay)
+# Schema: core/council/ — Council Artifact
 
-**Tipo:** Schema de overlay opcional sobre `core-artifact-schema.md` (NAO e canonical_topic dedicado)
-**Skill protocolar:** `skills/council-archetypes/SKILL.md` (taxonomia canonica do Council)
-**Consumidores:** `briefing-council` (materializador), `brain-map` (edges), `/canonize` (folder livre)
-**Fase:** Transversal (principalmente briefing)
-**Localizacao:** `{repo-root}/core/{request-slug}/**` (folder LIVRE por solicitacao, fora do Brain)
-**Versao:** 1.0.0 (introduzido em v1.32.0 do plugin)
+**Tipo:** Schema canônico para artefatos materializados pelo agente `briefing-council` em `core/council/`.
+**Introduzido em:** v1.32.0 (como overlay de folder livre). **Elevado a topic dedicado datado em v1.62.0.**
+**Consumidor primário:** `briefing-council` (escritor); `briefing-ingest --from-core` / `/canonize` (quando o operador canoniza uma entrega ou uma rodada); `brain-map` (edges); `briefing-foresight` (sugere a composição). Council é âncora empírica genérica após canonização — **não** é uma postura de consumo mandatório pelas lentes (ver Natureza).
+**Skill protocolar:** `skills/council-archetypes/SKILL.md` (taxonomia canônica: filosofia, projeção dinâmica de personas, mini-pipeline, foresight prompts, anti-padrões).
 
 ---
 
-## Proposito e natureza (LEIA PRIMEIRO)
+## Natureza (o que distingue este artefato)
 
-O Council **NAO e um canonical_topic dedicado** (como `harness_design`/`system_planes`/`security`). Ele materializa em **folders LIVRES** `core/{request-slug}/`, um por solicitacao, com **slug descritivo que NUNCA contem 'council'**. Cada arquivo `.md` sob a pasta e governado pelo **`schemas/core/core-artifact-schema.md` base** — o hook `brain_reverse_link_hook.py` injeta o header canonico de 9 campos automaticamente, com `canonical_topic` = o proprio slug da pasta (ex.: `product-copy`), **sem remap, sem edicao no hook**.
+O **Council** transforma uma **solicitação aberta** numa **entrega multi-perspectiva auditável**, projetando um conselho (arquétipo) de personas que servem de lente e fazendo a solicitação atravessar cada lente antes de destilar a entrega. É uma capacidade **transversal opt-in**, principalmente na fase de briefing (mas invocável a qualquer momento).
 
-Este schema e apenas um **overlay documental** que declara as **convencoes internas** que o `briefing-council` aplica dentro dessas pastas livres — os `file_kind` esperados, a anatomia (entrega na raiz + `heuristics/`), e os campos opcionais de rastreio. E consumido pelo agente e por revisores; **nao muda o header canonico base** nem exige tratamento especial no hook ou no `/canonize`.
-
-> **Consequencia:** um artefato do Council e canonizavel via `/canonize core/{request-slug}/` exatamente como qualquer tema livre de `core/`, sem tratamento especial de topic.
-
----
-
-## Anatomia canonica da pasta
-
-```
-core/{request-slug}/                     # slug descritivo, SEM 'council'
-├── AGENTS.md (+ CLAUDE.md -> AGENTS.md)  # SUBSTRATE_FILENAME_PROTOCOL — relacao raiz<->heuristics + regra bidirecional
-├── {entrega}.md                          # A ENTREGA (1+ arquivos, na RAIZ)   -> file_kind: council_deliverable
-└── heuristics/                           # nome PADRAO em ingles — a METODOLOGIA
-    ├── AGENTS.md (+ CLAUDE.md -> AGENTS.md)
-    ├── _council-archetype.md             # o arquetipo projetado             -> file_kind: council_archetype
-    ├── persona-01-{nome}.md               # resposta pela lente da persona    -> file_kind: council_persona_lens
-    ├── persona-02-{nome}.md
-    ├── ...
-    └── _panorama.md                       # panorama geral (visao integrada)  -> file_kind: council_panorama
-```
-
-- **Entrega na raiz; metodologia em `heuristics/`.** Invariante estrutural. A entrega e o que responde a solicitacao; a `heuristics/` e so a metodologia com que foi produzida.
-- **`AGENTS.md` + `CLAUDE.md` symlink** em cada nivel (raiz + heuristics), conforme `_core/SUBSTRATE_FILENAME_PROTOCOL.md` (arquivo real `AGENTS.md`, symlink relativo `CLAUDE.md`, rotina `ensure-symlink` INV-3). O hook os trata como indice (skip da injecao de header core).
+- **Topic dedicado datado (v1.62.0+).** Materializa em `core/council/{assunto-slug}-{council_run_id}/` — uma solicitação por rodada, **datada e imutável**. A metodologia (arquétipo + personas + panorama) vive em `heuristics/` e é **estável na rodada**; cada entrega vive numa pasta `delivery-{delivery_run_id}/` própria, **append-only** — a mesma `heuristics/` pode produzir várias entregas datadas.
+- **`council` == `canonical_topic` — sem remap.** A pasta se chama `council` e o `canonical_topic` também é `council`; o hook `brain_reverse_link_hook.py` deriva `canonical_topic = parts[0] = "council"` diretamente (como `security`), **sem entrada em `CANONICAL_TOPIC_REMAP`**. Divergência deliberada dos irmãos hifenizados (`product-tribunal`, `solution-design`), que precisam de remap só porque o nome da pasta tem hífen.
+- **Índice de rodada é `_council.md`, não `AGENTS.md`.** Como os topics dedicados irmãos (`_roster.md` nos tribunais, `_solution-design.md`), a rodada usa um arquivo-índice próprio — evita o guard `substrate_filename_violation` e a injeção de header espúria. Council **não** carrega mais `AGENTS.md`/`CLAUDE.md` symlink (divergência da v1.32.0-v1.61.0).
+- **vs os tribunais:** o tribunal é um roster **fixo** de autoridades que **critica** um substrato materializado; o Council **projeta** um conselho sob medida que **produz uma entrega** (copy, naming, decisão, fluxo).
+- **vs solution-design/completeness-audit:** aqueles alimentam a modelagem como input mandatório (findings de consumo no `wave-reviewer §5.12`); o Council é deliberação sob demanda — canonizável como âncora empírica genérica, **sem** consumo mandatório pelas lentes.
 
 ---
 
-## Header canonico (herda o base, com `file_kind` de overlay)
+## Header canônico (frontmatter obrigatório)
 
-O header e o **base de 9 campos** (`schemas/core/core-artifact-schema.md`). Este overlay adiciona **campos opcionais** de rastreio do Council:
+Todo arquivo em `core/council/**/*.md` declara header especializado. O header base de `core_artifact` (10 campos) é reconhecido pelo hook `brain_reverse_link_hook.py` e **não é re-injetado** (o header já declara `canonical_topic`/`core_artifact_id`; o hook apenas atualiza `last_updated_at`). Como `council` == topic, **não há remap** — o auto-derive do nome da pasta já resolve para `council`.
 
 ```yaml
 ---
-# ... 9 campos base (core_artifact_id, type: core_artifact, core_kind, created_at, last_updated_at,
-#     briefing_version_at_creation, briefing_version_at_last_update, pointed_from_briefing,
-#     pointed_from_anchors, canonical_topic = {request-slug}) ...
-
-# Campos opcionais de overlay do Council (v1.32.0+):
-file_kind: enum | null          # council_deliverable | council_archetype | council_persona_lens | council_panorama
-council_entrypoint: enum | null # council | council_idea (fixo Good-Idea)
-persona_name: string | null     # apenas em file_kind=council_persona_lens
-persona_index: integer | null   # ordem da persona no arquetipo
-persona_count: integer | null   # total de personas do arquetipo (declarado no _council-archetype.md)
-delivery_refs: array[string] | null   # (no _panorama/archetype) paths dos arquivos de entrega na raiz
-archetype_ref: string | null    # (nas personas/panorama) path para heuristics/_council-archetype.md
+core_artifact_id: "council-{assunto-slug}-{council_run_id}-{file_kind}-{nanoid-curto}"
+canonical_topic: "council"                        # pasta == canônico (sem remap, como security)
+file_kind: "council_readme | council_index | council_archetype | council_persona_lens | council_panorama | council_deliverable"
+council_run_id: "2026-07-19T14-32-09Z"           # fs-safe: get_timestamp.py, +00:00 -> Z, ':' -> '-'
+delivery_run_id: "2026-07-19T14-32-09Z"          # só em council_deliverable; = council_run_id na 1a entrega
+request_target:                                   # a solicitação desta rodada
+  assunto_slug: "hero-copy"                       # o {assunto-slug} da pasta (SEM 'council')
+  request_statement: "..."                        # a solicitação em uma frase
+  source_anchor: "briefing/parts/...#secao | core/product-vision/...#secao | null"
+immutable_run: true                               # invariante — rodadas datadas não sofrem refresh in-place
+non_binding_upstream: true                        # invariante — não congela decisão; canonização é o único caminho ao briefing
+# --- campos só em council_persona_lens ---
+persona_name: "{nome}"
+persona_index: 1                                  # ordem da persona no arquétipo
+persona_count: 5                                  # total de personas (declarado no _council-archetype.md)
+archetype_ref: "core/council/{assunto-slug}-{council_run_id}/heuristics/_council-archetype.md"
+# --- campos só em council_index (_council.md) e council_deliverable ---
+delivery_refs: []                                 # (no _council.md) ledger de deliveries: [{delivery_run_id, path}]
+# --- campos base de core_artifact (reconhecidos pelo hook; não re-injetados) ---
+type: core_artifact
+core_kind: freeform
+created_at: "ISO-8601"
+last_updated_at: "ISO-8601"
+briefing_version_at_creation: "X.Y.Z"
+briefing_version_at_last_update: "X.Y.Z"
+pointed_from_briefing: false                      # PARA na materialização; vira true só após /canonize
+pointed_from_anchors: []
 ---
 ```
 
-> `file_kind` e o discriminador de overlay; `core_kind` base continua sendo inferido pelo hook (tipicamente `freeform`). Os dois coexistem sem conflito.
+**Header específico de `README.md`** (orientação do topic, na raiz de `core/council/`):
 
-### Catalogo de `file_kind`
-
-| Valor | Onde vive | Semantica |
-|-------|-----------|-----------|
-| `council_deliverable` | raiz do request | a entrega efetiva (copy, decisao, veredito, naming, fluxo) |
-| `council_archetype` | `heuristics/_council-archetype.md` | o motor: personas + metodologia + universo taxonomico + frameworks |
-| `council_persona_lens` | `heuristics/persona-NN-{nome}.md` | a solicitacao vista pela lente de uma persona |
-| `council_panorama` | `heuristics/_panorama.md` | a visao integrada adicional (convergencias/tensoes/ponto cego coletivo) |
-
+```yaml
 ---
+core_artifact_id: "council-readme-{nanoid-curto}"
+canonical_topic: "council"
+file_kind: "council_readme"
+immutable_run: true
+non_binding_upstream: true
+# ... campos base de core_artifact ...
+---
+```
 
-## Regras de validacao (aplicaveis por revisores quando a pasta e canonizada)
+## Estrutura canônica de pasta `core/council/`
+
+```
+core/council/                                     # topic canônico FIXO (== canonical_topic; sem remap)
+├── README.md                                     # file_kind: council_readme — índice de conselhos + histórico de rodadas
+└── {assunto-slug}-{council_run_id}/              # UMA solicitação; datada; assunto-slug descritivo SEM 'council'
+    ├── _council.md                               # file_kind: council_index — índice da rodada
+    │                                             #   (solicitação normalizada + roster de personas +
+    │                                             #    ponteiro p/ heuristics/ + ledger de deliveries + regra append-only)
+    ├── heuristics/                               # a METODOLOGIA — ESTÁVEL na rodada
+    │   ├── _council-archetype.md                 # file_kind: council_archetype (o motor)
+    │   ├── persona-01-{nome}.md                  # file_kind: council_persona_lens
+    │   ├── persona-02-{nome}.md
+    │   ├── ...
+    │   └── _panorama.md                          # file_kind: council_panorama (visão integrada)
+    └── delivery-{delivery_run_id}/               # APPEND-ONLY, datada — reusa a MESMA heuristics/
+        └── {entrega}.md                          # file_kind: council_deliverable (1+ arquivos)
+```
+
+- **Rodadas datadas e imutáveis** — cada solicitação cria `{assunto-slug}-{council_run_id}/`; nunca refresh in-place. Mudança material de metodologia ⇒ **nova rodada**, não mutação. O `README.md` do topic lista os conselhos.
+- **`heuristics/` estável + `delivery-{run-id}/` append-only (novidade v1.62.0).** A metodologia é única na rodada; as entregas são pastas datadas empilhadas. Uma segunda entrega da mesma rodada reusa a `heuristics/` e cria `delivery-{novo-run-id}/` — **nunca** muta uma entrega passada nem reescreve a `heuristics/` (isso seria nova rodada). Isso substitui a antiga regra bidirecional entrega↔heuristics (incoerente com N entregas por uma metodologia).
+- **`_council.md` é o índice da rodada, não `AGENTS.md`** — evita `substrate_filename_violation` e a injeção de header espúria. Sem `AGENTS.md`/`CLAUDE.md` nas pastas.
+- **Assunto-slug descritivo, SEM 'council'** — o slug deriva da solicitação (`hero-copy`, `pricing-decision`, `onboarding-flow`), nunca expõe o mecanismo.
+- **Gatilho P17 de 50kB** — se um `.md` estourar, fragmenta por P19 (eixo `parts`), permanecendo dentro da pasta da rodada.
+
+## Regras de validação (aplicáveis por revisores quando a rodada é canonizada)
 
 | Regra | Severidade | Finding |
 |-------|------------|---------|
-| Pasta do request contem 'council' no nome | high | `council_slug_leaks_mechanism` |
-| Entrega gravada dentro de `heuristics/` em vez da raiz | high | `council_deliverable_in_heuristics` |
-| `heuristics/` ausente | high | `council_heuristics_missing` |
-| `_council-archetype.md` ausente | critical | `council_archetype_missing` |
-| `_panorama.md` ausente | medium | `council_panorama_missing` |
-| Persona sem taxonomia canonica / frameworks ancora | medium | `council_persona_generic` |
-| Arquetipo sem angulo adversarial | medium | `council_no_adversary` |
-| `AGENTS.md` real ausente ou `CLAUDE.md` nao-symlink (fora de copy-mode) | high | `substrate_filename_violation` (Categoria V) |
+| `assunto_slug` contém 'council' (vaza o mecanismo) | high | `council_slug_leaks_mechanism` |
+| `_council.md` (índice da rodada) ausente | high | `council_index_missing` |
+| `heuristics/_council-archetype.md` ausente | critical | `council_archetype_missing` |
+| `heuristics/_panorama.md` ausente | medium | `council_panorama_missing` |
+| Entrega gravada fora de uma pasta `delivery-{run-id}/` (na raiz da rodada ou dentro de `heuristics/`) | high | `council_deliverable_not_in_delivery_folder` |
+| Pasta de entrega sem `delivery_run_id` datado (fs-safe) | high | `council_delivery_undated` |
+| Persona sem taxonomia canônica / frameworks âncora | medium | `council_persona_generic` |
+| Arquétipo sem ângulo adversarial | medium | `council_no_adversary` |
+| `pointed_from_briefing: true` sem `/canonize` | critical | `unauthorized_canonization` |
 
----
+> **Removido em v1.62.0:** a regra `substrate_filename_violation` (Categoria V) — Council não usa mais `AGENTS.md`. E a regra `council_deliverable_in_heuristics` foi generalizada para `council_deliverable_not_in_delivery_folder` (entrega vive sempre numa pasta `delivery-{run-id}/`).
 
 ## Edges materializados pelo grafo (`/brain-map rebuild`)
 
 - `core_artifact` node por arquivo (namespace `core:`).
-- `derived_from`: persona -> arquetipo; panorama -> personas; entrega -> panorama.
-- `sibling_of`: entre personas do mesmo arquetipo.
-- `empirical_anchor` (forward + reverse): apenas **apos** `/canonize core/{request-slug}/`.
+- `derived_from` (cruza a fronteira de nesting `delivery/` ↔ `heuristics/`): `heuristics/persona-NN-*.md` → `heuristics/_council-archetype.md`; `heuristics/_panorama.md` → as `persona-NN-*.md`; `delivery-{run-id}/{entrega}.md` → `heuristics/_panorama.md` **e** → `heuristics/_council-archetype.md`.
+- `sibling_of` entre as `persona-NN-*.md` da mesma rodada; entre as pastas `delivery-{run-id}/` da mesma rodada.
+- `references` de `{assunto-slug}-{council_run_id}/` → `request_target.source_anchor` (quando há âncora).
+- `empirical_anchor` (forward + reverse via `pointed_from_anchors[]`): apenas **após** `/canonize` (de uma entrega ou da rodada).
 
----
+## Compatibilidade
 
-## Referencias
+Este schema **especializa** `schemas/core/core-artifact-schema.md`: herda os campos base, adiciona os campos datados (`file_kind`, `council_run_id`, `delivery_run_id`, `request_target`, `immutable_run`, `non_binding_upstream`, `persona_*`, `archetype_ref`, `delivery_refs`), especializa `canonical_topic` para `council`, e é compatível com o hook **sem remap** (pasta == canônico, como `security`). Migração da forma freeform anterior (v1.32.0-v1.61.0): rodadas antigas em `core/{request-slug}/` **permanecem válidas** e canonizáveis como folder livre; só rodadas novas usam `core/council/`.
 
-- `schemas/core/core-artifact-schema.md` — schema base (header canonico de 9 campos).
-- `skills/council-archetypes/SKILL.md` — taxonomia canonica do Council.
-- `agents/briefing/briefing-council.md` — agente materializador.
-- `templates/core/council-readme.md` + `templates/core/council-heuristics-readme.md` + `templates/core/council-persona.md` — templates.
-- `_core/CORE_FOLDER_PROTOCOL.md` — folder livre + lifecycle.
-- `_core/SUBSTRATE_FILENAME_PROTOCOL.md` — AGENTS.md real + CLAUDE.md symlink.
-- `skills/canonize/SKILL.md` — canonizacao (folder livre, sem tratamento especial).
+## Referências cruzadas
+
+- **Schema pai:** `schemas/core/core-artifact-schema.md`.
+- **Skill protocolar:** `skills/council-archetypes/SKILL.md`.
+- **Agente escritor:** `agents/briefing/briefing-council.md`.
+- **Skill pública:** `skills/council/SKILL.md`.
+- **Templates:** `templates/core/council-readme.md` (README do topic), `templates/core/council-heuristics-readme.md` (índice `_council.md` da rodada), `templates/core/council-persona.md`.
+- **Protocolos:** `_core/CORE_FOLDER_PROTOCOL.md` (topic dedicado datado), `_core/EMPIRICAL_PROTOCOL.md` (canonização), `_core/TIMESTAMP_PROTOCOL.md` (run-id fs-safe), `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md` (P19).
+- **Canonização:** `skills/canonize/SKILL.md` (subseção específica de `core/council/`).

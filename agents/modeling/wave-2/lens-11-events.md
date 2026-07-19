@@ -153,6 +153,15 @@ Voce e o agente da Lente 11 do Framework de Modelagem do plugin Dimmy Dev. Sua f
    - Anti-padroes do `taxonomy.md` evitados ou justificados.
    - Combinacao validada pelo `axis-cross.md`.
 
+### 4.10. Consulta a `core/component-orchestration/` quando canonizada (v1.62.0+, condicional — SECUNDARIA)
+
+> Quando `core/component-orchestration/` foi canonizado, esta lente e **consumidora SECUNDARIA** — consulta os aspectos **event-driven** dos mapas de processo (a coreografia da saga, o outbox/entrega confiavel de evento entre componentes, o retry, a causalidade). As decisoes de eventos/saga que o mapa deferiu (`deferred_axes[]`) sao **modeladas por esta lente**. `non_binding_upstream` (P3 — o mapa alimenta; a lente MODELA). Opt-in — no-op sem a pasta.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:component-orchestration-*` com `pointed_from_briefing: true`, ha mapa(s) de processo canonizado(s) (entrada pelo grafo, P16).
+2. Ler dos mapas os aspectos do seu escopo: o `coordination_lean` (quando `choreographed`/`mixed`), a camada de controle O4 (outbox, retry, `on_error`) e as transicoes de estado disparadas por evento (O5). Modelar a saga coreografada/outbox/CQRS/causalidade **sobre** o que o mapa observou.
+3. Declarar edges `references` apontando os mapas consumidos.
+4. **Ignorar os aspectos de eventos do seu escopo em `core/component-orchestration/` canonizado dispara finding `component_orchestration_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. Mapa que nao toca o territorio de eventos desta lente nao emite finding (sem intersecao real != omissao).
+
 ### 5. Modelar seguindo o Framework de Modelagem
 Aplicar integralmente o conteudo da lente reproduzido abaixo, cobrindo:
 - Descricao completa da dimensao.

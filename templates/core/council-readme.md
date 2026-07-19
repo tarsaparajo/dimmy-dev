@@ -1,45 +1,42 @@
-# {request_title} — {project_name}
+---
+core_artifact_id: council-readme-{nanoid}
+canonical_topic: "council"
+type: core_artifact
+core_kind: freeform
+file_kind: council_readme
+immutable_run: true
+non_binding_upstream: true
+created_at: "{timestamp}"
+last_updated_at: "{timestamp}"
+briefing_version_at_creation: "{briefing_version}"
+briefing_version_at_last_update: "{briefing_version}"
+pointed_from_briefing: false
+pointed_from_anchors: []
+---
 
-> **Este e o `AGENTS.md` da raiz do request** (arquivo real; `CLAUDE.md` e symlink relativo -> `AGENTS.md`).
-> **Materializado por:** `briefing-council` ({council | council_idea}).
-> **Skill protocolar canonica fonte:** `council-archetypes`.
-> **Briefing fonte:** v{briefing_version}.
-> **Estado:** pre-canonical (`pointed_from_briefing: false`).
-> **Data:** {timestamp}.
+# Council — {project_name}
 
-## O que e esta pasta
+> **README do topic `core/council/`** (orientação; não há `AGENTS.md` nas pastas — o índice de cada rodada é o `_council.md`).
+> **Materializado por:** `briefing-council`.
+> **Skill fonte:** `council-archetypes`.
+> **Estado:** material de trabalho **NÃO-canônico** (`pointed_from_briefing: false`).
 
-Esta pasta responde a uma solicitacao submetida a um **conselho de personas-lente**. Ela tem duas camadas:
+## O que é esta pasta
 
-- **A ENTREGA vive nesta raiz** — os arquivos abaixo (`{deliverable_files}`) sao a resposta efetiva a solicitacao. **E isto que responde ao que foi pedido.**
-- **A metodologia vive em `heuristics/`** — o arquetipo do conselho, as respostas de cada persona-lente e o panorama. E o rastro de COMO a entrega foi produzida, nao a entrega.
+Deliberações multi-perspectiva — o `briefing-council` recebe uma solicitação (criar copy, decidir naming/pricing, desenhar fluxo, comparar abordagens, julgar se uma ideia é boa), **projeta um conselho sob medida** de personas que servem de lente, passa a solicitação por cada lente, traça um panorama e destila a entrega.
 
-## Solicitacao
+- **Rodada datada `{assunto-slug}-{run-id}/`** — uma solicitação por rodada, datada e imutável; o assunto-slug é descritivo (SEM 'council').
+- **`heuristics/` estável + `delivery-{run-id}/` append-only** — a metodologia (arquétipo + personas + panorama) é estável na rodada; cada entrega vive numa pasta datada própria. A mesma metodologia pode gerar várias entregas.
+- **`council` == topic** — pasta == `canonical_topic` (sem remap, como `security`).
+- **Vs os tribunais** — o tribunal é um roster **fixo** que **critica** um substrato; o Council **projeta** um conselho que **produz uma entrega**.
+- **A capacidade para na materialização.** A entrega é não-vinculante; o operador decide canonizar (`/canonize`), absorver no briefing (`/ingest`) ou descartar. Council é âncora empírica genérica (sem consumo mandatório pelas lentes).
 
-{solicitacao normalizada — o que foi pedido, criterio de sucesso, restricoes, fora de escopo}.
+## Conselhos
 
-## Entrega (nesta raiz)
+| Assunto | Rodada (run-id) | Solicitação | Personas | Deliveries | Data |
+|---------|-----------------|-------------|----------|------------|------|
+| `{assunto-slug}` | `{assunto-slug}-{run_id}` | {request_statement} | {N} | {N deliveries} | {timestamp} |
 
-| Arquivo | O que e |
-|---------|---------|
-| `{deliverable_file_1}.md` | {descricao} |
-| `{deliverable_file_n}.md` | {descricao} |
+## O que fazer com uma rodada (decisão do operador)
 
-## Metodologia (em `heuristics/`)
-
-| Arquivo | O que e |
-|---------|---------|
-| `heuristics/_council-archetype.md` | O arquetipo projetado — personas, metodologia, universo taxonomico, frameworks |
-| `heuristics/persona-NN-{nome}.md` | A solicitacao vista pela lente de cada persona |
-| `heuristics/_panorama.md` | A visao integrada (convergencias, tensoes, angulo mais forte, ponto cego coletivo) |
-
-## Regra bidirecional (IMPORTANTE)
-
-- Alteracao pedida **na entrega** (esta raiz) -> deve ser **projetada tambem na `heuristics/`** (arquetipo/personas/panorama afetados).
-- Alteracao pedida **na `heuristics/`** -> deve ser **re-destilada na entrega**.
-
-Entrega e metodologia caminham juntas. Nunca deixe uma dessincronizada da outra.
-
-## Canonizacao
-
-Esta pasta nasce **pre-canonical** (`pointed_from_briefing: false`). E um folder livre de `core/` — canonizavel via `/canonize core/{request-slug}/` quando a entrega estiver estabilizada, para virar ancora empirica no briefing.
+Canonizar (`/canonize core/council/{assunto-slug}-{run-id}/...`) — de uma entrega ou da rodada — para virar âncora empírica no briefing; absorver no briefing (`/ingest`); ou descartar.

@@ -174,6 +174,15 @@ Voce e o agente da Lente 22 do Framework de Modelagem do plugin Dimmy Dev. Sua f
    - Anti-padroes do `taxonomy.md` evitados ou justificados.
    - Combinacao validada pelo `axis-cross.md`.
 
+### 4.10. Consulta a `core/component-orchestration/` quando canonizada (v1.62.0+, condicional — SECUNDARIA)
+
+> Quando `core/component-orchestration/` foi canonizado, esta lente e **consumidora SECUNDARIA** — consulta os **fluxos E2E e a resiliencia** dos mapas de processo (a espinha da saga O2, os retry/erro/compensacoes O4-O5). O mapa desenhou o fluxo cross-componente de um processo; esta lente o encaixa na arquitetura de referencia, na topologia e nos padroes de resiliencia. `non_binding_upstream` (P3). Opt-in — no-op sem a pasta.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:component-orchestration-*` com `pointed_from_briefing: true`, ha mapa(s) de processo canonizado(s) (entrada pelo grafo, P16).
+2. Ler dos mapas a espinha da saga (O2), a camada de controle (O4: retry, `on_error`) e as compensacoes (O5) — verificar que a topologia de referencia e os padroes de resiliencia (timeouts, circuit breakers, bulkheads) suportam os fluxos E2E que o processo exige.
+3. Declarar edges `references` apontando os mapas consumidos.
+4. **Ignorar os fluxos E2E do seu escopo em `core/component-orchestration/` canonizado dispara finding `component_orchestration_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. Mapa que nao toca o territorio de sistemas desta lente nao emite finding (sem intersecao real != omissao).
+
 ### 5. Modelar seguindo o Framework de Modelagem
 Aplicar integralmente o conteudo da lente reproduzido abaixo, cobrindo:
 - Descricao completa da dimensao.

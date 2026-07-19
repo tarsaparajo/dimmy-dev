@@ -1,80 +1,82 @@
 ---
 name: council
-description: Council Designer (v1.32.0+) — projeta um conselho sob medida (arquetipo dinamico de personas-lente) para responder a qualquer solicitacao (criar copy, decidir naming/pricing, desenhar fluxo, comparar abordagens), principalmente na fase de briefing. Aciona briefing-council, que projeta o arquetipo -> passa a solicitacao por cada persona-lente -> traca um panorama -> destila a entrega em core/{request-slug}/ (sem 'council' no nome, com heuristics/ interna). Human-gate quando a projecao esbarra em decisao de produto. Sugere /canonize quando estabilizado.
-argument-hint: "[solicitacao a deliberar — ex: 'nomear o produto', 'decidir o modelo de pricing', 'copy da landing', 'comparar abordagens de onboarding']"
+description: Council Designer (v1.32.0+; topic dedicado datado desde v1.62.0) — projeta um conselho sob medida (arquétipo dinâmico de personas-lente) para responder a qualquer solicitação (criar copy, decidir naming/pricing, desenhar fluxo, comparar abordagens, julgar se uma ideia é boa), principalmente na fase de briefing. Aciona briefing-council, que projeta o arquétipo -> passa a solicitação por cada persona-lente -> traça um panorama -> destila a entrega. Materializa uma rodada DATADA e IMUTÁVEL em core/council/{assunto-slug}-{run-id}/ com heuristics/ (metodologia estável) e a entrega numa pasta delivery-{run-id}/ própria (append-only). Human-gate quando a projeção esbarra em decisão de produto. Sugere /canonize quando estabilizado.
+argument-hint: "[solicitação a deliberar — ex: 'nomear o produto', 'decidir o modelo de pricing', 'copy da landing', 'comparar abordagens de onboarding', 'isso é uma boa ideia?']"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 ---
 
-# /council — Council Designer (dinamico)
+# /council — Council Designer (dinâmico)
 
 ## Contexto
 
-O operador quer submeter uma **solicitacao** a um **conselho de personas que servem de lente** — projetado **sob medida** para o universo da solicitacao. E a projecao **dinamica**: o agente escolhe as personas (numero cirurgico, sempre com um angulo adversarial), ancora cada uma em frameworks canonicos de mercado do universo, passa a solicitacao por cada lente, traca um panorama e destila a entrega. Materializacao vai para `core/{request-slug}/` no repo root (folder livre por solicitacao, **sem 'council' no nome**), com a metodologia em `heuristics/` e a **entrega na raiz**.
+O operador quer submeter uma **solicitação** a um **conselho de personas que servem de lente** — projetado **sob medida** para o universo da solicitação. É a projeção **dinâmica**: o agente escolhe as personas (número cirúrgico, sempre com um ângulo adversarial), ancora cada uma em frameworks canônicos de mercado do universo, passa a solicitação por cada lente, traça um panorama e destila a entrega. Julgar se **uma ideia é boa** é apenas um universo como outro qualquer — o conselho dinâmico projeta um roster com forte ângulo adversarial (não há mais arquétipo fixo; o Good-Idea Council foi descontinuado em v1.62.0, redundante depois dos tribunais).
 
-Para julgar se **uma ideia e boa** com o arquetipo fixo dos 5 conselheiros, use `/council-idea`.
+Materialização vai para `core/council/{assunto-slug}-{run-id}/` (topic dedicado datado): a metodologia em `heuristics/` (estável na rodada) e cada entrega numa pasta `delivery-{run-id}/` própria (a mesma metodologia pode gerar várias entregas datadas).
 
-## Instrucoes
+## Instruções
 
-1. Acionar o agente `briefing-council` no ponto de partida **dinamico** (`entrypoint: council`).
+1. Acionar o agente `briefing-council` (projeção dinâmica).
 2. O agente:
-   - Le a skill protocolar `skills/council-archetypes/SKILL.md` integralmente (fonte da verdade).
-   - Le o briefing + `core/` relevante ao universo da solicitacao.
-   - **Nomeia um slug descritivo** (sem 'council') + cria `core/{request-slug}/` + `heuristics/` + os dois AGENTS.md (arquivo real + symlink `CLAUDE.md`).
-   - **Projeta o arquetipo** em `heuristics/_council-archetype.md`: personas cirurgicas e ortogonais (sempre um angulo adversarial), cada uma com **taxonomia canonica + frameworks** do universo, + a metodologia que as liga.
-   - **Human-gate de decisao de produto (bloqueante):** se a projecao esbarra em decisao de produto (framework, heuristica, direcao estrategica), pausa e captura aprovacao ANTES de gravar a heuristica.
-   - **Passa a solicitacao pela lente de cada persona** -> `heuristics/persona-NN-{nome}.md`.
-   - **Traca o panorama** -> `heuristics/_panorama.md` (visao integrada adicional, alem das personas).
-   - **Destila a entrega** -> `core/{request-slug}/{entrega}.md` (na raiz, 1+ arquivos).
+   - Lê a skill protocolar `skills/council-archetypes/SKILL.md` integralmente (fonte da verdade).
+   - Captura o timestamp canônico + o `council_run_id` (fs-safe).
+   - Lê o briefing + `core/` relevante ao universo da solicitação.
+   - **Nomeia um assunto-slug descritivo** (sem 'council') + cria `core/council/{assunto-slug}-{run-id}/` + `heuristics/` + o índice `_council.md` da rodada (NÃO `AGENTS.md`).
+   - **Projeta o arquétipo** em `heuristics/_council-archetype.md`: personas cirúrgicas e ortogonais (sempre um ângulo adversarial), cada uma com **taxonomia canônica + frameworks** do universo, + a metodologia que as liga.
+   - **Human-gate de decisão de produto (bloqueante):** se a projeção esbarra em decisão de produto (framework, heurística, direção estratégica), pausa e captura aprovação ANTES de gravar a heurística.
+   - **Passa a solicitação pela lente de cada persona** -> `heuristics/persona-NN-{nome}.md`.
+   - **Traça o panorama** -> `heuristics/_panorama.md` (visão integrada adicional, além das personas).
+   - **Destila a entrega** -> `core/council/{assunto-slug}-{run-id}/delivery-{run-id}/{entrega}.md` (1+ arquivos) + atualiza o ledger de deliveries no `_council.md`.
    - Aciona `/brain-map rebuild` + atualiza `last_activity_at`.
-   - **NAO** canoniza. Sugere `/canonize core/{request-slug}/`.
-3. **Regra bidirecional:** alteracao pedida na entrega projeta na `heuristics/` e vice-versa (registrada nos dois AGENTS.md).
+   - **NÃO** canoniza. Sugere `/canonize core/council/{assunto-slug}-{run-id}/...`.
+3. **Disciplina append-only:** outra entrega da mesma metodologia ⇒ nova pasta `delivery-{run-id}/` (reusa a `heuristics/`); metodologia diferente ⇒ nova rodada. Nunca muta entregas passadas nem reescreve a `heuristics/`.
 
 ## Comandos de exemplo
 
 ```
 /council Cria a copy do hero baseada no briefing
-/council Decide se comecamos monolito ou ja partimos pra servicos
+/council Decide se começamos monolito ou já partimos pra serviços
 /council Projeta o naming do produto
-/council Desenha o fluxo de onboarding com o menor time-to-value
+/council Isso é uma boa ideia: cobrar por assento em vez de por uso?
 ```
 
-## Pre-condicoes
+## Pré-condições
 
-- Briefing existe e foi minimamente populado (para contextualizar a solicitacao no produto real).
-- `metadata.yaml#active_track` resolvivel.
+- Briefing existe e foi minimamente populado (para contextualizar a solicitação no produto real).
+- `metadata.yaml#active_track` resolvível.
 
-## Pos-condicoes
+## Pós-condições
 
-- Pasta `{repo-root}/core/{request-slug}/` materializada (slug descritivo, **sem 'council'**):
-  - `AGENTS.md` (+ `CLAUDE.md` symlink) — relacao raiz<->heuristics + regra bidirecional.
-  - `{entrega}.md` (1+ arquivos na raiz) — **a entrega**.
-  - `heuristics/` — `AGENTS.md` (+ symlink) + `_council-archetype.md` + `persona-NN-{nome}.md` (uma por persona) + `_panorama.md`.
+- Rodada `{repo-root}/core/council/{assunto-slug}-{run-id}/` materializada (datada, imutável):
+  - `_council.md` (file_kind `council_index`) — solicitação normalizada + roster de personas + ledger de deliveries + regra append-only.
+  - `heuristics/` — `_council-archetype.md` + `persona-NN-{nome}.md` (uma por persona) + `_panorama.md`.
+  - `delivery-{run-id}/{entrega}.md` (1+ arquivos) — **a entrega**.
 - Grafo materializado atualizado via `/brain-map rebuild`.
 - `metadata.yaml#tracks[<active>].last_activity_at` atualizado.
 
-## Distincao canonica vs /council-idea e vs a familia transversal
+## Distinção canônica vs a família transversal
 
-A familia transversal (`/harness` · `/system-planes` · `/data-vision` · `/devops` · `/security`) sao **posture designers** de catalogo canonico fixo; o `/council` e deliberacao multi-perspectiva sob medida.
+A família transversal (`/harness` · `/system-planes` · `/data-vision` · `/devops` · `/security`) são **posture designers** de catálogo canônico fixo; o `/council` é deliberação multi-perspectiva sob medida.
 
-| Aspecto | `/council` | `/council-idea` | familia transversal (posture designers) |
-|---------|-----------|-----------------|------------------------------------------|
-| Arquetipo | **projetado** sob medida | **fixo** (Good-Idea Council, 5 personas turbinadas) | catalogo canonico fixo por dominio |
-| Uso | criar/decidir/comparar qualquer coisa | julgar se uma ideia e boa | desenhar postura (harness/planes/dados/entrega/seguranca) |
-| Personas | dinamicas, do universo da solicitacao | Contrarian/First-Principles/Expansionist/Outsider/Executor | — (dimensoes/planes/dominios) |
-| Pasta | `core/{request-slug}/` (livre, sem 'council') | `core/{request-slug}/` (livre) | `core/{harness\|system-planes\|data-vision\|devops\|security}/` (fixo) |
-| Skill protocolar | `council-archetypes` | `council-archetypes` | `harness-9-dimensions` · `harness-integration-planes` · `data-vision-domains` · `devops-delivery-domains` · `security-domains` |
+| Aspecto | `/council` | família transversal (posture designers) |
+|---------|-----------|------------------------------------------|
+| Arquétipo | **projetado** sob medida | catálogo canônico fixo por domínio |
+| Uso | criar/decidir/comparar/julgar qualquer coisa | desenhar postura (harness/planes/dados/entrega/segurança) |
+| Personas | dinâmicas, do universo da solicitação | — (dimensões/planes/domínios) |
+| Pasta | `core/council/{assunto-slug}-{run-id}/` (datada) | `core/{harness\|system-planes\|data-vision\|devops\|security}/` (fixo) |
+| Skill protocolar | `council-archetypes` | `harness-9-dimensions` · `harness-integration-planes` · `data-vision-domains` · `devops-delivery-domains` · `security-domains` |
 
-## Posicao no pipeline
+Vs os **tribunais** (`/product-tribunal` · `/architecture-tribunal`): aqueles são um roster **fixo** de autoridades que **critica** um substrato materializado; o Council **projeta** um conselho sob medida que **produz uma entrega**.
 
-Capacidade **transversal opt-in**, principalmente na fase de **briefing** (mas invocavel a qualquer momento — inclusive na modelagem quando surge uma duvida deliberativa). Nao bloqueia nem gate nenhuma transicao. A entrega e canonizavel via `/canonize` quando o operador quer que vire ancora empirica.
+## Posição no pipeline
 
-## Referencias
+Capacidade **transversal opt-in**, principalmente na fase de **briefing** (mas invocável a qualquer momento — inclusive na modelagem quando surge uma dúvida deliberativa). Não bloqueia nem gate nenhuma transição. A entrega é canonizável via `/canonize` quando o operador quer que vire âncora empírica.
+
+## Referências
 
 - Agente acionado: `agents/briefing/briefing-council.md`.
-- Skill protocolar canonica (fonte da verdade): `skills/council-archetypes/SKILL.md`.
-- Skill irma (arquetipo fixo): `skills/council-idea/SKILL.md`.
-- Skill irma (canonizacao): `skills/canonize/SKILL.md`.
-- Protocolos: `_core/CORE_FOLDER_PROTOCOL.md`, `_core/EMPIRICAL_PROTOCOL.md`, `_core/SUBSTRATE_FILENAME_PROTOCOL.md`.
+- Skill protocolar canônica (fonte da verdade): `skills/council-archetypes/SKILL.md`.
+- Skill irmã (canonização): `skills/canonize/SKILL.md`.
+- Protocolos: `_core/CORE_FOLDER_PROTOCOL.md`, `_core/EMPIRICAL_PROTOCOL.md`, `_core/TIMESTAMP_PROTOCOL.md`.
 
 ARGUMENTS: $ARGUMENTS

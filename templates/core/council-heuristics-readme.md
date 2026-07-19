@@ -1,29 +1,67 @@
-# heuristics/ — metodologia do conselho ({request_title})
+---
+core_artifact_id: council-{assunto-slug}-{council_run_id}-council-index-{nanoid}
+canonical_topic: "council"
+type: core_artifact
+core_kind: freeform
+file_kind: council_index
+council_run_id: "{council_run_id}"
+request_target:
+  assunto_slug: "{assunto-slug}"
+  request_statement: "{a solicitação em uma frase}"
+  source_anchor: "{briefing/parts/...#secao | core/product-vision/...#secao | null}"
+immutable_run: true
+non_binding_upstream: true
+delivery_refs: []
+created_at: "{timestamp}"
+last_updated_at: "{timestamp}"
+briefing_version_at_creation: "{briefing_version}"
+briefing_version_at_last_update: "{briefing_version}"
+pointed_from_briefing: false
+pointed_from_anchors: []
+---
 
-> **Este e o `AGENTS.md` da pasta `heuristics/`** (arquivo real; `CLAUDE.md` e symlink relativo -> `AGENTS.md`).
-> **Materializado por:** `briefing-council` ({council | council_idea}).
-> **Skill protocolar canonica fonte:** `council-archetypes`.
+# {request_title} — índice da rodada
 
-## O que e esta pasta
+> **Este é o `_council.md`** — o índice desta rodada do Council (NÃO há `AGENTS.md`; o `_council.md` é o substrato-índice, evitando o guard `substrate_filename_violation`).
+> **Materializado por:** `briefing-council`.
+> **Skill protocolar canônica fonte:** `council-archetypes`.
+> **Briefing fonte:** v{briefing_version}. **Estado:** pré-canonical (`pointed_from_briefing: false`). **Data:** {timestamp}.
 
-Esta pasta e **a metodologia** com que a entrega (na pasta-pai, a raiz do request) foi produzida — NAO e a entrega. Contem:
+## Solicitação
 
-- **`_council-archetype.md`** — o **motor**: o arquetipo do conselho (personas + heuristica de cada uma + universo taxonomico + frameworks canonicos + metodologia que as liga).
-- **`persona-NN-{nome}.md`** — a solicitacao vista **pela lente de cada persona**, uma por persona projetada.
-- **`_panorama.md`** — a **visao integrada** adicional, alem das personas (convergencias, tensoes/desacordos, angulo mais forte, maior ponto cego coletivo, leitura integrada). E o insumo direto da entrega.
+{solicitação normalizada — o que foi pedido, critério de sucesso, restrições, fora de escopo}.
 
-## A entrega NAO esta aqui
+## Estrutura da rodada
 
-A **entrega** — a resposta efetiva a solicitacao — vive na **raiz do request** (a pasta-pai `../`). Esta pasta so documenta como se chegou la.
+Esta rodada tem duas camadas:
 
-## Personas deste conselho
+- **A metodologia vive em `heuristics/`** (estável na rodada) — o arquétipo do conselho, as respostas de cada persona-lente e o panorama. É o rastro de COMO as entregas foram produzidas.
+- **As entregas vivem em pastas `delivery-{run-id}/`** (append-only) — cada entrega é a resposta efetiva à solicitação. A mesma `heuristics/` pode gerar várias entregas datadas.
 
-| # | Persona | Lente | Frameworks ancora |
+## Roster de personas (em `heuristics/`)
+
+| # | Persona | Lente | Frameworks âncora |
 |---|---------|-------|-------------------|
 | 01 | {nome} | {lente} | {frameworks} |
 | NN | {nome} | {lente} | {frameworks} |
 
-## Regra bidirecional (IMPORTANTE)
+| Arquivo de metodologia | O que é |
+|---------|---------|
+| `heuristics/_council-archetype.md` | O arquétipo projetado — personas, metodologia, universo taxonômico, frameworks |
+| `heuristics/persona-NN-{nome}.md` | A solicitação vista pela lente de cada persona |
+| `heuristics/_panorama.md` | A visão integrada (convergências, tensões, ângulo mais forte, ponto cego coletivo) |
 
-- Alteracao pedida **nesta metodologia** (arquetipo/persona/panorama) -> deve ser **re-destilada na entrega** (raiz do request).
-- Alteracao pedida **na entrega** -> deve ser **projetada aqui** (arquetipo/persona/panorama afetados).
+## Ledger de deliveries (`delivery_refs`)
+
+| Delivery (run-id) | Pasta | O que é |
+|-------------------|-------|---------|
+| `{delivery_run_id}` | `delivery-{delivery_run_id}/` | {descrição da entrega} |
+
+## Regra append-only (IMPORTANTE)
+
+- A `heuristics/` é **estável na rodada**. Nova entrega usando esta metodologia ⇒ **nova** pasta `delivery-{novo-run-id}/` (reusa a `heuristics/`); nunca muta uma entrega passada.
+- Mudança **material** da metodologia (novas personas, frameworks diferentes) ⇒ **nova rodada** `{assunto-slug}-{novo-run-id}/`, não edição in-place.
+
+## Canonização
+
+Esta rodada nasce **pré-canonical** (`pointed_from_briefing: false`). Canonizável via `/canonize core/council/{assunto-slug}-{run-id}/...` (uma entrega ou a rodada) quando estabilizada, para virar âncora empírica no briefing.

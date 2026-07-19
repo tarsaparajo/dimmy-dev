@@ -542,6 +542,42 @@ Alem dos arquetipos A-M (que cobrem temas empiricos genericos), v1.21.0 introduz
 
 **Quando usar:** **depois de `/architecture-vision`** (a decupagem vive dentro do macro), quando o briefing/visao nomeia uma feature/algoritmo de substancia tecnica nao-trivial. **NAO entra na cadeia linear** `/harness -> /system-planes -> /data-vision -> /devops -> /security` (e per-feature, nao postura transversal). Distinto do `completeness-audit` (auditor, defere o "como") e do `architecture-vision` (macro, o produto inteiro). Um produto tem UMA architecture-vision e MUITAS solution-designs.
 
+### canonical_topic: `component_orchestration` (v1.62.0+)
+
+**Pasta canonica:** `core/component-orchestration/{process}/` (namespace per-processo; cada processo ponta-a-ponta tem subpasta `{process}/` com rodadas datadas imutaveis `component-orchestration-{run-id}/`: `_component-orchestration.md` (o mapa O1-O5) + anexo `_stack-signals.md` + `parts/` se P19). O `canonical_topic` da pasta `component-orchestration/` e remapeado para `component_orchestration`.
+
+**Agente materializador:** `component-orchestration-writer` (acionado via skill `/component-orchestration`).
+
+**Skill de metodologia:** `component-orchestration-method` (`non_user_invocable`, os 5 stages O1 decomposicao de componentes / O2 grafo de orquestracao / O3 contratos de dados por edge / O4 camada de controle (guards + retry + erro + HITL) / O5 modelo de estado do processo (saga + compensacoes) + `_stack-signals.md` + deferral ao DAG + verificacao). **Bibliotecas reusadas:** `solution-design-method` (disciplina de decupagem S2: io_contract + invariantes), `deepen-opacity-classes` (card P0/P1/P2 + deferral), `foresight-presentation` (invariantes schema-first).
+
+**Schema:** `schemas/core/component-orchestration-artifact-schema.md`.
+
+**Templates:** `templates/core/component-orchestration-readme.md` + `-map.md` + `-stack-signals.md`.
+
+**Lentes consumidoras:** **primaria** Lente 13 (Orchestration) — consumo **whole-substrate** (todos os mapas de processo canonizados sao territorio de orquestracao), como architecture-vision. **Secundarias (quando aplicavel):** Lente 11 (Events — saga coreografada/outbox), Lente 4 (Behavior — maquina de estado do processo), Lente 1 (Domain — componentes = bounded contexts), Lente 22 (Systems — fluxos E2E/resiliencia). Finding de consumo `component_orchestration_canonical_not_consulted` no `wave-reviewer §5.12`.
+
+**Canonization:** `/canonize core/component-orchestration/{process}/`. **Doutrina non_binding_upstream:** o mapa e verdade de decomposicao **product-wide nao-vinculante** (`non_binding_upstream: true`) — pre-monta a saga cross-componente mas NUNCA congela decisao nem modela a orquestracao (isso e a Lente 13). Um eixo de coordenacao/saga/granularidade-de-maquina-de-estado e **deferido** (`deferred_axes[]`), nao decidido (P3). Cego a stack (broker/engine no anexo `_stack-signals.md`). Nao-rivalidade: consulta `core/architecture-vision/` para os bounded contexts (nao redesenha a topologia); referencia planes/harness quando um passo cruza fronteira/e agentico.
+
+**Quando usar:** **depois de `/architecture-vision`** (contra o briefing, que ja tem bounded contexts), quando o produto tem um processo de negocio multi-passo cross-componente (ex.: compra online = validar pedido -> verificar estoque -> processar pagamento -> gerar nota -> organizar entrega -> confirmar, com a entrega gated pelo pagamento aprovado). **NAO entra na cadeia linear** `/harness -> ... -> /security` (e decomposicao product-wide, nao postura transversal). Distinto do `solution-design` (per-feature, algoritmo dentro de UM componente) e do `architecture-vision` (topologia macro estatica) — este mapeia a **saga dinamica** ENTRE componentes.
+
+### canonical_topic: `council` (v1.62.0+)
+
+**Pasta canonica:** `core/council/` — topic dedicado datado (elevado de folder livre em v1.62.0). Rodada `{assunto-slug}-{run-id}/` (assunto-slug descritivo, SEM 'council'): indice `_council.md` (file_kind `council_index`) + subpasta `heuristics/` (a metodologia, **estavel na rodada**: `_council-archetype.md` + `persona-NN-{nome}.md` + `_panorama.md`) + uma pasta `delivery-{run-id}/` por entrega (**append-only**; a mesma `heuristics/` pode gerar varias entregas datadas). **Sem remap** — pasta `council/` == canonico (como `security`); o hook deriva `canonical_topic = "council"` direto.
+
+**Agente materializador:** `briefing-council` (acionado via skill `/council`; ponto de partida unico dinamico — o Good-Idea Council fixo `/council-idea` foi descontinuado em v1.62.0, redundante depois dos tribunais).
+
+**Skill de metodologia:** `council-archetypes` (`non_user_invocable`, filosofia + projecao dinamica de personas cirurgicas ortogonais com angulo adversarial + foresight prompts + anti-padroes + gramatica da mini-pipeline + anatomia da rodada datada).
+
+**Schema:** `schemas/core/council-artifact-schema.md`.
+
+**Templates:** `templates/core/council-readme.md` (README do topic) + `council-heuristics-readme.md` (indice `_council.md` da rodada) + `council-persona.md`.
+
+**Lentes consumidoras:** nenhuma mandatoria. Council e **ancora empirica generica** — deliberacao sob demanda, nao uma postura que as lentes precisem ler; **sem** finding de consumo no `wave-reviewer §5.12` (divergencia deliberada dos tribunais/solution-design).
+
+**Canonization:** `/canonize core/council/{assunto-slug}-{run-id}/...` (uma entrega ou a rodada). **Doutrina:** `non_binding_upstream: true` + `immutable_run: true`; rodadas datadas imutaveis; disciplina append-only (nova entrega ⇒ nova pasta `delivery-{run-id}/`; nova metodologia ⇒ nova rodada). Indice `_council.md` em vez de `AGENTS.md` (evita `substrate_filename_violation`).
+
+**Quando usar:** capacidade **transversal opt-in**, principalmente em briefing (mas a qualquer momento). Projeta um conselho de personas-lente sob medida para **produzir** uma entrega (copy, naming, pricing, fluxo, julgamento de ideia). Distinto dos tribunais (roster fixo que **critica** um substrato) e da familia transversal (posture designers de catalogo fixo).
+
 ### canonical_topic: `devops_architecture` (v1.44.0+)
 
 **Pasta canonica:** `core/devops/` (forma flat: `README.md` + 5 globais `_decisions-pre-gate.md` / `_platform-signals.md` / `_delivery-invariants.md` / `_pipeline-map.md` + 1 doc por dominio aplicavel `{domain}.md`; subpasta `domains/{id}/` opcional quando denso).

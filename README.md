@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.61.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.62.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -35,13 +35,23 @@ Briefing → Modeling (9 ondas + 2 gates) → SDD → Implementing → Evolving
 
 | Fase | O que faz | Agentes |
 |------|-----------|---------|
-| **Briefing** | Captura a visão do produto + auditoria de profundidade (`/deepen`) + capacidades transversais (Product/Architecture Vision, **Solution Design**, Harness, System Planes, Data Vision, DevOps, Security, grupo de Design) + loops de crítica/completude (Product/Architecture Tribunal, Completeness Audit). | 22 |
+| **Briefing** | Captura a visão do produto + auditoria de profundidade (`/deepen`) + capacidades transversais (Product/Architecture Vision, **Solution Design**, **Component Orchestration**, Harness, System Planes, Data Vision, DevOps, Security, grupo de Design) + loops de crítica/completude (Product/Architecture Tribunal, Completeness Audit) + deliberação sob medida (Council). | 23 |
 | **Modeling** | 32 lentes em 9 ondas + 2 decision gates. | 37 |
 | **SDD** | Spec-Driven Development: specs, planos, tasks. | 4 |
 | **Implementing** | Execução test-first (TDD) + Eval-Driven Development (EDD) + materialização de entrega (DevOps). | 7 |
 | **Quality** | Revisão de ondas e specs + ciclo de QA estruturado. | 5 |
 | **Evolving** | Features, fixes e ajustes com propagação controlada. | 3 |
 | **Transversal** | Brain, Git, grafo, init, migração e auto-melhoria. | 12 |
+
+### Estágios da pipeline (visão macro)
+
+| # | Fase | Conteúdo macro |
+|---|------|----------------|
+| 1 | **Briefing** | Product/Architecture Vision · Harness · System Planes · Data · DevOps · Security · grupo Design · Tribunais · Completeness · Solution Design · Component Orchestration · Council · `/deepen` → `/canonize` → **`/readiness`** (portão para a modelagem) |
+| 2 | **Modeling** | 9 ondas (wave-0..wave-8) · 32 lentes · cada onda: DAG → lentes → Wave Review · Phase 2 = 15 lentes. Gates internos: **Architecture Gate** após Onda 1 (congela a forma) · **Stack Gate** após Onda 7 (congela a matéria) |
+| 3 | **SDD** | Spec-Driven Development: Spec → Plan → Task + Spec Review |
+| 4 | **Implementation** | orchestrator → enrich (frontend/backend) → TDD/EDD/DevOps → reviewer (fidelity gaps) → QA |
+| 5 | **Evolution** | branches · propagação controlada · `/evolve-briefing` |
 
 ### Pipeline de modelagem
 
@@ -79,11 +89,15 @@ Antes da modelagem, capacidades **transversais opt-in** expandem e definem o pro
     tese + léxico        marca       telas           personalidade visual
     -> core/product-defense/ · core/brand/ · core/wireframes/ · core/art-direction/
 
-  Loops de crítica/completude (opt-in, sobre a visão/arquitetura antes de /canonize):
-    /product-tribunal       autarquia de produto & negócio critica a visão      -> core/product-tribunal/
-    /architecture-tribunal  autarquia técnica critica o design agêntico/sistema  -> core/architecture-tribunal/
-    /completeness-audit     acha o essencial-mas-ausente + elicita requisitos    -> core/completeness-audit/
-    /solution-design        decupa a solução técnica de uma feature (viab→arq→algo→spec) -> core/solution-design/{capability}/
+  Loops de crítica/completude/decomposição (opt-in, sobre a visão/arquitetura antes de /canonize):
+    /product-tribunal        autarquia de produto & negócio critica a visão        -> core/product-tribunal/
+    /architecture-tribunal   autarquia técnica critica o design agêntico/sistema    -> core/architecture-tribunal/
+    /completeness-audit      acha o essencial-mas-ausente + elicita requisitos      -> core/completeness-audit/
+    /solution-design         decupa a solução técnica de uma feature (viab→arq→algo→spec) -> core/solution-design/{capability}/
+    /component-orchestration mapeia a saga cross-componente de um processo           -> core/component-orchestration/{process}/
+
+  Deliberação sob medida (opt-in, a qualquer momento):
+    /council                 projeta um conselho de personas-lente p/ uma entrega   -> core/council/{assunto}-{run-id}/
 
   ═══ cada uma destilada no briefing via /canonize ═══
                         ↓
@@ -104,7 +118,13 @@ Antes da modelagem, capacidades **transversais opt-in** expandem e definem o pro
 
 **Front-end** (grupo de Design, via `/design`): `/product-defense → /brand → /wireframes → /art-direction` — veste marca e experiência antes da modelagem de UI (Lentes 5/6/7/31); `/art-direction` carrega um contrato de fidelidade que a implementação honra.
 
-**Crítica / completude** (opt-in, sobre a visão/arquitetura, antes de `/canonize`, não bloqueiam transição): `/product-tribunal` (produto & negócio) e `/architecture-tribunal` (técnica) contestam com veredito de prontidão; `/completeness-audit` acha o essencial-mas-ausente; `/solution-design` decupa uma feature (viabilidade → arquitetura → algoritmo → spec), consumido pelas Lentes 4/10/13 após `/canonize`.
+**Opt-in, fora do espinho linear** (a qualquer momento, não bloqueiam transição):
+
+- **Deliberação:** `/council` — projeta um conselho de personas-lente sob medida para produzir uma entrega (copy, naming, pricing, fluxo, julgar uma ideia) → `core/council/`.
+- **Crítica:** `/product-tribunal` (produto & negócio) e `/architecture-tribunal` (técnica) contestam a visão/arquitetura com veredito de prontidão; `/completeness-audit` acha o essencial-mas-ausente + elicita requisitos.
+- **Decomposição:** `/solution-design` decupa **uma feature** (viabilidade → arquitetura → algoritmo → spec) → `core/solution-design/{capability}/`; `/component-orchestration` mapeia **um processo** cross-componente (componentes → ordem → dados → guards/retry → estado) → `core/component-orchestration/{process}/`.
+
+> `/solution-design` (per-feature) e `/component-orchestration` (per-processo, product-wide) rodam **contra o briefing** — que a essa altura já tem os bounded contexts e absorveu a visão — **depois de `/architecture-vision`**; ambos alimentam a modelagem após `/canonize` (Lentes 4/10/13 e 13/11/4/1/22), sem congelar. Os tribunais e o `/completeness-audit` rodam sobre a visão/arquitetura, antes de `/canonize`.
 
 ### Pipeline de implementação
 
@@ -278,11 +298,11 @@ Toda verdade que o código será cobrado entra já no tempo de spec — direçã
 | `/deepen` | Auditoria de profundidade do briefing — detalha o que já existe e captura decisões de produto implicitamente abertas antes da modelagem. |
 | `/radar` | Cobertura do briefing vs. ondas de modelagem. |
 | `/readiness` | Avalia prontidão para a próxima transição de fase. |
-| `/council` | Projeta um conselho sob medida de personas-lente para responder a uma solicitação. |
-| `/council-idea` | Good-Idea Council — arquétipo fixo dos 5 conselheiros para julgar uma ideia. |
+| `/council` | Projeta um conselho sob medida de personas-lente para responder a uma solicitação (copy, naming, pricing, fluxo, julgar uma ideia) — rodadas datadas em `core/council/{assunto-slug}-{run-id}/` (`heuristics/` estável + entregas em `delivery-{run-id}/`). |
 | `/product-vision` | Escreve um documento de visão de produto ponta a ponta em `core/product-vision/` (etapa opcional antes do briefing). |
 | `/architecture-vision` | Escreve a visão arquitetural que cobre a visão de produto em `core/architecture-vision/` — cruza 9 Harness Dimensions × 14 Integration Planes por bounded context, no nível de papel ubíquo, sem congelar stack (opcional, após `/product-vision`, antes de `/harness`). |
 | `/solution-design` | Decupa a solução técnica de uma feature/algoritmo (S1 viabilidade → S2 arquitetura da solução → S3 algoritmo → S4 spec técnica) em `core/solution-design/{capability}/` — per-feature, cego a stack, não-vinculante (opcional, após `/architecture-vision`). |
+| `/component-orchestration` | Mapeia a saga de negócio cross-componente de um processo ponta-a-ponta (O1 componentes → O2 orquestração → O3 dados por edge → O4 guards/retry/erro/HITL → O5 estado + compensações) em `core/component-orchestration/{process}/` — product-wide, per-processo, cego a stack, não-vinculante; consumido pela Lente 13 (opcional, após `/architecture-vision`). |
 | `/product-tribunal` | Product Tribunal — conselho canônico fixo de 7 autoridades sênior de produto & negócio (a autarquia) que critica um substrato materializado (default `core/product-vision/`) em rodadas datadas em `core/product-tribunal/`; loop crítico opt-in antes de `/canonize` (v1.55.0+). |
 | `/abstraction-foresight` | Decide quais abstrações estratégicas materializar antes do DAG da onda. |
 | `/abstraction-protocol` | Consulta a taxonomia canônica de abstração. |

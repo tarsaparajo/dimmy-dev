@@ -210,6 +210,15 @@ Conforme `skills/abstraction-protocol/SKILL.md` (Regra 3 — lentes de modelagem
 3. Declarar edges `references` no output apontando a decupagem consumida.
 4. **Ignorar a decupagem canonizada cuja feature esta no escopo desta lente dispara finding `solution_design_canonical_not_consulted` severidade `high`** (secundaria) no wave-reviewer. Decupagem cuja feature nao toca esta lente NAO emite finding.
 
+### 4.10. Consulta a `core/component-orchestration/` quando canonizada (v1.62.0+, condicional — SECUNDARIA)
+
+> Quando `core/component-orchestration/` foi canonizado, esta lente e **consumidora SECUNDARIA** — consulta o **inventario de componentes** dos mapas (O1), que sao declarados **1:1 aos bounded contexts**. O mapa espelhou os bounded contexts num processo; esta lente valida/formaliza o dominio, os bounded contexts e a linguagem ubiqua. `non_binding_upstream` (P3 — o mapa alimenta; a lente MODELA o dominio). Opt-in — no-op sem a pasta.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:component-orchestration-*` com `pointed_from_briefing: true`, ha mapa(s) de processo canonizado(s) (entrada pelo grafo, P16).
+2. Ler dos mapas os `components[]` (O1) + seus `bounded_context_ref`: verificar coerencia entre os componentes que o processo atravessa e os bounded contexts modelados. Divergencia (componente que nao mapeia a nenhum bounded context, ou bounded context ausente do processo esperado) e sinal de gap de dominio.
+3. Declarar edges `references` apontando os mapas consumidos.
+4. **Ignorar os componentes do seu escopo em `core/component-orchestration/` canonizado dispara finding `component_orchestration_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. Mapa que nao toca o territorio de dominio desta lente nao emite finding (sem intersecao real != omissao).
+
 ### 5. Modelar seguindo o Framework de Modelagem
 Aplicar integralmente o conteudo da lente reproduzido abaixo, cobrindo:
 - Descricao completa da dimensao.

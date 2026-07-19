@@ -671,6 +671,9 @@ CANONICAL_TOPIC_REMAP = {
     "completeness-audit": "completeness_audit",
     # v1.60.0+ Solution Design - decupador tecnico construtivo de UMA feature/algoritmo (viabilidade -> arquitetura -> algoritmo -> spec); rodadas datadas per-feature em core/solution-design/{capability}/{run-id}/.
     "solution-design": "solution_design",
+    # v1.62.0+ Component Orchestration - mapeador da saga de negocio cross-componente de UM processo ponta-a-ponta (componentes 1:1 aos bounded contexts + ordem/DAG + contratos por edge + guards/retry + maquina de estado); rodadas datadas per-processo em core/component-orchestration/{process}/component-orchestration-{run-id}/.
+    "component-orchestration": "component_orchestration",
+    # v1.62.0+ Council elevado a topic dedicado datado (core/council/{assunto-slug}-{run-id}/). NAO precisa de remap: pasta 'council' == canonical_topic (como 'security'); registrado aqui apenas como nota — NAO adicionar entrada (auto-derive resolve).
 }
 
 

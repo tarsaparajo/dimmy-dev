@@ -176,6 +176,16 @@ Voce e o agente da Lente 13 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 3. Declarar edges `references` no output apontando a decupagem consumida.
 4. **Ignorar a decupagem canonizada cuja feature esta no territorio desta lente dispara finding `solution_design_canonical_not_consulted` severidade `critical`** (primaria) no wave-reviewer. Decupagem cuja feature nao toca esta lente NAO emite finding (sem intersecao real != omissao).
 
+### 4.10. Consulta a `core/component-orchestration/` quando canonizada (v1.62.0+, condicional, whole-substrate — PRIMARIA)
+
+> Quando o projeto materializou e **canonizou** o mapa de orquestracao de um processo via `/component-orchestration` + `/canonize`, esta lente e a **consumidora PRIMARIA** — o mapa ja decompos o processo em componentes (1:1 aos bounded contexts) e desenhou a saga (ordem de execucao, dados por edge, guards condicionais, retry/erro, maquina de estado + compensacoes). Esta lente e quem formaliza esse mapa como orquestracao executavel modelada. Consumo **whole-substrate** (como `core/architecture-vision/`, §4.5): **TODOS** os mapas de processo canonizados sao territorio de orquestracao — a lente consome cada um. `non_binding_upstream` (P3 — o mapa alimenta; a lente MODELA; ADR de gate que diverge prevalece; eixo de coordenacao/saga/estado ja vem deferido em `deferred_axes[]`). Opt-in — sem `core/component-orchestration/`, no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:component-orchestration-*` com `pointed_from_briefing: true`, ha mapa(s) de processo canonizado(s) (entrada pelo grafo, P16).
+2. **Ler TODOS os mapas de processo canonizados** (`_component-orchestration.md` de cada `{process}/{run-id}/`): os componentes + a espinha da saga (O2) + os contratos de dados por edge (O3) + a camada de controle (O4: guards/retry/erro/HITL) + a maquina de estado (O5: estados/transicoes/compensacoes) + o `coordination_lean` (nao-vinculante). Modelar workflows, sagas, HITL e retry policies **sobre** cada mapa.
+3. Respeitar `deferred_axes[]`: os eixos de coordenacao/saga/estado que o mapa deferiu sao **decididos por esta lente** (via `_dag.md`), nao herdados como decisao — o mapa entrega a decomposicao observada, a lente MODELA a orquestracao.
+4. Declarar edges `references` no output apontando os mapas consumidos.
+5. **Ignorar QUALQUER mapa de processo canonizado dispara finding `component_orchestration_canonical_not_consulted` severidade `critical`** (primaria, whole-substrate) no wave-reviewer. Todos os mapas sao territorio desta lente.
+
 ### 5. Modelar seguindo o Framework de Modelagem
 Aplicar integralmente o conteudo da lente reproduzido abaixo, cobrindo:
 - Descricao completa da dimensao.
