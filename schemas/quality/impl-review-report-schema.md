@@ -1,7 +1,7 @@
 # Schema: Impl Review Report (Relatorio de Revisao de Implementacao)
 
 **Tipo:** Schema de saida estruturada
-**Consumidores:** skill `/review`, agente `impl-reviewer` (produtor), agente `impl-orchestrator` (le o veredito para o loop de correcao), skills `/readiness launch` (dimensao Reviews) e `/status` (ultimo veredito por delivery), `self-improve` (analise agregada de padroes de fidelity gap)
+**Consumidores:** skill `/review`, agente `impl-reviewer` (produtor), agente `impl-orchestrator` (le o veredito para o loop de correcao), skills `/readiness launch` (dimensao Reviews) e `/status` (ultimo veredito por delivery), `self-improve` (analise agregada de padroes de fidelity gap), `gap-radar` (v1.61.0+ — le `drift_detected[]` como fonte persistida de `brain_code_alignment`)
 **Fase:** Implementing (post-executor, pre-QA)
 **Catalogo canonico de EdgeType:** `schemas/_graph/edge-schema.md`
 
@@ -66,7 +66,8 @@ reviews:
                                       #     storybook_coverage_gap, storybook_catalog_bypass, responsive_fidelity_gap,
                                       #     content_fidelity_gap, i18n_externalization_gap, stack_fidelity_gap,
                                       #     validation_evidence_missing, blocked_without_reason, acceptance_criteria_unmapped,
-                                      #     over_engineering, under_implementation
+                                      #     over_engineering, under_implementation, code_shape_fidelity_gap (v1.60.0),
+                                      #     data_fidelity_gap (v1.60.0), architecture_gate_fidelity_gap (v1.61.0)
         severity: critical | high | medium | low | info
         blocking: boolean             # default true se severity=critical
         summary: string
@@ -91,6 +92,12 @@ reviews:
         finding_ref: "finding-{seq}"
         expires_at: "<iso-timestamp>" # at + 14 dias
         status: active | expired
+    drift_detected:                   # v1.61.0+ — home persistido do drift codigo<->Brain (Rota 4); antes so vivia no turno da revisao
+      - brain_artifact: string        # anchor da lente/spec/ADR que divergiu (relativo ao Brain root)
+        code_ref: string              # arquivo/simbolo do app que divergiu
+        drift_kind: code_ahead_of_spec | spec_ahead_of_code | lens_level_divergence
+        proposed_route: route_4 | evolving_router   # route_4 = atualizar spec dentro da lente; evolving_router = divergencia a nivel de lente (P3)
+        rota4_proposal_ref: string | null           # link a proposta de atualizacao quando levantada
 
 verdict: aprovado | requer_correcao | requer_atualizacao_spec   # espelho do veredito da ULTIMA entrada de reviews[]
 
@@ -123,6 +130,7 @@ Apos o YAML, corpo livre com:
 5. **Veredito → ciclo:** `requer_correcao` exige `correction_items[]` nao-vazio; `aprovado` exige `acceptance_criteria_coverage.unmapped` vazio **E** `validation_evidence_read.tdd != failed` (quando a task tem `tests_required`).
 6. **Reverse link:** apos gravar, `/review` invoca `/brain-map reverse-link-only --target reviews/impl/{task-id}.md` (e `--target reviews/branches/{slug}/impl/{task-id}.md` em branch).
 7. **Consumo no go-live:** `/readiness launch` (dimensao Reviews) agrega este relatorio quando o ultimo `verdict != aprovado` OU ha finding `critical` sem override ativo dentro do TTL.
+8. **`drift_detected[]` (v1.61.0+):** quando o reviewer detecta divergencia codigo<->Brain (Rota 4), registra em `drift_detected[]` da entrada de review — `route_4` (correcao dentro da lente ja modelada) ou `evolving_router` (divergencia a nivel de lente, P3, nunca preenchida no review). E o **home persistido** do drift que antes so vivia no turno; o `gap-radar` (`brain_code_alignment`) le esta lista em vez de re-derivar por Glob a cada scan.
 
 ---
 

@@ -1,6 +1,6 @@
 {
   "name": "dimmy-dev",
-  "version": "1.60.0",
+  "version": "1.61.0",
   "description": "Sistema operacional de documentacao, evolucao arquitetural e implementacao de codigo — agente schema-driven e spec-driven, MULTI-PROVIDER (Claude Code + OpenCode + Codex CLI + Antigravity). Substrato universal AGENTS.md + CLAUDE.md (symlink) com hook provider-agnostico; pipeline briefing -> modelagem em ondas (32 lentes) -> gates de arquitetura e stack -> SDD -> implementacao; grafo do Brain materializado; Harness Engineering, Static Code Quality, Strategic Mapping e Security Posture como capacidades transversais. Historico de versoes e changelog em CHANGELOG.md; versao corrente no arquivo VERSION.",
   "author": {
     "name": "Tarsa Parajo",

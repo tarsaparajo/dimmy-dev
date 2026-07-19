@@ -63,7 +63,7 @@ Tasks sem ancoras validas, sem path-anchor canonico ou com EdgeType invalido sao
 >
 >   Prosseguir? (s/N)
 >   ```
-> - Se prosseguir: marcar `evidence.graph_snapshot.external_edit_warned: true` no log de orquestracao.
+> - Se prosseguir: marcar `implementation_record.run_context.external_edit_warned: true` no task file corrente (v1.61.0+ — antes apontava para um "log de orquestracao" inexistente).
 > - Se `(now - timestamp) >= 24h`: tratar como informativo.
 > - Cachear `external_edit_warned: true` por sessao.
 

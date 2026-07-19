@@ -68,7 +68,7 @@ Voce e o agente executor de tasks do plugin Dimmy Dev. Sua funcao e escrever cod
 >
 >   Prosseguir? (s/N)
 >   ```
-> - Se prosseguir: marcar `evidence.graph_snapshot.external_edit_warned: true` no log de execucao da task.
+> - Se prosseguir: marcar `implementation_record.run_context.external_edit_warned: true` no task file (v1.61.0+ — registro auditavel; antes apontava para um "log de execucao da task" inexistente).
 > - Se `(now - timestamp) >= 24h`: tratar como informativo.
 > - Cachear `external_edit_warned: true` por sessao.
 
@@ -117,7 +117,7 @@ Antes de iniciar a implementacao da task:
 
 4. **Validar TTL de overrides ativos.** Para cada `user_override` em findings critical:
    - Se `now >= expires_at`: tratar como `override_expired_at_implementation` — bloquear com mensagem `O override do finding {id} expirou em {expires_at}. Re-rodar /spec-review para reavaliar ou renovar override.`. Severidade `critical`.
-   - Se `now < expires_at`: prosseguir, mas registrar no log operacional da task que esta operando sob override ativo (auditavel).
+   - Se `now < expires_at`: prosseguir, mas registrar em `implementation_record.run_context.overrides_operated_under[]` (finding_ref + expires_at + operated_at) no task file — o registro **auditavel** de operar sob override ativo (v1.61.0+ — antes prometido "no log operacional da task" sem schema nem writer).
 
 5. **Caso especial: branch_intent_drift.** Se algum override ativo cobre finding `branch_intent_drift critical`, alertar o usuario (warning informativo, nao bloqueante) que a task esta tocando area declarada `out_of_scope` da branch e exibir o trecho do override + intent.
 
@@ -151,6 +151,7 @@ Quando a task toca **componente agentico ou de infraestrutura** — detectado po
 - **as partes relevantes de `core/architecture-vision/`** — a visao arquitetural macro (quando canonizada) que ja narrou o mandato do agente, a especificacao do system prompt, os handoffs e o fluxo pelos planes; serve de contexto de fidelidade (macro, `non_binding_upstream`).
 - **os `core/security/{domain}.md` aplicaveis (v1.45.0+)** — as medidas P0/P1 dos dominios de seguranca que a superficie toca + `_transversal-invariants.md`; a implementacao materializa os controles declarados. Consultar `security-production-protocol` para o repertorio de controle concreto.
 - **os `core/data-vision/{domain}.md` aplicaveis (v1.46.0+)** — as medidas P0/P1 dos dominios de dados que a superficie toca + `_boundary-map.md`; a implementacao materializa o substrato/analytics conforme a postura declarada, **respeitando o contrato de fronteira** (o transporte de evento e da Lente 11/planes; a protecao/PII e do security; a mecanica de dados e do devops — nao re-owna).
+- **a prova empirica generica canonizada (v1.61.0+)** — quando a slice-spec carrega `transversal_bindings.empirical[]` (prova de `/empirical`, topicos `empirical_proof`/`freeform`), ler o artefato **bruto** de `empirical[].anchor_to[]` (via grafo, `node_index` `canonical_topic in {empirical_proof, freeform}` + `pointed_from_briefing: true`): o payload validado, os seletores reais, os fluxos provados em campo. Ate v1.60.0 a prova generica chegava so como constraint parafraseado no `acceptance_criteria`; o artefato bruto e o exemplo real contra o qual o codigo se materializa. Precedencia de stack respeitada (constrange a **forma**, nao a **tecnologia**).
 
 E consultar as skills protocolares de producao para o **como**: `skills/harness-production-protocol/SKILL.md` (loop agentico, guardrails, retries/idempotencia, caching, memoria, observabilidade), `skills/system-planes-production-protocol/SKILL.md` (filas duraveis, DLQ, backpressure, event backbone, tenancy, timeouts, deploy) e `skills/security-production-protocol/SKILL.md` (authn/sessao, headers/CSP, rate-limit, sandbox, secrets, RLS, audit). Para dados, o `_boundary-map.md` de `core/data-vision/` orienta a fronteira; a pratica concreta de persistencia/analytics e resolvida pelas Lentes 3/26. **Para contrato de API (v1.47.0+):** quando a task produz/consome uma **fronteira de API** modelada pela Lente 12, consultar `skills/api-contract-protocol/SKILL.md` para o *como* de implementar contra o contrato — escrever o contract test (consumer-driven onde a Lente 12 exige; unilateral + adaptador anticorrupcao para terceiro imutavel), derivar o mock do spec (nunca mock a mao divergente), e respeitar a janela de coexistencia/sunset (expand-contract) em mudanca breaking. Os nomes concretos de framework sao resolvidos via Context7 no ponto de uso.
 
@@ -200,6 +201,10 @@ Quando a task materializa **conteudo escrito** — qualquer artefato cujo valor 
 
 A verificacao e do `impl-reviewer` (`stack_fidelity_gap` §3.15): tecnologia de categoria decidida divergente do ADR = `critical`; dependencia de categoria nao decidida sem ADR-local = `high`.
 
+### 1.8-bis. Rede de seguranca de fidelidade de arquitetura (v1.61.0+)
+
+Alem dos ADRs de stack (§1.8), ler o conjunto de ADRs de **`{brain}/gates/architecture/`** da track ativa (branch: `gates/branches/{slug}/architecture/` com fallback esparso ao trunk) como **contexto obrigatorio** — a forma congelada (estilo arquitetural, tenancy, mapa de superficies, organizacao de codigo, fronteiras de bounded-context). Os `adr_refs[]` da spec continuam a **rota primaria** (o `sdd-slice` ancora os ADRs de arquitetura aplicaveis); a leitura direta e a **rede de seguranca** para quando a spec nao ancorou o ADR aplicavel — simetrica a de stack, que ate v1.60.0 nao tinha par para arquitetura. Sem guard de dependencia (conceito stack-especifico): a arquitetura e honrada como forma congelada, nao gateada por import. Divergir de decisao vinculante sem ADR-local e verificado pelo `impl-reviewer §3.18` (`architecture_gate_fidelity_gap`).
+
 ### 2. Para frontend: Rota 2
 ```
 design system → tokens → componentes → hierarquia
@@ -239,6 +244,7 @@ Rodar de fato a validacao — nunca declarar "passa" sem executar:
 2. **Captura da evidencia:** registrar o resultado da ultima tentativa em `validation_evidence` no frontmatter da task (`command`, `ran_at`, `result: passed | failed`, `attempts`, `summary`) — a fonte canonica que o `impl-reviewer` le (task-schema regra 18). Ate v1.57.0 o TDD nao registrava resultado em lugar nenhum; o EDD ja persistia `evals/runs/`.
 3. **Retry contratado:** em falha, iterar ate `task.ai_agent_contract.max_attempts`. Esgotado, aplicar a `ai_agent_contract.degradation_policy`: `rollback`/`rollback_task` → devolver ao `impl-orchestrator` para gravar `status: blocked` + `blocked_reason`; caso contrario, parar e pedir revisao humana (default — nunca improvisar, ver Cuidados). Registrar `attempts` real na evidencia.
 4. **Fronteira estocastica:** a validacao de componente de LLM/agente e do `impl-eval-executor` (evals + thresholds + eval-report), nao deste passo — aqui so o deterministico.
+5. **Registrar o manifesto de implementacao (`implementation_record`, v1.61.0+):** junto da evidencia, gravar no frontmatter da task o **DIFF** — `implementation_record.files_touched[]` (cada arquivo do app criado/modificado/deletado + `kind`), o manifesto do que a task materializou (ate v1.60.0 so existia para bugs, no bug-log). E o **run**: `run_context.external_edit_warned` (quando o passo 0 detectou edicao concorrente) + `run_context.overrides_operated_under[]` (quando rodou sob override ativo). Consumido por `gap-radar` (`brain_code_alignment`) e `/status`. O **wiring** de producao (`wiring_materialized[]`) e gravado pelo `impl-devops` (rota paralela), nao aqui.
 
 ## Uso de MCPs
 

@@ -61,6 +61,28 @@ validation_evidence:              # null ate a task ser executada
   result: passed | failed | null  # resultado da ultima tentativa
   attempts: integer | null        # tentativas ate passar (limite: ai_agent_contract.max_attempts)
   summary: string | null          # resumo curto (ex: "42 testes, 0 falhas"; "lint 3 erros")
+
+# Registro de implementacao (v1.61.0+) — IRMAO de validation_evidence; null ate a task executar.
+# Homes duraveis de: DIFF (o que a task materializou), WIRING (o que o impl-devops materializou) e RUN/OVERRIDE (log auditavel).
+# Cada sub-campo tem escritor proprio (nenhum conflito); leitura no-op quando ausente. Resumo ancorado no Brain (P15); dado bruto do devops fica no App.
+implementation_record:
+  files_touched:                  # DIFF — escrito por impl-executor (passo 5); manifesto do que a task produziu/tocou
+    - path: string                # relativo ao app
+      change: created | modified | deleted
+      kind: code | test | config | story | migration | other
+  wiring_materialized:            # WIRING de producao — escrito por impl-devops (passo 11); subset DURAVEL do devops_execution_result transitorio
+    - path: string                # {slug}-app/infra|.github/workflows|ops/...
+      kind: iac_module | ci_workflow | cd_config | environment_config | container_build | runbook | dev_tooling
+      gates_passed: string[]      # subset de [fmt, lint, validate, plan, policy_check]
+      secrets_referenced: string[] # NOMES apenas, NUNCA valores
+      rollback_note: string | null
+      runs_persisted_at: string | null  # {slug}-app/ops/validation-runs/{ts}/ (dado bruto no App, P15)
+  run_context:                    # o log operacional AUDITAVEL do run da task
+    external_edit_warned: boolean # true se o executor/orchestrator detectou edicao externa concorrente durante o run
+    overrides_operated_under:     # registro auditavel de operar sob override ativo (o finding de spec-review coberto)
+      - finding_ref: string       # o finding cujo override cobriu a execucao
+        expires_at: string        # o TTL do override no momento da execucao
+        operated_at: string       # ISO-8601 de quando o executor rodou sob ele
 ---
 ```
 
@@ -231,3 +253,4 @@ dod:
 16. **`content_task_details` obrigatorio quando a task materializa conteudo escrito (v1.54.0+).** Quando a slice-spec ancorada declara `content_profile` nao-null e a task materializa peca de conteudo correspondente, `content_task_details` deve estar preenchido (derivado do profile da spec). Ausencia = finding `content_task_details_missing` (severidade `high`). Quando declarado: `pieces_in_scope[]` nao-vazio e subset de `content_profile.pieces[].piece_id`; `families[]` espelha as familias dessas pecas; `protocol_ref: content-writing-protocol`. Quando `human_gate_required: true` (alguma peca `legal_institutional`), o DoD da task carrega aprovacao humana explicita do texto legal + disclaimer de que nao e aconselhamento juridico — ausencia = bloqueio (P1). Pecas de familia `model_facing` que o `impl-eval-executor` materializa (goldens, rubricas, simuladores) permanecem sob `eval_task_details` para estrutura/execucao — `content_task_details` cobre a autoria do texto delas, nao as re-decide.
 17. **Ciclo de vida canonico do status (v1.58.0+).** A task transita `pending -> in_progress -> done`, com escritor canonico unico: o `impl-orchestrator`. Ao despachar a task, grava `status: in_progress`; ao concluir com DoD atendido **e** veredito de impl-review `aprovado`, grava `status: done` (o terminal que o `brain-map` conta em `deliveries_implemented`). `review`/`approved` sao rotulos intermediarios opcionais (nao obrigatorios no fluxo automatico). Qualquer parada nao-terminal grava `status: blocked` **com `blocked_reason` preenchido e persistido no task file** — os estados antes efemeros (`eval_failed`, `devops_validation_failed`, `stack_undecided`, `lens_level_divergence`, `bug_critical_subsystem`) sao agora valores de `blocked_reason`, nunca strings soltas de report. Task `blocked` sem `blocked_reason` = finding `blocked_without_reason` (severidade `high`) no impl-reviewer.
 18. **Evidencia de validacao para tasks deterministicas (v1.58.0+).** Quando `tests_required: true`, uma task so vira `done` com `validation_evidence.result: passed` preenchido pelo `impl-executor` (passo 5): o executor roda o `ai_agent_contract.validation_command` (fallback: o comando de teste/build da stack conforme ADR), captura o resultado, e persiste `command`/`ran_at`/`result`/`attempts`/`summary`. Falha repetida ate `ai_agent_contract.max_attempts` aciona a `degradation_policy` (rollback -> `status: blocked` + `blocked_reason`; ou parada com human-gate). Ate v1.57.0 o TDD nao registrava resultado em lugar nenhum (o EDD ja persistia `evals/runs/`); esta evidencia e a fonte canonica que o `impl-reviewer` le no nivel "Contra Spec de Comportamento" (antes documental, sem fonte). Task `done` com `tests_required: true` e sem `validation_evidence.result: passed` = finding `validation_evidence_missing` (severidade `high`).
+19. **`implementation_record` (v1.61.0+) — registro por task de diff/wiring/run (aditivo/opcional).** Cada sub-campo tem escritor proprio, sem conflito: o `impl-executor` (passo 5) grava `files_touched[]` (o manifesto do que a task materializou) + `run_context` (`external_edit_warned` quando detecta edicao concorrente; `overrides_operated_under[]` quando roda sob override ativo — o registro **auditavel** que a doutrina do executor prometia sem lastro ate v1.60.0); o `impl-devops` (passo 11) grava `wiring_materialized[]` (o subset **duravel** do `devops_execution_result` transitorio — o que foi wirado em producao, com `gates_passed`/`secrets_referenced`-nomes/`rollback_note`). Campos null-ate-executar; leitura no-op quando ausente. `secrets_referenced` carrega NOMES, nunca valores (segredo literal = bloqueio, mesma regra do impl-devops). Resumo ancorado no Brain (P15) — o dado bruto do devops fica no App (`ops/validation-runs/`). Consumido por `gap-radar` (`brain_code_alignment`), `/readiness launch` e `/status`.

@@ -136,7 +136,7 @@ Conforme `skills/strategic-abstraction/SKILL.md` — toda capacidade que materia
 
 ### Invariante 1 — Vocabulario canonico de mercado
 
-Termos taxonomicos consolidados em ingles (DDD, Bounded Context, TAM/SAM/SOM, Three Horizons, MoSCoW, RICE, Strangler Fig, Headless Compound, etc.). Prosa operacional em portugues sem acentos. **Nunca reinventar nomenclatura**.
+Termos taxonomicos consolidados em ingles (DDD, Bounded Context, TAM/SAM/SOM, Three Horizons, MoSCoW, RICE, Strangler Fig, Headless Compound, etc.). Prosa operacional em portugues com acentuacao completa (UTF-8, v1.61.0+). **Nunca reinventar nomenclatura**.
 
 ### Invariante 2 — Prosa densa, nao bullets soltos
 

@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.60.0
+**Versao do plugin:** v1.61.0
 
 ## Visao Geral
 
@@ -832,7 +832,7 @@ Todas as **32 lentes** seguem o **Padrao A canonico** (v1.13.0+) com duas tabela
 - `## Eixos de decisao (cross-reference)` — eixos originais do framework
 - `## Eixos novos v1.13.0+` — eixos adicionados em v1.13.0
 
-Eixos sao sincronizados bidirecionalmente entre cada `axis-cross.md` e o catalogo consolidado em `_core/DECISION_AXES_BY_LENS.md`, conforme `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`. Quando voce ou um agente adiciona um eixo em um lado, o outro lado deve ser atualizado (workflow Portal → DAG e default; DAG → Portal e hotfix com sufixo `[PORTAL_SYNC_PENDING]` ate sincronizar). **Em v1.16.0** fechou-se a divida tecnica de drift residual herdada do v1.13.0 — todas as 31 lentes pre-existentes em sincronia perfeita (1.492 eixos espelhados), drift global zero. **Em v1.23.0** Lente 32 Static Code Quality adicionada com 13 eixos novos espelhados perfeitamente entre Portal e DAG no momento da introducao. Padrao canonico consolidado: prosa operacional em portugues sem acentos + termos taxonomicos em ingles.
+Eixos sao sincronizados bidirecionalmente entre cada `axis-cross.md` e o catalogo consolidado em `_core/DECISION_AXES_BY_LENS.md`, conforme `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md`. Quando voce ou um agente adiciona um eixo em um lado, o outro lado deve ser atualizado (workflow Portal → DAG e default; DAG → Portal e hotfix com sufixo `[PORTAL_SYNC_PENDING]` ate sincronizar). **Em v1.16.0** fechou-se a divida tecnica de drift residual herdada do v1.13.0 — todas as 31 lentes pre-existentes em sincronia perfeita (1.492 eixos espelhados), drift global zero. **Em v1.23.0** Lente 32 Static Code Quality adicionada com 13 eixos novos espelhados perfeitamente entre Portal e DAG no momento da introducao. Padrao canonico consolidado: os literais de eixo do DAG sao identificadores ASCII (ver `DAG_DERIVATION_CONTRACT.md`); a prosa segue a convencao UTF-8 do plugin (v1.61.0+); termos taxonomicos em ingles.
 
 O substrato legado `_core/MODELING_FRAMEWORK.md` foi **DEPRECATED em v1.13.0** — preservado para referencia historica ate sunset em v2.0.0. Agentes de lente consultam o **Portal canonico**, nao o Framework legado.
 

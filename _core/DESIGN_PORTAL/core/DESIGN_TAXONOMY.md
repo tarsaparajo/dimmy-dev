@@ -6,7 +6,7 @@ consumed_by: [product-defense-method, brand-method, wireframe-method, art-direct
 
 # DESIGN_TAXONOMY — Vocabulario Compartilhado do Grupo de Design
 
-Vocabulario canonico consumido por TODAS as capabilities do grupo transversal de Design (Brand & Front-end). Termos taxonomicos em ingles (Principio 4 — convencoes consolidadas de mercado); prosa operacional em portugues sem acentos. Este arquivo NAO decide nada — ele da nome ao que as capabilities decidem.
+Vocabulario canonico consumido por TODAS as capabilities do grupo transversal de Design (Brand & Front-end). Termos taxonomicos em ingles (Principio 4 — convencoes consolidadas de mercado); prosa operacional em portugues com acentuacao completa (UTF-8, v1.61.0+). Este arquivo NAO decide nada — ele da nome ao que as capabilities decidem.
 
 ---
 

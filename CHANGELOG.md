@@ -4,6 +4,24 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.61.0] - 2026-07-19
+
+Release **Implementação 360 (read-path + registros) + UTF-8 Canonical** — três workstreams cirúrgicos. W1: a implementação ganha rede de segurança de leitura dos ADRs do Architecture Gate + lê a prova empírica genérica bruta, e passa a **persistir** o que faz e percebe (diff, wiring de produção, drift código<->Brain) num registro por task. W2: a convenção de escrita do plugin vira **UTF-8/acentos** (era ASCII sem acentos por engano histórico), preservando a higiene de identificadores do grafo. W3: README reformatado. **Zero agente/skill/schema/template novo.**
+
+### Added
+- **W1 — Implementação 360.** (a) **Read-path:** rede de segurança de leitura direta dos ADRs de `gates/architecture/` (`impl-executor §1.8-bis`, `impl-backend`, `impl-reviewer §3.18 architecture_gate_fidelity_gap` — simétrica à de stack, que não tinha par para arquitetura) + leitura do artefato **bruto** de prova empírica genérica (`impl-executor §1.5`/`impl-backend` lêem `transversal_bindings.empirical[].anchor_to[]`, não só o constraint parafraseado no critério de aceite). (b) **Registros:** novo `task.implementation_record` (aditivo/opcional) — `files_touched[]` (DIFF, escrito pelo executor), `wiring_materialized[]` (WIRING de produção durável, escrito pelo devops), `run_context` (override auditável) — e `impl-review-report.drift_detected[]` (o drift código<->Brain da Rota 4, que antes evaporava). As 3 referências órfãs de "log auditável" nos agentes de impl foram redirecionadas para `implementation_record.run_context`. O `gap-radar` (`brain_code_alignment`) lê os registros persistidos em vez de re-derivar por Glob.
+- **W2 — UTF-8 Canonical.** A convenção Nível-1 (arquivos do plugin) passa de "português sem acentos (ASCII)" para **UTF-8 com ortografia completa** — flip nas 3 declarações canônicas (AGENTS/PLUGIN_BRIEFING/Playbook, escritas COM acentos) + cláusula de reforço anti-mimetismo + reframe das restatements. **Doctrine-only** (nenhuma ferramenta impunha ASCII; Markdown/YAML/JSON já eram UTF-8). **Carve-out preservado:** slugs, âncoras, nomes de arquivo e **literais de eixo do DAG** permanecem ASCII (higiene de identificadores — alimentam os hashes de edge do grafo; `brain_rebuild.py` intocado). Prosa legada não reescrita em massa; a partir daqui todo texto novo é UTF-8/acentos.
+- **W3 — README.** "Ordem recomendada" reformatada de parágrafo-monólito para fluxo escalonado + notas terse; pipeline de implementação enxuta (5->3 parágrafos), sem version-storytelling; removidos os dois marcadores `★novo` stale.
+
+### Docs
+`_core/PLUGIN_BRIEFING/parts/01` (convenção de idioma flipada) + `parts/05` (release), `secao-08` (convenção flipada), README, GUIDE, AGENTS.
+
+### Counts
+90 agentes, 116 skills, 90 schemas, 75 templates, **75 migrações (+1)**. Nenhum artefato novo (só 2 blocos de schema aditivos + 1 finding); nenhuma lente nova; DAG **não** re-derivado.
+
+### Migration
+`migrations/v1.60.0-to-v1.61.0.md` — `additive_optional_fields`, `affects_materialized_projects: false`. `implementation_record`/`drift_detected[]` são campos opcionais (null até popular; leituras no-op sem eles); `architecture_gate_fidelity_gap` só dispara com ADR de arquitetura vinculante violado; o flip UTF-8 é plugin-side (o Brain de projeto já era Nível-2 acentuado). Nenhum artefato de projeto muda de forma.
+
 ## [1.60.0] - 2026-07-18
 
 Release **Solution Design + Lens Read-Path 360** — dois workstreams. W1: nova capability **Solution Design** (decupagem tecnica construtiva de UMA feature/algoritmo — viabilidade -> arquitetura da solucao -> algoritmo -> spec tecnica), uma altitude abaixo de architecture-vision, per-feature, `non_binding_upstream`. W2: auditoria + remediacao do **read-path das lentes** — as lentes de forma de codigo (Structural/Variability/Coupling/Evolution) estavam modeladas mas lidas por nada a jusante; agora alcancam a implementacao + tem fidelidade, e o gap-radar detecta lente-consumida-por-nada. **+1 agente, +2 skills, +1 schema, +3 templates.**

@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.60.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.61.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -70,7 +70,7 @@ Antes da modelagem, capacidades **transversais opt-in** expandem e definem o pro
   └─ /architecture-vision   Visão arquitetural (embrulha)       -> core/architecture-vision/
        ├─ /harness          9 Harness Dimensions (fatia)        -> core/harness/
        ├─ /system-planes    14 Integration Planes (fatia)       -> core/system-planes/
-       ├─ /data-vision      11 Data Domains (fatia) ★novo       -> core/data-vision/
+       ├─ /data-vision      11 Data Domains (fatia)             -> core/data-vision/
        ├─ /devops           Postura de entrega (embrulha)       -> core/devops/
        └─ /security          Postura de segurança (passada final adversarial) -> core/security/
 
@@ -90,7 +90,21 @@ Antes da modelagem, capacidades **transversais opt-in** expandem e definem o pro
                    /readiness  →  modelagem em ondas
 ```
 
-Ordem recomendada (sistema): `/product-vision → /architecture-vision → /harness → /system-planes → /data-vision → /devops → /security → /deepen → /readiness` — o **`/deepen`** roda por último (após a família transversal, antes de `/readiness`, com contexto máximo) para auditar profundidade e capturar decisões de produto ainda abertas; uma passada leve `/deepen scan` logo após `/product-vision` também é legítima. Para produtos com **front-end**, o **grupo de Design** (`/product-defense → /brand → /wireframes → /art-direction`, orquestrado por `/design`) veste a marca e a experiência antes da modelagem de UI (Lentes 5/6/7/31), com o `art-direction` carregando um **contrato de fidelidade** que a implementação de front-end honra. Cada capacidade tem **human-gate** (o Product é sempre decisão do operador). `/devops` (v1.44.0+) faz um **pré-gate D1-D5 de postura de plataforma** (arquétipo obrigatório) e materializa infra/CI-CD/ambientes/GitOps; sinais de stack citados alimentam o **Stack Gate** como sugestão primária, não como congelamento. `/data-vision` (v1.46.0+) faz um **pré-gate V1-V3 de postura analítica** (não-bloqueante: postura analítica, separação OLTP/OLAP, ambição data-as-product) e materializa os **11 Data Domains** applicability-gated em `core/data-vision/`, com um `_boundary-map.md` que impede duplicar as Lentes 3 (Data) e 26 (Analytics) — que aprofundam depois. Loops de **crítica/completude** opt-in (sobre a visão/arquitetura, antes de `/canonize`): o **`/product-tribunal`** (autarquia de produto & negócio) e o **`/architecture-tribunal`** (autarquia técnica) contestam adversarialmente o que foi produzido, com **veredito de prontidão** e um **human-gate que captura a intenção estratégica** antes de criticar; o **`/completeness-audit`** acha o essencial-mas-ausente e elicita requisitos latentes. Não bloqueiam nenhuma transição — iteram a visão antes de congelar. O **`/solution-design`** (v1.60.0+, opt-in **per-feature**, após `/architecture-vision`) decupa a solução técnica de uma feature/algoritmo de substância não-trivial (viabilidade → arquitetura da solução → algoritmo → spec técnica) em `core/solution-design/{capability}/`, para a modelagem não deixar a brecha de uma feature sub-especificada — cego a stack, não-vinculante, consumido pelas Lentes 4/10/13 após `/canonize`.
+**Ordem recomendada** (cada capacidade tem human-gate — o Product é decisão do operador):
+
+```
+/product-vision → /architecture-vision → /harness → /system-planes
+  → /data-vision → /devops → /security → /deepen → /readiness
+```
+
+- `/deepen` — por último (contexto máximo): audita profundidade e captura decisão de produto ainda aberta. Uma passada leve `/deepen scan` logo após `/product-vision` também vale.
+- `/devops` — pré-gate D1-D5 de plataforma (arquétipo obrigatório); sinais de stack viram sugestão ao Stack Gate, não congelam.
+- `/data-vision` — pré-gate V1-V3 (não-bloqueante) + 11 Data Domains; `_boundary-map.md` evita duplicar as Lentes 3 (Data) e 26 (Analytics).
+- `/security` — passada final adversarial.
+
+**Front-end** (grupo de Design, via `/design`): `/product-defense → /brand → /wireframes → /art-direction` — veste marca e experiência antes da modelagem de UI (Lentes 5/6/7/31); `/art-direction` carrega um contrato de fidelidade que a implementação honra.
+
+**Crítica / completude** (opt-in, sobre a visão/arquitetura, antes de `/canonize`, não bloqueiam transição): `/product-tribunal` (produto & negócio) e `/architecture-tribunal` (técnica) contestam com veredito de prontidão; `/completeness-audit` acha o essencial-mas-ausente; `/solution-design` decupa uma feature (viabilidade → arquitetura → algoritmo → spec), consumido pelas Lentes 4/10/13 após `/canonize`.
 
 ### Pipeline de implementação
 
@@ -103,7 +117,7 @@ Na fase de implementação, o **`impl-orchestrator`** coordena por task: enrique
                                                 ↓  (por flag da task)
    tests_required ─────► impl-executor       (TDD  — código determinístico)
    evaluation_required ► impl-eval-executor  (EDD  — componentes estocásticos)
-   devops_required ────► impl-devops         (DevOps — IaC/CI-CD/config)  ★novo
+   devops_required ────► impl-devops         (DevOps — IaC/CI-CD/config)
                                                 ↓  (sequência: TDD → EDD → DevOps)
                     impl-reviewer   verifica fidelidade contra specs/contratos/ADRs
                                     + fidelity gaps: art_direction · frontend_nfr · harness ·
@@ -114,15 +128,11 @@ Na fase de implementação, o **`impl-orchestrator`** coordena por task: enrique
                                                   planos derivados da spec, evidências)
 ```
 
-O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder** (fmt/lint → validate → plan/dry-run → policy) e **nunca aplica em infra real** — o deploy é human-gated fora do agente. O `impl-reviewer` audita fidelidade ao que foi canonizado (findings `*_fidelity_gap`), e o ciclo de QA (`/qa`) executa planos derivados da spec com captura de evidências.
+O `impl-devops` valida os artefatos de entrega via um **validation-gate ladder** (fmt/lint → validate → plan/dry-run → policy) e **nunca aplica em infra real** — o deploy é human-gated fora do agente. O `impl-reviewer` audita fidelidade ao que foi canonizado (findings `*_fidelity_gap`); o ciclo de QA (`/qa`) executa planos derivados da spec e do Definition of Done da fatia, com captura de evidências.
 
-Quando a Lente 25 desenhou uma **política de gates de deploy** (`deployment_gate_policy` — applicability-gated por dimensão, determinística + estocástica, *pontes não portões*), o `impl-devops` a materializa como um **required-check de CI que bloqueia a promoção a produção** se qualquer gate obrigatório falhar (o `apply` real segue human-gated); o `/readiness launch` é o preview consultivo desse gate. Na EDD, quando o operador fornece **modelos-candidatos** para uma função estocástica, o `impl-eval-executor` roda um **benchmark** entre eles, ranqueia por evidência e registra a escolha num **model-playbook** consultável por tarefas futuras semelhantes.
+Quando a Lente 25 modela uma **política de gates de deploy** (`deployment_gate_policy` — applicability-gated por dimensão, determinística + estocástica, *pontes não portões*), o `impl-devops` a materializa como **required-check de CI que bloqueia a promoção a produção** (o `apply` real segue human-gated); o `/readiness launch` é o preview consultivo. Na EDD, modelos-candidatos declarados pelo operador disparam um **benchmark** ranqueado por evidência, registrado num **model-playbook** consultável.
 
-A partir de v1.60.0, a **cobertura de leitura das lentes** foi fechada: as lentes de forma de código (Structural, Variability, Coupling, Evolution) — que modelam como o código é particionado/variado/acoplado/evoluído — agora alcançam a implementação (enriquecimento do `impl-backend`) e ganham verificação de fidelidade (`code_shape_fidelity_gap`); o `impl-reviewer` ganhou também `data_fidelity_gap` (dados/eventos de domínio), e o `gap-radar` passou a sinalizar (advisory) uma lente **modelada mas consumida por nada** (`lens_never_consumed`).
-
-Toda verdade que o código será cobrado entra já no tempo de spec — direção de arte, contratos transversais, postura de entrega, prova empírica canonizada e o esqueleto estrutural dos wireframes —, para que a spec que o operador aprova não seja cega ao que o reviewer verifica depois. O ciclo de QA deriva seu plano também do **Definition of Done** da fatia, não apenas dos cenários e critérios de aceite; e o `impl-reviewer` confere cada critério de aceite contra o teste ou a avaliação que o cobre.
-
-Na execução, a task carrega um ciclo de vida canônico (pendente → em progresso → concluída, ou bloqueada com motivo em disco), o executor **roda** a validação e registra a evidência, e a revisão de código passa a **persistir** seu veredito num relatório ancorado — o mesmo status de primeira classe que a revisão de spec e de onda já tinham, agora presente no gate de go-live e no loop de correção. Um bug crítico bloqueia as tasks do seu subsistema até ser verificado no ciclo de QA; a avaliação de componentes estocásticos vira relatório ancorado no Brain; e a ordenação de tasks é topológica sobre o grafo de dependências.
+Toda verdade que o código será cobrado entra já no tempo de spec — direção de arte, contratos transversais, postura de entrega, prova empírica canonizada, esqueleto de wireframes e a forma de código das lentes (partição/variação/acoplamento/evolução) —, para que a spec aprovada não seja cega ao que o reviewer verifica depois. Na execução, a task carrega ciclo de vida canônico (pendente → em progresso → concluída, ou bloqueada com motivo em disco); o executor **roda** a validação e registra a evidência mais o manifesto de implementação (diff dos arquivos + wiring de produção); o `impl-reviewer` confere cada critério de aceite contra o teste ou a avaliação que o cobre, cataloga divergências em findings `*_fidelity_gap` (incluindo `data_fidelity_gap` e `architecture_gate_fidelity_gap`) e persiste veredito + drift num relatório ancorado; o `gap-radar` sinaliza (advisory) uma lente modelada mas consumida por nada. Um bug crítico bloqueia as tasks do seu subsistema até verificação no QA; a avaliação estocástica vira relatório ancorado; e a ordenação de tasks é topológica sobre o grafo de dependências.
 
 ## Componentes
 

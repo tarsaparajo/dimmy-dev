@@ -132,6 +132,8 @@ brain_code_alignment:
     description: string           # descricao do desalinhamento
 ```
 
+**Fonte persistida (v1.61.0+).** Em vez de re-derivar por Glob a cada scan, `brain_code_alignment` le os registros que a implementacao agora persiste: `drift_detected[]` dos `reviews/impl/{task-id}.md` (o drift codigo<->Brain que o `impl-reviewer` gravou via Rota 4) + `implementation_record.files_touched[]`/`wiring_materialized[]` das tasks (o diff e o wiring materializados). O diagnostico que antes evaporava no turno vira sinal consultavel e longitudinal. Divergencia com `proposed_route: evolving_router` (nivel de lente) e sinalizada, nunca resolvida aqui (P3).
+
 **`app_instructions_missing` (v1.58.0+).** Subpasta de 1o nivel de `{slug}-app/` (cada client em `frontend/{client}/`, cada service em `backend/{service}/`) **sem `AGENTS.md`** — o executor perde as instrucoes globais + os apontamentos canonizados (§6.1) + a fidelidade de stack (§6.2). Finding severidade `medium`, sugere `/claude-md {subpasta}`. Detectado por Glob leve nas subpastas de 1o nivel do App (fora do snapshot — como `brain_code_alignment`); nao dispara para o `{slug}-app/` raiz nem para pastas de tooling (`node_modules`, `dist`, `.git`). Fecha o gap em que o `/claude-md` era 100% manual e nada detectava a subpasta sem instrucoes.
 
 ### 4. Tasks sem ancora em spec

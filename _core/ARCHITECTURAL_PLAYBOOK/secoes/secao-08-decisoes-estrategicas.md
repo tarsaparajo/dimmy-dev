@@ -106,11 +106,13 @@ A lente vive em `lens-12-integrations.md`. O OpenAPI e o evento são conteúdo d
 
 A convenção opera em **três níveis distintos**, cada um com regra própria:
 
-**Nível 1 — Arquivos do plugin (operacional, técnico).** `_core/`, `agents/`, `skills/`, `schemas/`, `templates/`, `hooks/`, `CLAUDE.md`, `README.md`, `GUIDE.md`, `CHANGELOG.md`. Texto operacional em **português brasileiro sem acentos** (compatibilidade ASCII histórica do plugin); termos técnicos em inglês. Estável — não muda por idioma do projeto.
+**Nível 1 — Arquivos do plugin (operacional, técnico).** `_core/`, `agents/`, `skills/`, `schemas/`, `templates/`, `hooks/`, `CLAUDE.md`, `README.md`, `GUIDE.md`, `CHANGELOG.md`. Prosa operacional em **português brasileiro com ortografia completa — acentos e diacríticos preservados** (UTF-8 é a convenção canônica do plugin desde v1.61.0); termos técnicos em inglês. Estável — não muda por idioma do projeto.
 
-**Nível 2 — Artefatos do Brain do projeto.** Briefing, modelagens das lentes, ADRs, specs, planos, tarefas, logs. Texto operacional em **português brasileiro com acentos preservados** quando o operador humano escreve em português; termos técnicos em inglês permanecem. A regra ASCII do Nível 1 NÃO se aplica aqui — agentes de modelagem produzem com acentuação correta.
+**Nível 2 — Artefatos do Brain do projeto.** Briefing, modelagens das lentes, ADRs, specs, planos, tarefas, logs. Prosa operacional em **português brasileiro (ou o idioma do operador) com acentuação completa**, como no Nível 1; termos técnicos em inglês permanecem. Os agentes de modelagem produzem com acentuação e diacríticos corretos.
 
 **Nível 3 — Conteúdo destinado ao produto final.** Copy de páginas, microcopy, mensagens de sistema do produto, prompts de agentes-do-produto, traduções i18n, conteúdo CMS, glossários voltados ao usuário final. Texto produzido **no idioma e ortografia corretos do locale-alvo**, com acentos, diacríticos e convenções ortográficas completas do locale.
+
+**Reforço (v1.61.0+).** A prosa legada sem acentos que ainda exista nos arquivos do plugin é resíduo histórico (a antiga "compatibilidade ASCII") e não governa a saída dos agentes: todo texto novo é UTF-8 com a ortografia correta do idioma/locale-alvo. A única exceção ASCII é a higiene de identificadores — slugs, âncoras, nomes de arquivo e literais de eixo do DAG (alimentam os hashes de edge do grafo). Ver `AGENTS.md` §Convenções.
 
 **Configuração canônica.** Idioma principal e locales suportados ficam em `metadata.yaml#product_locales` — capturados no `project-init`, propagados como pre-decided para os eixos de DAG das Lentes 5 (Experience) e 29 (Content), refletidos nos AGENTS.md (com CLAUDE.md symlink) de cada cliente/serviço pelo `claude-md-generator`. Expansão de locales acontece via branches `i18n-*` reconhecidas pelo `evolving-router`, com manifesto declarando `intent.i18n_targets[]` (lista BCP-47 de locales adicionados na expansão).
 

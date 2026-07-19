@@ -195,6 +195,8 @@ devops_execution_result:
   runs_persisted_at: "{slug}-app/ops/validation-runs/{timestamp}/"
 ```
 
+**Persistir o wiring de producao (v1.61.0+).** Alem de retornar o `devops_execution_result` ao orchestrator (transitorio), gravar o **subset duravel** em `task.implementation_record.wiring_materialized[]` do task file: para cada `artifacts_materialized`, o `path` + `kind` + `gates_passed` + `secrets_referenced` (nomes, nunca valores) + `rollback_note` + `runs_persisted_at`. Ate v1.60.0 o que foi wirado em producao evaporava (so o bloco `materialization` da deployment-gate-policy era duravel); agora o manifesto de wiring vive no Brain (resumo — o dado bruto fica no App). Consumido por `/readiness launch` (dimensao entrega) e `/status`.
+
 ### 12. Atualizar grafo materializado + metadata
 
 12.1. Acionar `/brain-map rebuild`: `core_artifact` para artefatos em `{slug}-app/infra/`, `.github/workflows/`, `ops/`; `references` edges para lentes 23/25 + slice-spec + `core/devops/` canonizado.
