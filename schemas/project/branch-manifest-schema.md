@@ -37,6 +37,11 @@ id: "branch-{slug}"
 title: string                              # titulo descritivo (ex: "App mobile iOS/Android")
 type: feature | new_surface | refinement | strategic_adjustment | correction_with_propagation
 status: briefing | routing | modeling | sdd | implementing | propagating | merged | abandoned
+# NOTA (v1.65.0): `implementing` e `propagating` sao ROTULOS DE CICLO DE VIDA RESERVADOS
+# (documentam a progressao no §2/§fluxo) — nao escritos por agente hoje: o evolving-router
+# transiciona ...->sdd e depois ->merged/abandoned (evolving-router.md#status_transition).
+# Isentos do finding enum_value_no_writer (Categoria Y do /plugin-coherence-check), como os
+# rotulos intermediarios opcionais `review`/`approved` do task-schema.
 route: null | A | B | C | D | E           # preenchida pelo evolving-router apos briefing pronto
 created_at: "{ISO-8601}"
 merged_at: null | "{ISO-8601}"

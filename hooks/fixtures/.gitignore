@@ -1,9 +1,10 @@
 # Fixtures são input-only. O harness --self-test copia cada cenário para um
 # tempdir e roda rebuild --apply lá (nunca na fixture commitada). Estes são
 # artefatos gerados caso alguém rode o rebuild apontando --root para a fixture:
-*/_graph/
+**/_graph/
 **/brain.db
 **/brain.db-wal
 **/brain.db-shm
-*/*-brain/AGENTS.md
-*/*-brain/CLAUDE.md
+**/*-brain/AGENTS.md
+**/*-brain/CLAUDE.md
+**/.session-heartbeat.yaml

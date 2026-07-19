@@ -26,14 +26,14 @@ O usuario quer travar as decisoes dos eixos das lentes da onda corrente (ou de u
    - Com argumento: validar que onda existe e esta na pipeline.
 4. Verificar pre-requisitos (v1.5.0+ — bloqueios canonicos):
    - Para `wave > 0`: ondas anteriores devem ter `_dag.md` completo + lentes modeladas (na track ativa, com fallback para trunk em branches).
-   - Para `wave >= 2`: **Architecture Gate fechado** — pelo menos um `adr-NNN-*.md` com `status: approved` em `{brain}/gates/architecture/` (em branch: precedencia `{brain}/gates/branches/{slug}/architecture/` com `_mode.md` valido sobre o trunk). Se ausente: bloquear com mensagem canonica:
+   - Para `wave >= 2`: **Architecture Gate fechado** — pelo menos um `adr-NNN-*.md` com `status: accepted` em `{brain}/gates/architecture/` (em branch: precedencia `{brain}/gates/branches/{slug}/architecture/` com `_mode.md` valido sobre o trunk). Se ausente: bloquear com mensagem canonica:
      ```
      BLOQUEIO — Architecture Gate nao fechado.
        /dag {N} (N>=2) exige Architecture Gate fechado (forma congelada antes de modelar nucleo semantico).
        Acao: rodar `/gate-arch` apos Onda 1 completa e wave-review aprovado.
      ```
      Override: `metadata.yaml#tracks[<active>].overrides[]` categoria `gate_arch_bypass`, severidade `critical`, justificativa obrigatoria, TTL 14 dias.
-   - Para `wave == 8` ou Phase 2: **Stack Gate fechado** — pelo menos um `adr-NNN-*.md` com `status: approved` em `{brain}/gates/stack/` (em branch: precedencia `{brain}/gates/branches/{slug}/stack/` com `_mode.md` valido). Se ausente: bloquear com mensagem canonica:
+   - Para `wave == 8` ou Phase 2: **Stack Gate fechado** — pelo menos um `adr-NNN-*.md` com `status: accepted` em `{brain}/gates/stack/` (em branch: precedencia `{brain}/gates/branches/{slug}/stack/` com `_mode.md` valido). Se ausente: bloquear com mensagem canonica:
      ```
      BLOQUEIO — Stack Gate nao fechado.
        /dag {Phase 2 | 8} exige Stack Gate fechado (materia congelada antes de validar e implementar).

@@ -29,7 +29,7 @@ O usuario quer avancar a modelagem do projeto, seja uma lente especifica ou uma 
    - Se `_dag.md` ausente ou `status != completed`: bloquear e sugerir `/dag {N}` antes de prosseguir.
 6.1. **Architecture Gate gate (v1.5.0+) — bloqueia Onda 2+:** se onda alvo `>= 2`, verificar que Architecture Gate esta fechado:
    - Resolver path canonico: `{brain}/gates/architecture/`. Em branch com gate em modo `extend`/`reopen`, considerar tambem `{brain}/gates/branches/{slug}/architecture/` (precedencia branch sobre trunk).
-   - Esperado: pelo menos um `adr-NNN-*.md` com `status: approved` cobrindo as 6 dimensoes canonicas (estilo, topologia, superficies, tenancy, AI, organizacao de codigo). Verificacao read-only via `/brain-query` (ou Glob como fallback). Em branch, `_mode.md` deve declarar `mode` valido (`extend` ou `reopen`).
+   - Esperado: pelo menos um `adr-NNN-*.md` com `status: accepted` cobrindo as 6 dimensoes canonicas (estilo, topologia, superficies, tenancy, AI, organizacao de codigo). Verificacao read-only via `/brain-query` (ou Glob como fallback). Em branch, `_mode.md` deve declarar `mode` valido (`extend` ou `reopen`).
    - Se ausente ou incompleto: bloquear com mensagem:
      ```
      BLOQUEIO — Architecture Gate nao fechado.
@@ -40,7 +40,7 @@ O usuario quer avancar a modelagem do projeto, seja uma lente especifica ou uma 
    - Override: usuario pode forcar com confirmacao explicita registrada em `metadata.yaml#tracks[<active>].overrides[]` (categoria `gate_arch_bypass`, severidade `critical`, justificativa obrigatoria, TTL 14 dias). Nao default.
 6.2. **Stack Gate gate (v1.5.0+) — bloqueia Phase 2 e Onda 8:** se onda alvo e `phase-2` ou `8`, verificar que Stack Gate esta fechado:
    - Resolver path canonico: `{brain}/gates/stack/`. Em branch com gate em modo `extend`/`reopen`, considerar tambem `{brain}/gates/branches/{slug}/stack/`.
-   - Esperado: pelo menos um `adr-NNN-*.md` com `status: approved` declarando stack concreto (linguagens, frameworks, infra, IaC, ferramentas). Em branch, `_mode.md` valido.
+   - Esperado: pelo menos um `adr-NNN-*.md` com `status: accepted` declarando stack concreto (linguagens, frameworks, infra, IaC, ferramentas). Em branch, `_mode.md` valido.
    - Se ausente ou incompleto: bloquear com mensagem:
      ```
      BLOQUEIO — Stack Gate nao fechado.

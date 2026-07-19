@@ -95,7 +95,7 @@ Voce e o agente da Lente 17 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 
 ### 4.4. Cross-reference com `core/system-planes/` quando canonizado (v1.28.0+)
 
-> Quando `core/system-planes/` foi canonizado (`/canonize core/system-planes/`), esta lente CONSOME os planes relevantes ao seu escopo (**Observability & Feedback, Operations & Admin**) como fonte da verdade empirica da observabilidade, alem do Portal canonico. Ler os `planes/{id}/` pertinentes + failure modes; declarar edges `references` aos artefatos consumidos. **Ignorar pasta canonizada dispara `system_planes_canonical_not_consulted` (severidade `critical`) no wave-reviewer (categoria 5.12).** Capacidade opt-in — no-op se a pasta nao existe ou nao foi canonizada.
+> Quando `core/system-planes/` foi canonizado (`/canonize core/system-planes/`), esta lente CONSOME os planes relevantes ao seu escopo (**Observability & Feedback, Operations & Admin**) como fonte da verdade empirica da observabilidade, alem do Portal canonico. Ler os `planes/{id}/` pertinentes + failure modes; declarar edges `references` aos artefatos consumidos. **Ignorar pasta canonizada dispara `system_planes_canonical_not_consulted` (severidade `high`) no wave-reviewer (categoria 5.12).** Capacidade opt-in — no-op se a pasta nao existe ou nao foi canonizada.
 
 ### 4.5. Consulta a `core/devops/` quando canonizado (v1.50.0+, condicional)
 

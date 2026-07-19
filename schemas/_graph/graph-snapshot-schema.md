@@ -355,6 +355,24 @@ core_index:
 # campos stampados (materializados); a comparacao do extended_until com "agora" e
 # a idade em dias sao overlay de LEITURA do curator (nao materializados).
 
+# v1.65.0 — lens_portal_consultation_index: mapa DETERMINÍSTICO por lente das duas
+# consultas de portal. Projetado dos edges `consults_canonical` cujo
+# `consultation_kind` é `lens_portal_taxonomy` ou `lens_portal_axis_cross` (via
+# `edge_consults_meta`). A chave é o path da lente (o `from` do edge); os campos:
+# `taxonomy`/`axis_cross` (bool — cada consulta de portal presente), `outcome`
+# (`modeled` | `deferred` | `discarded`) e `complete` (= `taxonomy` AND
+# `axis_cross`). `complete: false` significa que a lente NÃO consultou ambos os
+# artefatos de portal (`taxonomy.md` + `axis-cross.md`). Propósito: torna as
+# checagens 5.11.1/2/3 do `wave-reviewer` DETERMINÍSTICAS (contagem de engine, não
+# cross-referência de edges pelo LLM), como `dependency_cycles`. Ordenado por path.
+lens_portal_consultation_index:
+  modeling/wave-2/lens-01-domain.md:
+    taxonomy: true
+    axis_cross: true
+    outcome: modeled
+    complete: true
+# Vazio -> `lens_portal_consultation_index: {}`.
+
 # v1.63.0 — Dependency Cycles (ciclos determinsticos no subgrafo depends_on)
 # Detectados por DFS stdlib ORDENADA (detect_dependency_cycles). Cada ciclo e
 # uma lista ordenada de paths (rotacionada para comecar no menor path). Vazio ->

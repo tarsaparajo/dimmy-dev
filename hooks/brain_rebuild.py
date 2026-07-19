@@ -1786,6 +1786,39 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None):
         lines.append("    canonization_alert_extended_until: "
                      f"{yaml_scalar(ci.get('canonization_alert_extended_until'))}")
 
+    # lens_portal_consultation_index (v1.65.0) — projecao DETERMINISTICA das
+    # consultas de portal por lente: para cada lente com edges consults_canonical
+    # de consultation_kind lens_portal_taxonomy / lens_portal_axis_cross, se cada
+    # um esta presente + o outcome. Torna as checagens 5.11.1/2/3 do wave-reviewer
+    # (contagem pura de edges) deterministicas, como dependency_cycles. As
+    # semanticas (5.11.4 antipattern, 5.11.5 premature) ficam no LLM.
+    lp = {}
+    for frm, kind, outcome in con.execute(
+            "SELECT e.from_path, m.consultation_kind, m.outcome "
+            "FROM edges e JOIN edge_consults_meta m ON m.edge_id = e.id "
+            "WHERE e.type = 'consults_canonical' AND m.consultation_kind IN "
+            "('lens_portal_taxonomy', 'lens_portal_axis_cross') "
+            "ORDER BY e.from_path, m.consultation_kind").fetchall():
+        ent = lp.setdefault(frm, {"taxonomy": False, "axis_cross": False,
+                                  "outcome": None})
+        if kind == "lens_portal_taxonomy":
+            ent["taxonomy"] = True
+        elif kind == "lens_portal_axis_cross":
+            ent["axis_cross"] = True
+        if outcome and not ent["outcome"]:
+            ent["outcome"] = outcome
+    lines.append("lens_portal_consultation_index:")
+    if not lp:
+        lines[-1] = "lens_portal_consultation_index: {}"
+    for frm in sorted(lp):
+        ent = lp[frm]
+        lines.append(f"  {yaml_scalar(frm)}:")
+        lines.append(f"    taxonomy: {yaml_scalar(ent['taxonomy'])}")
+        lines.append(f"    axis_cross: {yaml_scalar(ent['axis_cross'])}")
+        lines.append(f"    outcome: {yaml_scalar(ent['outcome'])}")
+        lines.append("    complete: "
+                     f"{yaml_scalar(bool(ent['taxonomy'] and ent['axis_cross']))}")
+
     # dependency_cycles (A8) — ciclos determinsiticos no subgrafo depends_on
     if dependency_cycles is None:
         dependency_cycles = detect_dependency_cycles(con)
@@ -2798,7 +2831,8 @@ INDEX_CONTRACT_KEYS = (
     "node_index", "forward_index", "reverse_index", "brokenness_index",
     "edges_by_type", "orphan_artifacts", "cohesive_sets",
     "stale_transitions", "broken_transitions", "resolved_transitions",
-    "core_drift_index", "core_index", "dependency_cycles",
+    "core_drift_index", "core_index", "lens_portal_consultation_index",
+    "dependency_cycles",
 )
 
 
@@ -3046,6 +3080,7 @@ def _self_test():
         cd1 = _extract_block(idx1, "core_drift_index")
         dc1 = _extract_block(idx1, "dependency_cycles")
         ci1 = _extract_block(idx1, "core_index")
+        lp1 = _extract_block(idx1, "lens_portal_consultation_index")
 
         # (a) core_drift_index tem a entrada esperada com drift_severity: medium
         if "drift_severity: medium" not in cd1:
@@ -3096,6 +3131,19 @@ def _self_test():
                              "artefato pre-canonical esperado:\n" + ci1 + "\n")
             return 1
 
+        # (h) v1.65.0 — lens_portal_consultation_index deterministico: a lente
+        #     fixture consultou taxonomy + axis_cross -> complete: true. Torna
+        #     5.11.1/2/3 do wave-reviewer contagem de engine, nao cross-ref do LLM.
+        if "modeling/wave-2/lens-01-domain.md" not in lp1:
+            sys.stderr.write("[self-test] FALHA (h) — lens_portal_consultation_"
+                             "index nao lista a lente fixture:\n" + lp1 + "\n")
+            return 1
+        if "complete: true" not in lp1.lower():
+            sys.stderr.write("[self-test] FALHA (h) — lens_portal_consultation_"
+                             "index sem complete: true (taxonomy+axis_cross):\n"
+                             + lp1 + "\n")
+            return 1
+
         # (e) *_transitions[] sao EMITIDOS (presentes; vazios no run inicial —
         #     sem prev — mas o contrato exige a chave). O guard de contrato ja
         #     falharia; esta asserção documenta a expectativa A2.
@@ -3114,6 +3162,7 @@ def _self_test():
         cd2 = _extract_block(idx2, "core_drift_index")
         dc2 = _extract_block(idx2, "dependency_cycles")
         ci2 = _extract_block(idx2, "core_index")
+        lp2 = _extract_block(idx2, "lens_portal_consultation_index")
         if _norm_selftest(cd1) != _norm_selftest(cd2):
             sys.stderr.write("[self-test] FALHA (d) — core_drift_index nao "
                              "idempotente entre dois rebuilds.\n")
@@ -3126,6 +3175,10 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (d) — core_index nao "
                              "idempotente entre dois rebuilds (vazamento de "
                              "wall-clock?).\n")
+            return 1
+        if _norm_selftest(lp1) != _norm_selftest(lp2):
+            sys.stderr.write("[self-test] FALHA (d) — lens_portal_consultation_"
+                             "index nao idempotente entre dois rebuilds.\n")
             return 1
 
         # (f) prova de transicao NAO-VAZIA (mudanca de status entre 2 rebuilds)
@@ -3141,7 +3194,8 @@ def _self_test():
             "(c) dependency_cycles nao-vazio; (d) idempotencia byte-identica "
             "(core_drift_index + core_index + dependency_cycles); "
             "(e) *_transitions[] emitidos; (f) transicao valid->stale projetada; "
-            "(g) core_index roster canonized + pre_canonical.\n")
+            "(g) core_index roster canonized + pre_canonical; "
+            "(h) lens_portal_consultation_index complete: true.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

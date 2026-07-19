@@ -53,7 +53,7 @@ O usuario quer saber se o estado atual esta completo o suficiente para uma trans
 - Todas as ondas anteriores `0..N-1` em `tracks[<active>].waves_completed[]`.
 - DAG da onda N existe e tem `status: completed` (`{brain}/modeling/wave-{N}/_dag.md` ou em branch).
 - Wave-review da onda N-1 existente em `reviews/wave-{N-1}/_review.md` sem `critical` pendente.
-- Para `N >= 2`: Architecture Gate fechado (`gates/architecture/adr-NNN-*.md` com `status: approved`).
+- Para `N >= 2`: Architecture Gate fechado (`gates/architecture/adr-NNN-*.md` com `status: accepted`).
 - Para `N == 8` ou `phase-2`: Stack Gate fechado.
 
 ### Escopo `gate-arch`
@@ -69,7 +69,7 @@ O usuario quer saber se o estado atual esta completo o suficiente para uma trans
 - Architecture Gate previamente fechado.
 
 ### Escopo `phase2`
-- Stack Gate fechado (`gates/stack/adr-NNN-*.md` com `status: approved`).
+- Stack Gate fechado (`gates/stack/adr-NNN-*.md` com `status: accepted`).
 - 15 lentes elegiveis (3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31, 32) modeladas em Fase 1.
 - Snapshot do grafo fresh.
 

@@ -45,6 +45,10 @@ Capturar argumento, distinguir entre `{tema}` (canonizar pasta inteira) e `{tema
 
 Verificar que target existe em `{repo-root}/core/`. Se nao existir, abortar com mensagem clara.
 
+### Passo 1.5 — Pre-check de maturidade (canonization_premature, v1.65.0)
+
+Ler o header do(s) artefato(s)-alvo. Quando o topico carrega `enrichment_status` / `enrichment_completeness_status` / `harness_completeness_status` (harness, system-planes, security, devops, data-vision, architecture-vision) e o valor **nao** e `canonized`/`stable` (ainda em `draft`/`enriching`/primeira iteracao), emitir o warning **`canonization_premature`** (severidade `medium`, **nao-bloqueante**): "O substrato ainda nao estabilizou; rode `/{topic} enrich` mais algumas iteracoes antes de canonizar, ou confirme para prosseguir." Prossegue com ack do operador. Topicos sem `enrichment_status` (empirical_proof/freeform/tribunais/council) nao disparam.
+
 ### Passo 2 — Reusar fluxo do briefing-ingest --from-core
 
 Acionar agente `briefing-ingest` em modo `--from-core` com:
@@ -198,7 +202,7 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 | **`devops_architecture` (v1.44.0+)** | **`core/devops/`** | **`/devops enrich`** | **Lente 23 (Platform) + Lente 25 (Release) — primarias; Lente 17 (Observability), Lente 19 (Cost), Lente 13 (Orchestration), Lente 22 (Systems), Lente 32 (Static Code Quality)** |
 | **`data_vision` (v1.46.0+)** | **`core/data-vision/`** | **`/data-vision enrich`** | **Lente 3 (Data) + Lente 26 (Analytics) — primarias; Lente 11 (Events), Lente 19 (Cost), Lente 21 (Harness), Lente 28 (Privacy), Lente 31 (Surfaces), Lente 9 (Variability), Lente 12 (Integrations)** |
 | **`product_defense` (v1.41.0+)** | **`core/product-defense/`** | **`/product-defense enrich`** | **Lente 24 (Positioning) — primaria; Lente 29 (Content), Lente 5 (Experience); Lente 16 (Risks) para claims-compliance** |
-| **`brand_identity` (v1.41.0+)** | **`core/brand/`** | **`/brand enrich`** | **Lente 24 (Positioning), Lente 6 (UI Macro), Lente 29 (Content), Lente 5 (Experience)** |
+| **`brand_identity` (v1.41.0+; consumo reclassificado v1.65.0)** | **`core/brand/`** | **`/brand enrich`** | **Identidade de marca — consumida via a cadeia de design (brand -> art-direction/wireframes -> impl-frontend) + verificada no spec-time por `design_canonical_divergence` (`spec-reviewer`). Brand e upstream do grupo de Design, nao input direto de lente: SEM finding de consumo direto no wave-review (como `product_vision`/`design_system`). As referencias de marca chegam a modelagem ja digeridas em wireframes/art-direction (que TEM findings de consumo).** |
 | **`wireframes` (v1.41.0+)** | **`core/wireframes/`** | **`/wireframes enrich`** | **Lente 6 (UI Macro) + Lente 7 (Components) — primarias; Lente 5 (Experience), Lente 29 (Content), Lente 31 (Surfaces)** |
 | **`art_direction` (v1.41.0+)** | **`core/art-direction/`** | **`/art-direction enrich`** | **Lente 6 (UI Macro) + Lente 7 (Components) — primarias; Lente 5 (Experience), Lente 29 (Content)** |
 
@@ -315,7 +319,7 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
    - `references` edges de multiplas lentes (lens-22, lens-12, lens-13, lens-17, lens-23, lens-28) para os planes que cada uma consome.
 4. **Sincronia bilateral** identica a `core/harness/`.
 5. **Status do `enrichment_status` muda para `canonized`**.
-6. **Lentes consumidoras** consomem obrigatoriamente apos canonizacao — finding `system_planes_canonical_not_consulted` severidade `critical` se ignorar.
+6. **Lentes consumidoras** consomem obrigatoriamente apos canonizacao — finding `system_planes_canonical_not_consulted` **por papel (v1.65.0, alinhado a §5.12): Lente 22 (primaria) `critical`; Lentes 12/13/17/23/28 (secundarias) `high`** (antes cobrado `critical` flat — falso-positivo estrutural da classe da v1.50.0, migrado nesta release).
 
 ### Canonization especifica de `core/security/` (v1.27.0+)
 
@@ -381,9 +385,9 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 
 ### Anti-padroes de canonization v1.21.0+
 
-- **Canonizacao prematura.** Operador roda `/canonize` antes do `enrich` estabilizar — finding `canonization_premature` severidade `medium`. Recomendacao: rodar `/harness enrich` ou `/system-planes enrich` algumas iteracoes antes de canonizar.
+- **Canonizacao prematura.** Operador roda `/canonize` antes do `enrich` estabilizar — finding `canonization_premature` severidade `medium`, **emitido no Passo 1.5 desta skill** (le o `enrichment_status`/`enrichment_completeness_status` do header; warning nao-bloqueante quando != `canonized`/`stable`). Recomendacao: rodar `/harness enrich` ou `/system-planes enrich` algumas iteracoes antes de canonizar.
 - **Canonizacao parcial sem track.** Canonizar apenas um agente da harness sem registrar status global = drift potencial. Mitigacao: atualizar `_agents-inventory.md` com agente canonizado vs nao-canonizado.
-- **Edicao manual de `pointed_from_briefing: true` sem rodar `/canonize`** — finding `unauthorized_canonization` severidade `critical`.
+- **Edicao manual de `pointed_from_briefing: true` sem rodar `/canonize`** — finding `unauthorized_canonization` severidade `critical`, **detectado deterministicamente pelo `gap-radar`** (v1.65.0): um `core_index[]` entry com `state: canonized` E `pointed_from_anchors_count: 0` = promocao manual sem a ancora do briefing que o `/canonize` sempre cria. Ver `agents/transversal/gap-radar.md`.
 
 
 ### Canonization do grupo de Design (v1.41.0+)

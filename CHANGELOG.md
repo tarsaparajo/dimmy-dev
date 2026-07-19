@@ -4,6 +4,33 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.65.0] - 2026-07-19
+
+**Guard 360.** O padrão que as últimas 15 releases consertavam À MÃO — algo declarado numa ponta e não cabeado na outra ("promessa sem enforcement", "status que ninguém escrevia", "finding fantasma", "declarado e nunca populado") — ganha o **detector sistemático**. E o backlog confirmado é varrido para o guard shipar verde. Determinístico onde é engine; identificadores canônicos em inglês. Aditiva/opt-in; nenhum agente/skill/schema/template novo.
+
+### Added
+- **Detector da classe "declarado-mas-não-cabeado" no `/plugin-coherence-check` (Categorias X/Y/Z).** `--orphan-findings` (Categoria X): cruza todo identificador de finding pelos 3 papéis (emitido↔definido↔prometido) — `finding_promised_not_defined` (high, arquétipo v1.50.0), `finding_defined_not_emitted` (medium), `finding_emitted_not_defined` (medium), `finding_severity_inconsistent` (high). `--orphan-enums` (Categoria Y): cruza valores de enum de status por writer/reader — `enum_reader_value_undefined` (high, ex.: gate ADR cobrando `approved` fora do enum), `enum_value_no_writer` (medium, ex.: `abandoned`). Categoria Z: `archived_abandoned_desync` (high — o guard que `evolving-router`/`track` prometiam "detectável por coherence-check"). Incluídas em `--structural`/`--full`. Tornam a descoberta manual recorrente um guard determinístico (mesma disciplina do `--version-marker-audit` e do `dag_not_derived`).
+- **`index.yaml#lens_portal_consultation_index` — projeção determinística (engine).** `hooks/brain_rebuild.py` projeta, por lente, `{taxonomy, axis_cross, outcome, complete}` das edges `consults_canonical` de `consultation_kind` lens_portal_taxonomy/axis_cross. Torna as checagens 5.11.1/2/3 do `wave-reviewer` contagem de engine (não cross-ref do LLM), como `dependency_cycles`. Chave de contrato guardada por `_run_index_self_check`; fixture + `--self-test` (assert h) provam idempotência byte-idêntica.
+
+### Fixed (sweep — o backlog que o detector acusaria)
+- **Fecho de gate: ADR cobrado por token fora do enum.** `/dag`, `/model`, `/phase2`, `/readiness` cobravam `status: approved` — valor que o enum ADR (`accepted | superseded | deprecated`) não tem e nenhum agente escreve; o fecho de gate só passava por leitura semântica do LLM. Os 7 readers passam a cobrar `status: accepted` (o valor canônico).
+- **`unauthorized_canonization` — finding morto virou detector determinístico.** Declarado `critical` em 9 arquivos (7 schemas core + tribunal-protocol + canonize), emitido por ninguém; agora emitido pelo `gap-radar` §9 lendo `core_index[]` (um `state: canonized` com `pointed_from_anchors_count: 0` = promoção manual sem a âncora que o `/canonize` sempre cria).
+- **`system_planes_canonical_not_consulted` — severidade role-based (classe da v1.50.0, não-migrada).** 5 lentes secundárias (12/13/17/23/28) + `/canonize` cobravam `critical` flat, contradizendo §5.12; migradas para `high` (primária Lente 22 permanece `critical`). Idem `security_canonical_not_consulted` @ lens-20 (secundária).
+- **`brand_canonical_not_consulted` — finding fantasma reclassificado.** Prometido em `/canonize` + `brand-artifact-schema` (Lentes 24/6/29/5), nunca existiu no `wave-reviewer` nem no schema. Brand é upstream do grupo de Design (consumido via art-direction/wireframes + verificado no spec-time por `design_canonical_divergence`), não input direto de lente: reclassificado como `product_vision`/`design_system` (sem finding de consumo direto). Schema honesto.
+- **`gate_consolidation_unsynced` — guard delegado implementado.** Declarado só na prosa do `evolving-router` (delegado ao `wave-reviewer`), agora implementado no `wave-reviewer §5.15` + registrado no `wave-review-schema`.
+- **`wave-review-schema` desatualizado.** `solution_design_canonical_not_consulted` (v1.60.0) + `component_orchestration_canonical_not_consulted` (v1.62.0) — emitidos por lentes mas ausentes da enumeração do schema de registro — adicionados; version-marker corrigido.
+- **`canonization_premature`** — declarado em `/canonize` sem emissor; agora emitido no Passo 1.5 (pré-check de maturidade do `enrichment_status`, warning não-bloqueante).
+
+### Docs
+`schemas/_graph/{graph-snapshot,sqlite}-schema.md` (lens_portal_consultation_index), `agents/quality/wave-reviewer.md` (5.11 lê o índice determinístico + §5.15), `agents/transversal/brain-map.md`.
+
+### Deferred (verificados, fora do tema/em staging — não shipados)
+- **`component_orchestration_fidelity_gap`** — assimetria de paridade REAL confirmada (nada no impl consome component-orchestration, ao contrário de architecture-vision). Mas é fidelidade NOVA (não um wiring declarado), v1.62.0-novo, plausivelmente em staging (architecture-vision cresceu o lado impl de v1.43 -> v1.50). Merece design deliberado; deferida.
+- **Persist do `gap-radar`** — persistir o relatório exigiria dar Write ao `/radar` (contrato read-only deliberado, como `git status`). Deferido para decisão consciente, não side-effect.
+
+### Counts
+- 91 agentes, 117 skills, 91 schemas, 78 templates, 79 migrações. Nenhum agente/skill/schema/template novo; DAG não re-derivado.
+
 ## [1.64.0] - 2026-07-19
 
 **Coerência 360.** Sequência do Graph 360: onde a v1.63.0 fechou o padrão "schema declarado à frente do produtor", esta release fecha o padrão-irmão — **contrato declarado à frente do consumidor / da fiação**. Três eixos independentes, o mesmo defeito: o destino existe, a doutrina promete, mas o fio nunca foi cravado. Determinístico-first onde é engine; completar fiação declarada onde é prosa. Mais um rider de conteúdo Nível 3 (sem emoji, sobreponível pela marca).

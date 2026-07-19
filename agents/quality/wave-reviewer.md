@@ -248,22 +248,24 @@ Quando uma lente da onda foi **fragmentada por P19** (eixo `applications/`, `cli
 
 Validar que toda lente da onda **consultou seu portal canonico** no passo 4.6 — 2 edges `consults_canonical` obrigatorios apontando para `_core/MODELING_PORTAL/core/lens-{NN}-{slug}/taxonomy.md` e `axis-cross.md` respectivamente.
 
+**(v1.65.0) A presença/ausência das 2 consultas de portal é determinística** — lida de `index.yaml#lens_portal_consultation_index`, não recontada por cross-referência de edges. O `brain-map` já projeta, por lente, um mapa `{taxonomy, axis_cross, outcome, complete}` (`complete = taxonomy AND axis_cross`) a partir dos edges `consults_canonical` de `consultation_kind` `lens_portal_taxonomy`/`lens_portal_axis_cross`. As checagens 5.11.1/2/3 passam a ser **leituras diretas desse índice** (contagem de engine), como `dependency_cycles`. As semânticas 5.11.4/5.11.5 permanecem checagens de LLM — dependem de campos (`axis_combination_coherence`, `premature_detection_outcome`, análise do output) que o índice não carrega.
+
 **Como detectar:**
 
 1. Listar lentes da onda revisada.
-2. Para cada lente, consultar `index.yaml#edges_by_type.consults_canonical` filtrando `from=<path-da-lente>`:
-   - Esperado: pelo menos 1 edge com `consultation_kind: lens_portal_taxonomy` e 1 com `consultation_kind: lens_portal_axis_cross`.
-   - Ambos os edges devem ter `outcome: modeled` (consulta efetiva) e `portal_version_at_consultation` preenchido.
-3. **Sub-findings:**
-   - **5.11.1 lens_portal_not_consulted:** lente nao tem nenhum dos dois edges `consults_canonical` de portal. Severidade `high`. Permite backfill em projetos pre-v1.11.0 sem bloquear pipeline. Operador pode override registrado.
-   - **5.11.2 lens_portal_partial_consultation:** lente tem apenas um dos dois edges (consultou taxonomy mas nao axis-cross, ou vice-versa). Severidade `high`. Indica passo 4.6 incompleto.
-   - **5.11.3 lens_portal_not_yet_materialized:** lente tentou consultar mas portal nao existe no plugin instalado (consulta com `outcome: deferred` + razao `portal_not_found`). Severidade `medium` — transitional, esperado durante Fase A. Resolvido quando portal materializa em release subsequente.
-   - **5.11.4 antipattern_combination_unaddressed:** lente declarou `axis_combination_coherence: antipattern | invalid_override` mas modelagem nao tem registro do override em `decisions[]`. Severidade `high`.
-   - **5.11.5 premature_lens_unaddressed:** lente declarou sinal de prematuridade em `premature_detection_outcome: model_minimum | forced_with_override` mas output da lente parece completo (nao reduzido) sem racional. Severidade `medium`.
+2. Para cada lente, ler a entrada `index.yaml#lens_portal_consultation_index[<path-da-lente>]` como **fonte AUTORITATIVA**:
+   - Entrada **ausente** ou `complete: false` (falta `taxonomy` e/ou `axis_cross`) → a lente não consultou ambos os artefatos de portal; rotear ao sub-finding conforme abaixo.
+   - `complete: true` → consulta de portal íntegra; sem finding 5.11.1/2/3.
+3. **Sub-findings (5.11.1/2/3 = leitura do índice determinístico):**
+   - **5.11.1 lens_portal_not_consulted:** entrada **ausente** do índice, ou presente com `taxonomy: false` E `axis_cross: false` (nenhuma das duas consultas). Severidade `high`. Permite backfill em projetos pre-v1.11.0 sem bloquear pipeline. Operador pode override registrado.
+   - **5.11.2 lens_portal_partial_consultation:** entrada com exatamente **um** dos dois `true` (`taxonomy` XOR `axis_cross`, `complete: false`) — consultou taxonomy mas nao axis-cross, ou vice-versa. Severidade `high`. Indica passo 4.6 incompleto.
+   - **5.11.3 lens_portal_not_yet_materialized:** entrada (ausente ou incompleta) com `outcome: deferred` — a lente tentou consultar mas portal nao existe no plugin instalado (razao `portal_not_found`). Severidade `medium` — transitional, esperado durante Fase A. Resolvido quando portal materializa em release subsequente. Distinguir de 5.11.1: a consulta foi tentada e diferida, nao omitida.
+   - **5.11.4 antipattern_combination_unaddressed:** lente declarou `axis_combination_coherence: antipattern | invalid_override` mas modelagem nao tem registro do override em `decisions[]`. Severidade `high`. **Checagem semântica de LLM** (lê `axis_combination_coherence`/`provenance`, fora do índice determinístico).
+   - **5.11.5 premature_lens_unaddressed:** lente declarou sinal de prematuridade em `premature_detection_outcome: model_minimum | forced_with_override` mas output da lente parece completo (nao reduzido) sem racional. Severidade `medium`. **Checagem semântica de LLM** (analise do output, fora do índice determinístico).
 
-**Fonte primaria:** `index.yaml#edges_by_type.consults_canonical` (snapshot sintetiza). **Fallback:** ler `provenance.consults_canonical[]` em cada output de lente.
+**Fonte primaria (5.11.1/2/3):** `index.yaml#lens_portal_consultation_index[<lente>]` (projeção determinística do engine — `taxonomy`/`axis_cross`/`outcome`/`complete`). **Fonte primaria (5.11.4/5.11.5):** `provenance.consults_canonical[]` no output da lente + `axis_combination_coherence`/`premature_detection_outcome`. **Fallback (snapshot pre-v1.65.0 sem o índice):** `index.yaml#edges_by_type.consults_canonical` filtrando `from=<path-da-lente>` (contagem manual dos 2 `consultation_kind`).
 
-**Comportamento durante Fase A (v1.11.0):** quando portal de uma lente ainda nao foi materializado, agente da lente usa fallback hardcoded e **nao** declara edge — `5.11.3` captura isso como `medium`. Conforme portais materializam (v1.11.1+), `5.11.3` diminui ate desaparecer.
+**Comportamento durante Fase A (v1.11.0):** quando portal de uma lente ainda nao foi materializado, agente da lente usa fallback hardcoded e **nao** declara edge — a entrada fica ausente (ou com `outcome: deferred` quando a lente registra a tentativa) e `5.11.3` captura isso como `medium`. Conforme portais materializam (v1.11.1+), `5.11.3` diminui ate desaparecer.
 
 **Override:** operador pode aceitar com justificativa registrada em `_review.md#findings[].overrides[]`. Override de `5.11.1` exige racional explicito (lente conscientemente nao consultou portal — raro).
 
@@ -327,6 +329,21 @@ Valida, **apenas quando a Onda 6 (Lente 21 Harness) esta sob revisao**, a cobert
 **O detector NAO altera ADR nem modelagem** — detecta e roteia. O trunk permanece imutavel: quem decide e o fluxo formal com aprovacao humana (P1). Override possivel com justificativa registrada (TTL 14 dias), como nas demais categorias.
 
 **Fronteira.** `5.6 canonical_adr_invalidation_check` opera via edges `invalidates` e cobra a **remodelagem das lentes consumidoras DEPOIS** de um reopen legitimo; `5.14` cobra a **divergencia que nunca passou pelo gate**. Sao complementares, nao substitutos. A fidelidade da IMPLEMENTACAO a stack congelada e do `impl-reviewer` (`stack_fidelity_gap` §3.15) — esta categoria cobre a camada de modelagem.
+
+#### 5.15 gate_consolidation_unsynced (v1.65.0+ — contexto de branch consolidada)
+
+> **Enforcement da delegação do `evolving-router`.** O `evolving-router` (§8.1, passo "Validação pós-consolidação delegada ao `wave-reviewer` no próximo run") delega a este agente confirmar que a consolidação dos gates de uma branch ficou íntegra. Até v1.64.0 o finding `gate_consolidation_unsynced` era **declarado só naquela linha** do `evolving-router` — sem detector aqui nem entrada no schema. Esta seção implementa a checagem, fechando a guarda delegada-mas-não-implementada.
+
+**Aplicabilidade.** Dispara quando uma **consolidação de gate de branch** já ocorreu (algum `gates/branches/{slug}/{architecture|stack}/_mode.md` com `merge_resolution.merged_at` preenchido) e este run de review acontece **depois** dela. No-op quando não houve consolidação de gate na track sob revisão.
+
+**Como detectar.** Para cada `_mode.md` de gate consolidado (`merge_resolution.merged_at` presente):
+- Confirmar que cada ADR de revisão da branch foi **reconciliado com o trunk**: existe em `gates/{gate}/adr-NNN-revision-{slug}.md` e está referenciado por `_mode.md#merge_resolution.consolidated_adrs[].consolidated_into` (path preenchido e existente).
+- Confirmar que cada ADR canônico do trunk invalidado carrega `superseded_by` apontando para a revisão da branch (`_mode.md#merge_resolution.trunk_adrs_superseded[].superseded_by` preenchido e coerente com o ADR de revisão consolidado).
+- **Quebra** (consolidação marcada mas os ADRs de reopen/extend do gate ausentes ou inconsistentes — `consolidated_into`/`superseded_by` vazios, apontando para path inexistente, ou revisão consolidada sem back-reference): finding `gate_consolidation_unsynced`, severidade `critical`, `blocking: true`.
+
+**Ação (o detector roteia, nunca decide).** Instruir a reconciliação via **fluxo formal do `evolving-router` §8.1** — re-rodar a consolidação, que é idempotente (pula ADRs já consolidados e completa os pendentes) + `/brain-map rebuild` para reindexar os edges `supersedes`. O `wave-reviewer` **NÃO edita** ADR nem `_mode.md`. Override possível com justificativa registrada (TTL 14 dias), como nas demais categorias.
+
+**Fronteira.** `5.6 canonical_adr_invalidation_check` cobra a **remodelagem das lentes consumidoras** após um reopen legítimo (durante a vida da branch); `5.15` cobra a **integridade da consolidação em si** (os ADRs sincronizados trunk↔branch no merge). Complementares, não substitutos.
 
 ### 5.9 Override TTL enforcement (v1.4.2+)
 

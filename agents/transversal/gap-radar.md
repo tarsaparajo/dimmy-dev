@@ -224,6 +224,23 @@ lens_never_consumed:
 
 **Politica:** `lens_never_consumed` e **advisory** (`blocking: false` sempre), severidade `medium`. Nao substitui o wave-review (revisa a modelagem) nem o spec-reviewer (revisa a spec) — cobre a lacuna estrutural "modelada e consumida por nada". Reusa `reverse_index`/`consumers[]` (back-fill do brain-map) — sem varredura (P16).
 
+### 9. Canonizacao nao-autorizada (v1.65.0+) — promocao manual sem `/canonize`
+
+Deteccao DETERMINISTICA do finding `unauthorized_canonization` (ate v1.65.0 declarado em 9 arquivos — 7 schemas core + `tribunal-protocol` + `/canonize` — mas emitido por NINGUEM; finding morto da classe Categoria X). Le `_graph/index.yaml#core_index[]` (v1.64.0): um artefato com `state: canonized` (`pointed_from_briefing: true`) E `pointed_from_anchors_count: 0` = alguem promoveu `pointed_from_briefing: true` **a mao** SEM rodar `/canonize` — que SEMPRE cria a ancora do briefing (entrada em `pointed_from_anchors[]`). Anchor-count 0 num artefato canonizado e sempre suspeito.
+
+```yaml
+unauthorized_canonization:
+  - core_artifact: "core/{tema}/{arquivo}.md"
+    core_artifact_id: "{id}"
+    canonical_topic: "{topic}"
+    reason: "pointed_from_briefing: true sem nenhuma ancora do briefing (pointed_from_anchors_count: 0)"
+    severity: critical
+    blocking: false                # alerta forte; gap-radar e read-only diagnostico, nao bloqueia
+    recommendation: "Reverter a edicao manual e rodar /canonize {tema} (que re-materializa a ancora), OU confirmar a canonizacao via /canonize."
+```
+
+**Politica:** severidade `critical` (viola a autoridade do `/canonize` — P1), `blocking: false` (read-only). Reusa `core_index[]` — sem varredura (P16). Fecha o `finding_defined_not_emitted` que a Categoria X do `/plugin-coherence-check` acusaria.
+
 ## Fluxo de Operacao
 
 ### 0. Carregar snapshot do grafo (UMA UNICA VEZ — pre-requisito de TODOS os scans)
@@ -245,7 +262,7 @@ Varrer pastas do Brain e App **apenas** para scans que nao saem do snapshot (ex:
 
 ### 3. Executar scans
 
-Executar cada tipo de scan na ordem: `recent_drift_transitions` (mais acionavel — delta recente) → `core_drift_gaps` (v1.8.0+, transversal) → `cross_reference_gaps` (broken/stale do snapshot) → `unanchored_tasks` → `uncovered_specs` → `wave_completeness` → `brain_code_alignment` → `app_instructions_missing` (v1.58.0+).
+Executar cada tipo de scan na ordem: `recent_drift_transitions` (mais acionavel — delta recente) → `core_drift_gaps` (v1.8.0+, transversal) → `unauthorized_canonization` (v1.65.0+, le `core_index[]`) → `cross_reference_gaps` (broken/stale do snapshot) → `unanchored_tasks` → `uncovered_specs` → `wave_completeness` → `brain_code_alignment` → `app_instructions_missing` (v1.58.0+).
 
 ### 4. Classificar lacunas
 
@@ -278,6 +295,7 @@ gap_report:
     uncovered_specs: integer
     recent_drift_transitions: integer  # delta desde ultimo rebuild (v0.7.0+)
     core_drift_gaps: integer           # disparidade briefing vs core/ (v1.8.0+)
+    unauthorized_canonization: integer # promocao manual sem /canonize (v1.65.0+, le core_index[])
   graph_snapshot:
     run_id: string                # run_id do snapshot consultado no passo 0
     fresh: boolean                # true se /brain-map check confirmou frescor

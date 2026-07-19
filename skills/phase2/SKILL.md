@@ -16,7 +16,7 @@ O usuario quer executar a Fase 2 de uma ou mais lentes, que contextualiza a mode
 
 1. Resolver o contexto do projeto lendo `metadata.yaml`.
 2. Ler `metadata.yaml#active_track`. Resolver path de gravacao via track ativa (trunk: `{brain}/modeling/wave-{N}/`; branch: `{brain}/modeling/branches/{slug}/wave-{N}/`). Se ausente: auto-migrar para `{ type: trunk }` e avisar.
-3. **Verificar pre-requisito canonico (v1.5.0+) — Stack Gate fechado:** resolver `{brain}/gates/stack/` (em branch: precedencia `{brain}/gates/branches/{slug}/stack/` com `_mode.md` valido sobre o trunk). Esperado: pelo menos um `adr-NNN-*.md` com `status: approved` declarando stack concreto. Se ausente:
+3. **Verificar pre-requisito canonico (v1.5.0+) — Stack Gate fechado:** resolver `{brain}/gates/stack/` (em branch: precedencia `{brain}/gates/branches/{slug}/stack/` com `_mode.md` valido sobre o trunk). Esperado: pelo menos um `adr-NNN-*.md` com `status: accepted` declarando stack concreto. Se ausente:
    ```
    BLOQUEIO — Stack Gate nao fechado.
      /phase2 exige Stack Gate fechado (Phase 2 reprocessa lentes agnosticas com decisoes de stack concreta).

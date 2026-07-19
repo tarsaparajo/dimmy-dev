@@ -1,6 +1,6 @@
 ---
 description: "Diff entre arquivos canonicos de _core/ e PLUGIN_BRIEFING.md + auditoria estrutural cruzada entre _core/, agentes, skills, schemas, templates e migrations/. Read-only — reporta dissonancias, nao altera arquivos. v1.25.0+ ganha modos: --version-marker-audit (drift entre plugin.json/VERSION/codex plugin.json/CLAUDE.md/PLAYBOOK/README/GUIDE/hero — bump-targets de _core/BUMP_PROTOCOL.md), --orphan-skills (detectar skills mortas sem consumidor), --migration-index-audit (drift README.md migrations vs arquivos fisicos), --materialized-claude-md (drift entre CLAUDE.md de projeto e Brain real). v1.31.0+ ganha --substrate-filename (findings substrate_filename_violation + substrate_filename_doc_drift — Principio do Output Unico AGENTS.md)."
-argument-hint: "[--strict | --summary | --section <nome> | --structural | --full | --version-marker-audit | --orphan-skills | --migration-index-audit | --materialized-claude-md | --substrate-filename | --transversal-family-audit]"
+argument-hint: "[--strict | --summary | --section <nome> | --structural | --full | --version-marker-audit | --orphan-skills | --orphan-findings | --orphan-enums | --migration-index-audit | --materialized-claude-md | --substrate-filename | --transversal-family-audit]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Glob, Grep]
@@ -30,6 +30,8 @@ Read-only. Nao altera arquivos. Apenas reporta.
 - `--materialized-claude-md` (v1.25.0+): finding novo `materialized_claude_md_drift` — audita CLAUDE.md de projeto materializado (mantido pelo `project-structure-curator`) contra estado real do Brain (`metadata.yaml#plugin_version` vs linha "Plugin: dimmy-dev vX.Y.Z"; `briefing/briefing.md#frontmatter.version` vs linha "Briefing atual: vX.Y.Z (iteracao N)"; estrutura de pastas declarada vs real via Glob). Exige projeto materializado disponivel. **(v1.31.0+)** ganha tambem o guard `substrate_filename_violation` por location (ver Categoria V).
 - `--substrate-filename` (v1.31.0+): findings `substrate_filename_violation` (write-hole de codigo/procedimento: CLAUDE.md arquivo regular onde se espera symlink, ou agente write-enabled com Write/Edit em path CLAUDE.md) + `substrate_filename_doc_drift` (residuo de prosa: doc/skill/schema que nomeia CLAUDE.md como output gerado sem qualificador "symlink"/"AGENTS.md real"). Enforcement do **Principio do Output Unico — AGENTS.md** (`_core/SUBSTRATE_FILENAME_PROTOCOL.md`). Ver Categoria V.
 - `--transversal-family-audit` (v1.48.0+): findings `transversal_family_ordinal` (medium — ordinal/aridade da familia transversal em doc vivo: "triade", "Nth vertice", "N capacidades transversais") + `transversal_family_chain_drift` (high — cadeia `/harness -> ... -> /security` sem `/data-vision` E `/devops` no meio). Enforcement da **doutrina anti-ordinal** (cadeia canonica ordenada nomeada, nunca ordinal). Incluida em `--structural`/`--full`. Ver Categoria W.
+- `--orphan-findings` (v1.65.0+): **o guard sistematico da classe "declarado-mas-nao-cabeado"** que o plugin consertava a mao a cada release. Cruza todo identificador de finding pelos 3 papeis (emitido↔definido↔prometido). Findings `finding_promised_not_defined` (high — promessa sem enforcement, arquetipo v1.50.0), `finding_defined_not_emitted` (medium — finding morto), `finding_emitted_not_defined` (medium — nao-documentado), `finding_severity_inconsistent` (high — severidade conflitante entre arquivos). Incluida em `--structural`/`--full`. Ver Categoria X.
+- `--orphan-enums` (v1.65.0+): cruza valores de enum de status pelos papeis writer/reader. Findings `enum_reader_value_undefined` (high — reader gateia num valor fora do enum do schema, ex.: ADR `approved`) + `enum_value_no_writer` (medium — valor do enum que nenhum agente escreve, ex.: `abandoned`). Incluida em `--structural`/`--full`. Ver Categoria Y. A reconciliacao `archived_abandoned_desync` (Categoria Z) roda junto no `--structural`/`--full`.
 - (vazio): relatorio documental completo, sem flag de falha.
 
 ## Instrucoes
@@ -455,6 +457,44 @@ Dois findings, varrendo docs VIVOS (`skills/`, `agents/`, `_core/` EXCETO `ARCHI
 
 Incluida em `--structural` e `--full`. Ao inserir um membro novo na familia (release futura), a cadeia canonica literal desta categoria e atualizada na MESMA release — a categoria e auto-mantida.
 
+### X) Findings orfaos/fantasma — coerencia emissor↔definicao↔promessa (v1.65.0+) — `--orphan-findings`
+
+**Generaliza a classe que o plugin consertava a mao a cada release** (o finding fantasma `architecture_vision_canonical_not_consulted` da v1.50.0; `brand_canonical_not_consulted`/`canonization_premature`/`gate_consolidation_unsynced` da v1.65.0): todo identificador de finding deve estar cabeado nas tres pontas — **EMITIDO** por um agente, **DEFINIDO** num schema, e (quando **PROMETIDO** em prosa) coerente. Ate v1.64.0 nao havia detector sistematico; cada release achava o proximo lote na mao. Esta categoria coleta o universo de findings e cruza os papeis.
+
+**Coleta (o universo).** Grep dos identificadores de finding em `agents/`, `schemas/`, `skills/`:
+```
+grep -rhoE '\b[a-z][a-z0-9_]*(_gap|_not_consulted|_drift|_missing|_violation|_untriaged|_leakage|_mismatch|_unsynced|_unfulfilled)\b' agents/ schemas/ skills/ | sort -u
+```
+Para cada identificador, classificar a fonte por papel: EMITIDO (agente com prosa de deteccao / `finding \`X\``), DEFINIDO (enumerado num `schemas/**/*.md` — lista `category`/`findings`), PROMETIDO (nomeado em `skills/canonize/SKILL.md` ou prosa de doc/agente sem ser o emissor).
+
+Quatro findings:
+
+1. **`finding_promised_not_defined`** (severidade `high`) — identificador nomeado em skill/agente/doc, DEFINIDO em nenhum schema E EMITIDO por nenhum agente com regra real. Arquetipo da v1.50.0 (promessa sem enforcement). Correcao: implementar (definir + emitir) OU remover a promessa.
+2. **`finding_defined_not_emitted`** (severidade `medium`) — enumerado num schema mas EMITIDO por nenhum agente/hook. Finding morto. Correcao: cabear o emissor OU amputar do schema.
+3. **`finding_emitted_not_defined`** (severidade `medium`) — EMITIDO por agente mas ausente de todo schema. Nao-documentado. Correcao: registrar no schema de registro (ex.: `wave-review-schema` para os `*_canonical_not_consulted`).
+4. **`finding_severity_inconsistent`** (severidade `high`) — o MESMO identificador declarado com severidades conflitantes (`critical`/`high`/`medium`/`low`) entre arquivos. Correcao: unificar pela regra de papel (consumo: primaria `critical` / secundaria `high` — ver Categoria W + `/canonize` §severidade por papel). Isenta comparacoes "analogo a `X`" que citam o finding vizinho sem redeclarar severidade.
+
+**Isentos** (casam o regex mas nao sao diagnosticos): verificar contexto (`finding`/`severidade`/enumeracao de `category` por perto). Incluida em `--structural`/`--full`.
+
+### Y) Enums orfaos — coerencia valor↔writer↔reader (v1.65.0+) — `--orphan-enums`
+
+**Generaliza a classe do `status: abandoned` que nenhum agente escrevia** (v1.51.0 G5) e do gate que cobrava `status: approved` fora do enum ADR `accepted | superseded | deprecated` (v1.65.0): todo valor de enum de status num schema vivo deve ser escrito por algum agente, e todo reader deve gateiar num valor DENTRO do enum. Alvos de alto valor: `schemas/gates/*` (ADR status), `schemas/sdd/task-schema` (status), `schemas/project/branch-manifest-schema` (status), `schemas/project/bug-log-schema` (root_cause).
+
+Para cada enum-alvo, extrair os valores declarados (`status: a | b | c`) e cruzar contra writers (`grep "status: <valor>"` em `agents/`/`skills/`/`templates/` que ESCREVEM) e readers (prosa que gateia em `status: <valor>`).
+
+Dois findings:
+
+1. **`enum_reader_value_undefined`** (severidade `high`) — um reader (skill/agente) gateia numa condicao `status: <valor>` cujo `<valor>` NAO esta no enum declarado do schema. Caso ADR `approved` (fora de `accepted|superseded|deprecated`). Correcao: trocar o reader para o valor canonico do enum.
+2. **`enum_value_no_writer`** (severidade `medium`) — valor declarado no enum que nenhum agente/template ESCREVE. Casos `abandoned` (v1.51.0), `implementing`/`propagating` do branch-manifest. Correcao: cabear o writer OU documentar/amputar. **Isenta** valores marcados no schema como "rotulos intermediarios opcionais".
+
+Incluida em `--structural`/`--full`.
+
+### Z) Reconciliacao archived ↔ abandoned (v1.65.0+) — incluida em `--structural`/`--full`
+
+`agents/evolving/evolving-router.md` e `skills/track/SKILL.md` declaram o invariante: `branch-manifest.status: abandoned` ↔ `metadata.archived: true` sao dois representantes do MESMO fato; escrever um sem o outro e drift "detectavel por /plugin-coherence-check". A prosa prometia o guard — esta categoria o implementa (fecha o guard delegado, classe da Categoria X aplicada a si mesma).
+
+**Finding `archived_abandoned_desync`** (severidade `high`, escopo projeto materializado) — em `metadata.yaml`, uma branch com `archived: true` cujo `branch-manifest.md#status != abandoned` (ou vice-versa). Correcao: reconciliar os dois representantes (`/track --mark-archived` os escreve atomicamente).
+
 ### Estrutura do relatorio estrutural
 
 ```yaml
@@ -503,6 +543,13 @@ plugin_structural_audit:
     tdd_edd_duplication: []                      # NOVO em v1.25.0 (Categoria B — wave-reviewer cross-lens Lens 8/Lens 21)
     transversal_family_ordinal: []               # NOVO em v1.48.0 (Categoria W — transversal-family-audit; ordinal/aridade, severidade medium)
     transversal_family_chain_drift: []           # NOVO em v1.48.0 (Categoria W — transversal-family-audit; cadeia sem data-vision+devops, severidade high)
+    finding_promised_not_defined: []             # NOVO em v1.65.0 (Categoria X — orphan-findings; promessa sem enforcement, high)
+    finding_defined_not_emitted: []              # NOVO em v1.65.0 (Categoria X — orphan-findings; finding morto, medium)
+    finding_emitted_not_defined: []              # NOVO em v1.65.0 (Categoria X — orphan-findings; nao-documentado, medium)
+    finding_severity_inconsistent: []            # NOVO em v1.65.0 (Categoria X — orphan-findings; severidade conflitante, high)
+    enum_reader_value_undefined: []              # NOVO em v1.65.0 (Categoria Y — orphan-enums; reader fora do enum, high)
+    enum_value_no_writer: []                     # NOVO em v1.65.0 (Categoria Y — orphan-enums; valor sem writer, medium)
+    archived_abandoned_desync: []                # NOVO em v1.65.0 (Categoria Z — reconciliacao archived<->abandoned, high)
   totals:
     by_category: { ... }
     critical: integer
