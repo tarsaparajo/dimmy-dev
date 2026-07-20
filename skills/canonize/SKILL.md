@@ -122,7 +122,7 @@ Confirma? (y/n/postpone)
    - Adicionar `previous_artifact_ids: [{ids antigos}]` em cada header
    - Atualizar referencias no briefing
    - Invocar `/brain-map rebuild`
-   - Atualizar `{repo-root}/CLAUDE.md` secao "Pasta core/" via `project-structure-curator`
+   - Atualizar `{repo-root}/AGENTS.md` (CLAUDE.md e symlink) secao "Pasta core/" via `project-structure-curator`
 
 ### Passo 4 — Confirmacao final ao operador
 
@@ -141,7 +141,7 @@ Confirma? (y/n/postpone)
 - 23 edges `empirical_anchor` forward criadas
 - 23 edges `empirical_anchor_reverse` criadas
 
-**CLAUDE.md raiz atualizado:**
+**AGENTS.md raiz atualizado (CLAUDE.md e symlink):**
 - Tabela "Pasta core/ — Conteudo Atual" atualizada
 
 {Se renomeacao executada:}
@@ -168,7 +168,7 @@ Confirma? (y/n/postpone)
 
 3. **Se houver match**, executar fluxo de renomeacao on-canonization com human-gate em duas etapas.
 
-4. **Apos canonizacao completa**, invocar `project-structure-curator` para atualizar `{repo-root}/CLAUDE.md` + briefing parts/.
+4. **Apos canonizacao completa**, invocar `project-structure-curator` para atualizar `{repo-root}/AGENTS.md` (CLAUDE.md e symlink) + briefing parts/.
 
 5. **Retornar saida estruturada do fluxo** ao operador, incluindo confirmacao final.
 
@@ -424,7 +424,7 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 - `agents/briefing/briefing-data-vision.md` — escritor de `core/data-vision/` (v1.46.0+)
 - `skills/data-vision/SKILL.md` — comando complementar para materializar a postura de dados & analytics (v1.46.0+)
 - `schemas/core/data-vision-artifact-schema.md` — schema canonico de data-vision artifacts (v1.46.0+)
-- `agents/transversal/project-structure-curator.md` — atualizacao do CLAUDE.md raiz
+- `agents/transversal/project-structure-curator.md` — atualizacao do AGENTS.md raiz (CLAUDE.md e symlink)
 - `agents/transversal/brain-map.md` — re-materializacao de edges
 - `skills/empirical/SKILL.md` — comando complementar para criar pre-canonical
 - `skills/harness/SKILL.md` — comando complementar para materializar harness (v1.21.0+)

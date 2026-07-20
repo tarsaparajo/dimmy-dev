@@ -4,6 +4,23 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.66.1] - 2026-07-20
+
+**Coerência de fonte II (patch).** Fecha os findings reais do `/plugin-coherence-check --full` rodado sobre a própria fonte — e corrige três **falsos positivos que o próprio check gerava** por regras estreitas. Tudo plugin-interno: propagação documental + refino das regras do coherence-check + padronização de schemas. Aditiva/não-bloqueante; nenhum agente/skill/schema/template novo; **não afeta projetos materializados**.
+
+### Changed
+- **Briefing-mestre vivo (Categoria documental).** `_core/PLUGIN_BRIEFING/parts/02-fases.md` passa a tecer a v1.66.0 na doutrina viva (antes só constava como release-note na part 05 congelada): **Rota F / Evolving 360** na tabela de rotas de evolução (re-execução transversal em branch, refresh carimbado, ripple bidirecional, contexto holístico via read-path persistido), o **adiamento DEFER** como disposição de primeira classe (`continue_and_defer` → `roadmap/roadmap.md`, lido pelo status), e uma subseção de **capacidades transversais opt-in** (Council em rodadas datadas, decupagem técnica de feature e da saga cross-componente, e o consumo do grupo de Design/product-defense pelas lentes após canonização).
+- **Categoria K do coherence-check (premissa corrigida).** A afirmação "a cadeia de arquivos NÃO pode saltar" era **factualmente falsa** — o `migrate-project` filtra por `[current, target)` sobre `from_version`, que tolera saltos. Formalizada a exceção de **salto sancionado** (par sem arquivo é válido quando há nota formal no `migrations/README.md` e as versões puladas são `affects_materialized_projects: false`), alinhando o check ao que o README já documenta (saltos v1.29.x / v1.30.x).
+- **Categoria D do coherence-check (falso `template_orphan`).** Passa a varrer `schemas/` (o consumidor canônico de templates de `core/`, via linha `**Templates:**`) e a expandir a notação de chaves `{a,b,c}` — eliminando o falso-positivo massivo que reportava como órfão todo template referenciado por brace-expansion (ex.: `architecture-tribunal-{readme,...}`, `data-vision-{readme,domain,...}`).
+- **Tolerância K.3 (`migration_without_trigger`) estendida.** Reconhece o bloco YAML `materialized_impact:` (forma canônica do `migration-impact-schema`, janela ~v1.20–v1.23) como declaração de impacto válida, ao lado da prosa `**Affects materialized projects:**` (janela ~v1.7–v1.13, já coberta em v1.65.1). As 3 migrações v1.20–v1.23 já declaravam impacto pelo bloco YAML — não geram finding.
+- **4 artifact-schemas de Design padronizados.** `art-direction`, `design-system`, `product-defense` e `brand` ganham a linha `**Templates:**` que as 11 famílias `core/` mais novas já têm — fechando a orfandade real dos ~9 templates dessas famílias.
+- **Substrate doc-drift no `/canonize` (Categoria V).** 4 menções que nomeavam `CLAUDE.md raiz` como output gerado → `AGENTS.md raiz (CLAUDE.md é symlink)`, conforme o Princípio do Output Único. `canonize` estava fora da lista saneada em v1.31.0.
+
+### Design (julgamento técnico dos findings)
+- **Descartado (falso positivo):** `enum_value_no_writer` para ADR `superseded`/`deprecated` — os writers **existem** (`evolving-router` grava `status: superseded` na consolidação do merge do trunk; `/deprecate` grava o estado `deprecated`). O grep literal do auditor perdeu o writer escrito como `status: \`superseded\`` (backtick-wrapped). Nenhuma mudança nos gates — escrever `status` no ADR de trunk pelo gate violaria a imutabilidade.
+- **Descartado (não-finding):** `argument-hint: ""` vazio em 5 protocol skills `non_user_invocable` — valor vazio não anuncia argumento (borderline; sem churn).
+- Contagens: **91 agentes, 117 skills, 91 schemas, 78 templates, 82 migrações**. Nenhuma lente nova; DAG não re-derivado. Affects materialized projects: **NÃO**.
+
 ## [1.66.0] - 2026-07-20
 
 **Evolving 360.** Fecha o contrato de contexto holístico do evolving. Quando uma capacidade transversal/da fase de briefing re-roda **dentro de uma branch de evolução** (rebrand, re-scan de segurança, re-harness, re-`architecture-vision`, `/deepen`, `/data-vision`, `/devops`, etc.), ela passa a enxergar as **duas pontas** — o upstream completo do Brain (briefing/trunk/branches consolidadas/gates/modelagem/`core/`/grafo) E a **realidade do código já implementado** — e a emitir o **ripple bidirecional**: "para encaixar esta peça, alterar X na codebase". Aditiva/não-bloqueante; nenhum agente/skill/schema/template novo.

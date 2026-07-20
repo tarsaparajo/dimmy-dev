@@ -4,6 +4,7 @@
 **Introduzido em:** v1.41.0
 **Consumidor primario:** `brand-designer` (escritor); `lens-24-positioning` + `lens-06-ui-macro` + `lens-29-content` + `lens-05-experience` (leitores quando canonizado); `art-director` (consome `01-brand-universe.md` + `03-brand-decisions.md`); `brand-asset-producer` (consome universo para prompt-craft); `wave-reviewer` + `spec-reviewer`.
 **Skill protocolar:** `skills/brand-method/SKILL.md` (a mini-pipeline B0-B6) + `_core/DESIGN_PORTAL/` (arquetipos-lente).
+**Templates:** `templates/core/brand-{readme,brief,universe,logo-brief,decisions}.md`.
 
 ---
 

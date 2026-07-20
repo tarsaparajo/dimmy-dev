@@ -4,6 +4,7 @@
 **Introduzido em:** v1.52.0
 **Consumidor primario:** externo — referencia portavel do design system para fora do desenvolvimento deste app (outros ecossistemas/ferramentas que consomem a identidade). Consumidores internos: nenhum obrigatorio (o codigo nasce da divisao brand->art-direction->lens-07, nao daqui).
 **Skill protocolar:** `skills/art-direction-method/SKILL.md` (passo de consolidacao) + `_core/DESIGN_PORTAL/core/DESIGN_TAXONOMY.md` (§6 disciplina de tokens).
+**Templates:** `templates/core/design-system-{readme,consolidation}.md`.
 
 ---
 

@@ -35,6 +35,10 @@ Capacidades dedicadas:
 
 A iteracao do briefing fecha quando o usuario sente que tem material suficiente para iniciar a modelagem — geralmente apos varias rodadas. Nao ha quantidade fixa de iteracoes; ha cobertura suficiente avaliada pela capacidade de cobertura.
 
+### Capacidades transversais opt-in no briefing
+
+Além da captura, o plugin oferece **capacidades transversais opcionais** que expandem e endurecem o briefing em camadas antes da modelagem, cada uma materializando um substrato próprio em `core/{tema}/` (verdade empírica complementar, ver Princípio 16). Todas param na materialização e alimentam o briefing por destilação; nenhuma congela decisão — o congelamento é sempre dos gates. São elas: **visão de produto e visão de arquitetura** (documentos narrativos ponta a ponta escritos a partir de um briefing bruto); **decupagem técnica** de uma feature/algoritmo (viabilidade → arquitetura da solução → algoritmo → spec, per-feature) e da **saga cross-componente** de um processo ponta a ponta (componentes, ordem de execução, contratos por fronteira, guards/retry/erro, máquina de estado); a família de postura — **harness cognitivo, planes de integração, dados & analytics, entrega/plataforma e segurança**; o **grupo de Design** (defesa do produto e léxico multilíngue, identidade de marca, wireframes, direção de arte, ativos de imagem); os **loops de crítica e completude** (tribunais de produto e de arquitetura, auditoria de completude); e a **deliberação sob medida** (Council — projeta um conselho de personas-lente para responder a uma solicitação, materializando **rodadas datadas e imutáveis** em `core/council/`). Vários desses substratos, marcados `non_binding_upstream`, são **consumidos pelas lentes da modelagem após canonização** (a defesa e o grupo de Design alimentam as lentes de experiência, UI e conteúdo; a decupagem técnica e a orquestração alimentam as lentes de comportamento, estrutural e orquestração) — a modelagem os **fatia e lapida**, não os obedece cegamente.
+
 Quando o briefing cresce e o arquivo narrativo cruza o limite operacional de leitura coesa, a fragmentacao coesa do briefing entra em cena — descrita em "Fragmentacao Coesa Aplicada ao Briefing" (parte 5).
 
 ## Fase de Modelagem
@@ -120,6 +124,7 @@ Cada item de evolucao **reentra na pipeline na fase apropriada**:
 | Gate | Exige nova decisao estrategica. | Opera em modo extensao (adiciona decisoes sem invalidar) ou reabertura (invalida decisoes existentes — evento excepcional). |
 | Especificacao | Cabe sob modelagem existente mas altera especificacoes, fatias ou planos. | Atualiza especificacao sem reabrir modelagem. |
 | Fix direto | Fix isolado que nao propaga para alem do codigo. | Sem branch — alteracao direta no codigo, com registro em log. |
+| Re-execucao transversal | Re-roda uma capacidade transversal (visao de produto/arquitetura, harness, planes, dados, entrega, seguranca, grupo de Design) sobre um substrato `core/` ja canonizado, para refinar a postura upstream com contexto novo. | Refino re-destilado ao briefing; carimba o substrato canonizado com **refresh pendente** e propaga (ripple) as camadas a jusante. Opera em branch quando o refino altera modelagem; reconcilia no merge (confirma o refino no trunk) ou no abandono (reverte o carimbo). |
 
 ### Branches de evolucao
 
@@ -138,3 +143,13 @@ As decisoes arquiteturais e de stack originais sao imutaveis apos a pipeline hor
 Cada branch carrega um **manifesto** que declara sua intencao (proposito, escopo declarado, itens fora-de-escopo), suas modelagens afetadas, suas decisoes locais e — quando opera em modo reabertura — quais decisoes canonicas invalida e qual a cascata de invalidacao. O manifesto e contrato consumido pelos revisores.
 
 Bugs detectados, fixes aplicados, ajustes implementados e decisoes de evolucao sao **registrados em log estruturado dentro do Brain**, em local mapeado e referenciado pelo mapa de arquitetura. O plugin consulta esses logs sempre que precisa entender o historico do projeto, e o grafo de referencias mantem a rastreabilidade.
+
+### Evolucao transversal e contexto holistico
+
+Uma demanda de evolucao pode não tocar uma lente de modelagem específica e sim **re-executar uma capacidade transversal** — revisar a visão de arquitetura, a postura de harness, os planes de integração, a postura de dados ou de segurança, o grupo de Design — sobre um substrato `core/` já canonizado, com contexto novo. O roteamento reconhece essa rota (re-execução transversal) e opera com **contexto holístico**: lê o Brain e o código pelo caminho de leitura persistido no grafo (nunca varrendo a aplicação crua), de modo que o refino da capacidade transversal enxergue tanto a verdade documental quanto a projeção já implementada.
+
+O refino não fica represado no substrato transversal: ele **propaga bidirecionalmente** (ripple). Ao re-materializar um substrato `core/` canonizado dentro de uma branch, o substrato é carimbado com **refresh pendente** apontando para a branch responsável, e a mudança cascateia para as camadas a jusante que dependiam dele (briefing destilado, lentes ancoradas, specs). A reconciliação é obrigatória e simétrica: o **merge** da branch confirma o refino no trunk e limpa o carimbo; o **abandono** da branch reverte o refino. Carimbo que sobrevive a um merge/abandono sem reconciliação é drift detectável pela revisão de coerência.
+
+### Adiamento como disposicao de primeira classe (DEFER)
+
+Nem todo item roteado é executado agora. O roteamento pode **adiar** um item explicitamente — continuar o que é urgente e registrar o resto como trabalho diferido no **roadmap do projeto** (`roadmap/roadmap.md`), com o motivo do adiamento e a fronteira do que ficou de fora. O adiamento é uma decisão registrada, não um esquecimento: o roadmap é substrato vivo, escrito pela capacidade de roteamento e **lido pela capacidade de status**, de modo que o trabalho diferido permaneça visível e recuperável em vez de se perder entre iterações.

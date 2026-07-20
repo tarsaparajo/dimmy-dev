@@ -123,8 +123,9 @@ Verifica integridade de referencias cruzadas entre artefatos do plugin. Cada cat
 ### D) Templates orfaos
 
 1. Listar `templates/**/*.md`.
-2. Para cada template, grep por seu path em `agents/`, `skills/`, `_core/`.
-3. Sem hits = `template_orphan`. Possivelmente template criado mas nunca consumido.
+2. Para cada template, grep por seu path/basename em `agents/`, `skills/`, `_core/` **e `schemas/`** — o **artifact-schema e o consumidor canonico de templates de `core/`** (cada `schemas/core/*-artifact-schema.md` lista os seus na linha `**Templates:**` da secao "Referencias cruzadas"; ex.: `architecture-vision-artifact-schema.md`). Omitir `schemas/` gera falso `template_orphan` massivo para todo template `core/`.
+3. **Expandir a notacao de chaves antes de comparar.** Os schemas listam templates de forma compacta com brace-expansion: `templates/core/data-vision-{readme,domain,posture-decisions,boundary-map}.md` referencia os quatro arquivos. Um grep de basename literal (`data-vision-domain.md`) NAO casa — expandir `{a,b,c}` para os basenames reais antes de decidir orfandade.
+4. Sem hits (apos incluir `schemas/` e expandir chaves) = `template_orphan`. Possivelmente template criado mas nunca consumido — ou artifact-schema sem a linha `**Templates:**` (padronizar adicionando-a, como nas familias `core/` mais novas).
 
 ### E) Schemas orfaos
 
@@ -169,15 +170,19 @@ Esta categoria fecha a malha entre as duas etapas de geracao do `self-improve` (
 
 ### K) Continuidade da cadeia de migracoes (v1.5.0+ — fechamento de chain_continuity_bump)
 
-Cadeia de migracoes deve ser CONTINUA — qualquer hiato de versao quebra o filtro do `migrate-project` (`from_version >= current && from_version < target_version`). Versao do plugin pode pular nodes (v1.3.1 -> v1.3.2 sem schema-change), mas a cadeia de arquivos NAO pode.
+O `migrate-project` seleciona migracoes pelo filtro semi-aberto `[current_version, target_version)` aplicado sobre `from_version` (ver `agents/transversal/migrate-project.md`), ordena por `from_version` ascendente e aplica a cadeia. **A cadeia de ARQUIVOS pode ter saltos documentados** — um par adjacente de versoes `(v{N}, v{N+1})` sem arquivo `v{N}-to-v{N+1}.md` NAO quebra o filtro **desde que** (a) as versoes puladas sejam bumps plugin-side sem impacto em projeto materializado (`affects_materialized_projects: false` / `scope: provider_install`) e (b) `migrations/README.md` carregue uma **nota formal do salto** (o padrao das notas v1.30.0/v1.31.0) e a migracao seguinte tenha `from_version` dentro da janela, carregando o projeto atraves do gap. O que a cadeia NAO pode ter e um gap **nao-documentado** que deixe um projeto materializado preso numa versao intermediaria sem rota ate a corrente — esse e o `chain_continuity_break` real. Versao do plugin pode pular nodes (v1.3.1 -> v1.3.2 sem schema-change) por construcao; o guard so dispara quando o salto esconde impacto materializado nao-migrado.
 
 1. Listar todas as versoes do plugin presentes em `CHANGELOG.md` (ordem semver crescente).
 2. **Identificar limite pre-fundacional (v1.5.2+).** A "primeira versao fundacional" e a primeira versao do plugin que possui arquivo `migrations/v{N-1}-to-v{N}.md` materializado. Versoes anteriores a esse limite formam a **janela pre-fundacional** — sao bumps anteriores a existencia da cadeia de migracoes. Para a janela pre-fundacional, **nao gerar findings de continuidade**: nao havia projeto materializado para migrar.
 3. Para cada par adjacente `(v{N}, v{N+1})` **dentro ou apos a janela fundacional**:
    - Verificar que existe `migrations/v{N}-to-v{N+1}.md`.
-   - Se ausente: finding `chain_continuity_break` (severidade `critical` em `--full`).
+   - Se ausente E **sem salto sancionado**: finding `chain_continuity_break` (severidade `critical` em `--full`).
+   - **Salto sancionado (nao gera finding).** O par sem arquivo e valido quando `migrations/README.md` tem uma **nota formal** declarando o salto (ex.: as notas v1.30.0/v1.31.0: "a cadeia salta de v1.29.0 para v1.29.4" / "de v1.30.0 para v1.30.2") E a migracao que fecha a janela declara `affects_materialized_projects: false` (ou `scope: provider_install`) — sao bumps plugin-side (fixes de projecao/dotfolder) que nao mutam o Brain do projeto, e o filtro semi-aberto `[current, target)` sobre `from_version` atravessa o gap sozinho. So gera `chain_continuity_break` o gap **sem nota no README** ou cujo intervalo pulado carrega impacto materializado (schema/layout/frontmatter) nao coberto por migracao.
    - Se presente mas frontmatter `triggers[]` nao inclui nenhum impact category: aceitar somente se inclui `chain_continuity_bump` (categoria canonica de v1.5.0+ para bumps sem impacto operacional). Caso contrario: finding `migration_without_trigger` (severidade `high`).
-   - **Tolerancia de formato legado (v1.65.1+).** As migracoes anteriores ao schema de frontmatter YAML de triggers (tipicamente a janela v1.7.0–v1.13.0) declaram impacto via **prosa** (`**Affects materialized projects:** SIM/NAO`) em vez do campo `triggers[]`. Um arquivo de migracao SEM frontmatter YAML de `triggers` mas COM essa declaracao em prosa NAO gera `migration_without_trigger` — o impacto esta declarado, so em formato pre-schema. So gera finding o arquivo que ja usa frontmatter YAML e ainda deixa `triggers: []` vazio (regressao real, nao residuo historico).
+   - **Tolerancia de formato legado (v1.65.1+, estendida v1.66.1+).** As migracoes anteriores ao campo flat `triggers[]` declaram impacto por uma de **duas formas alternativas**, ambas validas — nenhuma gera `migration_without_trigger`:
+     - **(a) Prosa** `**Affects materialized projects:** SIM/NAO` (janela ~v1.7.0–v1.13.0, pre-schema).
+     - **(b) Bloco YAML `materialized_impact:`** (a forma canonica de `schemas/plugin/migration-impact-schema.md` — janela ~v1.20.0–v1.23.0): declara `affects_materialized_projects: <bool>` + `migration_required` + `breaking_changes[]`/`additive_changes[]`. O impacto esta **totalmente** declarado, so pela estrutura do schema em vez do campo flat `triggers[]` (que deriva de `impact_categories[]`, ver o schema). Reconhecer `materialized_impact.affects_materialized_projects` como declaracao valida.
+   - So gera `migration_without_trigger` o arquivo que ja usa o campo flat `triggers[]` E o deixa `[]` vazio SEM bloco `materialized_impact:` nem prosa (regressao real, nao residuo historico).
 4. Heuristica de identificacao de bump-only: se `CHANGELOG.md` da versao tem entrada laconica (sem secao "Affects materialized projects" ou similar) e a migracao usa `triggers: [chain_continuity_bump]`, marcar como **bump esperado** (nao gera finding).
 5. Validar que `migrations/README.md#total_migrations` bate com a contagem real de arquivos de migracao (excluindo `README.md` em si e qualquer `_template.md`).
 6. Finding `migration_count_mismatch`: contagem declarada divergente da real. Severidade `high`.

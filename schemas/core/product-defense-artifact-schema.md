@@ -4,6 +4,7 @@
 **Introduzido em:** v1.41.0
 **Consumidor primario:** `product-defense-writer` (escritor); `lens-24-positioning` (leitor primario quando canonizado) + `lens-29-content` + `lens-05-experience` + `lens-16-risks` (claims-compliance); `brand-designer` (consome a defesa como substancia do B0); `wireframe-extractor` (headlines apontam para o phrasebook); `wave-reviewer` + `spec-reviewer`.
 **Skill protocolar:** `skills/product-defense-method/SKILL.md`.
+**Templates:** `templates/core/product-defense-{readme,core,lexicon-locale}.md`.
 
 ---
 

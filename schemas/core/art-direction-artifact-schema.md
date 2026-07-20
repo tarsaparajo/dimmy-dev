@@ -4,6 +4,7 @@
 **Introduzido em:** v1.41.0
 **Consumidor primario:** `art-director` (escritor); `lens-06-ui-macro` + `lens-07-components` + `lens-05-experience` + `lens-31-surfaces` (leitores quando canonizado); `impl-frontend` (surface canonizada -> executor, com contrato de fidelidade); `brand-asset-producer` (consome slots de imagem); `wave-reviewer` + `spec-reviewer`.
 **Skill protocolar:** `skills/art-direction-method/SKILL.md` (micro-pipeline em camadas L0-L4) + `_core/DESIGN_PORTAL/` (page-paradigms + motion-archetypes + imagery-archetypes).
+**Templates:** `templates/core/art-direction-{readme,page,motion-language}.md`.
 
 ---
 
