@@ -77,6 +77,7 @@ Tasks sem ancoras validas, sem path-anchor canonico ou com EdgeType invalido sao
 3. Se `type=trunk`: gravar artefatos do Brain em paths sob `{brain}/...` (root canonico).
 4. Se `type=branch`: gravar artefatos do Brain em paths sob `{brain}/<phase>/branches/{branch_slug}/...` onde `<phase>` e a fase em que este agente grava (sdd, evolution, reviews). Pista paralela esparsa — so o que a branch tocou.
 5. Em leitura comparativa: usar `active_track` como pista corrente, trunk como canonico.
+6. **(v1.66.0+, Evolving 360 — E9)** Se `type=branch` e esta e a **primeira task da branch a iniciar** (nenhuma task da branch em `in_progress`/`done` ainda), transicionar `branch-manifest.md#status` de `sdd` para `implementing`. E o escritor canonico desse rotulo de ciclo de vida (antes reservado-e-nao-escrito na v1.65.0). O `evolving-feature` posteriormente move `implementing`/`sdd` -> `propagating` ao propagar o ripple; o `evolving-router` fecha em `merged`/`abandoned`. Ver `schemas/project/branch-manifest-schema.md#status`.
 
 ## Contexto de Operacao
 

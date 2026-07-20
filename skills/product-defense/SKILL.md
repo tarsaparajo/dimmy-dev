@@ -1,6 +1,6 @@
 ---
 name: product-defense
-description: Product Defense (v1.41.0+) — destila do briefing (+ product-vision) a defesa do produto: tese de valor honesta, pilares de prova, mapa de objecoes, hierarquia de messaging, espaco negativo, e o lexico canonico multilingue (brandavel/traduz-canonico/adapta-por-locale). Primeiro substrato do grupo de Design. Materializa core/product-defense/. Aciona briefing-defense-writer com modos list ou enrich. Sugere /canonize core/product-defense/ quando estabilizado.
+description: Product Defense (v1.41.0+) — destila do briefing (+ product-vision) a defesa do produto: tese de valor honesta, pilares de prova, mapa de objecoes, hierarquia de messaging, espaco negativo, e o lexico canonico multilingue (brandavel/traduz-canonico/adapta-por-locale). Primeiro substrato do grupo de Design. Materializa core/product-defense/. Aciona product-defense-writer com modos list ou enrich. Sugere /canonize core/product-defense/ quando estabilizado.
 argument-hint: "[list | enrich | enrich --locale=<bcp47> | refresh]"
 non_user_invocable: false
 protocol_skill_role: public_invocable

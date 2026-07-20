@@ -251,6 +251,32 @@ Com base na classificacao, determinar a rota:
 - Registrado em log estruturado.
 - Encaminhado para `evolving-bugfix`.
 
+**Rota F — Re-run de capacidade transversal (v1.66.0+, Evolving 360):**
+- O item pede a **re-execução de uma capacidade transversal / da fase de briefing** sobre a branch: rebrand (`/brand`), re-scan de segurança (`/security`), re-harness (`/harness`), re-`/architecture-vision`, `/deepen`, `/data-vision`, `/devops`, `/system-planes`, `/product-defense`, `/solution-design`, `/component-orchestration`, `/completeness-audit`, `/product-vision`.
+- **Detecção:** (a) o operador pede o re-run explicitamente ("rode security de novo em cima disso", "rebrand", "expande a harness"); ou (b) o item toca uma **superfície** coberta por um substrato transversal já materializado em `core/{cap}/` (ex.: uma feature de pagamento toca a superfície de segurança → re-scan de `/security`; uma feature que muda a estrutura de agentes toca `/harness`/`/architecture-vision`). O mapa superfície→capacidade espelha o `feature_ripple_map` do `evolving-feature` (Camada 1.5) e o mapa de consumo do `wave-reviewer` (`canonical_core_consumption`).
+- **Reusa a capacidade transversal correspondente** (skill + agente), acionada em **contexto de branch** — passa `context: evolving` + `track: branch` + `branch_slug`, para que a capacidade opere holisticamente (ver "Contexto holístico do re-run transversal" abaixo).
+- **Registra** o re-run em `branch-manifest.md#impact.transversal_reruns[]` (`capability`, `trigger`, `mode` [`overwrite_refresh` para posture designers, `dated_round` para tribunais/council/solution-design/completeness-audit/component-orchestration], `track_origin`, `status`).
+- **Ripple de saída:** o re-run produz `required_changes[]` (Brain→código — "para encaixar esta peça, alterar X"); o router encaminha cada um por `disposition`: `route_to_sdd` (vira spec/task → cascata para Rota B/D) ou `defer` (registra em `roadmap/roadmap.md` / `deferred_work`). As **lentes consumidoras** do substrato transversal (ex.: Lente 24 para brand, Lente 16 para security, Lentes 22/13/21 para architecture-vision — mapa canônico em `wave-review-schema#canonical_core_consumption`) são remodeladas (cascata Rota B) quando o re-run mudou a postura canônica.
+- **core/ global:** o efeito no `core/{cap}/` global segue o contrato de reconciliação de `_core/ACTIVE_TRACK_RESOLUTION.md#48-core` (refresh in-place carimbado `refresh_pending_merge` reconciliado no merge / revertido no abandono; rodada datada append-only com `track_origin`).
+
+#### Contexto holístico do re-run transversal (v1.66.0+)
+
+Quando aciona a Rota F, o router instrui a capacidade transversal a montar o contexto completo **antes** de re-materializar — a peça só encaixa se a capacidade enxergar as duas pontas:
+
+1. **Upstream do Brain (grafo-first):** briefing do trunk + overlay da branch ativa (fallback trunk) + gates fechados + modelagens ancoradas + `core/` global (incl. outros substratos transversais canonizados) + o snapshot do grafo (`_graph/index.yaml`). Branches anteriores já mergeadas estão consolidadas no trunk por construção (§8.1); colisão com branches irmãs **em voo** é resolvida via `node_index` (§4.2), não lendo overlays alheios.
+2. **Realidade do código (read-path persistido — nunca leitura crua de `{slug}-app/`):** o retrato Brain↔código materializado — `task.implementation_record.files_touched[]` + `wiring_materialized[]` das tasks já implementadas + `brain_code_alignment`/`drift_detected[]` do `gap-radar`. É assim que a capacidade "vê a codebase" na altitude cega-a-stack, através do grafo, sem varrer arquivos de código.
+3. **Saída holística:** a capacidade declara, em `required_changes[]`, o que precisa mudar **no Brain** (specs/lentes) e **no código** (`{slug}-app/` subpastas) para a nova postura encaixar — o router materializa o ripple bidirecional a partir daí.
+
+#### Rebrand — caso canônico da Rota F (v1.66.0+)
+
+Um **rebrand** (a identidade de marca evolui) é a instância nomeada da Rota F com cascata conhecida — não exige agente novo, reusa a máquina transversal:
+
+1. **Capacidade primária:** `/brand` (agente `brand-designer`) re-roda em contexto de branch, `mode: overwrite_refresh` (`/brand refresh` diffa idempotentemente sem destruir customização humana; ou `--stage=BN` para reentrada cirúrgica). Reprojeta `core/brand/` (carimbado `refresh_pending_merge`).
+2. **Cascata do ripple (Camada 1.5/1.6):** `rerun_product_defense` (a voz/léxico pode acompanhar a identidade) + `rerun_art_direction` (veste a nova marca nas camadas L0–L4) + `rerun_wireframes` (se headlines/copy mudam). Todos re-canonizados ao estabilizar.
+3. **Cascata de modelagem (Camada 2):** Lente 24 (posicionamento), Lente 6 (UI macro) e Lente 7 (componentes/design tokens) remodelam a partir do brand atualizado.
+4. **`required_changes[]` (Brain→código):** as mudanças de código que o rebrand exige para encaixar — design tokens, arquivos de tema, assets de logo/imagem em `core/*/assets/`, restyling de componentes em `{slug}-app/frontend/{client}/` — surfaçadas pelo read-path persistido (implementation_record + gap-radar), encaminhadas por `disposition: route_to_sdd` (viram tasks de `impl-frontend`) ou `defer`.
+5. **Registro:** `branch-manifest.md#impact.transversal_reruns[]` com `capability: brand` + os re-runs de cascata; `core_artifacts_affected[]` lista `brand`/`product-defense`/`art-direction`/`wireframes`.
+
 ### 4. Avaliar criterio de paralisacao de fatia
 
 Se o item foi descoberto durante implementacao de uma fatia:
@@ -625,6 +651,7 @@ Loop externo detecta mudanca que excede pipeline macro
 | C — Gate | architecture-gate ou stack-gate + lens-XX afetadas |
 | D — SDD | sdd-slice, sdd-planner, sdd-stochastic (se toca IA) |
 | E — Fix direto | evolving-bugfix |
+| F — Re-run transversal (v1.66.0+) | capacidade transversal correspondente (`briefing-security`/`briefing-harness`/`brand-designer`/`architecture-vision-writer`/`briefing-deepen`/`briefing-data-vision`/`briefing-devops`/`briefing-system-planes`/`product-defense-writer`/`solution-design-writer`/`component-orchestration-writer`/`completeness-audit`/`product-vision-writer`) em contexto de branch + lentes consumidoras afetadas (cascata Rota B) + SDD para `required_changes` com `disposition: route_to_sdd` (cascata Rota D) |
 
 ## Regras de Reopen (Reabertura de Gate)
 

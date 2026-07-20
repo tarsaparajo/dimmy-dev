@@ -72,7 +72,7 @@ inputs_consulted:
 
 findings:
   - id: string                                # finding-{seq}
-    category: coverage_gaps | internal_incoherences | canonical_divergences | dag_drift | dag_drift_from_canonical | dag_branch_pioneers_wave | ubiquitous_language_drift | canonical_adr_invalidation_check | gate_consolidation_unsynced | stack_adr_consistency_check | branch_intent_drift | partial_substrate_read | application_scope_drift | partition_violation | tdd_edd_duplication | tdd_static_duplication | cross_lens_invariant_violation | canonical_core_consumption
+    category: coverage_gaps | internal_incoherences | canonical_divergences | dag_drift | dag_drift_from_canonical | dag_branch_pioneers_wave | ubiquitous_language_drift | canonical_adr_invalidation_check | gate_consolidation_unsynced | stack_adr_consistency_check | branch_intent_drift | partial_substrate_read | application_scope_drift | partition_violation | tdd_edd_duplication | tdd_static_duplication | cross_lens_invariant_violation | canonical_core_consumption | cohesive_set_drift | fragmentation_drift | lens_portal_not_consulted | reasoning_posture_gap
     severity: critical | high | medium | low | info
     blocking: boolean                         # default true se severity=critical
     summary: string                           # uma frase

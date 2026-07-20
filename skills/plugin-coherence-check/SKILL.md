@@ -149,8 +149,8 @@ Verifica integridade de referencias cruzadas entre artefatos do plugin. Cada cat
 
 ### H) `_core/` vs CLAUDE.md vs PLUGIN_BRIEFING.md (estrutural)
 
-1. Lista canonica de arquivos `_core/` esperada pelo CLAUDE.md (secao "Referencia cruzada _core/ <-> Plugin"):
-   - PLUGIN_BRIEFING.md, DECISION_AXES_BY_LENS.md, MODELING_AND_STACK_PIPELINE.md, SDD_PIPELINE.md, STRATEGIC_ARCHITECTURAL_CHOICES.md, APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md, ARCHITECTURAL_PLAYBOOK.md, COHESIVE_FRAGMENTATION_PROTOCOL.md, ACTIVE_TRACK_RESOLUTION.md, ANCHOR_RESOLUTION_PROTOCOL.md, BRAIN_ROOT_RESOLUTION.md, MODELING_PORTAL/README.md (v1.13.0+), STRATEGIC_MAPPING_PROTOCOL.md (v1.17.0+).
+1. Lista canonica de arquivos `_core/` esperada pelo AGENTS.md/CLAUDE.md (secao "Referencia cruzada _core/ <-> Plugin"):
+   - PLUGIN_BRIEFING.md, DECISION_AXES_BY_LENS.md, MODELING_AND_STACK_PIPELINE.md, SDD_PIPELINE.md, STRATEGIC_ARCHITECTURAL_CHOICES.md, APP_GLOBAL_INSTRUCTIONS_TEMPLATE.md, ARCHITECTURAL_PLAYBOOK.md, COHESIVE_FRAGMENTATION_PROTOCOL.md, ACTIVE_TRACK_RESOLUTION.md, ANCHOR_RESOLUTION_PROTOCOL.md, BRAIN_ROOT_RESOLUTION.md, MODELING_PORTAL/README.md (v1.13.0+), PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md (v1.13.0+), EMPIRICAL_PROTOCOL.md (v1.13.0+), STRATEGIC_MAPPING_PROTOCOL.md (v1.17.0+), SESSION_HEARTBEAT_PROTOCOL.md (v1.3.0+), BUMP_PROTOCOL.md (v1.31.0+), CORE_FOLDER_PROTOCOL.md (v1.8.0+), SUBSTRATE_FILENAME_PROTOCOL.md (v1.29.0+), TIMESTAMP_PROTOCOL.md (v1.7.0+), BRANCH_FOLDER_NAMING.md (v1.7.0+), DAG_DERIVATION_CONTRACT.md, ABSTRACTION_FORESIGHT_PROTOCOL.md (v1.11.0+), ABSTRACTION/ (v1.12.0+), DESIGN_PORTAL/ (v1.41.0+), CODE_QUALITY_PRINCIPLES_CATALOG.md (v1.22.0+), PRODUCT_TAXONOMY_GLOSSARY.md (v1.7.0+), NAMESPACING_EXCEPTION_PROTOCOL.md (v1.31.0+).
    - **DEPRECATED (preservado para referencia historica):** MODELING_FRAMEWORK.md + 34 fragmentos em MODELING_FRAMEWORK/. Sunset em v2.0.0. Detalhes em `_core/MODELING_FRAMEWORK/DEPRECATED.md`.
 2. Verificar que cada um existe em `_core/`.
 3. Finding `core_file_missing`: arquivo prometido pelo CLAUDE.md ausente.
@@ -177,6 +177,7 @@ Cadeia de migracoes deve ser CONTINUA — qualquer hiato de versao quebra o filt
    - Verificar que existe `migrations/v{N}-to-v{N+1}.md`.
    - Se ausente: finding `chain_continuity_break` (severidade `critical` em `--full`).
    - Se presente mas frontmatter `triggers[]` nao inclui nenhum impact category: aceitar somente se inclui `chain_continuity_bump` (categoria canonica de v1.5.0+ para bumps sem impacto operacional). Caso contrario: finding `migration_without_trigger` (severidade `high`).
+   - **Tolerancia de formato legado (v1.65.1+).** As migracoes anteriores ao schema de frontmatter YAML de triggers (tipicamente a janela v1.7.0–v1.13.0) declaram impacto via **prosa** (`**Affects materialized projects:** SIM/NAO`) em vez do campo `triggers[]`. Um arquivo de migracao SEM frontmatter YAML de `triggers` mas COM essa declaracao em prosa NAO gera `migration_without_trigger` — o impacto esta declarado, so em formato pre-schema. So gera finding o arquivo que ja usa frontmatter YAML e ainda deixa `triggers: []` vazio (regressao real, nao residuo historico).
 4. Heuristica de identificacao de bump-only: se `CHANGELOG.md` da versao tem entrada laconica (sem secao "Affects materialized projects" ou similar) e a migracao usa `triggers: [chain_continuity_bump]`, marcar como **bump esperado** (nao gera finding).
 5. Validar que `migrations/README.md#total_migrations` bate com a contagem real de arquivos de migracao (excluindo `README.md` em si e qualquer `_template.md`).
 6. Finding `migration_count_mismatch`: contagem declarada divergente da real. Severidade `high`.
@@ -303,6 +304,11 @@ Detecta inconsistencias entre `_core/EMPIRICAL_PROTOCOL.md`, `schemas/core/empir
    - Para cada artefato sob `{repo-root}/core/{tema}/*.md` com campo `archetype`, validar que codigo bate com catalogo (A-M ou customizado em `metadata.yaml#empirical_custom_archetypes` ou legado `empirico_custom_archetypes`)
    - Artefatos em estado `pre-canonical` ha mais de 30 dias sem `silence_canonization_alert: true` nem `canonization_alert_extended_until` viram finding `empirical_canonization_overdue` severidade `low`
    - Em projetos materializados v1.13.0–v1.14.0, deteccao do campo legado `empirico_custom_archetypes` em `metadata.yaml` emite `empirical_legacy_metadata_field` severidade `info` orientando a rodar `/migrate-project`
+   - **`core_refresh_pending_merge_desync` (NOVO em v1.66.0 — Evolving 360, severidade `high`):** artefato `core/{tema}/` com `refresh_pending_merge: true` cujo `refreshed_by_branch` aponta para branch com `status: merged` ou `abandoned` sem reconciliacao (o merge deveria ter limpado o carimbo; o abandono deveria ter revertido o refresh). Analogo a `archived_abandoned_desync`. Acao: reconciliar via `/track` (confirmar no trunk) ou reverter (git restore do `core/{tema}/`). Contrato em `_core/ACTIVE_TRACK_RESOLUTION.md#48-core`.
+
+4. **Conformidade estrutural de rodadas Council/Tribunal materializadas (NOVO em v1.65.1 — fecha `finding_defined_not_emitted` da Categoria X).** As `schemas/core/council-artifact-schema.md`, `architecture-tribunal-artifact-schema.md` e `product-tribunal-artifact-schema.md` DEFINEM findings de estrutura de rodada datada que ate v1.65.0 nenhum agente EMITIA. Ao auditar cada rodada sob `{repo-root}/core/{council|product-tribunal|architecture-tribunal}/{run}/`, esta categoria passa a emiti-los:
+   - **`council_index_missing`** (`high`): rodada de council sem `_council.md` (indice da rodada); **`council_archetype_missing`** (`critical`): sem `heuristics/_council-archetype.md`; **`council_panorama_missing`** (`medium`): sem `heuristics/_panorama.md`.
+   - **`tribunal_target_missing`** (`high`): rodada de tribunal sem `critique_target` (path + kind + version) no indice; **`tribunal_roster_missing`** (`high`): sem `_roster.md` como primeiro artefato; **`tribunal_verdict_missing`** (`medium`): sem `_verdict.md` (com `readiness_verdict`) como ultimo artefato.
 
 ### Q) Strategic Mapping — path canonico v1.20.0+ (v1.19.0+, reescrita em v1.20.0)
 
@@ -345,6 +351,12 @@ Categoria reflexiva ao plugin (audita projetos materializados) + estrutural (aud
    - **Mensagem orientativa global:** "Strategic Mapping em `_strategic/{slug}/` violou Invariante {N} da agnose ao projeto. SM e camada paralela transversal agnostica — NUNCA mapeada/canonizada/consultada por lente/radar. Verificar agente responsavel (brain-map, briefing-radar, gap-radar, modeling agents) para correcao."
 
 6. **Finding `strategic_mapping_canonization_attempted` (NOVO em v1.24.0):** detectar tentativa de canonizar SM via `/canonize` ou `/ingest --from-core` (logs em `operational/logs/` ou apontamentos em briefing). Severidade `critical` — viola Invariante 1 da agnose. Mensagem: "Comando /canonize foi invocado contra `_strategic/{slug}/`. SM NUNCA e canonizavel — operacao deveria ter sido bloqueada no agente. Verificar `agents/transversal/empirical-bootstrap.md` Passo de validacao."
+
+7. **Conformidade estrutural de SM materializado (NOVO em v1.65.1 — fecha `finding_defined_not_emitted` da Categoria X).** A `schemas/strategic-mapping/strategic-mapping-schema.md` (secao "Categoria proposta — `strategic_mapping_*`") e a `strategic-definition-schema.md` DEFINEM findings de conformidade estrutural que ate v1.65.0 nenhum agente EMITIA. Esta categoria passa a emiti-los ao auditar cada `_strategic/<slug>/` materializado:
+   - **`strategic_mapping_frontmatter_drift`** (severidade `medium`): campos `sm_*` do frontmatter do README raiz divergentes da estrutura real (ex.: `sm_themes[]` lista tema que nao existe como subpasta).
+   - **`strategic_mapping_canonical_topic_missing`** (severidade `high`): README raiz de um SM sem `canonical_topic: strategic_mapping`.
+   - **`strategic_mapping_definitions_count_mismatch`** (severidade `low`): `sm_definitions_count` do frontmatter divergente da contagem real em `_definitions/`.
+   - **`strategic_definition_title_mismatch`** / **`strategic_definition_slug_mismatch`** (severidade `medium`): `_definitions/{termo}.md` cujo `title`/slug do frontmatter diverge do nome de arquivo/heading. Fonte da definicao: `strategic-definition-schema.md`.
 
 ### R) Version-marker drift (v1.25.0+) — `--version-marker-audit`
 
@@ -550,6 +562,18 @@ plugin_structural_audit:
     enum_reader_value_undefined: []              # NOVO em v1.65.0 (Categoria Y — orphan-enums; reader fora do enum, high)
     enum_value_no_writer: []                     # NOVO em v1.65.0 (Categoria Y — orphan-enums; valor sem writer, medium)
     archived_abandoned_desync: []                # NOVO em v1.65.0 (Categoria Z — reconciliacao archived<->abandoned, high)
+    strategic_mapping_frontmatter_drift: []      # NOVO em v1.65.1 (Categoria Q.7 — conformidade estrutural SM, medium)
+    strategic_mapping_canonical_topic_missing: []  # NOVO em v1.65.1 (Categoria Q.7, high)
+    strategic_mapping_definitions_count_mismatch: []  # NOVO em v1.65.1 (Categoria Q.7, low)
+    strategic_definition_title_mismatch: []      # NOVO em v1.65.1 (Categoria Q.7, medium)
+    strategic_definition_slug_mismatch: []       # NOVO em v1.65.1 (Categoria Q.7, medium)
+    council_index_missing: []                    # NOVO em v1.65.1 (Categoria P.4 — estrutura de rodada council, high)
+    council_archetype_missing: []                # NOVO em v1.65.1 (Categoria P.4, critical)
+    council_panorama_missing: []                 # NOVO em v1.65.1 (Categoria P.4, medium)
+    tribunal_target_missing: []                  # NOVO em v1.65.1 (Categoria P.4 — estrutura de rodada tribunal, high)
+    tribunal_roster_missing: []                  # NOVO em v1.65.1 (Categoria P.4, high)
+    tribunal_verdict_missing: []                 # NOVO em v1.65.1 (Categoria P.4, medium)
+    core_refresh_pending_merge_desync: []        # NOVO em v1.66.0 (Categoria P — Evolving 360, refresh de branch nao-reconciliado, high)
   totals:
     by_category: { ... }
     critical: integer

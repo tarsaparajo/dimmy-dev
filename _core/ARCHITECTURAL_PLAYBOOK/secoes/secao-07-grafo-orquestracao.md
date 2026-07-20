@@ -34,7 +34,7 @@ must_read_together_with:
 ```
                     ┌─────────────────────────────────────────────────────┐
                     │                  project-init                        │
-                    │  (cria estrutura, metadata, Brain CLAUDE.md)         │
+                    │  (cria estrutura, metadata, Brain AGENTS.md)         │
                     └──────────────────────┬──────────────────────────────┘
                                            │
                     ┌──────────────────────▼──────────────────────────────┐

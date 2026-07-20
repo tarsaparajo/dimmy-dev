@@ -49,7 +49,7 @@
 //
 // Uso: node scripts/project-dimmy.mjs [--dry-run|--apply]
 
-import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, copyFileSync, rmSync, renameSync, statSync, lstatSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, copyFileSync, rmSync, renameSync, statSync, lstatSync, symlinkSync, readlinkSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { createRequire } from 'node:module';
 
@@ -89,7 +89,15 @@ function copyTree(src, dst, { skipPyc = true } = {}) {
     if (skipPyc && (e.name === '__pycache__' || e.name.endsWith('.pyc'))) continue;
     if (isJunk(e.name)) continue;
     const s = join(src, e.name), d = join(dst, e.name);
-    if (e.isDirectory()) { mkdirSync(d, { recursive: true }); n += copyTree(s, d, { skipPyc }); }
+    if (e.isSymbolicLink()) {
+      // Preserva o symlink (ex.: _core/CLAUDE.md -> AGENTS.md) em vez de
+      // dereferencia-lo numa copia regular. Principio do Output Unico —
+      // AGENTS.md real + CLAUDE.md symlink (_core/SUBSTRATE_FILENAME_PROTOCOL.md).
+      mkdirSync(dirname(d), { recursive: true });
+      try { rmSync(d, { force: true }); } catch {}
+      symlinkSync(readlinkSync(s), d); n++;
+    }
+    else if (e.isDirectory()) { mkdirSync(d, { recursive: true }); n += copyTree(s, d, { skipPyc }); }
     else { mkdirSync(dirname(d), { recursive: true }); copyFileSync(s, d); n++; }
   }
   return n;

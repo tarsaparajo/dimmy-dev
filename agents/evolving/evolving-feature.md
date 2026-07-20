@@ -119,7 +119,7 @@ Para cada camada do produto, determinar o que muda. **Estrategia de descoberta:*
 feature_ripple_map:
   feature_id: string
   feature_description: string
-  source_route: A | B | C | D | E
+  source_route: A | B | C | D | E | F
   branch_ref: string | null        # ref para evolution branch (se existir)
   
   layers_affected:
@@ -144,6 +144,19 @@ feature_ripple_map:
       rerun_art_direction: boolean # superficie nova/alterada -> vestir com /art-direction (--page= reentrada)
       rerun_brand: boolean         # raro — so quando a identidade em si evolui
       rerun_product_defense: boolean # mudança de messaging/posicionamento/oferta/léxico -> re-destilar a defesa (/product-defense)
+
+    transversal:                   # (v1.66.0+, Evolving 360) camada transversal de postura & visao (nao-Design)
+      affected: boolean            # true quando a feature toca superficie coberta por substrato transversal canonizado
+      reruns:                      # capacidades a re-rodar em contexto de branch (espelha branch-manifest.impact.transversal_reruns[])
+        - capability: security | harness | system-planes | data-vision | devops | architecture-vision | solution-design | component-orchestration | completeness-audit | deepen | product-vision
+          trigger: string          # a superficie tocada que exige o re-run (ex.: "nova rota de pagamento -> re-scan de seguranca")
+          mode: overwrite_refresh | dated_round
+          status: pending | in_progress | complete
+      required_changes:            # (E6) Brain->codigo surfacado pelos re-runs — "para encaixar a peca, alterar X"
+        - target: brain | code     # a capacidade NAO le codigo cru; usa o retrato do grafo/tasks (implementation_record + gap-radar)
+          anchor: string           # spec/lente/{slug}-app subpasta afetada
+          change: string
+          disposition: route_to_sdd | defer
 
     gates:
       affected: boolean
@@ -185,6 +198,16 @@ Seguir a ordem natural da pipeline:
 - **`rerun_brand: true`** (raro) — so quando a identidade em si evolui; acionar `/brand` na camada afetada.
 - **`rerun_product_defense: true`** — mudança de **mensagem, posicionamento, proposta de valor, oferta ou léxico**: acionar `/product-defense` (reentrada) para re-destilar a tese / pilares de prova / hierarquia de messaging / phrasebook (`02-copy-foundations.md`) / léxico antes da re-canonização. A defesa é o substrato upstream verbal do grupo de Design (alimenta `core/brand/` e as headlines dos wireframes); mexer na mensagem sem re-destilá-la deixa a Lente 24 (posicionamento) e as headlines desatualizadas. Ao concluir, re-canonizar via `/canonize core/product-defense/`.
 - Esta camada precede a Modelagem de UI: o wireframe/art-direction atualizado e a pre-decisao que as Lentes 5/6/7 formalizam (analogo a como `product_locales` pre-decide i18n). Apresentar mudancas ao usuario. Human-gate. Ao concluir, re-canonizar via `/canonize core/art-direction/` (e `/canonize core/wireframes/` se tocado).
+
+**Camada 1.6 — Transversal (postura & visão, se afetada) (v1.66.0+, Evolving 360):**
+- Quando a feature toca uma **superfície coberta por um substrato transversal não-Design já canonizado** — segurança (`core/security/`), harness (`core/harness/`), planes (`core/system-planes/`), dados (`core/data-vision/`), plataforma (`core/devops/`), arquitetura (`core/architecture-vision/`), decupagem (`core/solution-design/`, `core/component-orchestration/`), completude/profundidade (`core/completeness-audit/`, `/deepen`) — a feature ripple deve alcançar essa camada. Até v1.65.x só a família Design estava no ripple; as 9 transversais restantes ficavam invisíveis, produzindo modelagem que ignorava a postura que a feature acabara de invalidar (ex.: uma feature de pagamento entrava sem re-scan de `/security`).
+- **Preencher `layers_affected.transversal.reruns[]`** com cada capacidade cuja superfície foi tocada (mapa superfície→capacidade = o mapa de consumo canônico do `wave-review-schema#canonical_core_consumption`, invertido). Para cada re-run: acionar a capacidade (`/security`, `/harness`, `/architecture-vision`, etc.) em **contexto de branch** (`context: evolving`, `track: branch`, `branch_slug`).
+- **Contexto holístico obrigatório do re-run (a peça só encaixa vendo as duas pontas):**
+  1. **Upstream do Brain** (grafo-first): briefing do trunk + overlay da branch + gates + modelagens + `core/` global + snapshot do grafo.
+  2. **Realidade do código** (read-path persistido, **nunca leitura crua de `{slug}-app/`**): `task.implementation_record.files_touched[]` + `wiring_materialized[]` + `brain_code_alignment`/`drift_detected[]` do `gap-radar`. É como a capacidade "vê a codebase" sem sair da altitude cega-a-stack.
+- **Saída — `required_changes[]` (ripple bidirecional Brain→código):** cada re-run declara o que muda **no Brain** (specs/lentes) e **no código** (`{slug}-app/`) para a nova postura encaixar. Registrar em `layers_affected.transversal.required_changes[]` e espelhar em `branch-manifest.md#impact.transversal_reruns[].required_changes[]`. Encaminhar por `disposition`: `route_to_sdd` (cascata para Camadas 4/5/6) ou `defer` (roadmap/`deferred_work`).
+- **core/ global:** o efeito segue `_core/ACTIVE_TRACK_RESOLUTION.md#48-core` (refresh in-place carimbado `refresh_pending_merge` / rodada datada `track_origin`). Ao concluir, re-canonizar via `/canonize core/{cap}/` quando estabilizado.
+- As **lentes consumidoras** do substrato transversal (Lente 16 para security, 21 para harness, 22/13/21 para architecture-vision, 23/25 para devops, 3/26 para data-vision — mapa canônico) entram na Camada 2 quando o re-run mudou a postura. Apresentar mudanças ao usuário. Human-gate.
 
 **Camada 2 — Modelagem (se afetada):**
 - Para cada lente afetada, acionar o agente da lente correspondente.
@@ -229,6 +252,9 @@ Seguir a ordem natural da pipeline:
 **Camada 6 — Codigo (se afetado):**
 - Sinalizar areas do codigo que precisam mudar.
 - Nao implementar — apenas mapear. A implementacao e do impl-orchestrator.
+- **(v1.66.0+, Evolving 360)** Incorporar as `required_changes[]` com `target: code` produzidas pela Camada 1.6 (re-runs transversais) — cada uma vira uma area de codigo sinalizada, encaminhada a Camada 4/5 (SDD/tasks) via `disposition: route_to_sdd`, ou registrada em roadmap via `disposition: defer`. E o trilho pelo qual "esta sugestao transversal exige alterar X na codebase" chega ao codigo.
+
+> **Status da branch durante a propagacao (v1.66.0+, E9).** Ao ENTRAR na fase de propagacao (Camadas 1–6 acima), o `evolving-feature` transiciona `branch-manifest.md#status` para `propagating` (de `sdd`/`implementing`). E o primeiro agente a escrever esse rotulo — antes reservado-e-nao-escrito (v1.65.0). Ao concluir a propagacao e antes do merge, o status permanece `propagating` ate o `evolving-router` executar o merge (`->merged`). Ver `schemas/project/branch-manifest-schema.md#status`.
 
 ### 4. Produzir relatorio de propagacao
 

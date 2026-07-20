@@ -74,7 +74,7 @@ inputs_consulted:
 
 findings:
   - id: string                               # finding-{seq}
-    category: coverage_gaps | internal_incoherences | canonical_divergences | modeling_drift | branch_intent_drift | ubiquitous_language_drift | partial_substrate_read | application_scope_drift | partition_violation | substrate_staleness | dod_completeness_gap | design_canonical_divergence | transversal_binding_gap | content_profile_gap | empirical_binding_gap
+    category: coverage_gaps | internal_incoherences | canonical_divergences | modeling_drift | branch_intent_drift | ubiquitous_language_drift | partial_substrate_read | application_scope_drift | partition_violation | substrate_staleness | dod_completeness_gap | design_canonical_divergence | transversal_binding_gap | content_profile_gap | empirical_binding_gap | cohesive_set_drift | cross_application_anchor_mismatch
     severity: critical | high | medium | low | info
     blocking: boolean                        # default true se severity=critical
     summary: string                          # uma frase

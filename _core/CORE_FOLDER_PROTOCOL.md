@@ -64,6 +64,10 @@ O briefing carrega a **narrativa canonica**; o `core/` carrega o **lastro operac
                                         -> operador decide: atualizar core OU atualizar briefing OU ignorar
 ```
 
+## core/ em contexto de branch (v1.66.0+, Evolving 360)
+
+`core/` e **global e nao track-scoped** — uma unica copia por tema, comum a trunk e a todas as branches (uma branch nao ganha overlay esparso de `core/`). Quando uma capacidade transversal **re-roda dentro de uma branch de evolucao** (Rota F do `evolving-router`), o efeito no `core/` global e **reconciliavel, nao um overwrite silencioso do trunk**: substratos de rodada datada acumulam nova rodada imutavel (`track_origin` no header, append-only); substratos de refresh in-place carimbam `refreshed_by_branch` + `refresh_pending_merge: true` e registram o re-run em `branch-manifest.md#impact.transversal_reruns[]`. O merge confirma; o abandono reverte (git). Contrato completo em **`_core/ACTIVE_TRACK_RESOLUTION.md#48-core`**. O guard de desync (refresh pendente cujo branch ja mergeou/abandonou sem reconciliacao) e detectado pelo `/plugin-coherence-check`.
+
 ## Liberdades operacionais (politica explicita)
 
 A criacao de artefatos `core/` e **deliberadamente livre**:

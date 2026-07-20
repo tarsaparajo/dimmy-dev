@@ -1,6 +1,6 @@
 ---
 name: devops
-description: DevOps & Delivery Architect (v1.44.0+) — analise de senior platform & delivery engineer que le TODO briefing/ + TODO core/ (incluindo core/architecture-vision/, core/harness/ e core/system-planes/ como insumos) e desenha a postura de entrega transversal do projeto (infra, automacao, CI/CD, ambientes, GitOps, tooling, padronizacao, governanca), materializando core/devops/. Quarto vertice da familia transversal. Faz um pre-gate humano D1-D5 de postura de plataforma (D1 arquetipo obrigatorio, bloqueia enrich) + captura de sinais de plataforma nao-vinculantes. Aciona briefing-devops com modos list ou enrich. Suporta --domain=<id> para enriquecimento seletivo, refresh para re-leitura idempotente com reconciliacao pos-Stack-Gate, e sugere /canonize core/devops/ quando estabilizado.
+description: DevOps & Delivery Architect (v1.44.0+) — analise de senior platform & delivery engineer que le TODO briefing/ + TODO core/ (incluindo core/architecture-vision/, core/harness/ e core/system-planes/ como insumos) e desenha a postura de entrega transversal do projeto (infra, automacao, CI/CD, ambientes, GitOps, tooling, padronizacao, governanca), materializando core/devops/. Membro da familia transversal (apos /data-vision, antes de /security). Faz um pre-gate humano D1-D5 de postura de plataforma (D1 arquetipo obrigatorio, bloqueia enrich) + captura de sinais de plataforma nao-vinculantes. Aciona briefing-devops com modos list ou enrich. Suporta --domain=<id> para enriquecimento seletivo, refresh para re-leitura idempotente com reconciliacao pos-Stack-Gate, e sugere /canonize core/devops/ quando estabilizado.
 argument-hint: "<list | enrich | enrich --domain=<id> | refresh> + observacoes inline opcionais"
 non_user_invocable: false
 protocol_skill_role: public_invocable
@@ -109,7 +109,7 @@ Posicao **soft** (recomendado, **nao-bloqueante**). `/readiness` emite o finding
 - Agente acionado: `agents/briefing/briefing-devops.md`.
 - Skill protocolar canonica (fonte da verdade taxonomica): `skills/devops-delivery-domains/SKILL.md`.
 - Skill protocolar de producao (repertorio de praticas concretas): `skills/devops-production-protocol/SKILL.md`.
-- Skills irmas (familia transversal): `skills/architecture-vision/SKILL.md` + `skills/harness/SKILL.md` + `skills/system-planes/SKILL.md` + `skills/security/SKILL.md`.
+- Skills irmas (familia transversal): `skills/architecture-vision/SKILL.md` + `skills/harness/SKILL.md` + `skills/system-planes/SKILL.md` + `skills/data-vision/SKILL.md` + `skills/security/SKILL.md`.
 - Skill irma (canonizacao): `skills/canonize/SKILL.md`.
 - Agente de implementacao parceiro: `agents/implementing/impl-devops.md` (materializa IaC/pipelines/ambientes na fase de implementacao).
 - Lentes consumidoras primarias: Lente 23 (Platform) + Lente 25 (Release). Tambem consumida por Lentes 17 (Observability), 19 (Cost), 13 (Orchestration), 22 (Systems), 32 (Static Code Quality).

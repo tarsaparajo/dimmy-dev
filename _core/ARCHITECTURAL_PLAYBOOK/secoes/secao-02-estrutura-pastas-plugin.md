@@ -69,7 +69,7 @@ dimmy-dev/
 │   └── ARCHITECTURAL_PLAYBOOK/         # 15 seções (§0–§14)
 │
 ├── agents/                             # Definições de agentes (.md com frontmatter)
-│   ├── briefing/                       # 17 agentes da fase Briefing (v1.46.0+ — inclui product-vision-writer, architecture-vision-writer, briefing-devops, briefing-data-vision e o grupo de Design)
+│   ├── briefing/                       # 23 agentes da fase Briefing (v1.62.0+ — inclui product-vision-writer, architecture-vision-writer, briefing-devops, briefing-data-vision, product-tribunal, architecture-tribunal, completeness-audit, solution-design-writer, component-orchestration-writer e o grupo de Design)
 │   │   ├── briefing-ingest.md          # Ingestão incremental de briefing
 │   │   ├── briefing-foresight.md       # Foresight cirúrgico
 │   │   ├── briefing-radar.md           # Radar de cobertura

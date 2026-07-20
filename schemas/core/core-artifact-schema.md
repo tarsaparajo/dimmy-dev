@@ -53,6 +53,12 @@ silence_canonization_reason: string | null     # justificativa textual para sile
 canonization_alert_extended_until: "{ISO-8601}" | null   # data ate quando aviso fica silenciado (extensao temporal)
 canonization_extension_reason: string | null   # justificativa textual da extensao temporal
 previous_artifact_ids: array[string] | null    # IDs antigos preservados em renomeacao on-canonization (genealogia rastreavel)
+
+# Campos novos v1.66.0+ (Evolving 360 — re-run de capacidade transversal em contexto de branch):
+# Aplicaveis tambem aos substratos de header especializado (harness/security/devops/... e rodadas datadas).
+refreshed_by_branch: string | null             # branch_slug que re-rodou este core/{tema}/ em contexto de branch (mode: overwrite_refresh)
+refresh_pending_merge: bool | null             # true = refresh de branch aguardando reconciliacao no merge; revertido no abandono. Ver _core/ACTIVE_TRACK_RESOLUTION.md#48-core
+track_origin: string | null                    # branch_slug de origem de uma rodada datada produzida em branch (mode: dated_round, append-only)
 ---
 ```
 

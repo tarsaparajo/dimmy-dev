@@ -1,7 +1,7 @@
 # MODELING_PORTAL — Protocolo dos Portais por Lente (v1.11.0+, reposicionado em v1.13.0+)
 
 **Tipo:** Protocolo canonico + indice dos portais de lente.
-**Consumidores primarios:** 31 agentes de lente (passo 4.6 do fluxo de operacao).
+**Consumidores primarios:** 32 agentes de lente (passo 4.6 do fluxo de operacao).
 **Consumidores secundarios:** `phase-2-orchestrator`, `evolving-feature`, `evolving-bugfix`, `decision-axes-gate` (pre-validacao axis-cross), `wave-reviewer` (categoria `lens_portal_compliance`), `spec-reviewer` (drift de praticas opcional), `portal-reviewer` (auditoria de portais).
 
 ---

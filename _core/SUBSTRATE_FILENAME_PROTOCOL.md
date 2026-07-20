@@ -78,6 +78,8 @@ Controlado por `metadata.yaml#substrate_filename_mode: symlink | copy` (default 
 
 (O proprio plugin tambem aplica a doutrina aos seus dois arquivos de documentacao: `AGENTS.md` raiz + `_core/AGENTS.md`, com `CLAUDE.md` symlink em cada — "plugin-self pass". Ver ARCHITECTURAL_PLAYBOOK secao de auto-melhoria.)
 
+**Projecao multi-provider preserva o symlink (v1.65.1+, normativo).** Quando `scripts/project-dimmy.mjs` projeta a doutrina (`_core/`) para os bundles `{dot}/_dimmy-dev/`, o `CLAUDE.md` de `_core/` **permanece symlink** para o `AGENTS.md` irmao — nunca uma copia regular sem marker. `copyTree` recria o link (`readlinkSync` + `symlinkSync`) em vez de dereferencia-lo com `copyFileSync`. Escopo do guard `substrate_filename_violation` (Categoria V): os `CLAUDE.md` dos bundles de provider **contam** e devem ser symlink (ou copy-mode com marker INV-6) — nao sao isentos por serem projecao.
+
 ---
 
 ## 4. Interacao com o hook (`brain_reverse_link_hook.py`)

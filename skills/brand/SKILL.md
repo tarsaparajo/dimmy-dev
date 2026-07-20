@@ -21,7 +21,7 @@ A construcao e uma mini-pipeline: minerar a substancia (B0), bifurcar em direcoe
 2. Interpretar argumentos:
    - **`enrich`** (default): conduz a mini-pipeline completa B0->B6, com human-gate por estagio.
    - **`--stage=BN`**: reentrada num estagio especifico (B0..B6).
-   - **`refresh`**: re-le briefing + product-defense e diffa idempotentemente; nunca destroi customizacao humana.
+   - **`refresh`**: re-le briefing + product-defense e diffa idempotentemente; nunca destroi customizacao humana. **Em contexto de evolucao (v1.66.0+):** `/brand refresh` numa branch e a capacidade primaria de um **rebrand** — caso canonico da Rota F do `evolving-router`, que cascateia para `/product-defense` + `/art-direction` (+ `/wireframes` se copy muda), Lentes 24/6/7 e `required_changes[]` de codigo (tokens/tema/assets em `{slug}-app/frontend/`). O efeito no `core/brand/` global segue a reconciliacao de `_core/ACTIVE_TRACK_RESOLUTION.md#48-core`.
 3. O agente sempre le a skill protocolar `brand-method` como fonte da verdade metodologica; consulta o `_core/DESIGN_PORTAL/` via descriptor-index (casa <= 3 arquetipos, carrega so os casados); mantem conceito antes de selecao (docs B0-B3 sem hex/fonte); faz a bifurcacao obrigatoria (B1); captura preferencias do operador no logo-brief (B3, gate interativo); roda a verificacao anti-template (B5).
 4. Apos materializacao: aciona `/brain-map rebuild`; **NAO** canoniza automaticamente; sugere `/canonize core/brand/`.
 

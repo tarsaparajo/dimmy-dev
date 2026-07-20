@@ -212,6 +212,25 @@ Cores no frontmatter dos agentes (`color:`) seguem **mapeamento canônico por fa
 | Briefing — foresight               | `green`    | Sugestões generativas — cor "criativa"                              |
 | Briefing — radar                   | `yellow`   | Cobertura/diagnóstico — cor "estrutural"                            |
 | Briefing — resolver                | `red`      | Resolução de bloqueio — cor "alerta"                                |
+| Briefing — deepen                  | `orange`   | Briefing Depth Auditor (v1.48.0+) — captura de decisão aberta + transição briefing→modelagem; cor "transição" (espelha evolving-router) |
+| Briefing — harness                 | `green`    | Cognitive Harness Designer (v1.21.0+) — sugestões generativas       |
+| Briefing — system-planes           | `blue`     | System Integration Planes Designer (v1.21.0+) — entrada/topologia   |
+| Briefing — security                | `red`      | Security Posture Designer (v1.27.0+) — alerta de segurança          |
+| Briefing — devops                  | `yellow`   | DevOps & Delivery Architect (v1.44.0+) — plataforma/entrega; cor estrutural (como Wave 7 Platform e git-ops) |
+| Briefing — data-vision             | `cyan`     | Data & Analytics Vision Designer (v1.46.0+) — dados como fronteira semântica; cor "boundary" (espelha Wave 4 e impl-backend) |
+| Briefing — council                 | `purple`   | Council Designer (v1.32.0+; topic dedicado datado v1.62.0+) — deliberação multi-perspectiva transversal |
+| Briefing — product-vision          | `orange`   | Product Vision Writer — capacidade transversal pré-briefing; cor de transição/fluxo (compartilhada com briefing-deepen) |
+| Briefing — architecture-vision     | `orange`   | Architecture Vision Writer (v1.43.0+) — visão arquitetural ponta a ponta pré-briefing; cor de transição/fluxo (família visão upstream, como product-vision/solution-design) |
+| Briefing — product-tribunal        | `purple`   | Product Tribunal (v1.55.0+) — crítica adversarial multi-autoridade; família council |
+| Briefing — architecture-tribunal   | `purple`   | Architecture Tribunal (v1.56.0+) — par técnico do Product Tribunal; mesmo motor `tribunal-protocol`; família council/tribunal |
+| Briefing — completeness-audit      | `orange`   | Completeness Audit (v1.56.0+) — auditor de completude; família deepen (transição visão→modelagem) |
+| Briefing — solution-design         | `orange`   | Solution Design Writer (v1.60.0+) — decupador técnico per-feature; família visão upstream; cor de transição/fluxo |
+| Briefing — component-orchestration | `orange`   | Component Orchestration Writer (v1.62.0+) — mapeador da saga cross-componente; família visão upstream; cor de transição/fluxo |
+| Briefing — product-defense         | `cyan`     | Product Defense Writer (v1.41.0+) — defesa verbal + léxico; grupo de Design |
+| Briefing — brand-designer          | `magenta`  | Brand Designer (v1.41.0+) — identidade de marca; cor criativa       |
+| Briefing — wireframe-extractor     | `yellow`   | Wireframe Extractor (v1.41.0+) — esqueleto estrutural; cor estrutural |
+| Briefing — art-director            | `magenta`  | Art Director (v1.41.0+) — direção de arte de front-end; cor criativa |
+| Briefing — brand-asset-producer    | `green`    | Brand Asset Producer (v1.41.0+) — geração de imagem; cor viva       |
 | SDD — substrate                    | `blue`     | Consolidação base                                                   |
 | SDD — slice                        | `green`    | Geração de spec — cor "criativa"                                    |
 | SDD — planner                      | `yellow`   | Decomposição em tasks — estrutural                                  |
@@ -221,6 +240,7 @@ Cores no frontmatter dos agentes (`color:`) seguem **mapeamento canônico por fa
 | Implementing — backend             | `cyan`     | Serviço/fronteira                                                   |
 | Implementing — executor            | `green`    | Execução real — cor "viva"                                          |
 | Implementing — reviewer            | `red`      | Revisão crítica — cor "alerta"                                      |
+| Implementing — devops              | `yellow`   | DevOps Engineer (v1.44.0+) — materialização de entrega (IaC/CI-CD/config); diverge da família Implementing por semântica de plataforma (espelha Briefing — devops e Wave 7) |
 | Evolving — router                  | `orange`   | Decisão de rota (route/branch) — cor "transição"                    |
 | Evolving — feature                 | `green`    | Adição de capacidade                                                |
 | Evolving — bugfix                  | `red`      | Correção de defeito                                                 |
@@ -233,9 +253,13 @@ Cores no frontmatter dos agentes (`color:`) seguem **mapeamento canônico por fa
 | Transversal — gap-radar            | `red`      | Diagnóstico de lacunas — alerta                                     |
 | Transversal — git-ops              | `yellow`   | Operações de git                                                    |
 | Transversal — migrate-project      | `orange`   | Transição versionada — cor "transição"                              |
-| Transversal — project-structure-curator (v1.9.0) | `purple`   | Manutencao do AGENTS.md raiz vivo (com CLAUDE.md symlink) — cor "transversal" (mesmo grupo do claude-md-generator) |
+| Transversal — project-structure-curator (v1.9.0) | `blue`     | Indexação/mapa do AGENTS.md raiz vivo (com CLAUDE.md symlink) — sub-passo do /brain-map rebuild; cor de indexação/grafo (mesmo grupo de brain-map e dag-derive) |
 | Transversal — project-init         | `green`    | Bootstrap                                                           |
 | Transversal — self-improve         | `orange`   | Auto-evolução — cor "transição"                                     |
+| Transversal — strategic-mapper     | `magenta`  | Materializa conhecimento estratégico estruturado (v1.17.0+)         |
+| Transversal — strategic-definer    | `cyan`     | Define vocabulário controlado interno ao mapping (v1.17.0+)         |
+| Transversal — empirical-bootstrap  | `cyan`     | Bootstrap de prova empírica em core/ — fronteira/entrada (v1.15.0+) |
+| Transversal — dag-derive           | `blue`     | Derivação do DAG a partir do Portal — indexação/grafo (v1.35.0+)    |
 
 **Onde validar.** O agente `plugin-coherence-check` em modo estrutural (`--structural`, `--full`) audita divergências de cor por fase/papel como categoria operacional (severidade `medium` — aviso de drift estético-semântico, não bloqueante).
 

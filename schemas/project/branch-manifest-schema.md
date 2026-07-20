@@ -37,12 +37,15 @@ id: "branch-{slug}"
 title: string                              # titulo descritivo (ex: "App mobile iOS/Android")
 type: feature | new_surface | refinement | strategic_adjustment | correction_with_propagation
 status: briefing | routing | modeling | sdd | implementing | propagating | merged | abandoned
-# NOTA (v1.65.0): `implementing` e `propagating` sao ROTULOS DE CICLO DE VIDA RESERVADOS
-# (documentam a progressao no §2/§fluxo) — nao escritos por agente hoje: o evolving-router
-# transiciona ...->sdd e depois ->merged/abandoned (evolving-router.md#status_transition).
-# Isentos do finding enum_value_no_writer (Categoria Y do /plugin-coherence-check), como os
-# rotulos intermediarios opcionais `review`/`approved` do task-schema.
-route: null | A | B | C | D | E           # preenchida pelo evolving-router apos briefing pronto
+# NOTA (v1.66.0 — Evolving 360): `implementing` e `propagating` passam a ser ESCRITOS de fato
+# (fechando enum_value_no_writer da Categoria Y, antes um rotulo reservado-e-isento da v1.65.0):
+#   - `implementing`: escrito pelo `impl-orchestrator` quando a PRIMEIRA task da branch inicia
+#     (impl-orchestrator.md — transicao sdd -> implementing na branch ativa).
+#   - `propagating`: escrito pelo `evolving-feature` ao entrar na fase de propagacao do ripple
+#     (Camada 1.5 transversal + camadas Brain->codigo) antes do merge (evolving-feature.md).
+# Fluxo pleno: briefing -> routing -> modeling -> sdd -> implementing -> propagating -> merged|abandoned.
+# `evolving-router` continua escrevendo briefing/routing/modeling/sdd + merged/abandoned.
+route: null | A | B | C | D | E | F        # preenchida pelo evolving-router apos briefing pronto (F = re-run transversal, v1.66.0+)
 created_at: "{ISO-8601}"
 merged_at: null | "{ISO-8601}"
 abandoned_at: null | "{ISO-8601}"
@@ -136,6 +139,35 @@ impact:
       status: pending | reopened | extended | resolved
       adr_refs: string[]                   # refs aos ADRs criados (gates/branches/{slug}/{gate}/adr-NNN-*.md)
       mode_doc_ref: string                 # ref ao _mode.md (gates/branches/{slug}/{gate}/_mode.md)
+
+  transversal_reruns:                      # v1.66.0+ (Evolving 360) — capacidades transversais/da fase de briefing
+                                           # re-executadas por esta branch (rebrand, re-scan de seguranca, re-harness,
+                                           # re-architecture-vision, deepen, etc). Preenchido pelo evolving-router
+                                           # (deteccao de superficie transversal, Rota F) + evolving-feature (ripple Camada 1.6).
+                                           # Enforcement: quando um re-run muda a postura canonica, a lente consumidora do core/{cap}/
+                                           # deve declarar o consumo — coberto pela categoria EXISTENTE canonical_core_consumption do
+                                           # wave-reviewer. E consumido pela propria capacidade transversal ao re-rodar em contexto de
+                                           # branch (monta o contexto holistico, ACTIVE_TRACK_RESOLUTION.md#49).
+    - capability: security | harness | system-planes | data-vision | devops | architecture-vision | brand | product-defense | solution-design | component-orchestration | deepen | completeness-audit | product-vision
+      trigger: string                      # a superficie que a branch tocou que exige o re-run
+                                           # (ex.: "nova rota de pagamento -> re-scan de seguranca")
+      mode: overwrite_refresh | dated_round  # refresh in-place do core/{cap}/ (posture designers) vs
+                                           # nova rodada datada (tribunais/council/solution-design/completeness-audit)
+      status: pending | in_progress | complete
+      round_ref: null | string             # path do artefato/rodada produzida (core/{cap}/... ou core/{cap}/{run}/)
+      track_origin: string                 # branch_slug que originou o re-run (para reconciliacao pos-merge do core/ global)
+      required_changes:                    # v1.66.0+ (E6) — o ripple Brain->codigo: o que precisa mudar para encaixar a peca.
+                                           # A capacidade transversal NAO le codigo cru; usa o retrato do grafo/tasks
+                                           # (implementation_record.files_touched[]/wiring_materialized[] + gap-radar brain_code_alignment).
+        - target: brain | code             # onde a mudanca cai
+          anchor: string                   # path/ancora afetada (spec, lente, {slug}-app/subpasta)
+          change: string                   # descricao da mudanca requerida ("para encaixar X, alterar Y")
+          disposition: route_to_sdd | defer  # vira spec/task via SDD, ou registra em roadmap/deferred_work
+
+  core_artifacts_affected:                 # v1.66.0+ — substratos core/ que esta branch impacta (mesmo sem re-run completo)
+    - core_topic: string                   # ex.: "security", "brand", "architecture-vision"
+      relation: reruns | consumes | invalidates_assumption
+      note: string
 
 canonical_divergences:                     # divergencias detectadas em relacao ao trunk canonico
   adr_invalidations:                       # ADRs do trunk invalidados por reopen

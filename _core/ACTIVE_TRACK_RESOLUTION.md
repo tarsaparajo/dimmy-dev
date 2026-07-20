@@ -145,6 +145,23 @@ A pista paralela existe em **todas as fases** (v0.4.0+). Cada fase tem regra pro
 ### 4.7 Substrate, evolution, roadmap, operational
 - Sempre no trunk. Branches nao tem pista propria para esses (operam sobre snapshot do trunk).
 
+### 4.8 core/ (Empirical Canonical + substratos transversais) — GLOBAL, com reconciliacao de re-run em branch (v1.66.0+, Evolving 360)
+- `{repo-root}/core/` e **sibling do Brain**, nao vive dentro de `{slug}-brain/` e **NAO e track-scoped** — ha uma unica copia global de cada `core/{tema}/`, comum a trunk e a todas as branches (mesma doutrina de `/canonize`: "artefatos core/ nao sao versionados por branch"). Uma branch **nao** ganha overlay esparso de `core/`.
+- Quando uma capacidade transversal/da fase de briefing **re-roda dentro de uma branch** (Evolving 360 — Rota F do `evolving-router`), o efeito no `core/` global e reconciliavel, nao um overwrite silencioso do trunk:
+  1. **Substratos de rodada datada** (`mode: dated_round` — tribunais, council, solution-design, completeness-audit, component-orchestration): cada re-run materializa uma **nova rodada datada imutavel** em `core/{cap}/{run}/`, com `track_origin: {branch_slug}` no header. Append-only — rodadas coexistem, reconciliacao e natural (nada e sobrescrito).
+  2. **Substratos de refresh in-place** (`mode: overwrite_refresh` — posture designers: security/harness/system-planes/data-vision/devops/architecture-vision/brand/product-defense/wireframes/art-direction): o re-run atualiza o `core/{cap}/` **global** mas **carimba o header** com `refreshed_by_branch: {branch_slug}` + `refresh_pending_merge: true`, e **registra o re-run em `branch-manifest.md#impact.transversal_reruns[]`** (com `track_origin`). O estado pre-branch e recuperavel via git.
+- **Reconciliacao no ciclo de vida da branch** (executada pelo `evolving-router` / `evolving-feature`):
+  - **Merge:** cada `transversal_reruns[]` com `refresh_pending_merge: true` e **confirmado** — a postura da branch vira canonica no trunk (limpa o carimbo). Rodadas datadas ja sao canonicas por construcao.
+  - **Abandono:** os refreshes `refresh_pending_merge: true` sao **revertidos** ao estado pre-branch (git restore do `core/{cap}/` afetado). Rodadas datadas de branch abandonada permanecem (imutaveis, marcadas por `track_origin` — auditaveis, nao consumidas como canonicas se a branch nao mergeou).
+- **Guard:** um `core/{cap}/` com `refresh_pending_merge: true` cujo `refreshed_by_branch` aponta para branch `merged`/`abandoned` sem reconciliacao e drift — detectavel pelo `/plugin-coherence-check` (analogo a `archived_abandoned_desync`).
+
+### 4.9 Read-path de realidade de codigo para re-run transversal em evolving (v1.66.0+, Evolving 360)
+- Toda capacidade transversal / da fase de briefing, quando acionada com `context: evolving` (`track: branch`), monta contexto holistico **das duas pontas** antes de re-materializar:
+  1. **Upstream do Brain (grafo-first):** briefing do trunk + overlay da branch ativa (fallback trunk) + gates + modelagens ancoradas + `core/` global + snapshot do grafo (`_graph/index.yaml`).
+  2. **Realidade do codigo (read-path PERSISTIDO — nunca leitura crua de `{slug}-app/`):** o retrato Brain↔codigo materializado — `task.implementation_record.files_touched[]` + `wiring_materialized[]` das tasks + `brain_code_alignment`/`drift_detected[]` do `gap-radar`. E como a capacidade "ve a codebase" na altitude cega-a-stack, atraves do grafo, sem varrer arquivos de codigo. Indexar codigo como no do grafo permanece **anti-padrao** — a ponte canonica ao codigo e `task.implementation_record` + fidelity gaps + gap-radar.
+- **Saida:** a capacidade declara `required_changes[]` (o ripple Brain→codigo) que o `evolving-router`/`evolving-feature` materializa. Branches anteriores ja mergeadas estao consolidadas no trunk por construcao (§8.1); colisao com branches irmas em voo resolve-se via `node_index` (§4.2), nao lendo overlays alheios.
+- Referencia normativa unica — os agentes transversais apontam para esta secao em vez de reimplementar o contrato.
+
 ---
 
 ## 5. Pista paralela esparsa (regra de fallback)

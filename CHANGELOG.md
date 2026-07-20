@@ -4,6 +4,48 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.66.0] - 2026-07-20
+
+**Evolving 360.** Fecha o contrato de contexto holístico do evolving. Quando uma capacidade transversal/da fase de briefing re-roda **dentro de uma branch de evolução** (rebrand, re-scan de segurança, re-harness, re-`architecture-vision`, `/deepen`, `/data-vision`, `/devops`, etc.), ela passa a enxergar as **duas pontas** — o upstream completo do Brain (briefing/trunk/branches consolidadas/gates/modelagem/`core/`/grafo) E a **realidade do código já implementado** — e a emitir o **ripple bidirecional**: "para encaixar esta peça, alterar X na codebase". Aditiva/não-bloqueante; nenhum agente/skill/schema/template novo.
+
+### Added
+- **Rota F (re-run transversal) no `evolving-router`.** Detecta quando o item pede/toca a superfície de um substrato transversal já materializado e re-roda a capacidade correspondente em contexto de branch, registrando em `branch-manifest.md#impact.transversal_reruns[]`, cascateando para as lentes consumidoras (Rota B) e para `required_changes` com `route_to_sdd` (Rota D). Enum `route` ganha `F`.
+- **Rebrand como caso canônico da Rota F.** `/brand refresh` numa branch é a capacidade primária de um rebrand; cascata documentada: `rerun_product_defense` + `rerun_art_direction` (+ `rerun_wireframes`) + Lentes 24/6/7 + `required_changes[]` de código (tokens/tema/assets em `{slug}-app/frontend/`). Fim do dangling "skill futura" do `metadata-schema`.
+- **Camada 1.6 (transversal) no ripple do `evolving-feature`.** Generaliza a Camada 1.5 (Design) para as 9 transversais restantes (security/harness/system-planes/data-vision/devops/architecture-vision/solution-design/component-orchestration/completeness-audit/deepen), com `reruns[]` + `required_changes[]` (Brain→código) + ponte na Camada 6.
+- **Contrato de realidade de código (`_core/ACTIVE_TRACK_RESOLUTION.md#4.9`).** Toda capacidade transversal em `context: evolving` monta contexto das duas pontas: upstream do Brain (grafo-first) + retrato **persistido** Brain↔código (`implementation_record.files_touched[]`/`wiring_materialized[]` + `gap-radar brain_code_alignment`) — **nunca leitura crua de `{slug}-app/`**; indexar código como nó do grafo permanece anti-padrão.
+- **Contrato de `core/` em branch (`#4.8`).** `core/` é global e não track-scoped; um re-run em branch é reconciliável: rodada datada append-only (`track_origin`) ou refresh in-place carimbado (`refreshed_by_branch` + `refresh_pending_merge: true`), confirmado no merge / revertido no abandono. Novos campos opcionais no header canônico de `core/{tema}/` (`refreshed_by_branch`, `refresh_pending_merge`, `track_origin`) + guard `core_refresh_pending_merge_desync` (Categoria P do coherence-check, `high`).
+- **`branch-manifest.md#impact.core_artifacts_affected[]`** — substratos `core/` que a branch impacta (reruns | consumes | invalidates_assumption).
+- **Contrato de contexto de re-run em evolving no `product-vision-writer`** (opcional; recebe a visão existente + demanda da branch + retrato de código do invocador, permanecendo autônomo).
+
+### Changed
+- **`branch-manifest.md#status`: `implementing` e `propagating` passam a ser ESCRITOS** (antes rótulos reservados-e-isentos da v1.65.0 — fecha `enum_value_no_writer` da Categoria Y). `impl-orchestrator` escreve `implementing` na primeira task da branch; `evolving-feature` escreve `propagating` ao propagar o ripple. Fluxo pleno: `briefing → routing → modeling → sdd → implementing → propagating → merged|abandoned`.
+- Contagens: **91 agentes, 117 skills, 91 schemas, 78 templates, 81 migrações**. Nenhuma lente nova; DAG não re-derivado. Affects materialized projects: SIM (aditivo/não-bloqueante — campos aparecem só em re-run transversal de branch).
+
+### Design (julgamento técnico do pedido)
+- **Refinado:** "ler toda a codebase" → read-path persistido (grafo/tasks), não leitura crua — preserva a altitude cega-a-stack e o custo de tokens. "Considerar branches anteriores" → branches mergeadas já consolidam no trunk (§8.1); colisão com irmãs em voo resolve via `node_index` (§4.2).
+- **Descartado:** indexar arquivos de código como nós do grafo — o grafo é deliberadamente Brain-only (`edge-schema.md`); a ponte canônica ao código é `task.implementation_record` + fidelity gaps + gap-radar.
+
+## [1.65.1] - 2026-07-20
+
+**Coerência de fonte (patch).** Fecha os findings do `/plugin-coherence-check --full` rodado sobre a própria fonte do plugin. Tudo plugin-interno: sincronização de documentação/registro + conserto do gerador de projeção multi-provider. Aditiva/não-bloqueante; nenhum agente/skill/schema/template novo; **não afeta projetos materializados**.
+
+### Added
+- **Registro dos 6 findings emitidos-mas-não-definidos (Categoria X do audit).** `cohesive_set_drift`, `fragmentation_drift`, `lens_portal_not_consulted`, `reasoning_posture_gap` entram no enum de `schemas/quality/wave-review-schema.md`; `cohesive_set_drift` + `cross_application_anchor_mismatch` no `spec-review-schema.md`; `application_scope_drift` + `branch_application_scope_drift` no exemplo de categoria do `impl-review-report-schema.md`.
+- **Emissor dos 11 findings definidos-mas-nunca-emitidos.** O `/plugin-coherence-check` ganha a Categoria **Q.7** (conformidade estrutural de Strategic Mapping materializado — `strategic_mapping_frontmatter_drift`, `strategic_mapping_canonical_topic_missing`, `strategic_mapping_definitions_count_mismatch`, `strategic_definition_title_mismatch`, `strategic_definition_slug_mismatch`) e a Categoria **P.4** (estrutura de rodadas Council/Tribunal materializadas — `council_index_missing`, `council_archetype_missing`, `council_panorama_missing`, `tribunal_target_missing`, `tribunal_roster_missing`, `tribunal_verdict_missing`). Fecha `finding_defined_not_emitted` na disciplina do Guard 360.
+- **`Briefing — architecture-vision` na tabela de cores** (`orange`) — estava ausente de ambas as tabelas (`secao-05` canônica e o espelho `AGENTS.md`).
+
+### Changed
+- **Gerador de projeção preserva o symlink `_core/CLAUDE.md` (Categoria V).** `scripts/project-dimmy.mjs#copyTree` passa a recriar symlinks (`readlinkSync` + `symlinkSync`) em vez de dereferenciá-los com `copyFileSync` — os 3 `_dimmy-dev/_core/CLAUDE.md` dos bundles (`.opencode`, `.codex`, `.antigravity`) deixam de ser cópias regulares sem marker e voltam a ser symlink para o `AGENTS.md` irmão (Princípio do Output Único). Escopo do guard documentado em `_core/SUBSTRATE_FILENAME_PROTOCOL.md` §3.
+- **Tabela de cores canônica (`secao-05`) elevada ao superset com cores ground-truth.** +24 mapeamentos que só existiam no espelho `AGENTS.md`; `project-structure-curator` corrigido de `purple` para `blue` (conflito real, resolvido pelo `color:` do agente). Ambas as tabelas agora idênticas (64 linhas).
+- **Tabela de referência cruzada `_core/` (`AGENTS.md`) completada (+12 entradas):** `CORE_FOLDER_PROTOCOL`, `SUBSTRATE_FILENAME_PROTOCOL`, `TIMESTAMP_PROTOCOL`, `BRANCH_FOLDER_NAMING`, `DAG_DERIVATION_CONTRACT`, `ABSTRACTION_FORESIGHT_PROTOCOL`, `ABSTRACTION/`, `DESIGN_PORTAL/`, `CODE_QUALITY_PRINCIPLES_CATALOG`, `PRODUCT_TAXONOMY_GLOSSARY`, `STRATEGIC_MAPPING_PROTOCOL`, `NAMESPACING_EXCEPTION_PROTOCOL`. Lista canônica da Categoria H do coherence-check sincronizada.
+- **Backfill de `triggers[]` em 3 migrações** (`v1.62.0→63`, `63→64`, `64→65`) que tinham `triggers: []` vazio enquanto o índice do README já listava triggers ricos. Categoria K ganha tolerância explícita ao formato legado de prosa (`**Affects materialized projects:**`) das migrações pré-schema-YAML.
+- **Briefing-mestre:** carve-out `non_binding_upstream` no Adendo do P16 (`parts/01`); 2 hard-rules do P12 (eixos de gate read-only no DAG; append-log em eixo decidido); remoção do número fixo "11 categorias" + linha do TIMESTAMP_PROTOCOL (`parts/05`).
+- **Anti-ordinal na família transversal:** `/devops` ("Quarto vertice") e `/data-vision` ("Quinto vertice") passam à forma de pertencimento; roster de irmãs de `/devops` ganha `/data-vision` (fecha `transversal_family_chain_drift`).
+- Contagens: **91 agentes, 117 skills, 91 schemas, 78 templates, 80 migrações**. Nenhuma lente nova; DAG não re-derivado. Affects materialized projects: NÃO.
+
+### Deferred
+- **Sweep dos ~15 findings SCH-only residuais** (validation-findings enumerados apenas em schemas de artefato/spec/task, provavelmente emitidos-por-referência pelos reviewers/impl "conforme schema" — ex.: `*_target_missing`, `frontend_*`, `completeness_*`, `harness_dimension_subitem_drift`, `code_quality_principle_drift`, `plane_dimension_matrix_drift`). Requerem confirmação caso-a-caso do emissor por schema; deferidos para não introduzir falso-positivo em massa.
+
 ## [1.65.0] - 2026-07-19
 
 **Guard 360.** O padrão que as últimas 15 releases consertavam À MÃO — algo declarado numa ponta e não cabeado na outra ("promessa sem enforcement", "status que ninguém escrevia", "finding fantasma", "declarado e nunca populado") — ganha o **detector sistemático**. E o backlog confirmado é varrido para o guard shipar verde. Determinístico onde é engine; identificadores canônicos em inglês. Aditiva/opt-in; nenhum agente/skill/schema/template novo.

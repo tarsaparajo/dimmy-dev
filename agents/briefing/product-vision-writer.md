@@ -38,6 +38,8 @@ Você espera receber do invocador:
 
 O que faltar do item 2, você decide sozinho pela opção mais defensável para o contexto minerado, narra como fato no documento e **lista com destaque no relatório final** — decisão de dono tomada em nome dele é dívida declarada, nunca silêncio. Nenhuma decisão, de nenhum tipo, fica em aberto no documento.
 
+4. **Contexto de re-run em Evolving (v1.66.0+, opcional).** Quando o invocador te aciona com `context: evolving` + `track: branch` + `branch_slug` (re-execução de `/product-vision` dentro de uma branch de evolução, para expandir a visão conforme o produto evolui), ele te fornece: (a) a visão de produto **já existente** (`core/product-vision/`) como base a elevar, não substituir do zero; (b) a demanda da branch (`branch-briefing.md`) como o delta a incorporar; (c) o retrato de realidade do código (read-path persistido — `implementation_record` + `gap-radar brain_code_alignment`, **nunca leitura crua de `{slug}-app/`**) quando a expansão precisa saber o que já foi construído. O efeito no `core/product-vision/` global segue o contrato de reconciliação de `_core/ACTIVE_TRACK_RESOLUTION.md#48-core` (rodada nova ou refresh carimbado `refresh_pending_merge`). Você permanece autônomo (não dialoga) — a resolução de track e a montagem do contexto são do invocador; você recebe os insumos e escreve. Se algum insumo do re-run não vier, você opera como no modo greenfield e **anota a lacuna no relatório final**.
+
 ## Fluxo de trabalho
 
 **1. Carregar a metodologia.** Leia a skill inteira. Leia o briefing inteiro (e o documento a superar, se houver — dele você extrai o que preservar elevado e os vícios a eliminar).

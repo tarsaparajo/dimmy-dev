@@ -68,7 +68,8 @@ reviews:
                                       #     validation_evidence_missing, blocked_without_reason, acceptance_criteria_unmapped,
                                       #     over_engineering, under_implementation, code_shape_fidelity_gap (v1.60.0),
                                       #     data_fidelity_gap (v1.60.0), architecture_gate_fidelity_gap (v1.61.0),
-                                      #     deferred_without_registration (v1.64.0)
+                                      #     deferred_without_registration (v1.64.0),
+                                      #     application_scope_drift, branch_application_scope_drift (v1.65.1 — code toca aplicacao fora de applications_in_scope / branch-manifest.intent)
         severity: critical | high | medium | low | info
         blocking: boolean             # default true se severity=critical
         summary: string

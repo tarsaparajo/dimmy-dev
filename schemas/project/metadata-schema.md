@@ -317,7 +317,7 @@ quality_thresholds:                 # opcional
       - Skill `/migrate-project` para metadados legados ou para adicionar/atualizar aplicacoes.
       - `evolving-router` ao mergear branch que adiciona `id` novo: append em `applications.<camada>.<lista>[]` (apenas adiciona; nao remove). Remocao de aplicacao requer branch com `purpose: replace` e human-gate enfatico em duas etapas.
       - Demais agentes: read-only sobre `applications`. Lentes do Grupo B/C consomem o catalogo para resolver discriminadores de particao.
-    - **Imutabilidade de `id` apos primeiro uso:** uma vez que uma aplicacao `id` foi referenciada por `branch-manifest.md#intent.applications_in_scope[]` ou por path de modelagem materializado (`modeling/.../applications/{camada}/{lista}/{id}.md`), seu `id` torna-se imutavel. Renomear exige rebrand explicito via skill futura ou edicao manual com propagacao por gap-radar (raro).
+    - **Imutabilidade de `id` apos primeiro uso:** uma vez que uma aplicacao `id` foi referenciada por `branch-manifest.md#intent.applications_in_scope[]` ou por path de modelagem materializado (`modeling/.../applications/{camada}/{lista}/{id}.md`), seu `id` torna-se imutavel. Renomear um `id` exige uma branch com `purpose: replace` + human-gate enfatico em duas etapas + propagacao por `gap-radar` (raro). (Distinto do **rebrand de identidade de marca** — re-run de `/brand` via Rota F do `evolving-router`, v1.66.0+ — que reprojeta `core/brand/` e nao renomeia `id` de aplicacao.)
 
 22. **`plugin_version_history[]` e `last_successful_migration` (v1.3.3+) — registro canonico da cadeia de migracoes aplicadas.**
     - **Estrutura no metadata:**
