@@ -11,6 +11,9 @@ sessao", que e exatamente o que queremos evitar — ver relatorio de desync).
 O que ele checa (tudo via SQL no `brain.db`, sem reabrir artefatos do Brain):
   1. `counter_drift`  — `metadata.yaml#sdd_progress` vs contadores derivados do grafo.
   2. `broken`/`stale` — edges quebrados/defasados ja conhecidos no `.db`.
+  3. `section_drift`  — subconjunto de broken por SECTION-ANCHOR DRIFT (v1.67.0+):
+     o arquivo existe mas o `#slug` nao resolve (heading renomeado/fragmentado);
+     sugere `/brain-map auto-fix`. Degrada gracioso em .db pre-migracao.
 
 Se o `.db` nao existe (projeto pre-v1.34.0 ainda nao migrado, ou sem grafo),
 o hook e no-op silencioso.
@@ -96,7 +99,8 @@ def _parse_sdd_progress(metadata_path):
 def _derive_from_db(db_path):
     """Deriva os contadores + conta broken/stale do brain.db (read-only)."""
     res = {"deliveries_spec": None, "deliveries_planned": None,
-           "deliveries_implemented": None, "broken": 0, "stale": 0}
+           "deliveries_implemented": None, "broken": 0, "stale": 0,
+           "section_drift": 0}
     try:
         # read-only: abre com URI mode=ro para nao criar/mutar nada
         con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=2.0)
@@ -124,6 +128,12 @@ def _derive_from_db(db_path):
         res["deliveries_implemented"] = None
         res["broken"] = count("SELECT count(*) FROM edges WHERE status='broken'") or 0
         res["stale"] = count("SELECT count(*) FROM edges WHERE status='stale'") or 0
+        # SECTION-ANCHOR DRIFT (v1.67.0): subconjunto de broken cuja causa e o
+        # #slug que nao resolve. count() devolve None num .db pre-migracao (sem
+        # a coluna broken_cause) e o `or 0` degrada gracioso.
+        res["section_drift"] = count(
+            "SELECT count(*) FROM edges WHERE status='broken' "
+            "AND broken_cause='section_not_found'") or 0
     finally:
         con.close()
     return res
@@ -181,6 +191,7 @@ def main():
 
     broken = derived.get("broken", 0)
     stale = derived.get("stale", 0)
+    section_drift = derived.get("section_drift", 0) or 0
 
     if not drift_lines and broken == 0 and stale == 0:
         return  # tudo consistente -> silencioso
@@ -191,6 +202,11 @@ def main():
                      + "\n".join(drift_lines))
     if broken:
         parts.append(f"{broken} edge(s) broken no grafo.")
+    if section_drift:
+        parts.append(
+            f"SECTION-ANCHOR DRIFT: {section_drift} edge(s) apontam para "
+            f"headings renomeados/removidos (o arquivo existe, o #slug nao). "
+            f"Rode `/brain-map auto-fix` para curar com human-gate por correcao.")
     if stale:
         parts.append(f"{stale} edge(s) stale no grafo.")
     payload = " | ".join(parts)

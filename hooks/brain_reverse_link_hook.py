@@ -1144,6 +1144,150 @@ def handle_core_artifact(file_path: str) -> str | None:
 # =============================================================================
 
 
+# ---------------------------------------------------------------------------
+# SECTION-ANCHOR DRIFT — deteccao write-time (v1.67.0)
+# Detecta, no PostToolUse de um artefato do Brain, quando um heading que era
+# CONTRATO PUBLICADO (tinha edge de entrada) deixou de resolver apos a edicao,
+# e PROPOE o ripple via additionalContext ("no reverse writes"). Self-contained:
+# hooks rodam em processo novo por edit — importar o motor de 139 KB
+# reparsearia a cada edicao (mesma convencao de read_briefing_version).
+# ---------------------------------------------------------------------------
+_RIPPLE_ACCENT_MAP = str.maketrans(
+    "áàâãäéèêëíìîïóòôõöúùûüçñ" "ÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ",
+    "aaaaaeeeeiiiiooooouuuucn" "aaaaaeeeeiiiiooooouuuucn",
+)
+
+
+def _ripple_slugify(heading: str) -> str:
+    """Replica byte-a-byte de brain_rebuild.slugify_section (autoridade do slug
+    que alimenta o hash de edge)."""
+    if heading is None:
+        return ""
+    s = heading.strip().lstrip("#").strip()
+    s = s.translate(_RIPPLE_ACCENT_MAP).lower()
+    s = re.sub(r"[^a-z0-9\s-]", "", s)
+    s = re.sub(r"\s+", "-", s)
+    s = re.sub(r"-{2,}", "-", s)
+    return s.strip("-")
+
+
+def _ripple_heading_slugs(content: str) -> set:
+    """Slugs dos headings do corpo (frontmatter descartado — paridade com
+    build_section_index, que roda sobre o body)."""
+    m = re.match(r"^---\s*\n.*?\n---\s*\n?", content, re.DOTALL)
+    body = content[m.end():] if m else content
+    slugs = set()
+    for line in body.splitlines():
+        mm = re.match(r"^#+\s+(.+?)\s*$", line)
+        if mm:
+            slugs.add(_ripple_slugify(mm.group(1)))
+    slugs.discard("")
+    return slugs
+
+
+def _ripple_levenshtein(a: str, b: str, max_dist: int) -> int:
+    la, lb = len(a), len(b)
+    if abs(la - lb) > max_dist:
+        return max_dist + 1
+    prev = list(range(lb + 1))
+    for i in range(1, la + 1):
+        cur = [i] + [0] * lb
+        row_min = i
+        ai = a[i - 1]
+        for j in range(1, lb + 1):
+            cost = 0 if ai == b[j - 1] else 1
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+            if cur[j] < row_min:
+                row_min = cur[j]
+        if row_min > max_dist:
+            return max_dist + 1
+        prev = cur
+    return prev[lb]
+
+
+def _ripple_similarity(a: str, b: str) -> float:
+    """Mesma metrica do motor (section_anchor_autofix_proposals)."""
+    if a == b:
+        return 1.0
+    at = [t for t in a.split("-") if t]
+    bt = [t for t in b.split("-") if t]
+    if not at or not bt:
+        return 0.0
+    sa, sb = set(at), set(bt)
+    containment = len(sa & sb) / min(len(sa), len(sb))
+    maxlen = max(len(a), len(b)) or 1
+    dist = _ripple_levenshtein(a, b, maxlen)
+    edit_sim = 1.0 - dist / maxlen
+    return max(edit_sim, 0.4 * edit_sim + 0.6 * containment)
+
+
+def detect_section_ripple(brain_root: str, file_path: str) -> "str | None":
+    """Se a edicao removeu/renomeou um heading que tinha edge de entrada valido,
+    devolve uma instrucao de ripple; senao None. Barato (SELECT indexado por
+    to_path + 1 leitura). Qualquer falha vira None (nunca quebra o hook)."""
+    import os
+    import sqlite3
+    try:
+        db_path = os.path.join(brain_root, "_graph", "brain.db")
+        if not os.path.exists(db_path):
+            return None
+        rel = os.path.relpath(os.path.abspath(file_path),
+                              os.path.abspath(brain_root)).replace("\\", "/")
+    except Exception:
+        return None
+    expected: dict = {}   # slug -> set(from_path)
+    try:
+        con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=2.0)
+    except Exception:
+        return None
+    try:
+        cur = con.cursor()
+        cur.execute(
+            "SELECT DISTINCT target_section, from_path FROM edges "
+            "WHERE to_path=? AND target_section IS NOT NULL AND status='valid'",
+            (rel,))
+        for ts, frm in cur.fetchall():
+            slug = (ts or "").lstrip("#")
+            if slug:
+                expected.setdefault(slug, set()).add(frm)
+    except Exception:
+        return None
+    finally:
+        con.close()
+    if not expected:
+        return None
+    try:
+        with open(file_path, encoding="utf-8", errors="replace") as f:
+            current = _ripple_heading_slugs(f.read())
+    except OSError:
+        return None
+    drifted = sorted(s for s in expected if s not in current)
+    if not drifted:
+        return None
+    lines = []
+    for slug in drifted:
+        n = len(expected[slug])
+        best = None
+        for cand in current:
+            sim = _ripple_similarity(slug, cand)
+            if sim >= 0.80 and (best is None or sim > best[1]):
+                best = (cand, sim)
+        if best:
+            lines.append(f"  - #{slug} (esperado por {n} edge(s) de entrada) "
+                         f"-> candidato: #{best[0]}")
+        else:
+            lines.append(f"  - #{slug} (esperado por {n} edge(s) de entrada) "
+                         f"-> sem heading similar; preserve o slug ou re-aponte")
+    return (
+        "[dimmy-dev | rename-ripple] Esta edição alterou heading(s) que são "
+        "CONTRATO PUBLICADO (têm edge de entrada) e cujo #slug deixou de "
+        "resolver — SECTION-ANCHOR DRIFT:\n" + "\n".join(lines)
+        + "\n\nRipple: preserve o slug OU reescreva os `target_section` / "
+        "`pointed_from_anchors` / `anchor_refs` de entrada para o novo slug; "
+        "depois `/brain-map rebuild` + `/brain-map auto-fix` reconciliam."
+    )
+
+
 def handle_post_tool_use(payload: dict, session_id: str) -> int:
     tool_input = payload.get("tool_input") or {}
     file_path = tool_input.get("file_path")
@@ -1201,6 +1345,14 @@ def handle_post_tool_use(payload: dict, session_id: str) -> int:
             state=state,
         )
 
+    # v1.67.0: rename-ripple write-time — heading-contrato que deixou de resolver.
+    section_ripple_warning: str | None = None
+    if brain_root:
+        try:
+            section_ripple_warning = detect_section_ripple(brain_root, file_path)
+        except Exception:
+            section_ripple_warning = None
+
     entry = paths.get(file_path)
 
     def _compose(instruction: str) -> str:
@@ -1209,6 +1361,8 @@ def handle_post_tool_use(payload: dict, session_id: str) -> int:
             prefix_parts.append(heartbeat_warning)
         if custom_layout_warning:
             prefix_parts.append(custom_layout_warning)
+        if section_ripple_warning:
+            prefix_parts.append(section_ripple_warning)
         if prefix_parts:
             return "\n\n".join(prefix_parts) + "\n\n" + instruction
         return instruction
@@ -1242,6 +1396,8 @@ def handle_post_tool_use(payload: dict, session_id: str) -> int:
             warnings.append(heartbeat_warning)
         if custom_layout_warning:
             warnings.append(custom_layout_warning)
+        if section_ripple_warning:
+            warnings.append(section_ripple_warning)
         if warnings:
             emit({
                 "hookSpecificOutput": {

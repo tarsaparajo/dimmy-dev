@@ -8,6 +8,10 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.67.0] - 2026-07-20
+
+**SECTION-ANCHOR DRIFT hardening, sem impacto multi-provider estrutural.** Nenhum agente/skill/schema/template novo (91/117/91/78 estáveis; 82→83 migrações). Toda a mudança é plugin-side (motor `hooks/brain_rebuild.py` + `hooks/brain_drift_check_hook.py` + `hooks/brain_reverse_link_hook.py` + doutrina `_core/ANCHOR_RESOLUTION_PROTOCOL.md` + schemas `_graph/`): split de `broken_cause`, gerador determinístico `section_anchor_autofix[]`, categoria de auto-fix `broken_section_anchor_with_renamed_heading` e detecção write-time/Stop. As edições projetam verbatim; reprojetado via `node scripts/project-dimmy.mjs --apply` com paridade byte-a-byte esperada nas 4 cópias (o driver preserva o symlink `_core/CLAUDE.md`). Nenhum namespacing de bundle muda. Fronteira de exceção (underscores semânticos de `_core/`/`_graph/`) intacta. Detalhes em `CHANGELOG.md` [1.67.0] + `migrations/v1.66.1-to-v1.67.0.md`.
+
 ## [1.66.0] - 2026-07-20
 
 **Evolving 360: contrato de contexto holístico do evolving, sem impacto multi-provider estrutural.** Nenhum agente/skill/schema/template novo (91/117/91/78 estáveis; 80→81 migrações). Toda a mudança é plugin-side (agentes de evolução + doutrina em `_core/` + campos aditivos de schema): `evolving-router` ganha a Rota F (re-run transversal, com rebrand como caso canônico), `evolving-feature` ganha a Camada 1.6 (transversal), `ACTIVE_TRACK_RESOLUTION` ganha §4.8 (core/ em branch) + §4.9 (read-path de código persistido), `branch-manifest`/`core-artifact` ganham campos opcionais. As edições projetam verbatim; reprojetado via `node scripts/project-dimmy.mjs --apply` com paridade byte-a-byte esperada nas 4 cópias (o driver já preserva o symlink `_core/CLAUDE.md` desde v1.65.1). Nenhum namespacing de bundle muda. Fronteira de exceção (underscores semânticos de `_core/`) intacta. Cadeia da família transversal (Categoria W) INALTERADA — Evolving 360 opera sobre a fase de evolução, não altera a cadeia linear `/harness → ... → /security`. Detalhes em `CHANGELOG.md` [1.66.0] + `migrations/v1.65.1-to-v1.66.0.md`.

@@ -107,6 +107,7 @@ CREATE TABLE edges (
   last_verified_at TEXT NOT NULL,
   status TEXT NOT NULL,          -- valid | broken | stale
   stale_reason TEXT,             -- null | 'phase2_reprocessing' (sub-status benigno §4.1)
+  broken_cause TEXT,             -- null | 'artifact_not_found' | 'section_not_found' (v1.67.0+; set na ingestão quando broken)
   discovery_kind TEXT NOT NULL,  -- frontmatter|anchor_refs|revision_adr|inline_link|manual
   discovered_in TEXT NOT NULL,
   track TEXT NOT NULL DEFAULT 'trunk',
@@ -119,7 +120,8 @@ CREATE TABLE edges (
     'tested_by','derived_from','sibling_of','empirical_anchor',
     'empirical_anchor_reverse','consults_canonical'
   )),
-  CHECK (status IN ('valid','broken','stale'))
+  CHECK (status IN ('valid','broken','stale')),
+  CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found'))
 );
 CREATE INDEX idx_edges_from ON edges(from_path);
 CREATE INDEX idx_edges_to   ON edges(to_path);
@@ -224,7 +226,8 @@ CREATE VIEW v_reverse_index AS
 -- brokenness_index
 CREATE VIEW v_brokenness AS
   SELECT from_path AS artifact, id AS edge_id, to_path AS "to", status,
-         CASE WHEN status='broken' THEN 'artifact_or_section_not_found' END AS cause
+         CASE WHEN status='broken'
+              THEN COALESCE(broken_cause,'artifact_not_found') END AS cause
   FROM edges WHERE status IN ('broken','stale');
 
 -- edges_by_type (+ contagem)

@@ -185,7 +185,7 @@ A regra exata vive em `schemas/_graph/edge-schema.md` Secao "Regras de Status". 
 
 - **`valid`:** o `to` resolveu, a secao (se houver) existe, e `last_modified(to) <= last_modified(from)`. O agente pode usar a referencia confiando que o destino nao mudou desde que o edge foi criado.
 - **`stale`:** `to` resolveu, secao existe, mas `last_modified(to) > last_modified(from)`. O destino mudou apos o edge ser criado. Consumidor que e revisor (`spec-reviewer`, `wave-reviewer`) deve reportar como `modeling_drift` (categoria do reviewer), NAO como erro estrutural. Consumidor que e implementador (`impl-executor`) deve reabrir o destino e validar se a mudanca afeta a implementacao planejada — e, em caso afirmativo, escalar para human-gate antes de codar.
-- **`broken`:** `to` nao existe OU secao nao existe. Severidade `critical` em qualquer reviewer. Bloqueia execucao em qualquer implementador. Resolver via uma das tres saidas:
+- **`broken`:** `to` nao existe (`broken_cause: artifact_not_found`) OU a secao apontada nao existe (`broken_cause: section_not_found` — SECTION-ANCHOR DRIFT, v1.67.0+; curavel via §10.4). Severidade `critical` em qualquer reviewer. Bloqueia execucao em qualquer implementador. Resolver via uma das tres saidas:
   1. Atualizar a ancora para apontar artefato/secao corretos (caso de rename).
   2. Recriar o destino apontado (caso de exclusao indevida).
   3. Remover a ancora (caso de referencia obsoleta).
@@ -296,9 +296,15 @@ Proibido por construcao. Branches sao isoladas. Se a spec precisa do conteudo de
 
 Caso anomalo (ancora `gates/branches/{slug}/architecture/adr-...md` aparecendo em frontmatter de artefato no trunk). Significa que o trunk esta dependendo de algo que so existe na branch — drift critico. Brain-map gera edge mas marca `metadata.notes: trunk_depends_on_branch`. Wave-reviewer escala como `canonical_divergences.trunk_polluted_by_branch`. Solucao: promover a branch ou remover a referencia.
 
-### 10.4 Ancora com section que mudou de nome (rename de heading)
+### 10.4 Rename-Ripple — ancora cuja section mudou de nome ou migrou (v1.67.0+)
 
-Heading `## Bounded Context: Pedidos` renomeado para `## Bounded Contexts: Pedidos e Cobrancas`. Ancoras antigas `#bounded-context-pedidos` quebram. Brain-map marca `broken`. Solucao: o agente que renomeou deveria ter rodado `brain-map --check` antes do commit; o reviewer escala. Recuperacao: editar todas as ancoras quebradas para o novo slug, ou recriar a secao com o nome antigo apontando ("see also") para a nova.
+Heading `## Bounded Context: Pedidos` renomeado para `## Bounded Contexts: Pedidos e Cobrancas`. Ancoras antigas `#bounded-context-pedidos` quebram — o arquivo existe, mas o `#slug` nao resolve mais. O rebuild marca `broken` com `broken_cause: section_not_found`.
+
+**Principio.** Um heading referenciado por edge(s) de entrada e um **contrato publicado** (linguagem ubiqua), nao texto livre. Renomear ou mover esse heading — ou fragmentar o arquivo por P19 — e um **evento de ripple**, nao uma edicao isolada. Rename e fragmentacao sao atos legitimos e frequentes; o contrato e **robustez ao rename, nao proibicao** do rename.
+
+**Procedimento (o autor da mudanca).** Ao renomear ou mover um heading que tem edge de entrada: (a) **preservar o slug** (manter um heading cujo slug bata com o antigo, quando fizer sentido), OU (b) **fazer o ripple** — reescrever TODAS as referencias de entrada ao slug antigo para o novo alvo: `target_section` nos `anchor_refs.{tipo}[]` / `sources[]` / `manual_edges[]` dos artefatos de origem, e `pointed_from_anchors[]` no header canonico do `core/` (edges `empirical_anchor_reverse`). Na **fragmentacao P19**, re-apontar `parent.md#secao` para `parts[i].md#secao` (o sub-fragmento que passou a dono da secao).
+
+**Defesas em profundidade (v1.67.0+, automatizam o ripple).** (i) **Rebuild-time:** o `hooks/brain_rebuild.py` marca `broken_cause: section_not_found` e o gerador deterministico casa o slug antigo contra os headings vivos do alvo (Levenshtein + contencao de tokens, limiar `>= 0.80`, vencedor unico; inclui o caso de fragmentacao via `cohesive_sets`) emitindo `gate.section_anchor_autofix[]`; a categoria de auto-fix `broken_section_anchor_with_renamed_heading` (`agents/transversal/brain-map.md` §2.1-bis) aplica a reancoragem com human-gate por correcao. Ambiguos (empate, duplicate slug §10.5, ou sem candidato `>= 0.80`) sao **pulados**, nao adivinhados. (ii) **Write-time:** o hook PostToolUse (`hooks/brain_reverse_link_hook.py`) detecta, no momento da edicao, um heading-contrato cujo slug deixou de resolver e propoe o ripple. (iii) **Stop:** o `hooks/brain_drift_check_hook.py` superficia "SECTION-ANCHOR DRIFT: N edge(s)" para o drift ser pego cedo em vez de acumular. Recuperacao manual continua valida para os ambiguos: editar as ancoras para o novo slug, ou recriar a secao com o nome antigo apontando ("see also") para a nova.
 
 ### 10.5 Section duplicada no mesmo arquivo
 

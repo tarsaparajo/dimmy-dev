@@ -41,7 +41,7 @@ Cada aresta tem status:
 
 - **`valid`** — destino existe e foi modificado antes do origem.
 - **`stale`** — destino existe mas foi modificado depois do origem (drift potencial).
-- **`broken`** — destino sumiu (artefato deletado ou secao renomeada).
+- **`broken`** — destino sumiu: o arquivo `to` nao existe (`artifact_not_found`) OU o arquivo existe mas a `#secao` nao resolve (`section_not_found` — heading renomeado ou secao migrada por fragmentacao; SECTION-ANCHOR DRIFT). A segunda classe ganha cura deterministica (v1.67.0+): o rebuild casa o slug antigo contra os headings vivos e propoe o re-apontamento (por rename ou fragmentacao), aplicado pelo `/brain-map auto-fix` com human-gate; o hook write-time e o Stop hook a superficiam cedo (doutrina Rename-Ripple — um heading com edge de entrada e contrato publicado).
 
 A capacidade de mapeamento compara cada execucao com o snapshot anterior e classifica **transicoes** entre status. As transicoes viram sinais consumidos pelos revisores (que elevam para drift de modelagem) e pelo executor (que escala aprovacao humana quando ancora da tarefa transitou recentemente).
 

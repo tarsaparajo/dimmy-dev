@@ -4,6 +4,31 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.67.0] - 2026-07-20
+
+**Endurecimento contra SECTION-ANCHOR DRIFT.** Fecha a classe de defeito onde um edge referencia `arquivo.md#slug`, o **arquivo ainda existe**, mas o `#slug` deixou de resolver porque o heading foi renomeado ou a seção migrou por fragmentação coesa (P19). Um heading com edge de entrada é um **contrato publicado** (linguagem ubíqua), não texto livre — e agora ganha diagnóstico próprio, cura determinística e detecção precoce, sem proibir rename/fragmentação (robustez ao rename, não proibição). Motor + hooks + doutrina; **afeta projetos materializados** (re-derive + heal guiado via `/migrate-project`).
+
+### Added
+- **Categoria de auto-fix `broken_section_anchor_with_renamed_heading`** (`agents/transversal/brain-map.md` §2.1-bis). Para cada edge `section_not_found`, o `hooks/brain_rebuild.py` casa o slug antigo contra os headings vivos do alvo (Levenshtein bounded + contenção de tokens, limiar `>= 0.80`, vencedor único com margem) e emite `gate.section_anchor_autofix[]`; a categoria aplica a reancoragem com human-gate por correção. Cobre rename de heading (mesmo arquivo) **e** fragmentação P19 (re-aponta `parent.md#sec → parts[i].md#sec` via `cohesive_sets`). Ambíguos (empate, duplicate slug §10.5, sem candidato) são pulados, nunca adivinhados (`gate.section_anchor_ambiguous[]`).
+- **Detecção write-time de rename-ripple** (`hooks/brain_reverse_link_hook.py`). No PostToolUse, quando uma edição remove/renomeia um heading que tem edge de entrada válido, o hook consulta o `brain.db` (mode=ro) e propõe o ripple via `additionalContext`.
+- **Warning "SECTION-ANCHOR DRIFT: N edge(s)"** no Stop hook (`hooks/brain_drift_check_hook.py`) — o drift é pego cedo em vez de acumular silenciosamente.
+- **Sub-cenário (i)** no harness de self-test de `hooks/brain_rebuild.py` (renomeia um heading-contrato e assere `cause: section_not_found` + a proposta de re-apontamento).
+- **Doutrina Rename-Ripple** de 1ª classe (`_core/ANCHOR_RESOLUTION_PROTOCOL.md` §10.4): preservar o slug OU reescrever todas as referências de entrada (`target_section` / `pointed_from_anchors`); fragmentação re-aponta ao sub-fragmento dono.
+
+### Changed
+- **`broken` passa a carregar `broken_cause`** (`artifact_not_found` | `section_not_found`) — coluna nova `edges.broken_cause` no `brain.db` (com CHECK), projetada por `v_brokenness` (`COALESCE(broken_cause,'artifact_not_found')`), `brokenness_index.broken[].cause` e `broken_transitions[].cause`. Graph `SCHEMA_VERSION` 1.3 → 1.4.
+- Schemas `_graph/{edge,graph-snapshot,sqlite}-schema.md` documentam a coluna, o enum e a nova linha de version-history.
+
+### Fixed
+- **Ramo morto do auto-fix §2.1.** A categoria `broken_anchor_with_renamed_target` keava em `artifact_not_found`, string que o motor **nunca emitia** (emitia o composto `artifact_or_section_not_found`); o split torna §2.1 vivo (renames de arquivo) e abre espaço para o §2.1-bis (section drift).
+- **Incoerência fonte↔doutrina.** O `ANCHOR_RESOLUTION_PROTOCOL.md` (e o exemplo de `broken_transitions`) já prometia o cause `section_not_found` que o motor nunca produzia — agora produz.
+
+### Design (julgamento técnico das 4 direções propostas)
+- **Direção 2 (heal no rebuild) + Direção 4 (warning)** mantidas como núcleo — extensão natural do auto-fix + da fiação de `cause` já existentes, dentro da filosofia "rebuild determinístico + no-reverse-writes".
+- **Direção 1 (rename-ripple guard) refinada:** em vez de reescrever a instrução dos 7 agentes de escrita (frágil por compliance de LLM, redundante), estendeu-se o hook PostToolUse **existente** — detecção determinística, centralizada, que pega drift de qualquer escritor (inclusive edições manuais).
+- **Direção 3 (IDs de seção estáveis) DEFERIDA** (roadmap/ADR). Universal, mudaria `anchor_format` (quase-breaking) e introduziria uma **nova classe de drift** (registro `sections[]` vs heading real — o mesmo "declarado-mas-não-cabeado" que o Guard 360 combate). A tríade resolve o defeito observado a uma fração do risco.
+- Contagens: **91 agentes, 117 skills, 91 schemas, 78 templates, 83 migrações**. Affects materialized projects: **SIM** (rodar `/migrate-project`; ver `migrations/v1.66.1-to-v1.67.0.md`).
+
 ## [1.66.1] - 2026-07-20
 
 **Coerência de fonte II (patch).** Fecha os findings reais do `/plugin-coherence-check --full` rodado sobre a própria fonte — e corrige três **falsos positivos que o próprio check gerava** por regras estreitas. Tudo plugin-interno: propagação documental + refino das regras do coherence-check + padronização de schemas. Aditiva/não-bloqueante; nenhum agente/skill/schema/template novo; **não afeta projetos materializados**.

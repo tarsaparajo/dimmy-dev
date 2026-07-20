@@ -43,7 +43,7 @@ import re
 import sqlite3
 import sys
 
-SCHEMA_VERSION = "1.3"          # graph-snapshot-schema.md (projecao v1.34.0+)
+SCHEMA_VERSION = "1.4"          # graph-snapshot-schema.md (projecao v1.34.0+; broken_cause em v1.67.0+)
 GENERATOR = "brain-map"
 CANON_DESC_MAX = 120            # canonical_description ≤ 120 chars (passo 4.6)
 MAX_PREVIOUS_PATHS = 5          # previous_paths[] FIFO (passo 4.5)
@@ -197,6 +197,7 @@ CREATE TABLE IF NOT EXISTS edges (
   last_verified_at TEXT NOT NULL,
   status TEXT NOT NULL,
   stale_reason TEXT,
+  broken_cause TEXT,
   discovery_kind TEXT NOT NULL,
   discovered_in TEXT NOT NULL,
   track TEXT NOT NULL DEFAULT 'trunk',
@@ -209,7 +210,8 @@ CREATE TABLE IF NOT EXISTS edges (
     'tested_by','derived_from','sibling_of','empirical_anchor',
     'empirical_anchor_reverse','consults_canonical'
   )),
-  CHECK (status IN ('valid','broken','stale'))
+  CHECK (status IN ('valid','broken','stale')),
+  CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found'))
 );
 CREATE INDEX IF NOT EXISTS idx_edges_from ON edges(from_path);
 CREATE INDEX IF NOT EXISTS idx_edges_to   ON edges(to_path);
@@ -300,7 +302,8 @@ CREATE VIEW IF NOT EXISTS v_reverse_index AS
   SELECT to_path AS artifact, id AS edge_id, from_path AS "from", type FROM edges;
 CREATE VIEW IF NOT EXISTS v_brokenness AS
   SELECT from_path AS artifact, id AS edge_id, to_path AS "to", status,
-         CASE WHEN status='broken' THEN 'artifact_or_section_not_found' END AS cause
+         CASE WHEN status='broken'
+              THEN COALESCE(broken_cause,'artifact_not_found') END AS cause
   FROM edges WHERE status IN ('broken','stale');
 CREATE VIEW IF NOT EXISTS v_edges_by_type AS
   SELECT type, count(*) AS count,
@@ -1129,6 +1132,175 @@ def cohesive_autofix_proposals(fragments, cohesive_sets):
     return proposals
 
 
+# ---------------------------------------------------------------------------
+# SECTION-ANCHOR DRIFT — cura determinística (v1.67.0)
+# ---------------------------------------------------------------------------
+SECTION_HEAL_MIN_CONFIDENCE = 0.80   # similaridade mínima p/ auto-proposta
+SECTION_HEAL_TIE_MARGIN = 0.05       # margem mínima do vencedor sobre o 2º
+
+
+def _bounded_levenshtein(a, b, max_dist):
+    """Distância de edição com early-exit (stdlib puro). Devolve max_dist+1
+    assim que a linha inteira ultrapassa o teto — evita custo em pares
+    distantes."""
+    la, lb = len(a), len(b)
+    if abs(la - lb) > max_dist:
+        return max_dist + 1
+    prev = list(range(lb + 1))
+    for i in range(1, la + 1):
+        cur = [i] + [0] * lb
+        row_min = i
+        ai = a[i - 1]
+        for j in range(1, lb + 1):
+            cost = 0 if ai == b[j - 1] else 1
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+            if cur[j] < row_min:
+                row_min = cur[j]
+        if row_min > max_dist:
+            return max_dist + 1
+        prev = cur
+    return prev[lb]
+
+
+def _slug_similarity(a, b):
+    """Similaridade 0.0..1.0 entre dois slugs de seção. Combina distância de
+    edição normalizada com contenção de tokens via max(), de modo que reword
+    pequeno (edit alto) E drop/add de um qualificador (contenção alta — o padrão
+    típico de rename de heading) sejam ambos reconhecidos, sem casar slugs sem
+    relação."""
+    if a == b:
+        return 1.0
+    at = [t for t in a.split("-") if t]
+    bt = [t for t in b.split("-") if t]
+    if not at or not bt:
+        return 0.0
+    sa, sb = set(at), set(bt)
+    containment = len(sa & sb) / min(len(sa), len(sb))
+    maxlen = max(len(a), len(b)) or 1
+    dist = _bounded_levenshtein(a, b, maxlen)
+    edit_sim = 1.0 - dist / maxlen
+    return max(edit_sim, 0.4 * edit_sim + 0.6 * containment)
+
+
+def _pick_section_winner(cands):
+    """cands: lista (sim, *payload) ordenada desc. Devolve (vencedor|None,
+    motivo_ambiguidade|None). Vencedor = candidato único, ou o topo com margem
+    >= SECTION_HEAL_TIE_MARGIN sobre o segundo (evita retarget de empate)."""
+    if not cands:
+        return None, "nenhum candidato >= limiar"
+    if len(cands) == 1:
+        return cands[0], None
+    if cands[0][0] - cands[1][0] >= SECTION_HEAL_TIE_MARGIN:
+        return cands[0], None
+    return None, "candidatos empatados >= limiar"
+
+
+def section_anchor_autofix_proposals(edges, body_by_path, cohesive_sets):
+    """Propõe (NÃO aplica) o re-apontamento de âncoras de seção quebradas por
+    SECTION-ANCHOR DRIFT — heading renomeado (mesmo arquivo) OU fragmentação P19
+    (a seção migrou para um sub-fragmento). Espelha cohesive_autofix_proposals:
+    o agente brain-map aplica após o human-gate por correção ("no reverse
+    writes"). Determinístico e stdlib.
+
+    edges: edges resolvidos (com broken_cause). body_by_path: {path: body}.
+    cohesive_sets: [{parent, parts[], ...}]. A candidatura usa SÓ os slugs de
+    heading (fm_text=None) — block-ids sintéticos de spec ficam de fora.
+    Devolve (proposals[], ambiguous[])."""
+    parents = {cs["parent"]: cs for cs in cohesive_sets}
+    _cache = {}
+
+    def headings(path):
+        if path not in _cache:
+            _cache[path] = build_section_index(body_by_path.get(path, ""),
+                                               fm_text=None)   # (slugs, dups)
+        return _cache[path]
+
+    def fuzzy(old_slug, path):
+        slugs, dups = headings(path)
+        out = []
+        for cand in slugs:
+            if cand in dups:            # §10.5 duplicate slug -> ambíguo
+                continue
+            sim = _slug_similarity(old_slug, cand)
+            if sim >= SECTION_HEAL_MIN_CONFIDENCE:
+                out.append((sim, cand))
+        out.sort(key=lambda x: (-x[0], x[1]))
+        return out
+
+    proposals, ambiguous = [], []
+    for e in edges:
+        if e.get("status") != "broken" \
+                or e.get("broken_cause") != "section_not_found":
+            continue
+        old_slug = (e.get("target_section") or "").lstrip("#")
+        if not old_slug:
+            continue
+        to_path = e["to"]
+        base = {"from": e["from"], "to": to_path, "edge_id": e["id"],
+                "old_target_section": "#" + old_slug,
+                "type": e.get("type"),
+                "discovery_kind": e.get("discovery_kind")}
+
+        if to_path in parents:
+            # --- fragmentação: a seção pode ter migrado para uma parte ---
+            cs = parents[to_path]
+            exact = [p for p in cs["parts"] if old_slug in headings(p)[0]]
+            if len(exact) == 1:
+                proposals.append({**base, "kind": "fragmented",
+                                  "new_to": exact[0],
+                                  "new_target_section": "#" + old_slug,
+                                  "confidence": 1.0,
+                                  "evidence": {
+                                      "reason": "slug migrou verbatim para o sub-fragmento",
+                                      "part": exact[0]}})
+                continue
+            if len(exact) > 1:
+                ambiguous.append({**base, "kind": "fragmented",
+                                  "reason": "slug presente em múltiplas partes",
+                                  "candidates": exact})
+                continue
+            # fuzzy contra as partes E os headings remanescentes do índice-pai
+            cands = []
+            for p in cs["parts"]:
+                for sim, cand in fuzzy(old_slug, p):
+                    cands.append((sim, p, cand))
+            for sim, cand in fuzzy(old_slug, to_path):
+                cands.append((sim, to_path, cand))
+            cands.sort(key=lambda x: (-x[0], x[1], x[2]))
+            winner, why = _pick_section_winner(cands)
+            if winner:
+                sim, p, cand = winner
+                proposals.append({
+                    **base, "kind": "fragmented" if p != to_path else "renamed_heading",
+                    "new_to": p, "new_target_section": "#" + cand,
+                    "confidence": round(sim, 3),
+                    "evidence": {"reason": "heading fuzzy-matched",
+                                 "part": p, "matched_slug": cand}})
+            else:
+                ambiguous.append({**base, "kind": "fragmented", "reason": why,
+                                  "candidates": [{"part": p, "slug": c,
+                                                  "confidence": round(s, 3)}
+                                                 for s, p, c in cands]})
+            continue
+
+        # --- rename de heading no mesmo arquivo ---
+        cands = fuzzy(old_slug, to_path)
+        winner, why = _pick_section_winner(cands)
+        if winner:
+            sim, cand = winner
+            proposals.append({**base, "kind": "renamed_heading",
+                              "new_to": to_path,
+                              "new_target_section": "#" + cand,
+                              "confidence": round(sim, 3),
+                              "evidence": {"reason": "heading renomeado no mesmo arquivo",
+                                           "matched_slug": cand}})
+        else:
+            ambiguous.append({**base, "kind": "renamed_heading", "reason": why,
+                              "candidates": [{"slug": c, "confidence": round(s, 3)}
+                                             for s, c in cands]})
+    return proposals, ambiguous
+
+
 # ===========================================================================
 # A1 — core/ canonizado: descoberta + drift core<->briefing (version-based)
 # ===========================================================================
@@ -1442,10 +1614,15 @@ def compute_edge_id(from_node_id, to_node_id, from_path, to_path, etype,
 
 
 def compute_status(edge, files_index, section_index, is_phase2_lens):
-    """§4 / edge-schema §Regras. valid/stale/broken + sub-status phase2.
+    """§4 / edge-schema §Regras. Retorna (status, stale_reason, broken_cause).
 
     files_index: {path: mtime_iso}. section_index: {path: set(slugs)}.
-    consults_canonical NAO computa stale por mtime (SemVer cuida)."""
+    consults_canonical NÃO computa stale por mtime (SemVer cuida).
+    broken_cause distingue as duas classes de quebra (v1.67.0+):
+      - 'artifact_not_found': o arquivo `to` não existe;
+      - 'section_not_found': o arquivo existe, mas a #seção apontada não
+        resolve — SECTION-ANCHOR DRIFT (heading renomeado ou fragmentado).
+    None quando o edge não é broken."""
     to_path = edge["to"]
     from_path = edge["from"]
     etype = edge["type"]
@@ -1454,20 +1631,20 @@ def compute_status(edge, files_index, section_index, is_phase2_lens):
     # consults_canonical / plugin_core: valid se o arquivo to existe (checado
     # pelo caller via plugin_root); aqui tratamos como valido por padrao.
     if etype == "consults_canonical":
-        return ("valid", None)
+        return ("valid", None, None)
 
     if to_path not in files_index:
-        return ("broken", None)
+        return ("broken", None, "artifact_not_found")
     if target_section:
         slug = target_section.lstrip("#")
         if slug and slug not in section_index.get(to_path, set()):
-            return ("broken", None)
+            return ("broken", None, "section_not_found")
     mtime_to = files_index.get(to_path)
     mtime_from = files_index.get(from_path)
     if mtime_to and mtime_from and mtime_to > mtime_from:
         reason = "phase2_reprocessing" if is_phase2_lens else None
-        return ("stale", reason)
-    return ("valid", None)
+        return ("stale", reason, None)
+    return ("valid", None, None)
 
 
 def is_phase2_target(to_path):
@@ -2011,13 +2188,15 @@ def upsert_all(con, files, nodes, edges, cohesive_sets, snapshot, meta,
         cur.execute(
             "INSERT INTO edges(id,from_path,to_path,from_node_id,to_node_id,"
             "type,source_section,target_section,bidirectional_pair,created_at,"
-            "last_verified_at,status,stale_reason,discovery_kind,discovered_in,"
-            "track,branch_slug) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "last_verified_at,status,stale_reason,broken_cause,discovery_kind,"
+            "discovered_in,track,branch_slug) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (e["id"], e["from"], e["to"], e.get("from_node_id"),
              e.get("to_node_id"), e["type"], e.get("source_section"),
              e.get("target_section"), e.get("bidirectional_pair"),
              e["created_at"], e["last_verified_at"], e["status"],
-             e.get("stale_reason"), e["discovery_kind"], e["discovered_in"],
+             e.get("stale_reason"), e.get("broken_cause"),
+             e["discovery_kind"], e["discovered_in"],
              e.get("track", "trunk"), e.get("branch_slug")))
         if e.get("raw_snippet") or e.get("notes"):
             cur.execute(
@@ -2210,7 +2389,7 @@ def compute_transitions(edges, prev_status, run_id, prev_run_id, now):
         out.append({"run_id": run_id, "edge_id": e["id"], "kind": kind,
                     "transition": trans, "previous_status": old,
                     "previous_run_id": prev_run_id,
-                    "cause": ("section_or_artifact_not_found"
+                    "cause": (e.get("broken_cause")
                               if e["status"] == "broken" else None),
                     "detected_at": now})
     return out
@@ -2418,9 +2597,9 @@ def rebuild(brain_root, apply, self_check):
         e["to_node_id"] = path_to_node.get(to_p)
         e["id"] = compute_edge_id(e["from_node_id"], e["to_node_id"],
                                   from_p, to_p, e["type"], e["source_section"])
-        st, reason = compute_status(e, files_index, section_index,
-                                    is_phase2_target(to_p))
-        e["status"], e["stale_reason"] = st, reason
+        st, reason, bcause = compute_status(e, files_index, section_index,
+                                             is_phase2_target(to_p))
+        e["status"], e["stale_reason"], e["broken_cause"] = st, reason, bcause
         e["track"] = meta["active_track_type"]
         e["branch_slug"] = (meta["active_track_branch_slug"]
                             if meta["active_track_type"] == "branch" else None)
@@ -2432,6 +2611,12 @@ def rebuild(brain_root, apply, self_check):
     deduped = dedup_edges(list(edges_by_id.values()))
     edges_by_id = {e["id"]: e for e in deduped}
     assign_bidirectional_pairs(edges_by_id)
+
+    # cura de SECTION-ANCHOR DRIFT (v1.67.0): re-apontamento PROPOSTO (não
+    # aplicado — o agente brain-map aplica após human-gate) de âncoras quebradas
+    # por rename de heading OU fragmentação P19.
+    section_autofix, section_ambiguous = section_anchor_autofix_proposals(
+        list(edges_by_id.values()), body_by_path, cohesive_sets)
 
     # stale_history + transicoes
     stale_history = {}
@@ -2540,6 +2725,8 @@ def rebuild(brain_root, apply, self_check):
         "node_renames": renames,
         "auto_migrated_anchors": auto_migrated,
         "cohesive_set_autofix": autofix,
+        "section_anchor_autofix": section_autofix,
+        "section_anchor_ambiguous": section_ambiguous,
         "inline_link_ambiguous": inline_ambiguous,
         "consumers_backfill": backfill,
         "transitions": transitions,
@@ -2551,7 +2738,8 @@ def rebuild(brain_root, apply, self_check):
     gate_needed = bool(dependency_cycles) or bool(
         diff["changed"] and (
             gate_items["new_broken"] or gate_items["new_stale"]
-            or renames or autofix or inline_ambiguous or backfill
+            or renames or autofix or section_autofix or inline_ambiguous
+            or backfill
             or counter_drift
             or [w for w in warnings if "parse_warning" in w["warning"]]))
 
@@ -3042,6 +3230,47 @@ def _self_test_transitions(scenario):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _self_test_section_anchor(scenario):
+    """Sub-cenário (i) v1.67.0 — SECTION-ANCHOR DRIFT: renomeia um heading que é
+    contrato publicado (## Partner Discovery Engine, apontado por core/) e assere
+    que o rebuild (a) marca o edge broken com cause section_not_found e (b) o
+    gerador determinístico PROPÕE re-apontar #partner-discovery-engine ->
+    #partner-discovery. Devolve (ok, mensagem)."""
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-sa-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        if not brain_root:
+            return False, "brain root nao encontrado no sub-cenario section-anchor"
+        mono = os.path.join(brain_root, "briefing", "parts", "04-monetization.md")
+        rebuild(brain_root, apply=True, self_check=False)   # baseline (valid)
+        with open(mono, encoding="utf-8") as f:
+            txt = f.read()
+        if "## Partner Discovery Engine" not in txt:
+            return False, "fixture sem o heading-contrato esperado"
+        with open(mono, "w", encoding="utf-8") as f:
+            f.write(txt.replace("## Partner Discovery Engine",
+                                "## Partner Discovery"))
+        rep, _gate, _art = rebuild(brain_root, apply=True, self_check=False)
+        props = rep["gate"].get("section_anchor_autofix", [])
+        hit = [p for p in props
+               if p.get("old_target_section") == "#partner-discovery-engine"
+               and p.get("new_target_section") == "#partner-discovery"
+               and p.get("to", "").endswith("04-monetization.md")]
+        if not hit:
+            return False, "section_anchor_autofix sem a proposta esperada:\n" \
+                + str(props)
+        idx = _read_file(os.path.join(brain_root, "_graph", "index.yaml"))
+        if "cause: section_not_found" not in idx:
+            return False, "index.yaml sem cause: section_not_found"
+        return True, str(hit[0])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _self_test():
     """Copia hooks/fixtures/drift-and-cycle/ para um tempdir, roda rebuild
     --apply DUAS vezes e assere A1 (core_drift_index/medium + .db meta), A8
@@ -3187,6 +3416,12 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
             return 1
 
+        # (i) v1.67.0 — SECTION-ANCHOR DRIFT: cura determinística proposta
+        ok_sa, msg_sa = _self_test_section_anchor(scenario)
+        if not ok_sa:
+            sys.stderr.write("[self-test] FALHA (i) — " + msg_sa + "\n")
+            return 1
+
         sys.stdout.write(
             "[self-test] OK — (a) core_drift_index drift_severity: medium; "
             "(b) edge_empirical_meta/node_core_meta/node_pointed_from_anchors "
@@ -3195,7 +3430,9 @@ def _self_test():
             "(core_drift_index + core_index + dependency_cycles); "
             "(e) *_transitions[] emitidos; (f) transicao valid->stale projetada; "
             "(g) core_index roster canonized + pre_canonical; "
-            "(h) lens_portal_consultation_index complete: true.\n")
+            "(h) lens_portal_consultation_index complete: true; "
+            "(i) SECTION-ANCHOR DRIFT curado (cause section_not_found + "
+            "re-apontamento proposto).\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

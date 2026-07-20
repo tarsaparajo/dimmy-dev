@@ -34,6 +34,7 @@ Edges materializadas eliminam navegacao artefato-por-artefato em runtime: agente
   created_at: "{ISO-8601}"          # quando o edge foi observado pela primeira vez
   last_verified_at: "{ISO-8601}"    # ultimo brain-map run que confirmou o edge
   status: valid | broken | stale    # estado computado pelo brain-map (regras abaixo)
+  broken_cause: artifact_not_found | section_not_found | null  # v1.67.0+ — sub-causa preenchida apenas quando status==broken (null caso contrario); ASCII. Ver "Regras de Status"
   evidence:
     discovered_in: string           # path do artefato/template/schema onde o edge foi extraido
     discovery_kind: frontmatter | anchor_refs | inline_link | manual
@@ -104,7 +105,7 @@ Edges materializadas eliminam navegacao artefato-por-artefato em runtime: agente
 
 - **`valid`:** o arquivo `to` existe; se `target_section` esta preenchido, a secao existe no arquivo (Grep `^#+\s+` matching o nome); `last_modified(to) <= last_modified(from)` (alvo estavel desde a criacao do edge).
 - **`stale`:** o arquivo `to` existe; secao existe (se aplicavel); MAS `last_modified(to) > last_modified(from)`. Sinal de que o destino mudou e o edge precisa ser revisado pela camada que o criou (spec-reviewer detecta como `modeling_drift`).
-- **`broken`:** o arquivo `to` nao existe OU a secao apontada nao existe. Bloqueante para spec-reviewer/wave-reviewer com severidade `critical`.
+- **`broken`:** o arquivo `to` nao existe (`broken_cause: artifact_not_found`) OU o arquivo existe mas a `#secao` apontada nao resolve (`broken_cause: section_not_found` — **SECTION-ANCHOR DRIFT**: heading renomeado ou secao migrada por fragmentacao P19). Bloqueante para spec-reviewer/wave-reviewer com severidade `critical`. A distincao de causa (v1.67.0+) habilita a cura deterministica da segunda classe — ver `_core/ANCHOR_RESOLUTION_PROTOCOL.md` §10.4 + a categoria de auto-fix `broken_section_anchor_with_renamed_heading` (`agents/transversal/brain-map.md` §2.1-bis).
 - **`core_drift` (v1.8.0+):** aplicavel apenas a edges tipo `empirical_anchor`. Edge e tecnicamente valid (arquivo `to` em `core/` existe, secao existe), mas o `briefing_version_at_last_update` do header canonico do `core/` esta defasado vs `briefing.version` corrente alem do threshold canonico. Severidade depende da magnitude do drift (info / medium / high / critical). NAO bloqueante por default — alimenta finding `core_drift` no radar.
 
 Status e estado computado, nunca editado manualmente. Brain-map persiste o ultimo status conhecido para apoiar diff entre runs.

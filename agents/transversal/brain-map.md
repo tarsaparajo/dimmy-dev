@@ -246,7 +246,7 @@ Ler `{brain}/_graph/edges.yaml` + `_graph/index.yaml`. Iterar candidatos por cat
 
 #### 2.1 `broken_anchor_with_renamed_target`
 
-Para cada edge em `brokenness_index.broken[]` cuja causa e `artifact_not_found`:
+Para cada edge em `brokenness_index.broken[]` cuja causa e `artifact_not_found` (v1.67.0+: o arquivo `to` NAO existe — rename/remocao de ARQUIVO; a partir do split de causa, distinto de `section_not_found`, tratado no §2.1-bis):
 
 1. **Heuristica A — git rename detection:**
    - Bash `git -C {brain} log --diff-filter=R --name-status --since="60 days ago" --pretty=format:'%H'`.
@@ -256,6 +256,19 @@ Para cada edge em `brokenness_index.broken[]` cuja causa e `artifact_not_found`:
 3. **Heuristica C — prefix-match path:**
    - Mesmo `EdgeType` esperado + path semanticamente proximo (mesma pasta, sufixo distinto). Confidence base: 0.80.
 4. Combinar heuristicas: confidence final = max das aplicaveis. Apenas candidatos com confidence >= 0.80 entram na lista de propostas.
+
+#### 2.1-bis `broken_section_anchor_with_renamed_heading` (v1.67.0+)
+
+Para cada edge em `brokenness_index.broken[]` cuja causa e `section_not_found` — o arquivo `to` **existe**, mas o `#slug` nao resolve (heading renomeado OU secao migrada por fragmentacao P19). Esta e a classe **SECTION-ANCHOR DRIFT**: um heading com edge de entrada e um **contrato publicado** (linguagem ubiqua), nao texto livre.
+
+**Fonte: proposta determinística do motor — o agente NAO recomputa o casamento.** O `hooks/brain_rebuild.py` ja fez o match fuzzy (Levenshtein bounded + contenção de tokens, limiar `>= 0.80`, vencedor único com margem) e emitiu a lista `gate.section_anchor_autofix[]` no report do rebuild. Cada item ja traz `{from, to, edge_id, old_target_section, new_to, new_target_section, kind, confidence, evidence}`. O agente apenas transporta cada item para o payload de correcao (§4) e apresenta no human-gate:
+
+- `kind: renamed_heading` — re-apontar no MESMO arquivo: a referencia de entrada `to#old-slug` vira `to#new-slug` (`new_to == to`).
+- `kind: fragmented` — a secao migrou para um sub-fragmento (P19): re-apontar `parent.md#slug` para `new_to#new-slug` (o `parts[i]` que passou a dono da secao).
+- **`target_file` da correcao = o artefato `from`** (dono da referencia): o `#slug` quebrado vive no `anchor_refs.{tipo}[]` / `sources[]` / `manual_edges[]` daquele artefato — ou em `pointed_from_anchors[]` (header canonico do `core/`) quando o edge e `empirical_anchor_reverse`. `frontmatter_field` e resolvido pelo `discovery_kind`/`type` do proprio edge.
+- `confidence` = a do motor (1.0 quando a secao migrou verbatim; caso contrario a similaridade fuzzy).
+
+Os itens de `gate.section_anchor_ambiguous[]` (empate `>= 0.80`, duplicate slug §10.5, ou sem candidato) **NAO viram proposta** — sao listados como informativo apos o gate; o humano re-aponta manualmente ou preserva o slug antigo (recriando a secao). Nao super-prometer: a cura so acontece com vencedor único `>= 0.80` + aprovacao humana por correcao.
 
 #### 2.2 `missing_back_link`
 
@@ -292,9 +305,9 @@ Para cada candidato aprovado nos filtros:
 
 ```yaml
 fix_id: "fix-{sha256(category|target_file|field|hash_proposta)[:12]}"
-category: broken_anchor_with_renamed_target | missing_back_link | frontmatter_inconsistency | bidirectional_pair_drift
+category: broken_anchor_with_renamed_target | broken_section_anchor_with_renamed_heading | missing_back_link | frontmatter_inconsistency | bidirectional_pair_drift
 target_file: "{path-relativo-ao-brain}"
-frontmatter_field: "sources | consumers | anchor_refs.{tipo} | manual_edges"
+frontmatter_field: "sources | consumers | anchor_refs.{tipo} | manual_edges | pointed_from_anchors"
 edge_id: "{edge-id-impactado}"
 before:
   raw_yaml_block: |
@@ -309,7 +322,7 @@ diff_unified: |
   - <linha removida>
   + <linha adicionada>
 evidence:
-  heuristic: "git_rename_detection | levenshtein_basename | prefix_match | mechanical_derivation"
+  heuristic: "git_rename_detection | levenshtein_basename | prefix_match | section_slug_match | mechanical_derivation"
   confidence: 0.0-1.0
   details:
     {heuristic-specific evidence — ex.: "git log linha: R087\told.md\tnew.md"}
