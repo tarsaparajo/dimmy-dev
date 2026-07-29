@@ -43,7 +43,13 @@ import re
 import sqlite3
 import sys
 
-SCHEMA_VERSION = "1.5"          # graph-snapshot-schema.md (projecao v1.34.0+; broken_cause em v1.67.0+; canonizacao track-aware em v1.69.0+)
+# graph-snapshot-schema.md (projecao v1.34.0+; broken_cause em v1.67.0+;
+# canonizacao track-aware em v1.69.0+). v1.6 (v1.71.0, Graph Integrity 360):
+# `track`/`branch_slug` de nodes e edges DERIVADOS do path do proprio artefato
+# (nao mais carimbados com a track ativa), node_id de artefato de branch
+# sufixado com `@{branch_slug}`, `canonical_divergences_index` EMITIDO e extras
+# do namespace `core:` projetados no `node_index`.
+SCHEMA_VERSION = "1.6"
 GENERATOR = "brain-map"
 CANON_DESC_MAX = 120            # canonical_description ≤ 120 chars (passo 4.6)
 MAX_PREVIOUS_PATHS = 5          # previous_paths[] FIFO (passo 4.5)
@@ -419,8 +425,20 @@ def parse_metadata(brain_root):
         slug = sm.group(1).strip().strip('"').strip("'")
         if slug and slug.lower() not in ("null", "~"):
             out["active_track_branch_slug"] = slug
+    # v1.71.0+ — leitura TRACK-SCOPED dos contadores. Ate v1.70.0 a busca era
+    # file-wide (primeira ocorrencia = o bloco `trunk:`), entao numa sessao de
+    # branch o `gate.counter_drift` comparava os contadores DERIVADOS da branch
+    # contra os numeros ARMAZENADOS do trunk — drift permanente e insanavel.
+    # `write_sdd_progress` ja escrevia no bloco certo (v1.58.0), so a LEITURA
+    # ficara para tras. Mesma classe do bug do Stop-hook fechado nesta release.
+    # Fallback legado preservado por `_active_track_sdd_span`: metadata sem
+    # bloco `tracks:` cai no primeiro `sdd_progress:` do arquivo (unico, sem
+    # risco de clobber).
+    span = _active_track_sdd_span(
+        text, out["active_track_type"], out["active_track_branch_slug"])
+    scope = text[span[0]:span[1]] if span else text
     for key in out["sdd_progress"]:
-        km = re.search(rf"{key}\s*:\s*(\d+)", text)
+        km = re.search(rf"{key}\s*:\s*(\d+)", scope)
         if km:
             out["sdd_progress"][key] = int(km.group(1))
     pv = re.search(r"^plugin_version\s*:\s*([^\s\n#]+)", text, re.MULTILINE)
@@ -846,7 +864,21 @@ def phase_of_path(rel_path):
 
 
 def resolve_node_id(rel_path, fm):
-    """node_id = '{namespace}:{frontmatter.id}' (§1.0); None se sem id."""
+    """node_id = '{namespace}:{frontmatter.id}' (§1.0); None se sem id.
+
+    v1.71.0 (Graph Integrity 360) — artefato que vive numa pista de BRANCH
+    ganha o sufixo '@{branch_slug}': '{namespace}:{id}@{slug}'. Os templates
+    nao tem discriminador de branch, entao a lente de branch e o gemeo de trunk
+    declaram o MESMO `frontmatter.id`; sem o sufixo os dois colapsavam na mesma
+    chave e o trunk sobrescrevia a branch no dicionario de nodes (a branch
+    ficava sem entrada no `node_index` e seus edges com node id `None`).
+
+    Duas propriedades preservadas de proposito:
+      - projeto trunk-only continua byte-identico ('{ns}:{id}' inalterado);
+      - o sufixo e SUFIXO (nao infixo), entao os prefixos LIKE de
+        `derive_counters` ('sdd:slice-spec-%') continuam casando o node de
+        branch — um esquema infixo derrubaria silenciosamente as deliveries de
+        branch dos contadores, trocando um bug por outro."""
     fid = fm.get("id")
     if not fid:
         return None
@@ -854,6 +886,9 @@ def resolve_node_id(rel_path, fm):
     if not phase:
         return None
     ns = PHASE_TO_NAMESPACE.get(phase, phase)
+    track, slug, _legacy = track_of_path(rel_path)
+    if track == "branch" and slug:
+        return f"{ns}:{fid}@{slug}"
     return f"{ns}:{fid}"
 
 
@@ -884,13 +919,48 @@ def detect_renames(nodes, prev_node_index, run_id, now):
     nodes: {node_id: {current_path, previous_paths:[...], ...}}.
     prev_node_index: {node_id: {current_path, previous_paths:[...]}}.
     Devolve lista de {node_id, from, to} para o report.
+
+    v1.71.0 (Graph Integrity 360) — RE-CHAVEAMENTO DE MIGRACAO nao e rename. No
+    primeiro rebuild apos o sufixo `@{branch_slug}` (B-2), a entrada `{ns}:{id}`
+    do snapshot anterior pode descrever o gemeo de BRANCH (que vencia a colisao
+    de chave por ordem de glob). Dois efeitos one-time sao neutralizados:
+      1. o node de branch (`{ns}:{id}@{slug}`) herda o historico da chave antiga
+         quando o `current_path` e o MESMO — sem entrada de rename;
+      2. o gemeo de trunk que reassume a chave nao-sufixada nao reporta um
+         rename fantasma para o path da branch que outro node agora ocupa.
+    A partir do segundo rebuild o snapshot ja esta sufixado e nada disso aplica.
     """
     renames = []
+    # paths ocupados por nodes SUFIXADOS, indexados pela chave nao-sufixada
+    rekeyed_paths = {}
+    for nid, node in nodes.items():
+        base, sep, slug = nid.rpartition("@")
+        if sep and base and slug:
+            rekeyed_paths.setdefault(base, set()).add(node["current_path"])
+
+    def _inherit(prev):
+        return [{"path": (e.get("path") if isinstance(e, dict) else e),
+                 "ord": i, "renamed_at_run_id": None, "renamed_at": None}
+                for i, e in enumerate(prev.get("previous_paths", []))]
+
     for node_id, node in nodes.items():
         prev = prev_node_index.get(node_id)
+        if prev is None:
+            # (1) `{ns}:{id}` -> `{ns}:{id}@{slug}` no MESMO path: re-chaveamento
+            base, sep, slug = node_id.rpartition("@")
+            if sep and base and slug:
+                cand = prev_node_index.get(base)
+                if cand and cand.get("current_path") == node["current_path"]:
+                    prev = cand
         if not prev:
             continue
         old_path = prev.get("current_path")
+        # (2) o path antigo pertence agora a um gemeo de branch re-chaveado: a
+        # entrada anterior descrevia AQUELE artefato, entao nem vira rename nem
+        # e herdada como historico deste (o gemeo sufixado ja a herdou em (1)).
+        if old_path in rekeyed_paths.get(node_id, ()):
+            node["previous_paths"] = []
+            continue
         if old_path and old_path != node["current_path"]:
             pp = [{"path": old_path, "ord": 0,
                    "renamed_at_run_id": run_id, "renamed_at": now}]
@@ -904,10 +974,7 @@ def detect_renames(nodes, prev_node_index, run_id, now):
             renames.append({"node_id": node_id, "from": old_path,
                             "to": node["current_path"]})
         else:
-            node["previous_paths"] = [
-                {"path": (e.get("path") if isinstance(e, dict) else e),
-                 "ord": i, "renamed_at_run_id": None, "renamed_at": None}
-                for i, e in enumerate(prev.get("previous_paths", []))]
+            node["previous_paths"] = _inherit(prev)
     return renames
 
 
@@ -1399,6 +1466,64 @@ def derive_track_from_anchors(anchors):
     return ("branch", slugs.pop())
 
 
+# --- pista do PROPRIO artefato (v1.71.0, Graph Integrity 360) --------------
+# `branches/{NNN}-{slug}/` sob pasta de fase (_core/BRANCH_FOLDER_NAMING.md).
+# Grupo 1 = indice cronologico zero-padded; grupo 2 = branch_slug CANONICO.
+BRANCH_FOLDER_PATTERN = re.compile(r"^(\d+)-([^/]+)$")
+
+
+def track_of_path(rel):
+    """v1.71.0 (Graph Integrity 360) — deriva (track, branch_slug, legacy) do
+    PROPRIO path do artefato, nunca da track ativa do metadata.
+
+    Irma de `derive_track_from_anchors` (que deriva do anchor de um `core/`):
+    aqui a pista sai do path do artefato do Brain. Ate v1.70.0 nodes e edges
+    eram carimbados com a track ATIVA, o que numa sessao de branch marcava TODO
+    artefato de trunk como `branch` (e vice-versa) — no-op silencioso do filtro
+    `WHERE track=...` dos contadores e da regra de sombreamento branch x trunk.
+
+    Regras: segmento `branches/{NNN}-{slug}/` sob pasta de fase ->
+    ("branch", slug, False); segmento `branches/` SEM o prefixo `{NNN}-`
+    (layout legado pre-v1.7.0) -> ("trunk", None, True) — o terceiro elemento
+    pede UM aviso ao caller, em vez da degradacao silenciosa de ate v1.70.0;
+    qualquer outro path -> ("trunk", None, False). Pura e total — nunca levanta
+    excecao com input malformado."""
+    if not rel:
+        return ("trunk", None, False)
+    s = str(rel).strip().strip('"').strip("'").replace("\\", "/").lstrip("/")
+    parts = s.split("/")
+    for i, seg in enumerate(parts[:-1]):
+        if seg != "branches":
+            continue
+        if i and parts[i - 1] not in PHASE_PREFIXES:
+            continue          # `branches/` fora de pasta de fase — nao e pista
+        m = BRANCH_FOLDER_PATTERN.match(parts[i + 1])
+        if m:
+            return ("branch", m.group(2), False)
+        return ("trunk", None, True)      # layout legado — trunk + aviso
+    return ("trunk", None, False)
+
+
+def trunk_twin_of_branch_path(rel):
+    """v1.71.0 — path do gemeo de TRUNK de um artefato que vive numa pista de
+    branch: remove o segmento `branches/{NNN}-{slug}/` (pista paralela esparsa,
+    _core/ACTIVE_TRACK_RESOLUTION.md §5 — o que a branch nao tocou e lido do
+    trunk). Devolve None quando o path nao e de branch. Pura e total."""
+    if not rel:
+        return None
+    s = str(rel).strip().strip('"').strip("'").replace("\\", "/").lstrip("/")
+    parts = s.split("/")
+    for i, seg in enumerate(parts[:-1]):
+        if seg != "branches":
+            continue
+        if i and parts[i - 1] not in PHASE_PREFIXES:
+            continue
+        if not BRANCH_FOLDER_PATTERN.match(parts[i + 1]):
+            return None
+        return "/".join(parts[:i] + parts[i + 2:]) or None
+    return None
+
+
 def parse_core_drift_thresholds(brain_root):
     """Override opcional de metadata.yaml#core_drift_thresholds (EIXO DE VERSAO
     apenas). Bloco/campos ausentes = defaults canonicos de
@@ -1437,6 +1562,18 @@ def _parse_semver(s):
     if not m:
         return None
     return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+
+
+def _version_tuple(s):
+    """v1.71.0 — tupla de inteiros de uma versao pontuada ('1.6' -> (1, 6)),
+    para comparar SCHEMA_VERSION corrente vs a do snapshot anterior. Pura e
+    total: valor ilegivel vira () (menor que qualquer versao -> sem falso
+    alarme de downgrade)."""
+    try:
+        raw = str(s).strip().strip('"').strip("'").lstrip("vV")
+        return tuple(int(part) for part in raw.split("."))
+    except (AttributeError, ValueError):
+        return ()
 
 
 def _plural(n, singular, plural=None):
@@ -1526,7 +1663,7 @@ def parse_core_header(fm_text):
 
 def discover_canonized_core(repo_root, brain_slug, run_id,
                             briefing_version_current, thresholds,
-                            brain_root=None):
+                            brain_root=None, warnings=None):
     """A1 — inclui no grafo todo core/**/*.md CANONIZADO (header
     `pointed_from_briefing: true`) como node `core:` de primeira classe +
     edges empirical_anchor (forward, de cada anchor de pointed_from_anchors[]
@@ -1543,7 +1680,14 @@ def discover_canonized_core(repo_root, brain_slug, run_id,
     trunk-dominante em anchors mistos), e o drift de um anchor de branch compara
     contra a versao do PROPRIO branch-briefing (fallback: a do trunk).
     `brain_root` e opcional — quando ausente, so o eixo de trunk e resolvivel
-    (degradacao graciosa, sem drift falso)."""
+    (degradacao graciosa, sem drift falso).
+
+    v1.71.0 (Graph Integrity 360) — `warnings` e uma lista opcional que o caller
+    passa para receber avisos de header (mesmo formato {path, warning} do scan).
+    Dois artefatos `core/` com o MESMO `core_artifact_id` colapsavam em silencio
+    na atribuicao de dicionario (o ultimo vencia, o primeiro sumia do grafo sem
+    rastro); agora o colapso continua — por byte-estabilidade — mas AVISA, como
+    ja fazia o caso irmao de `duplicate_section_slug`."""
     core_nodes, core_files = {}, {}
     empirical_candidates, core_meta, core_anchors = [], {}, {}
     branch_versions = {}          # cache {branch_slug: version|None} por run
@@ -1574,6 +1718,12 @@ def discover_canonized_core(repo_root, brain_slug, run_id,
         if not cid:
             continue                      # canonizado sem id -> sem node (graceful)
         node_id = f"core:{cid}"
+        if node_id in core_nodes and warnings is not None:
+            warnings.append({
+                "path": rel,
+                "warning": "duplicate_core_artifact_id: " + str(cid)
+                           + " (ja declarado por "
+                           + core_nodes[node_id]["current_path"] + ")"})
         topic, kind = hdr.get("canonical_topic"), hdr.get("core_kind")
         desc = _truncate(f"{topic} - {kind}" if kind else topic) if topic else None
         anchors = hdr["pointed_from_anchors"] or []
@@ -1907,6 +2057,118 @@ def _emit_header_lines(header, kind):
     return out
 
 
+def _emit_json_list(key, raw, indent):
+    """Projeta uma coluna TEXT que guarda JSON de lista (validation_errors /
+    validation_warnings) como lista YAML. Total: valor ilegivel vira `[]`."""
+    try:
+        vals = json.loads(raw) if raw else []
+    except (ValueError, TypeError):
+        vals = []
+    if not isinstance(vals, list) or not vals:
+        return [f"{indent}{key}: []"]
+    out = [f"{indent}{key}:"]
+    for v in vals:
+        out.append(f"{indent}  - {yaml_scalar(v)}")
+    return out
+
+
+def _emit_core_node_extras(con, node_id):
+    """v1.71.0 (Graph Integrity 360) — os 13 campos extras que o
+    graph-snapshot-schema promete em `node_index["core:{id}"]` desde v1.8.0 e
+    que ficavam so no `.db` (node_core_meta + node_pointed_from_anchors).
+
+    Sem eles a query `core-artifacts` do `/brain-query` nao tinha produtor e o
+    guard `branch_canonization_desync` (v1.69.0) era incomputavel a partir do
+    index: o `core_index` carrega uma CONTAGEM de anchors, nao os anchors, e seu
+    rollup de track e trunk-dominante — exatamente o estado ruim (anchors de
+    trunk e de branch coexistindo apos um merge) ficava invisivel. Aqui os
+    `pointed_from_anchors[]` viajam inteiros."""
+    row = con.execute(
+        "SELECT core_artifact_id, core_kind, canonical_topic, created_at, "
+        "last_updated_at, briefing_version_at_creation, "
+        "briefing_version_at_last_update, pointed_from_briefing, "
+        "incoming_anchors_count, outgoing_anchors_count, validation_errors, "
+        "validation_warnings FROM node_core_meta WHERE node_id=?",
+        (node_id,)).fetchone()
+    if not row:
+        return []
+    (cid, kind, topic, created, updated, bvc, bvlu, pfb, inc, outg,
+     verr, vwarn) = row
+    out = [
+        f"    core_artifact_id: {yaml_scalar(cid)}",
+        f"    core_kind: {yaml_scalar(kind)}",
+        f"    canonical_topic: {yaml_scalar(topic)}",
+        f"    created_at: {yaml_scalar(created)}",
+        f"    last_updated_at: {yaml_scalar(updated)}",
+        f"    briefing_version_at_creation: {yaml_scalar(bvc)}",
+        f"    briefing_version_at_last_update: {yaml_scalar(bvlu)}",
+        f"    pointed_from_briefing: {yaml_scalar(bool(pfb))}",
+    ]
+    anchors = [r[0] for r in con.execute(
+        "SELECT anchor_path FROM node_pointed_from_anchors WHERE node_id=? "
+        "ORDER BY anchor_path", (node_id,)).fetchall()]
+    if anchors:
+        out.append("    pointed_from_anchors:")
+        out += [f"      - {yaml_scalar(a)}" for a in anchors]
+    else:
+        out.append("    pointed_from_anchors: []")
+    out.append(f"    incoming_anchors_count: {yaml_scalar(inc or 0)}")
+    out.append(f"    outgoing_anchors_count: {yaml_scalar(outg or 0)}")
+    out += _emit_json_list("validation_errors", verr, "    ")
+    out += _emit_json_list("validation_warnings", vwarn, "    ")
+    return out
+
+
+def compute_shadowed_in_branch(con, track_type, branch_slug):
+    """v1.71.0 (Graph Integrity 360) — sombreamento branch x trunk, declarado no
+    graph-snapshot-schema desde v0.4.0 e sem produtor desde a reescrita do
+    emitter (~30 consumidores liam uma chave que nunca era emitida).
+
+    Um artefato de branch SOMBREIA seu gemeo de trunk (mesmo path menos o
+    segmento `branches/{NNN}-{slug}/` — pista esparsa, §5). Para cada par
+    conta os edges que SAEM de cada lado e diffa por `(to, type)`:
+    `added` = edges da branch sem contraparte no trunk; `removed` = edges do
+    trunk sem contraparte na branch. So e computavel depois de B-1 (antes disso
+    todo edge carregava a track ATIVA, e o lado do trunk seria indistinguivel
+    do lado da branch).
+
+    Escopo: SO a branch ativa (§8 invariante 2 — nunca cruzar branches), e so
+    quando a track ativa e branch; numa sessao de trunk devolve [] (a chave
+    continua sendo emitida, vazia — chaves de contrato sao totais). Devolve
+    lista ordenada por (artifact, branch_artifact) — deterministica."""
+    if track_type != "branch" or not branch_slug:
+        return []
+    files = {r[0] for r in con.execute("SELECT path FROM files")}
+    by_from = {}
+    for eid, frm, to, etype in con.execute(
+            "SELECT id, from_path, to_path, type FROM edges ORDER BY id"):
+        by_from.setdefault(frm, []).append((to, etype, eid))
+    out = []
+    for path in sorted(files):
+        track, slug, _legacy = track_of_path(path)
+        if track != "branch" or slug != branch_slug:
+            continue
+        twin = trunk_twin_of_branch_path(path)
+        if not twin or twin not in files:
+            continue
+        b_edges = by_from.get(path, [])
+        t_edges = by_from.get(twin, [])
+        b_keys = {(to, ty) for to, ty, _eid in b_edges}
+        t_keys = {(to, ty) for to, ty, _eid in t_edges}
+        out.append({
+            "artifact": twin,
+            "branch_artifact": path,
+            "branch_slug": slug,
+            "trunk_edge_count": len(t_edges),
+            "branch_edge_count": len(b_edges),
+            "added": sorted(eid for to, ty, eid in b_edges
+                            if (to, ty) not in t_keys),
+            "removed": sorted(eid for to, ty, eid in t_edges
+                              if (to, ty) not in b_keys),
+        })
+    return sorted(out, key=lambda e: (e["artifact"], e["branch_artifact"]))
+
+
 def emit_index_yaml(con, header, dependency_cycles=None, core_index=None):
     """Projeta index.yaml enxuto das VIEWs/tabelas do .db.
     dependency_cycles (A8): lista de ciclos (cada = lista de paths); se None,
@@ -1943,6 +2205,8 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None):
         lines.append(f"    last_seen_run_id: {yaml_scalar(lsr)}")
         if cd:
             lines.append(f"    canonical_description: {yaml_scalar(cd)}")
+        if node_id.startswith("core:"):
+            lines += _emit_core_node_extras(con, node_id)
 
     # forward_index / reverse_index
     lines += _emit_adjacency(con, "forward_index", "v_forward_index", "to")
@@ -2007,6 +2271,39 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None):
         lines.append("    parts:")
         for (p,) in parts:
             lines.append(f"      - {yaml_scalar(p)}")
+
+    # canonical_divergences_index (v1.71.0) — sombreamento branch x trunk.
+    # Chave de contrato TOTAL: emitida sempre; `shadowed_in_branch: []` numa
+    # sessao de trunk. Consumida por wave-reviewer/spec-reviewer (5.3),
+    # decision-axes-gate, phase-2-orchestrator, ~20 lentes e `/brain-query
+    # shadowed`. So computavel depois da track path-derivada dos edges (B-1).
+    lines.append("canonical_divergences_index:")
+    shadowed = compute_shadowed_in_branch(
+        con, header.get("active_track_type"),
+        header.get("active_track_branch_slug"))
+    lines.append("  shadowed_in_branch:")
+    if not shadowed:
+        lines[-1] = "  shadowed_in_branch: []"
+    for sh in shadowed:
+        lines.append(f"    - artifact: {yaml_scalar(sh['artifact'])}")
+        lines.append("      branch_artifact: "
+                     f"{yaml_scalar(sh['branch_artifact'])}")
+        lines.append(f"      branch_slug: {yaml_scalar(sh['branch_slug'])}")
+        lines.append("      trunk_edge_count: "
+                     f"{yaml_scalar(sh['trunk_edge_count'])}")
+        lines.append("      branch_edge_count: "
+                     f"{yaml_scalar(sh['branch_edge_count'])}")
+        lines.append("      diff:")
+        lines.append("        added:")
+        if not sh["added"]:
+            lines[-1] = "        added: []"
+        for eid in sh["added"]:
+            lines.append(f"          - {yaml_scalar(eid)}")
+        lines.append("        removed:")
+        if not sh["removed"]:
+            lines[-1] = "        removed: []"
+        for eid in sh["removed"]:
+            lines.append(f"          - {yaml_scalar(eid)}")
 
     # *_transitions (A2) — delta per-run projetado da tabela transitions
     # (JOIN edges para from/to). VOLATEIS (detected_at_run_id/previous_run_id):
@@ -2422,9 +2719,10 @@ def select_totals(con):
 
 def load_prev_graph(prev_db_path):
     """Carrega do .db anterior: created_at por edge id, status por edge id,
-    node_index (para renames), stale_history por edge id. Vazio se ausente."""
+    node_index (para renames), stale_history por edge id, e o `schema_version`
+    do meta (v1.71.0 — insumo da deteccao de downgrade). Vazio se ausente."""
     prev = {"created_at": {}, "status": {}, "node_index": {},
-            "stale_history": {}, "run_id": None}
+            "stale_history": {}, "run_id": None, "schema_version": None}
     if not os.path.exists(prev_db_path):
         return prev
     try:
@@ -2452,6 +2750,10 @@ def load_prev_graph(prev_db_path):
             "SELECT v FROM meta WHERE k='generator_run_id'").fetchone()
         if r:
             prev["run_id"] = r[0]
+        r = con.execute(
+            "SELECT v FROM meta WHERE k='schema_version'").fetchone()
+        if r:
+            prev["schema_version"] = r[0]
     except sqlite3.Error:
         pass
     finally:
@@ -2542,6 +2844,21 @@ def rebuild(brain_root, apply, self_check):
 
     prev = load_prev_graph(db_path)
 
+    # v1.71.0 — deteccao de DOWNGRADE de schema: snapshot anterior gerado por um
+    # plugin MAIS NOVO. O schema promete a deteccao desde sempre e nada a
+    # implementava. Avisa e prossegue (nunca bloqueia — o rebuild reescreve o
+    # snapshot no schema corrente).
+    prev_schema = prev.get("schema_version")
+    schema_downgrade = None
+    if (prev_schema and _version_tuple(prev_schema)
+            > _version_tuple(SCHEMA_VERSION)):
+        schema_downgrade = (
+            f"schema_version_downgrade: snapshot anterior em {prev_schema} > "
+            f"{SCHEMA_VERSION} corrente (plugin foi rebaixado?). O rebuild "
+            f"prossegue e reescreve o snapshot em {SCHEMA_VERSION}; campos "
+            f"introduzidos depois de {SCHEMA_VERSION} serao perdidos.")
+        sys.stderr.write("[brain_rebuild] AVISO — " + schema_downgrade + "\n")
+
     # --- passo 3: varrer + hash ---
     scanned = {}          # path -> (mtime, sha)
     fm_by_path = {}       # path -> parsed frontmatter
@@ -2549,6 +2866,8 @@ def rebuild(brain_root, apply, self_check):
     section_index = {}    # path -> set(slugs)
     core_scanned = set()  # subset de scanned que sao core/ (sibling; is_core=1)
     warnings = []
+    if schema_downgrade:
+        warnings.append({"path": "_graph/brain.db", "warning": schema_downgrade})
     for rel in glob_brain_artifacts(brain_root):
         abspath = os.path.join(brain_root, rel)
         try:
@@ -2571,6 +2890,16 @@ def rebuild(brain_root, apply, self_check):
         section_index[rel] = slugs
         for d in dups:
             warnings.append({"path": rel, "warning": f"duplicate_section_slug: {d}"})
+        # v1.71.0 — pasta de branch em layout legado (`branches/{slug}/` sem o
+        # prefixo `{NNN}-`): o artefato e tratado como TRUNK, mas com aviso —
+        # ate v1.70.0 a degradacao era silenciosa. _core/BRANCH_FOLDER_NAMING.md
+        # (auto-migracao via /migrate-project v1.6.1-to-v1.7.0).
+        if track_of_path(rel)[2]:
+            warnings.append({
+                "path": rel,
+                "warning": "legacy_branch_folder_layout: pasta de branch sem o "
+                           "prefixo `{NNN}-` (_core/BRANCH_FOLDER_NAMING.md); "
+                           "artefato tratado como trunk. Rode /migrate-project."})
 
     prev_files = load_prev_files_from_prev(prev, db_path)
     changes = classify_changes(scanned, prev_files)
@@ -2587,7 +2916,7 @@ def rebuild(brain_root, apply, self_check):
     (core_nodes, core_files, empirical_candidates, core_meta,
      core_anchors) = discover_canonized_core(
         repo_root, brain_slug, run_id, briefing_version_current,
-        drift_thresholds, brain_root=brain_root)
+        drift_thresholds, brain_root=brain_root, warnings=warnings)
     for rel, info in core_files.items():
         if rel in scanned:      # nunca sobrescreve um .md do Brain
             continue
@@ -2613,12 +2942,16 @@ def rebuild(brain_root, apply, self_check):
             node_desc[rel] = desc
         if node_id:
             phase = phase_of_path(rel)
+            # v1.71.0 (B-1) — a pista sai do PATH do artefato, nao da track
+            # ativa: numa sessao de branch, todo artefato de trunk era carimbado
+            # `branch` (e vice-versa), zerando o filtro `WHERE track=...` dos
+            # contadores e a regra de sombreamento branch x trunk.
+            n_track, n_branch_slug, _legacy = track_of_path(rel)
             nodes[node_id] = {
                 "node_id": node_id, "current_path": rel,
                 "namespace": PHASE_TO_NAMESPACE.get(phase, phase or "unknown"),
-                "track": meta["active_track_type"],
-                "branch_slug": meta["active_track_branch_slug"]
-                if meta["active_track_type"] == "branch" else None,
+                "track": n_track,
+                "branch_slug": n_branch_slug,
                 "last_seen_run_id": run_id,
                 "canonical_description": desc,
                 "previous_paths": [],
@@ -2730,13 +3063,16 @@ def rebuild(brain_root, apply, self_check):
                                              is_phase2_target(to_p))
         e["status"], e["stale_reason"], e["broken_cause"] = st, reason, bcause
         # v1.69.0 — os edges empirical_anchor/_reverse ja chegam com
-        # track/branch_slug DERIVADOS por-anchor (Canonize 360); os demais
-        # herdam a track ativa como sempre. Nunca sobrescreve o derivado.
+        # track/branch_slug DERIVADOS por-anchor (Canonize 360). Nunca
+        # sobrescreve o derivado.
+        # v1.71.0 (B-1) — os demais DERIVAM do path do artefato de ORIGEM do
+        # edge (nao mais da track ativa): um edge que sai de
+        # `modeling/branches/{NNN}-{slug}/...` e da branch, esteja a sessao no
+        # trunk ou nao. E o que torna o sombreamento branch x trunk computavel.
         if "track" not in e:
-            e["track"] = meta["active_track_type"]
-            e["branch_slug"] = (meta["active_track_branch_slug"]
-                                if meta["active_track_type"] == "branch"
-                                else None)
+            e_track, e_branch_slug, _legacy = track_of_path(from_p)
+            e["track"] = e_track
+            e["branch_slug"] = e_branch_slug
         e["created_at"] = prev["created_at"].get(e["id"], now)
         e["last_verified_at"] = now
         edges_by_id[e["id"]] = e
@@ -2745,6 +3081,19 @@ def rebuild(brain_root, apply, self_check):
     deduped = dedup_edges(list(edges_by_id.values()))
     edges_by_id = {e["id"]: e for e in deduped}
     assign_bidirectional_pairs(edges_by_id)
+
+    # v1.71.0 — incoming_anchors_count POS-DEDUP: era `len(pointed_from_anchors)`
+    # cru (pre-dedup), entao podia EXCEDER os edges empirical_anchor realmente
+    # materializados (dois anchors que normalizam para o mesmo path#secao —
+    # ex. um com o prefixo `{slug}-brain/` e outro sem — colapsam num edge so).
+    # O campo passa a contar o que existe no grafo, nao o que o header declara.
+    incoming_by_node = {}
+    for e in edges_by_id.values():
+        if e["type"] == "empirical_anchor" and e.get("to_node_id"):
+            incoming_by_node[e["to_node_id"]] = incoming_by_node.get(
+                e["to_node_id"], 0) + 1
+    for node_id, cm in core_meta.items():
+        cm["incoming_anchors_count"] = incoming_by_node.get(node_id, 0)
 
     # cura de SECTION-ANCHOR DRIFT (v1.67.0): re-apontamento PROPOSTO (não
     # aplicado — o agente brain-map aplica após human-gate) de âncoras quebradas
@@ -2958,9 +3307,15 @@ def derive_counters(con, task_status_by_delivery,
         return int(r[0]) if r else 0
 
     def in_active_track(delivery_key):
+        # v1.71.0 — a pista do delivery sai de `track_of_path` (a MESMA derivacao
+        # dos nodes/edges). O teste literal `f"branches/{slug}/"` de ate v1.70.0
+        # nunca casava a pasta canonica `branches/{NNN}-{slug}/`
+        # (_core/BRANCH_FOLDER_NAMING.md), zerando deliveries_implemented em
+        # toda sessao de branch.
+        d_track, d_slug, _legacy = track_of_path(delivery_key)
         if is_branch:
-            return f"branches/{branch_slug}/" in delivery_key
-        return "/branches/" not in delivery_key  # trunk exclui qualquer branch
+            return d_track == "branch" and d_slug == branch_slug
+        return d_track == "trunk"
 
     implemented = 0
     for delivery, statuses in task_status_by_delivery.items():
@@ -3152,6 +3507,7 @@ def _run_self_check(con, edges_yaml):
 INDEX_CONTRACT_KEYS = (
     "node_index", "forward_index", "reverse_index", "brokenness_index",
     "edges_by_type", "orphan_artifacts", "cohesive_sets",
+    "canonical_divergences_index",
     "stale_transitions", "broken_transitions", "resolved_transitions",
     "core_drift_index", "core_index", "lens_portal_consultation_index",
     "dependency_cycles",
@@ -3239,7 +3595,8 @@ USAGE = (
     "  rebuild --status-only <task_path>   fast-path done-flip\n"
     "  --self-test           roda o rebuild contra hooks/fixtures/ e assere "
     "(core_drift_index/medium + .db meta + dependency_cycles + core_index "
-    "canonized/pre_canonical + idempotencia)\n"
+    "canonized/pre_canonical + idempotencia + track path-derivada + node_id "
+    "de branch sufixado + canonical_divergences_index + extras de core:)\n"
 )
 
 
@@ -3328,6 +3685,418 @@ def _norm_selftest(text):
     return "\n".join(l.rstrip() for l in text.splitlines() if l.strip())
 
 
+def _extract_node_entry(index_yaml, node_id):
+    """Bloco de UMA entrada de `node_index` (a chave + suas linhas indentadas).
+    Usado pelas asserções de track/sufixo/extras de `core:` (v1.71.0)."""
+    block = _extract_block(index_yaml, "node_index")
+    out, capturing = [], False
+    key = "  " + node_id + ":"
+    for ln in block.splitlines():
+        if not capturing:
+            if ln == key:
+                capturing, out = True, [ln]
+            continue
+        if ln.startswith("    ") or not ln.strip():
+            out.append(ln)
+            continue
+        break
+    return "\n".join(out)
+
+
+def _edge_entries(edges_yaml):
+    """Blocos de texto de cada edge do edges.yaml (um por `- id:`), para as
+    asserções de `metadata.track` por artefato de ORIGEM (v1.71.0)."""
+    out, cur = [], []
+    for ln in edges_yaml.splitlines():
+        if ln.startswith("  - id: "):
+            if cur:
+                out.append("\n".join(cur))
+            cur = [ln]
+        elif cur:
+            cur.append(ln)
+    if cur:
+        out.append("\n".join(cur))
+    return out
+
+
+def _assert_edge_tracks_derived(edges_yaml):
+    """Assere que TODO edge carrega a track DERIVADA do path do seu artefato de
+    origem — independentemente da track ativa da sessao (B-1). Pula os que saem
+    de `core/`: esses derivam POR-ANCHOR (v1.69.0), nao pelo path da origem.
+    Devolve (ok, mensagem)."""
+    for block in _edge_entries(edges_yaml):
+        m = re.search(r"(?m)^    from: (\S+)$", block)
+        if not m or m.group(1).startswith("core/"):
+            continue
+        frm = m.group(1)
+        want_track, want_slug, _legacy = track_of_path(frm)
+        tm = re.search(r"(?m)^      track: (\S+)$", block)
+        sm = re.search(r"(?m)^      branch_slug: (\S+)$", block)
+        got_track = tm.group(1) if tm else None
+        got_slug = (None if not sm or sm.group(1) == "null" else sm.group(1))
+        if (got_track, got_slug) != (want_track, want_slug):
+            return False, (f"edge de {frm}: ({got_track}, {got_slug}) != "
+                           f"derivada do path ({want_track}, {want_slug})")
+    return True, ""
+
+
+def _set_active_track(brain_root, track_type, branch_slug=None):
+    """Reescreve o bloco `active_track:` do metadata.yaml da COPIA temporaria —
+    e assim que a fixture branch-track/ roda nas DUAS variantes (trunk-active e
+    branch-active) a partir de um unico cenario commitado. Nunca toca a fixture.
+
+    Flag (?m) e NAO (?s): com DOTALL o `.*` guloso engoliria o resto do arquivo
+    (o bloco `tracks:` inclusive)."""
+    path = os.path.join(brain_root, "metadata.yaml")
+    text = _read_file(path)
+    block = ("active_track:\n  type: " + track_type
+             + "\n  branch_slug: " + (branch_slug or "null") + "\n")
+    _write_file(path, re.sub(r"(?m)^active_track:\n(?:[ \t]+.*\n)*", block,
+                             text, count=1))
+
+
+def _self_test_fixture_ids_clean(fixtures):
+    """Pre-flight (B-2, v1.71.0) — nenhum `frontmatter.id` (nem
+    `core_artifact_id`) das fixtures contem '@'. O sufixo `@{branch_slug}` do
+    node_id de branch so e uma chave inequivoca enquanto o '@' nao aparece no id
+    declarado; se um dia aparecer, esta asserção quebra ANTES das outras e o
+    esquema e reavaliado em vez de corromper node ids em silencio.
+    Devolve (ok, mensagem)."""
+    offenders = []
+    for root, _dirs, files in os.walk(fixtures):
+        for name in sorted(files):
+            if not name.endswith(".md"):
+                continue
+            path = os.path.join(root, name)
+            fm_text, _body = split_frontmatter(_read_file(path))
+            if not fm_text:
+                continue
+            for key in ("id", "core_artifact_id"):
+                val = _top_scalar(fm_text, key)
+                if val and "@" in str(val):
+                    offenders.append(f"{path} ({key}: {val})")
+    return (not offenders), "; ".join(offenders)
+
+
+def _self_test_branch_track(scenario):
+    """Sub-cenario v1.71.0 (Graph Integrity 360) — roda a fixture branch-track/
+    nas DUAS variantes de track ativa (trunk-active como commitada, depois
+    branch-active) e assere o pacote de comportamentos de branch que a fixture
+    trunk-only drift-and-cycle/ nao consegue exercer:
+
+      (1) node de branch com `track: branch` + o branch_slug CANONICO (sem o
+          prefixo `NNN-` da pasta), num rebuild com a track ativa em TRUNK — a
+          pista sai do path, nao do metadata;
+      (2) `{ns}:{id}@checkout` coexiste com o `{ns}:{id}` de trunk (mesmo
+          `frontmatter.id`) e os edges dos DOIS lados resolvem node id;
+      (3) entrada de `core_index` com track/branch_slug derivados dos anchors;
+      (4) drift de artefato ancorado em branch contra a versao do
+          branch-briefing, com fallback para a do trunk quando ele some;
+      (5) anchors MISTOS (trunk + branch) fazem rollup trunk-dominante;
+      (6) contadores por track batem com derive_counters nas duas variantes;
+      (7) canonical_divergences_index.shadowed_in_branch nao-vazio com contagem
+          e diff corretos (e vazio na variante trunk-active);
+      (9) node_index["core:*"] carrega os extras prometidos pelo schema.
+
+    Idempotencia inclusa: o index.yaml da variante trunk-active e byte-identico
+    entre dois rebuilds (modulo campos volateis). Devolve (ok, mensagem)."""
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-bt-")
+    try:
+        # --- variante A: track ativa = TRUNK (como a fixture e commitada) ---
+        dst_a = os.path.join(tmp, "trunk")
+        shutil.copytree(scenario, dst_a)
+        brain_a = resolve_brain_root(dst_a)
+        if not brain_a:
+            return False, "brain root nao encontrado na fixture branch-track"
+        rep_a, _g, _a = rebuild(brain_a, apply=True, self_check=True)
+        if not rep_a.get("index_self_check", True):
+            return False, "index_self_check falhou na variante trunk-active"
+        idx_a = _read_file(os.path.join(brain_a, "_graph", "index.yaml"))
+
+        # (1) node de branch: track derivada do PATH mesmo com trunk ativo
+        branch_lens = _extract_node_entry(
+            idx_a, "modeling:lens-01-domain@checkout")
+        if "track: branch" not in branch_lens \
+                or "branch_slug: checkout" not in branch_lens:
+            return False, ("(1) node de branch sem track/branch_slug derivados "
+                           "do path:\n" + branch_lens)
+        if "branch_slug: 001-checkout" in idx_a:
+            return False, ("(1) branch_slug carimbado com o prefixo numerico da "
+                           "pasta — o slug canonico e sem prefixo")
+        trunk_lens = _extract_node_entry(idx_a, "modeling:lens-01-domain")
+        if "track: trunk" not in trunk_lens:
+            return False, ("(1) gemeo de trunk nao ficou `track: trunk` numa "
+                           "sessao de trunk:\n" + trunk_lens)
+
+        # (2) coexistencia + node ids resolvidos nos dois lados
+        if "modeling/branches/001-checkout/wave-2/lens-01-domain.md" \
+                not in branch_lens:
+            return False, ("(2) o node sufixado nao aponta o arquivo da branch "
+                           "(colisao de chave com o trunk?):\n" + branch_lens)
+        if "modeling/wave-2/lens-01-domain.md" not in trunk_lens:
+            return False, ("(2) o node de trunk nao aponta o arquivo de trunk:\n"
+                           + trunk_lens)
+        edges_a = _read_file(os.path.join(brain_a, "_graph", "edges.yaml"))
+        null_from = re.findall(
+            r"(?m)^  - id: (\S+)\n    from: (\S*branches/001-checkout\S*)\n"
+            r".*\n    from_node_id: null$", edges_a)
+        if null_from:
+            return False, ("(2) edge de artefato de branch com from_node_id "
+                           "null: " + str(null_from))
+        # (1-edges) a track do EDGE tambem sai do path da origem, com a sessao
+        # em TRUNK: ate v1.70.0 todo edge herdava a track ativa.
+        ok_et, msg_et = _assert_edge_tracks_derived(edges_a)
+        if not ok_et:
+            return False, ("(1) track de edge nao derivada (sessao trunk): "
+                           + msg_et)
+
+        # (7) trunk-active: chave EMITIDA e vazia (chave de contrato e total)
+        cdi_a = _extract_block(idx_a, "canonical_divergences_index")
+        if "shadowed_in_branch: []" not in cdi_a:
+            return False, ("(7) shadowed_in_branch deveria ser vazio numa sessao "
+                           "de trunk:\n" + cdi_a)
+
+        # (3) + (5) core_index: derivacao por anchor / rollup trunk-dominante
+        ci_a = _extract_block(idx_a, "core_index")
+        if not re.search(r"(?m)^\s*core_artifact_id: cd-checkout-experiments-"
+                         r"decisions\n(?:.*\n)*?\s*track: branch\n"
+                         r"\s*branch_slug: checkout$", ci_a):
+            return False, ("(3) core_index sem track/branch_slug do artefato "
+                           "ancorado SO na branch:\n" + ci_a)
+        if not re.search(r"(?m)^\s*core_artifact_id: cd-partner-payments-log\n"
+                         r"(?:.*\n)*?\s*track: trunk\n\s*branch_slug: null$",
+                         ci_a):
+            return False, ("(5) core_index sem rollup trunk-dominante do "
+                           "artefato de anchors MISTOS:\n" + ci_a)
+        mixed_node = _extract_node_entry(idx_a, "core:cd-partner-payments-log")
+        if ("track: trunk" not in mixed_node
+                or "branch_slug: null" not in mixed_node):
+            return False, ("(5) node de anchors mistos nao e trunk-dominante:\n"
+                           + mixed_node)
+
+        # (9) extras prometidos do namespace core: no node_index
+        branch_core = _extract_node_entry(
+            idx_a, "core:cd-checkout-experiments-decisions")
+        for field in ("core_artifact_id:", "core_kind:", "canonical_topic:",
+                      "created_at:", "last_updated_at:",
+                      "briefing_version_at_creation:",
+                      "briefing_version_at_last_update:",
+                      "pointed_from_briefing: true", "pointed_from_anchors:",
+                      "incoming_anchors_count:", "outgoing_anchors_count:",
+                      "validation_errors: []", "validation_warnings: []"):
+            if field not in branch_core:
+                return False, (f"(9) node_index[core:*] sem o campo `{field}`:\n"
+                               + branch_core)
+        if "briefing/branches/001-checkout/branch-briefing.md" not in branch_core:
+            return False, ("(9) pointed_from_anchors[] nao chegou ao node_index "
+                           "(o guard branch_canonization_desync depende dele):\n"
+                           + branch_core)
+        # incoming_anchors_count POS-dedup: 3 anchors declarados, 2 edges
+        if "incoming_anchors_count: 2" not in mixed_node:
+            return False, ("(9) incoming_anchors_count nao e pos-dedup (3 "
+                           "anchors declarados colapsam em 2 edges):\n"
+                           + mixed_node)
+
+        # (4) drift do anchor de branch: compara com o BRANCH-briefing (0.5.0)
+        cd_a = _extract_block(idx_a, "core_drift_index")
+        if not re.search(r"(?m)^\s*to: core/checkout-experiments/_branch-only-"
+                         r"decisions\.md\n(?:.*\n)*?\s*briefing_version_current: "
+                         r"0\.5\.0\n(?:.*\n)*?\s*drift_severity: medium$", cd_a):
+            return False, ("(4) drift do anchor de branch nao comparou com a "
+                           "versao do branch-briefing (0.5.0 -> medium):\n" + cd_a)
+
+        # (6) contadores da track TRUNK
+        want_a = {"deliveries_spec": 1, "deliveries_planned": 0,
+                  "deliveries_implemented": 1}
+        if rep_a["sdd_progress_derived"] != want_a:
+            return False, ("(6) contadores da track trunk: esperado "
+                           f"{want_a}, obtido {rep_a['sdd_progress_derived']}")
+
+        # idempotencia da variante trunk-active
+        rebuild(brain_a, apply=True, self_check=True)
+        idx_a2 = _read_file(os.path.join(brain_a, "_graph", "index.yaml"))
+        if _norm_selftest(idx_a) != _norm_selftest(idx_a2):
+            return False, "index.yaml nao idempotente entre dois rebuilds"
+
+        # --- variante B: track ativa = BRANCH checkout ---
+        dst_b = os.path.join(tmp, "branch")
+        shutil.copytree(scenario, dst_b)
+        brain_b = resolve_brain_root(dst_b)
+        _set_active_track(brain_b, "branch", "checkout")
+        rep_b, _g, _a = rebuild(brain_b, apply=True, self_check=True)
+        idx_b = _read_file(os.path.join(brain_b, "_graph", "index.yaml"))
+        edges_b = _read_file(os.path.join(brain_b, "_graph", "edges.yaml"))
+
+        # (1-edges) e o simetrico: com a BRANCH ativa, os edges de artefato de
+        # TRUNK continuam `track: trunk`.
+        ok_et, msg_et = _assert_edge_tracks_derived(edges_b)
+        if not ok_et:
+            return False, ("(1) track de edge nao derivada (sessao branch): "
+                           + msg_et)
+        trunk_lens_b = _extract_node_entry(idx_b, "modeling:lens-01-domain")
+        if "track: trunk" not in trunk_lens_b:
+            return False, ("(1) node de trunk carimbado com a track ativa numa "
+                           "sessao de branch:\n" + trunk_lens_b)
+
+        # (6) contadores da track BRANCH — o sufixo `@checkout` continua casando
+        #     o prefixo LIKE 'sdd:slice-spec-%' (e por isso e sufixo)
+        want_b = {"deliveries_spec": 2, "deliveries_planned": 0,
+                  "deliveries_implemented": 1}
+        if rep_b["sdd_progress_derived"] != want_b:
+            return False, ("(6) contadores da track branch: esperado "
+                           f"{want_b}, obtido {rep_b['sdd_progress_derived']}")
+
+        # (7) sombreamento branch x trunk com contagem + diff
+        cdi_b = _extract_block(idx_b, "canonical_divergences_index")
+        if "shadowed_in_branch: []" in cdi_b:
+            return False, "(7) shadowed_in_branch vazio com a branch ativa"
+        if not re.search(r"(?m)^\s*- artifact: modeling/wave-2/"
+                         r"lens-01-domain\.md\n"
+                         r"(?:.*\n)*?\s*trunk_edge_count: 2\n"
+                         r"\s*branch_edge_count: 2$", cdi_b):
+            return False, ("(7) contagem errada no sombreamento da lente:\n"
+                           + cdi_b)
+        if not re.search(r"(?m)^\s*- artifact: sdd/deliveries/delivery-001/"
+                         r"slice-spec\.md\n(?:.*\n)*?\s*trunk_edge_count: 1\n"
+                         r"\s*branch_edge_count: 2$", cdi_b):
+            return False, ("(7) contagem errada no sombreamento da slice-spec:\n"
+                           + cdi_b)
+        # o diff e simetrico: 1 added + 1 removed na lente (um edge e comum)
+        lens_entry = cdi_b.split("- artifact: sdd/")[0]
+        added = re.search(r"added:\n((?:\s+- \S+\n)+)", lens_entry)
+        removed = re.search(r"removed:\n((?:\s+- \S+\n)+)", lens_entry)
+        if not added or not removed:
+            return False, "(7) diff sem added/removed na lente:\n" + lens_entry
+        if len(added.group(1).strip().splitlines()) != 1 \
+                or len(removed.group(1).strip().splitlines()) != 1:
+            return False, ("(7) diff da lente deveria ser 1 added + 1 removed "
+                           "(o edge comum nao entra):\n" + lens_entry)
+        # a delivery-002 (sem gemeo de trunk) NAO e sombreamento
+        if "delivery-002" in cdi_b:
+            return False, ("(7) artefato de branch SEM gemeo de trunk entrou no "
+                           "sombreamento:\n" + cdi_b)
+
+        # --- variante C: branch-briefing ILEGIVEL -> fallback ao trunk ---
+        dst_c = os.path.join(tmp, "fallback")
+        shutil.copytree(scenario, dst_c)
+        brain_c = resolve_brain_root(dst_c)
+        _set_active_track(brain_c, "branch", "checkout")
+        os.remove(os.path.join(brain_c, "briefing", "branches", "001-checkout",
+                               "branch-briefing.md"))
+        rebuild(brain_c, apply=True, self_check=False)
+        idx_c = _read_file(os.path.join(brain_c, "_graph", "index.yaml"))
+        cd_c = _extract_block(idx_c, "core_drift_index")
+        if not re.search(r"(?m)^\s*to: core/checkout-experiments/_branch-only-"
+                         r"decisions\.md\n(?:.*\n)*?\s*briefing_version_current: "
+                         r"0\.20\.0\n(?:.*\n)*?\s*drift_severity: high$", cd_c):
+            return False, ("(4) sem branch-briefing legivel o drift deveria cair "
+                           "na versao do trunk (0.20.0 -> high):\n" + cd_c)
+
+        # --- variante D: as degradacoes que passaram a AVISAR (B-11) ---
+        # Todas sao mutacoes na COPIA temporaria: a fixture commitada permanece
+        # canonica (pasta `001-checkout`, ids unicos, schema corrente).
+        dst_d = os.path.join(tmp, "warnings")
+        shutil.copytree(scenario, dst_d)
+        brain_d = resolve_brain_root(dst_d)
+        # D.1 pasta de branch em layout legado (sem o prefixo `NNN-`)
+        for phase in ("briefing", "modeling", "sdd"):
+            legacy_src = os.path.join(brain_d, phase, "branches", "001-checkout")
+            if os.path.isdir(legacy_src):
+                os.rename(legacy_src,
+                          os.path.join(brain_d, phase, "branches", "checkout"))
+        # D.2 dois artefatos core/ com o mesmo core_artifact_id
+        repo_d = os.path.dirname(brain_d)
+        clone_dir = os.path.join(repo_d, "core", "partner-payments-clone")
+        os.makedirs(clone_dir, exist_ok=True)
+        shutil.copyfile(
+            os.path.join(repo_d, "core", "partner-payments",
+                         "_mixed-anchors-log.md"),
+            os.path.join(clone_dir, "_mixed-anchors-log.md"))
+        rep_d, _g, _a = rebuild(brain_d, apply=True, self_check=False)
+        warns_d = [w["warning"] for w in rep_d["gate"]["frontmatter_warnings"]]
+        if not any(w.startswith("legacy_branch_folder_layout") for w in warns_d):
+            return False, ("(B-11) pasta `branches/{slug}/` sem o prefixo "
+                           "`NNN-` degradou em silencio: " + str(warns_d))
+        idx_d = _read_file(os.path.join(brain_d, "_graph", "index.yaml"))
+        if "@checkout" in idx_d:
+            return False, ("(B-11) layout legado deveria resolver como TRUNK "
+                           "(sem sufixo de branch no node_id)")
+        if not any(w.startswith("duplicate_core_artifact_id") for w in warns_d):
+            return False, ("(B-11) dois core/ com o mesmo core_artifact_id "
+                           "colapsaram em silencio: " + str(warns_d))
+        # D.3 snapshot anterior com schema_version MAIOR que o corrente
+        con_d = sqlite3.connect(os.path.join(brain_d, "_graph", "brain.db"))
+        try:
+            con_d.execute("UPDATE meta SET v='99.0' WHERE k='schema_version'")
+            con_d.commit()
+        finally:
+            con_d.close()
+        # stderr capturado: o aviso E o contrato (o schema promete deteccao de
+        # downgrade), e capturar evita poluir a saida do proprio harness.
+        import contextlib
+        import io
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            rep_d2, _g, _a = rebuild(brain_d, apply=True, self_check=False)
+        if "schema_version_downgrade" not in err.getvalue():
+            return False, ("(B-11) downgrade de schema_version (99.0 -> "
+                           + SCHEMA_VERSION + ") nao foi avisado em stderr")
+        if not any(w["warning"].startswith("schema_version_downgrade")
+                   for w in rep_d2["gate"]["frontmatter_warnings"]):
+            return False, ("(B-11) downgrade de schema_version ausente do "
+                           "report (auditabilidade)")
+
+        # --- variante E: re-chaveamento da migracao nao e rename (B-2) ---
+        dst_e = os.path.join(tmp, "rekey")
+        shutil.copytree(scenario, dst_e)
+        brain_e = resolve_brain_root(dst_e)
+        rebuild(brain_e, apply=True, self_check=False)
+        # Simula o snapshot PRE-v1.71.0: chave `{ns}:{id}` UNICA, vencida pelo
+        # gemeo de BRANCH (a colisao que o sufixo desfez). No rebuild seguinte,
+        # o gemeo de trunk reassume a chave — sem o guard isso vira um
+        # `node_renames` fantasma (branch -> trunk) em todo projeto com branch.
+        con_e = sqlite3.connect(os.path.join(brain_e, "_graph", "brain.db"))
+        try:
+            con_e.execute(
+                "DELETE FROM nodes WHERE node_id='modeling:lens-01-domain'")
+            con_e.execute(
+                "UPDATE nodes SET node_id='modeling:lens-01-domain' "
+                "WHERE node_id='modeling:lens-01-domain@checkout'")
+            # historico REAL acumulado sob a chave antiga: tem de sobreviver ao
+            # re-chaveamento (o node sufixado o herda).
+            con_e.execute(
+                "INSERT INTO node_previous_paths(node_id,path,ord,"
+                "renamed_at_run_id,renamed_at) VALUES(?,?,?,?,?)",
+                ("modeling:lens-01-domain",
+                 "modeling/branches/001-checkout/wave-2/lens-01-dominio.md",
+                 0, None, None))
+            con_e.commit()
+        finally:
+            con_e.close()
+        rep_e, _g, _a = rebuild(brain_e, apply=True, self_check=False)
+        if rep_e["gate"]["node_renames"]:
+            return False, ("(B-2) re-chaveamento da migracao reportado como "
+                           "rename: " + str(rep_e["gate"]["node_renames"]))
+        idx_e = _read_file(os.path.join(brain_e, "_graph", "index.yaml"))
+        branch_e = _extract_node_entry(
+            idx_e, "modeling:lens-01-domain@checkout")
+        if "lens-01-dominio.md" not in branch_e:
+            return False, ("(B-2) o node sufixado nao herdou o previous_paths[] "
+                           "da chave antiga:\n" + branch_e)
+        trunk_e = _extract_node_entry(idx_e, "modeling:lens-01-domain")
+        if "previous_paths: []" not in trunk_e:
+            return False, ("(B-2) o gemeo de trunk herdou o historico da branch "
+                           "no re-chaveamento:\n" + trunk_e)
+
+        return True, ("trunk-active + branch-active + fallback de "
+                      "branch-briefing + degradacoes avisadas + re-chaveamento "
+                      "de migracao")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _self_test_transitions(scenario):
     """Sub-cenario A2 — prova uma transição de status NAO-VAZIA entre dois
     rebuilds: ancora task-a/task-b num mtime antigo (depends_on task-a->task-b
@@ -3406,12 +4175,18 @@ def _self_test_section_anchor(scenario):
 
 
 def _self_test():
-    """Copia hooks/fixtures/drift-and-cycle/ para um tempdir, roda rebuild
-    --apply DUAS vezes e assere A1 (core_drift_index/medium + .db meta), A8
-    (dependency_cycles nao-vazio), A2 (*_transitions[] emitidos + uma transicao
-    nao-vazia) e idempotencia (so core_drift_index + dependency_cycles — os
-    *_transitions sao delta per-run, volateis). Exit 0 se tudo passa; 1 + stderr
-    no primeiro fracasso."""
+    """Copia cada cenario de hooks/fixtures/ para um tempdir, roda rebuild
+    --apply e assere:
+      - drift-and-cycle/ (trunk-only, goldens byte-estaveis): A1
+        (core_drift_index/medium + .db meta), A8 (dependency_cycles nao-vazio),
+        A2 (*_transitions[] emitidos + uma transicao nao-vazia), o roster
+        core_index, o lens_portal_consultation_index, a cura de SECTION-ANCHOR
+        DRIFT e idempotencia;
+      - branch-track/ (v1.71.0): o pacote de branch — track path-derivada,
+        node_id sufixado `@{slug}`, core_index/`core:` extras, drift contra o
+        branch-briefing (+ fallback), rollup trunk-dominante, contadores por
+        track e canonical_divergences_index.
+    Exit 0 se tudo passa; 1 + stderr no primeiro fracasso."""
     import shutil
     import tempfile
     fixtures = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -3419,6 +4194,20 @@ def _self_test():
     scenario = os.path.join(fixtures, "drift-and-cycle")
     if not os.path.isdir(scenario):
         sys.stderr.write(f"[self-test] FALHA — fixture ausente: {scenario}\n")
+        return 1
+    branch_scenario = os.path.join(fixtures, "branch-track")
+    if not os.path.isdir(branch_scenario):
+        sys.stderr.write(f"[self-test] FALHA — fixture ausente: "
+                         f"{branch_scenario}\n")
+        return 1
+
+    # (j) pre-flight B-2: nenhum id de fixture contem '@' (roda ANTES de tudo —
+    #     e a precondicao do esquema de sufixo do node_id de branch).
+    ok_ids, msg_ids = _self_test_fixture_ids_clean(fixtures)
+    if not ok_ids:
+        sys.stderr.write("[self-test] FALHA (j) — frontmatter.id de fixture "
+                         "contem '@' (colide com o sufixo de branch do "
+                         "node_id): " + msg_ids + "\n")
         return 1
     tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-")
     try:
@@ -3556,6 +4345,32 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (i) — " + msg_sa + "\n")
             return 1
 
+        # (k) v1.71.0 — canonical_divergences_index EMITIDO na fixture
+        #     trunk-only: chave de contrato TOTAL, vazia numa sessao de trunk.
+        cdi1 = _extract_block(idx1, "canonical_divergences_index")
+        if "shadowed_in_branch: []" not in cdi1:
+            sys.stderr.write("[self-test] FALHA (k) — canonical_divergences_"
+                             "index ausente/nao-vazio num projeto trunk-only:\n"
+                             + cdi1 + "\n")
+            return 1
+        # (l) v1.71.0 — extras do namespace `core:` projetados no node_index
+        core_entry = _extract_node_entry(
+            idx1, "core:cd-partner-discovery-engine-decisions-log")
+        for field in ("core_artifact_id:", "core_kind:", "canonical_topic:",
+                      "pointed_from_briefing: true", "pointed_from_anchors:",
+                      "incoming_anchors_count: 1", "outgoing_anchors_count: 0",
+                      "validation_errors: []", "validation_warnings: []"):
+            if field not in core_entry:
+                sys.stderr.write("[self-test] FALHA (l) — node_index[core:*] "
+                                 f"sem `{field}`:\n" + core_entry + "\n")
+                return 1
+
+        # (m) v1.71.0 — pacote de branch (fixture branch-track/, 2 variantes)
+        ok_bt, msg_bt = _self_test_branch_track(branch_scenario)
+        if not ok_bt:
+            sys.stderr.write("[self-test] FALHA (m) — " + msg_bt + "\n")
+            return 1
+
         sys.stdout.write(
             "[self-test] OK — (a) core_drift_index drift_severity: medium; "
             "(b) edge_empirical_meta/node_core_meta/node_pointed_from_anchors "
@@ -3566,7 +4381,14 @@ def _self_test():
             "(g) core_index roster canonized + pre_canonical; "
             "(h) lens_portal_consultation_index complete: true; "
             "(i) SECTION-ANCHOR DRIFT curado (cause section_not_found + "
-            "re-apontamento proposto).\n")
+            "re-apontamento proposto); "
+            "(j) nenhum frontmatter.id de fixture contem '@'; "
+            "(k) canonical_divergences_index emitido (vazio em trunk-only); "
+            "(l) node_index[core:*] com os 13 extras do schema; "
+            f"(m) branch-track [{msg_bt}]: track path-derivada, node_id "
+            "`@checkout` coexistindo com o de trunk, core_index track-aware, "
+            "drift contra o branch-briefing (+ fallback ao trunk), rollup "
+            "trunk-dominante, contadores por track e shadowed_in_branch.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

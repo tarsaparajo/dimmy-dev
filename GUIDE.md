@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.69.0
+**Versao do plugin:** v1.71.0
 
 ## Visao Geral
 
@@ -504,7 +504,7 @@ core/data-vision/
 
 #### 1.7.6. DevOps & Delivery Architect — `/devops`
 
-Materializa em `core/devops/` a **postura de entrega transversal** do projeto seguindo os **12 DevOps Delivery Domains canonicos** (applicability-gated), com postura explicita de **senior platform & delivery engineer** — **membro da familia transversal** (apos `/data-vision`, antes de `/security`). Le o briefing + todo o `core/` (incluindo `core/architecture-vision/`, `core/harness/` e `core/system-planes/` como insumos) e desenha, com melhores praticas, como o sistema e provisionado, construido, testado, promovido, entregue e operado: infra, automacao, CI/CD (ex: GitHub Actions), tooling, padronizacao/governanca, topologia de ambientes e GitOps. Serve **qualquer arquetipo de plataforma** (cloud primitives / PaaS / hibrido / container platform).
+Materializa em `core/devops/` a **postura de entrega transversal** do projeto seguindo os **12 DevOps Delivery Domains canonicos** (applicability-gated), com postura explicita de **senior platform & delivery engineer** — **membro da familia transversal** (apos `/data-vision`, antes de `/compliance`). Le o briefing + todo o `core/` (incluindo `core/architecture-vision/`, `core/harness/` e `core/system-planes/` como insumos) e desenha, com melhores praticas, como o sistema e provisionado, construido, testado, promovido, entregue e operado: infra, automacao, CI/CD (ex: GitHub Actions), tooling, padronizacao/governanca, topologia de ambientes e GitOps. Serve **qualquer arquetipo de plataforma** (cloud primitives / PaaS / hibrido / container platform).
 
 **Pre-gate D1-D5 (postura de plataforma) — antes de `enrich`:**
 - **D1 — Arquetipo de plataforma (OBRIGATORIA, bloqueia o enrich):** cloud primitives | PaaS gerenciado | hibrido | container platform.
@@ -512,7 +512,7 @@ Materializa em `core/devops/` a **postura de entrega transversal** do projeto se
 - Nomes concretos de stack citados vao para `_platform-signals.md` (nao-vinculante); com `signal_class: operator_selected` viram **sugestao primaria do Stack Gate** (o gate so diverge por contrariedade explicita). **Nada congela stack** — o Stack Gate e o freeze.
 
 **Quando usar:**
-- **Apos `/harness`, `/system-planes` e `/data-vision`, antes de `/security`** (posicao canonica na pipeline transversal).
+- **Apos `/harness`, `/system-planes` e `/data-vision`, antes de `/compliance` e `/security`** (posicao canonica na pipeline transversal).
 - Quando quer desenhar infra/CI-CD/ambientes/GitOps no `core/` antes de partir para a modelagem.
 - **Qualquer produto destinado a producao** — dominios nao-aplicaveis sao flagged com justificativa.
 
@@ -538,7 +538,7 @@ core/devops/
 
 **Apos materializacao:** rode `/canonize core/devops/` quando estabilizado — Lentes 23 (Platform) e 25 (Release) consomem obrigatoriamente; na implementacao, o `impl-devops` (task com `devops_required: true`) materializa IaC/pipelines/config/runbooks e o `impl-reviewer` verifica fidelidade (`devops_fidelity_gap`).
 
-#### 1.7.6.1. Regulatory & Compliance Posture Designer — `/compliance` (v1.68.0+)
+#### 1.7.7. Regulatory & Compliance Posture Designer — `/compliance` (v1.68.0+)
 
 A **postura regulatoria transversal** na altitude do briefing. Responde a pergunta que nenhuma outra capacidade responde inteira: *quais regimes incidem sobre este produto, que deveres concretos cada um cria, em que prazo, com que evidencia, e quem materializa cada dever.*
 
@@ -581,7 +581,7 @@ A **postura regulatoria transversal** na altitude do briefing. Responde a pergun
 
 **Canonizacao:** `/canonize core/compliance/` — apos ela, a Lente 20 (Governance) consome **obrigatoriamente** (`compliance_canonical_not_consulted`, severidade `critical`) e as Lentes 28/16/3/26/29 como secundarias (`high`).
 
-#### 1.7.7. Security Posture Designer — `/security`
+#### 1.7.8. Security Posture Designer — `/security`
 
 Materializa em `core/security/` a **postura de seguranca transversal** do projeto seguindo os **12 Security Domains canonicos** (applicability-gated), com postura explicita de **senior cybersecurity foresight analyst**. Le o briefing + todo o `core/` (incluindo `core/harness/` e `core/system-planes/` como insumos) para cobrir do fundamental ao foresight: sanitizacao, prompt injection, RLS/owner-isolation, nao-exposicao de chaves server-only (`.env`/middleware/API routes/Server Actions/RSC), abuso/rate-limit, DoS financeiro (Denial-of-Wallet), CORS, code-execution sandbox, privacy/compliance.
 
@@ -598,7 +598,7 @@ Materializa em `core/security/` a **postura de seguranca transversal** do projet
 - **Stack bindings** por dominio quando a stack foi declarada.
 - **Protocolo de producao** `security-production-protocol` da densidade acionavel as medidas (o *como* concreto: headers/CSP, rate-limit, hashing, OIDC, sandbox, RLS).
 - **Ciclo de implementacao:** na implementacao, `impl-backend`/`impl-executor` consultam os controles em superficie sensivel e `impl-reviewer` verifica `security_fidelity_gap` (segredo hardcoded e cross-tenant leak = bloqueio).
-- **Fronteira com `/compliance` (v1.68.0+):** a doutrina de folding da v1.45.0 foi **formalmente revertida** — `/compliance` existe e roda antes, descrevendo **a OBRIGACAO** (o QUE cada regime exige). O Domain 11 daqui foi re-escopado para **a MECANICA DE PROTECAO** (o COMO) e consome `core/compliance/_regime-map.md` + `_obligation-register.md`; o pre-gate S1 e minerado de `_posture-decisions.md` (C1) quando `core/compliance/` existe. A Lente 20 (Governance) permanece o lar de modelagem da conformidade, com `core/compliance/` como fonte primaria e este dominio como secundaria. Ver §1.7.6.1.
+- **Fronteira com `/compliance` (v1.68.0+):** a doutrina de folding da v1.45.0 foi **formalmente revertida** — `/compliance` existe e roda antes, descrevendo **a OBRIGACAO** (o QUE cada regime exige). O Domain 11 daqui foi re-escopado para **a MECANICA DE PROTECAO** (o COMO) e consome `core/compliance/_regime-map.md` + `_obligation-register.md`; o pre-gate S1 e minerado de `_posture-decisions.md` (C1) quando `core/compliance/` existe. A Lente 20 (Governance) permanece o lar de modelagem da conformidade, com `core/compliance/` como fonte primaria e este dominio como secundaria. Ver §1.7.7.
 
 **O que materializa:**
 
@@ -619,7 +619,7 @@ core/security/
 
 **Apos materializacao:** rode `/canonize core/security/` quando estabilizado — Lente 16 Risks consome obrigatoriamente.
 
-#### 1.7.8. Grupo de Design (Brand & Front-end) — `/design`
+#### 1.7.9. Grupo de Design (Brand & Front-end) — `/design`
 
 Familia transversal de capacidades para produtos com front-end, orquestrada por `/design`. Materializa a identidade de marca e o esqueleto/direcao visual do produto em `core/` antes da modelagem de UI (Lentes 5/6/7/31), sem congelar stack.
 
@@ -648,7 +648,7 @@ Familia transversal de capacidades para produtos com front-end, orquestrada por 
 
 **Design system consolidado (v1.52.0+).** `/design consolidate` deriva o design system portavel em `core/design-system/` — a consolidacao das fontes ja canonizadas (brand + art-direction + wireframes) num destino usavel fora do desenvolvimento deste app (outros ecossistemas que consomem a identidade). E DERIVADO (nunca canonizavel, `no reverse writes`): a divisao brand -> art-direction -> lens-07 permanece a verdade de trabalho; isto e projecao regeneravel.
 
-#### 1.7.9. Eval-Driven Development (EDD) — `impl-eval-executor`
+#### 1.7.10. Eval-Driven Development (EDD) — `impl-eval-executor`
 
 Disciplina canonica paralela ao TDD para componentes estocasticos. Executor `impl-eval-executor` e **paralelo** ao `impl-executor` (TDD), acionado pelo `impl-orchestrator` quando slice-spec declara `evaluation_required: true`.
 
@@ -706,7 +706,7 @@ Disciplina canonica paralela ao TDD para componentes estocasticos. Executor `imp
 
 **Online evaluation opt-in:** sampling estratificado, shadow (variante nova roda silenciosamente em paralelo), canary (exposicao crescente 1%→5%→25%→100%), drift detection automatica. Enrichment loop fecha o ciclo: trace interessante em producao → triagem → eval owner aprova → vira exemplo novo no golden offline.
 
-#### 1.7.10. Lente 21 + Lente 8 em v1.21.0
+#### 1.7.11. Lente 21 + Lente 8 em v1.21.0
 
 A Lente 21 (Harness Engineering AI/Agentic, Onda 6) ganha **9 eixos novos** no DAG:
 - 4 fechando 9 dimensoes: `communication_posture`, `permission_model`, `control_limits`, `observability_depth`.
@@ -716,7 +716,7 @@ Total: **20 eixos** (11 originais v1.13.0 + 9 novos v1.21.0). Maior densidade da
 
 A Lente 8 (Tests, Onda 8) tem `ai_tests` **REMOVIDO** (movido para Lente 21 — drift de 2 anos com `eval_strategy` resolvido) e ganha `mocks_strategy_for_stochastic` cobrindo TDD que mocka componente estocastico (`record_replay | deterministic_seed | mock_models | hybrid`).
 
-#### 1.7.11. Fluxo recomendado em projetos com agentes IA
+#### 1.7.12. Fluxo recomendado em projetos com agentes IA
 
 ```
 0a. /product-vision           # (opt-in) visao de produto ponta a ponta -> core/product-vision/

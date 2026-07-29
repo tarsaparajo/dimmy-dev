@@ -25,7 +25,7 @@ canonical_description: "Registro cross-domain de obrigações regulatórias com 
 
 ## Obrigações P0 em destaque
 
-> As que travam lançamento. Se uma delas não tiver dono downstream nomeado até o `/readiness --scope launch`, é bloqueio, não pendência.
+> As que travam lançamento. Se uma delas não tiver dono downstream nomeado até o `/readiness launch`, é bloqueio, não pendência — o gate emite `launch_compliance_obligation_unowned` (`critical`, v1.70.0+).
 
 1. **{Obrigação P0}** — {1-2 linhas: o que a lei exige e o que acontece se o produto lançar sem isso}. Dono downstream: {...}.
 2. **{Obrigação P0}** — {...}. Dono downstream: {...}.
@@ -48,7 +48,7 @@ canonical_description: "Registro cross-domain de obrigações regulatórias com 
 
 > **Doutrina `foresight-gap-nao-silenciado`.** Estas são obrigações de prioridade P0 que o briefing **não menciona** e que, portanto, ninguém no projeto assumiu ainda. Elas permanecem visíveis aqui até que a **Lente 20 (Governance)** decida explicitamente absorvê-las ou diferi-las com racional registrado.
 >
-> **A canonização NÃO silencia estes gaps.** Rodar `/canonize core/compliance/` apenas transforma esta pasta em verdade empírica consumida pela modelagem — a lista abaixo continua aberta, e continua sendo lida pelo `/radar` e pelo `/readiness --scope launch` até ser fechada na modelagem.
+> **A canonização NÃO silencia estes gaps.** Rodar `/canonize core/compliance/` apenas transforma esta pasta em verdade empírica consumida pela modelagem — a lista abaixo continua aberta, e continua sendo lida pelo `/radar` e pelo `/readiness launch` — que emite `launch_compliance_p0_open` (`critical`, v1.70.0+) — até ser fechada na modelagem (Lente 20/28).
 
 - **{gap P0}** — {a obrigação} · {regime} · {domínio} · {por que o briefing não a cobre} · {o que precisa ser decidido para fechá-la}.
 - **{gap P0}** — {...}.

@@ -27,7 +27,11 @@ Edges materializadas eliminam navegacao artefato-por-artefato em runtime: agente
   to: string                        # path-ancora do artefato destino (formato igual)
   from_node_id: string | null       # v0.11.0+ — node_id semantico do artefato origem (formato: "<phase>:<frontmatter.id>") quando resolvivel; null para artefatos sem frontmatter `id`
   to_node_id: string | null         # v0.11.0+ — node_id semantico do artefato destino (formato igual a from_node_id) quando resolvivel
-  type: source | consumer | domain_ref | behavior_ref | data_ref | contract_ref | adr_ref | component_ref | event_ref | nfr_ref | privacy_ref | threat_ref | invariant_ref | slo_ref | depends_on | invalidates | supersedes | covers | tested_by | derived_from | sibling_of
+  type: source | consumer | domain_ref | behavior_ref | data_ref | contract_ref | adr_ref | component_ref | event_ref | nfr_ref | privacy_ref | threat_ref | invariant_ref | slo_ref | depends_on | invalidates | supersedes | covers | tested_by | derived_from | sibling_of | empirical_anchor | empirical_anchor_reverse | consults_canonical
+                                    # v1.71.0+ — os tres ultimos (empirical_anchor v1.8.0+, empirical_anchor_reverse v1.8.0+,
+                                    # consults_canonical v1.10.0+) ja eram emitidos pelo engine, aceitos pelo `CHECK` do DDL
+                                    # (schemas/_graph/sqlite-schema.md#edges) e documentados no Catalogo de Tipos abaixo, mas
+                                    # faltavam nesta linha desde que nasceram. Correcao de omissao — nenhum type novo.
   source_section: string | null     # secao especifica no artefato origem que cria o edge (formato: "#nome-secao") ou null se aplica ao artefato inteiro
   target_section: string | null     # secao especifica no artefato destino apontada (formato: "#nome-secao") ou null se aplica ao artefato inteiro
   bidirectional_pair: string | null # id do edge reverso emparelhado (ex: source <-> consumer); null para edges sem reverso natural (depends_on, invalidates)
@@ -37,11 +41,17 @@ Edges materializadas eliminam navegacao artefato-por-artefato em runtime: agente
   broken_cause: artifact_not_found | section_not_found | null  # v1.67.0+ — sub-causa preenchida apenas quando status==broken (null caso contrario); ASCII. Ver "Regras de Status"
   evidence:
     discovered_in: string           # path do artefato/template/schema onde o edge foi extraido
-    discovery_kind: frontmatter | anchor_refs | inline_link | manual
+    discovery_kind: frontmatter | anchor_refs | revision_adr | inline_link | empirical_anchor | manual
+                                    # v1.71.0+ — `revision_adr` (v0.9.0+) e `empirical_anchor` (v1.8.0+) ja eram emitidos
+                                    # pelo engine e o `revision_adr` ja constava na tabela "Origens de Discovery" abaixo;
+                                    # faltavam nesta linha. Correcao de omissao — nenhum discovery_kind novo.
     raw_snippet: string | null      # [so no .db / fora do YAML enxuto v1.34.0] excerto de auditoria — tabela edge_audit
   metadata:
-    track: trunk | branch           # track ativa quando o edge foi criado
-    branch_slug: string | null      # branch_slug se track=branch
+    track: trunk | branch           # DERIVADO do PATH do artefato, nao da track ativa do rebuild. Ver "Semantica de
+                                    # `metadata.track`" abaixo. Historico: ate v1.68.0 era a track ATIVA quando o edge foi
+                                    # criado; v1.69.0+ per-anchor em empirical_anchor/_reverse; v1.71.0+ path-derivado em
+                                    # TODOS os edges de artefato nao-`core:`.
+    branch_slug: string | null      # branch_slug canonico (sem o prefixo `NNN-`) se track=branch; null se track=trunk
     notes: string | null            # [so no .db / fora do YAML enxuto v1.34.0] observacoes — tabela edge_audit
     stale_history:                  # [so no .db / fora do YAML enxuto v1.34.0] tabela edge_stale_history; brain-trend le do .db. v0.8.2+ — auditoria longitudinal de status
       first_stale_detected_at: ISO-8601 | null    # primeira run em que o edge ficou stale (nunca decai)
@@ -54,6 +64,22 @@ Edges materializadas eliminam navegacao artefato-por-artefato em runtime: agente
       total_stale_episodes: integer               # total acumulado de transicoes valid->stale
       total_broken_episodes: integer              # total acumulado de transicoes (valid|stale)->broken
 ```
+
+---
+
+## Semantica de `metadata.track` / `metadata.branch_slug` (DERIVADA — v1.71.0+)
+
+`metadata.track` **nunca** significa "a track que estava ativa quando o rebuild rodou". Significa **a qual pista o artefato de origem do edge pertence**, e e sempre **derivada de um path**. A evolucao dessa semantica aconteceu em tres degraus, e nenhum deles e removido daqui (auditoria historica):
+
+| Versao | O que carimbava | Efeito |
+|--------|-----------------|--------|
+| ate v1.68.0 | A **track ativa** do rebuild era carimbada em todo edge criado naquele run. | Um rebuild rodado em branch marcava `track: branch` ate em edges entre dois artefatos do trunk; um rebuild rodado no trunk apagava a marca de branch dos edges da branch. A dimensao nao era estavel entre runs. |
+| v1.69.0+ (Canonize 360) | `empirical_anchor` / `empirical_anchor_reverse` passam a derivar **por-anchor**: o prefixo `briefing/branches/{NNN}-{slug}/` no anchor de origem define `(branch, slug)`; sem prefixo, `(trunk, null)`. | Um mesmo `core/{tema}/` emite edges de trunk **e** de branch simultaneamente, um par por anchor. Normativo: `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1. |
+| **v1.71.0+ (Graph Integrity 360)** | **Todos os demais edges** (os de artefato do Brain, namespaces `briefing:`/`modeling:`/`gate:`/`sdd:`/...) passam a derivar `track`/`branch_slug` do **path do artefato de origem**: um `from` sob `branches/{NNN}-{slug}/` produz `(branch, slug)`; qualquer outro produz `(trunk, null)`. | A track de um edge deixa de depender de **quando** o rebuild rodou e passa a depender apenas de **onde o artefato vive** — estavel, idempotente, e finalmente igual ao que este schema e o `graph-snapshot-schema.md` sempre prometeram. |
+
+**Regra unica resultante:** `metadata.track` e funcao pura do path (do anchor, em `empirical_anchor`/`_reverse`; do `from`, nos demais). O `branch_slug` gravado e sempre o **canonico, sem o prefixo numerico** `NNN-` da pasta (`_core/BRANCH_FOLDER_NAMING.md`). Nodes `core:` seguem a mesma doutrina desde v1.69.0, derivando do rollup de `pointed_from_anchors[]` — o artefato `core/` em si permanece **GLOBAL**, nunca track-scoped.
+
+**Por que a mudanca e no engine e nao no schema:** a promessa de derivacao por path ja estava escrita aqui e no `graph-snapshot-schema.md`; o carimbo da track ativa era o desvio. A v1.71.0 fecha o drift **a favor do engine documentado**, nao do engine implementado.
 
 ---
 
@@ -122,16 +148,22 @@ Edges `empirical_anchor` apontam de artefatos do Brain para artefatos `core/{tem
 - **`metadata`** ganha 4 campos novos especificos:
   ```yaml
   metadata:
-    track: trunk | branch
-    branch_slug: string | null
+    track: trunk | branch                                  # v1.69.0+ — DERIVADO POR-ANCHOR (prefixo `briefing/branches/{NNN}-{slug}/`)
+    branch_slug: string | null                             # v1.69.0+ — slug canonico do anchor, sem o prefixo `NNN-`
     notes: string | null
     stale_history: ... (igual aos outros edges)
     # NOVOS v1.8.0+ (apenas em empirical_anchor):
     core_artifact_briefing_version_at_last_update: string  # lido do header do core
-    briefing_version_current: string                       # snapshot da versao do briefing no rebuild
+    briefing_version_current: string                       # versao de referencia do anchor: do branch-briefing num anchor de
+                                                           # branch (v1.69.0+), do trunk num anchor de trunk (ou fallback)
     drift_detected: bool                                   # true se drift > threshold low
-    drift_magnitude: string | null                         # textual: "2 minor behind, 14 days"
-    drift_severity: enum | null                            # info | medium | high | critical
+    drift_magnitude: string | null                         # textual, PURAMENTE version-based: "1 minor + 2 patches behind"
+                                                           # v1.71.0+ — o eixo de DIAS foi removido deste exemplo: ele nunca
+                                                           # foi materializado. A view `v_core_drift` o exclui explicitamente e
+                                                           # a doutrina v1.64.0 trata wall-clock como overlay de LEITURA do
+                                                           # consumidor. Quem quiser escalar por tempo deriva de
+                                                           # `node_core_meta.last_updated_at` (no `.db`) na leitura.
+    drift_severity: enum | null                            # info | medium | high | critical (version-based)
   ```
 
 Materializacao bidirecional:
@@ -239,7 +271,8 @@ Edges `consults_canonical` apontam de artefatos do Brain (lentes de modelagem ou
 2. **Type pertence ao catalogo.** Edges com `type` fora da lista acima sao rejeitados pelo brain-map e logados como `unknown_edge_type` no relatorio.
 3. **bidirectional_pair quando aplicavel.** Edges com reverso natural (`source/consumer`, `covers/tested_by`, `domain_ref/consumer`, etc.) devem ter `bidirectional_pair` preenchido apontando para o id do par. Edges 1-via (`depends_on`, `invalidates`, `supersedes`, `derived_from`) tem `bidirectional_pair: null`. **Edges simetricos (`sibling_of`)** tem `bidirectional_pair` apontando para o gemeo simetrico (par-A → par-B + par-B → par-A); cada lado e edge proprio com mesmo type, e brain-map gera ambos atomicamente.
 4. **id determinista.** O `id` e derivado por hash estavel (sha256 truncado a 12 chars). **A partir de v0.11.0**, quando ambos `from_node_id` e `to_node_id` sao resolviveis, o hash usa `"{from_node_id}|{to_node_id}|{type}|{source_section}"` (estavel a renomeacoes/movimentacoes). Quando um dos node_ids e null (artefato sem frontmatter `id`), fallback para `"{from}|{to}|{type}|{source_section}"` (formato pre-0.11). Mesmo input semantico -> mesmo id (idempotencia entre rebuilds e resiliencia a renomeacoes).
-5. **Track-aware.** Em modo `active_track.type=branch`, edges criados a partir de artefatos de branch carregam `metadata.track=branch` e `metadata.branch_slug=...`. Em leitura comparativa, edges de branch sombreiam edges de trunk com mesmo `(from, to, type)`.
+   - **Re-hash unico em v1.71.0+ (edges de artefato de BRANCH).** Como o `node_id` de artefato de branch ganha o sufixo `@{branch_slug}` (ver `graph-snapshot-schema.md#node_index`), o input do hash muda para esses edges e **os ids deles sao recalculados na primeira rebuild pos-upgrade**. E deterministico e nao-recorrente: **um** `/brain-map rebuild` resolve, e a partir dai o id volta a ser estavel. Edges de trunk sao **inalterados** (o `node_id` de trunk nao ganha sufixo). O que muda de verdade nao e o id — e o fato de que, antes de v1.71.0, o edge de branch frequentemente **nem tinha** `from_node_id`/`to_node_id` resolvivel (colisao de node_id fazia o trunk sobrescrever a branch no `node_index`, deixando `None` nos ids do lado da branch) e caia no fallback path-based. O `created_at` do edge antigo nao e recuperado para o id novo — trata-se do mesmo edge semantico reindexado, e o diff de uma rebuild e o registro auditavel disso.
+5. **Track-aware — derivacao por PATH (v1.71.0+), nao carimbo da track ativa.** `metadata.track`/`metadata.branch_slug` de um edge sao **derivados do path** do artefato que o originou: `from` (ou o anchor, nos `empirical_anchor`/`_reverse` desde v1.69.0) sob `branches/{NNN}-{slug}/` produz `(branch, slug-canonico)`; qualquer outro path produz `(trunk, null)`. Ate v1.68.0 o engine carimbava a track **ativa do rebuild** em todo edge — o que fazia a mesma aresta oscilar entre `trunk` e `branch` conforme a track em que a rebuild rodasse. A v1.71.0 fecha esse drift **a favor da derivacao ja prometida por este schema**. Ver a tabela em "Semantica de `metadata.track`" acima. Em leitura comparativa, edges de branch continuam sombreando edges de trunk com mesmo `(from, to, type)` — e a diferenca agora e que esse sombreamento e **estavel entre runs**, condicao para o skip rule de `agents/transversal/brain-map.md` e para o `canonical_divergences_index` funcionarem.
 6. **Sem auto-edge.** `from == to` e proibido (loop de auto-referencia).
 7. **Idempotente.** Re-rodar brain-map sobre o mesmo estado do Brain produz o mesmo conjunto de edges (mesmo ids, mesmos status). Diferenca entre runs = sinal de mudanca real.
 
@@ -253,9 +286,12 @@ Edges `consults_canonical` apontam de artefatos do Brain (lentes de modelagem ou
 | `anchor_refs`   | blocos YAML `anchor_refs:` em delivery-cut, slice-spec, task, impl-plan                  |
 | `revision_adr`  | campo `canonical_adr_invalidated:` em ADR com `branch_mode: reopen` (v0.9.0+) — emite edge tipado `invalidates` automaticamente |
 | `inline_link`   | links markdown `[texto]({path}#secao)` dentro do corpo de artefatos do Brain             |
+| `empirical_anchor` | **(v1.8.0+, documentado aqui em v1.71.0+)** header canonico de `core/{tema}/*.md` com `pointed_from_briefing: true` — cada entrada de `pointed_from_anchors[]` emite o par `empirical_anchor` (forward) + `empirical_anchor_reverse`. Nao vem do frontmatter do artefato do Brain, e sim do header do `core/`, por isso e origem propria. |
 | `manual`        | edges adicionados via skill/agente (ex: `depends_on` declarado em ADR)                   |
 
 Brain-map prioriza nesta ordem (de maior para menor precedencia: `frontmatter` > `anchor_refs` > `revision_adr` > `inline_link` > `manual`); um mesmo edge descoberto por multiplas fontes mantem `discovery_kind` da fonte de maior precedencia. Em particular, edge `invalidates` descoberto via `revision_adr` deduplica eventual entrada manual em `manual_edges[]` apontando para o mesmo ADR canonico.
+
+**Nota v1.71.0+ sobre `empirical_anchor` na escada de precedencia:** `empirical_anchor` **nao participa** dessa escada — o engine o resolve com precedencia mais baixa que `manual` (default do lookup). Na pratica isso e inocuo: os tipos `empirical_anchor`/`empirical_anchor_reverse` so sao produzidos por essa origem, entao nao ha colisao de origem a desempatar. Documentado por honestidade de schema, nao como comportamento a mudar.
 
 ---
 

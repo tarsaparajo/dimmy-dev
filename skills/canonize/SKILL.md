@@ -384,12 +384,12 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
    - `empirical_anchor` forward: `briefing/parts/{file}.md#secao -> core/compliance/{doc}.md`.
    - `empirical_anchor_reverse` back-link via `pointed_from_anchors[]`.
    - `references` edges de `lens-20-governance` (primaria) + lentes 28/16/3/26/29 -> `core/compliance/*` (quando a lente consome o dominio).
-4. **Sincronia bilateral** identica a `core/security/` e `core/devops/`.
+4. **Sincronia bilateral** identica aos demais topics transversais.
 5. **Status do `enrichment_status` muda para `canonized`** automaticamente; headers ganham `pointed_from_briefing: true`.
 6. **Lente 20 (Governance) consome obrigatoriamente** apos canonizacao — finding `compliance_canonical_not_consulted` severidade `critical` se ignorar. A Lente 20 e o **lar de modelagem** da conformidade: modela cada obrigacao contra os frameworks (controle -> requisito), usando o `dono downstream` do `_obligation-register.md` como semente do RACI e a `evidencia exigida` como semente da cadencia de auditoria.
 7. **Fronteira canonica com `core/security/` (v1.68.0+).** Os dois substratos coexistem sem sobreposicao e podem ser canonizados juntos: `core/compliance/` carrega **A OBRIGACAO** (o QUE cada regime exige), `core/security/` Domain 11 carrega **A MECANICA DE PROTECAO** (o COMO). Apos a canonizacao do compliance, o `briefing-security` passa a minerar as jurisdicoes e regimes de `_posture-decisions.md` (C1) + `_regime-map.md` no seu pre-gate S1. A **autoria** do texto legal exigido permanece da familia F4 do `content-writing-protocol` (human-gate obrigatorio) — canonizar a obrigacao nao escreve o texto.
 8. **Doutrina foresight-gap-nao-silenciado:** identica a `/security` — a canonizacao NAO silencia gaps P0 de foresight regulatorio nao-cravados (tipicamente um regime setorial inteiro recem-descoberto); eles fecham via modelagem (Lente 20/28/16) -> propagacao ao briefing -> so entao re-stamp.
-9. **Obrigacao sem dono downstream bloqueia a canonizacao util.** Se o `_obligation-register.md` carrega obrigacao sem `dono downstream`, emitir o warning `unowned_compliance_obligation` (severidade `high`) antes de canonizar — sem dono, a obrigacao nao chega a implementacao.
+9. **Obrigacao sem dono downstream bloqueia a canonizacao util.** Se o `_obligation-register.md` carrega obrigacao sem `dono downstream`, emitir o warning `unowned_compliance_obligation` (severidade `high`; `critical` quando a obrigacao e P0) antes de canonizar — sem dono, a obrigacao nao chega a implementacao. O mesmo finding e emitido pelo `spec-reviewer` (§5.12.1) no spec-time e vira bloqueio de go-live no `/readiness launch` (`launch_compliance_obligation_unowned`).
 
 ### Canonization especifica de `core/devops/` (v1.44.0+)
 
@@ -406,7 +406,7 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
    - `empirical_anchor` forward: `briefing/parts/{file}.md#secao -> core/devops/{doc}.md`.
    - `empirical_anchor_reverse` back-link via `pointed_from_anchors[]`.
    - `references` edges de `lens-23-platform` + `lens-25-release` (primarias) + lentes 17/19/13/22/32 -> `core/devops/*` (quando a lente consome o dominio).
-4. **Sincronia bilateral** identica a `core/harness/`, `core/system-planes/` e `core/security/`.
+4. **Sincronia bilateral** identica aos demais topics transversais.
 5. **Status do `enrichment_status` muda para `canonized`** automaticamente; headers ganham `pointed_from_briefing: true`.
 6. **Lentes 23 (Platform) e 25 (Release) consomem obrigatoriamente** apos canonizacao — finding `devops_canonical_not_consulted` severidade `critical` se ignorar.
 7. **Sinal para o Stack Gate:** o anexo `_platform-signals.md` canonizado torna-se **sinal consultavel pelo `gate-stack`** (Onda 7-8) — nao-vinculante (`binding_status: non_binding_signal`). A coluna `signal_class` governa a semantica: `operator_selected` vira sugestao primaria/recomendacao default do gate (so diverge por contrariedade explicita do operador); `mentioned` e entrada ponderada. O corpo dos dominios permanece agnostico de stack por desenho.
@@ -427,7 +427,7 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
    - `empirical_anchor` forward: `briefing/parts/{file}.md#secao -> core/data-vision/{doc}.md`.
    - `empirical_anchor_reverse` back-link via `pointed_from_anchors[]`.
    - `references` edges de `lens-03-data` + `lens-26-analytics` (primarias) + lentes 11/19/21/28/31/9/12 -> `core/data-vision/*` (quando a lente consome o dominio).
-4. **Sincronia bilateral** identica a `core/harness/`, `core/system-planes/`, `core/security/` e `core/devops/`.
+4. **Sincronia bilateral** identica aos demais topics transversais.
 5. **Status do `enrichment_status` muda para `canonized`** automaticamente; headers ganham `pointed_from_briefing: true`.
 6. **Lentes 3 (Data) e 26 (Analytics) consomem obrigatoriamente** apos canonizacao — finding `data_vision_canonical_not_consulted` severidade `critical` se ignorar.
 7. **Contrato de fronteira (`_boundary-map.md`):** a canonizacao preserva o mapa de fronteiras — data-vision declara postura, os donos downstream (Lente 3/26/11, harness Memory + planes ⑥⑬, devops D11, security D1/D11, Lente 19/21/28) materializam. Nao ha duplicacao; a canonizacao nao transfere ownership.

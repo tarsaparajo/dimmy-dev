@@ -175,22 +175,32 @@ Fornece visibilidade sobre artefatos `core/{tema}/*.md` apontados pelo briefing 
 ```yaml
 core_drift_gaps:
   - edge_id: string                                       # id do edge empirical_anchor
-    briefing_section: string                              # secao do briefing que aponta
+    briefing_section: string                              # secao do briefing que aponta (= core_drift_index[].from_section)
     core_artifact: string                                 # path do artefato core/
     core_artifact_id: string                              # core:cd-{tema}-{slug}
-    briefing_version_current: string                      # ex: "0.13.2"
+    track: trunk | branch                                 # v1.71.0+ — do core_drift_index[].track (DERIVADO POR-ANCHOR)
+    branch_slug: string | null                            # v1.71.0+ — slug canonico (sem prefixo NNN-) ou null no trunk
+    briefing_version_current: string                      # ex: "0.13.2" — num anchor de branch, a versao do BRANCH-BRIEFING
     core_briefing_version_at_last_update: string          # ex: "0.12.0"
-    drift_magnitude_version: string                       # "1 minor + 2 patches behind"
-    drift_magnitude_days: integer
-    severity: info | medium | high | critical             # info: 1 patch; medium: 1 minor OU 7+ dias; high: 2+ minor OU 30+ dias; critical: 1 major
+    drift_magnitude: string                               # v1.71.0+ — nome real do campo emitido. Textual, version-based:
+                                                          # "1 minor + 2 patches behind". Antes chamado aqui de
+                                                          # `drift_magnitude_version`, nome que o grafo nunca emitiu.
+    severity: info | medium | high | critical             # PURAMENTE version-based: info = 1 patch; medium = 1 minor;
+                                                          # high = 2+ minor; critical = 1 major. Thresholds sobrescritiveis
+                                                          # por eixo em metadata.yaml#core_drift_thresholds.
     recommendation: string
     blocking: false                                       # core_drift NUNCA bloqueia avanco — alerta
 ```
 
+> **Alinhamento de campos ao grafo (v1.71.0+).** Este bloco declarava `drift_magnitude_version` e **`drift_magnitude_days`**. O grafo emite **`drift_magnitude`** (um so campo, textual, version-based) e **nunca materializou eixo de dias**: a view `v_core_drift` o exclui explicitamente, e desde a doutrina v1.64.0 wall-clock e **overlay de LEITURA do consumidor**, nao dado do snapshot (materializa-lo apodreceria a idempotencia do golden). Consequencias: (a) `drift_magnitude_version` foi renomeado para `drift_magnitude`; (b) `drift_magnitude_days` foi **removido** — ler esse campo do `index.yaml` sempre devolveu vazio; (c) a escada de severidade acima perdeu as clausulas por tempo ("OU 7+ dias" / "OU 30+ dias"), que descreviam um `max(versao, tempo)` que o engine nunca computou. **Se o operador quiser mesmo escalar por tempo,** o gap-radar pode deriva-lo na leitura a partir de `node_core_meta.last_updated_at` (no `.db`) e declarar o resultado como overlay explicito — nunca apresenta-lo como campo do snapshot.
+
+> **Dimensao de track (v1.71.0+).** `core_drift_index[]` carrega `track`/`branch_slug` **derivados por-anchor** desde v1.69.0, e este relatorio nao os propagava — um drift ancorado numa branch aparecia indistinguivel de um drift do trunk, embora as duas comparacoes usem reguas de versao diferentes (um anchor de branch compara contra a versao do `branch-briefing.md` daquela branch; um anchor de trunk, contra a do `briefing.md`). Com os dois campos propagados, o operador ve **de qual pista** vem cada drift, e o mesmo `core/{tema}/` pode legitimamente produzir duas entradas — uma de trunk e uma de branch, com versoes correntes diferentes. Ao apresentar, qualificar sempre: entrada com `track: branch` menciona o `branch_slug`.
+
 **Politica:**
 - Findings `core_drift` **NUNCA** sao bloqueantes (`blocking: false` sempre).
 - Severidade `info` apenas em modo verboso; `medium+` no resumo principal.
-- Decisao humana: atualizar `core/` para refletir briefing atual, OU rodar `/ingest --from-core` para absorver delta do core no briefing.
+- Decisao humana: atualizar `core/` para refletir briefing atual, OU rodar `/canonize` (alias historico `/ingest --from-core`) para absorver delta do core no briefing.
+- Num finding com `track: branch`, a acao recomendada atualiza o **`branch-briefing.md` daquela branch**, nao o briefing do trunk.
 
 ### 7.1 `_strategic/` EXCLUIDO (v1.24.0+)
 

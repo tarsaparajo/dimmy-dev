@@ -87,7 +87,7 @@ Ler dos arquivos do snapshot:
 - `_graph/index.yaml` — `forward_index`, `reverse_index`, `brokenness_index.{valid,stale,broken}`, `edges_by_type`, `orphan_artifacts`, `canonical_divergences_index.shadowed_in_branch`.
 
 Filtrar por track:
-- Se `active_track.type=trunk`: considerar arestas com `metadata.track == trunk` ou ausente (legado).
+- Se ` (v1.71.0+ — antes declarado sem produtor)active_track.type=trunk`: considerar arestas com `metadata.track == trunk` ou ausente (legado).
 - Se `active_track.type=branch`: considerar arestas com `metadata.track == "branches/<slug>"` **e** trunk como canonico (fallback esparso). Nao cruzar para outras branches (Princípio 11).
 
 Capturar:

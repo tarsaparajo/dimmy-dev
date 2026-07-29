@@ -353,6 +353,10 @@ def build_manifest(p, mode):
     roadmap = substitute(read_template("brain/roadmap.md"), kebab, "brain/roadmap.md")
 
     # -- seeds do _graph (templates novos) --
+    # v1.71.0: os dois seeds espelham o emissor canonico do grafo
+    # (`hooks/brain_rebuild.py#_emit_header_lines` + `#INDEX_CONTRACT_KEYS`) — ver o
+    # bloco de contrato no topo de cada template. `verify_graph_seeds()` reafirma o
+    # espelhamento a cada render lendo o contrato do proprio motor.
     graph_map = dict(kebab)
     graph_map["run-id"] = f"init-{ts}"
     edges = substitute(read_template("brain/graph-edges.yaml"), graph_map, "brain/graph-edges.yaml")
@@ -407,6 +411,83 @@ def sweep_placeholders(files):
     return findings
 
 
+INDEX_CONTRACT_RE = re.compile(r"INDEX_CONTRACT_KEYS\s*=\s*\((.*?)\)", re.DOTALL)
+SCHEMA_VERSION_RE = re.compile(r'(?m)^SCHEMA_VERSION\s*=\s*"([^"]+)"')
+SEED_SCHEMA_VERSION_RE = re.compile(r'(?m)^schema_version\s*:\s*"([^"]+)"')
+
+
+def engine_index_contract():
+    """(chaves_do_contrato, schema_version) lidos de `hooks/brain_rebuild.py` — o
+    EMISSOR canonico dos snapshots do grafo (v1.71.0+).
+
+    Leitura por REGEX, nao por `import`: os seeds continuam sendo TEMPLATES
+    literais (o `check` permanece um byte-compare deterministico e o /init nao passa
+    a depender do motor de 139 KB para renderizar). O que se deriva do contrato e a
+    VERIFICACAO, nao o conteudo — assim a divergencia vira falha mecanica em vez de
+    comentario que ninguem le. Degrada para `(None, None)` quando o motor esta
+    ausente/ilegivel: guarda-corpo nunca vira bloqueio espurio.
+    """
+    try:
+        with open(os.path.join(ROOT, "hooks", "brain_rebuild.py"),
+                  encoding="utf-8", errors="replace") as f:
+            src = f.read()
+    except OSError:
+        return (None, None)
+    m = INDEX_CONTRACT_RE.search(src)
+    keys = None
+    if m:
+        keys = [k for k in re.findall(r'"([a-z_]+)"', m.group(1))]
+        keys = keys or None
+    sv = SCHEMA_VERSION_RE.search(src)
+    return (keys, sv.group(1) if sv else None)
+
+
+def verify_graph_seeds(index_text, edges_text):
+    """Afirma que os seeds do `_graph/` nascem conformes ao contrato do emissor.
+
+    Retorna `(findings, warnings)`. FINDING (bloqueia o render, exit 4):
+      - chave de `INDEX_CONTRACT_KEYS` ausente no corpo do seed do index;
+      - `schema_version` ausente em qualquer um dos dois seeds;
+      - `schema_version` divergente ENTRE os dois seeds (e o proprio
+        `schema_version_mismatch` critical do schema, nascendo no /init).
+    WARNING (nao bloqueia): `schema_version` do seed != `SCHEMA_VERSION` do motor —
+    estado transitorio legitimo durante um bump de release, mas visivel.
+
+    Contraparte dos comentarios de referencia cruzada em
+    `templates/brain/graph-index.yaml` e `templates/brain/graph-edges.yaml`.
+    """
+    findings, warnings = [], []
+    idx_sv = SEED_SCHEMA_VERSION_RE.search(index_text)
+    edg_sv = SEED_SCHEMA_VERSION_RE.search(edges_text)
+    if not idx_sv:
+        findings.append("templates/brain/graph-index.yaml sem `schema_version` "
+                        "(obrigatorio em schemas/_graph/graph-snapshot-schema.md)")
+    if not edg_sv:
+        findings.append("templates/brain/graph-edges.yaml sem `schema_version` "
+                        "(obrigatorio em schemas/_graph/graph-snapshot-schema.md)")
+    if idx_sv and edg_sv and idx_sv.group(1) != edg_sv.group(1):
+        findings.append(
+            f"seeds do _graph com schema_version divergente (index={idx_sv.group(1)} "
+            f"vs edges={edg_sv.group(1)}) — schema_version_mismatch por construcao")
+
+    keys, engine_sv = engine_index_contract()
+    if keys:
+        body = index_text.split("\n---\n")[-1]
+        present = set(re.findall(r"(?m)^([a-z_]+)\s*:", body))
+        missing = [k for k in keys if k not in present]
+        if missing:
+            findings.append(
+                "templates/brain/graph-index.yaml sem chave(s) do contrato "
+                f"{missing} — o emissor `hooks/brain_rebuild.py#INDEX_CONTRACT_KEYS` "
+                "as declara; seed e projecao tem que espelhar")
+    if engine_sv and idx_sv and engine_sv != idx_sv.group(1):
+        warnings.append(
+            f"seeds do _graph em schema_version {idx_sv.group(1)} enquanto "
+            f"hooks/brain_rebuild.py#SCHEMA_VERSION esta em {engine_sv} — "
+            "alinhar antes de fechar a release")
+    return findings, warnings
+
+
 def verify_metadata(meta_text, p):
     findings = []
     for needle in ("active_track:", "type: trunk", "tracks:", "current_phase: briefing",
@@ -457,8 +538,14 @@ def run_render(p, project_root, apply):
     slug = p["project_slug"]
 
     findings = sweep_placeholders(files)
-    meta_text = dict(files)[f"{slug}-brain/metadata.yaml"]
-    findings += verify_metadata(meta_text, p)
+    fmap = dict(files)
+    findings += verify_metadata(fmap[f"{slug}-brain/metadata.yaml"], p)
+    seed_findings, seed_warnings = verify_graph_seeds(
+        fmap[f"{slug}-brain/_graph/index.yaml"],
+        fmap[f"{slug}-brain/_graph/edges.yaml"])
+    findings += seed_findings
+    for w in seed_warnings:
+        print(f"[render_init] AVISO: {w}", file=sys.stderr)
     if findings:
         for f in findings:
             print(f"[render_init] FALHA-VERIFICACAO: {f}", file=sys.stderr)

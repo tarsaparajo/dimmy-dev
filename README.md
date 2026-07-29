@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.69.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.71.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -35,7 +35,7 @@ Briefing → Modeling (9 ondas + 2 gates) → SDD → Implementing → Evolving
 
 | Fase | O que faz | Agentes |
 |------|-----------|---------|
-| **Briefing** | Captura a visão do produto + auditoria de profundidade (`/deepen`) + capacidades transversais (Product/Architecture Vision, **Solution Design**, **Component Orchestration**, Harness, System Planes, Data Vision, DevOps, Security, grupo de Design) + loops de crítica/completude (Product/Architecture Tribunal, Completeness Audit) + deliberação sob medida (Council). | 23 |
+| **Briefing** | Captura a visão do produto + auditoria de profundidade (`/deepen`) + capacidades transversais (Product/Architecture Vision, **Solution Design**, **Component Orchestration**, Harness, System Planes, Data Vision, DevOps, **Compliance**, Security, grupo de Design) + loops de crítica/completude (Product/Architecture Tribunal, Completeness Audit) + deliberação sob medida (Council). | 24 |
 | **Modeling** | 32 lentes em 9 ondas + 2 decision gates. | 37 |
 | **SDD** | Spec-Driven Development: specs, planos, tasks. | 4 |
 | **Implementing** | Execução test-first (TDD) + Eval-Driven Development (EDD) + materialização de entrega (DevOps). | 7 |
@@ -162,12 +162,12 @@ Toda verdade que o código será cobrado entra já no tempo de spec — direçã
 
 | Tipo | Quantidade | Localização |
 |------|-----------|------------|
-| Agentes | **86** | `agents/` |
-| Skills | **95** | `skills/` |
-| Schemas | **82** | `schemas/` |
-| Templates | 60 | `templates/` |
-| Migrations | **68** | `migrations/` |
-| Core | 23 | `_core/` |
+| Agentes | **92** | `agents/` |
+| Skills | **121** | `skills/` |
+| Schemas | **92** | `schemas/` |
+| Templates | 83 | `templates/` (arquivos `.md`) |
+| Migrations | **87** | `migrations/` |
+| Core | 28 | `_core/` (arquivos `.md` na raiz) |
 | Manifests | 2 | `manifests/` |
 | Providers | 4 | `providers/` |
 

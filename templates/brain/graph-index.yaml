@@ -3,25 +3,44 @@
 # Schema: schemas/_graph/graph-snapshot-schema.md
 # Renderizado por hooks/render_init.py (v1.40.0+). O /brain-map rebuild substitui
 # integralmente este seed pela projecao read-only do brain.db (run_id concreto).
+#
+# CONTRATO (v1.71.0+) — este seed espelha UMA A UMA a saida do emissor canonico
+# `hooks/brain_rebuild.py`: o cabecalho vem de `#_emit_header_lines(kind="index")`
+# e as chaves top-level do corpo vem de `#INDEX_CONTRACT_KEYS` / `#emit_index_yaml`
+# (com as formas vazias que o proprio emissor usa: `{}` para mapas, `[]` para listas).
+# Ate v1.70.0 o seed era pre-v1.34.0: sem `schema_version` (um consumidor que le o
+# valor no init disparava `schema_version_mismatch` — critical, bloqueante — num
+# projeto recem-`/init`'d), com nomes de campo divergentes (`run_id`), com chaves
+# que o motor nunca emite (`nodes`, `brokenness_index.valid`, `auto_migrated_anchors`,
+# `node_renames`) e SEM 5 chaves do contrato.
+# GUARDA-CORPO: `hooks/render_init.py#verify_graph_seeds` reafirma esse espelhamento
+# a cada render, lendo `INDEX_CONTRACT_KEYS` do proprio motor — se o motor ganhar
+# chave nova e este template nao acompanhar, o /init falha nomeando os dois arquivos.
 ---
-run_id: "{run-id}"
+schema_version: "1.6"
+generator: project-init      # o rebuild reescreve para `brain-map`
+project_slug: "{project-slug}"
 generated_at: "{ISO-8601}"
 generated_by: project-init
-nodes: []
+generator_run_id: "{run-id}"
+source_snapshot: "_graph/edges.yaml"
+---
+
 node_index: {}
 forward_index: {}
 reverse_index: {}
 brokenness_index:
-  valid: []
   stale: []
   broken: []
+edges_by_type: {}
 orphan_artifacts: []
+cohesive_sets: {}
+canonical_divergences_index:
+  shadowed_in_branch: []
 stale_transitions: []
 broken_transitions: []
 resolved_transitions: []
-canonical_divergences_index:
-  shadowed_in_branch: []
-edges_by_type: {}
-auto_migrated_anchors: []
-node_renames: []
----
+core_drift_index: []
+core_index: []
+lens_portal_consultation_index: {}
+dependency_cycles: []

@@ -127,7 +127,7 @@ Reproduzidas da skill `skills/compliance-domains/SKILL.md` §4.
 1. **Header canonico obrigatorio** em todo arquivo.
 2. **`domain_id` consistente com o catalogo de 12** (ou `null` para os 4 globais). Renomeacao = drift.
 3. **Cada obrigacao marcada `[declarado|foresight, P0/P1/P2]`.** Sem tag = finding `compliance_obligation_untagged` (medium).
-4. **Cada obrigacao com dono downstream declarado.** Obrigacao orfa = finding `unowned_compliance_obligation` (high) — e lacuna, nao registro.
+4. **Cada obrigacao com dono downstream declarado.** Obrigacao orfa = finding `unowned_compliance_obligation` (`high`; `critical` quando a obrigacao e P0) — e lacuna, nao registro.
 5. **`applicability_status: not_applicable` exige justificativa** no corpo, e — quando houver — o limiar futuro que ativaria o dominio.
 6. **`pointed_from_briefing: true` so apos `/canonize core/compliance/`.** Edicao manual = `unauthorized_canonization` (critical), conforme `skills/canonize/SKILL.md`.
 7. **Doutrina foresight-gap:** P0 `foresight` nao silenciado por re-stamp; `silence_canonization_alert` permanece `false` ate a modelagem cobrir o gap e propaga-lo ao briefing. Apagar P0 foresight aberto = `foresight_gap_silenced` (critical).

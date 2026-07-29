@@ -123,13 +123,15 @@ Coletar e exibir:
   - Presente: exibir `Profundidade (/deepen): auditada em {last_run_at} | P0 aberto: {open_p0} | total aberto: {open_total} | eixos deferidos ao DAG: {len(deferred_axes)}`. Se `open_p0 > 0`, marcar enfatico — ha decisao de produto aberta que a modelagem propagaria como suposicao (sugerir `/deepen resolve`).
 - **Drift `core_drift_index` ativo (v1.8.0+)** — ler `{slug}-brain/_graph/index.yaml#core_drift_index[]`:
   - Vazio: ok (zero drift)
-  - Nao-vazio: contar por severidade e exibir resumo:
+  - Nao-vazio: contar por severidade **e por track** (v1.71.0+ — cada entrada carrega `track`/`branch_slug` derivados por-anchor desde v1.69.0; um mesmo `core/{tema}/` pode aparecer duas vezes, uma por pista, com versoes correntes diferentes) e exibir resumo:
     ```
-    Drift Brain x core/: {N total} entradas
+    Drift Brain x core/: {N total} entradas ({N} trunk, {N} branch)
     Design Group: {resumo de /design status — product-defense/brand/wireframes/art-direction: ausente|em progresso|completo|canonizado} (v1.41.0+)
       critical: {N}  high: {N}  medium: {N}  info: {N}
-    Acao sugerida: rodar /radar para detalhes ou /ingest --from-core para absorver delta.
+      por branch: {slug}: {N}  ...        # so quando ha entradas com track: branch
+    Acao sugerida: rodar /radar para detalhes ou /canonize para absorver delta.
     ```
+  - A severidade e **puramente version-based** (v1.71.0+): o campo emitido e `drift_magnitude` (unico, textual — ex.: `"1 minor + 2 patches behind"`); **nao ha** `drift_magnitude_days` nem escalada por tempo. Nao exibir idade em dias como se viesse do snapshot.
 
 7.1. **Estado de heartbeat de sessao (v1.4.1+, fechamento contratual de SESSION_HEARTBEAT_PROTOCOL §8).** Ler `{brain}/_graph/.session-heartbeat.yaml` se existir:
    - Se ausente: campo `heartbeat: null` no relatorio (nao ha sessao registrada — primeiro uso do projeto ou pre-v1.3.1).

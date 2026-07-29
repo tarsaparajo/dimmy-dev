@@ -1,11 +1,35 @@
 # Template: seed do _graph/edges.yaml (cabecalho minimo pre-primeiro-rebuild)
 # Localizacao: {project-slug}-brain/_graph/edges.yaml
-# Schema: schemas/_graph/edge-schema.md
+# Schema: schemas/_graph/edge-schema.md + schemas/_graph/graph-snapshot-schema.md
 # Renderizado por hooks/render_init.py (v1.40.0+). O /brain-map rebuild substitui
 # integralmente este seed pela projecao read-only do brain.db (run_id concreto).
+#
+# CONTRATO (v1.71.0+) — mesmo tratamento do seed irmao `graph-index.yaml`: o
+# cabecalho espelha `hooks/brain_rebuild.py#_emit_header_lines(kind="edges")`
+# (`schema_version` + `generator` + `project_slug` + `generated_at` + `generated_by`
+# + `generator_run_id` + `active_track` + `totals`), em vez do antigo `run_id` solto
+# e sem `schema_version`. `schema_version` DEVE ser identico ao do `index.yaml`:
+# consumidor que detecta divergencia entre os dois reporta `schema_version_mismatch`
+# (critical, bloqueante). `hooks/render_init.py#verify_graph_seeds` afirma isso a
+# cada render.
 ---
-run_id: "{run-id}"
+schema_version: "1.6"
+generator: project-init      # o rebuild reescreve para `brain-map`
+project_slug: "{project-slug}"
 generated_at: "{ISO-8601}"
 generated_by: project-init
-edges: []
+generator_run_id: "{run-id}"
+active_track:
+  type: trunk
+  branch_slug: null
+totals:
+  edges_total: 0
+  edges_by_type: {}
+  edges_by_status:
+    valid: 0
+    stale: 0
+    broken: 0
+  artifacts_indexed: 0
 ---
+
+edges: []

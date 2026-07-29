@@ -522,7 +522,7 @@ Alem dos arquetipos A-M (que cobrem temas empiricos genericos), v1.21.0 introduz
 
 **Lentes consumidoras primarias:** Lente 20 (Governance) — Onda 1, o **lar de modelagem** da conformidade. Secundarias: Lentes 28 (Privacy), 16 (Risks), 3 (Data), 26 (Analytics), 29 (Content).
 
-**Canonization:** `/canonize core/compliance/` ou `/canonize core/compliance/{domain}.md`. **Doutrina foresight-gap-nao-silenciado:** a canonizacao NAO marca como resolvidos os gaps P0 de foresight regulatorio ainda nao cravados no briefing (tipicamente um regime setorial inteiro recem-descoberto) — fecham via modelagem (Lente 20/28/16) -> propagacao ao briefing -> so entao re-stamp. **Guard adicional:** obrigacao sem `dono downstream` no `_obligation-register.md` dispara `unowned_compliance_obligation` (severidade `high`) antes de canonizar.
+**Canonization:** `/canonize core/compliance/` ou `/canonize core/compliance/{domain}.md`. **Doutrina foresight-gap-nao-silenciado:** a canonizacao NAO marca como resolvidos os gaps P0 de foresight regulatorio ainda nao cravados no briefing (tipicamente um regime setorial inteiro recem-descoberto) — fecham via modelagem (Lente 20/28/16) -> propagacao ao briefing -> so entao re-stamp. **Guard adicional:** obrigacao sem `dono downstream` no `_obligation-register.md` dispara `unowned_compliance_obligation` (severidade `high`; `critical` quando a obrigacao e P0) antes de canonizar.
 
 **Fronteira canonica.** `/compliance` descreve **A OBRIGACAO** (o QUE cada regime exige deste produto, com dono downstream e evidencia exigida); o Domain 11 do `/security`, re-escopado em v1.68.0, carrega **A MECANICA DE PROTECAO** (o COMO); a Lente 20 **MODELA** a conformidade contra os frameworks (controle -> requisito, RACI, cadencia de auditoria, prova); a **autoria** do texto legal exigido e da familia F4 do `content-writing-protocol` (human-gate obrigatorio); e o `/strategic-map` "compliance map" segue como camada agnostica ao projeto. O `_obligation-register.md` e o contrato anti-duplicacao — obrigacao sem dono e lacuna, nao registro.
 
@@ -653,10 +653,10 @@ Quatro `canonical_topic` dedicados formam o **grupo transversal de Design** — 
 
 | Aspecto | Arquetipos A-M | Canonical Topics dedicados (v1.21.0+) |
 |---------|---------------|---------------------------------------|
-| Pasta | `core/{tema-livre}/` | `core/harness/`, `core/system-planes/`, `core/security/` + grupo de Design (`product-defense/`, `brand/`, `wireframes/`, `art-direction/`) — fixos |
+| Pasta | `core/{tema-livre}/` | Pastas de nome FIXO — o registro canonico e `_core/CORE_FOLDER_PROTOCOL.md` (secao "Pastas canonicas de nome fixo"), nao esta tabela: enumerar aqui produz drift a cada capacidade nova |
 | Estrutura interna | Operador define | Fixa por schema canonico |
-| Agente materializador | `briefing-ingest --from-core` ou criacao manual | `briefing-harness`, `briefing-system-planes` ou `briefing-security` |
-| Skill protocolar | Nenhuma (arquetipo e guia) | `harness-9-dimensions`, `harness-integration-planes` ou `security-domains` |
+| Agente materializador | `briefing-ingest --from-core` ou criacao manual | Agente dedicado por topico — declarado na subsecao do topico neste mesmo protocolo (secao "Canonical Topics dedicados") |
+| Skill protocolar | Nenhuma (arquetipo e guia) | Skill protocolar dedicada por topico (taxonomia + protocolo de producao quando existe) — declarada na subsecao do topico |
 | Lentes consumidoras | Variavel por tema | Lentes especificas declaradas no schema |
 | Anti-padroes catalogados | Nao | Sim (recombinacao cirurgica do catalogo canonico) |
 | Foresight integrada | Nao (proximo de raw empirico) | Sim (sugestoes cirurgicas para fechar lacunas) |

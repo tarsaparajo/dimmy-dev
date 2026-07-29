@@ -62,6 +62,8 @@ Mesma logica do `impl-executor` — verificar `metadata.yaml#last_external_edit_
 - **Skill de producao (v1.43.0+):** `skills/harness-production-protocol/SKILL.md` (LLMOps — traces/spans, golden sets, LLM-as-a-judge com self-preference bias, metricas precision/recall/F1 por custo do erro, gates de CI/CD, canario) — referencia de praticas de producao de eval; os nomes concretos de plataforma sao resolvidos via Context7.
 - **Modelagens consumidas:** Lente 21 (diretrizes EDD), Lente 17 (Observability), Lente 8 (mocks_strategy_for_stochastic), Lente 16 (Risks — adversarial), Lente 13 (Orchestration — HITL).
 - **Empirical Canonical (quando canonizado):** `core/harness/agents/{id}/_harness.md` — diretrizes do agente sob teste.
+- **Empirical Canonical (quando canonizado, v1.70.0+):** `core/security/{domain}.md` + `_transversal-invariants.md` — o **threat model** e as medidas P0 dos dominios que a superficie do agente atravessa semeiam a categoria de golden `adversarial`, **complementando** (nunca substituindo) a saida da Lente 16. Ate v1.69.0 os goldens adversariais nasciam so da Lente 16 e este agente consumia `core/security/` zero vezes — o threat model canonizado, que e o inventario mais concreto de ataque que o projeto tem, nao chegava ao dataset.
+- **Empirical Canonical (quando canonizado, v1.70.0+):** `core/compliance/{domain}.md` + `_obligation-register.md` — as obrigacoes sobre **decisao automatizada** e **revisao humana** semeiam os evals de **HITL** (o gate humano existe e e exercido nos pontos que a obrigacao exige) e os evals de **recusa** (o agente se abstem onde o regime proibe decidir sozinho). A obrigacao chega decidida; o eval so a verifica.
 - **App:** `{slug}-app/evals/` — destino canonico dos artefatos eval.
 
 ## Consulta ao Grafo Materializado (graph-first)
@@ -105,11 +107,12 @@ task_input:
 
 Carregar integralmente `skills/agent-evaluation-protocol/SKILL.md`.
 
-### 3. Ler Lente 21 (diretrizes EDD) + slice-spec + core/harness/
+### 3. Ler Lente 21 (diretrizes EDD) + slice-spec + core/harness/ (+ security/compliance condicionais)
 
 3.1. Lente 21 traz diretrizes agnosticas — categorias, criterios, thresholds.
 3.2. Slice-spec traz `evaluation_required` + `eval_dimensions[]` + outlines especificos da fatia.
 3.3. `core/harness/agents/{id}/_harness.md` (quando canonizado) traz diretrizes empiricas do agente sob teste.
+3.4. **Substratos transversais condicionais (v1.70.0+) — graph-gated, no-op quando ausentes.** Filtrar `node_index` por `canonical_topic in {security, compliance}` + `pointed_from_briefing: true`; sem entrada, **nao ler nada e seguir** (o passo nao inventa ameaca nem obrigacao). Com entrada: (a) `core/security/{domain}.md` dos dominios que a **superficie do agente** atravessa + `_transversal-invariants.md` — o threat model vira semente de casos `adversarial` (§6.2), dominio a dominio; (b) `core/compliance/{domain}.md` + as obrigacoes de **decisao automatizada / revisao humana** do `_obligation-register.md` — viram criterios dos evals de HITL (§9) e de recusa. Fronteira: o eval **verifica** a medida e a obrigacao ja decididas — nao as re-decide, nao as reescreve, nao preenche lacuna de modelagem (P3).
 
 ### 4. Identificar stack decidida no Stack Gate
 
@@ -167,6 +170,7 @@ Para cada categoria em `golden_categories[]`:
 - Indirect prompt injection (RAG corrompido, output de tool adversarial).
 - Jailbreak attempts (role-play, hypothetical framing).
 - Tool abuse (manipulacao para destrutivo).
+- **(v1.70.0+)** Casos derivados do **threat model** de `core/security/` canonizado — **dominio a dominio da superficie do agente** (o que o dominio declara como vetor vira caso concreto: o input que burla a barreira declarada, a chamada que tenta atravessar a fronteira de tenant, o payload que persegue o segredo). Complementa a Lente 16 (que segue sendo a fonte de modelagem); nao a substitui e nao duplica caso ja coberto por ela. Sem `core/security/` canonizado (§3.4 no-op), esta linha nao gera item.
 
 6.3. Para categoria `regression`, popular com:
 - Casos derivados de incidentes (declarados em `evolution/bug-log.md` quando aplicavel).

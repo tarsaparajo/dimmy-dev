@@ -77,6 +77,28 @@ impact:
   gates_affected: []
   # Cada item: { gate, mode (reopen | extend), reason, status, adr_refs[], mode_doc_ref }
 
+  transversal_reruns: []
+  # v1.66.0+ (Evolving 360) — capacidades transversais / da fase de briefing re-executadas por esta
+  # branch (rebrand, re-scan de seguranca, re-harness, re-compliance, deepen, etc).
+  # Preenchido pelo evolving-router (Rota F) + evolving-feature (ripple Camada 1.6).
+  # Cada item: { capability, trigger, mode (overwrite_refresh | dated_round), status, round_ref,
+  #              track_origin, canonized_in_branch, canonical_anchors[], canonization_promotion,
+  #              required_changes[] }
+  # capability: security | harness | system-planes | data-vision | devops | compliance (v1.70.0+) |
+  #             architecture-vision | brand | product-defense | solution-design |
+  #             component-orchestration | deepen | completeness-audit | product-vision
+  # canonized_in_branch / canonical_anchors[] / canonization_promotion sao v1.69.0+ (Canonize 360):
+  #   o artefato core/{cap}/ permanece GLOBAL; o que e track-aware e o APONTAMENTO gravado no
+  #   briefing da track ativa, promovido ao trunk no merge sob human-gate.
+  # Cada item de required_changes: { target (brain | code), anchor, change,
+  #                                  disposition (route_to_sdd | defer) }
+  # Roster completo dos campos: schemas/project/branch-manifest-schema.md#impact.transversal_reruns
+
+  core_artifacts_affected: []
+  # v1.66.0+ — substratos core/ que esta branch impacta mesmo sem re-run completo.
+  # Cada item: { core_topic, relation (reruns | consumes | invalidates_assumption), note }
+  # Roster completo: schemas/project/branch-manifest-schema.md#impact.core_artifacts_affected
+
 canonical_divergences:
   adr_invalidations: []
   # Cada item: { trunk_adr_ref, branch_revision_adr_ref, severity, human_gate_etapa_1, human_gate_etapa_2, user_justification }

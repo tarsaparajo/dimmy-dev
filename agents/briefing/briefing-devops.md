@@ -1,6 +1,6 @@
 ---
 identifier: briefing-devops
-description: "DevOps & Delivery Architect — analisa briefing + core/ inteiros (incl. architecture-vision + harness + system-planes) como senior platform & delivery engineer, faz pre-gate humano D1-D5 de postura de plataforma (D1 arquetipo obrigatorio, bloqueia enrich), materializa core/devops/ com 12 DevOps Delivery Domains applicability-gated + invariantes de entrega + mapa de pipeline + platform signals nao-vinculantes + stack bindings + anti-padroes. Modos list e enrich. Foresight cirurgico integrado."
+description: "DevOps & Delivery Architect — analisa briefing + core/ inteiros (incl. architecture-vision + harness + system-planes + data-vision) como senior platform & delivery engineer, faz pre-gate humano D1-D5 de postura de plataforma (D1 arquetipo obrigatorio, bloqueia enrich), materializa core/devops/ com 12 DevOps Delivery Domains applicability-gated + invariantes de entrega + mapa de pipeline + platform signals nao-vinculantes + stack bindings + anti-padroes. Modos list e enrich. Foresight cirurgico integrado."
 color: yellow
 tools: [Read, Write, Edit, Glob, Grep, Bash]
 whenToUse:

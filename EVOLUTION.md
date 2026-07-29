@@ -8,6 +8,14 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.71.0] - 2026-07-29
+
+Release de motor: zero agente, skill, schema ou template novo — o delta canonico e `hooks/brain_rebuild.py` (derivacao de track por caminho, `node_id` de branch com sufixo `@{slug}`, emissao de `canonical_divergences_index`, extras de `core:` no `node_index`, `SCHEMA_VERSION` 1.6), mais os dois hooks irmaos e os seeds. Os quatro providers consomem os hooks canonicos **por path** (os adapters de codex/antigravity/opencode nao copiam o codigo), entao as correcoes propagam sem trabalho de projecao; o bundle privado `_dimmy-dev/` recebe os hooks e as fixtures na reprojecao de conteudo. Nenhum manifesto, adapter ou contrato de provider mudou de forma. Reprojetado via `node scripts/project-dimmy.mjs --apply` com paridade byte-a-byte esperada nas 4 copias.
+
+## [1.70.0] - 2026-07-29
+
+Release de contrato e enforcement: zero agente, skill, schema ou template novo — o delta canonico e a ponte SDD do compliance, a dimensao de Conformidade no gate de launch, o canal claude-md nas duas pontas, e a **Categoria AA** do `/plugin-coherence-check` (matriz-roster auto-mantida da fiacao briefing->SDD->impl). A projecao por provider muda apenas por reprojecao de conteudo de arquivos ja existentes; nenhum manifesto, adapter ou hook adapter mudou de forma. A cadeia canonica da familia transversal permanece a da v1.68.0 (Categoria W intocada no literal, com escopo de varredura estendido a `templates/`). Reprojetado via `node scripts/project-dimmy.mjs --apply` com paridade byte-a-byte esperada nas 4 copias.
+
 ## [1.69.0] - 2026-07-29
 
 Release de contrato, nao de superficie: zero agente, skill, schema ou template novo — o delta canonico e a canonizacao track-aware (`_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1) mais o §8.1bis do `evolving-router` e o guard `branch_canonization_desync`. A projecao por provider muda apenas por reprojecao de conteudo dos arquivos ja existentes; nenhum manifesto, adapter ou hook adapter mudou de forma. O `SCHEMA_VERSION` do grafo sobe de 1.4 para 1.5 no `hooks/brain_rebuild.py`, que e projetado no bundle privado `_dimmy-dev/` de cada provider. A cadeia canonica da familia transversal permanece a da v1.68.0 (Categoria W intocada). Reprojetado via `node scripts/project-dimmy.mjs --apply` com paridade byte-a-byte esperada nas 4 copias.

@@ -265,6 +265,12 @@ Operador pode aprovar tudo, aprovar parcial (alguns dominios + algumas obrigacoe
 
 7.3. **Subpasta opcional `domains/{id}/`** apenas quando um dominio for denso o suficiente para subdividir. Senao, fica flat em `{domain}.md`.
 
+7.4. **Self-check estrutural antes de encerrar (v1.70.0+).** Verificar as tres regras estruturais do `schemas/core/compliance-artifact-schema.md` sobre o que acabou de materializar, e reportar ao operador o que falhar (o `/plugin-coherence-check` Categoria P.5 e a rede de seguranca reflexiva sobre a pasta ja materializada; aqui e a prevencao no momento da escrita):
+- Toda obrigacao de todo `{domain}.md` carrega a marca `[declarado|foresight, P0/P1/P2]` — senao, `compliance_obligation_untagged` (`medium`).
+- Em enrich, os globais obrigatorios existem (`_regime-map.md`, `_obligation-register.md`, `_posture-decisions.md`) — senao, `compliance_global_missing` (`medium`).
+- Em enrich, o `_obligation-register.md` existe — senao, `compliance_obligation_register_missing` (`high`). E o **contrato anti-duplicacao** da capacidade: sem ele nenhuma obrigacao tem dono downstream rastreavel.
+- Toda obrigacao do registro tem **dono downstream** nomeado — senao, `unowned_compliance_obligation` (`high`; `critical` quando P0). Obrigacao orfa e lacuna a resolver com o operador, nao linha de tabela.
+
 ### 8. Notas de detalhamento por dominio -> Lente consumidora
 
 Cada obrigacao complexa traz nota `> Para detalhamento na modelagem (Lente N): ...`. **Lente 20 (Governance, Onda 1) e a primaria** para todos os dominios — e o lar de modelagem da conformidade. Ancoras secundarias:

@@ -190,16 +190,20 @@ Apos calculo do `readiness_score`, varrer `_graph/index.yaml#core_drift_index[]`
   briefing_section: "{from_section do edge}"
   core_artifact: "{to do edge}"
   core_artifact_id: "{to_node_id}"
-  briefing_version_current: "{briefing.version corrente}"
+  track: "trunk | branch"            # v1.71.0+ — do core_drift_index[].track (DERIVADO POR-ANCHOR)
+  branch_slug: "{slug canonico sem prefixo NNN-} | null"   # v1.71.0+
+  briefing_version_current: "{do core_drift_index — num anchor de branch e a versao do BRANCH-BRIEFING}"
   core_briefing_version_at_last_update: "{do header canonico}"
-  drift_magnitude: "{drift_magnitude_version + drift_magnitude_days}"
+  drift_magnitude: "{drift_magnitude do core_drift_index}"   # v1.71.0+ — campo unico, textual, version-based
   severity: "info | medium | high | critical"
   recommendation: "{suggested_action do core_drift_index}"
   blocking: false                    # core_drift NAO bloqueia readiness (alerta, nao bloqueio)
   wave_impact: []                     # core_drift e transversal — afeta modelagem das lentes apontadas
 ```
 
-**Politica:** findings `core_drift` **NUNCA** forcam `readiness_score = 0.0`. Sao alertas para decisao humana — operador decide se atualiza `core/` (rodando `/ingest --from-core` reverso ou edicao manual) ou atualiza o briefing (rodando `/ingest --from-core` para absorver delta do core) antes de prosseguir para modelagem.
+> **Alinhamento ao grafo (v1.71.0+).** `drift_magnitude` era montado aqui como a concatenacao `"{drift_magnitude_version + drift_magnitude_days}"` — dois campos que o `core_drift_index[]` **nunca emitiu**. O campo real e um so, **`drift_magnitude`**, textual e puramente version-based (ex.: `"1 minor + 2 patches behind"`); nao ha eixo de dias (a view `v_core_drift` o exclui — wall-clock e overlay de leitura, doutrina v1.64.0). Copiar o valor tal como vem, sem concatenar nada. Alem disso, `track`/`branch_slug` (derivados por-anchor desde v1.69.0) passam a ser propagados: sem eles, um drift ancorado numa branch era exibido como se fosse do trunk, embora as duas comparacoes usem reguas de versao diferentes.
+
+**Politica:** findings `core_drift` **NUNCA** forcam `readiness_score = 0.0`. Sao alertas para decisao humana — operador decide se atualiza `core/` (edicao manual) ou atualiza o briefing (rodando `/canonize`, alias historico `/ingest --from-core`, para absorver delta do core) antes de prosseguir para modelagem. Num finding com `track: branch`, o alvo da atualizacao e o **`branch-briefing.md` daquela branch**, nao o briefing do trunk — e a apresentacao deve nomear o `branch_slug`.
 
 Findings com severidade `info` sao opcionais — radar pode incluir ou suprimir conforme verbosidade. Defaults: incluir `medium+` no resumo principal; `info` apenas em modo verboso.
 

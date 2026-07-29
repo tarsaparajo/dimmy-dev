@@ -148,7 +148,10 @@ impact:
                                            # deve declarar o consumo — coberto pela categoria EXISTENTE canonical_core_consumption do
                                            # wave-reviewer. E consumido pela propria capacidade transversal ao re-rodar em contexto de
                                            # branch (monta o contexto holistico, ACTIVE_TRACK_RESOLUTION.md#49).
-    - capability: security | harness | system-planes | data-vision | devops | architecture-vision | brand | product-defense | solution-design | component-orchestration | deepen | completeness-audit | product-vision
+    - capability: security | harness | system-planes | data-vision | devops | compliance | architecture-vision | brand | product-defense | solution-design | component-orchestration | deepen | completeness-audit | product-vision
+                                           # v1.70.0+: `compliance` (Rota F do evolving-router re-roda `/compliance`).
+                                           # Sem ele, um re-run da postura regulatoria nao podia ser registrado e o guard
+                                           # `branch_canonization_desync` (v1.69.0+) nunca via re-run de compliance.
       trigger: string                      # a superficie que a branch tocou que exige o re-run
                                            # (ex.: "nova rota de pagamento -> re-scan de seguranca")
       mode: overwrite_refresh | dated_round  # refresh in-place do core/{cap}/ (posture designers) vs

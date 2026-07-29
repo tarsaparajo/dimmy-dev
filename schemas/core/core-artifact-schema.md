@@ -165,7 +165,7 @@ Quando drift detectado, radar emite finding `core_drift` com:
    - `pointed_from_anchors: []`
 3. **Se header presente** (edicao subsequente): atualiza apenas:
    - `last_updated_at` = novo timestamp
-   - `briefing_version_at_last_update` = briefing.version corrente **da track ativa** (v1.69.0+): com `metadata.yaml#active_track.type == branch`, a versao do `branch-briefing.md` daquela branch; caso contrario (ou fallback quando o branch-briefing nao e legivel), a do trunk
+   - `briefing_version_at_last_update` = briefing.version corrente **da track do PROPRIO artefato** (v1.71.0+), derivada dos seus `pointed_from_anchors[]` — ver "Track do stamp de versao" abaixo. (Historico v1.69.0–v1.70.0: era a versao da track **ativa** no momento da edicao.)
    - **Preserva** `created_at`, `briefing_version_at_creation`, `core_artifact_id`, `core_kind`, `pointed_from_*`
 
 ---
@@ -183,14 +183,20 @@ Quando operador roda `/ingest --from-core core/partner-discovery/_engine-decisio
 
 ---
 
-## Canonizacao track-aware (v1.69.0+, Canonize 360)
+## Canonizacao track-aware (v1.69.0+, Canonize 360; lado de escrita fechado em v1.71.0+, Graph Integrity 360)
 
 > **Fonte normativa:** `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1. Esta secao e o reflexo do contrato no cabecalho do artefato — em divergencia, o §4.8.1 governa.
 
 A distincao que sustenta tudo: **o ARTEFATO permanece global; o APONTAMENTO passa a ser track-aware.**
 
 1. **O artefato nao muda de natureza.** `{repo-root}/core/` continua **GLOBAL e nao track-scoped** — uma unica copia por tema, comum a trunk e a todas as branches, sem overlay esparso de branch. Tudo em §4.8 (e nas demais secoes deste schema) permanece valido.
-2. **O apontamento resolve pela track ativa.** `/canonize` grava o bloco "Apontamento Canonico" no briefing da track ativa: `type=trunk` -> `briefing/parts/<part>.md` (comportamento historico); `type=branch` -> `briefing/branches/{NNN}-{slug}/branch-briefing.md` (ou suas `parts/` quando fragmentado por P19). O bump de versao acompanha o alvo — canonizar em branch bumpa a versao do proprio `branch-briefing.md`, **nunca** a do trunk. O hook (`update_core_header_timestamp`) carimba `briefing_version_at_last_update` com a versao **daquela** track (fallback para a do trunk quando o `branch-briefing.md` nao e legivel).
+2. **O apontamento resolve pela track ativa.** `/canonize` grava o bloco "Apontamento Canonico" no briefing da track ativa: `type=trunk` -> `briefing/parts/<part>.md` (comportamento historico); `type=branch` -> `briefing/branches/{NNN}-{slug}/branch-briefing.md` (ou suas `parts/` quando fragmentado por P19). O bump de versao acompanha o alvo — canonizar em branch bumpa a versao do proprio `branch-briefing.md`, **nunca** a do trunk. O hook (`update_core_header_timestamp`) carimba `briefing_version_at_last_update` com a versao da track **do proprio artefato** — ver o item 2-bis abaixo.
+
+2-bis. **Track do stamp de versao — o lado de ESCRITA da costura (v1.71.0+).** `briefing_version_at_last_update` e carimbado contra a track **do proprio artefato**, derivada dos seus `pointed_from_anchors[]` pela mesma regra do item 3 (prefixo `briefing/branches/{NNN}-{slug}/` ⇒ branch; sem prefixo ⇒ trunk; anchors mistos ⇒ **trunk**, pelo rollup trunk-dominante do item 4). **Nao** contra a track que por acaso estava ativa quando o arquivo foi editado.
+
+   **Por que:** a v1.69.0 tornou o lado de **leitura** track-aware (o `core_drift_index[]` compara cada anchor contra a versao do briefing **daquele** anchor), mas deixou o lado de **escrita** carimbando pela track ativa. A costura ficava aberta no caso mais banal: um artefato ancorado **so no trunk**, editado enquanto uma branch estava ativa, era carimbado com a versao do `branch-briefing.md` — e depois comparado, na leitura, contra a versao do **trunk**. Duas escalas de versao diferentes no mesmo par, produzindo drift fantasma (ou, no sentido oposto, mascarando drift real quando a versao da branch estava a frente). Derivar o stamp dos anchors coloca escrita e leitura na mesma regua. O `/canonize` em branch continua funcionando exatamente como o item 2 descreve — a diferenca e que a branch so governa o stamp de artefatos que **ela de fato ancorou**.
+
+   **Fallback do pre-canonical.** Um artefato com `pointed_from_anchors: []` — o caso de todo artefato **pre-canonical**, e tambem o do passo 2 da politica de geracao (header injetado no primeiro Write, antes de qualquer `/canonize`) — nao tem de onde derivar track: resolve para **trunk**, e o stamp usa a versao de `briefing/briefing.md`. E o mesmo default do rollup `derive_track_from_anchors` no grafo, entao header e snapshot nunca discordam. Fallback secundario preservado de v1.69.0: quando o anchor resolve para uma branch mas o `branch-briefing.md` daquela branch nao e legivel, cai para a versao do trunk — degradacao graciosa, nunca aborto de escrita nem drift falso.
 3. **`pointed_from_anchors[]` admite anchors de branch.** Entrada com prefixo `briefing/branches/{NNN}-{slug}/` = anchor de **branch**; sem esse prefixo = anchor de **trunk**. O campo continua uma **lista plana de paths**: a dimensao de track e **derivada do path**, nunca um campo novo. Um mesmo `core/{tema}/` pode carregar anchors de trunk **e** de branch simultaneamente — o caso normal de um substrato ja canonizado no trunk que uma branch reaponta.
 4. **`branch_slug` canonico sem prefixo numerico.** A pasta no filesystem e `{NNN}-{slug}` (indice cronologico zero-padded), mas o `branch_slug` canonico usado em manifestos, no grafo e nas mensagens **nao carrega o prefixo** (`_core/BRANCH_FOLDER_NAMING.md`). No grafo, `track`/`branch_slug` do node `core:` e das entradas de `core_index[]`/`core_drift_index[]` sao derivados desses anchors; anchors mistos (slugs diferentes) resolvem para `trunk` no rollup do node — **trunk-dominante**, pois o artefato e compartilhado.
 5. **Deteccao de drift acompanha a track.** Um artefato ancorado em branch compara sua `briefing_version_at_last_update` contra a versao do **branch-briefing**, nao contra a do trunk (`schemas/_graph/graph-snapshot-schema.md#core_drift_index`).

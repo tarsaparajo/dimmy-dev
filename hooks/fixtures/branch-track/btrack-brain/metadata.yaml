@@ -1,0 +1,52 @@
+# Fixture do harness --self-test do brain_rebuild.py (v1.71.0+, Graph Integrity 360).
+# NAO e um projeto real — arvore-Brain esparsa com UMA branch (`checkout`,
+# indice 001) para exercer, de forma stdlib-testavel e deterministica:
+#   B-1  track DERIVADA do path (nodes + edges), nao da track ativa;
+#   B-2  node_id de branch sufixado `@{branch_slug}` (colisao com o gemeo de
+#        trunk que declara o MESMO frontmatter.id);
+#   B-5  canonical_divergences_index.shadowed_in_branch (sombreamento);
+#   B-8b extras do namespace `core:` projetados no node_index;
+#   v1.69.0 canonizacao track-aware: anchor de branch, anchors MISTOS
+#        (rollup trunk-dominante) e drift contra a versao do branch-briefing.
+#
+# O cenario e SIBLING de drift-and-cycle/ de proposito: aquele fixture continua
+# trunk-only, com goldens byte-estaveis (e a razao de ser do sufixo `@{slug}`,
+# que so toca artefato de branch).
+#
+# A track ativa aqui e TRUNK; o harness reescreve este bloco `active_track` na
+# COPIA temporaria para produzir a variante branch-active (as duas rodadas do
+# mesmo cenario). Nunca escreve na fixture commitada.
+project_slug: btrack
+
+active_track:
+  type: trunk
+  branch_slug: null
+
+tracks:
+  trunk:
+    current_phase: sdd
+    current_wave: null
+    waves_completed: [2]
+    sdd_progress:
+      deliveries_spec: 1
+      deliveries_planned: 0
+      deliveries_implemented: 1
+    last_activity_at: "2026-07-10T12:00:00+00:00"
+  branches:
+    checkout:
+      index: 1
+      base_track: trunk
+      status: active
+      created_at: "2026-07-02T09:00:00+00:00"
+      current_phase: sdd
+      waves_completed: [2]
+      sdd_progress:
+        deliveries_spec: 2
+        deliveries_planned: 0
+        deliveries_implemented: 1
+      last_activity_at: "2026-07-11T12:00:00+00:00"
+
+product_locales:
+  primary: "pt-BR"
+  supported:
+    - "pt-BR"

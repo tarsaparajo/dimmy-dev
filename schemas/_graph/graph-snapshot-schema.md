@@ -30,13 +30,16 @@ Snapshot e **derivado**, **idempotente** e **track-aware**. Editar manualmente e
 | `1.2`          | v1.5.0                 | (1) Alinhamento `edges.yaml` e `index.yaml` no mesmo `schema_version` (antes `index.yaml` ficava em `1.0` enquanto `edges.yaml` em `1.1` — divergencia que confundia consumidores). (2) Adiciona `auto_fix_runs[]` em `index.yaml` apontando para logs em `_graph/history/auto-fix-{run_id}.yaml` (suporte ao novo modo `auto-fix` do brain-map). (3) Schema_version sempre derivado do plugin canonico — alinhamento automatico em rebuild. |
 | `1.3`          | v1.34.0                | **Grafo migrado para SQLite (`brain.db`).** O `.db` (ver `schemas/_graph/sqlite-schema.md`) e a fonte derivada dos `.md`; `edges.yaml`/`index.yaml` viram projecoes read-only enxutas. (1) `edges.yaml` projetado sem `raw_snippet`/`notes`/`stale_history` por edge (tabelas `edge_audit`/`edge_stale_history` no `.db`). (2) `node_index.canonical_description` opcional (antes obrigatorio). (3) `edges_by_type_index` rico deixa de ser materializado no YAML — vira query no `.db`. (4) `index.yaml` ganha `briefing_graph_drift[]` (detector briefing↔grafo) — **projetado nunca materializado; a tabela `briefing_graph_drift` foi REMOVIDA em v1.63.0 por não ter produtor nem consumidor (schema honesto)**. (5) History migra de `_graph/history/*.yaml` para a tabela `snapshots` do `.db` (janela ilimitada). (6) Contadores (`totals`, `sdd_progress`) derivados. Compatibilidade: consumidores 1.2 leem a projecao enxuta sem quebrar (campos removidos eram de auditoria, nao lidos em runtime). |
 | `1.4`          | v1.67.0                | **Split de `broken_cause` (SECTION-ANCHOR DRIFT).** A causa da quebra de edge deixa de ser o rótulo composto `artifact_or_section_not_found` e passa a distinguir `artifact_not_found` (arquivo `to` ausente) de `section_not_found` (arquivo existe, `#seção` não resolve — heading renomeado/fragmentado). (1) `brain.db` ganha a coluna `edges.broken_cause`; a view `v_brokenness` projeta `COALESCE(broken_cause,'artifact_not_found')`. (2) `index.yaml#brokenness_index.broken[].cause` e `broken_transitions[].cause` carregam o valor desmembrado. (3) `index.yaml` (via gate report) ganha `section_anchor_autofix[]` (propostas de cura determinística) — consumido pela categoria de auto-fix `broken_section_anchor_with_renamed_heading`. Compatibilidade reversa: consumidores 1.3 leem a projeção sem quebrar (a chave `cause` já existia; só o valor estreitou). |
+| `1.6`          | v1.71.0                | **Graph Integrity 360.** Quatro mudancas de contrato, todas fechando drift doc↔engine **a favor do que este schema ja prometia**. (1) **`track`/`branch_slug` de edges e nodes nao-`core:` passam a ser PATH-DERIVADOS** (do prefixo `branches/{NNN}-{slug}/` no path do artefato), nao mais carimbados com a track ativa do rebuild — o que fazia a mesma aresta oscilar entre `trunk` e `branch` conforme a track em que a rebuild rodava. (Os nodes `core:` ja eram anchor-derivados desde v1.69.0.) (2) **`node_index` de artefato de BRANCH ganha o sufixo `@{branch_slug}` no node_id** (`modeling:lens-01-domain@checkout`); o trunk permanece sem sufixo. Antes, o gemeo de branch colidia com o do trunk e era **silenciosamente sobrescrito** — o artefato da branch sumia do `node_index` e seus edges ficavam com `from_node_id`/`to_node_id` `None`. `node_index` e o unico indice afetado: anchors, `forward_index` e `reverse_index` sao **path-keyed** e permanecem identicos. Efeito colateral deterministico: **edge ids de artefato de branch re-hasham** uma vez (ver `edge-schema.md` Regra 4). (3) **`canonical_divergences_index` passa a ser EMITIDO** (era chave documentada sem produtor), sempre presente — `shadowed_in_branch: []` numa run de trunk — e entra no guard de chaves do contrato. (4) **`node_index["core:{id}"]` passa a emitir os 13 campos extras prometidos desde v1.8.0** (incluindo `pointed_from_anchors[]`), que ate v1.70.0 so existiam no `.db`. Compatibilidade: (1) e (4) sao aditivos/corretivos e transparentes para consumidor 1.5; (2) **quebra query por node_id literal de artefato de branch** — ver a gramatica de chave em `node_index` abaixo (a forma bare continua resolvendo trunk); (3) e puramente aditivo. Um projeto **trunk-only** produz snapshot semanticamente identico ao de 1.5. |
 | `1.5`          | v1.69.0                | **Canonizacao track-aware (Canonize 360).** O `{repo-root}/core/` continua **GLOBAL e nao track-scoped** — o que se tornou track-aware e o **apontamento**. (1) Os nodes `core:` deixam de ser carimbados `track: trunk` incondicionalmente: `track`/`branch_slug` sao **derivados de `pointed_from_anchors[]`** (`derive_track_from_anchors` em `hooks/brain_rebuild.py`). (2) As entradas de `core_index[]` ganham `track`/`branch_slug` pela mesma derivacao. (3) As entradas de `core_drift_index[]` ganham `track`/`branch_slug` **derivados por-anchor** (cada edge sabe de qual anchor veio) e, num anchor de branch, `briefing_version_current` passa a ser a versao do **branch-briefing** (fallback: a do trunk). (4) `edges.metadata.{track,branch_slug}` dos `empirical_anchor`/`empirical_anchor_reverse` deixam de herdar a track ativa e passam a carregar a derivacao do proprio anchor. **Nenhum campo novo entra no header do artefato `core/`** — a dimensao de track e derivada do path. Compatibilidade reversa: puramente aditivo; consumidores 1.4 ignoram `track`/`branch_slug` nas duas listas, e um projeto **trunk-only** deriva exatamente os mesmos valores de antes (`trunk`/`null`). Normativo: `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1. |
 
 **Regra v1.5.0+ (alinhamento de schema_version entre edges.yaml e index.yaml):** ambos os arquivos DEVEM ter o mesmo valor de `schema_version`. Brain-map no rebuild aplica o canonico do plugin atual em ambos. Consumidores que detectam divergencia entre `edges.yaml.schema_version` e `index.yaml.schema_version` reportam `schema_version_mismatch` (severidade `critical`, bloqueante) e instruem `/brain-map rebuild` para realinhar. Snapshots pre-1.5.0 onde `index.yaml` aparece em `1.0` e `edges.yaml` em `1.1`: brain-map aplica bump implicito de `index.yaml` para `1.1` no primeiro rebuild pos-upgrade, registrando a transicao em `schema_version_history[]` com `from: "1.0", to: "1.1", bump_reason: "alignment_with_edges_yaml"`.
 
 **Detecao de bump:** brain-map em rebuild verifica `previous_snapshot.schema_version`. Se difere do corrente:
 - Bump (current > previous): registrar transicao em `index.yaml#schema_version_history[]` com `{ from, to, bumped_at, bumped_by_plugin_version }`. Aceitavel — projeto migrou.
-- Downgrade (current < previous): bloquear rebuild, "Snapshot anterior tem schema_version mais novo. Plugin foi rebaixado? Migracao reversa via `/migrate-project --rollback` necessaria antes de rebuild."
+- Downgrade (current < previous): **o snapshot anterior tem `schema_version` MAIOR que o do plugin instalado.**
+
+> **Comportamento real do downgrade (v1.71.0+) — o que EXISTE, nao o que foi prometido.** De v1.3.0 ate v1.70.0 este schema prometia **bloquear o rebuild** nesse caso ("Snapshot anterior tem schema_version mais novo. Plugin foi rebaixado? Migracao reversa via `/migrate-project --rollback` necessaria antes de rebuild"). **Esse bloqueio nunca foi implementado** — o engine simplesmente sobrescrevia o snapshot mais novo com o schema mais antigo, em silencio. A v1.71.0 fecha a lacuna pelo lado honesto e **nao-destrutivo**: o rebuild passa a emitir um **warning em stderr** identificando as duas versoes e prossegue. A escolha de warning-em-vez-de-bloqueio e deliberada: o `.db` e os YAMLs sao **integralmente derivados dos `.md`**, entao um rebuild sob plugin mais antigo nao perde verdade — perde no maximo campos que so a versao mais nova materializa, recuperaveis por um rebuild sob o plugin correto. Bloquear o unico comando que reconstroi o grafo travaria o projeto sem ganho de seguranca. A recomendacao operacional continua sendo reinstalar a versao correta do plugin (ou rodar `/migrate-project --rollback`) antes de confiar no snapshot regravado.
 
 **Compatibilidade:** consumidores leem `schema_version` no init e validam:
 - Se `schema_version > {versao_canonica_do_consumidor}`: warning informativo "Snapshot mais novo do que esperado — campos extras serao ignorados. Atualize plugin para usar features novas."
@@ -46,7 +49,7 @@ Snapshot e **derivado**, **idempotente** e **track-aware**. Editar manualmente e
 
 ```yaml
 ---
-schema_version: "1.5"
+schema_version: "1.6"
 generator: brain-map
 project_slug: "{project-slug}"
 generated_at: "{ISO-8601}"
@@ -96,7 +99,7 @@ edges:
 
 ```yaml
 ---
-schema_version: "1.5"   # alinhado com edges.yaml.schema_version (canonico do plugin: hooks/brain_rebuild.py#SCHEMA_VERSION)
+schema_version: "1.6"   # alinhado com edges.yaml.schema_version (canonico do plugin: hooks/brain_rebuild.py#SCHEMA_VERSION)
 project_slug: "{project-slug}"
 generated_at: "{ISO-8601}"
 generator_run_id: "{ulid-or-uuid}"
@@ -111,20 +114,50 @@ source_snapshot: "_graph/edges.yaml"
 # mesmo se o path mudar. Quando brain-map detecta path novo + node_id ja conhecido, atualiza
 # current_path e adiciona path antigo a previous_paths[]. Edges sao reescritos para apontar
 # o path corrente; edges referenciando previous_paths sao auto-migrados (com warning de "renamed").
+#
+# GRAMATICA DA CHAVE (v1.71.0+ — sufixo `@{branch_slug}` para artefato de BRANCH):
+#   trunk   -> "{phase}:{frontmatter.id}"                     ex.: "modeling:lens-01-domain"
+#   branch  -> "{phase}:{frontmatter.id}@{branch_slug}"       ex.: "modeling:lens-01-domain@checkout"
+# O `branch_slug` do sufixo e o CANONICO (sem o prefixo cronologico `NNN-` da pasta —
+# _core/BRANCH_FOLDER_NAMING.md). Motivo do sufixo: ate v1.70.0 o gemeo de branch e o do trunk
+# disputavam a MESMA chave e o trunk vencia silenciosamente — o artefato da branch desaparecia
+# do node_index e os edges dele ficavam com from_node_id/to_node_id `None`, tornando a modelagem
+# da branch invisivel a toda consulta node-addressed. O sufixo torna os dois gemeos coexistentes.
+#
+# O QUE NAO MUDA: `pointed_from_anchors[]`, `forward_index` e `reverse_index` sao PATH-KEYED
+# (a chave e o path do artefato, nao o node_id) e portanto sao INALTERADOS por essa gramatica.
+# `cohesive_sets` (parent/parts) idem — paths. O unico indice afetado e o `node_index`.
+# Consequencia deterministica no `edges.yaml`: os ids dos edges de artefato de branch
+# RE-HASHAM uma vez (o node_id entra no hash) — resolvido por UM rebuild; ver
+# `schemas/_graph/edge-schema.md` Regra 4. Ids de edges de trunk sao inalterados.
 node_index:
   "modeling:lens-01-domain":
     current_path: "modeling/wave-2/lens-01-domain.md"
-    previous_paths: []                  # paths anteriores conhecidos (max 5 mantidos)
+    previous_paths: []                  # v1.71.0+ ALINHADO AO ENGINE: lista PLANA de path strings (max 5, FIFO,
+                                        # ord 0 = mais recente). Ate v1.70.0 este schema documentava objetos
+                                        # {path, renamed_at_run_id, renamed_at} que o `index.yaml` NUNCA carregou —
+                                        # esses tres campos existem, mas nas colunas da tabela `node_previous_paths`
+                                        # do `.db` (schemas/_graph/sqlite-schema.md), consultaveis on-demand. A
+                                        # PROJECAO sempre foi so a lista de paths. Doc cede ao engine: a forma plana
+                                        # tem consumidores vivos (auto-migracao de ancora renomeada).
     track: trunk | branch
     branch_slug: string | null
     last_seen_run_id: "{ulid-or-uuid}"
     canonical_description: "Lente 01 — Dominio (DDD, bounded contexts, linguagem ubiqua)"   # v1.9.0+; OPCIONAL desde v1.34.0 — so materializada quando o path nao e auto-explicativo (ver cascata abaixo)
+
+  # v1.71.0+ — o GEMEO DE BRANCH da lente acima: mesma `frontmatter.id`, chave distinta pelo
+  # sufixo `@{branch_slug}`. Coexiste com o node de trunk em vez de sobrescreve-lo.
+  "modeling:lens-01-domain@checkout":
+    current_path: "modeling/branches/007-checkout/wave-2/lens-01-domain.md"
+    previous_paths: []
+    track: branch
+    branch_slug: "checkout"             # canonico, SEM o prefixo `007-` da pasta
+    last_seen_run_id: "{ulid-or-uuid}"
+
   "sdd:slice-spec-delivery-007":
     current_path: "sdd/specs/slice-spec-delivery-007.md"
     previous_paths:
-      - path: "sdd/deliveries/delivery-007/slice-spec.md"
-        renamed_at_run_id: "01HXYW..."
-        renamed_at: "{ISO-8601}"
+      - "sdd/deliveries/delivery-007/slice-spec.md"   # v1.71.0+ — path string plano (ver nota acima)
     track: trunk
     branch_slug: null
     last_seen_run_id: "01HXYZ..."
@@ -147,6 +180,19 @@ node_index:
     branch_slug: null
     last_seen_run_id: "01HXYZ..."
     # Campos extras especificos do namespace `core:` (v1.8.0+, lidos do header canonico — schemas/core/core-artifact-schema.md)
+    #
+    # >>> EMITIDOS A PARTIR DE v1.71.0+ <<<
+    # Prometidos por este schema desde v1.8.0, os 13 campos abaixo viveram ate v1.70.0 APENAS no
+    # `.db` (tabelas `node_core_meta` + `node_pointed_from_anchors`) — o `index.yaml` projetava so
+    # o nucleo comum a todo node (current_path/previous_paths/track/branch_slug/last_seen_run_id/
+    # canonical_description). Consumidores que os liam do `index.yaml` liam vazio; os que precisavam
+    # deles tinham de abrir o `.db` por SQL ou reabrir o header do `core/` (custo de token que a
+    # doutrina graph-first existe para eliminar). v1.71.0 promove os 13 a projecao de primeira classe.
+    # O caso decisivo e `pointed_from_anchors[]`: sem ele, nenhum consumidor conseguia distinguir
+    # anchor de trunk de anchor de branch a partir do snapshot — so via o rollup ja colapsado em
+    # `track`/`branch_slug`, que e trunk-dominante em anchors mistos e portanto MASCARA exatamente o
+    # estado que o guard `branch_canonization_desync` precisa ver (trunk+branch coexistindo apos um
+    # merge). Ver `skills/plugin-coherence-check/SKILL.md` Categoria P.
     core_artifact_id: "cd-partner-discovery-engine-decisions-log"
     core_kind: "decisions_log"                                         # mockup | empirical_report | decisions_log | data_sample | freeform
     canonical_topic: "partner-discovery"
@@ -182,22 +228,28 @@ reverse_index:
       from: "sdd/deliveries/delivery-001/slice-spec.md"
       type: "domain_ref"
 
-# Indice de quebras: artefatos com edges em status broken/stale
+# Indice de quebras: edges em status broken/stale (projetado da view v_brokenness)
+#
+# v1.71.0+ — FORMA ALINHADA AO ENGINE. Ate v1.70.0 este bloco documentava um agrupamento
+# `[{artifact, edges: [...]}]` com timestamps (`discovered_in`, `target_modified_at`,
+# `spec_modified_at`) que o `index.yaml` nunca emitiu: a projecao sempre foi uma lista PLANA de
+# `{edge_id, from, to, cause?}`, uma entrada por EDGE (nao por artefato), ordenada por `edge_id`.
+# Doc cede ao engine — a forma plana tem consumidores vivos (spec-reviewer, wave-reviewer,
+# impl-reviewer, gap-radar leem `brokenness_index.broken[]` direto). O `from` E o artefato de
+# origem (a view expoe `from_path AS artifact`), entao o agrupamento por artefato continua
+# derivavel pelo consumidor com um group-by; os timestamps ficam no `.db` (tabela `files.mtime`).
 brokenness_index:
   broken:
-    - artifact: "modeling/wave-2/lens-04-behavior.md"
-      edges:
-        - edge_id: "edge-..."
-          to: "modeling/wave-2/lens-99-inexistente.md"
-          discovered_in: "modeling/wave-2/lens-04-behavior.md"
-          cause: artifact_not_found   # v1.67.0+: artifact_not_found (arquivo ausente) | section_not_found (arquivo existe, #secao nao resolve — SECTION-ANCHOR DRIFT)
+    - edge_id: "edge-..."
+      from: "modeling/wave-2/lens-04-behavior.md"
+      to: "modeling/wave-2/lens-99-inexistente.md"
+      cause: artifact_not_found   # v1.67.0+: artifact_not_found (arquivo ausente) | section_not_found (arquivo existe, #secao nao resolve — SECTION-ANCHOR DRIFT)
   stale:
-    - artifact: "sdd/deliveries/delivery-001/slice-spec.md"
-      edges:
-        - edge_id: "edge-..."
-          to: "modeling/wave-2/lens-01-domain.md"
-          target_modified_at: "{ISO-8601}"
-          spec_modified_at: "{ISO-8601}"
+    - edge_id: "edge-..."
+      from: "sdd/deliveries/delivery-001/slice-spec.md"
+      to: "modeling/wave-2/lens-01-domain.md"
+      # sem `cause` — a view so preenche a causa quando status=broken
+# Vazio -> `broken: []` / `stale: []`.
 
 # Indice por tipo: para cada EdgeType, conjunto de edges
 edges_by_type:
@@ -206,10 +258,19 @@ edges_by_type:
   domain_ref: [...]
   # ...
 
-# Indice rico por tipo (v0.15.0+): acelera diff e queries em projetos grandes.
-# Para cada EdgeType, alem da lista plana de edge_ids, materializa metadados pre-computados
-# que reviewers e brain-trend consomem sem ter que reabrir cada edge.
-edges_by_type_index:
+# =====================================================================================
+# [HISTORICO — REMOVIDO EM v1.34.0. Marcador explicito adicionado em v1.71.0+]
+# `edges_by_type_index` (o bloco RICO com by_status/by_track/by_phase/last_changed_run_id/
+# diff_hint) foi DE-MATERIALIZADO no YAML em v1.34.0, quando o grafo migrou para o `brain.db`:
+# virou QUERY no `.db` (o brain-trend consulta as views `v_edges_by_type`/`snapshots` sob
+# demanda). A tabela de versionamento acima (linha `1.3`) e o `sqlite-schema.md#contrato-de-
+# projecao` sempre registraram a remocao; o corpo deste schema continuou descrevendo a spec rica
+# SEM marcador, o que fazia consumidor novo implementar contra um bloco que nao existe no
+# `index.yaml` ha 37 versoes. O que E emitido e o `edges_by_type` simples (mapa type -> lista de
+# ids) documentado logo acima. A spec abaixo fica preservada como REFERENCIA da query
+# equivalente no `.db` — nunca como contrato de leitura do `index.yaml`.
+# =====================================================================================
+edges_by_type_index:   # [NAO EMITIDO desde v1.34.0 — query no .db; ver marcador acima]
   source:
     count: integer                   # cardinalidade — atalho para sumarios
     by_status:
@@ -235,10 +296,16 @@ edges_by_type_index:
     by_status: { ... }
     # ...
 
-# Indice de orfaos: artefatos sem nenhum consumer (potencialmente nao usados)
+# Indice de orfaos: artefatos do Brain sem nenhum edge de entrada (potencialmente nao usados)
+#
+# v1.71.0+ — FORMA ALINHADA AO ENGINE: lista PLANA de path strings, ordenada por path. Ate
+# v1.70.0 este bloco documentava objetos `{artifact, reason}`; a projecao (view `v_orphans`)
+# sempre emitiu so o path. O `reason` era constante (`"no incoming edges"` — a propria definicao
+# da view), entao nao carregava informacao: documentar um campo que so tem um valor possivel e
+# ruido. Doc cede ao engine. `is_core = 0` no filtro: artefatos de `core/` nunca contam como
+# orfaos (por construcao so entram no grafo quando ja apontados). Vazio -> `orphan_artifacts: []`.
 orphan_artifacts:
-  - artifact: "modeling/wave-3/lens-XX-experimento.md"
-    reason: "no incoming edges"
+  - "modeling/wave-3/lens-XX-experimento.md"
 
 # Indice de conjuntos coesos (P19, v1.2.0+) — fragmentacao P17/P18
 # Consumido por /brain-query cohesive {nome-base} e por revisores para detectar partial_substrate_read
@@ -264,13 +331,38 @@ cohesive_sets:
     detected_in_run_id: "01HXYZ..."
     last_seen_in_run_id: "01HXYZ..."
 
-# Indice de canonical_divergences (so quando track ativa = branch)
+# Indice de canonical_divergences — o que a branch ativa SOMBREIA do trunk
+#
+# v1.71.0+ — AGORA EMITIDO. De v0.7.0 ate v1.70.0 esta chave foi contrato documentado SEM
+# PRODUTOR: o `brain-map` declarava materializa-la, os consumidores (wave-reviewer, spec-reviewer,
+# /brain-query shadowed) declaravam le-la, e o `index.yaml` nunca a carregou. A v1.71.0 fecha o
+# ciclo porque a pre-condicao passou a existir: com `metadata.track` PATH-DERIVADO (v1.71.0, ver
+# `edge-schema.md` Regra 5) o sombreamento trunk↔branch e finalmente estavel entre runs — antes,
+# com a track ativa carimbada em todo edge, um rebuild rodado no trunk zerava a marca de branch e
+# um rodado na branch marcava ate edges puramente de trunk, de modo que qualquer divergencia
+# calculada seria artefato da track do rebuild, nao do conteudo.
+#
+# CONTRATO: chave SEMPRE presente (entra no guard de chaves top-level do `_run_index_self_check`).
+# Numa run com `active_track.type=trunk` nao ha branch a sombrear -> `shadowed_in_branch: []`.
+# Numa run com `active_track.type=branch`, uma entrada por ARTEFATO cujo gemeo existe nas duas
+# pistas: `trunk_edge_count`/`branch_edge_count` sao as cardinalidades de edges que SAEM de cada
+# lado, e `diff.added`/`diff.removed` sao os edge_ids presentes so na branch / so no trunk.
 canonical_divergences_index:
   shadowed_in_branch:
-    - artifact: "modeling/wave-2/lens-01-domain.md"
+    - artifact: "modeling/wave-2/lens-01-domain.md"   # o path do artefato de TRUNK sombreado
+      branch_artifact: "modeling/branches/001-checkout/wave-2/lens-01-domain.md"  # v1.71.0+ — o gemeo da branch
+      branch_slug: "checkout"                          # v1.71.0+ — slug canonico (sem o prefixo NNN)
       trunk_edge_count: 5
       branch_edge_count: 7
       diff: { added: ["edge-..."], removed: ["edge-..."] }
+# Vazio (ou run de trunk) -> `shadowed_in_branch: []`.
+#
+# v1.71.0+ — POR QUE `branch_artifact` e `branch_slug` sao emitidos alem da forma
+# originalmente documentada: o header do `index.yaml` NAO carrega `active_track` (so o
+# `edges.yaml` carrega), e o indice `NNN` da pasta vive apenas no `metadata.yaml`. Sem esses
+# dois campos, um consumidor que le SO o `index.yaml` (o caso da maioria das lentes e dos
+# revisores) nao consegue reconstruir QUAL branch sombreia nem ONDE esta o arquivo dela.
+# Aditivo — nenhum consumidor da forma anterior quebra.
 
 # Transicoes de status detectadas neste run vs run anterior (v0.7.0+)
 # Conforme _core/ANCHOR_RESOLUTION_PROTOCOL.md Secao 14
@@ -280,6 +372,15 @@ canonical_divergences_index:
 # Consumido por spec-reviewer, wave-reviewer, impl-reviewer, impl-executor,
 # gap-radar, brain-trend. VOLATIL (detected_at_run_id/previous_run_id per-run):
 # fora da asserção de idempotência do --self-test.
+# v1.71.0+ — FORMA ALINHADA AO ENGINE: os campos emitidos sao exatamente
+# `{edge_id, from, to, transition, detected_at_run_id, previous_status, previous_run_id}`
+# (+ `cause`, so em `broken_transitions`). Ate v1.70.0 este bloco documentava tambem
+# `last_modified_to`/`last_modified_from` e um sub-bloco `metadata.{track, bidirectional_pair}`
+# que a projecao nunca carregou — a tabela `transitions` do `.db` nao tem essas colunas. Nenhum
+# dado se perde: os mtimes vivem em `files.mtime` e `track`/`bidirectional_pair` estao no proprio
+# edge (`edges.yaml`), acessiveis por join via `edge_id`. Doc cede ao engine: os 6 agentes
+# consumidores (spec-reviewer, wave-reviewer, impl-reviewer, impl-executor, gap-radar,
+# brain-trend) ja leem a forma enxuta.
 stale_transitions:
   - edge_id: "edge-a1b2c3d4e5f6"
     from: "sdd/deliveries/delivery-007/slice-spec.md"
@@ -288,11 +389,6 @@ stale_transitions:
     detected_at_run_id: "01HXYZ..."
     previous_status: valid
     previous_run_id: "01HXYW..."
-    last_modified_to: "{ISO-8601}"
-    last_modified_from: "{ISO-8601}"
-    metadata:
-      track: trunk | branch
-      bidirectional_pair: "edge-..." | null
 broken_transitions:
   - edge_id: "edge-fedcba654321"
     from: "sdd/deliveries/delivery-007/tasks/task-003.md"
@@ -432,6 +528,8 @@ dependency_cycles:
 
 > **Canonizacao track-aware (v1.69.0+, Canonize 360) — o que o grafo materializa.** O `{repo-root}/core/` permanece **GLOBAL e nao track-scoped**: uma unica copia por tema, comum a trunk e a todas as branches, sem overlay esparso de branch. O que se tornou track-aware e o **APONTAMENTO**. Consequencias no snapshot: (a) `node_index["core:{id}"].track`/`.branch_slug` sao **derivados de `pointed_from_anchors[]`**, nao mais carimbados `trunk` incondicionalmente; (b) `core_index[]` carrega a mesma derivacao (rollup trunk-dominante); (c) `core_drift_index[]` carrega a derivacao **por-anchor** e compara um artefato ancorado em branch contra a versao do **branch-briefing** daquela branch (fallback: a do trunk); (d) `edges.metadata.{track,branch_slug}` dos `empirical_anchor`/`empirical_anchor_reverse` vem do anchor de origem, nao da track ativa do rebuild. Um mesmo `core/{tema}/` pode carregar anchors de trunk e de branch simultaneamente. **Nada disso adiciona campo ao header do artefato `core/`** — a dimensao de track e derivada do path do anchor. Fonte normativa: `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1 (registro no `branch-manifest.md#impact.transversal_reruns[]`, promocao human-gated no merge, reversao no abandono, guard `branch_canonization_desync`).
 
+> **Graph Integrity 360 (v1.71.0+) — a track do grafo passa a ser funcao do PATH.** Ate v1.70.0 o `brain-map` carimbava a **track ativa do rebuild** em `metadata.track`/`metadata.branch_slug` de todo edge e node nao-`core:` que tocasse naquele run. O efeito pratico era que a dimensao de track do grafo descrevia **a sessao**, nao **o conteudo**: rodar `/brain-map rebuild` no trunk zerava a marca de branch dos edges da branch; rodar dentro da branch marcava `track: branch` ate em arestas entre dois artefatos do trunk. Nada que dependesse dessa dimensao podia funcionar — nem o skip rule "edges com `metadata.track=branch` quando `active_track.type=trunk`: pular" do `brain-map`, nem o `canonical_divergences_index`, nem qualquer distincao entre drift ancorado em trunk e em branch nos radares. A v1.71.0 substitui o carimbo por **derivacao do path**: `branches/{NNN}-{slug}/` no path do artefato de origem ⇒ `(branch, slug-canonico)`; qualquer outro path ⇒ `(trunk, null)`. Os `core:` ja eram anchor-derivados desde v1.69.0 e permanecem como estao. **Onde doc e engine divergiam, quem cedeu foi o engine** — a derivacao por path e o que este schema e o `edge-schema.md` sempre descreveram. Consequencia direta em `node_index`: o gemeo de branch ganha a chave `@{branch_slug}` (ver a gramatica de chave acima) e para de ser sobrescrito pelo trunk; os edges de branch **re-hasham uma vez** por causa disso (deterministico, resolvido por UM rebuild).
+
 > **Politica:** core_drift e **alerta, nao bloqueio**. Edges com drift continuam `status: valid` (campo `status` do edge nao escala). `core_drift_index[]` alimenta finding `core_drift` no `briefing-radar` (passo 4.5) e no `gap-radar` (`core_drift_gaps`). Edges com drift recebem campos extras em `metadata.drift_detected`, `metadata.drift_magnitude`, `metadata.drift_severity` (ver `schemas/_graph/edge-schema.md#regras-especificas-de-empirical_anchor-v180`).
 
 ### Campo `canonical_description` no `node_index` (v1.9.0+)
@@ -499,7 +597,7 @@ Brain-map varre `manual_edges:` ao construir edges.yaml e adiciona com `discover
 └── ...
 ```
 
-Em modo `active_track.type=branch`, brain-map ainda escreve em `_graph/` global do Brain (nao cria `_graph/branches/{slug}/`), mas marca cada edge com `metadata.track=branch` e `metadata.branch_slug=...`. Isso permite que um unico snapshot represente trunk + branches ativas com sombreamento correto.
+Em modo `active_track.type=branch`, brain-map ainda escreve em `_graph/` global do Brain (nao cria `_graph/branches/{slug}/`). **v1.71.0+:** a marca `metadata.track=branch` / `metadata.branch_slug=...` **nao depende da track em que a rebuild rodou** — e derivada do path do artefato de origem de cada edge (`branches/{NNN}-{slug}/`). Por isso um unico snapshot representa trunk + TODAS as branches materializadas com sombreamento correto e **estavel entre runs**, e nao apenas a branch que por acaso estava ativa. Ate v1.70.0 a marca era o carimbo da track ativa, e o sombreamento so era observavel na run em que a branch estava ativa.
 
 ---
 

@@ -39,6 +39,6 @@ Sinais de tecnologia capturados do product-vision e do operador, **nao-vinculant
 ## Como consumir
 
 - **Destilacao no briefing:** `/canonize core/architecture-vision/` (idealmente junto com `core/product-vision/`).
-- **Corte fino pos-briefing:** `/harness enrich` -> `/system-planes enrich` -> `/security` — consomem esta visao como insumo upstream e cortam com granularidade fina.
+- **Corte fino pos-briefing:** `/harness enrich` -> `/system-planes enrich` -> `/data-vision enrich` -> `/devops enrich` -> `/compliance enrich` -> `/security enrich` — consomem esta visao como insumo upstream e cortam com granularidade fina.
 - **Modelagem:** Lentes 22 (Systems), 13 (Orchestration), 21 (Harness), 1 (Domain) consomem apos canonizacao.
 - **Stack Gate:** consome `_stack-signals.md` como sinal nao-vinculante.

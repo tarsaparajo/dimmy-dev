@@ -614,7 +614,9 @@ Notacao: `●` consumidor forte, `◐` consumidor parcial/contextual.
 ### 9.3 Pelas lentes secundarias e reviewers
 
 - `lens-28-privacy` consome (2)(3)(9)(10); `lens-16-risks` converte obrigacoes P0 em riscos regulatorios; `lens-03-data` consome (2)(3)(4)(9)(11) como restricao de retencao/residencia; `lens-26-analytics` consome (2)(7)(10) para consent aplicado ao tracking plan; `lens-29-content` consome (2)(6)(7)(12) para o texto legal exigido e sua adaptacao por locale.
-- `wave-reviewer`/`spec-reviewer`: dominio aplicavel ausente sem justificativa = finding `compliance_domain_gap` severidade `medium`; obrigacao P0 declarada que reaparece sem dono downstream = `unowned_compliance_obligation` severidade `high`; gap P0-foresight silenciado indevidamente por `/canonize` = `foresight_gap_silenced` severidade `critical`.
+- **`wave-reviewer`** (§5.12, v1.70.0+): dominio aplicavel-mas-ausente sem justificativa na tabela de applicability do `README.md` = finding **`compliance_domain_gap`** severidade `medium` (familia — os irmaos `security_domain_gap`/`devops_domain_gap`/`data_vision_domain_gap` foram cabeados na mesma release); gap P0-foresight que desapareceu sem fecho na modelagem nem `silence_canonization_alert` registrado = **`foresight_gap_silenced`** severidade `critical`.
+- **`spec-reviewer`** (§5.12, v1.70.0+): obrigacao liftada pela spec — ou que cobre o territorio dela no `_obligation-register.md` — sem **dono downstream** nomeado = **`unowned_compliance_obligation`** severidade `high` (`critical` quando a obrigacao e P0). O `/canonize` emite o mesmo finding no momento da canonizacao; o `/readiness launch` o converte em bloqueio de go-live (`launch_compliance_obligation_unowned`).
+- **`/plugin-coherence-check`** (Categoria P.5, v1.70.0+): conformidade estrutural da pasta materializada — `compliance_obligation_untagged`, `compliance_global_missing`, `compliance_obligation_register_missing`.
 
 ### 9.4 Pelo `briefing-security` (reciprocidade, v1.68.0+)
 

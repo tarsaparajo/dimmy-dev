@@ -65,7 +65,7 @@ Esta capacidade e uma **varredura**, nao um checklist: ela le tudo que ja foi pr
 
 - Pasta `{repo-root}/core/compliance/` materializada com estrutura canonica **FLAT** (sem subpastas, exceto subpasta opcional `domains/{id}/` quando dominio muito denso):
   - `README.md` (visao geral + tabela de dominios aplicaveis/nao-aplicaveis + arquetipo regulatorio + resumo C1-C3 + insumos transversais consumidos + fronteiras).
-  - 3 docs globais (`_posture-decisions.md` so em enrich):
+  - 4 docs com `domain_id: null` — o `README.md` acima + os 3 frameworks globais `_`-prefixados (`_posture-decisions.md` so em enrich):
     - `_posture-decisions.md` (registro do pre-gate leve C1-C3: jurisdicoes/mercados, postura de regime, ambicao de evidencia).
     - `_regime-map.md` (matriz regime x jurisdicao x aplicabilidade x dominios x gatilho + regimes avaliados e nao incidentes + horizonte regulatorio).
     - `_obligation-register.md` (registro cross-domain: obrigacao, regime, dominio, prioridade, status, **dono downstream**, evidencia exigida + destaque de P0 + foresight-gaps P0).

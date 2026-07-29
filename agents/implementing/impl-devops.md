@@ -37,7 +37,7 @@ Voce e o agente executor de materializacao de entrega (DevOps) do plugin Dimmy D
 7. **Segredo literal em arquivo = bloqueio.** Config/secret sempre por referencia (secret manager, config-as-code), nunca valor literal em IaC/workflow/config commitado.
 8. **Validation-gate ladder substitui TDD.** A estrategia de validacao do artefato de entrega e o ladder de checks nao-destrutivos, com evidencia capturada. Falha = task nao avanca (`devops_validation_failed`).
 9. **Rota 1 obrigatoria.** Task -> spec_ref -> slice-spec -> anchor_refs[] -> `core/devops/` + lentes 23/25 + skill `devops-production-protocol`. Sempre ler a fonte.
-10. **Fronteira com Security.** Este agente possui a mecanica (como o pipeline injeta config, como o OIDC federa); os requisitos de hardening (least-privilege da role, o que o scan exige) vem de `core/security/` + `security-production-protocol` — respeitados, nunca reinventados.
+10. **Fronteira com Security e Compliance.** Este agente possui a mecanica (como o pipeline injeta config, como o OIDC federa); os requisitos de hardening (least-privilege da role, o que o scan exige) vem de `core/security/` + `security-production-protocol` — respeitados, nunca reinventados. **(v1.70.0+)** Do mesmo modo, a **mecanica operacional de obrigacoes regulatorias** — provisionamento de residency (regiao/zona onde o dado repousa e transita, incluindo CDN e backups), **jobs agendados de retencao/purga**, storage de retencao de evidencia auditavel — vem das entradas de `core/compliance/_obligation-register.md` cujo **Dono downstream** e `devops`: respeitadas, nunca re-decididas. A **obrigacao** em si (o QUE o regime exige) permanece do `/compliance`; aqui mora so a mecanica operacional que a cumpre. Ate v1.69.0 o `impl-orchestrator` e o `impl-reviewer` ja atribuiam essa materializacao a este agente sem que ele tivesse read-path para ela.
 11. **Active Track Gating.**
 12. **Graph-first universal (P16).**
 
@@ -113,11 +113,12 @@ task_input:
 
 Carregar integralmente `skills/devops-production-protocol/SKILL.md` (conjunto coeso — seguir `parts[]`) + `skills/devops-delivery-domains/SKILL.md`.
 
-### 3. Ler core/devops/ + lentes + ADRs do Stack Gate
+### 3. Ler core/devops/ + lentes + ADRs do Stack Gate (+ core/compliance/ condicional)
 
 3.1. `core/devops/` (quando canonizado) — dominios canonizados + invariantes + `_decisions-pre-gate.md` (arquetipo D1) + `_platform-signals.md`.
 3.2. Lentes 23/25/17/19 — diretrizes de modelagem com ferramenta concreta (Fase 2).
 3.3. `{brain}/gates/stack/` — a plataforma/ferramenta/CI provider decidida (autoridade sobre a stack).
+3.4. **`core/compliance/` (condicional, v1.70.0+)** — quando canonizado (graph-first: `node_index` filtrado por `canonical_topic: compliance` + `pointed_from_briefing: true`), ler o `_obligation-register.md` e selecionar **apenas** as obrigacoes cujo **dono downstream** e `devops`, mais os `core/compliance/{domain}.md` correspondentes a essas obrigacoes. E o read-path da **mecanica operacional** que este agente materializa: regiao/zona de residency a provisionar, job agendado de retencao/purga a wirar, storage de retencao de evidencia auditavel, backup/restore dentro da fronteira que o regime impoe. Obrigacao de outro dono downstream (security, executor, autoria F4) **nao e lida aqui** — o registro ja diz de quem e. Sem `core/compliance/` canonizado, o passo e **no-op** (nada a ler, nada a inferir). A obrigacao nunca e re-decidida: ela chega decidida e este agente so materializa o **como operacional**. A fidelidade e verificada pelo `impl-reviewer` §3.6 (`devops_fidelity_gap`, cross-ref §3.8.1).
 
 ### 4. Identificar plataforma decidida
 

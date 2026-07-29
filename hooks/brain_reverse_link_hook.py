@@ -78,7 +78,7 @@ Interacao com `{repo-root}/CLAUDE.md` (v1.9.0+, esclarecimento canonico v1.9.1+)
 - Operador pode editar manualmente o `{repo-root}/CLAUDE.md` (customizacoes pessoais fora das secoes
   alvo do curator). Curator preserva essas customizacoes via Edit cirurgico — sobrescreve **apenas**
   4 elementos canonicos: (1) linha `**Plugin:** ...`, (2) linha `**Briefing atual:** ...`,
-  (3) secao `## Estrutura do Projeto`, (4) secao `## Pasta \`core/\` — Apontamentos Vivos`.
+  (3) secao `## Estrutura do Projeto`, (4) secao `## Pasta core/ — Apontamentos Vivos`.
 
 v1.8.0+ — Edicoes em `{repo-root}/core/{tema}/*.md` (pasta core/, irma do Brain):
 - Hook detecta edicoes via `is_core_artifact()` (sem `_warned_custom_layout`).
@@ -637,6 +637,16 @@ STRATEGIC_FOLDER_PATTERN = re.compile(r"(^|/)_strategic/")
 # Regex para extrair version do briefing-mestre
 BRIEFING_VERSION_PATTERN = re.compile(r'^version\s*:\s*"?([0-9]+\.[0-9]+\.[0-9]+)"?', re.MULTILINE)
 
+# v1.69.0+ (Canonize 360) — anchor de BRANCH em pointed_from_anchors[].
+# Prefixo `briefing/branches/{NNN}-{slug}/`; o `branch_slug` canonico e o grupo 2
+# (SEM o prefixo numerico — `_core/BRANCH_FOLDER_NAMING.md`).
+# IRMA CANONICA: `hooks/brain_rebuild.py#BRANCH_ANCHOR_PATTERN`. Os dois arquivos
+# NAO se importam (o hook roda em processo novo por edit; importar o motor de
+# 139 KB o reparsearia a cada escrita — mesma convencao de read_briefing_version).
+# Divergencia entre as duas copias e drift: manter em sincronia.
+BRANCH_ANCHOR_PATTERN = re.compile(
+    r"^(?:[^/]*-brain/)?briefing/branches/(\d+)-([^/]+)/")
+
 
 # v1.28.0+: pastas canonicas transversais cujo nome de diretorio difere do canonical_topic
 # canonico esperado pelos schemas especializados. core/security/ mapeia para "security"
@@ -656,7 +666,7 @@ CANONICAL_TOPIC_REMAP = {
     "product-vision": "product_vision",
     # v1.43.0+ capacidade transversal pre-briefing (par arquitetural do product-vision).
     "architecture-vision": "architecture_vision",
-    # v1.44.0+ quarta capacidade transversal (DevOps & Delivery Architect).
+    # v1.44.0+ membro da familia transversal (DevOps & Delivery Architect).
     "devops": "devops_architecture",
     # v1.46.0+ Data & Analytics Vision Designer.
     "data-vision": "data_vision",
@@ -959,6 +969,110 @@ def resolve_briefing_version_for_active_track(brain_root: str | None) -> str | N
     return trunk_version
 
 
+# -----------------------------------------------------------------------------
+# v1.71.0 (Graph Integrity 360) — track do PROPRIO artefato, derivada dos seus
+# `pointed_from_anchors[]`. IMPLEMENTACAO IRMA (mesmas regras, duplicadas de
+# proposito): `hooks/brain_rebuild.py#derive_track_from_anchors` /
+# `#branch_slug_from_anchor` / `#_top_list_of_scalars`. Os dois arquivos nao se
+# importam (ver nota em BRANCH_ANCHOR_PATTERN) — qualquer mudanca de regra aqui
+# tem que ser espelhada la, e vice-versa.
+#
+# Motivo (B-3): ate v1.70.0 o carimbo de `briefing_version_at_last_update` resolvia
+# pela track ATIVA, enquanto o motor do grafo computa drift POR-ANCHOR (a track do
+# proprio artefato). Divergiam sempre que a track ativa != track do artefato, com
+# consequencia silenciosa nas duas direcoes: drift FABRICADO (artefato de trunk
+# editado em branch) e drift MASCARADO (artefato de branch editado no trunk).
+# -----------------------------------------------------------------------------
+
+def branch_slug_from_anchor(anchor: str) -> str | None:
+    """branch_slug canonico de UM anchor de `pointed_from_anchors[]`, ou None
+    quando o anchor e de trunk (ou malformado). Pura e total — nunca levanta."""
+    if not anchor:
+        return None
+    s = str(anchor).strip().strip('"').strip("'").replace("\\", "/")
+    s = s.split("#", 1)[0]
+    if s.startswith("./"):
+        s = s[2:]
+    while s.startswith("../"):
+        s = s[3:]
+    m = BRANCH_ANCHOR_PATTERN.match(s.lstrip("/"))
+    return m.group(2) if m else None
+
+
+def derive_track_from_anchors(anchors: list) -> tuple[str, str | None]:
+    """Deriva `(track, branch_slug)` de um `pointed_from_anchors[]`
+    (`_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1).
+
+    Regras (identicas as do motor): sem anchors -> `("trunk", None)`; QUALQUER
+    anchor sem o prefixo `briefing/branches/{NNN}-{slug}/` -> `("trunk", None)`;
+    TODOS os anchors de branch do MESMO slug -> `("branch", slug)`; slugs MISTOS
+    -> `("trunk", None)` (trunk-dominante, porque o artefato e compartilhado).
+    Pura e total — nunca levanta excecao com input malformado.
+    """
+    slugs, seen = set(), False
+    for anchor in anchors or []:
+        seen = True
+        slug = branch_slug_from_anchor(anchor)
+        if not slug:
+            return ("trunk", None)
+        slugs.add(slug)
+    if not seen or len(slugs) != 1:
+        return ("trunk", None)
+    return ("branch", slugs.pop())
+
+
+def read_pointed_from_anchors(frontmatter: str) -> list:
+    """Le `pointed_from_anchors[]` do frontmatter de um artefato `core/`.
+
+    Aceita as tres formas que o campo assume na pratica: inline (`[a, b]`),
+    vazia (`[]`) e bloco multi-linha (`- a`). Espelha
+    `hooks/brain_rebuild.py#_top_list_of_scalars`. Retorna sempre lista.
+    """
+    if not frontmatter:
+        return []
+    inline = re.search(
+        r"(?m)^pointed_from_anchors\s*:\s*\[(.*?)\]", frontmatter)
+    if inline:
+        return [x.strip().strip('"').strip("'")
+                for x in inline.group(1).split(",") if x.strip()]
+    block = re.search(
+        r"(?ms)^pointed_from_anchors\s*:\s*$(.*?)(?=^\S|\Z)", frontmatter)
+    if not block:
+        return []
+    out = []
+    for line in block.group(1).splitlines():
+        item = re.match(r"^\s+-\s+(.*\S)\s*$", line)
+        if item:
+            out.append(item.group(1).strip().strip('"').strip("'"))
+    return out
+
+
+def resolve_briefing_version_for_artifact(
+        brain_root: str | None, frontmatter: str) -> str | None:
+    """v1.71.0 — QUAL versao de briefing carimbar num artefato `core/` que JA tem
+    header (B-3). Fecha o seam stamp/read da v1.69.0: quem manda e a track do
+    PROPRIO artefato (derivada dos seus `pointed_from_anchors[]`, exatamente como
+    o motor faz em `derive_track_from_anchors`), NAO a track ativa da sessao —
+    e a track do artefato que o rebuild usa do outro lado, ao comparar drift.
+
+    Artefato sem anchor nenhum (pre-canonical) cai em
+    `resolve_briefing_version_for_active_track()`: sem apontamento, a track ativa
+    E a semantica correta. Degradacao graciosa: branch-briefing ilegivel volta
+    para a versao do trunk (nunca drift falso).
+    """
+    if not brain_root:
+        return None
+    anchors = read_pointed_from_anchors(frontmatter)
+    if not anchors:
+        return resolve_briefing_version_for_active_track(brain_root)
+    track, branch_slug = derive_track_from_anchors(anchors)
+    if track == "branch" and branch_slug:
+        branch_version = read_branch_briefing_version(brain_root, branch_slug)
+        if branch_version:
+            return branch_version
+    return read_briefing_version(brain_root)
+
+
 def has_core_header(content: str) -> bool:
     """Detecta se o conteudo ja tem frontmatter canonico de artefato core/.
 
@@ -1060,7 +1174,17 @@ def inject_core_header(file_path: str, canonical_topic: str, brain_root: str | N
         return None  # ja tem header — outro caminho atualiza timestamp
 
     now_iso_ts = get_canonical_timestamp()
-    briefing_version = read_briefing_version(brain_root) if brain_root else None
+    # v1.71.0 (B-3b): artefato NOVO nao tem `pointed_from_anchors[]` — logo nao tem
+    # track propria a derivar, e a track ATIVA e a semantica correta (mesma regra do
+    # fallback de `resolve_briefing_version_for_artifact`). Ate v1.70.0 esta funcao
+    # carimbava a versao do TRUNK enquanto a irma uma funcao adiante ja resolvia pela
+    # track ativa: criar um `core/` em branch gravava `at_creation`/`at_last_update`
+    # com a versao do trunk e o primeiro edit reescrevia so `at_last_update` com a da
+    # branch — duas linhas adjacentes do mesmo header com semanticas de track
+    # diferentes na mesma sessao. NOTA: `/empirical` e documentado trunk-only
+    # (§4.8.1 item 9), mas o hook dispara em QUALQUER Write sob `core/`.
+    briefing_version = (resolve_briefing_version_for_active_track(brain_root)
+                        if brain_root else None)
     bv = briefing_version or "unknown"
     artifact_id = derive_core_artifact_id(file_path, canonical_topic)
     core_kind = infer_core_kind(file_path, content)
@@ -1094,10 +1218,14 @@ def inject_core_header(file_path: str, canonical_topic: str, brain_root: str | N
 def update_core_header_timestamp(file_path: str, brain_root: str | None) -> str | None:
     """Atualiza last_updated_at + briefing_version_at_last_update em arquivo core/ com header existente.
 
-    v1.69.0 (Canonize 360): a versao carimbada resolve pela TRACK ATIVA
-    (`resolve_briefing_version_for_active_track`) — branch-briefing quando
-    `active_track.type == branch`, trunk caso contrario. O header em si nao ganha
-    campo novo: a dimensao de track continua derivada dos `pointed_from_anchors[]`.
+    v1.69.0 (Canonize 360): a versao carimbada deixou de ser sempre a do trunk.
+    v1.71.0 (Graph Integrity 360): e a versao da track do PROPRIO artefato,
+    derivada dos seus `pointed_from_anchors[]`
+    (`resolve_briefing_version_for_artifact`) — nao da track ativa da sessao.
+    Carimbar pela track ativa fabricava drift (artefato de trunk editado enquanto
+    a sessao estava numa branch) e mascarava drift (o inverso), porque o motor do
+    grafo sempre computou a comparacao POR-ANCHOR. O header em si nao ganha campo
+    novo: a dimensao de track continua derivada dos `pointed_from_anchors[]`.
     """
     try:
         path = Path(file_path)
@@ -1117,7 +1245,8 @@ def update_core_header_timestamp(file_path: str, brain_root: str | None) -> str 
     frontmatter = match.group(1)
     body = content[match.end():]
     now_iso_ts = get_canonical_timestamp()
-    briefing_version = resolve_briefing_version_for_active_track(brain_root)
+    briefing_version = resolve_briefing_version_for_artifact(
+        brain_root, frontmatter)
 
     # Preservacao canonica de campos opcionais (v1.13.0+ EMPIRICAL_PROTOCOL, anteriormente EMPIRICO_PROTOCOL):
     # archetype, silence_canonization_alert, silence_canonization_reason,
