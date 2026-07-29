@@ -203,6 +203,24 @@ Apos calculo do `readiness_score`, varrer `_graph/index.yaml#core_drift_index[]`
 
 Findings com severidade `info` sao opcionais — radar pode incluir ou suprimir conforme verbosidade. Defaults: incluir `medium+` no resumo principal; `info` apenas em modo verboso.
 
+### 4.5b Finding `compliance_posture_not_materialized` (v1.68.0+, soft — nao bloqueante)
+
+Apos o calculo do `readiness_score`, avaliar se o projeto tem **superficie regulatoria nao-trivial** e se a postura regulatoria foi materializada via `/compliance`:
+
+1. Detectar superficie regulatoria no briefing (qualquer um basta): dado pessoal em multiplas jurisdicoes; setor regulado (saude, financeiro); IA com decisao automatizada sobre pessoas; e-commerce / relacao de consumo; acessibilidade exigida por lei; receita tributavel.
+2. Verificar se `{repo-root}/core/compliance/` existe (Glob) — capacidade opt-in `/compliance`.
+3. Se ha superficie regulatoria **e** `core/compliance/` ausente: adicionar a `readiness_gaps[]`:
+   ```yaml
+   - gap: "compliance_posture_not_materialized"
+     dimension: "compliance_posture"
+     finding_type: "compliance_posture_not_materialized"   # v1.68.0+
+     severity: "medium"
+     recommendation: "Rodar /compliance enrich (apos /harness + /system-planes + /data-vision + /devops, antes de /security) para mapear regimes, deveres e evidencia em core/compliance/ antes da modelagem. Alimenta a Lente 20 (Governance) na Onda 1 como fonte primaria, e o pre-gate S1 de /security e minerado dali."
+     blocking: false
+     wave_impact: [1]
+   ```
+4. **Politica:** este finding **NUNCA** forca `readiness_score = 0.0` — e recomendacao soft, analogo a `core_drift` e a `security_posture_not_materialized`. Projeto sem superficie regulatoria relevante nao emite o finding. `/compliance` descreve a OBRIGACAO (o QUE o regime exige); a mecanica de protecao e do `/security` (Dominio 11), e a modelagem e da Lente 20.
+
 ### 4.6 Finding `security_posture_not_materialized` (v1.28.0+, soft — nao bloqueante)
 
 Apos o calculo do `readiness_score`, avaliar se o projeto tem **superficie de risco nao-trivial** e se a postura de seguranca foi materializada via `/security`:
@@ -215,11 +233,11 @@ Apos o calculo do `readiness_score`, avaliar se o projeto tem **superficie de ri
      dimension: "security_posture"
      finding_type: "security_posture_not_materialized"   # v1.28.0+
      severity: "medium"
-     recommendation: "Rodar /security enrich (por ultimo na familia transversal, apos /harness + /system-planes + /data-vision + /devops) para mapear a postura de seguranca em core/security/ antes da modelagem. Alimenta a Lente 16 (Risks) na Onda 1. Aplica-se a qualquer arquetipo de projeto."
+     recommendation: "Rodar /security enrich (por ultimo na familia transversal, apos /harness + /system-planes + /data-vision + /devops + /compliance) para mapear a postura de seguranca em core/security/ antes da modelagem. Alimenta a Lente 16 (Risks) na Onda 1. Aplica-se a qualquer arquetipo de projeto."
      blocking: false
      wave_impact: [1]
    ```
-4. **Politica:** este finding **NUNCA** forca `readiness_score = 0.0` — e recomendacao soft, analogo a `core_drift`. Projeto sem superficie de risco relevante nao emite o finding. A familia transversal recomendada antes da modelagem e `/harness` -> `/system-planes` -> `/data-vision` -> `/devops` -> `/security`.
+4. **Politica:** este finding **NUNCA** forca `readiness_score = 0.0` — e recomendacao soft, analogo a `core_drift`. Projeto sem superficie de risco relevante nao emite o finding. A familia transversal recomendada antes da modelagem e `/harness` -> `/system-planes` -> `/data-vision` -> `/devops` -> `/compliance` -> `/security`.
 
 ### 4.7 Finding `briefing_depth_gaps_open` (v1.48.0+, soft — nao bloqueante)
 

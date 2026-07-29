@@ -74,7 +74,9 @@ Exemplos de eixos que podem emergir (catalogo orientativo, nao exaustivo nem obr
 
 Apos todo o corpo emergente, o briefing termina com a secao `## Historico de Iteracoes`, contendo log append-only **em prosa**, uma entrada por iteracao em paragrafo proprio, com timestamp ISO-8601, identificador da iteracao, resumo do que mudou e (quando aplicavel) referencia a branch de origem. Nao usar bloco YAML — manter como prosa tabelar ou paragrafo curto. Estrutura sugerida por entrada:
 
-> **Iteracao N — {ISO-8601} — action: {ingest | foresight_accepted | foresight_rejected | radar_gap_filled | resolver_applied | evolving_update | branch_propagation}.** Sumario do que mudou nesta iteracao. Secoes afetadas: lista descritiva. Branch de origem (se aplicavel): {branch-ref}.
+> **Iteracao N — {ISO-8601} — action: {ingest | foresight_accepted | foresight_rejected | radar_gap_filled | resolver_applied | evolving_update | branch_propagation | gate_consolidation | canonization_promotion}.** Sumario do que mudou nesta iteracao. Secoes afetadas: lista descritiva. Branch de origem (se aplicavel): {branch-ref}.
+
+> **Nota (v1.69.0).** Os dois ultimos valores sao as **escritas autorizadas no trunk apos o congelamento**, ambas gravadas pelo `evolving-router` no fluxo de merge e detalhadas na secao "Imutabilidade do Trunk": `gate_consolidation` (v1.7.0+, §8.1 passo 7) e `canonization_promotion` (v1.69.0+, §8.1bis). Ate v1.68.0 nenhum dos dois constava desta lista, embora `gate_consolidation` ja fosse escrito — drift de enum corrigido nesta release.
 
 Em modo branch (`branch-briefing.md`), o apendice de iteracoes refere-se exclusivamente a iteracoes da branch — nao toca o trunk nem o consolidado.
 
@@ -256,8 +258,12 @@ Quando o bloco existe no briefing E o header canonico do artefato `core/` aponta
 O briefing trunk (`briefing.md`) **congela** quando a pipeline avanca para a fase de Modeling. A partir desse ponto, o trunk e um snapshot historico imutavel que registra o briefing original que fundamentou a pipeline horizontal.
 
 **O que pode alterar o trunk apos congelamento:**
-- **Nada em circunstancias normais.** O trunk e imutavel.
-- **Unica excecao:** correcao de erro factual (typo, dado incorreto) via fix direto (Rota E) com registro no `iteration_log`. Isso NAO e alteracao de conteudo — e correcao de registro.
+- **Nada em circunstancias normais.** O trunk e imutavel. O **corpo narrativo** do trunk nunca e reescrito por nenhuma das excecoes abaixo.
+- **Excecoes autorizadas — lista exaustiva e fechada:**
+  1. **Correcao de erro factual** (typo, dado incorreto) via fix direto (Rota E) com registro no `iteration_log`. Isso NAO e alteracao de conteudo — e correcao de registro.
+  2. **Append ao `iteration_log` na consolidacao de merge** (v1.7.0+): entrada `action: gate_consolidation` gravada pelo `evolving-router` no passo 7 do §8.1, ao consolidar os gates da branch ao trunk. Escrita cirurgica, restrita ao apendice `## Historico de Iteracoes`, exclusiva daquele passo.
+  3. **Promocao human-gated do bloco "Apontamento Canonico"** (**novo em v1.69.0, Canonize 360**): no fecho do merge, o `evolving-router` (§8.1bis) apresenta lado a lado o bloco como existe no briefing da branch e a secao correspondente do trunk (ou sua ausencia), e — **sob aprovacao explicita do operador, por substrato** — atualiza-ou-cria **cirurgicamente** esse bloco em `briefing/parts/<part>.md`, acompanhado do append `action: canonization_promotion` ao `iteration_log`. Escrita **limitada ao bloco** "Apontamento Canonico" (cabecalho + tabela de lentes + politica + arvore de estrutura), **human-gated**, **exclusiva daquele passo do fluxo de merge**. Em recusa, nada e escrito no trunk. O **corpo narrativo permanece intocado**.
+- **Fora desta lista:** qualquer outra escrita no trunk pos-congelamento exige o **fluxo de reabertura explicita do trunk** coordenado pelo `evolving-router` (human-gate enfatico, raro). As excecoes 2 e 3 sao deliberadamente estreitas e pertencem ambas ao fluxo de merge do `evolving-router` — nenhuma delas e rota de contorno da imutabilidade.
 
 ## Briefing pos-congelamento (v1.7.0+)
 
@@ -287,6 +293,10 @@ Cada branch tem:
 - `branch-briefing.md` — segue este mesmo schema com campos adicionais (`parent_briefing_version`, `branch_ref`, `scope`).
 - `branch-manifest.md` — metadata de tracking (schema: `schemas/project/branch-manifest-schema.md`).
 
+**Versionamento proprio do `branch-briefing.md` (cravado em v1.69.0).** O `branch-briefing.md` carrega **`version` propria**, iniciada em `0.1.0` na criacao da branch (template: `templates/brain/branch-briefing.md`), **alem** de `parent_briefing_version` — a versao do trunk no momento em que a branch foi aberta, que fica congelada como lastro de proveniencia e nao acompanha bumps posteriores da branch. As duas nao se confundem: `version` mede a evolucao **da branch**; `parent_briefing_version` registra **de onde ela partiu**.
+
+Consequencia direta da canonizacao track-aware (v1.69.0+, Canonize 360): **canonizar dentro de uma branch bumpa a `version` do proprio `branch-briefing.md` — nunca a do trunk.** O `/canonize` grava o bloco "Apontamento Canonico" no briefing da **track ativa** (`type=trunk` -> `briefing/parts/<part>.md`, comportamento historico inalterado; `type=branch` -> `briefing/branches/{NNN}-{slug}/branch-briefing.md` ou suas `parts/`), e o bump acompanha o alvo. O **artefato** `core/{tema}/` permanece **global** (nao track-scoped) — o que resolve pela track e o **apontamento**. A deteccao de drift acompanha: artefato ancorado em branch compara sua `briefing_version_at_last_update` contra a versao do **branch-briefing**, nao contra a do trunk. Contrato normativo: `_core/ACTIVE_TRACK_RESOLUTION.md#481-canonizacao-track-aware`.
+
 Criterio para abertura de branch vs. ajuste direto:
 - **Abre branch**: demanda que exige modelagem (Rotas A, B ou C do evolving-router).
 - **Nao abre branch**: fix isolado (Rota E) ou ajuste em SDD sem impacto em modelagem (Rota D).
@@ -297,9 +307,17 @@ Estrategias de propagacao em merge de branch (v1.7.0+):
 - **extend**: expande algo existente sem alterar semantica.
 - **replace**: altera semantica existente — evento serio com human-gate enfatico.
 
-**Nota v1.7.0:** apos congelamento do trunk, o trunk continua imutavel.
-Merge de branch para `briefing/briefing.md` exige reabertura do trunk via
-processo especial coordenado pelo `evolving-router` — nao e fluxo padrao.
-O fluxo padrao apos congelamento mantem o conhecimento da branch dentro de
+**Nota v1.7.0 (precisada em v1.69.0):** apos congelamento do trunk, o trunk
+continua imutavel. Merge do **conteudo narrativo** de uma branch para
+`briefing/briefing.md` exige reabertura do trunk via processo especial
+coordenado pelo `evolving-router` — nao e fluxo padrao. O fluxo padrao apos
+congelamento mantem o conhecimento da branch dentro de
 `branches/{NNN}-{branch-slug}/`, com referencia cruzada visivel via grafo,
 sem reescrever o trunk.
+
+As duas escritas cirurgicas listadas em "Imutabilidade do Trunk" (append ao
+`iteration_log` na consolidacao de gates, §8.1 passo 7 do `evolving-router`;
+e promocao human-gated do bloco "Apontamento Canonico", §8.1bis, v1.69.0+)
+**nao sao excecao a esta nota** — nenhuma delas mescla narrativa de branch no
+trunk. A primeira escreve so no apendice de iteracoes; a segunda so no bloco
+de apontamento, que e ponteiro para `core/`, nao conteudo de briefing.

@@ -253,11 +253,11 @@ Este agente opera em tres modos (v1.8.0+):
 
 - **Modo trunk (fase Briefing apenas):** Opera sobre `briefing.md` global. Usado **somente** na fase inicial de briefing, antes do congelamento (antes da pipeline avancar para Modeling). Apos congelamento, o trunk e imutavel.
 - **Modo branch (fase Evolving):** Opera sobre `branch-briefing.md` de uma evolution branch. Ativado quando `branch_ref` e fornecido pelo chamador (evolving-router, skill /feature, skill /evolve-briefing).
-- **Modo `--from-core` (v1.8.0+):** Opera sobre artefato em `{repo-root}/core/{tema}/*.md` como **input** e o briefing trunk/branch como **output**. Ativado pela flag `--from-core <path-relativo-ao-repo-root>` na skill `/ingest`. Absorve a verdade empirica do `core/` no briefing de forma narrativa e cria a ancora bidirecional `empirical_anchor` (v1.8.0+ no `schemas/_graph/edge-schema.md`). **Alias canonico v1.13.0+ (renomeado em v1.15.0):** a skill `/canonize <tema>` invoca o mesmo modo `--from-core` com vocabulario mais intuitivo (ver `_core/EMPIRICAL_PROTOCOL.md` + `skills/canonize/SKILL.md`). Os dois comandos sao funcionalmente equivalentes; `/canonize` adiciona suporte a renomeacao on-canonization quando engine canonical foi declarada no briefing.
+- **Modo `--from-core` (v1.8.0+; track-aware em v1.69.0+):** Opera sobre artefato em `{repo-root}/core/{tema}/*.md` como **input** e o briefing da **track ativa** como **output** — trunk ou branch, resolvido no passo 3 do fluxo especifico. O artefato `core/` permanece global; o apontamento e que resolve pela track. Ativado pela flag `--from-core <path-relativo-ao-repo-root>` na skill `/ingest`. Absorve a verdade empirica do `core/` no briefing de forma narrativa e cria a ancora bidirecional `empirical_anchor` (v1.8.0+ no `schemas/_graph/edge-schema.md`). **Alias canonico v1.13.0+ (renomeado em v1.15.0):** a skill `/canonize <tema>` invoca o mesmo modo `--from-core` com vocabulario mais intuitivo (ver `_core/EMPIRICAL_PROTOCOL.md` + `skills/canonize/SKILL.md`). Os dois comandos sao funcionalmente equivalentes; `/canonize` adiciona suporte a renomeacao on-canonization quando engine canonical foi declarada no briefing.
 
 **Regras criticas:**
 - Em modo branch, o agente NUNCA altera o trunk. Toda ingestao vai para o `branch-briefing.md` da branch correspondente.
-- Em modo trunk, se a pipeline ja passou para Modeling (trunk congelado), o agente RECUSA a ingestao e orienta a usar modo branch ou `/feature`.
+- Em modo trunk, se a pipeline ja passou para Modeling (trunk congelado), o agente RECUSA a ingestao e orienta a usar modo branch ou `/feature`. **Carve-out (v1.69.0+):** o modo `--from-core` com track ativa **branch** e legitimo pos-congelamento — ele escreve no `branch-briefing.md`, nunca no trunk; a chegada ao trunk acontece so na promocao human-gated do merge (`evolving-router` §8.1bis).
 - **Contexto macro em modo branch (v1.7.0+):** o agente le o trunk diretamente — `briefing/briefing.md` quando monolito, ou via `/brain-query cohesive {cohesive_set_id}` quando o trunk esta fragmentado por P19. **O arquivo `briefing-consolidated.md` foi descontinuado** — branches consultam a fonte viva canonica, nao um snapshot derivado.
 
 ### Modo `--from-core` (v1.8.0+) — Fluxo especifico
@@ -266,7 +266,11 @@ Quando ativado com `--from-core <path>`:
 
 1. **Validar entrada:** path deve casar `^core/[^/]+/.+\.md$` (relativo ao repo-root). Resolver absoluto via `{repo-root}/{path}`.
 2. **Ler artefato `core/` completo** + validar header canonico (`schemas/core/core-artifact-schema.md`). Se header ausente: emitir warning e instruir operador a salvar o arquivo uma vez (hook PostToolUse injeta header).
-3. **Identificar `canonical_topic`** (do header) e **`core_kind`**. Usar `canonical_topic` para sugerir secao alvo no briefing (ex: topic `partner-discovery` → `parts/04-monetization.md#partner-discovery-engine` se existir; caso contrario, propor secao nova).
+3. **Identificar `canonical_topic`** (do header) e **`core_kind`**. **Resolver o briefing-alvo pela track ativa** (v1.69.0+, conforme `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1 — o artefato `core/` e global, o apontamento e track-aware):
+   - **`type=trunk`:** alvo e `briefing/parts/<part>.md` (ou `briefing/briefing.md` quando monolito). Comportamento historico.
+   - **`type=branch`:** alvo e `briefing/branches/{NNN}-{slug}/branch-briefing.md` — ou suas `parts/` quando o branch-briefing esta fragmentado por P19. Path resolvido via `metadata.yaml#tracks.branches[{slug}].index` ou glob `branches/*-{slug}/` (`_core/BRANCH_FOLDER_NAMING.md`).
+
+   Usar `canonical_topic` para sugerir a secao alvo dentro do briefing resolvido (ex: topic `partner-discovery` → `parts/04-monetization.md#partner-discovery-engine` se existir; caso contrario, propor secao nova). Em branch, procurar primeiro a secao correspondente no proprio branch-briefing; se ausente, propor secao nova **na branch** — nunca escrever no trunk para criar o destino.
 4. **Sistematizacao Preview obrigatoria (passo 4.5 do fluxo trunk/branch):** apresentar prosa estruturada com:
    - Tema canonico + tipo de artefato (`mockup` / `empirical_report` / `decisions_log` / `data_sample` / `freeform`)
    - Resumo narrativo do conteudo (extraido das primeiras secoes do `core/` artifact)
@@ -276,22 +280,25 @@ Quando ativado com `--from-core <path>`:
    - **Conflitos canonicos detectados** com secoes existentes do briefing (se houver — listar para resolucao humana)
 5. **Operador aprova / ajusta / rejeita.**
 6. **Apos aprovacao:**
-   - **Gravar no briefing**: insercao narrativa + bloco "Apontamento Canonico" ao final da secao alvo
+   - **Gravar no briefing-alvo resolvido no passo 3**: insercao narrativa + bloco "Apontamento Canonico" ao final da secao alvo. Em branch, a gravacao vai para o `branch-briefing.md` — **nunca** para o trunk.
+   - **Bump de versao no alvo, nao no trunk:** canonizar em trunk bumpa `briefing.version`; canonizar em branch bumpa a versao do **proprio `branch-briefing.md`** (que carrega `version` propria + `parent_briefing_version`). A versao do trunk permanece intocada.
    - **Atualizar header do `core/` artifact**:
      - `pointed_from_briefing: true`
-     - `pointed_from_anchors: [array com path do briefing + heading da secao alvo; preservar entradas existentes — append]`
+     - `pointed_from_anchors: [array com path do briefing + heading da secao alvo; preservar entradas existentes — append]`. **Em branch (v1.69.0+), o path carrega o prefixo `briefing/branches/{NNN}-{slug}/`** — e desse prefixo que o grafo deriva `track`/`branch_slug` do node; o campo permanece uma lista plana de paths, sem dimensao de track propria. Anchors de trunk e de branch **coexistem** no mesmo artefato.
      - **Nao mexer** em `created_at`, `briefing_version_at_creation`, `last_updated_at` (hook PostToolUse atualizara `last_updated_at` na proxima edit)
+   - **Registrar no manifesto da branch (so quando track e branch, v1.69.0+):** em `branch-manifest.md#impact.transversal_reruns[]`, para o substrato correspondente — `canonized_in_branch: true`, `canonical_anchors[]` (os paths gravados), `canonization_promotion: pending`. E o registro que torna a reconciliacao no fecho da branch verificavel.
    - **Invocar `/brain-map rebuild` (v1.9.0+)** para:
-     - Materializar edges `empirical_anchor` no grafo
+     - Materializar edges `empirical_anchor` no grafo (com `track`/`branch_slug` derivados por anchor)
      - Popular `canonical_description` no node_index para os artefatos `core/` tocados
      - **Invocar `project-structure-curator` no modo `from-core`** (sub-passo final do rebuild) que:
-       - Atualiza `{repo-root}/AGENTS.md` (curator writes AGENTS.md; CLAUDE.md symlink) (estrutura + tabela "Pasta `core/` — Apontamentos Vivos")
-       - Atualiza tabela viva dentro do bloco "Apontamento Canonico para `core/{tema}/`" no `briefing/parts/<part>.md` correspondente
+       - **Em trunk:** atualiza `{repo-root}/AGENTS.md` (curator writes AGENTS.md; CLAUDE.md symlink) (estrutura + tabela "Pasta `core/` — Apontamentos Vivos") + a tabela viva dentro do bloco "Apontamento Canonico para `core/{tema}/`" no `briefing/parts/<part>.md` correspondente
+       - **Em branch (v1.69.0+):** atualiza a tabela viva do bloco dentro do `branch-briefing.md`; o `AGENTS.md` raiz permanece **trunk-only** (branches nao geram mapa raiz proprio) e o briefing do trunk nao e tocado
 7. **Output canonico para o operador:**
    - Resumo do que foi absorvido no briefing
    - Caminho do bloco "Apontamento Canonico" gerado
    - Confirmacao do back-link bidirecional no header do `core/`
-   - Confirmacao de que `{repo-root}/AGENTS.md` (curator writes AGENTS.md; CLAUDE.md symlink) foi atualizado automaticamente pelo curator (v1.9.0+)
+   - Confirmacao de que `{repo-root}/AGENTS.md` (curator writes AGENTS.md; CLAUDE.md symlink) foi atualizado automaticamente pelo curator (v1.9.0+) — **em branch, informar que o `AGENTS.md` raiz permanece refletindo o trunk canonico e que a tabela viva atualizada foi a do proprio `branch-briefing.md`**
+   - **Em branch (v1.69.0+):** o registro em `branch-manifest.md#impact.transversal_reruns[]` (`canonization_promotion: pending`) + a nota de que a promocao ao trunk acontece no merge, sob human-gate (`evolving-router` §8.1bis), e a reversao no abandono
    - Sem instrucao manual de `/brain-map rebuild` — ja foi invocado no passo 6 automaticamente
 
 ## Detecao de Sessao Concorrente

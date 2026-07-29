@@ -30,6 +30,7 @@ Snapshot e **derivado**, **idempotente** e **track-aware**. Editar manualmente e
 | `1.2`          | v1.5.0                 | (1) Alinhamento `edges.yaml` e `index.yaml` no mesmo `schema_version` (antes `index.yaml` ficava em `1.0` enquanto `edges.yaml` em `1.1` — divergencia que confundia consumidores). (2) Adiciona `auto_fix_runs[]` em `index.yaml` apontando para logs em `_graph/history/auto-fix-{run_id}.yaml` (suporte ao novo modo `auto-fix` do brain-map). (3) Schema_version sempre derivado do plugin canonico — alinhamento automatico em rebuild. |
 | `1.3`          | v1.34.0                | **Grafo migrado para SQLite (`brain.db`).** O `.db` (ver `schemas/_graph/sqlite-schema.md`) e a fonte derivada dos `.md`; `edges.yaml`/`index.yaml` viram projecoes read-only enxutas. (1) `edges.yaml` projetado sem `raw_snippet`/`notes`/`stale_history` por edge (tabelas `edge_audit`/`edge_stale_history` no `.db`). (2) `node_index.canonical_description` opcional (antes obrigatorio). (3) `edges_by_type_index` rico deixa de ser materializado no YAML — vira query no `.db`. (4) `index.yaml` ganha `briefing_graph_drift[]` (detector briefing↔grafo) — **projetado nunca materializado; a tabela `briefing_graph_drift` foi REMOVIDA em v1.63.0 por não ter produtor nem consumidor (schema honesto)**. (5) History migra de `_graph/history/*.yaml` para a tabela `snapshots` do `.db` (janela ilimitada). (6) Contadores (`totals`, `sdd_progress`) derivados. Compatibilidade: consumidores 1.2 leem a projecao enxuta sem quebrar (campos removidos eram de auditoria, nao lidos em runtime). |
 | `1.4`          | v1.67.0                | **Split de `broken_cause` (SECTION-ANCHOR DRIFT).** A causa da quebra de edge deixa de ser o rótulo composto `artifact_or_section_not_found` e passa a distinguir `artifact_not_found` (arquivo `to` ausente) de `section_not_found` (arquivo existe, `#seção` não resolve — heading renomeado/fragmentado). (1) `brain.db` ganha a coluna `edges.broken_cause`; a view `v_brokenness` projeta `COALESCE(broken_cause,'artifact_not_found')`. (2) `index.yaml#brokenness_index.broken[].cause` e `broken_transitions[].cause` carregam o valor desmembrado. (3) `index.yaml` (via gate report) ganha `section_anchor_autofix[]` (propostas de cura determinística) — consumido pela categoria de auto-fix `broken_section_anchor_with_renamed_heading`. Compatibilidade reversa: consumidores 1.3 leem a projeção sem quebrar (a chave `cause` já existia; só o valor estreitou). |
+| `1.5`          | v1.69.0                | **Canonizacao track-aware (Canonize 360).** O `{repo-root}/core/` continua **GLOBAL e nao track-scoped** — o que se tornou track-aware e o **apontamento**. (1) Os nodes `core:` deixam de ser carimbados `track: trunk` incondicionalmente: `track`/`branch_slug` sao **derivados de `pointed_from_anchors[]`** (`derive_track_from_anchors` em `hooks/brain_rebuild.py`). (2) As entradas de `core_index[]` ganham `track`/`branch_slug` pela mesma derivacao. (3) As entradas de `core_drift_index[]` ganham `track`/`branch_slug` **derivados por-anchor** (cada edge sabe de qual anchor veio) e, num anchor de branch, `briefing_version_current` passa a ser a versao do **branch-briefing** (fallback: a do trunk). (4) `edges.metadata.{track,branch_slug}` dos `empirical_anchor`/`empirical_anchor_reverse` deixam de herdar a track ativa e passam a carregar a derivacao do proprio anchor. **Nenhum campo novo entra no header do artefato `core/`** — a dimensao de track e derivada do path. Compatibilidade reversa: puramente aditivo; consumidores 1.4 ignoram `track`/`branch_slug` nas duas listas, e um projeto **trunk-only** deriva exatamente os mesmos valores de antes (`trunk`/`null`). Normativo: `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1. |
 
 **Regra v1.5.0+ (alinhamento de schema_version entre edges.yaml e index.yaml):** ambos os arquivos DEVEM ter o mesmo valor de `schema_version`. Brain-map no rebuild aplica o canonico do plugin atual em ambos. Consumidores que detectam divergencia entre `edges.yaml.schema_version` e `index.yaml.schema_version` reportam `schema_version_mismatch` (severidade `critical`, bloqueante) e instruem `/brain-map rebuild` para realinhar. Snapshots pre-1.5.0 onde `index.yaml` aparece em `1.0` e `edges.yaml` em `1.1`: brain-map aplica bump implicito de `index.yaml` para `1.1` no primeiro rebuild pos-upgrade, registrando a transicao em `schema_version_history[]` com `from: "1.0", to: "1.1", bump_reason: "alignment_with_edges_yaml"`.
 
@@ -45,7 +46,7 @@ Snapshot e **derivado**, **idempotente** e **track-aware**. Editar manualmente e
 
 ```yaml
 ---
-schema_version: "1.2"
+schema_version: "1.5"
 generator: brain-map
 project_slug: "{project-slug}"
 generated_at: "{ISO-8601}"
@@ -95,7 +96,7 @@ edges:
 
 ```yaml
 ---
-schema_version: "1.2"   # v1.5.0+ — alinhado com edges.yaml.schema_version
+schema_version: "1.5"   # alinhado com edges.yaml.schema_version (canonico do plugin: hooks/brain_rebuild.py#SCHEMA_VERSION)
 project_slug: "{project-slug}"
 generated_at: "{ISO-8601}"
 generator_run_id: "{ulid-or-uuid}"
@@ -133,7 +134,16 @@ node_index:
   "core:cd-partner-discovery-engine-decisions-log":
     current_path: "core/partner-discovery/_engine-decisions-log.md"   # path relativo ao {repo-root}, NAO ao Brain
     previous_paths: []
-    track: trunk                                                       # core/ nao tem branches (artefatos empiricos sao trunk-only)
+    # v1.69.0+ (Canonize 360): track: trunk | branch, DERIVADO de pointed_from_anchors[].
+    # O ARTEFATO core/ permanece GLOBAL e nao track-scoped (uma copia por tema, sem overlay
+    # esparso de branch — §4.8 inalterado); o que se tornou track-aware e o APONTAMENTO.
+    # Anchor com prefixo `briefing/branches/{NNN}-{slug}/` = anchor de BRANCH; o branch_slug
+    # canonico e o slug SEM o prefixo numerico (_core/BRANCH_FOLDER_NAMING.md). Sem esse
+    # prefixo = anchor de trunk. Regra do rollup: todos os anchors de branch do MESMO slug ->
+    # (branch, slug); sem anchors, qualquer anchor de trunk, ou slugs MISTOS -> (trunk, null)
+    # — trunk-dominante, pois o artefato e compartilhado. A dimensao de track e DERIVADA do
+    # path, nunca um campo novo no header. Normativo: _core/ACTIVE_TRACK_RESOLUTION.md §4.8.1.
+    track: trunk
     branch_slug: null
     last_seen_run_id: "01HXYZ..."
     # Campos extras especificos do namespace `core:` (v1.8.0+, lidos do header canonico — schemas/core/core-artifact-schema.md)
@@ -304,17 +314,42 @@ resolved_transitions:
 # campos da view (subconjunto DETERMINISTICO) + suggested_action. O drift e
 # puramente por SemVer: drift_detected=1 sse briefing.version corrente >
 # core_artifact.briefing_version_at_last_update (version-wise).
+# v1.69.0+ (Canonize 360): cada entrada carrega `track`/`branch_slug` DERIVADOS
+# POR-ANCHOR (o edge sabe exatamente de qual anchor de pointed_from_anchors[] veio —
+# mais preciso que o rollup do node, que e trunk-dominante em anchors mistos). Num
+# anchor de BRANCH, `briefing_version_current` e a versao do BRANCH-BRIEFING
+# (`briefing/branches/{NNN}-{slug}/branch-briefing.md`), NAO a do trunk: um artefato
+# ancorado em branch compara seu briefing_version_at_last_update contra a versao da
+# propria branch. Fallback para a versao do trunk quando o branch-briefing nao e
+# legivel (degradacao graciosa — nunca drift falso). Um mesmo core/{tema}/ pode
+# emitir entradas de trunk E de branch simultaneamente (uma por anchor).
 core_drift_index:
   - edge_id: "edge-..."
     from: "briefing/parts/04-monetization.md"
     from_section: "#partner-discovery-engine"
     to: "core/partner-discovery/_engine-decisions-log.md"
     to_node_id: "core:cd-partner-discovery-engine-decisions-log"
+    track: trunk                                    # v1.69.0+ — derivado do anchor `from`
+    branch_slug: null                               # v1.69.0+ — slug canonico (sem prefixo NNN) ou null
     briefing_version_current: "0.13.2"
     core_artifact_briefing_version_at_last_update: "0.12.0"
     drift_magnitude: "1 minor + 2 patches behind"   # TEXT, version-based
     drift_severity: "info | medium | high | critical"
     suggested_action: "revisar se o briefing absorveu mudancas do core OU se o core precisa atualizar para {briefing_version_current}"
+  # v1.69.0+ — a MESMA core/ ancorada tambem numa branch: compara contra a versao
+  # do branch-briefing daquela branch (aqui 0.12.1), nao contra a do trunk (0.13.2).
+  - edge_id: "edge-..."
+    from: "briefing/branches/007-add-pix/branch-briefing.md"
+    from_section: "#partner-discovery-engine"
+    to: "core/partner-discovery/_engine-decisions-log.md"
+    to_node_id: "core:cd-partner-discovery-engine-decisions-log"
+    track: branch
+    branch_slug: "add-pix"
+    briefing_version_current: "0.12.1"              # versao do branch-briefing
+    core_artifact_briefing_version_at_last_update: "0.12.0"
+    drift_magnitude: "1 patch behind"
+    drift_severity: "info"
+    suggested_action: "revisar se o briefing absorveu mudancas do core OU se o core precisa atualizar para 0.12.1"
 # Vazio -> `core_drift_index: []`. Degradacao graciosa (v1.63.0): header sem
 # stamps / SemVer nao-parseavel / sem briefing.version -> sem entrada de drift
 # (nunca excecao). Populado por edge_empirical_meta (so os forward
@@ -333,6 +368,10 @@ core_drift_index:
 # (so created_at STAMPADO entra — o golden do fixture prova a idempotencia). O
 # drift NAO se duplica aqui: fica no core_drift_index; o consumidor faz o join por
 # path. Ordenado por path. Alimenta tambem radar/brain-query (roster completo).
+# v1.69.0+ (Canonize 360): cada entrada ganha `track`/`branch_slug` pela MESMA
+# derivacao do node `core:` (rollup de pointed_from_anchors[], trunk-dominante em
+# anchors mistos). Pre-canonical (sem anchors) resolve para trunk/null. O artefato
+# em si permanece GLOBAL — o roster nao vira pista paralela.
 core_index:
   - path: "core/partner-discovery/_engine-decisions-log.md"
     canonical_topic: "partner-discovery"
@@ -340,6 +379,8 @@ core_index:
     state: "canonized"                # canonized | pre_canonical
     created_at: "2026-05-26T19:34:00+00:00"
     pointed_from_anchors_count: 1
+    track: trunk                      # v1.69.0+ — trunk | branch, derivado dos anchors
+    branch_slug: null                 # v1.69.0+ — slug canonico (sem prefixo NNN) ou null
     archetype: null                   # A-M (opcional; null quando ausente)
     silence_canonization_alert: false
     canonization_alert_extended_until: null
@@ -349,6 +390,8 @@ core_index:
     state: "pre_canonical"
     created_at: "2026-05-20T10:00:00+00:00"
     pointed_from_anchors_count: 0
+    track: trunk                      # sem anchors -> trunk/null
+    branch_slug: null
     archetype: "L"
     silence_canonization_alert: false   # header silence_canonization_alert
     canonization_alert_extended_until: null  # data de extensao do nudge (>agora=ativo)
@@ -386,6 +429,8 @@ dependency_cycles:
 ```
 
 > **Severidade version-based (v1.63.0 — o que o grafo MATERIALIZA):** `info` (1 patch atras), `medium` (1 minor atras), `high` (2+ minor atras), `critical` (1 major atras). Thresholds customizaveis por **eixo de versao** em `{slug}-brain/metadata.yaml#core_drift_thresholds` (ver `schemas/project/metadata-schema.md`); defaults em `_core/CORE_FOLDER_PROTOCOL.md#thresholds-de-drift-defaults-canonicos`. **`drift_magnitude_days` e a severidade-por-tempo (eixo de dias / `max(versao, tempo)`) NAO sao materializados** — sao **overlay de leitura do consumidor** (a view `v_core_drift` ja os exclui). Consumidores que queiram escalar por tempo derivam `drift_magnitude_days` de `node_core_meta.last_updated_at` (no `.db`) na leitura.
+
+> **Canonizacao track-aware (v1.69.0+, Canonize 360) — o que o grafo materializa.** O `{repo-root}/core/` permanece **GLOBAL e nao track-scoped**: uma unica copia por tema, comum a trunk e a todas as branches, sem overlay esparso de branch. O que se tornou track-aware e o **APONTAMENTO**. Consequencias no snapshot: (a) `node_index["core:{id}"].track`/`.branch_slug` sao **derivados de `pointed_from_anchors[]`**, nao mais carimbados `trunk` incondicionalmente; (b) `core_index[]` carrega a mesma derivacao (rollup trunk-dominante); (c) `core_drift_index[]` carrega a derivacao **por-anchor** e compara um artefato ancorado em branch contra a versao do **branch-briefing** daquela branch (fallback: a do trunk); (d) `edges.metadata.{track,branch_slug}` dos `empirical_anchor`/`empirical_anchor_reverse` vem do anchor de origem, nao da track ativa do rebuild. Um mesmo `core/{tema}/` pode carregar anchors de trunk e de branch simultaneamente. **Nada disso adiciona campo ao header do artefato `core/`** — a dimensao de track e derivada do path do anchor. Fonte normativa: `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1 (registro no `branch-manifest.md#impact.transversal_reruns[]`, promocao human-gated no merge, reversao no abandono, guard `branch_canonization_desync`).
 
 > **Politica:** core_drift e **alerta, nao bloqueio**. Edges com drift continuam `status: valid` (campo `status` do edge nao escala). `core_drift_index[]` alimenta finding `core_drift` no `briefing-radar` (passo 4.5) e no `gap-radar` (`core_drift_gaps`). Edges com drift recebem campos extras em `metadata.drift_detected`, `metadata.drift_magnitude`, `metadata.drift_severity` (ver `schemas/_graph/edge-schema.md#regras-especificas-de-empirical_anchor-v180`).
 

@@ -30,7 +30,7 @@ last_updated_at: "{ISO-8601}"                  # timestamp do ultimo Edit/Write 
 briefing_version_at_creation: string           # versao do briefing no momento da criacao (ex: "0.11.0")
 briefing_version_at_last_update: string        # versao do briefing no ultimo update (ex: "0.12.0")
 pointed_from_briefing: bool                    # true apos /ingest --from-core registrar a ancora bidirecional
-pointed_from_anchors: array[string]            # paths das secoes do briefing que apontam para este artefato; preenchido por /ingest --from-core
+pointed_from_anchors: array[string]            # paths das secoes do briefing que apontam para este artefato; preenchido por /canonize (alias historico /ingest --from-core). v1.69.0+: as entradas PODEM carregar paths de BRANCH — `briefing/branches/{NNN}-{slug}/branch-briefing.md#secao` (ou suas `parts/`). Lista PLANA: a dimensao de track e DERIVADA do path, nunca armazenada. Anchors de trunk e de branch COEXISTEM no mesmo artefato. Ver secao "Canonizacao track-aware" abaixo.
 canonical_topic: string                        # tema da subpasta (auto-derivado de core/{tema}/); ex: "partner-discovery". Valores ESPECIALIZADOS (v1.21.0+, ver secao abaixo): harness_design, system_planes, strategic_mapping, security (v1.27.0+), architecture_vision (v1.43.0+), solution_design (v1.60.0+), component_orchestration (v1.62.0+), council (v1.62.0+)
 ---
 ```
@@ -165,7 +165,7 @@ Quando drift detectado, radar emite finding `core_drift` com:
    - `pointed_from_anchors: []`
 3. **Se header presente** (edicao subsequente): atualiza apenas:
    - `last_updated_at` = novo timestamp
-   - `briefing_version_at_last_update` = briefing.version corrente
+   - `briefing_version_at_last_update` = briefing.version corrente **da track ativa** (v1.69.0+): com `metadata.yaml#active_track.type == branch`, a versao do `branch-briefing.md` daquela branch; caso contrario (ou fallback quando o branch-briefing nao e legivel), a do trunk
    - **Preserva** `created_at`, `briefing_version_at_creation`, `core_artifact_id`, `core_kind`, `pointed_from_*`
 
 ---
@@ -180,6 +180,27 @@ Quando operador roda `/ingest --from-core core/partner-discovery/_engine-decisio
    - `pointed_from_briefing: true`
    - `pointed_from_anchors: [array de paths das secoes do briefing onde anchor foi gravada]`
 5. `brain-map rebuild` proximo run materializa edges `empirical_anchor` bidirecionais
+
+---
+
+## Canonizacao track-aware (v1.69.0+, Canonize 360)
+
+> **Fonte normativa:** `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1. Esta secao e o reflexo do contrato no cabecalho do artefato — em divergencia, o §4.8.1 governa.
+
+A distincao que sustenta tudo: **o ARTEFATO permanece global; o APONTAMENTO passa a ser track-aware.**
+
+1. **O artefato nao muda de natureza.** `{repo-root}/core/` continua **GLOBAL e nao track-scoped** — uma unica copia por tema, comum a trunk e a todas as branches, sem overlay esparso de branch. Tudo em §4.8 (e nas demais secoes deste schema) permanece valido.
+2. **O apontamento resolve pela track ativa.** `/canonize` grava o bloco "Apontamento Canonico" no briefing da track ativa: `type=trunk` -> `briefing/parts/<part>.md` (comportamento historico); `type=branch` -> `briefing/branches/{NNN}-{slug}/branch-briefing.md` (ou suas `parts/` quando fragmentado por P19). O bump de versao acompanha o alvo — canonizar em branch bumpa a versao do proprio `branch-briefing.md`, **nunca** a do trunk. O hook (`update_core_header_timestamp`) carimba `briefing_version_at_last_update` com a versao **daquela** track (fallback para a do trunk quando o `branch-briefing.md` nao e legivel).
+3. **`pointed_from_anchors[]` admite anchors de branch.** Entrada com prefixo `briefing/branches/{NNN}-{slug}/` = anchor de **branch**; sem esse prefixo = anchor de **trunk**. O campo continua uma **lista plana de paths**: a dimensao de track e **derivada do path**, nunca um campo novo. Um mesmo `core/{tema}/` pode carregar anchors de trunk **e** de branch simultaneamente — o caso normal de um substrato ja canonizado no trunk que uma branch reaponta.
+4. **`branch_slug` canonico sem prefixo numerico.** A pasta no filesystem e `{NNN}-{slug}` (indice cronologico zero-padded), mas o `branch_slug` canonico usado em manifestos, no grafo e nas mensagens **nao carrega o prefixo** (`_core/BRANCH_FOLDER_NAMING.md`). No grafo, `track`/`branch_slug` do node `core:` e das entradas de `core_index[]`/`core_drift_index[]` sao derivados desses anchors; anchors mistos (slugs diferentes) resolvem para `trunk` no rollup do node — **trunk-dominante**, pois o artefato e compartilhado.
+5. **Deteccao de drift acompanha a track.** Um artefato ancorado em branch compara sua `briefing_version_at_last_update` contra a versao do **branch-briefing**, nao contra a do trunk (`schemas/_graph/graph-snapshot-schema.md#core_drift_index`).
+6. **Registro no manifesto da branch.** Canonizar em branch registra o efeito em `branch-manifest.md#impact.transversal_reruns[]`: `canonized_in_branch: true`, `canonical_anchors[]` (os paths gravados) e `canonization_promotion: pending`.
+7. **Ciclo de vida — promocao no merge, reversao no abandono.** No **merge**, cada rerun com `canonized_in_branch: true` tem seu bloco "Apontamento Canonico" apresentado lado a lado com a secao correspondente do trunk e, sob **aprovacao humana explicita**, promovido cirurgicamente ao `briefing/parts/<part>.md` do trunk — os anchors de branch nos headers de `core/` sao trocados por anchors de trunk e `canonization_promotion` vira `promoted` (em recusa: `reverted` + remocao dos anchors de branch). No **abandono**, os anchors `briefing/branches/{NNN}-{slug}/` sao removidos dos `pointed_from_anchors[]` dos `core/` afetados, `canonization_promotion` vira `reverted`, e roda `/brain-map rebuild` ao final.
+8. **Guard.** Branch `merged`/`abandoned` cujos `core/` ainda carregam anchors daquela branch, ou cujo `transversal_reruns[].canonization_promotion` permanece `pending`, e drift — finding `branch_canonization_desync` do `/plugin-coherence-check` (irmao de `core_refresh_pending_merge_desync`).
+
+**Sem campo novo no header.** O contrato completo e: o trio de v1.66.0 (`refreshed_by_branch`, `refresh_pending_merge`, `track_origin`) + a track **derivada do path** dos `pointed_from_anchors[]`. Adicionar um campo de track ao frontmatter e anti-padrao — duplicaria uma informacao ja derivavel e abriria espaco para dessincronia.
+
+**Fora de escopo — permanecem trunk-only:** o bootstrap de artefato empirico (`/empirical`) e o Strategic Mapping (`/strategic-map`, `/strategic-def`). O que se tornou track-aware e a **canonizacao** de substratos `core/`, nao a criacao deles.
 
 ---
 
@@ -201,9 +222,15 @@ core:cd-partner-discovery-engine-decisions-log:
   briefing_version_at_last_update: "0.12.0"
   pointed_from_briefing: true
   pointed_from_anchors:
-    - "briefing/parts/04-monetization.md#partner-discovery-engine"
+    - "briefing/parts/04-monetization.md#partner-discovery-engine"      # anchor de TRUNK
+    - "briefing/branches/007-add-pix/branch-briefing.md#partner-discovery-engine"   # v1.69.0+ — anchor de BRANCH (coexiste)
   incoming_anchors_count: 5    # via reverse_index
   outgoing_anchors_count: 0    # core nao aponta para Brain explicitamente
+  # v1.69.0+ — track/branch_slug do node NAO vem do header: sao DERIVADOS destes
+  # anchors (trunk-dominante quando ha anchors de trunk ou slugs mistos, como acima).
+  # Ver schemas/_graph/graph-snapshot-schema.md#node_index.
+  track: trunk
+  branch_slug: null
 ```
 
 ---
@@ -211,6 +238,8 @@ core:cd-partner-discovery-engine-decisions-log:
 ## Referencias
 
 - `_core/CORE_FOLDER_PROTOCOL.md` — doutrina canonica completa
+- `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8 + §4.8.1 — **normativo** da natureza global do `core/` e da canonizacao track-aware (v1.69.0+)
+- `_core/BRANCH_FOLDER_NAMING.md` — pasta `{NNN}-{slug}` no filesystem vs `branch_slug` canonico sem prefixo numerico
 - `_core/ANCHOR_RESOLUTION_PROTOCOL.md` — resolucao de path
 - `_core/TIMESTAMP_PROTOCOL.md` — geracao de timestamps canonicos
 - `schemas/_graph/edge-schema.md` — tipo `empirical_anchor` (v1.8.0+)

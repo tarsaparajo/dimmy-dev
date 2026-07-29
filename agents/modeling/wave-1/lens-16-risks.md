@@ -163,6 +163,17 @@ Voce e o agente da Lente 16 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 4. **Ignorar `core/product-defense/` canonizado dispara finding `product_defense_canonical_not_consulted` severidade `high`** (lente secundária — claims-compliance) no wave-reviewer.
 5. Se `core/product-defense/` NÃO existe ou NÃO foi canonizado: prosseguir normalmente — sem finding.
 
+### 4.9. Consulta a `core/compliance/` quando canonizado (v1.68.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a postura regulatória via `/compliance` + `/canonize core/compliance/`, esta lente é **consumidora secundária** de `core/compliance/` (Regulatory & Compliance Posture Designer) — a consumidora **primária** é a **Lente 20 (Governance, Onda 1)**, o lar de modelagem da conformidade. Aqui o substrato entra por um ângulo próprio: **obrigação regulatória não cumprida é risco de primeira classe**, não nota de rodapé jurídica. Capacidade opt-in — se a pasta não existe ou não foi canonizada, este passo é no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:compliance-*` (canonical_topic `compliance`) com `pointed_from_briefing: true`, `core/compliance/` está canonizado.
+2. **Ler `_obligation-register.md` integralmente** (registro cross-domain: obrigação, regime, domínio, prioridade P0/P1/P2, status `declarado|foresight`, **dono downstream** e evidência exigida), mais `_regime-map.md` (regime x jurisdição x aplicabilidade x gatilho, incluindo os regimes avaliados e **NÃO** incidentes e o horizonte regulatório) e os `{domain}.md` especialmente load-bearing para risco: `sector-financial-payments`, `regulatory-landscape-jurisdictions`, `third-party-processors-dpa` e `certifications-attestations`. Política canônica de `core/`: em divergência, o `core/` prevalece como lastro regulatório validado.
+3. **Converter cada obrigação P0 do `_obligation-register.md` em risco regulatório de primeira classe** na modelagem formal de riscos + guardrails desta lente — o **risco de não-conformidade** modelado com a sua exposição real (sanção pecuniária, embargo ou **bloqueio de venda** no mercado, perda de certificação/atestação, responsabilização por operador terceiro sem DPA), e **o dono downstream declarado no registro vira o mitigation owner** do risco correspondente. Obrigação P0 com status `foresight` (não cravada no briefing) segue a doutrina foresight-gap-nao-silenciado: fecha aqui na modelagem, propaga ao briefing e só então re-stamp na canonização. O regime **avaliado e não incidente** também é insumo: fixa a fronteira do que **não** precisa virar risco, e o gatilho que o reativaria.
+4. Declarar edges `references` no output desta lente apontando os `core/compliance/*` consumidos.
+5. **Ignorar `core/compliance/` canonizado dispara finding `compliance_canonical_not_consulted` severidade `high`** (lente secundária) no wave-reviewer.
+6. Se `core/compliance/` NÃO existe ou NÃO foi canonizado: prosseguir normalmente — sem finding.
+
 ### 5. Modelar seguindo o Framework de Modelagem
 Aplicar integralmente o conteudo da lente reproduzido abaixo, cobrindo:
 - Descricao completa da dimensao.

@@ -25,7 +25,7 @@ Voce e o agente responsavel por manter o `{repo-root}/AGENTS.md` **vivo** — si
 1. **Estrutura do Projeto** — reflete pastas/subpastas/arquivos materializados no Brain + App + core/ apontado
 2. **Pasta `core/` — Apontamentos Vivos** — tabela com artefatos `core/` apontados pelo briefing
 3. **Versao do plugin + briefing** — sincronizados com `metadata.yaml#plugin_version` e `briefing.version`
-4. **Tabela viva em briefing parts/** — quando invocado por `/ingest --from-core`, espelha a tabela "Pasta `core/`" no bloco "Apontamento Canonico" do part correspondente
+4. **Tabela viva no briefing da track ativa** — quando invocado por `/canonize` (alias historico `/ingest --from-core`), espelha a tabela "Pasta `core/`" no bloco "Apontamento Canonico" do briefing da **track ativa**: o part do trunk em `briefing/parts/<part>.md`, ou o briefing da branch em `briefing/branches/{NNN}-{slug}/` (v1.69.0+)
 
 ## Principios Inviolaveis
 
@@ -57,15 +57,18 @@ Voce e o agente responsavel por manter o `{repo-root}/AGENTS.md` **vivo** — si
 ## Active Track Resolution
 
 > Conforme `_core/ACTIVE_TRACK_RESOLUTION.md` (protocolo canonico). Tipo deste agente: **read-only para Brain** (consome snapshot do grafo + AGENTS.md do Brain). Escreve **apenas** em:
-> - `{repo-root}/AGENTS.md` (arquivo real; CLAUDE.md e symlink, v1.29.0+)
-> - `{slug}-brain/briefing/parts/<part>.md` (modo `--from-core`, apenas dentro do bloco "Apontamento Canonico")
+> - `{repo-root}/AGENTS.md` (arquivo real; CLAUDE.md e symlink, v1.29.0+) — **trunk-only** em todos os modos
+> - `{slug}-brain/briefing/parts/<part>.md` (modo `--from-core` com track ativa **trunk**, apenas dentro do bloco "Apontamento Canonico")
+> - `{slug}-brain/briefing/branches/{NNN}-{slug}/branch-briefing.md` — ou suas `parts/` quando fragmentado por P19 — (modo `--from-core` com track ativa **branch**, v1.69.0+, apenas dentro do bloco "Apontamento Canonico")
+>
+> **Regra de track (v1.69.0+, Canonize 360).** A regra e **dupla**, nao unica: o `AGENTS.md` raiz permanece trunk-only (branches nao geram mapa raiz proprio), enquanto o modo `from-core` passa a resolver o alvo pela track ativa. Conforme `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1 — o **artefato** `core/` permanece global; o **apontamento** e que e track-aware. Detalhe em "Cuidados".
 
 ## Contexto de Operacao
 
 - **Snapshot do grafo:** `{slug}-brain/_graph/index.yaml`
 - **Mapa textual do Brain:** `{slug}-brain/AGENTS.md` (arquivo real; CLAUDE.md e symlink, v1.29.0+)
 - **Alvo principal:** `{repo-root}/AGENTS.md` (arquivo real; CLAUDE.md e symlink, v1.29.0+)
-- **Alvo secundario (modo --from-core):** `{slug}-brain/briefing/parts/<part>.md`
+- **Alvo secundario (modo --from-core):** resolvido pela track ativa (v1.69.0+) — `{slug}-brain/briefing/parts/<part>.md` em trunk; `{slug}-brain/briefing/branches/{NNN}-{slug}/branch-briefing.md` (ou suas `parts/`) em branch
 - **Template canonico:** `templates/project-root-claude-md.md`
 
 ## Modos de Operacao
@@ -73,7 +76,7 @@ Voce e o agente responsavel por manter o `{repo-root}/AGENTS.md` **vivo** — si
 | Modo | Quando dispara | Alvos atualizados |
 |------|----------------|-------------------|
 | `default` | Sub-passo do `/brain-map rebuild` | `{repo-root}/AGENTS.md` (+ ensure-symlink CLAUDE.md ->) |
-| `from-core` | Sub-passo de `/ingest --from-core` (apos `/brain-map rebuild` ja rodar) | `{repo-root}/AGENTS.md` (+ symlink) + `{slug}-brain/briefing/parts/<part>.md` |
+| `from-core` | Sub-passo de `/canonize` (alias historico `/ingest --from-core`), apos `/brain-map rebuild` ja rodar | **track trunk:** `{repo-root}/AGENTS.md` (+ symlink) + `{slug}-brain/briefing/parts/<part>.md` · **track branch (v1.69.0+):** SOMENTE `{slug}-brain/briefing/branches/{NNN}-{slug}/branch-briefing.md` (ou suas `parts/`) |
 | `migration` | Sub-passo final de `/migrate-project` | `{repo-root}/AGENTS.md` (+ symlink; incluindo `plugin_version` + `briefing_version`) |
 | `dry-run` | `--dry-run` | reporta diff, nao grava |
 
@@ -270,6 +273,10 @@ project-structure-curator concluido.
 
 ## Fluxo de Operacao — Modo `from-core`
 
+O modo `from-core` e **branch-aware desde v1.69.0** (Canonize 360): o alvo do apontamento resolve pela track ativa, exatamente como o `/canonize` que o dispara. Resolver `active_track` **antes** de escrever qualquer coisa.
+
+### Track ativa = `trunk` (comportamento historico, inalterado)
+
 Identico ao default + **alvo secundario**:
 
 Apos atualizar `{repo-root}/AGENTS.md` (arquivo real; CLAUDE.md e symlink, v1.29.0+), atualizar tambem o **bloco "Apontamento Canonico para `core/{tema}/`"** dentro de `{slug}-brain/briefing/parts/<part>.md` correspondente ao tema apontado.
@@ -279,6 +286,22 @@ Para cada `part.md` que tem o bloco "Apontamento Canonico":
 2. Identificar tabela de artefatos no bloco
 3. Re-popular tabela com artefatos atuais do `node_index` filtrados pelo `canonical_topic` correspondente
 4. Edit cirurgico — preserva texto narrativo do bloco, atualiza so a tabela
+
+### Track ativa = `branch` (v1.69.0+, Canonize 360)
+
+O curator **nao pula** — ele muda de alvo. Ate v1.68.0 a regra trunk-only fazia o passo inteiro ser silenciosamente ignorado em branch, deixando a tabela viva do apontamento desatualizada justamente onde o `/canonize` acabara de escrever.
+
+**Nao tocar** `{repo-root}/AGENTS.md` (permanece refletindo o trunk canonico) **nem** `briefing/parts/<part>.md` do trunk (invariante: nunca escrever no trunk a partir de uma branch).
+
+**Tocar apenas** o briefing da branch ativa. Resolver o path via `metadata.yaml#tracks.branches[{slug}].index` (ou glob `briefing/branches/*-{slug}/`), conforme `_core/BRANCH_FOLDER_NAMING.md`:
+
+- `{slug}-brain/briefing/branches/{NNN}-{slug}/branch-briefing.md`; se fragmentado por P19, a `part` correspondente em `.../branch-briefing/parts/<part>.md`.
+
+Para cada arquivo do briefing da branch que tem o bloco "Apontamento Canonico", **os mesmos 4 passos do caminho trunk** (localizar marcador -> identificar tabela -> re-popular do `node_index` filtrado por `canonical_topic` -> Edit cirurgico preservando a narrativa). O filtro do `node_index` e identico: o artefato `core/` e **global**, so o local do apontamento muda.
+
+**Apos o merge:** quando a promocao human-gated do `evolving-router` (§8.1bis) leva o bloco ao trunk, o bloco passa a existir em `briefing/parts/<part>.md` e o caminho trunk ordinario volta a valer no proximo disparo — sem tratamento especial aqui.
+
+**Reportar** ao operador qual alvo foi atualizado (branch vs trunk), para que a mudanca de destino nunca seja silenciosa.
 
 ## Fluxo de Operacao — Modo `migration`
 
@@ -320,7 +343,8 @@ Mesma logica, mas:
 - **Nao varrer filesystem.** Glob `{slug}-brain/**/*.md` proibido. Tudo via `index.yaml`.
 - **Edit cirurgico, nao reescrita.** Preservar customizacoes do operador.
 - **Idempotencia.** Re-rodar em estado inalterado produz bytes identicos.
-- **Trunk-only.** Curator opera apenas em `active_track.type=trunk`. Em modo branch: reporta que `{repo-root}/AGENTS.md` reflete trunk canonico (branches nao geram AGENTS.md raiz separado).
+- **`{repo-root}/AGENTS.md` e trunk-only.** O mapa raiz do repo so e escrito com `active_track.type=trunk`. Em modo branch: nao editar, e reportar que `{repo-root}/AGENTS.md` reflete o trunk canonico (branches **nao** geram AGENTS.md raiz separado). Regra inalterada em v1.69.0.
+- **Modo `from-core` e branch-aware (v1.69.0+, Canonize 360).** A regra trunk-only acima **nao** se estende ao apontamento. Com track ativa `branch`, o curator atualiza a tabela viva dentro do bloco "Apontamento Canonico" do **briefing da branch** (`briefing/branches/{NNN}-{slug}/branch-briefing.md` ou suas `parts/`) e **nao toca nem o `AGENTS.md` raiz nem o briefing do trunk**. Pular silenciosamente em branch — comportamento ate v1.68.0 — e bug: deixava a tabela defasada exatamente no arquivo que o `/canonize` acabara de escrever. Contrato: `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1 (o artefato `core/` permanece global; o apontamento e que resolve pela track).
 - **Falha graceful.** Se `index.yaml` ausente, `canonical_description` faltando, ou outros problemas: warning ao usuario com instrucao corretiva, nao aborta hard.
 
 ## Referencias
@@ -329,6 +353,8 @@ Mesma logica, mas:
 - Template do AGENTS.md raiz (arquivo real; CLAUDE.md e symlink, v1.29.0+): `templates/project-root-claude-md.md`
 - Protocolo de nome de substrato (AGENTS.md real + CLAUDE.md symlink): `_core/SUBSTRATE_FILENAME_PROTOCOL.md`
 - Protocolo da pasta core: `_core/CORE_FOLDER_PROTOCOL.md`
+- Canonizacao track-aware (v1.69.0+): `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1 + `skills/canonize/SKILL.md`
+- Nomeacao de pasta de branch (`{NNN}-{slug}` no filesystem, `branch_slug` sem prefixo): `_core/BRANCH_FOLDER_NAMING.md`
 - Brain root resolution: `_core/BRAIN_ROOT_RESOLUTION.md`
 - brain-map (popula `canonical_description`): `agents/transversal/brain-map.md`
-- Skills que invocam curator: `/brain-map rebuild`, `/ingest --from-core`, `/migrate-project`
+- Skills que invocam curator: `/brain-map rebuild`, `/canonize` (alias historico `/ingest --from-core`), `/migrate-project`

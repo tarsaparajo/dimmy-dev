@@ -60,7 +60,7 @@ Cada invocacao — inclusive com `refresh` — cria uma **nova rodada datada** s
 
 ## Posicao no pipeline
 
-Capacidade **transversal opt-in** — um **loop de decupagem** de feature (durante a iteracao da visao, antes de `/canonize`) ou antes da modelagem. Nao bloqueia nenhuma transicao; **nao entra na cadeia linear** `/harness -> /system-planes -> /data-vision -> /devops -> /security` (e per-feature, nao postura transversal). Uma altitude abaixo de `/architecture-vision`: rode-o depois de a visao arquitetural existir, para a decupagem viver dentro do macro.
+Capacidade **transversal opt-in** — um **loop de decupagem** de feature (durante a iteracao da visao, antes de `/canonize`) ou antes da modelagem. Nao bloqueia nenhuma transicao; **nao entra na cadeia linear** `/harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security` (e per-feature, nao postura transversal). Uma altitude abaixo de `/architecture-vision`: rode-o depois de a visao arquitetural existir, para a decupagem viver dentro do macro.
 
 ## Referencias
 

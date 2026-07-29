@@ -56,15 +56,15 @@ Materialização vai para `core/council/{assunto-slug}-{run-id}/` (topic dedicad
 
 ## Distinção canônica vs a família transversal
 
-A família transversal (`/harness` · `/system-planes` · `/data-vision` · `/devops` · `/security`) são **posture designers** de catálogo canônico fixo; o `/council` é deliberação multi-perspectiva sob medida.
+A família transversal (`/harness` · `/system-planes` · `/data-vision` · `/devops` · `/compliance` · `/security`) são **posture designers** de catálogo canônico fixo; o `/council` é deliberação multi-perspectiva sob medida.
 
 | Aspecto | `/council` | família transversal (posture designers) |
 |---------|-----------|------------------------------------------|
 | Arquétipo | **projetado** sob medida | catálogo canônico fixo por domínio |
 | Uso | criar/decidir/comparar/julgar qualquer coisa | desenhar postura (harness/planes/dados/entrega/segurança) |
 | Personas | dinâmicas, do universo da solicitação | — (dimensões/planes/domínios) |
-| Pasta | `core/council/{assunto-slug}-{run-id}/` (datada) | `core/{harness\|system-planes\|data-vision\|devops\|security}/` (fixo) |
-| Skill protocolar | `council-archetypes` | `harness-9-dimensions` · `harness-integration-planes` · `data-vision-domains` · `devops-delivery-domains` · `security-domains` |
+| Pasta | `core/council/{assunto-slug}-{run-id}/` (datada) | `core/{harness\|system-planes\|data-vision\|devops\|compliance\|security}/` (fixo) |
+| Skill protocolar | `council-archetypes` | `harness-9-dimensions` · `harness-integration-planes` · `data-vision-domains` · `devops-delivery-domains` · `compliance-domains` · `security-domains` |
 
 Vs os **tribunais** (`/product-tribunal` · `/architecture-tribunal`): aqueles são um roster **fixo** de autoridades que **critica** um substrato materializado; o Council **projeta** um conselho sob medida que **produz uma entrega**.
 

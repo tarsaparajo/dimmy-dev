@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.67.0
+**Versao do plugin:** v1.69.0
 
 ## Visao Geral
 
@@ -285,7 +285,7 @@ Detalhes em `_core/STRATEGIC_MAPPING_PROTOCOL.md` + skills doutrinarias `strateg
 
 ### 1.7. Harness Engineering Suite — Cognitive Harness + System Planes + EDD (v1.21.0+)
 
-Capacidades transversais opt-in que materializam verdade empirica em `core/` antes da modelagem. As duas primeiras (`/product-vision`, `/architecture-vision`) sao a **camada de visao upstream** — nao-vinculante (os gates congelam), recomendada como ponto de partida de qualquer projeto. Seguem `/harness` (ambiente cognitivo do agente) e `/system-planes` (fronteiras do sistema) — para projetos com componentes agenticos (LLMs, agentes, RAG); `/data-vision` (v1.46.0+) e a **Data & Analytics Vision** para qualquer projeto que produza ou consuma dados; `/devops` (v1.44.0+) e a **postura de entrega**; `/security` (v1.27.0+) e a **Security Posture**, que roda como passada adversarial final. O **grupo de Design** (Brand & Front-end) e a familia transversal para produtos com front-end, antes da modelagem de UI. O **Product Tribunal** (`/product-tribunal`, v1.55.0+) e a capacidade transversal **critica** — um conselho canonico fixo de 7 autoridades senioras de produto & negocio (a autarquia) que critica um substrato ja materializado (default `core/product-vision/`) antes de congelar, em rodadas datadas e imutaveis em `core/product-tribunal/`; e um **loop critico opt-in** (rodar -> revisar a visao -> repetir, antes de `/canonize`), ortogonal a familia — **nao** e posture-designer e nao entra na cadeia canonica. O **Architecture Tribunal** (`/architecture-tribunal`, v1.56.0+) e o **par tecnico** — a autarquia tecnica de 5 autoridades (harness/agentic-architecture, system/integration, reliability/failure, cost/unit-economics, adversary) que critica o design agentico e de sistema implicado por `core/architecture-vision/` (ou `core/harness/`+`core/system-planes/`); ambos os tribunais reusam o motor compartilhado `tribunal-protocol` e capturam a **intencao estrategica** do operador num **human-gate de duas partes** (convocacao + bifurcacoes estrategicas) antes de criticar. O **Completeness Audit** (`/completeness-audit`, v1.56.0+) e um auditor single-agent que acha o **essencial-mas-ausente** num substrato (jornadas, telas, capabilities, affordances, NFRs essenciais nao descritos) e **elicita os requisitos latentes**, adaptando o registro por alvo — distinto do `/deepen` (aprofunda o briefing) e do `/foresight` (expande). O **Solution Design** (`/solution-design`, v1.60.0+) e o **decupador tecnico per-feature** — uma altitude abaixo de architecture-vision: pega UMA feature/algoritmo de substancia tecnica nao-trivial e a destrincha em viabilidade -> arquitetura da solucao -> algoritmo -> spec tecnica, para a modelagem nao deixar a brecha. Opt-in per-feature, **fora da cadeia linear** (nao e postura transversal); roda depois de `/architecture-vision`. O **Component Orchestration** (`/component-orchestration`, v1.62.0+) e o **mapeador da saga cross-componente** de UM processo ponta-a-ponta (componentes 1:1 aos bounded contexts -> ordem/DAG -> dados por edge -> guards/retry/erro -> maquina de estado + compensacoes); product-wide, opt-in per-processo, fora da cadeia linear, roda depois de `/architecture-vision`, consumido pela Lente 13 (whole-substrate) apos `/canonize`. O **Council** (`/council`, v1.32.0+; topic dedicado datado v1.62.0+) e a capacidade de **deliberacao sob medida** — projeta um conselho de personas-lente que **produz** uma entrega (copy, naming, pricing, fluxo, julgar uma ideia), em rodadas datadas em `core/council/`; opt-in a qualquer momento, ortogonal a familia (nao e posture-designer nem critica; ancora empirica generica). Ordem canonica da familia: `/product-vision -> /architecture-vision -> /harness -> /system-planes -> /data-vision -> /devops -> /security` (antes de `/readiness`). Capacidades complementares:
+Capacidades transversais opt-in que materializam verdade empirica em `core/` antes da modelagem. As duas primeiras (`/product-vision`, `/architecture-vision`) sao a **camada de visao upstream** — nao-vinculante (os gates congelam), recomendada como ponto de partida de qualquer projeto. Seguem `/harness` (ambiente cognitivo do agente) e `/system-planes` (fronteiras do sistema) — para projetos com componentes agenticos (LLMs, agentes, RAG); `/data-vision` (v1.46.0+) e a **Data & Analytics Vision** para qualquer projeto que produza ou consuma dados; `/devops` (v1.44.0+) e a **postura de entrega**; `/compliance` (v1.68.0+) e a **postura regulatoria** — a varredura que declara o QUE cada regime exige do produto; `/security` (v1.27.0+) e a **Security Posture**, que roda como passada adversarial final. O **grupo de Design** (Brand & Front-end) e a familia transversal para produtos com front-end, antes da modelagem de UI. O **Product Tribunal** (`/product-tribunal`, v1.55.0+) e a capacidade transversal **critica** — um conselho canonico fixo de 7 autoridades senioras de produto & negocio (a autarquia) que critica um substrato ja materializado (default `core/product-vision/`) antes de congelar, em rodadas datadas e imutaveis em `core/product-tribunal/`; e um **loop critico opt-in** (rodar -> revisar a visao -> repetir, antes de `/canonize`), ortogonal a familia — **nao** e posture-designer e nao entra na cadeia canonica. O **Architecture Tribunal** (`/architecture-tribunal`, v1.56.0+) e o **par tecnico** — a autarquia tecnica de 5 autoridades (harness/agentic-architecture, system/integration, reliability/failure, cost/unit-economics, adversary) que critica o design agentico e de sistema implicado por `core/architecture-vision/` (ou `core/harness/`+`core/system-planes/`); ambos os tribunais reusam o motor compartilhado `tribunal-protocol` e capturam a **intencao estrategica** do operador num **human-gate de duas partes** (convocacao + bifurcacoes estrategicas) antes de criticar. O **Completeness Audit** (`/completeness-audit`, v1.56.0+) e um auditor single-agent que acha o **essencial-mas-ausente** num substrato (jornadas, telas, capabilities, affordances, NFRs essenciais nao descritos) e **elicita os requisitos latentes**, adaptando o registro por alvo — distinto do `/deepen` (aprofunda o briefing) e do `/foresight` (expande). O **Solution Design** (`/solution-design`, v1.60.0+) e o **decupador tecnico per-feature** — uma altitude abaixo de architecture-vision: pega UMA feature/algoritmo de substancia tecnica nao-trivial e a destrincha em viabilidade -> arquitetura da solucao -> algoritmo -> spec tecnica, para a modelagem nao deixar a brecha. Opt-in per-feature, **fora da cadeia linear** (nao e postura transversal); roda depois de `/architecture-vision`. O **Component Orchestration** (`/component-orchestration`, v1.62.0+) e o **mapeador da saga cross-componente** de UM processo ponta-a-ponta (componentes 1:1 aos bounded contexts -> ordem/DAG -> dados por edge -> guards/retry/erro -> maquina de estado + compensacoes); product-wide, opt-in per-processo, fora da cadeia linear, roda depois de `/architecture-vision`, consumido pela Lente 13 (whole-substrate) apos `/canonize`. O **Council** (`/council`, v1.32.0+; topic dedicado datado v1.62.0+) e a capacidade de **deliberacao sob medida** — projeta um conselho de personas-lente que **produz** uma entrega (copy, naming, pricing, fluxo, julgar uma ideia), em rodadas datadas em `core/council/`; opt-in a qualquer momento, ortogonal a familia (nao e posture-designer nem critica; ancora empirica generica). Ordem canonica da familia: `/product-vision -> /architecture-vision -> /harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security` (antes de `/readiness`). Capacidades complementares:
 
 #### 1.7.1. Product Vision Writer — `/product-vision`
 
@@ -495,7 +495,7 @@ core/data-vision/
 
 **Postura canonica:**
 - **NAO modela** — declara medidas densas na altitude do briefing para destrinchamento nas Lentes 3 (Data) e 26 (Analytics), que consomem `core/data-vision/` em §4.5 (substrate domains / analytical domains).
-- **Sem production-protocol proprio** — as Lentes 3/26 ja carregam a doutrina concreta (dbt/medallion/ODCS/tracking-plan); a skill protocolar `data-vision-domains` sustenta a taxonomia dos 11 dominios + matriz Domain x Lente.
+- **Production-protocol proprio desde v1.68.0** — `data-vision-production-protocol` (conjunto coeso P19 de 5 partes: contratos e evolucao de schema, pipelines e quality gates, instrumentacao e taxonomia de eventos, retencao/tiering/lineage operacional, experimentacao e activation loops). A fronteira permanece: a Lente 3 owna o substrato fisico de persistencia e a Lente 26 o tracking plan concreto + o metodo estatistico; o protocolo cobre o **repertorio de producao no impl-time**, que nenhuma das duas carregava. A skill protocolar `data-vision-domains` segue sustentando a taxonomia dos 11 dominios + matriz Domain x Lente.
 - Cada medida marcada `[declarado|foresight, P0/P1/P2]`.
 
 **Fidelity gap:** na implementacao, o `impl-reviewer` verifica `data_vision_fidelity_gap` (§3.8, severidade `high`) — **PII em evento ou corpus** e bloqueio via `security_fidelity_gap`.
@@ -538,12 +538,55 @@ core/devops/
 
 **Apos materializacao:** rode `/canonize core/devops/` quando estabilizado — Lentes 23 (Platform) e 25 (Release) consomem obrigatoriamente; na implementacao, o `impl-devops` (task com `devops_required: true`) materializa IaC/pipelines/config/runbooks e o `impl-reviewer` verifica fidelidade (`devops_fidelity_gap`).
 
+#### 1.7.6.1. Regulatory & Compliance Posture Designer — `/compliance` (v1.68.0+)
+
+A **postura regulatoria transversal** na altitude do briefing. Responde a pergunta que nenhuma outra capacidade responde inteira: *quais regimes incidem sobre este produto, que deveres concretos cada um cria, em que prazo, com que evidencia, e quem materializa cada dever.*
+
+**A capacidade definidora e a varredura.** O agente `briefing-compliance` le **TODO** o briefing e **TODO** o `core/` — `product-vision` (modelo de receita, publico, promessas publicas), `architecture-vision` (onde o dado repousa e transita), `harness` (Permission/Control/HITL — onde a revisao humana de decisao automatizada existe ou falta), `system-planes` (as fronteiras por onde o dado sai), `data-vision` (as classes de dado sobre as quais o dever incide), `devops` (regiao, backup, retencao operacional), `brand`/`wireframes`/`product-defense` (claims, superficies de consentimento, texto legal exigido) e as engines empiricas — procurando tudo que precisa ser descrito e narrado em conformidade, **para que nada de compliance passe despercebido quando as lentes da modelagem passarem**.
+
+**Pre-gate leve C1-C3** (nao-bloqueante, "captura, nao pergunta", como o S1-S3 do `/security`):
+- **C1 — Jurisdicoes e mercados-alvo:** minerado de `metadata.yaml#product_locales` + publico-alvo + sede + onde o dado repousa. Quando `core/security/_posture-decisions.md` (S1) ja existe, C1 e minerado de la — nao se pergunta duas vezes.
+- **C2 — Postura de regime:** minimo legal | padrao de mercado | industria regulada (evidencia-first).
+- **C3 — Ambicao de evidencia/auditabilidade:** registro basico | trilha auditavel | certification-ready.
+
+**Doutrina de fronteira — a reversao formal do folding (v1.45.0 -> v1.68.0).** A v1.45.0 registrava que `/compliance` nao deveria existir porque seriam "as mesmas medidas" do `/security`. A premissa era falsa: um dominio de seguranca responde *como proteger*, nunca *qual regime incide, que dever cria, em que prazo e com que evidencia*. Dobrado ali, o escopo regulatorio herdava as heuristicas de aplicabilidade de seguranca, e regimes inteiros ficavam sem lar — acessibilidade legal, protecao do consumidor, obrigacao fiscal, saude, financeiro, governanca de IA. O folding sobrevive como **fronteira**:
+
+| Camada | Objeto |
+|---|---|
+| `/compliance` | **A OBRIGACAO** — o QUE cada regime exige, com dono downstream e evidencia exigida |
+| `/security` Domain 11 (re-escopado) | **A MECANICA DE PROTECAO** — o COMO proteger; consome `core/compliance/` |
+| Lente 20 (Governance, Onda 1) | **O LAR DE MODELAGEM** — controle -> requisito, RACI, cadencia de auditoria, prova; consome `core/compliance/` como **primaria** |
+| `content-writing-protocol` familia F4 | **A AUTORIA** do texto legal (termos, privacidade, consent) — human-gate obrigatorio |
+| `/strategic-map` "compliance map" | camada agnostica ao projeto, reusavel entre verticais (preservada) |
+
+**Quando usar:**
+- **Apos `/devops`, antes de `/security`** (cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security`), antes de `/readiness`. O `/security` minera dela as jurisdicoes e regimes no pre-gate S1.
+- Projeto com **qualquer superficie regulatoria** — dado pessoal, setor regulado, decisao automatizada, relacao de consumo, acessibilidade legal, receita tributavel.
+
+**Modos:** simetricos aos irmaos (`list`, `enrich`, `enrich --domain=<id>`, `refresh`). O `refresh` e a reentrada canonica em evolucao: feature nova costuma **ativar um dominio antes nao-aplicavel** (pagamento -> `sector-financial-payments` + `tax-fiscal-invoicing`; decisao automatizada -> `ai-governance-algorithmic-accountability`; novo mercado -> novas jurisdicoes; primeira venda enterprise -> `certifications-attestations`).
+
+**O que materializa** (`core/compliance/`, FLAT):
+- `README.md` — visao geral + tabela de dominios aplicaveis/nao-aplicaveis + arquetipo regulatorio + resumo C1-C3 + insumos varridos + fronteiras.
+- `_posture-decisions.md` — o registro C1-C3 (so em `enrich`).
+- `_regime-map.md` — regime x jurisdicao x aplicabilidade x dominios x **gatilho** (a caracteristica concreta do produto que faz o regime incidir), mais os regimes avaliados e **NAO incidentes** com justificativa, mais o **horizonte regulatorio**.
+- `_obligation-register.md` — o registro cross-domain: obrigacao, regime, dominio, prioridade P0/P1/P2, status declarado/foresight, **dono downstream obrigatorio** e evidencia exigida.
+- `{domain}.md` por dominio aplicavel, entre os 12: `regulatory-landscape-jurisdictions`, `privacy-data-protection-regimes`, `cross-border-transfer-residency`, `records-evidence-audit-trail`, `third-party-processors-dpa`, `accessibility-inclusion` (quase universais); `consumer-protection-commerce`, `sector-financial-payments`, `sector-health`, `ai-governance-algorithmic-accountability`, `tax-fiscal-invoicing`, `certifications-attestations` (condicionais).
+
+**Postura canonica:**
+- **NAO e aconselhamento juridico** — produz o mapa de deveres na altitude de engenharia de produto para validacao juridica humana. O aviso vive em cada artefato materializado.
+- **NAO modela** — declara deveres para destrinchamento na Lente 20 (primaria) + Lentes 28/16/3/26/29 (secundarias).
+- **Obrigacao sem dono downstream e lacuna, nao registro** — o campo obrigatorio e o mecanismo estrutural que impede a capacidade de virar uma camada de medidas duplicadas.
+- Cada obrigacao marcada `[declarado|foresight, P0/P1/P2]`; **gaps P0 de foresight nao sao silenciados pela canonizacao** (tipicamente um regime setorial inteiro recem-descoberto).
+- **Protocolo de producao** `compliance-production-protocol` (conjunto coeso de 5 partes: consent e bases legais, DSR/RTBF, evidencia auditavel e records, residency e transferencia internacional, terceiros/DPA) da densidade acionavel as obrigacoes P0/P1; no impl, `impl-reviewer` verifica `compliance_fidelity_gap` (processamento sem base legal onde a obrigacao P0 exige consentimento = bloqueio).
+
+**Canonizacao:** `/canonize core/compliance/` — apos ela, a Lente 20 (Governance) consome **obrigatoriamente** (`compliance_canonical_not_consulted`, severidade `critical`) e as Lentes 28/16/3/26/29 como secundarias (`high`).
+
 #### 1.7.7. Security Posture Designer — `/security`
 
 Materializa em `core/security/` a **postura de seguranca transversal** do projeto seguindo os **12 Security Domains canonicos** (applicability-gated), com postura explicita de **senior cybersecurity foresight analyst**. Le o briefing + todo o `core/` (incluindo `core/harness/` e `core/system-planes/` como insumos) para cobrir do fundamental ao foresight: sanitizacao, prompt injection, RLS/owner-isolation, nao-exposicao de chaves server-only (`.env`/middleware/API routes/Server Actions/RSC), abuso/rate-limit, DoS financeiro (Denial-of-Wallet), CORS, code-execution sandbox, privacy/compliance.
 
 **Quando usar:**
-- **Por ultimo na familia transversal — apos `/harness` + `/system-planes` + `/data-vision` + `/devops`, antes de `/readiness`** (passada adversarial que cobre tambem o desenho de entrega).
+- **Por ultimo na familia transversal — apos `/harness` + `/system-planes` + `/data-vision` + `/devops` + `/compliance`, antes de `/readiness`** (passada adversarial que cobre tambem o desenho de entrega e as obrigacoes ja declaradas).
 - Quando quer fechar o maximo de brechas de seguranca no `core/` antes de partir para a modelagem.
 - Projeto de **qualquer arquetipo** — dominios nao-aplicaveis sao flagged com justificativa.
 
@@ -555,7 +598,7 @@ Materializa em `core/security/` a **postura de seguranca transversal** do projet
 - **Stack bindings** por dominio quando a stack foi declarada.
 - **Protocolo de producao** `security-production-protocol` da densidade acionavel as medidas (o *como* concreto: headers/CSP, rate-limit, hashing, OIDC, sandbox, RLS).
 - **Ciclo de implementacao:** na implementacao, `impl-backend`/`impl-executor` consultam os controles em superficie sensivel e `impl-reviewer` verifica `security_fidelity_gap` (segredo hardcoded e cross-tenant leak = bloqueio).
-- **Compliance folding:** NAO existe `/compliance` — a Lente 20 (Governance) consome `privacy-compliance.md` + `_posture-decisions.md` como lar de modelagem da conformidade.
+- **Fronteira com `/compliance` (v1.68.0+):** a doutrina de folding da v1.45.0 foi **formalmente revertida** — `/compliance` existe e roda antes, descrevendo **a OBRIGACAO** (o QUE cada regime exige). O Domain 11 daqui foi re-escopado para **a MECANICA DE PROTECAO** (o COMO) e consome `core/compliance/_regime-map.md` + `_obligation-register.md`; o pre-gate S1 e minerado de `_posture-decisions.md` (C1) quando `core/compliance/` existe. A Lente 20 (Governance) permanece o lar de modelagem da conformidade, com `core/compliance/` como fonte primaria e este dominio como secundaria. Ver §1.7.6.1.
 
 **O que materializa:**
 
@@ -1040,6 +1083,18 @@ Registro do relacionamento branch ↔ trunk e feito secao por secao com **human-
 | **append** | Informacao nova, sem contradizer | Baixo |
 | **extend** | Expande existente, mesma semantica | Medio |
 | **replace** | Altera semantica existente | Alto — human-gate enfatico |
+
+#### Canonize 360 — canonizar dentro de uma branch (v1.69.0+)
+
+Ate v1.68.0 o `/canonize` declarava trunk como pre-condicao, o que deixava um beco sem saida: uma branch de evolucao re-rodava uma capacidade transversal, o substrato `core/` estabilizava, e nao havia onde apontar. **A partir de v1.69.0 canonizar dentro de uma evolution branch e legitimo.** A distincao que resolve isso e simples: **o artefato continua global; o apontamento e que passa a ser track-aware.**
+
+- **O substrato nao muda de natureza.** `{repo-root}/core/` continua global — uma copia por tema, comum ao trunk e a todas as branches. Branches nao ganham overlay esparso de `core/`.
+- **O apontamento vai para o briefing da track ativa.** Em trunk, o bloco "Apontamento Canonico" vai para `briefing/parts/<part>.md` (comportamento historico). Em branch, para `briefing/branches/{NNN}-{slug}/branch-briefing.md` — e a versao bumpada e a do **proprio branch-briefing**, nunca a do trunk. As lentes daquela branch ja consomem o substrato como canonizado; para o trunk, ainda nao.
+- **O merge promove sob human-gate.** No fecho da branch, o `evolving-router` apresenta o apontamento da branch lado a lado com a secao correspondente do trunk e, sob aprovacao explicita, o grava cirurgicamente no trunk. Essa promocao e a **segunda escrita autorizada no briefing do trunk apos o congelamento** — ao lado do append ao `iteration_log` — e e igualmente restrita: so o bloco "Apontamento Canonico", so no fluxo de merge, sempre human-gated. No abandono, os anchors da branch sao revertidos.
+
+**Caso canonico — o rebrand.** Voce abre uma branch, roda `/brand refresh` nela (Rota F do `evolving-router`), a identidade estabiliza depois de algumas iteracoes, e voce canoniza ali mesmo: `core/brand/` continua sendo o unico `core/brand/` do projeto, mas quem aponta para ele e o `branch-briefing.md`. As Lentes 24/6/7 da branch remodelam ja consumindo a marca nova. Quando a branch mergeia, voce aprova a promocao e o trunk passa a apontar tambem. Se a branch for abandonada, o apontamento some e o trunk nunca soube dele.
+
+Se a branch for marcada como mergeada/abandonada sem que essa reconciliacao rode, fica drift detectavel — `/plugin-coherence-check` reporta `branch_canonization_desync`, e o `/track --mark-merged` avisa antes de gravar.
 
 ### 8. Monitoramento
 

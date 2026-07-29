@@ -217,6 +217,7 @@ Cores no frontmatter dos agentes (`color:`) seguem **mapeamento canônico por fa
 | Briefing — system-planes           | `blue`     | System Integration Planes Designer (v1.21.0+) — entrada/topologia   |
 | Briefing — security                | `red`      | Security Posture Designer (v1.27.0+) — alerta de segurança          |
 | Briefing — devops                  | `yellow`   | DevOps & Delivery Architect (v1.44.0+) — plataforma/entrega; cor estrutural (como Wave 7 Platform e git-ops) |
+| Briefing — compliance              | `red`      | Regulatory & Compliance Posture Designer (v1.68.0+) — obrigação regulatória como restrição externa imposta ao produto; cor de restrição (espelha Wave 1 e a Lente 20 Governance, seu lar de modelagem, e o `briefing-security`, seu par mecânico). Divergência de cor justificada: compliance e security compartilham a semântica de restrição, com recortes ortogonais (a obrigação x a mecânica de proteção) |
 | Briefing — data-vision             | `cyan`     | Data & Analytics Vision Designer (v1.46.0+) — dados como fronteira semântica; cor "boundary" (espelha Wave 4 e impl-backend) |
 | Briefing — council                 | `purple`   | Council Designer (v1.32.0+; topic dedicado datado v1.62.0+) — deliberação multi-perspectiva transversal |
 | Briefing — product-vision          | `orange`   | Product Vision Writer — capacidade transversal pré-briefing; cor de transição/fluxo (compartilhada com briefing-deepen) |

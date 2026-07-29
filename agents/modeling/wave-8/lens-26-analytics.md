@@ -113,6 +113,17 @@ Custo-por-usuario e custo-por-acao — que a Lente 19 modela como granularidade 
 3. **Declarar edges `references`** apontando `modeling/wave-7/lens-19-cost.md` (e o `.phase-2.md` quando existe) — o elo auditavel.
 4. **Fronteira de ownership:** a Lente 19 owna o modelo de custo e a margem; esta lente owna a **instrumentacao** que torna o custo real mensuravel por acao/usuario em producao. Sem granularidade declarada na Lente 19, este passo e no-op.
 
+### 4.5.2. Consulta a `core/compliance/` quando canonizado (v1.68.0+, condicional)
+
+> Quando o projeto materializou e **canonizou** a postura regulatória via `/compliance` + `/canonize core/compliance/`, esta lente é **consumidora secundária** de `core/compliance/` (Regulatory & Compliance Posture Designer) — a consumidora **primária** é a **Lente 20 (Governance, Onda 1)**, o lar de modelagem da conformidade. Aqui o substrato entra onde dói: **o tracking plan é onde o consentimento deixa de ser texto e vira mecanismo**. Capacidade opt-in — se a pasta não existe ou não foi canonizada, este passo é no-op.
+
+1. Consultar o grafo: se `node_index` tem nodes `core:compliance-*` (canonical_topic `compliance`) com `pointed_from_briefing: true`, `core/compliance/` está canonizado.
+2. **Ler integralmente os domínios do escopo desta lente** (quando presentes e `applicable`): `privacy-data-protection-regimes` (base legal por finalidade, granularidade de consentimento, direito de revogação), `ai-governance-algorithmic-accountability` (transparência de personalização e de decisão automatizada sobre o usuário) e `consumer-protection-commerce` (comunicação comercial, identificação do remetente e **descadastramento**). Ler também `_obligation-register.md` (prioridade P0/P1/P2, **dono downstream**, evidência exigida) como enquadramento. Política canônica de `core/`: em divergência, o `core/` prevalece como lastro regulatório validado.
+3. **Modelar o consent tecnicamente aplicado ao tracking plan** — o ponto load-bearing deste passo: **o evento só dispara se existe base legal para a finalidade daquele evento**. Isso obriga o tracking plan a carregar, por evento, a finalidade e a base legal que o autoriza; o **opt-in de marketing separado do funcional** (analytics funcional/essencial não é licença para publicidade e vice-versa); a propagação da revogação (evento que para de disparar, e o que acontece com o histórico já coletado); a transparência exigida sobre personalização e decisão automatizada quando os sinais alimentam modelo ou score; e o descadastramento como caminho de saída real da comunicação comercial, mensurável no próprio plano. A **autorização** vem declarada de `core/compliance/`; esta lente modela **a instrumentação que a respeita**.
+4. Declarar edges `references` no output desta lente apontando os `core/compliance/*` consumidos.
+5. **Ignorar os domínios do seu escopo em `core/compliance/` canonizado dispara finding `compliance_canonical_not_consulted` severidade `high` (secundária)** no wave-reviewer. **Substrato canonizado que não toca o território desta lente não emite finding** — ausência de intersecção real não é omissão.
+6. Se `core/compliance/` NÃO existe ou NÃO foi canonizado: prosseguir normalmente — sem finding.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 32 lentes.

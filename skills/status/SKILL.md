@@ -113,8 +113,9 @@ Coletar e exibir:
       /system-planes        {ausente|materializado|enriquecido|canonizado}  (core/system-planes/, topic system_planes)
       /data-vision          {ausente|materializado|enriquecido|canonizado}  (core/data-vision/, topic data_vision) (v1.46.0+)
       /devops               {ausente|materializado|enriquecido|canonizado}  (core/devops/, topic devops_architecture)
+      /compliance           {ausente|materializado|enriquecido|canonizado}  (core/compliance/, topic compliance) (v1.68.0+)
       /security             {ausente|materializado|enriquecido|canonizado}  (core/security/, topic security)
-    Ordem canonica: /product-vision -> /architecture-vision -> /harness -> /system-planes -> /data-vision -> /devops -> /security
+    Ordem canonica: /product-vision -> /architecture-vision -> /harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security
     ```
   Capacidade nao-aplicavel ao arquetipo do projeto (ex.: /harness sem componente agentico) e marcada `n/a` em vez de `ausente` (nao e lacuna). Este bloco e informativo — nao bloqueia nem penaliza; as recomendacoes soft vivem em `/readiness briefing`.
 - **Profundidade do briefing (v1.48.0+)** — ler o frontmatter `depth_audit` do briefing da track ativa:

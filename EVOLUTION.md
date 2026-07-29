@@ -8,6 +8,14 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.69.0] - 2026-07-29
+
+Release de contrato, nao de superficie: zero agente, skill, schema ou template novo — o delta canonico e a canonizacao track-aware (`_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1) mais o §8.1bis do `evolving-router` e o guard `branch_canonization_desync`. A projecao por provider muda apenas por reprojecao de conteudo dos arquivos ja existentes; nenhum manifesto, adapter ou hook adapter mudou de forma. O `SCHEMA_VERSION` do grafo sobe de 1.4 para 1.5 no `hooks/brain_rebuild.py`, que e projetado no bundle privado `_dimmy-dev/` de cada provider. A cadeia canonica da familia transversal permanece a da v1.68.0 (Categoria W intocada). Reprojetado via `node scripts/project-dimmy.mjs --apply` com paridade byte-a-byte esperada nas 4 copias.
+
+## [1.68.0] - 2026-07-29
+
+Membro novo na familia transversal (`/compliance`, apos `/devops` e antes de `/security`) mais dois conjuntos coesos P19 novos (`cs-compliance-production-protocol` e `cs-data-vision-production-protocol`). A cadeia canonica da Categoria W passa a `/harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security` — literal atualizado na mesma release que insere o membro, como o protocolo de auto-manutencao exige. Superficie de projecao: 1 agente, 4 skills (2 delas conjuntos coesos, projetados como bundle de conhecimento privado por serem `non_user_invocable`), 1 schema e 5 templates; a skill publica `/compliance` projeta como slash command em cada provider e as protocolares vao para `_dimmy-dev/knowledge/`. Nenhum adapter, hook ou manifesto de provider mudou de forma. Reprojetado via `node scripts/project-dimmy.mjs --apply` com paridade byte-a-byte esperada nas 4 copias.
+
 ## [1.67.0] - 2026-07-20
 
 **SECTION-ANCHOR DRIFT hardening, sem impacto multi-provider estrutural.** Nenhum agente/skill/schema/template novo (91/117/91/78 estáveis; 82→83 migrações). Toda a mudança é plugin-side (motor `hooks/brain_rebuild.py` + `hooks/brain_drift_check_hook.py` + `hooks/brain_reverse_link_hook.py` + doutrina `_core/ANCHOR_RESOLUTION_PROTOCOL.md` + schemas `_graph/`): split de `broken_cause`, gerador determinístico `section_anchor_autofix[]`, categoria de auto-fix `broken_section_anchor_with_renamed_heading` e detecção write-time/Stop. As edições projetam verbatim; reprojetado via `node scripts/project-dimmy.mjs --apply` com paridade byte-a-byte esperada nas 4 cópias (o driver preserva o symlink `_core/CLAUDE.md`). Nenhum namespacing de bundle muda. Fronteira de exceção (underscores semânticos de `_core/`/`_graph/`) intacta. Detalhes em `CHANGELOG.md` [1.67.0] + `migrations/v1.66.1-to-v1.67.0.md`.

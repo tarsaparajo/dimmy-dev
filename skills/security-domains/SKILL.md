@@ -1,6 +1,6 @@
 ---
 name: security-domains
-description: "Skill protocolar canonica dos 12 Security Domains + 3 frameworks transversais que estruturam a postura de seguranca de um projeto. Consumida por briefing-security, lens-16-risks, lens-28-privacy, lens-20-governance, wave/spec-reviewers. NAO invocavel diretamente. Preserva: 12 dominios applicability-gated, escalas P0/P1/P2 + status declarado/foresight, anti-padroes, foresight prompts, doutrina foresight-gap-nao-silenciado."
+description: "Skill protocolar canonica dos 12 Security Domains + 3 frameworks transversais que estruturam a postura de seguranca de um projeto. Consumida por briefing-security, lens-16-risks, lens-28-privacy, lens-20-governance, wave/spec-reviewers. NAO invocavel diretamente. Preserva: 12 dominios applicability-gated, escalas P0/P1/P2 + status declarado/foresight, anti-padroes, foresight prompts, doutrina foresight-gap-nao-silenciado. v1.68.0+ carrega a fronteira canonica com /compliance (a obrigacao) — o Domain 11 e re-escopado para a mecanica de protecao e consome core/compliance/ quando existe."
 non_user_invocable: true
 protocol_skill_role: internal_canonical_reference
 ---
@@ -31,11 +31,14 @@ Por isso esta skill e, por construcao, uma **LENTE NAO-LIMITANTE**. Ela tem duas
 
 Um catalogo sem foresight prompts vira cargo cult (carimbar 12 dominios sem entender o atacante). Foresight prompts sem catalogo viram paranoia desfocada. A skill cobre **do fundamental ao foresight** porque seguranca real vive exatamente nessa tensao: o que todo mundo sabe que precisa proteger, e o que so este projeto especifico expoe.
 
-**Doutrina de folding de compliance (v1.45.0+) — NAO existe capacidade `/compliance`.** Compliance regulatorio e endereçado em **tres camadas complementares por design**, nunca numa quarta transversal:
-1. **Lente 20 (Governance, Onda 1)** — o **lar de modelagem** da conformidade: mapeia controles contra frameworks (LGPD/GDPR/CCPA/HIPAA/PCI-DSS/SOC2/ISO-27001), define RACI, cadencia de auditoria e como *provar* conformidade auditavelmente.
-2. **Domain (11) desta skill (`privacy-compliance`)** — a **sintese acionavel** na altitude do briefing: as medidas que o produto deve materializar (consent enforcement, DSR flows, residency, evidencia auditavel), consumidas pela Lente 20.
-3. **`/strategic-map` "compliance map"** — camada estrategica agnostica ao projeto (mapa de regulacoes por jurisdicao reusavel entre verticais).
-Uma capacidade `/compliance` transversal materializaria as mesmas medidas num terceiro lugar do pipeline — pura superficie de drift, sem informacao nova. Por isso o Security 360 (v1.45.0) **turbina o Domain 11 + o consumo explicito pela Lente 20** (fold), em vez de criar uma capacidade nova.
+**Fronteira canonica com `/compliance` (v1.68.0+) — a obrigacao e a mecanica sao territorios distintos.** A v1.45.0 registrou uma doutrina de **folding** segundo a qual nao existiria capacidade `/compliance`, porque uma quarta transversal "materializaria as mesmas medidas num terceiro lugar do pipeline". **A v1.68.0 reverteu formalmente essa doutrina**: a premissa *sao as mesmas medidas* estava errada. Um dominio de seguranca responde *como proteger*; ele nunca responde *qual regime incide, que dever ele cria, qual o prazo legal, que evidencia o auditor vai pedir*. Dobrado aqui, o escopo regulatorio herdava as heuristicas de aplicabilidade de seguranca — e regimes inteiros ficavam sem lar (acessibilidade legal, protecao do consumidor, obrigacao fiscal, regimes setoriais de saude e financeiro, governanca de IA). O folding sobrevive como **fronteira**, nao como negacao:
+
+1. **`/compliance` (v1.68.0+, capacidade transversal propria)** — **A OBRIGACAO**: o QUE cada regime exige deste produto, narrado e registrado com dono downstream e evidencia exigida, na altitude do briefing. Materializa `core/compliance/` (12 Compliance Domains + `_regime-map.md` + `_obligation-register.md`). Roda **antes** de `/security` na cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security`. Taxonomia em `skills/compliance-domains/SKILL.md`.
+2. **Domain (11) desta skill (`privacy-compliance`), re-escopado em v1.68.0** — **A MECANICA DE PROTECAO**: o COMO de proteger o dado pessoal (enforcement tecnico de consent, sanitizacao, isolamento, propagacao de apagamento, tamper-evidence). Quando `core/compliance/` existe, este dominio **consome** `_regime-map.md` e `_obligation-register.md` em vez de re-derivar regimes.
+3. **Lente 20 (Governance, Onda 1)** — o **lar de modelagem** da conformidade: mapeia controles contra frameworks (LGPD/GDPR/CCPA/HIPAA/PCI-DSS/SOC2/ISO-27001), define RACI, cadencia de auditoria e como *provar* conformidade auditavelmente. Consome `core/compliance/` como fonte **primaria** e este dominio como **secundaria**.
+4. **`/strategic-map` "compliance map"** — camada estrategica agnostica ao projeto (mapa de regulacoes por jurisdicao reusavel entre verticais). Preservado da doutrina original.
+
+**Reciprocidade operacional:** o `/security` roda **depois** do `/compliance`. Quando `core/compliance/` existe, o pre-gate **S1** (jurisdicoes e regimes) e minerado de `_posture-decisions.md` (C1) + `_regime-map.md` — nao se pergunta duas vezes. Racional completo da reversao em `skills/compliance-domains/SKILL.md` §1.1.
 
 ---
 
@@ -59,7 +62,7 @@ Convencao de aplicabilidade: dominios `(1)`-`(6)` e `(10)`-`(12)` sao **quase un
 | 8 | Agentic & LLM Security [CONDICIONAL] | `agentic-llm-security` |
 | 9 | Untrusted-Input & Code-Execution [CONDICIONAL] | `untrusted-input-code-execution` |
 | 10 | Infrastructure, Network & Resilience | `infrastructure-network-resilience` |
-| 11 | Privacy & Regulatory Compliance | `privacy-compliance` |
+| 11 | Privacy & Data-Protection Mechanics | `privacy-compliance` |
 | 12 | Observability, Audit & Incident Response | `observability-audit-incident` |
 
 > Estes IDs sao **canonicos e nao-renomeaveis localmente** — renomear e drift. Projetos PODEM adicionar dominios proprios (catalogo non-limiting) com IDs novos, mas os 12 acima sao preservados.
@@ -359,25 +362,26 @@ Convencao de aplicabilidade: dominios `(1)`-`(6)` e `(10)`-`(12)` sao **quase un
 
 ---
 
-### 2.11 Domain (11) — Privacy & Regulatory Compliance
+### 2.11 Domain (11) — Privacy & Data-Protection Mechanics
 
-**Funcao:** Garantir que o tratamento de dados pessoais respeite as leis aplicaveis a cada jurisdicao onde o produto opera, e que PII seja minimizada, sanitizada e governada por consentimento.
+**Funcao:** Garantir que a **mecanica de protecao** do dado pessoal materialize tecnicamente o que os regimes aplicaveis exigem — consentimento efetivamente aplicado, PII minimizada e sanitizada, residencia imposta no armazenamento, apagamento propagado, evidencia produzida.
 
-**Por que e dominio separado:** Compliance e um eixo legal/regulatorio com requisitos proprios (consentimento, residencia, direitos do titular) que cruza, mas nao se reduz a, controles tecnicos de acesso. Em produto multi-locale, e multi-jurisdicao por construcao.
+**Por que e dominio separado:** Os demais dominios protegem o dado contra um **atacante**; este o protege contra o **proprio sistema** — contra processar sem base, reter alem do devido, expor PII em telemetria ou deixar um apagamento pela metade. E o ponto onde o requisito externo vira controle tecnico.
+
+**Fronteira (v1.68.0+):** este dominio carrega **o COMO de proteger**. **O QUE cada regime exige** (jurisdicoes, bases legais, prazos de direito do titular, salvaguardas de transferencia, regimes setoriais, deveres de evidencia) e da capacidade `/compliance` — `core/compliance/_regime-map.md` + `_obligation-register.md`. Quando `core/compliance/` existe, este dominio **consome** esses artefatos como fonte da obrigacao, em vez de re-derivar regimes; quando nao existe, mantem o mapeamento minimo abaixo para nao ficar cego. Ver §1 (fronteira canonica).
 
 **Categorias de medidas canonicas:**
-- **Multi-jurisdicao (leis gerais de dados)** — LGPD (BR), GDPR (EU), CCPA/CPRA (US), PDPL, APPI, PIPL etc., conforme `product_locales`.
-- **Regimes setoriais** — quando o dominio do produto os invoca: **HIPAA** (saude US), **PCI-DSS** (cartao de pagamento), **SOC 2** (controles de servico B2B), **ISO-27001** (SGSI), GLBA/FERPA/COPPA (financeiro/educacao/criancas). Capturados no pre-gate S1 do `briefing-security` (`_posture-decisions.md`).
-- **Consent enforcement** — consentimento granular, registrado, revogavel, e *tecnicamente aplicado* (nao so registrado).
+- **Regimes incidentes (insumo, nao derivacao)** — leis gerais de dados (LGPD, GDPR, CCPA/CPRA, PDPL, APPI, PIPL) e regimes setoriais (HIPAA, PCI-DSS, SOC 2, ISO-27001, GLBA/FERPA/COPPA) conforme `core/compliance/_regime-map.md` quando existe; caso contrario, minerados de `product_locales` + pre-gate S1. **Aqui eles entram como restricao a instanciar, nao como catalogo a montar.**
+- **Consent enforcement** — consentimento granular, registrado, revogavel, e *tecnicamente aplicado* (o sistema deixa de processar quando nao ha consentimento). O dever de consentir e declarado pelo `/compliance`; o **enforcement** e daqui.
 - **Sanitizacao / anonimizacao** de PII — minimizacao, pseudonimizacao, anonimizacao irreversivel onde possivel, redaction em logs/analytics.
 - **Data residency** — dado armazenado/processado na regiao exigida pela jurisdicao.
 - **DSAR / RTBF (DSR flows)** — atendimento a Data Subject Access Requests (acesso/portabilidade/correcao) e direito ao esquecimento dentro do prazo legal, operacionalizados com trilha de auditoria.
 - **Sensitive-data classes** — tratamento reforçado para categorias especiais (saude, biometria, orientacao, dados de criancas).
-- **Evidencia auditavel de conformidade** — audit-trail tamper-evident dos eventos regulados (consentimento, DSR atendido, acesso a dado sensivel), suficiente para provar conformidade a um auditor. A *evidencia* e daqui; a *modelagem da conformidade contra o framework* (mapeamento de controle -> requisito ISO/SOC2, RACI, cadencia de auditoria) e da Lente 20 (Governance).
+- **Evidencia auditavel de conformidade** — audit-trail tamper-evident dos eventos regulados (consentimento, DSR atendido, acesso a dado sensivel), suficiente para provar conformidade a um auditor. A *mecanica* da evidencia (encadeamento, imutabilidade, redaction) e daqui; **quais eventos exigem registro e por quanto tempo** e do `/compliance` (Domain `records-evidence-audit-trail`); a *modelagem da conformidade contra o framework* (controle -> requisito ISO/SOC2, RACI, cadencia de auditoria) e da Lente 20 (Governance).
 
-**Applicability heuristic:** aplica a **qualquer** projeto que colete dado pessoal de qualquer usuario. Em produto multi-locale (como qualquer produto com `product_locales` amplo), aplica em multiplas jurisdicoes simultaneamente. Regimes setoriais aplicam so quando o dominio os invoca (declarado em S1).
+**Applicability heuristic:** aplica a **qualquer** projeto que colete dado pessoal de qualquer usuario. Em produto multi-locale (como qualquer produto com `product_locales` amplo), aplica em multiplas jurisdicoes simultaneamente. Regimes setoriais aplicam so quando o dominio os invoca (declarado em `core/compliance/_regime-map.md`, ou em S1 quando o `/compliance` nao rodou).
 
-**Consumo canonico (v1.45.0+):** a **Lente 20 (Governance)** consome `core/security/privacy-compliance.md` + `_posture-decisions.md` (S1) quando canonizados, como fonte da verdade empirica de compliance — a Lente 20 e o **lar de modelagem** da conformidade (mapeia contra frameworks, RACI, prova auditavel); este dominio e a **sintese acionavel** na altitude do briefing. **NAO existe capacidade `/compliance` separada** (ver §1 — folding doctrine).
+**Consumo canonico (v1.68.0+):** a **Lente 20 (Governance)** e o **lar de modelagem** da conformidade e consome `core/compliance/` como fonte **primaria** (a obrigacao) e `core/security/privacy-compliance.md` + `_posture-decisions.md` (S1) como fonte **secundaria** (a mecanica que a instancia). Na direcao inversa, este dominio consome `core/compliance/_obligation-register.md` para saber **quais deveres** precisa materializar em controle — cada obrigacao cujo `dono downstream` aponta para `security` vira medida aqui. Ver §1 (fronteira canonica com `/compliance`).
 
 **Anti-padroes canonicos:**
 - **Consentimento cosmetico** — registrado mas nao aplicado (processa mesmo sem consentir). Mitigacao: enforcement tecnico do consentimento.
@@ -458,7 +462,7 @@ Cada item do catalogo aplicavel e mapeado a um ou mais dos 12 dominios, com stat
 ### 3.4 `_posture-decisions` (v1.45.0+)
 
 Registro do **pre-gate leve S1-S3** de postura de seguranca (nao-bloqueante), capturado pelo `briefing-security` antes do enrich (template `templates/core/security-posture-decisions.md`):
-- **S1 — jurisdicoes e regimes:** locales/leis gerais (minerado de `product_locales`) + regimes setoriais (HIPAA/PCI-DSS/SOC2/ISO-27001/nenhum). Alimenta Domain (11) + o folding consumido pela Lente 20.
+- **S1 — jurisdicoes e regimes:** locales/leis gerais + regimes setoriais (HIPAA/PCI-DSS/SOC2/ISO-27001/nenhum). **Quando `core/compliance/` existe (v1.68.0+), S1 e MINERADO de `core/compliance/_posture-decisions.md` (C1) + `_regime-map.md` como fonte primaria — nao se pergunta duas vezes; apresenta-se como default ja resolvido.** Sem `/compliance`, minera de `product_locales` + briefing. Alimenta Domain (11) e a intensidade dos dominios.
 - **S2 — postura de authn:** own-auth | managed IdP | platform auth. Informa Domains (2)(3) + os stack bindings.
 - **S3 — apetite de risco:** minima | media | alta. Calibra a profundidade do foresight (ate que P) e do threat model.
 
@@ -558,7 +562,7 @@ Estas perguntas sao o coracao NAO-limitante: o catalogo diz *o que normalmente e
 | (8) Agentic & LLM Security | ● | | | | ◐ | | | ● | |
 | (9) Untrusted-Input & Code-Execution | ● | | | | ◐ | ● | | ◐ | |
 | (10) Infrastructure, Network & Resilience | ● | | ◐ | ◐ | | | ● | | |
-| (11) Privacy & Regulatory Compliance | ● | ● | ● | | | | | | |
+| (11) Privacy & Data-Protection Mechanics | ● | ● | ● | | | | | | |
 | (12) Observability, Audit & Incident Response | ● | ◐ | ● | ● | | | | ◐ | |
 
 Notacao: `●` consumidor forte, `◐` consumidor parcial/contextual.
@@ -589,7 +593,7 @@ Notacao: `●` consumidor forte, `◐` consumidor parcial/contextual.
 
 ### 9.3 Pelas lentes secundarias e reviewers
 
-- `lens-28-privacy` consome dominios (1)(11)(12); `lens-20-governance` consome (3)(11)(12) — **v1.45.0+:** a Lente 20 consome especificamente `privacy-compliance.md` + `_posture-decisions.md` (S1) como lar de modelagem da conformidade (folding de compliance — mapeia contra frameworks, RACI, prova auditavel).
+- `lens-28-privacy` consome dominios (1)(11)(12); `lens-20-governance` consome (3)(11)(12) — **v1.68.0+:** a Lente 20 e o lar de modelagem da conformidade e consome `core/compliance/` como fonte **primaria** (a obrigacao) e `privacy-compliance.md` + `_posture-decisions.md` (S1) como **secundaria** (a mecanica de protecao que a instancia). Mapeia contra frameworks, RACI e prova auditavel.
 - `wave-reviewer`/`spec-reviewer`: dominio aplicavel ausente sem justificativa = finding `security_domain_gap` severidade `medium`; anti-padrao declarado que reaparece sem mitigacao = `unmitigated_security_antipattern` severidade `high`; gap P0-foresight silenciado indevidamente por `/canonize` = `foresight_gap_silenced` severidade `critical`.
 
 ### 9.4 Pela camada de implementacao (v1.45.0+)
@@ -617,6 +621,7 @@ Notacao: `●` consumidor forte, `◐` consumidor parcial/contextual.
 - **Skill irma:** `skills/harness-9-dimensions/SKILL.md` — `Permission`/`Control` internos do harness sao a seguranca interna dos agentes que esta skill sintetiza (Domains (4)(8)(9)(12)).
 - **Skill irma:** `skills/harness-integration-planes/SKILL.md` — Edge & Admission (②), Identity & Tenancy (⑤), Action via Protocols (⑧), Human Oversight (⑨), Cross-Cutting (⑭) sao as fronteiras externas onde os dominios (2)(3)(4)(5)(10) se materializam.
 - **Skill irma:** `skills/agent-evaluation-protocol/SKILL.md` — eval adversarial cruza Domain (8) (red-teaming de prompt injection).
+- **Skill irma (a obrigacao regulatoria, v1.68.0+):** `skills/compliance-domains/SKILL.md` — os 12 Compliance Domains declaram **o QUE** cada regime exige; este catalogo carrega **o COMO** de proteger. `/compliance` roda antes de `/security` na cadeia e alimenta o pre-gate S1 + o Domain (11). Racional da reversao do folding em `compliance-domains` §1.1.
 - **Lente consumidora primaria:** Lente 16 (Risks) — Onda 1 — destino canonico dos 12 dominios.
 - **Lente consumidora:** Lente 28 (Privacy) — Domains (1)(11)(12).
 - **Lente consumidora:** Lente 20 (Governance) — Domains (3)(11)(12).

@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.67.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.69.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -53,6 +53,8 @@ Briefing → Modeling (9 ondas + 2 gates) → SDD → Implementing → Evolving
 | 4 | **Implementation** | orchestrator → enrich (frontend/backend) → TDD/EDD/DevOps → reviewer (fidelity gaps) → QA |
 | 5 | **Evolution** | branches · propagação controlada · `/evolve-briefing` |
 
+> **Canonize 360 (v1.69.0+):** canonizar dentro de uma evolution branch é legítimo. O substrato `core/` permanece **global** (não há cópia por branch), mas o **apontamento** passa a resolver pela track ativa: em branch ele é gravado no `branch-briefing.md`, e só chega ao trunk na **promoção human-gated do merge** (a segunda escrita autorizada no briefing do trunk após o congelamento, ao lado do `iteration_log`); no abandono, é revertido. Caso canônico: um `/brand refresh` numa branch que depois canoniza ali mesmo.
+
 ### Pipeline de modelagem
 
 Cada onda é cercada por um **Decision Axes Gate (DAG)** antes (trava os eixos de decisão das lentes) e um **Wave Review** depois (revisão semântica consultiva):
@@ -82,6 +84,7 @@ Antes da modelagem, capacidades **transversais opt-in** expandem e definem o pro
        ├─ /system-planes    14 Integration Planes (fatia)       -> core/system-planes/
        ├─ /data-vision      11 Data Domains (fatia)             -> core/data-vision/
        ├─ /devops           Postura de entrega (embrulha)       -> core/devops/
+       ├─ /compliance       12 Compliance Domains (a obrigação)  -> core/compliance/
        └─ /security          Postura de segurança (passada final adversarial) -> core/security/
 
   Grupo de Design (produtos com front-end, via /design):
@@ -108,13 +111,14 @@ Antes da modelagem, capacidades **transversais opt-in** expandem e definem o pro
 
 ```
 /product-vision → /architecture-vision → /harness → /system-planes
-  → /data-vision → /devops → /security → /deepen → /readiness
+  → /data-vision → /devops → /compliance → /security → /deepen → /readiness
 ```
 
 - `/deepen` — por último (contexto máximo): audita profundidade e captura decisão de produto ainda aberta. Uma passada leve `/deepen scan` logo após `/product-vision` também vale.
 - `/devops` — pré-gate D1-D5 de plataforma (arquétipo obrigatório); sinais de stack viram sugestão ao Stack Gate, não congelam.
 - `/data-vision` — pré-gate V1-V3 (não-bloqueante) + 11 Data Domains; `_boundary-map.md` evita duplicar as Lentes 3 (Data) e 26 (Analytics).
-- `/security` — passada final adversarial.
+- `/compliance` — pré-gate C1-C3 (não-bloqueante) + 12 Compliance Domains; varre TODO `core/` + briefing e registra cada obrigação com **dono downstream** e evidência exigida. Descreve **a obrigação** (o QUE o regime exige); a mecânica de proteção é do `/security` e o lar de modelagem é a Lente 20 (Governance).
+- `/security` — passada final adversarial; a partir da v1.68.0 minera as jurisdições e regimes de `core/compliance/` no pré-gate S1.
 
 **Front-end** (grupo de Design, via `/design`): `/product-defense → /brand → /wireframes → /art-direction` — veste marca e experiência antes da modelagem de UI (Lentes 5/6/7/31); `/art-direction` carrega um contrato de fidelidade que a implementação honra.
 
@@ -181,6 +185,7 @@ Toda verdade que o código será cobrado entra já no tempo de spec — direçã
 | `briefing-security` | Security Posture Designer — 12 Security Domains. |
 | `briefing-devops` | DevOps & Delivery Architect — 12 DevOps Delivery Domains + pré-gate D1-D5 de plataforma em `core/devops/`. |
 | `briefing-data-vision` | Data & Analytics Vision Designer — 11 Data Domains + pré-gate V1-V3 + `_boundary-map.md` em `core/data-vision/`; consumido pelas Lentes 3/26 (`data_vision_fidelity_gap`). |
+| `briefing-compliance` | Regulatory & Compliance Posture Designer — 12 Compliance Domains + pré-gate C1-C3 + `_regime-map.md` + `_obligation-register.md` (dono downstream obrigatório) em `core/compliance/`; consumido pela Lente 20 Governance como primária (`compliance_fidelity_gap` no impl). |
 | `briefing-council` | Council Designer — conselho de personas-lente para deliberar sobre uma solicitação. |
 | `product-vision-writer` | Product Vision Writer — documento de visão de produto ponta a ponta em `core/product-vision/`. |
 | `architecture-vision-writer` | Architecture Vision Writer — visão arquitetural pré-briefing cruzando 9 Harness Dimensions × 14 Integration Planes em `core/architecture-vision/`. |
@@ -356,9 +361,10 @@ Toda verdade que o código será cobrado entra já no tempo de spec — direçã
 |---------|-----------|
 | `/harness` | Cognitive Harness Designer — materializa as 9 Harness Dimensions em `core/harness/`. |
 | `/system-planes` | System Integration Planes Designer — 14 Integration Planes em `core/system-planes/`. |
-| `/data-vision` | Data & Analytics Vision Designer — 11 Data Domains applicability-gated + pré-gate V1-V3 + `_boundary-map.md` em `core/data-vision/`; consumido pelas Lentes 3 (Data)/26 (Analytics) e impl agents (`data_vision_fidelity_gap`). |
+| `/data-vision` | Data & Analytics Vision Designer — 11 Data Domains applicability-gated + pré-gate V1-V3 + `_boundary-map.md` em `core/data-vision/`; protocolo de produção próprio desde a v1.68.0 (`data-vision-production-protocol`); consumido pelas Lentes 3 (Data)/26 (Analytics) e impl agents (`data_vision_fidelity_gap`). |
 | `/devops` | DevOps & Delivery Architect — 12 DevOps Delivery Domains + pré-gate D1-D5 de plataforma em `core/devops/`. |
-| `/security` | Security Posture Designer (360) — 12 Security Domains + threat model + pré-gate S1-S3 + stack bindings em `core/security/`; consumido pelos impl agents (`security_fidelity_gap`). |
+| `/compliance` | Regulatory & Compliance Posture Designer — 12 Compliance Domains applicability-gated + pré-gate C1-C3 + `_regime-map.md` + `_obligation-register.md` em `core/compliance/`; descreve **a obrigação** (o QUE o regime exige), consumida pela Lente 20 (Governance) como primária e pelos impl agents (`compliance_fidelity_gap`). |
+| `/security` | Security Posture Designer (360) — 12 Security Domains + threat model + pré-gate S1-S3 + stack bindings em `core/security/`; descreve **a mecânica de proteção** (o COMO); consumido pelos impl agents (`security_fidelity_gap`). |
 
 #### Transversais — grupo de Design (Brand & Front-end)
 | Comando | O que faz |

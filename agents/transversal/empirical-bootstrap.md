@@ -54,6 +54,8 @@ Resolver `{slug}-brain/` via `_core/BRAIN_ROOT_RESOLUTION.md`. Identificar `{rep
 
 Validar track ativa via `_core/ACTIVE_TRACK_RESOLUTION.md`. **NOTA:** `/empirical` opera somente no trunk (artefatos `core/` nao sao versionados por branch). Em branches de evolucao, agente avisa operador e prossegue no trunk.
 
+> **Nota (v1.69.0+, Canonize 360).** A **canonizacao** de substratos `core/` tornou-se track-aware — o `/canonize` grava o bloco "Apontamento Canonico" no briefing da track ativa (`skills/canonize/SKILL.md` + `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1). O **bootstrap** conduzido por este agente permanece **trunk-only**: a regra acima esta inalterada. O artefato continua global; so o apontamento resolve pela track.
+
 ### Passo 3 — Interpretar pedido narrativo
 
 Operador invocou:

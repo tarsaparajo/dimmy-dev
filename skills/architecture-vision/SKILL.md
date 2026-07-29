@@ -39,7 +39,7 @@ Esta e uma **capacidade transversal opt-in**, recomendada **depois de `/product-
    - **Materializa em `core/architecture-vision/`** (raiz-indice + 6 partes numeradas + anexo `_stack-signals.md`). Header canonico injetado pelo hook.
    - Retorna o relatorio de entrega.
 
-5. **Pos.** Acionar `/brain-map rebuild`. **NAO** canonizar automaticamente. Sugerir `/canonize core/architecture-vision/` (idealmente junto com `core/product-vision/`) e, apos o briefing destilado, a familia transversal `/harness enrich` -> `/system-planes enrich` -> `/data-vision enrich` -> `/devops enrich` -> `/security enrich`.
+5. **Pos.** Acionar `/brain-map rebuild`. **NAO** canonizar automaticamente. Sugerir `/canonize core/architecture-vision/` (idealmente junto com `core/product-vision/`) e, apos o briefing destilado, a familia transversal `/harness enrich` -> `/system-planes enrich` -> `/data-vision enrich` -> `/devops enrich` -> `/compliance enrich` -> `/security enrich`.
 
 ## Reentrada / refresh (v1.47.0+)
 
@@ -77,7 +77,7 @@ A visao arquitetural e o insumo upstream que `/harness` e `/system-planes` conso
 
 ## Posicao no pipeline
 
-Capacidade **transversal opt-in**. Ordem recomendada: `/product-vision` -> **`/architecture-vision`** -> `/architecture-tribunal` (opcional — loop critico tecnico: a autarquia tecnica de 5 autoridades contesta adversarialmente o design agentico e de sistema desta visao arquitetural, com veredito de prontidao, antes de congelar) -> `/canonize` (ambos) -> briefing destilado -> `/harness enrich` -> `/system-planes enrich` -> `/data-vision enrich` -> `/devops enrich` -> `/security enrich` -> `/deepen` -> `/readiness` -> modelagem. Nao bloqueia nem gate nenhuma transicao. O `_stack-signals.md` canonizado e consumido pelo Stack Gate (Onda 7-8) como sinal nao-vinculante.
+Capacidade **transversal opt-in**. Ordem recomendada: `/product-vision` -> **`/architecture-vision`** -> `/architecture-tribunal` (opcional — loop critico tecnico: a autarquia tecnica de 5 autoridades contesta adversarialmente o design agentico e de sistema desta visao arquitetural, com veredito de prontidao, antes de congelar) -> `/canonize` (ambos) -> briefing destilado -> `/harness enrich` -> `/system-planes enrich` -> `/data-vision enrich` -> `/devops enrich` -> `/compliance enrich` -> `/security enrich` -> `/deepen` -> `/readiness` -> modelagem. Nao bloqueia nem gate nenhuma transicao. O `_stack-signals.md` canonizado e consumido pelo Stack Gate (Onda 7-8) como sinal nao-vinculante.
 
 ## Referencias
 

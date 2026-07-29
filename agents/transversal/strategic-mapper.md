@@ -64,6 +64,8 @@ Resolver `{slug}-brain/` via `_core/BRAIN_ROOT_RESOLUTION.md`. Identificar `{rep
 
 Validar track ativa via `_core/ACTIVE_TRACK_RESOLUTION.md`. **NOTA:** `/strategic-map` opera somente no trunk (artefatos `core/` nao sao versionados por branch — mesmo principio de `/empirical`). Em branches, agente avisa operador e prossegue no trunk.
 
+> **Nota (v1.69.0+, Canonize 360).** A v1.69.0 tornou track-aware a **canonizacao** de substratos `core/` (`/canonize` grava o apontamento no briefing da track ativa — ver `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1). O **mapeamento estrategico** deste arquivo permanece **trunk-only** e continua fora dessa mudanca por dois motivos somados: `/strategic-map` e `/strategic-def` estao explicitamente fora do escopo da v1.69.0 (§4.8.1 item 9), e o SM vive em `_strategic/` — camada paralela que **nunca** e canonizada nem mapeada no grafo. A regra acima esta inalterada.
+
 ### Passo 3 — Interpretar pedido
 
 Operador invocou:

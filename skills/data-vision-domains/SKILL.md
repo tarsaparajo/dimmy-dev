@@ -1,6 +1,6 @@
 ---
 name: data-vision-domains
-description: "Skill protocolar canonica dos 11 Data Domains + frameworks transversais que estruturam a postura de dados e analytics de um projeto na altitude do briefing. Consumida por briefing-data-vision, lens-03-data, lens-26-analytics, lentes secundarias (11/19/21/28/31/09/12), wave/spec-reviewers e a camada de implementacao. NAO invocavel diretamente. Preserva: 11 dominios applicability-gated, escalas P0/P1/P2 + status declarado/foresight, mapa de fronteiras canonico, anti-padroes, foresight prompts, doutrina foresight-gap-nao-silenciado."
+description: "Skill protocolar canonica dos 11 Data Domains + frameworks transversais que estruturam a postura de dados e analytics de um projeto na altitude do briefing. Par taxonomico de skills/data-vision-production-protocol/SKILL.md (v1.68.0+), que carrega o repertorio de producao impl-time da mesma capacidade. Consumida por briefing-data-vision, lens-03-data, lens-26-analytics, lentes secundarias (11/19/21/28/31/09/12), wave/spec-reviewers e a camada de implementacao. NAO invocavel diretamente. Preserva: 11 dominios applicability-gated, escalas P0/P1/P2 + status declarado/foresight, mapa de fronteiras canonico, anti-padroes, foresight prompts, doutrina foresight-gap-nao-silenciado."
 non_user_invocable: true
 protocol_skill_role: internal_canonical_reference
 ---
@@ -11,7 +11,7 @@ protocol_skill_role: internal_canonical_reference
 **Introduzida em:** v1.46.0.
 **Consumidores primarios:** `briefing-data-vision` (agente de briefing da feature `/data-vision`), `lens-03-data` (Wave 3) + `lens-26-analytics` (Wave 8).
 **Consumidores secundarios:** `lens-11-events`, `lens-19-cost`, `lens-21-harness`, `lens-28-privacy`, `lens-31-surfaces`, `lens-09-variability`, `lens-12-integrations`, `wave-reviewer`, `spec-reviewer`, `impl-backend`/`impl-executor`/`impl-reviewer`, `briefing-foresight` (quando foresight toca dados).
-**Companheira:** `skills/harness-integration-planes/SKILL.md` (planes Persistence ⑬ + Context Assembly ⑥ que viram fronteira), `skills/harness-9-dimensions/SKILL.md` (dimensao Memory que vira fronteira), `skills/devops-delivery-domains/SKILL.md` (dominio data-lifecycle-operations — fronteira semantica x operacional), `skills/security-domains/SKILL.md` (Domains 1/11 — fronteira arquitetura x protecao).
+**Companheira:** `skills/data-vision-production-protocol/SKILL.md` (v1.68.0+ — o **par de producao** desta skill: aqui vive a taxonomia dos dominios, la vive o repertorio impl-time que os concretiza), `skills/harness-integration-planes/SKILL.md` (planes Persistence ⑬ + Context Assembly ⑥ que viram fronteira), `skills/harness-9-dimensions/SKILL.md` (dimensao Memory que vira fronteira), `skills/devops-delivery-domains/SKILL.md` (dominio data-lifecycle-operations — fronteira semantica x operacional), `skills/security-domains/SKILL.md` (Domains 1/11 — fronteira arquitetura x protecao), `skills/compliance-domains/SKILL.md` (v1.68.0+ — a obrigacao regulatoria sobre o dado, distinta da mecanica de protecao).
 
 ---
 
@@ -470,7 +470,9 @@ Herdada verbatim de `security-domains` §6. Um gap **P0 com status `foresight`**
 - **Lentes consumidoras primarias:** Lente 3 (Data) + Lente 26 (Analytics).
 - **Skill companheira (planes de dados runtime — fronteira):** `skills/harness-integration-planes/SKILL.md` (Persistence ⑬, Context Assembly ⑥).
 - **Skill companheira (memoria de agente — fronteira):** `skills/harness-9-dimensions/SKILL.md` (dimensao Memory).
+- **Skill companheira (repertorio de producao desta capacidade, v1.68.0+):** `skills/data-vision-production-protocol/SKILL.md` — conjunto coeso de 5 partes com o *como* impl-time (enforcement de contrato no CI, quality gates de pipeline, tracking plan tipado, retencao/lineage operacional, experimentacao).
 - **Skill irma (fronteira semantica x operacional):** `skills/devops-delivery-domains/SKILL.md` (dominio data-lifecycle-operations).
 - **Skill irma (fronteira arquitetura x protecao):** `skills/security-domains/SKILL.md` (Domains 1/11).
+- **Skill irma (fronteira obrigacao x mecanica, v1.68.0+):** `skills/compliance-domains/SKILL.md` — o QUE o regime exige sobre o dado; a mecanica que cumpre e do security D1/D11.
 - **Agente escritor:** `agents/briefing/briefing-data-vision.md`.
 - **Empirical Canonical:** `core/data-vision/` — apontado pelo briefing via `/canonize`; header declara `canonical_topic: data_vision`.

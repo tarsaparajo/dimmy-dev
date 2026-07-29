@@ -658,8 +658,10 @@ CANONICAL_TOPIC_REMAP = {
     "architecture-vision": "architecture_vision",
     # v1.44.0+ quarta capacidade transversal (DevOps & Delivery Architect).
     "devops": "devops_architecture",
-    # v1.46.0+ quinta capacidade transversal (Data & Analytics Vision Designer).
+    # v1.46.0+ Data & Analytics Vision Designer.
     "data-vision": "data_vision",
+    # v1.68.0+ Regulatory & Compliance Posture Designer (core/compliance/ -> "compliance":
+    # pasta == canonico, sem entrada aqui — como security/ e council/).
     # v1.52.0+ consolidacao DERIVADA do design system (core/design-system/). Nunca canonizavel
     # (pointed_from_briefing sempre false) — projecao portavel das fontes de design ja canonizadas.
     "design-system": "design_system",
@@ -901,6 +903,62 @@ def read_briefing_version(brain_root: str) -> str | None:
     return None
 
 
+def read_branch_briefing_version(brain_root: str, branch_slug: str) -> str | None:
+    """v1.69.0 (Canonize 360) — irma de read_briefing_version para a track de BRANCH.
+
+    Le `version` do frontmatter de
+    {brain_root}/briefing/branches/{NNN}-{branch_slug}/branch-briefing.md.
+    A pasta carrega o indice cronologico zero-padded, mas o branch_slug canonico
+    NAO tem o prefixo numerico (`_core/BRANCH_FOLDER_NAMING.md`) — dai o glob
+    `*-{slug}`. Retorna string ou None quando ausente/ilegivel (o caller cai no
+    fallback da versao do trunk; nunca excecao).
+    """
+    if not brain_root or not branch_slug:
+        return None
+    try:
+        branches_dir = Path(brain_root) / "briefing" / "branches"
+        if not branches_dir.is_dir():
+            return None
+        for candidate in sorted(branches_dir.glob(f"*-{branch_slug}")):
+            briefing_path = candidate / "branch-briefing.md"
+            if not briefing_path.is_file():
+                continue
+            content = briefing_path.read_text(encoding="utf-8", errors="replace")
+            match = re.search(r"^---\n(.*?)\n---", content, re.DOTALL)
+            if not match:
+                continue
+            version_match = BRIEFING_VERSION_PATTERN.search(match.group(1))
+            if version_match:
+                return version_match.group(1)
+    except (OSError, ValueError):
+        return None
+    return None
+
+
+def resolve_briefing_version_for_active_track(brain_root: str | None) -> str | None:
+    """v1.69.0 — QUAL versao de briefing carimbar num artefato `core/`.
+
+    O artefato `core/` permanece GLOBAL; o APONTAMENTO e que e track-aware
+    (`_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1). Consequencia no carimbo: com
+    `metadata.yaml#active_track.type == branch`, `briefing_version_at_last_update`
+    referencia a versao do PROPRIO `branch-briefing.md` (canonizar em branch
+    bumpa a versao da branch, nunca a do trunk); caso contrario, a do trunk.
+    Reusa `resolve_active_track()` — nao reimplementa a leitura de metadata.
+    Fallback para a versao do trunk quando o branch-briefing nao e legivel
+    (degradacao graciosa — nunca drift falso).
+    """
+    if not brain_root:
+        return None
+    trunk_version = read_briefing_version(brain_root)
+    track = resolve_active_track(brain_root)
+    if track and track.startswith("branch:"):
+        branch_version = read_branch_briefing_version(
+            brain_root, track.split(":", 1)[1])
+        if branch_version:
+            return branch_version
+    return trunk_version
+
+
 def has_core_header(content: str) -> bool:
     """Detecta se o conteudo ja tem frontmatter canonico de artefato core/.
 
@@ -1034,7 +1092,13 @@ def inject_core_header(file_path: str, canonical_topic: str, brain_root: str | N
 
 
 def update_core_header_timestamp(file_path: str, brain_root: str | None) -> str | None:
-    """Atualiza last_updated_at + briefing_version_at_last_update em arquivo core/ com header existente."""
+    """Atualiza last_updated_at + briefing_version_at_last_update em arquivo core/ com header existente.
+
+    v1.69.0 (Canonize 360): a versao carimbada resolve pela TRACK ATIVA
+    (`resolve_briefing_version_for_active_track`) — branch-briefing quando
+    `active_track.type == branch`, trunk caso contrario. O header em si nao ganha
+    campo novo: a dimensao de track continua derivada dos `pointed_from_anchors[]`.
+    """
     try:
         path = Path(file_path)
         if not path.is_file():
@@ -1053,7 +1117,7 @@ def update_core_header_timestamp(file_path: str, brain_root: str | None) -> str 
     frontmatter = match.group(1)
     body = content[match.end():]
     now_iso_ts = get_canonical_timestamp()
-    briefing_version = read_briefing_version(brain_root) if brain_root else None
+    briefing_version = resolve_briefing_version_for_active_track(brain_root)
 
     # Preservacao canonica de campos opcionais (v1.13.0+ EMPIRICAL_PROTOCOL, anteriormente EMPIRICO_PROTOCOL):
     # archetype, silence_canonization_alert, silence_canonization_reason,

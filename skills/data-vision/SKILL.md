@@ -1,6 +1,6 @@
 ---
 name: data-vision
-description: Data & Analytics Vision Designer (v1.46.0+) — analise de senior data & analytics architect que le TODO briefing/ + TODO core/ (incluindo core/architecture-vision/, core/system-planes/ Persistence/Context-Assembly e core/harness/ Memory como fronteiras) e desenha a postura de dados e analytics transversal do projeto (topologia de planos de dados, estrategia de sinal de produto, data products, contratos de dados, qualidade, lineage, experimentacao, retencao), materializando core/data-vision/. Membro da familia transversal (apos /system-planes, antes de /devops). Faz um pre-gate humano leve V1-V3 de postura analitica (nao-bloqueante). Aciona briefing-data-vision com modos list ou enrich. Suporta --domain=<id> para enriquecimento seletivo, refresh para re-leitura idempotente, e sugere /canonize core/data-vision/ quando estabilizado.
+description: Data & Analytics Vision Designer (v1.46.0+) — analise de senior data & analytics architect que le TODO briefing/ + TODO core/ (incluindo core/architecture-vision/, core/system-planes/ Persistence/Context-Assembly e core/harness/ Memory como fronteiras) e desenha a postura de dados e analytics transversal do projeto (topologia de planos de dados, estrategia de sinal de produto, data products, contratos de dados, qualidade, lineage, experimentacao, retencao), materializando core/data-vision/. Membro da familia transversal (apos /system-planes, antes de /devops; cadeia /harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security). Faz um pre-gate humano leve V1-V3 de postura analitica (nao-bloqueante) + consome data-vision-production-protocol (v1.68.0+) para densidade acionavel. Aciona briefing-data-vision com modos list ou enrich. Suporta --domain=<id> para enriquecimento seletivo, refresh para re-leitura idempotente, e sugere /canonize core/data-vision/ quando estabilizado.
 argument-hint: "<list | enrich | enrich --domain=<id> | refresh> + observacoes inline opcionais"
 non_user_invocable: false
 protocol_skill_role: public_invocable
@@ -13,9 +13,9 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 
 O operador quer materializar, listar ou enriquecer a **postura de dados e analytics transversal** do projeto — uma analise de **senior data & analytics architect** que decide, na altitude do briefing, quais planos de dados existem (transacional vs analitico vs archival), se o produto precisa de uma taxonomia de eventos formal, quais datasets sao data products, onde contratos de dados sao obrigatorios, que disciplina de qualidade/lineage/experimentacao se aplica, e qual a intencao de retencao. Materializacao vai para `core/data-vision/` no repo root, separado do briefing. Quando estabilizado, pode ser canonizado via `/canonize core/data-vision/` ganhando sincronia bilateral com o briefing.
 
-Visao **complementar** aos demais membros da familia transversal (`/architecture-vision`, `/harness`, `/system-planes`, `/devops`, `/security`): `/data-vision` cobre a **POSTURA DE DADOS E ANALYTICS ACIONAVEL TRANSVERSAL** — a decisao estrategica de arquitetura de dados de PRODUTO que as Lentes 3 (Data) e 26 (Analytics) depois modelam fundo. Roda apos `/system-planes`, antes de `/devops` (cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /security`).
+Visao **complementar** aos demais membros da familia transversal (`/architecture-vision`, `/harness`, `/system-planes`, `/devops`, `/compliance`, `/security`): `/data-vision` cobre a **POSTURA DE DADOS E ANALYTICS ACIONAVEL TRANSVERSAL** — a decisao estrategica de arquitetura de dados de PRODUTO que as Lentes 3 (Data) e 26 (Analytics) depois modelam fundo. Roda apos `/system-planes`, antes de `/devops` (cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security`).
 
-**Fronteiras rigidas (nao duplica os vizinhos):** a arquitetura de dados de PRODUTO e desta capacidade; o **substrato fisico de persistencia** (paradigma de banco, sharding, schema fisico, vector store fisico) e da Lente 3; o **tracking plan concreto e metodo estatistico** sao da Lente 26; o **transporte de eventos** (outbox/CQRS/sagas) e da Lente 11 + system-planes; a **memoria do agente + RAG assembly** sao do harness Memory + planes ⑥/⑬; a **mecanica de migracao/backup/DR** e do devops (dominio data-lifecycle-operations); os **requisitos de protecao/privacidade de dados** (RLS/RTBF/residency/DSR) sao do security (Domains 1/11) + Lente 28; o **custo de storage** e da Lente 19; **chunking/embedding/golden-sets** sao da Lente 21 + harness-production-protocol. `/data-vision` **referencia** esses donos — nunca os re-materializa. O doc global `_boundary-map.md` fixa esse contrato de fronteira.
+**Fronteiras rigidas (nao duplica os vizinhos):** a arquitetura de dados de PRODUTO e desta capacidade; o **substrato fisico de persistencia** (paradigma de banco, sharding, schema fisico, vector store fisico) e da Lente 3; o **tracking plan concreto e metodo estatistico** sao da Lente 26; o **transporte de eventos** (outbox/CQRS/sagas) e da Lente 11 + system-planes; a **memoria do agente + RAG assembly** sao do harness Memory + planes ⑥/⑬; a **mecanica de migracao/backup/DR** e do devops (dominio data-lifecycle-operations); a **obrigacao regulatoria** sobre o dado (que regime exige RTBF, em que prazo, com que evidencia, em que jurisdicao) e do `/compliance` (v1.68.0+), enquanto a **mecanica de protecao** que a cumpre (RLS/RTBF/residency/DSR) e do security (Domains 1/11) + Lente 28; o **custo de storage** e da Lente 19; **chunking/embedding/golden-sets** sao da Lente 21 + harness-production-protocol. `/data-vision` **referencia** esses donos — nunca os re-materializa. O doc global `_boundary-map.md` fixa esse contrato de fronteira.
 
 ## Instrucoes
 
@@ -30,7 +30,7 @@ Visao **complementar** aos demais membros da familia transversal (`/architecture
    - **`enrich`**: pre-gate V1-V3, depois materializa **estrutura completa** com: 11 Data Domains applicability-gated; **mapa de fronteiras** (`_boundary-map.md` — qual preocupacao de dados pertence a qual lente/capacidade); **mapa de fluxo de dados** (`_data-flow-map.md`); medidas densas `[declarado|foresight, P0/P1/P2]`; anti-padroes; foresight cirurgico; stack bindings por dominio quando stack declarada.
    - **`enrich --domain=<id>`**: seletivo (data-plane-topology, product-signal-strategy, data-product-catalog, data-contract-posture, data-quality-doctrine, lineage-provenance-scope, experimentation-readiness, analytical-activation-loop, data-retention-tiering-intent, ai-data-provenance, cross-surface-data-consistency).
    - **`refresh`**: re-leitura + diff com `core/data-vision/` existente, human-gate em duas etapas, nunca destroi customizacoes.
-3. O agente sempre: **Sistematizacao Preview** bloqueante (enrich); densidade tecnica + verbosidade minima; le `skills/data-vision-domains/SKILL.md` (protocolar) como fonte da verdade taxonomica; le TODO `core/` (incl. architecture-vision/system-planes/harness como fronteiras) + TODO briefing; marca cada medida `[declarado|foresight, P0/P1/P2]`; NAO silencia gaps de foresight P0.
+3. O agente sempre: **Sistematizacao Preview** bloqueante (enrich); densidade tecnica + verbosidade minima; le `skills/data-vision-domains/SKILL.md` (protocolar) como fonte da verdade taxonomica; em `enrich`, le `skills/data-vision-production-protocol/SKILL.md` (v1.68.0+, **conjunto coeso** — ler as 5 partes) como repertorio de producao para densidade acionavel, do mesmo modo que `/devops` consome o seu; le TODO `core/` (incl. architecture-vision/system-planes/harness como fronteiras) + TODO briefing; marca cada medida `[declarado|foresight, P0/P1/P2]`; NAO silencia gaps de foresight P0.
 4. Apos materializacao: aciona `/brain-map rebuild`; **NAO** canoniza automaticamente; sugere `/canonize core/data-vision/`.
 
 ## Comandos de exemplo
@@ -45,7 +45,7 @@ Visao **complementar** aos demais membros da familia transversal (`/architecture
 ## Pre-condicoes
 
 - Briefing existe e foi minimamente populado.
-- **Recomendado rodar APOS `/harness` e `/system-planes`** (consome Persistence/Context-Assembly dos planes + Memory do harness como fronteiras) e **ANTES de `/devops` e `/security`** (devops consome a intencao de retencao/tiering; security consome as classes de dado).
+- **Recomendado rodar APOS `/harness` e `/system-planes`** (consome Persistence/Context-Assembly dos planes + Memory do harness como fronteiras) e **ANTES de `/devops`, `/compliance` e `/security`** (devops consome a intencao de retencao/tiering; compliance le as classes de dado para dizer que regime incide sobre elas; security consome as mesmas classes para a mecanica de protecao).
 - `metadata.yaml#active_track` resolvivel.
 - Em modo `refresh`: `core/data-vision/` deve existir previamente.
 
@@ -71,7 +71,7 @@ Visao **complementar** aos demais membros da familia transversal (`/architecture
 ## Posicao no pipeline
 
 ```
-… /harness -> /system-planes -> /data-vision -> /devops -> /security -> /readiness -> modelagem
+… /harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security -> /readiness -> modelagem
 ```
 
 Posicao **soft** (recomendado, **nao-bloqueante**). `/readiness` emite `data_vision_not_materialized` severidade **medium** quando o projeto tem superficie de dados nao-trivial (analytics, experimentos, multi-fonte, IA com corpora) e `core/data-vision/` ausente.
@@ -80,7 +80,8 @@ Posicao **soft** (recomendado, **nao-bloqueante**). `/readiness` emite `data_vis
 
 - Agente acionado: `agents/briefing/briefing-data-vision.md`.
 - Skill protocolar canonica (fonte da verdade taxonomica): `skills/data-vision-domains/SKILL.md`.
-- Skills irmas (familia transversal): `skills/architecture-vision/SKILL.md` + `skills/harness/SKILL.md` + `skills/system-planes/SKILL.md` + `skills/devops/SKILL.md` + `skills/security/SKILL.md`.
+- Skill protocolar de producao **propria** (v1.68.0+, conjunto coeso de 5 partes — repertorio de impl-time: enforcement de data contract no CI, propagacao de apagamento ate o vector store, tracking plan tipado que quebra o build): `skills/data-vision-production-protocol/SKILL.md`. Ate v1.68.0 esta capacidade era a unica da familia transversal **sem** protocolo de producao proprio; v1.68.0 fecha o gap sem mover as fronteiras da Lente 3 (substrato fisico) nem da Lente 26 (tracking plan concreto + metodo estatistico).
+- Skills irmas (familia transversal): `skills/architecture-vision/SKILL.md` + `skills/harness/SKILL.md` + `skills/system-planes/SKILL.md` + `skills/devops/SKILL.md` + `skills/compliance/SKILL.md` + `skills/security/SKILL.md`.
 - Skill irma (canonizacao): `skills/canonize/SKILL.md`.
 - Lentes consumidoras primarias: Lente 3 (Data) + Lente 26 (Analytics). Tambem Lentes 11 (Events), 19 (Cost), 21 (Harness), 28 (Privacy), 31 (Surfaces), 9 (Variability), 12 (Integrations).
 

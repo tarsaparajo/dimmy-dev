@@ -157,6 +157,8 @@ canonization_extension_reason: "..."              # justificativa
 - `metadata.yaml` resolvivel
 - Track ativa = trunk (artefatos `core/` nao sao versionados por branch)
 
+> **Nota (v1.69.0+, Canonize 360).** A v1.69.0 tornou track-aware a **canonizacao** de substratos `core/` — o `/canonize` grava o bloco "Apontamento Canonico" no briefing da track ativa (ver `skills/canonize/SKILL.md` + `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1). O **bootstrap** coberto por este arquivo permanece **trunk-only**: a pre-condicao acima esta inalterada. O que se tornou track-aware foi o apontamento dos substratos, nao a criacao deles.
+
 ## Comando canonico unico (v1.18.0+)
 
 `/empirical` e o **unico** comando canonico. Alias em portugues `/empirico` foi introduzido em v1.15.0 como stub de transicao e **removido definitivamente em v1.18.0** — invocacoes a `/empirico` retornam comando desconhecido.

@@ -43,7 +43,7 @@ import re
 import sqlite3
 import sys
 
-SCHEMA_VERSION = "1.4"          # graph-snapshot-schema.md (projecao v1.34.0+; broken_cause em v1.67.0+)
+SCHEMA_VERSION = "1.5"          # graph-snapshot-schema.md (projecao v1.34.0+; broken_cause em v1.67.0+; canonizacao track-aware em v1.69.0+)
 GENERATOR = "brain-map"
 CANON_DESC_MAX = 120            # canonical_description ≤ 120 chars (passo 4.6)
 MAX_PREVIOUS_PATHS = 5          # previous_paths[] FIFO (passo 4.5)
@@ -63,6 +63,14 @@ ACTIVE_TRACK_SLUG_PATTERN = re.compile(
     r"^active_track\s*:\s*\n(?:[ \t]+.*\n)*?[ \t]+branch_slug\s*:\s*([^\s\n#]+)",
     re.MULTILINE,
 )
+
+# --- anchor de BRANCH em pointed_from_anchors[] (v1.69.0, Canonize 360) ----
+# Forma canonica `briefing/branches/{NNN}-{slug}/...` (prefixo `{slug}-brain/`
+# opcional, como em normalize_path_anchor). Grupo 1 = indice cronologico
+# zero-padded da pasta; grupo 2 = branch_slug CANONICO (sem o prefixo numerico —
+# _core/BRANCH_FOLDER_NAMING.md). Sem match = anchor de trunk.
+BRANCH_ANCHOR_PATTERN = re.compile(
+    r"^(?:[^/]*-brain/)?briefing/branches/(\d+)-([^/]+)/")
 
 # --- catalogo canonico de EdgeTypes (edge-schema.md) -----------------------
 EDGE_TYPES = frozenset({
@@ -317,7 +325,7 @@ CREATE VIEW IF NOT EXISTS v_orphans AS
     AND NOT EXISTS (SELECT 1 FROM edges e WHERE e.to_path = f.path);
 CREATE VIEW IF NOT EXISTS v_core_drift AS
   SELECT e.id AS edge_id, e.from_path AS "from", e.source_section AS from_section,
-         e.to_path AS "to", e.to_node_id,
+         e.to_path AS "to", e.to_node_id, e.track, e.branch_slug,
          m.briefing_version_current, m.core_artifact_briefing_version_at_last_update,
          m.drift_magnitude, m.drift_severity
   FROM edges e JOIN edge_empirical_meta m ON m.edge_id = e.id
@@ -1321,6 +1329,76 @@ def read_briefing_version_local(brain_root):
     return _scalar(vm.group(1)) if vm else None
 
 
+def read_branch_briefing_version_local(brain_root, branch_slug):
+    """v1.69.0 (Canonize 360) — irma de read_briefing_version_local para a track
+    de BRANCH: le `version` do frontmatter de
+    {brain_root}/briefing/branches/{NNN}-{branch_slug}/branch-briefing.md.
+    A pasta carrega o indice cronologico zero-padded, mas o branch_slug canonico
+    NAO tem o prefixo numerico (_core/BRANCH_FOLDER_NAMING.md) — dai o glob
+    `*-{slug}`. Mesma abordagem/regex de read_briefing_version_local (stdlib, sem
+    PyYAML). Devolve string ou None quando ausente/ilegivel — o caller cai no
+    fallback da versao do trunk (nunca excecao, nunca drift falso)."""
+    if not brain_root or not branch_slug:
+        return None
+    pattern = os.path.join(os.path.abspath(brain_root), "briefing", "branches",
+                           "*-" + glob.escape(str(branch_slug)),
+                           "branch-briefing.md")
+    for path in sorted(glob.glob(pattern)):
+        try:
+            with open(path, encoding="utf-8", errors="replace") as f:
+                content = f.read()
+        except OSError:
+            continue
+        m = re.match(r"^---\s*\n(.*?)\n---", content, re.DOTALL)
+        if not m:
+            continue
+        vm = re.search(r"(?m)^version\s*:\s*(.+)$", m.group(1))
+        if vm:
+            return _scalar(vm.group(1))
+    return None
+
+
+def branch_slug_from_anchor(anchor):
+    """v1.69.0 — branch_slug canonico de UM anchor de pointed_from_anchors[], ou
+    None quando o anchor e de trunk (ou malformado). Anchor de branch = prefixo
+    `briefing/branches/{NNN}-{slug}/`; o slug canonico e o grupo 2 (SEM o
+    prefixo numerico). Pura e total — nunca levanta excecao."""
+    if not anchor:
+        return None
+    s = str(anchor).strip().strip('"').strip("'").replace("\\", "/")
+    s = s.split("#", 1)[0]
+    if s.startswith("./"):
+        s = s[2:]
+    while s.startswith("../"):
+        s = s[3:]
+    m = BRANCH_ANCHOR_PATTERN.match(s.lstrip("/"))
+    return m.group(2) if m else None
+
+
+def derive_track_from_anchors(anchors):
+    """v1.69.0 (Canonize 360, _core/ACTIVE_TRACK_RESOLUTION.md#4.8.1) — deriva
+    (track, branch_slug) de um pointed_from_anchors[]. O ARTEFATO `core/`
+    permanece GLOBAL (nao track-scoped); o que se tornou track-aware e o
+    APONTAMENTO — e a dimensao de track e DERIVADA do path do anchor, nunca um
+    campo novo no header.
+
+    Regras: sem anchors -> ("trunk", None); QUALQUER anchor sem o prefixo
+    `briefing/branches/{NNN}-{slug}/` -> ("trunk", None); TODOS os anchors de
+    branch do MESMO slug -> ("branch", slug); slugs MISTOS -> ("trunk", None)
+    (trunk-dominante, pois o artefato e compartilhado). Pura e total — nunca
+    levanta excecao com input malformado."""
+    slugs, seen = set(), False
+    for anchor in anchors or []:
+        seen = True
+        slug = branch_slug_from_anchor(anchor)
+        if not slug:
+            return ("trunk", None)
+        slugs.add(slug)
+    if not seen or len(slugs) != 1:
+        return ("trunk", None)
+    return ("branch", slugs.pop())
+
+
 def parse_core_drift_thresholds(brain_root):
     """Override opcional de metadata.yaml#core_drift_thresholds (EIXO DE VERSAO
     apenas). Bloco/campos ausentes = defaults canonicos de
@@ -1447,7 +1525,8 @@ def parse_core_header(fm_text):
 
 
 def discover_canonized_core(repo_root, brain_slug, run_id,
-                            briefing_version_current, thresholds):
+                            briefing_version_current, thresholds,
+                            brain_root=None):
     """A1 — inclui no grafo todo core/**/*.md CANONIZADO (header
     `pointed_from_briefing: true`) como node `core:` de primeira classe +
     edges empirical_anchor (forward, de cada anchor de pointed_from_anchors[]
@@ -1455,9 +1534,31 @@ def discover_canonized_core(repo_root, brain_slug, run_id,
     NAO-canonizados seguem a politica referenced-only (nao puxa core/ solto).
     Devolve (core_nodes, core_files, empirical_candidates, core_meta,
     core_anchors). Os edges reusam _mk_edge/compute_edge_id/normalize_path_anchor
-    INALTERADOS — passam pelo laco de resolucao existente."""
+    INALTERADOS — passam pelo laco de resolucao existente.
+
+    v1.69.0 (Canonize 360) — o node deixa de ser carimbado `track: trunk`
+    incondicionalmente: `track`/`branch_slug` sao DERIVADOS dos
+    pointed_from_anchors[] do proprio artefato (derive_track_from_anchors). Cada
+    EDGE recebe a derivacao POR-ANCHOR (mais precisa que o rollup do node, que e
+    trunk-dominante em anchors mistos), e o drift de um anchor de branch compara
+    contra a versao do PROPRIO branch-briefing (fallback: a do trunk).
+    `brain_root` e opcional — quando ausente, so o eixo de trunk e resolvivel
+    (degradacao graciosa, sem drift falso)."""
     core_nodes, core_files = {}, {}
     empirical_candidates, core_meta, core_anchors = [], {}, {}
+    branch_versions = {}          # cache {branch_slug: version|None} por run
+
+    def _version_for(branch_slug):
+        """Versao de referencia do drift daquele anchor: a do branch-briefing
+        quando anchor de branch; a do trunk quando anchor de trunk OU quando o
+        branch-briefing nao e legivel (fallback — nunca drift falso)."""
+        if not branch_slug:
+            return briefing_version_current
+        if branch_slug not in branch_versions:
+            branch_versions[branch_slug] = read_branch_briefing_version_local(
+                brain_root, branch_slug)
+        return branch_versions[branch_slug] or briefing_version_current
+
     for rel in glob_all_core_artifacts(repo_root):
         abspath = os.path.join(os.path.abspath(repo_root), rel)
         try:
@@ -1475,13 +1576,17 @@ def discover_canonized_core(repo_root, brain_slug, run_id,
         node_id = f"core:{cid}"
         topic, kind = hdr.get("canonical_topic"), hdr.get("core_kind")
         desc = _truncate(f"{topic} - {kind}" if kind else topic) if topic else None
+        anchors = hdr["pointed_from_anchors"] or []
+        # v1.69.0 — rollup no node (trunk-dominante em anchors mistos); o
+        # artefato core/ segue GLOBAL, so o apontamento e track-aware.
+        node_track, node_branch_slug = derive_track_from_anchors(anchors)
         core_nodes[node_id] = {
             "node_id": node_id, "current_path": rel, "namespace": "core",
-            "track": "trunk", "branch_slug": None, "last_seen_run_id": run_id,
+            "track": node_track, "branch_slug": node_branch_slug,
+            "last_seen_run_id": run_id,
             "canonical_description": desc, "previous_paths": [],
         }
         core_files[rel] = {"abspath": abspath, "body": body}
-        anchors = hdr["pointed_from_anchors"] or []
         core_meta[node_id] = {
             "core_artifact_id": cid, "core_kind": kind, "canonical_topic": topic,
             "created_at": hdr.get("created_at"),
@@ -1495,21 +1600,28 @@ def discover_canonized_core(repo_root, brain_slug, run_id,
         }
         core_anchors[node_id] = list(anchors)
         at_lu = hdr.get("briefing_version_at_last_update")
-        detected, magnitude, severity = compute_version_drift(
-            briefing_version_current, at_lu, thresholds)
         for anchor in anchors:
+            # v1.69.0 — derivacao POR-ANCHOR: um edge sabe exatamente de qual
+            # anchor veio, entao e mais preciso que o rollup do node.
+            a_slug = branch_slug_from_anchor(anchor)
+            a_track = "branch" if a_slug else "trunk"
+            a_version = _version_for(a_slug)
+            detected, magnitude, severity = compute_version_drift(
+                a_version, at_lu, thresholds)
             fwd = _mk_edge(anchor, rel, "empirical_anchor", None, None,
                            "empirical_anchor", rel)
+            fwd["track"], fwd["branch_slug"] = a_track, a_slug
             fwd["_empirical_meta"] = {
                 "core_artifact_briefing_version_at_last_update": at_lu,
-                "briefing_version_current": briefing_version_current,
+                "briefing_version_current": a_version,
                 "drift_detected": detected, "drift_magnitude": magnitude,
                 "drift_severity": severity,
             }
             empirical_candidates.append(fwd)
-            empirical_candidates.append(
-                _mk_edge(rel, anchor, "empirical_anchor_reverse", None, None,
-                         "empirical_anchor", rel))
+            rev = _mk_edge(rel, anchor, "empirical_anchor_reverse", None, None,
+                           "empirical_anchor", rel)
+            rev["track"], rev["branch_slug"] = a_track, a_slug
+            empirical_candidates.append(rev)
     return core_nodes, core_files, empirical_candidates, core_meta, core_anchors
 
 
@@ -1524,7 +1636,11 @@ def build_core_index(repo_root):
     (+ o roster de radar/brain-query) era consumidor sem produtor: o
     discover_canonized_core descarta os pointed_from_briefing: false, e este
     roster os enumera. NAO cria node nem edge — enumeracao pura. O drift fica no
-    core_drift_index; o consumidor faz o join por path."""
+    core_drift_index; o consumidor faz o join por path.
+
+    v1.69.0 — cada entrada ganha `track`/`branch_slug` DERIVADOS dos
+    pointed_from_anchors[] (mesma derivacao do node em discover_canonized_core;
+    pre-canonical sem anchors resolve para trunk/null)."""
     out = []
     for rel in glob_all_core_artifacts(repo_root):
         abspath = os.path.join(os.path.abspath(repo_root), rel)
@@ -1537,14 +1653,17 @@ def build_core_index(repo_root):
         hdr = parse_core_header(fm_text)
         state = "canonized" if hdr["pointed_from_briefing"] else "pre_canonical"
         silence = _top_scalar(fm_text, "silence_canonization_alert")
+        anchors = hdr.get("pointed_from_anchors") or []
+        track, branch_slug = derive_track_from_anchors(anchors)
         out.append({
             "path": rel,
             "canonical_topic": hdr.get("canonical_topic"),
             "core_artifact_id": hdr.get("core_artifact_id"),
             "state": state,
             "created_at": hdr.get("created_at"),
-            "pointed_from_anchors_count": len(
-                hdr.get("pointed_from_anchors") or []),
+            "pointed_from_anchors_count": len(anchors),
+            "track": track,
+            "branch_slug": branch_slug,
             "archetype": _top_scalar(fm_text, "archetype"),
             # nudge de canonizacao (curator, read-time): campos stampados; a
             # COMPARACAO com "agora" e overlay de leitura (nao materializada).
@@ -1918,20 +2037,26 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None):
     # core_drift_index (A1) — projetado de v_core_drift (subconjunto
     # DETERMINISTICO version-based; drift_magnitude_days + severidade-por-tempo
     # sao overlay de leitura do consumidor, NAO materializados — a view exclui).
+    # v1.69.0 — `track`/`branch_slug` DERIVADOS por-anchor (o edge sabe de qual
+    # anchor veio); num anchor de branch, `briefing_version_current` e a versao
+    # do BRANCH-BRIEFING (fallback trunk), nao a do trunk.
     lines.append("core_drift_index:")
     cd_rows = con.execute(
         "SELECT edge_id, \"from\", from_section, \"to\", to_node_id, "
+        "track, branch_slug, "
         "briefing_version_current, core_artifact_briefing_version_at_last_update, "
         "drift_magnitude, drift_severity FROM v_core_drift "
         "ORDER BY edge_id").fetchall()
     if not cd_rows:
         lines[-1] = "core_drift_index: []"
-    for (eid, frm, fsec, to, tnid, bvc, cablu, mag, sev) in cd_rows:
+    for (eid, frm, fsec, to, tnid, tr, bsl, bvc, cablu, mag, sev) in cd_rows:
         lines.append(f"  - edge_id: {yaml_scalar(eid)}")
         lines.append(f"    from: {yaml_scalar(frm)}")
         lines.append(f"    from_section: {yaml_scalar(fsec)}")
         lines.append(f"    to: {yaml_scalar(to)}")
         lines.append(f"    to_node_id: {yaml_scalar(tnid)}")
+        lines.append(f"    track: {yaml_scalar(tr)}")
+        lines.append(f"    branch_slug: {yaml_scalar(bsl)}")
         lines.append(f"    briefing_version_current: {yaml_scalar(bvc)}")
         lines.append("    core_artifact_briefing_version_at_last_update: "
                      f"{yaml_scalar(cablu)}")
@@ -1957,6 +2082,10 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None):
         lines.append(f"    created_at: {yaml_scalar(ci.get('created_at'))}")
         lines.append("    pointed_from_anchors_count: "
                      f"{yaml_scalar(ci.get('pointed_from_anchors_count'))}")
+        # v1.69.0 — track/branch_slug DERIVADOS dos pointed_from_anchors[]
+        # (rollup trunk-dominante; o artefato core/ em si segue global).
+        lines.append(f"    track: {yaml_scalar(ci.get('track'))}")
+        lines.append(f"    branch_slug: {yaml_scalar(ci.get('branch_slug'))}")
         lines.append(f"    archetype: {yaml_scalar(ci.get('archetype'))}")
         lines.append("    silence_canonization_alert: "
                      f"{yaml_scalar(ci.get('silence_canonization_alert'))}")
@@ -2458,7 +2587,7 @@ def rebuild(brain_root, apply, self_check):
     (core_nodes, core_files, empirical_candidates, core_meta,
      core_anchors) = discover_canonized_core(
         repo_root, brain_slug, run_id, briefing_version_current,
-        drift_thresholds)
+        drift_thresholds, brain_root=brain_root)
     for rel, info in core_files.items():
         if rel in scanned:      # nunca sobrescreve um .md do Brain
             continue
@@ -2600,9 +2729,14 @@ def rebuild(brain_root, apply, self_check):
         st, reason, bcause = compute_status(e, files_index, section_index,
                                              is_phase2_target(to_p))
         e["status"], e["stale_reason"], e["broken_cause"] = st, reason, bcause
-        e["track"] = meta["active_track_type"]
-        e["branch_slug"] = (meta["active_track_branch_slug"]
-                            if meta["active_track_type"] == "branch" else None)
+        # v1.69.0 — os edges empirical_anchor/_reverse ja chegam com
+        # track/branch_slug DERIVADOS por-anchor (Canonize 360); os demais
+        # herdam a track ativa como sempre. Nunca sobrescreve o derivado.
+        if "track" not in e:
+            e["track"] = meta["active_track_type"]
+            e["branch_slug"] = (meta["active_track_branch_slug"]
+                                if meta["active_track_type"] == "branch"
+                                else None)
         e["created_at"] = prev["created_at"].get(e["id"], now)
         e["last_verified_at"] = now
         edges_by_id[e["id"]] = e

@@ -56,6 +56,14 @@ Branches tem estados de gate enriquecidos: **herdado** (a branch nao tocou e her
 
 O plugin tambem reporta **progresso de todas as tracks** sob demanda, em sumario consolidado, util antes de planejar merge ou ao auditar projeto inteiro.
 
+## Canonizacao Track-Aware (v1.69.0+)
+
+A verdade empirica de `core/` e **global**: uma copia por tema, comum ao trunk e a todas as branches. O que a v1.69.0 tornou track-aware nao foi o artefato, e o **apontamento** — o bloco "Apontamento Canonico" que o briefing grava para dizer as lentes da modelagem que aquele substrato e fonte da verdade. Ate entao a canonizacao era trunk-only por pre-condicao, o que contradizia o proprio ciclo de evolucao: uma branch que re-roda uma capacidade transversal (um rebrand, um re-scan de seguranca) produzia substrato novo que nenhuma lente daquela branch podia consumir como canonico.
+
+O apontamento agora resolve pela track ativa. Numa branch, ele e gravado no `branch-briefing.md`, bumpa a versao do proprio branch-briefing e registra-se no manifesto da branch; as lentes daquela branch passam a consumir o substrato como canonizado imediatamente. Para o trunk, ele so vale **apos a promocao**: no merge, o roteador de evolucao apresenta o apontamento da branch ao lado da secao correspondente do trunk e, sob aprovacao explicita, o transcreve cirurgicamente. Essa promocao e a **segunda escrita autorizada no briefing do trunk depois do congelamento** — ao lado do append ao log de iteracao — e e deliberadamente tao restrita quanto ela: limitada ao bloco, com preview, exclusiva do fluxo de merge. O corpo narrativo do trunk permanece imutavel. No abandono da branch, os apontamentos dela sao revertidos junto com os refreshes pendentes.
+
+O `AGENTS.md` raiz do repositorio segue refletindo apenas o trunk canonico — branches nao geram mapa raiz proprio —, e o bootstrap de artefato empirico e o Strategic Mapping continuam operacoes de trunk. A dimensao de track do grafo e **derivada do path do anchor**, nao um campo novo: um substrato ancorado em `briefing/branches/...` e um substrato de branch enquanto aquele anchor existir.
+
 ## Pista Paralela Esparsa
 
 Toda fase com possibilidade de evolucao via branch suporta **pista paralela esparsa** — briefing, modelagem, gates, revisoes, especificacao e specs. Quando uma branch toca um artefato, o artefato vive em pasta paralela dentro daquela fase, pertencente exclusivamente a branch. Quando a branch nao toca um artefato, leitura comparativa faz fallback ao trunk canonico. As pastas paralelas nascem vazias na inicializacao do projeto e sao preenchidas dinamicamente conforme a evolucao acontece — o contrato de pista paralela existe desde o tempo zero, mesmo sem branch criada.

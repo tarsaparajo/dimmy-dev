@@ -40,7 +40,7 @@ O valor central: **decisoes de produto implicitamente abertas** ("o onboarding v
 
 ## Momentos estrategicos para uso
 
-- **Canonico — apos a familia transversal (`/security`), antes de `/readiness`.** Contexto maximo: briefing destilado + todos os substratos canonizados (`core/product-vision/`, `core/architecture-vision/`, `core/harness/`, `core/system-planes/`, `core/data-vision/`, `core/devops/`, `core/security/`, grupo de Design) + a linguagem ubiqua ja projetada. A classe `cross-substrate-opacity` (briefing raso em relacao a um substrato canonizado) so funciona plenamente aqui.
+- **Canonico — apos a familia transversal (`/security`), antes de `/readiness`.** Contexto maximo: briefing destilado + todos os substratos canonizados (`core/product-vision/`, `core/architecture-vision/`, `core/harness/`, `core/system-planes/`, `core/data-vision/`, `core/devops/`, `core/compliance/`, `core/security/`, grupo de Design) + a linguagem ubiqua ja projetada. A classe `cross-substrate-opacity` (briefing raso em relacao a um substrato canonizado) so funciona plenamente aqui.
 - **Recomendado — passada leve `scan` logo apos a primeira ingestao substancial / `/canonize core/product-vision/`.** Decisao de produto P0 e mais barata de tomar cedo, e uma jornada bem narrada melhora tudo que vem depois — inclusive a propria familia transversal.
 - Re-invocavel a qualquer momento; idempotente (cada rodada recomputa o que continua opaco; itens deferidos ao DAG persistem e nao viram card de novo).
 
@@ -60,7 +60,7 @@ O valor central: **decisoes de produto implicitamente abertas** ("o onboarding v
 ## Pre-condicoes
 
 - Briefing existe e foi minimamente populado.
-- **Recomendado rodar APOS a familia transversal** (`/harness` -> `/system-planes` -> `/data-vision` -> `/devops` -> `/security`) e **ANTES de `/readiness`** — para auditar profundidade com todo o contexto canonizado. Passada leve `scan` cedo tambem e legitima.
+- **Recomendado rodar APOS a familia transversal** (`/harness` -> `/system-planes` -> `/data-vision` -> `/devops` -> `/compliance` -> `/security`) e **ANTES de `/readiness`** — para auditar profundidade com todo o contexto canonizado. Passada leve `scan` cedo tambem e legitima.
 - `metadata.yaml#active_track` resolvivel.
 
 ## Pos-condicoes

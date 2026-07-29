@@ -60,6 +60,7 @@ Conforme `_core/ACTIVE_TRACK_RESOLUTION.md` (protocolo canonico). Resumo aplicav
 3. Se `type=trunk`: gravar `_graph/edges.yaml`, `_graph/index.yaml` e `AGENTS.md` (+ symlink `CLAUDE.md`) na raiz do Brain. Edges descobertos em artefatos de trunk recebem `metadata.track=trunk`.
 4. Se `type=branch`: gravar tambem na raiz do Brain (snapshot e global, nao replicado por branch). Edges descobertos em artefatos sob `branches/{slug}/` recebem `metadata.track=branch` e `metadata.branch_slug=<slug>`. Edges de branch sombreiam edges de trunk com mesmo `(from, to, type)` no `index.yaml#canonical_divergences_index`.
 5. Em leitura comparativa (durante varredura): ler ambas as pistas (trunk + branch ativa, quando aplicavel) para detectar shadowing e divergencias canonicas.
+6. **Nos `core:` — track DERIVADA, nunca carimbada (v1.69.0+, Canonize 360).** Os artefatos `core/` sao **globais** (uma copia por tema, comum a trunk e a todas as branches) e por isso **nao** herdam a track do `active_track` corrente. `track`/`branch_slug` de um no `core:` sao **derivados dos `pointed_from_anchors[]` do proprio artefato**: anchor com prefixo `briefing/branches/{NNN}-{slug}/` e anchor de branch, sem o prefixo e anchor de trunk — o mesmo artefato pode carregar os dois simultaneamente. Nao existe campo de track armazenado no header do `core/`. A deteccao de drift acompanha: artefato ancorado em branch compara sua `briefing_version_at_last_update` contra a versao do **branch-briefing**, nao contra a do trunk. Contrato: `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1 itens 3 e 7.
 
 ## Contexto de Operacao
 
@@ -135,7 +136,7 @@ Brain-map opera em quatro modos, selecionados pelo invocador (skill `/brain-map 
    - Para cada item aprovado de `cohesive_set_autofix[]`: Edit cirurgico no frontmatter da parte P19 (`must_read_together_with`/`parent`/`total_parts`/`cohesive_set_id`). Ordem alfabetica para diff estavel. NAO tocar `split_axis`/`discriminator` (semanticos — flag, nao autofix).
    - Para cada `inline_link_ambiguous[]` que o operador confirmar como referencia real: o autor do artefato deve mover o link para uma secao de referencia canonica (`## Referencias`/`## Veja Tambem`) OU declarar `manual_edges[]` — o agente orienta.
 
-6. **Invocar `project-structure-curator` (trunk-only).** Ver "Sub-passo: project-structure-curator" abaixo.
+6. **Invocar `project-structure-curator`** (o `AGENTS.md` raiz e trunk-only; o modo `from-core` e branch-aware desde v1.69.0). Ver "Sub-passo: project-structure-curator" abaixo.
 
 7. **Reportar ao usuario** a partir do report JSON (totais, incremental, transicoes, gate) + o resumo do curator.
 
@@ -181,8 +182,11 @@ Apos o `--apply` regenerar `{brain}/AGENTS.md` (+ symlink CLAUDE.md), invocar o 
 
 - Curator le APENAS `{brain}/_graph/index.yaml` (recem-materializado) + `{brain}/AGENTS.md` + `{repo-root}/AGENTS.md` (read-from-snapshot-only, ~3 reads, token-efficient — nunca re-le artefatos individuais).
 - Curator atualiza `{repo-root}/AGENTS.md` (arquivo real; CLAUDE.md e symlink — INV-2) via Edit cirurgico de 4-5 blocos canonicos: linha `**Plugin:** dimmy-dev vX.Y.Z` (sincronizada com `metadata.yaml#plugin_version`), linha `**Briefing atual:** vX.Y.Z` (com `briefing.md#version`), secao "Estrutura do Projeto", secao "Pasta `core/` — Apontamentos Vivos".
-- **Trunk-only:** pular silenciosamente em modo branch. **Pular em `check`** (dry-run nao chama curator). Idempotente.
-- Contrato completo em `agents/transversal/project-structure-curator.md`.
+- **Regra de track — dupla desde v1.69.0 (Canonize 360):**
+  - **`{repo-root}/AGENTS.md` e trunk-only.** Em modo branch, o refresh do mapa raiz e pulado (branches nao geram AGENTS.md raiz proprio). Regra inalterada.
+  - **O modo `from-core` e branch-aware.** Quando o rebuild foi disparado por uma canonizacao **nesta branch** (`/canonize` com track ativa `branch`), invocar o curator em modo `from-core` branch-aware: ele atualiza a tabela viva do bloco "Apontamento Canonico" dentro de `briefing/branches/{NNN}-{slug}/branch-briefing.md` (ou suas `parts/`), sem tocar o `AGENTS.md` raiz nem o briefing do trunk. Pular silenciosamente o passo inteiro em branch — comportamento ate v1.68.0 — deixava a tabela defasada no arquivo recem-escrito.
+- **Pular em `check`** (dry-run nao chama curator). Idempotente.
+- Contrato completo em `agents/transversal/project-structure-curator.md`; contrato normativo da canonizacao track-aware em `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1.
 
 ## Fluxo de Operacao — Modo `check`
 

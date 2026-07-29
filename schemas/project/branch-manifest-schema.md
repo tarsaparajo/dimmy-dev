@@ -156,6 +156,21 @@ impact:
       status: pending | in_progress | complete
       round_ref: null | string             # path do artefato/rodada produzida (core/{cap}/... ou core/{cap}/{run}/)
       track_origin: string                 # branch_slug que originou o re-run (para reconciliacao pos-merge do core/ global)
+      canonized_in_branch: false           # v1.69.0+ (Canonize 360) — true quando `/canonize` rodou NESTA branch sobre o
+                                           # substrato. O artefato core/{cap}/ continua GLOBAL; o que e track-aware e o
+                                           # APONTAMENTO (bloco "Apontamento Canonico" no briefing da track ativa).
+                                           # Escrito por `/canonize` quando active_track.type = branch.
+      canonical_anchors: []                # v1.69.0+ — os paths gravados pelo `/canonize` nesta branch, no formato
+                                           # `briefing/branches/{NNN}-{slug}/...#secao` (branch-briefing.md ou suas parts/).
+                                           # Track e DERIVADA do path (prefixo branches/), nunca um campo proprio.
+                                           # Registro historico do que a branch gravou — NAO reescrito na promocao.
+      canonization_promotion: null | pending | promoted | reverted
+                                           # v1.69.0+ — estado da reconciliacao do apontamento no fecho da branch.
+                                           # `pending` escrito por `/canonize` junto com canonized_in_branch;
+                                           # `promoted` (bloco promovido ao trunk, anchors de branch trocados por anchors
+                                           # de trunk) ou `reverted` (apontamento desfeito; o substrato permanece
+                                           # materializado e global) escritos pelo `evolving-router` (§8.1bis no merge,
+                                           # §8.3 no abandono). `null` quando canonized_in_branch: false.
       required_changes:                    # v1.66.0+ (E6) — o ripple Brain->codigo: o que precisa mudar para encaixar a peca.
                                            # A capacidade transversal NAO le codigo cru; usa o retrato do grafo/tasks
                                            # (implementation_record.files_touched[]/wiring_materialized[] + gap-radar brain_code_alignment).
@@ -288,6 +303,12 @@ reviews:
 16. Toda referencia a artefato externo (`origin_ref`, `adr_refs`, `slice_ref`, `branch_path`, `review_ref`, delivery-ids) deve apontar para artefato existente com identificador estavel.
 17. Campo `created_by` e sempre `user` — criacao de branch exige human-gate.
 18. Paths de branch usam `branches/{slug}/` em todas as fases — nao misturar com paths de trunk.
+19. **`impact.transversal_reruns[].canonized_in_branch` / `.canonical_anchors[]` / `.canonization_promotion` (v1.69.0+, Canonize 360):**
+    - **Quem escreve o inicio:** `/canonize` (e o `briefing-ingest --from-core` que ele reusa) quando `active_track.type = branch` — grava o bloco "Apontamento Canonico" no `branch-briefing.md` (ou suas `parts/`), bumpa a versao do **proprio branch-briefing** (nunca a do trunk) e marca `canonized_in_branch: true` + `canonical_anchors[]` + `canonization_promotion: pending` na entrada correspondente.
+    - **Quem escreve o fim:** `evolving-router` — `promoted` na promocao human-gated ao trunk no merge (§8.1bis), `reverted` na recusa da promocao (§8.1bis) ou no abandono da branch (§8.3). Nenhum outro agente escreve estes tres campos.
+    - **Coerencia:** `canonized_in_branch: false` implica `canonical_anchors: []` e `canonization_promotion: null`. `canonized_in_branch: true` exige `canonical_anchors[]` nao-vazio com todos os paths prefixados por `briefing/branches/{NNN}-{slug}/` — a track e derivada do path, nao ha campo de track.
+    - **Quem le:** o guard `branch_canonization_desync` do `/plugin-coherence-check` — branch `merged`/`abandoned` com `canonization_promotion: pending`, ou artefato `core/` que ainda carrega anchors de branch encerrada, e drift (irmao de `core_refresh_pending_merge_desync`).
+    - **O artefato nao muda de natureza:** `core/{cap}/` permanece **global** (nao track-scoped). Estes campos rastreiam o **apontamento**, nunca a posse do substrato. Contrato normativo: `_core/ACTIVE_TRACK_RESOLUTION.md#481-canonizacao-track-aware`.
 
 ---
 

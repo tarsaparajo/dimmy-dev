@@ -45,9 +45,28 @@ Capturar argumento, distinguir entre `{tema}` (canonizar pasta inteira) e `{tema
 
 Verificar que target existe em `{repo-root}/core/`. Se nao existir, abortar com mensagem clara.
 
+### Passo 1.2 — Active Track Resolution (v1.69.0+, Canonize 360)
+
+> Conforme `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1. Ate v1.68.0 este passo nao existia: a skill assumia trunk como pre-condicao documental, sem verificar. Agora a track resolve o **alvo do apontamento** — o artefato `core/` permanece global em ambos os casos.
+
+1. Ler `{brain}/metadata.yaml#active_track`. Se ausente, auto-migrar para `{ type: trunk }` e avisar (o `briefing-ingest` acionado no Passo 2 e write-enabled e faz a mesma resolucao).
+
+2. **`type=trunk`** — comportamento historico, inalterado. O apontamento vai para `briefing/parts/<part>.md`; `pointed_from_anchors[]` recebe paths sem prefixo de branch.
+
+3. **`type=branch`** — anunciar ao operador, antes de qualquer escrita:
+
+   > **Canonizacao em branch `{slug}`.** O artefato `core/{tema}/` permanece **global** (nao ha copia por branch). O **apontamento canonico** sera gravado em `briefing/branches/{NNN}-{slug}/branch-briefing.md`, e a versao bumpada e a do **proprio branch-briefing** — o briefing do trunk permanece intocado. No merge da branch, o `evolving-router` (§8.1bis) apresenta este apontamento para **promocao ao trunk sob human-gate**; no abandono, ele e revertido. As lentes desta branch ja consomem o substrato como canonizado; para o trunk, so apos a promocao.
+
+   Registrar o efeito em `branch-manifest.md#impact.transversal_reruns[]` para o substrato correspondente (criando a entrada quando o `/canonize` for a primeira operacao da branch sobre ele):
+   - `canonized_in_branch: true`
+   - `canonical_anchors[]` — os paths gravados, no formato `briefing/branches/{NNN}-{slug}/...#secao`
+   - `canonization_promotion: pending`
+
+4. **Invariante preservado:** nunca escrever no trunk a partir de uma branch. A unica escrita de trunk originada de branch e a promocao do §8.1bis do `evolving-router`, que roda no fluxo de merge — nao aqui.
+
 ### Passo 1.5 — Pre-check de maturidade (canonization_premature, v1.65.0)
 
-Ler o header do(s) artefato(s)-alvo. Quando o topico carrega `enrichment_status` / `enrichment_completeness_status` / `harness_completeness_status` (harness, system-planes, security, devops, data-vision, architecture-vision) e o valor **nao** e `canonized`/`stable` (ainda em `draft`/`enriching`/primeira iteracao), emitir o warning **`canonization_premature`** (severidade `medium`, **nao-bloqueante**): "O substrato ainda nao estabilizou; rode `/{topic} enrich` mais algumas iteracoes antes de canonizar, ou confirme para prosseguir." Prossegue com ack do operador. Topicos sem `enrichment_status` (empirical_proof/freeform/tribunais/council) nao disparam.
+Ler o header do(s) artefato(s)-alvo. Quando o topico carrega `enrichment_status` / `enrichment_completeness_status` / `harness_completeness_status` (harness, system-planes, security, devops, data-vision, compliance, architecture-vision) e o valor **nao** e `canonized`/`stable` (ainda em `draft`/`enriching`/primeira iteracao), emitir o warning **`canonization_premature`** (severidade `medium`, **nao-bloqueante**): "O substrato ainda nao estabilizou; rode `/{topic} enrich` mais algumas iteracoes antes de canonizar, ou confirme para prosseguir." Prossegue com ack do operador. Topicos sem `enrichment_status` (empirical_proof/freeform/tribunais/council) nao disparam.
 
 ### Passo 2 — Reusar fluxo do briefing-ingest --from-core
 
@@ -144,6 +163,14 @@ Confirma? (y/n/postpone)
 **AGENTS.md raiz atualizado (CLAUDE.md e symlink):**
 - Tabela "Pasta core/ — Conteudo Atual" atualizada
 
+{Se track ativa e branch (v1.69.0+):}
+**Canonizacao em branch `{slug}`:**
+- Apontamento gravado em `briefing/branches/{NNN}-{slug}/branch-briefing.md` (o briefing do trunk permanece intocado)
+- Versao bumpada: a do proprio `branch-briefing.md`
+- `branch-manifest.md#impact.transversal_reruns[]` atualizado: `canonized_in_branch: true`, `canonical_anchors[N]`, `canonization_promotion: pending`
+- **AGENTS.md raiz NAO atualizado** — permanece refletindo o trunk canonico (branches nao geram mapa raiz proprio); a tabela viva atualizada e a do bloco dentro do briefing da branch
+- **Proximo passo do ciclo:** no merge, o `evolving-router` (§8.1bis) apresenta este apontamento para promocao ao trunk sob human-gate; no abandono, ele e revertido
+
 {Se renomeacao executada:}
 **Renomeacao on-canonization:**
 - core/partner-discovery/ → core/discovery-engine/ ✅
@@ -156,9 +183,9 @@ Confirma? (y/n/postpone)
 ## Pre-condicoes
 
 - Projeto inicializado (`/init` rodado)
-- `{slug}-brain/briefing/briefing.md` existe (idealmente com versao recente)
+- Briefing da track ativa existe (trunk: `{slug}-brain/briefing/briefing.md`; branch: `{slug}-brain/briefing/branches/{NNN}-{slug}/branch-briefing.md`), idealmente com versao recente
 - Target em `{repo-root}/core/` existe
-- Track ativa = trunk (artefatos `core/` nao sao versionados por branch)
+- **Track ativa resolvivel — trunk OU branch (v1.69.0+, Canonize 360).** O **artefato** `core/` permanece GLOBAL (nao e versionado por branch); o que se tornou track-aware e o **APONTAMENTO**: ele e gravado no briefing da track ativa e, quando gravado numa branch, e promovido ao trunk no merge sob human-gate. Contrato normativo em `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1. Ate v1.68.0 esta pre-condicao exigia trunk — o que contradizia o `evolving-feature`, que ja instruia re-canonizar apos um re-run transversal em branch.
 
 ## Instrucoes
 
@@ -168,7 +195,7 @@ Confirma? (y/n/postpone)
 
 3. **Se houver match**, executar fluxo de renomeacao on-canonization com human-gate em duas etapas.
 
-4. **Apos canonizacao completa**, invocar `project-structure-curator` para atualizar `{repo-root}/AGENTS.md` (CLAUDE.md e symlink) + briefing parts/.
+4. **Apos canonizacao completa**, invocar `project-structure-curator`. Em **trunk**: atualiza `{repo-root}/AGENTS.md` (CLAUDE.md e symlink) + a tabela viva em `briefing/parts/`. Em **branch** (v1.69.0+): atualiza apenas a tabela viva dentro do bloco "Apontamento Canonico" do `branch-briefing.md`; o `AGENTS.md` raiz permanece trunk-only e o briefing do trunk nao e tocado.
 
 5. **Retornar saida estruturada do fluxo** ao operador, incluindo confirmacao final.
 
@@ -201,6 +228,7 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 | **`security` (v1.27.0+)** | **`core/security/`** | **`/security enrich`** | **Lente 16 (Risks) — primaria; Lente 28 (Privacy), Lente 20 (Governance), Lente 17 (Observability), Lente 12 (Integrations), Lente 14 (Coupling), Lente 23 (Platform), Lente 21 (Harness)** |
 | **`devops_architecture` (v1.44.0+)** | **`core/devops/`** | **`/devops enrich`** | **Lente 23 (Platform) + Lente 25 (Release) — primarias; Lente 17 (Observability), Lente 19 (Cost), Lente 13 (Orchestration), Lente 22 (Systems), Lente 32 (Static Code Quality)** |
 | **`data_vision` (v1.46.0+)** | **`core/data-vision/`** | **`/data-vision enrich`** | **Lente 3 (Data) + Lente 26 (Analytics) — primarias; Lente 11 (Events), Lente 19 (Cost), Lente 21 (Harness), Lente 28 (Privacy), Lente 31 (Surfaces), Lente 9 (Variability), Lente 12 (Integrations)** |
+| **`compliance` (v1.68.0+)** | **`core/compliance/`** | **`/compliance enrich`** | **Lente 20 (Governance) — primaria (o lar de modelagem da conformidade); Lente 28 (Privacy), Lente 16 (Risks), Lente 3 (Data), Lente 26 (Analytics), Lente 29 (Content) — secundarias** |
 | **`product_defense` (v1.41.0+)** | **`core/product-defense/`** | **`/product-defense enrich`** | **Lente 24 (Positioning) — primaria; Lente 29 (Content), Lente 5 (Experience); Lente 16 (Risks) para claims-compliance** |
 | **`brand_identity` (v1.41.0+; consumo reclassificado v1.65.0)** | **`core/brand/`** | **`/brand enrich`** | **Identidade de marca — consumida via a cadeia de design (brand -> art-direction/wireframes -> impl-frontend) + verificada no spec-time por `design_canonical_divergence` (`spec-reviewer`). Brand e upstream do grupo de Design, nao input direto de lente: SEM finding de consumo direto no wave-review (como `product_vision`/`design_system`). As referencias de marca chegam a modelagem ja digeridas em wireframes/art-direction (que TEM findings de consumo).** |
 | **`wireframes` (v1.41.0+)** | **`core/wireframes/`** | **`/wireframes enrich`** | **Lente 6 (UI Macro) + Lente 7 (Components) — primarias; Lente 5 (Experience), Lente 29 (Content), Lente 31 (Surfaces)** |
@@ -341,6 +369,28 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 6. **Lente 16 (Risks) consome obrigatoriamente** apos canonizacao — finding `security_canonical_not_consulted` severidade `critical` se ignorar.
 7. **Doutrina foresight-gap-nao-silenciado:** a canonizacao **NAO** marca como resolvidos os gaps P0 de foresight que ainda nao estao cravados no briefing — `silence_canonization_alert: false` permanece ate a modelagem (Lente 16/21/28) cobrir e propagar ao briefing. Re-stamp prematuro desses P0 e anti-padrao (analogo ao drift deliberado de `core/`).
 
+### Canonization especifica de `core/compliance/` (v1.68.0+)
+
+```bash
+/canonize core/compliance/                                    # canoniza a postura regulatoria inteira
+/canonize core/compliance/privacy-data-protection-regimes.md  # canoniza apenas um doc de dominio
+```
+
+**Comportamento especial:**
+
+1. Detecta `canonical_topic: compliance` no header dos artefatos (pasta == canonico, **sem remap** no hook — como `security` e `council`).
+2. **Apontamento canonico no briefing** vai para secao "Conformidade Regulatoria / Regulatory & Compliance" — se nao existe, agente cria com nome canonico (tipicamente em `parts/` de constraints/governanca, vizinha da secao de Postura de Seguranca).
+3. **Edges materializados** apos canonizacao:
+   - `empirical_anchor` forward: `briefing/parts/{file}.md#secao -> core/compliance/{doc}.md`.
+   - `empirical_anchor_reverse` back-link via `pointed_from_anchors[]`.
+   - `references` edges de `lens-20-governance` (primaria) + lentes 28/16/3/26/29 -> `core/compliance/*` (quando a lente consome o dominio).
+4. **Sincronia bilateral** identica a `core/security/` e `core/devops/`.
+5. **Status do `enrichment_status` muda para `canonized`** automaticamente; headers ganham `pointed_from_briefing: true`.
+6. **Lente 20 (Governance) consome obrigatoriamente** apos canonizacao — finding `compliance_canonical_not_consulted` severidade `critical` se ignorar. A Lente 20 e o **lar de modelagem** da conformidade: modela cada obrigacao contra os frameworks (controle -> requisito), usando o `dono downstream` do `_obligation-register.md` como semente do RACI e a `evidencia exigida` como semente da cadencia de auditoria.
+7. **Fronteira canonica com `core/security/` (v1.68.0+).** Os dois substratos coexistem sem sobreposicao e podem ser canonizados juntos: `core/compliance/` carrega **A OBRIGACAO** (o QUE cada regime exige), `core/security/` Domain 11 carrega **A MECANICA DE PROTECAO** (o COMO). Apos a canonizacao do compliance, o `briefing-security` passa a minerar as jurisdicoes e regimes de `_posture-decisions.md` (C1) + `_regime-map.md` no seu pre-gate S1. A **autoria** do texto legal exigido permanece da familia F4 do `content-writing-protocol` (human-gate obrigatorio) — canonizar a obrigacao nao escreve o texto.
+8. **Doutrina foresight-gap-nao-silenciado:** identica a `/security` — a canonizacao NAO silencia gaps P0 de foresight regulatorio nao-cravados (tipicamente um regime setorial inteiro recem-descoberto); eles fecham via modelagem (Lente 20/28/16) -> propagacao ao briefing -> so entao re-stamp.
+9. **Obrigacao sem dono downstream bloqueia a canonizacao util.** Se o `_obligation-register.md` carrega obrigacao sem `dono downstream`, emitir o warning `unowned_compliance_obligation` (severidade `high`) antes de canonizar — sem dono, a obrigacao nao chega a implementacao.
+
 ### Canonization especifica de `core/devops/` (v1.44.0+)
 
 ```bash
@@ -424,6 +474,10 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 - `agents/briefing/briefing-data-vision.md` — escritor de `core/data-vision/` (v1.46.0+)
 - `skills/data-vision/SKILL.md` — comando complementar para materializar a postura de dados & analytics (v1.46.0+)
 - `schemas/core/data-vision-artifact-schema.md` — schema canonico de data-vision artifacts (v1.46.0+)
+- `agents/briefing/briefing-compliance.md` — escritor de `core/compliance/` (v1.68.0+)
+- `skills/compliance/SKILL.md` — comando complementar para materializar a postura regulatoria (v1.68.0+)
+- `skills/compliance-domains/SKILL.md` — skill protocolar canonica (12 Compliance Domains + fronteira obrigacao x mecanica) (v1.68.0+)
+- `schemas/core/compliance-artifact-schema.md` — schema canonico de compliance artifacts (v1.68.0+)
 - `agents/transversal/project-structure-curator.md` — atualizacao do AGENTS.md raiz (CLAUDE.md e symlink)
 - `agents/transversal/brain-map.md` — re-materializacao de edges
 - `skills/empirical/SKILL.md` — comando complementar para criar pre-canonical

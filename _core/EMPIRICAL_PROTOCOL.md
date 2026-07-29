@@ -82,6 +82,8 @@ Iniciar sessao de prova empirica. Chat reconhece arquetipo via heuristica, propo
 
 Canonizar artefato(s) `core/` no briefing. **Substitui semanticamente** o `/ingest --from-core` com nome mais intuitivo (preserva `/ingest --from-core` como alias funcional).
 
+> **Track-aware desde v1.69.0 (Canonize 360).** O **artefato** `core/` permanece global; o **apontamento** e gravado no briefing da track ativa — trunk (`briefing/parts/<part>.md`) ou branch (`briefing/branches/{NNN}-{slug}/branch-briefing.md`), com bump da versao do proprio alvo. Anchors de branch carregam o prefixo `briefing/branches/{NNN}-{slug}/`, de onde o grafo deriva `track`/`branch_slug`. No merge, o apontamento e promovido ao trunk sob human-gate (`evolving-router` §8.1bis); no abandono, revertido. O **bootstrap** (`/empirical`, abaixo) permanece trunk-only — o que se tornou track-aware e a canonizacao de substratos, nao a criacao deles. Contrato normativo em `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1.
+
 **Sintaxe:**
 
 ```bash
@@ -504,7 +506,27 @@ Alem dos arquetipos A-M (que cobrem temas empiricos genericos), v1.21.0 introduz
 
 **Canonization:** `/canonize core/security/` ou `/canonize core/security/{domain}.md`. **Doutrina foresight-gap-nao-silenciado:** a canonizacao NAO marca como resolvidos os gaps P0 de foresight ainda nao cravados no briefing — fecham via modelagem (Lente 16/21/28) -> propagacao ao briefing -> so entao re-stamp.
 
-**Quando usar:** **por ultimo na familia transversal** — apos `/harness` + `/system-planes` + `/data-vision` + `/devops`, antes de `/readiness` (cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /security`). Aplica-se a **qualquer arquetipo de projeto** (nao so agentico) — postura senior cybersecurity foresight. `/security list` lista o declarado; `/security enrich` faz foresight cirurgico do fundamental ao foresight.
+**Quando usar:** **por ultimo na familia transversal** — apos `/harness` + `/system-planes` + `/data-vision` + `/devops` + `/compliance`, antes de `/readiness` (cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security`). A partir da v1.68.0 o pre-gate S1 (jurisdicoes e regimes) e minerado de `core/compliance/_posture-decisions.md` (C1) + `_regime-map.md` quando existem. Aplica-se a **qualquer arquetipo de projeto** (nao so agentico) — postura senior cybersecurity foresight. `/security list` lista o declarado; `/security enrich` faz foresight cirurgico do fundamental ao foresight.
+
+### canonical_topic: `compliance` (v1.68.0+)
+
+**Pasta canonica:** `core/compliance/` (forma FLAT: `README.md` + globais `_posture-decisions.md` / `_regime-map.md` / `_obligation-register.md` + 1 doc por dominio aplicavel `{domain}.md`). Pasta == `canonical_topic`, **sem remap** no hook (como `security/` e `council/`).
+
+**Agente materializador:** `briefing-compliance` (acionado via skill `/compliance`).
+
+**Skill protocolar:** `compliance-domains` (taxonomia canonica de 12 Compliance Domains applicability-gated + 3 frameworks globais + escalas P0/P1/P2 + anti-padroes + foresight prompts + doutrina foresight-gap-nao-silenciado + a **reversao formal da doutrina de folding de compliance** da v1.45.0, em §1.1). **Skill protocolar de producao:** `compliance-production-protocol` (conjunto coeso P19 de 5 partes: consent e bases legais, DSR e RTBF, evidencia auditavel e records, residency e transferencia internacional, terceiros/DPA/vendor compliance).
+
+**Schema:** `schemas/core/compliance-artifact-schema.md`.
+
+**Templates:** `templates/core/compliance-readme.md` + `-domain.md` + `-posture-decisions.md` + `-regime-map.md` + `-obligation-register.md`.
+
+**Lentes consumidoras primarias:** Lente 20 (Governance) — Onda 1, o **lar de modelagem** da conformidade. Secundarias: Lentes 28 (Privacy), 16 (Risks), 3 (Data), 26 (Analytics), 29 (Content).
+
+**Canonization:** `/canonize core/compliance/` ou `/canonize core/compliance/{domain}.md`. **Doutrina foresight-gap-nao-silenciado:** a canonizacao NAO marca como resolvidos os gaps P0 de foresight regulatorio ainda nao cravados no briefing (tipicamente um regime setorial inteiro recem-descoberto) — fecham via modelagem (Lente 20/28/16) -> propagacao ao briefing -> so entao re-stamp. **Guard adicional:** obrigacao sem `dono downstream` no `_obligation-register.md` dispara `unowned_compliance_obligation` (severidade `high`) antes de canonizar.
+
+**Fronteira canonica.** `/compliance` descreve **A OBRIGACAO** (o QUE cada regime exige deste produto, com dono downstream e evidencia exigida); o Domain 11 do `/security`, re-escopado em v1.68.0, carrega **A MECANICA DE PROTECAO** (o COMO); a Lente 20 **MODELA** a conformidade contra os frameworks (controle -> requisito, RACI, cadencia de auditoria, prova); a **autoria** do texto legal exigido e da familia F4 do `content-writing-protocol` (human-gate obrigatorio); e o `/strategic-map` "compliance map" segue como camada agnostica ao projeto. O `_obligation-register.md` e o contrato anti-duplicacao — obrigacao sem dono e lacuna, nao registro.
+
+**Quando usar:** **apos `/devops`, antes de `/security`** (cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security`), antes de `/readiness`. Aplica-se a **qualquer produto com superficie regulatoria** — dado pessoal, setor regulado, decisao automatizada, relacao de consumo, acessibilidade legal, receita tributavel. `/compliance list` lista o declarado; `/compliance enrich` faz a varredura completa de `core/` + briefing com foresight cirurgico. **Nao e aconselhamento juridico** — produz o mapa de deveres na altitude de engenharia de produto para validacao juridica humana.
 
 ### canonical_topic: `architecture_vision` (v1.43.0+)
 
@@ -540,7 +562,7 @@ Alem dos arquetipos A-M (que cobrem temas empiricos genericos), v1.21.0 introduz
 
 **Canonization:** `/canonize core/solution-design/{capability}/` (per-feature). **Doutrina non_binding_upstream:** a decupagem e verdade tecnica **per-feature nao-vinculante** (`non_binding_upstream: true`) — constroi o "como" de uma feature mas NUNCA congela decisao; os pontos de congelamento sao o Architecture Gate (forma) e o Stack Gate (materia). Cega a stack (tecnicas no corpo; o anexo `_stack-signals.md` com `binding_status: non_binding_signal` alimenta o Stack Gate como sinal). Um stage cujo "como" e um eixo de DAG e **deferido** (`deferred_axes[]`), nao decidido (P3). Nao-rivalidade: consulta `core/architecture-vision/` (macro), `core/harness/` (stage agentico) e `core/system-planes/` (stage que cruza fronteira) como insumos — entrega a especificidade cognitiva/de-fronteira a eles, nao redesenha.
 
-**Quando usar:** **depois de `/architecture-vision`** (a decupagem vive dentro do macro), quando o briefing/visao nomeia uma feature/algoritmo de substancia tecnica nao-trivial. **NAO entra na cadeia linear** `/harness -> /system-planes -> /data-vision -> /devops -> /security` (e per-feature, nao postura transversal). Distinto do `completeness-audit` (auditor, defere o "como") e do `architecture-vision` (macro, o produto inteiro). Um produto tem UMA architecture-vision e MUITAS solution-designs.
+**Quando usar:** **depois de `/architecture-vision`** (a decupagem vive dentro do macro), quando o briefing/visao nomeia uma feature/algoritmo de substancia tecnica nao-trivial. **NAO entra na cadeia linear** `/harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security` (e per-feature, nao postura transversal). Distinto do `completeness-audit` (auditor, defere o "como") e do `architecture-vision` (macro, o produto inteiro). Um produto tem UMA architecture-vision e MUITAS solution-designs.
 
 ### canonical_topic: `component_orchestration` (v1.62.0+)
 
@@ -594,7 +616,7 @@ Alem dos arquetipos A-M (que cobrem temas empiricos genericos), v1.21.0 introduz
 
 **Canonization:** `/canonize core/devops/`. **Doutrina de nao-vinculacao:** o pre-gate D1-D5 e o anexo `_platform-signals.md` (`binding_status: non_binding_signal`) alimentam o Stack Gate como sinal — `signal_class: operator_selected` vira sugestao primaria do gate, `mentioned` e entrada ponderada. O Stack Gate e o unico ponto de congelamento; `/devops refresh` reconcilia divergencia pos-gate (ADRs prevalecem). Fronteira com Security: `core/devops/` possui a MECANICA da entrega, `core/security/` possui os REQUISITOS de hardening.
 
-**Quando usar:** **depois de `/harness` + `/system-planes` + `/data-vision`, antes de `/security`** (cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /security`). Embrulha a forma macro (architecture-vision) + as fronteiras (system-planes) + o interior dos agentes (harness) + a intencao de retencao de dados (data-vision) numa postura de entrega acionavel. D1 (arquetipo de plataforma) e obrigatorio no pre-gate — sem ele, o enrich bloqueia. Aplica-se a qualquer produto destinado a operar em producao.
+**Quando usar:** **depois de `/harness` + `/system-planes` + `/data-vision`, antes de `/compliance` e `/security`** (cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security`). Embrulha a forma macro (architecture-vision) + as fronteiras (system-planes) + o interior dos agentes (harness) + a intencao de retencao de dados (data-vision) numa postura de entrega acionavel. D1 (arquetipo de plataforma) e obrigatorio no pre-gate — sem ele, o enrich bloqueia. Aplica-se a qualquer produto destinado a operar em producao.
 
 ### canonical_topic: `data_vision` (v1.46.0+)
 
@@ -602,7 +624,7 @@ Alem dos arquetipos A-M (que cobrem temas empiricos genericos), v1.21.0 introduz
 
 **Agente materializador:** `briefing-data-vision` (acionado via skill `/data-vision`).
 
-**Skill de metodologia:** `data-vision-domains` (`non_user_invocable`, taxonomia: os **11 Data Domains** applicability-gated — data-plane-topology, product-signal-strategy, data-product-catalog, data-contract-posture, data-quality-doctrine, lineage-provenance-scope, experimentation-readiness, analytical-activation-loop, data-retention-tiering-intent, ai-data-provenance, cross-surface-data-consistency — + frameworks globais + escalas P0/P1/P2 + anti-padroes + foresight prompts + doutrina foresight-gap-nao-silenciado + matriz Domain x Lente). **Sem production-protocol proprio** — as Lentes 3/26 ja carregam a doutrina concreta (dbt, medallion, ODCS, tracking plans); o impl-side usa `data_vision_fidelity_gap`.
+**Skill de metodologia:** `data-vision-domains` (`non_user_invocable`, taxonomia: os **11 Data Domains** applicability-gated — data-plane-topology, product-signal-strategy, data-product-catalog, data-contract-posture, data-quality-doctrine, lineage-provenance-scope, experimentation-readiness, analytical-activation-loop, data-retention-tiering-intent, ai-data-provenance, cross-surface-data-consistency — + frameworks globais + escalas P0/P1/P2 + anti-padroes + foresight prompts + doutrina foresight-gap-nao-silenciado + matriz Domain x Lente). **Com production-protocol proprio desde v1.68.0** — `data-vision-production-protocol` (conjunto coeso P19 de 5 partes: contratos e evolucao de schema, pipelines e quality gates, instrumentacao e taxonomia de eventos, retencao/tiering/lineage operacional, experimentacao e activation loops). A fronteira permanece: a Lente 3 owna o substrato fisico de persistencia e a Lente 26 o tracking plan concreto + o metodo estatistico; o protocolo cobre o repertorio de **producao** no impl-time, que nenhuma das duas carregava. O impl-side usa `data_vision_fidelity_gap`.
 
 **Schema:** `schemas/core/data-vision-artifact-schema.md`.
 
@@ -612,7 +634,7 @@ Alem dos arquetipos A-M (que cobrem temas empiricos genericos), v1.21.0 introduz
 
 **Canonization:** `/canonize core/data-vision/` ou `/canonize core/data-vision/{domain}.md`. **Doutrina foresight-gap-nao-silenciado:** a canonizacao NAO marca como resolvidos os gaps P0 de foresight ainda nao cravados no briefing — fecham via modelagem (Lente 3/26) -> propagacao ao briefing -> so entao re-stamp. O `_boundary-map.md` (mapa de donos) e obrigatorio no modo enrich — e o contrato de fronteira que impede sobreposicao com lens-03/26/11, harness Memory, planes ⑥/⑬, devops D11, security D1/D11 e lens-19/21/28.
 
-**Quando usar:** **depois de `/system-planes`, antes de `/devops`** (pipeline `/harness -> /system-planes -> /data-vision -> /devops -> /security`). Postura senior data & analytics architect, altitude do briefing. Aplica-se a qualquer produto com superficie de dados (analytics, eventos, experimentacao, warehouse, IA com corpora). O pre-gate V1-V3 (postura analitica, separacao OLTP/OLAP, ambicao data-as-product) e **nao-bloqueante**. `/data-vision list` lista o declarado; `/data-vision enrich` faz foresight cirurgico dos 11 dominios aplicaveis.
+**Quando usar:** **depois de `/system-planes`, antes de `/devops`** (pipeline `/harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security`). Postura senior data & analytics architect, altitude do briefing. Aplica-se a qualquer produto com superficie de dados (analytics, eventos, experimentacao, warehouse, IA com corpora). O pre-gate V1-V3 (postura analitica, separacao OLTP/OLAP, ambicao data-as-product) e **nao-bloqueante**. `/data-vision list` lista o declarado; `/data-vision enrich` faz foresight cirurgico dos 11 dominios aplicaveis.
 
 ### canonical_topics do grupo de Design (Brand & Front-end) (v1.41.0+)
 

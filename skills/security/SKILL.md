@@ -1,9 +1,10 @@
 ---
 name: security
-description: Security Posture Designer (v1.27.0+; 360 em v1.45.0+) — analise de cybersecurity foresight senior que le TODO briefing/ + TODO core/ (incluindo core/harness/, core/system-planes/, core/architecture-vision/ e core/devops/ como insumos) e mapeia o maximo de medidas de seguranca (fundamental -> foresight) do projeto, materializando core/security/. Faz pre-gate leve de postura S1-S3 (nao-bloqueante) + stack bindings + consome security-production-protocol para densidade acionavel. Passada adversarial final da familia transversal. Aciona briefing-security com modos list ou enrich. Suporta --domain=<id> para enriquecimento seletivo, refresh para re-leitura idempotente, e sugere /canonize core/security/ quando estabilizado.
+description: Security Posture Designer (v1.27.0+; 360 em v1.45.0+) — analise de cybersecurity foresight senior que le TODO briefing/ + TODO core/ (incluindo core/harness/, core/system-planes/, core/architecture-vision/, core/devops/ e core/compliance/ como insumos) e mapeia o maximo de medidas de seguranca (fundamental -> foresight) do projeto, materializando core/security/. Faz pre-gate leve de postura S1-S3 (nao-bloqueante; v1.68.0+ o S1 e minerado de core/compliance/ quando existe) + stack bindings + consome security-production-protocol para densidade acionavel. Passada adversarial final da familia transversal (cadeia /harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security). Aciona briefing-security com modos list ou enrich. Suporta --domain=<id> para enriquecimento seletivo, refresh para re-leitura idempotente, e sugere /canonize core/security/ quando estabilizado.
 argument-hint: "<list | enrich | enrich --domain=<id> | refresh> + observacoes inline opcionais"
 non_user_invocable: false
 protocol_skill_role: public_invocable
+allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 ---
 
 # /security — Security Posture Designer
@@ -12,7 +13,9 @@ protocol_skill_role: public_invocable
 
 O operador quer materializar, listar ou enriquecer a **postura de seguranca transversal** do projeto — uma analise de **cybersecurity foresight senior** que mapeia o maximo de medidas de seguranca (do fundamental ao foresight) que atravessam o sistema inteiro. Materializacao vai para `core/security/` no repo root, separado do briefing. Quando estabilizado, pode ser canonizado via `/canonize core/security/` ganhando sincronia bilateral com o briefing.
 
-Visao **complementar** aos demais membros da familia transversal (`/harness`, `/system-planes`, `/data-vision`, `/devops`): `/security` cobre a **POSTURA DE SEGURANCA ACIONAVEL TRANSVERSAL** que atravessa todos + a app web. Roda **por ultimo** na cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /security` (passada adversarial final). Por design, `/security` le `core/harness/` (Permission/Control), `core/system-planes/` (Edge/Identity/Action/HITL/Cross-Cutting) e `core/devops/` (desenho de entrega) como **insumos** — destila a postura de seguranca a partir das fronteiras e dimensoes ja materializadas, sem duplica-las.
+Visao **complementar** aos demais membros da familia transversal (`/harness`, `/system-planes`, `/data-vision`, `/devops`, `/compliance`): `/security` cobre a **POSTURA DE SEGURANCA ACIONAVEL TRANSVERSAL** que atravessa todos + a app web. Roda **por ultimo** na cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security` (passada adversarial final). Por design, `/security` le `core/harness/` (Permission/Control), `core/system-planes/` (Edge/Identity/Action/HITL/Cross-Cutting), `core/devops/` (desenho de entrega) e `core/compliance/` (as obrigacoes regulatorias ja narradas) como **insumos** — destila a postura de seguranca a partir das fronteiras e dimensoes ja materializadas, sem duplica-las.
+
+**Fronteira com `/compliance` (v1.68.0+).** `/compliance` descreve **a OBRIGACAO** — o QUE cada regime exige do produto. `/security` carrega **a MECANICA de protecao** — o COMO proteger —, e o Dominio 11 (`privacy-compliance`), re-escopado em v1.68.0, e exatamente onde essa mecanica de conformidade vive: ele **consome** `core/compliance/` em vez de reenunciar o dever. A **Lente 20 (Governance, Onda 1)** permanece o **lar de MODELAGEM** da conformidade, consumindo `core/compliance/` como **fonte primaria** e o Dominio 11 de `core/security/` como **secundaria**.
 
 ## Instrucoes
 
@@ -33,7 +36,7 @@ Visao **complementar** aos demais membros da familia transversal (`/harness`, `/
    - Faz **Sistematizacao Preview** ao operador antes de gravar (human-gate bloqueante).
    - Aplica **densidade tecnica + verbosidade minima** — cada medida em 1-3 linhas contextualizada ao projeto.
    - Le `skills/security-domains/SKILL.md` (protocolar) como fonte da verdade taxonomica.
-   - Le **TODO `core/`** (incluindo `core/harness/` e `core/system-planes/` como insumos) + **TODO `briefing/`** para compreender o projeto.
+   - Le **TODO `core/`** (incluindo `core/harness/`, `core/system-planes/`, `core/devops/` e `core/compliance/` como insumos) + **TODO `briefing/`** para compreender o projeto. De `core/compliance/` colhe **a obrigacao ja narrada** (jurisdicoes, regimes, deveres) e a converte em **mecanica de protecao** nos Dominios 1 e 11 — nunca reenuncia o dever.
    - Marca cada medida `[declarado|foresight, P0/P1/P2]` — distingue o que o briefing cravou do que e foresight do agente.
    - **NAO silencia gaps de foresight P0** nao-cravados no briefing — eles sao a entrega de maior valor.
 4. Apos materializacao:
@@ -52,7 +55,8 @@ Visao **complementar** aos demais membros da familia transversal (`/harness`, `/
 ## Pre-condicoes
 
 - Briefing existe e foi minimamente populado.
-- **Recomendado rodar APOS `/harness`, `/system-planes`, `/data-vision` e `/devops`** — `/security` os consome como insumos (Permission/Control do harness; Edge/Identity/Action/HITL/Cross-Cutting dos planes; classes de dado do data-vision; postura de entrega do devops — a passada adversarial cobre o desenho de entrega). Roda **por ultimo** na familia transversal (`/harness -> /system-planes -> /data-vision -> /devops -> /security`).
+- **Recomendado rodar APOS `/harness`, `/system-planes`, `/data-vision`, `/devops` e `/compliance`** — `/security` os consome como insumos (Permission/Control do harness; Edge/Identity/Action/HITL/Cross-Cutting dos planes; classes de dado do data-vision; postura de entrega do devops — a passada adversarial cobre o desenho de entrega; obrigacoes regulatorias do compliance). Roda **por ultimo** na familia transversal (`/harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security`).
+- **Reciprocidade com `/compliance` (v1.68.0+):** quando `core/compliance/` existe, o pre-gate **S1** (jurisdicoes e regimes) e **minerado** de `core/compliance/_posture-decisions.md` (C1) + `_regime-map.md` — o agente apresenta o resultado como default ja resolvido em vez de reperguntar ao operador.
 - Recomendado rodar **ANTES de `/readiness`/modelagem**.
 - `metadata.yaml#active_track` resolvivel.
 - Em modo `refresh`: `core/security/` deve existir previamente.
@@ -79,14 +83,14 @@ Visao **complementar** aos demais membros da familia transversal (`/harness`, `/
 | Catalogo canonico | 9 Harness Dimensions | 14 Integration Planes | 12 Security Domains |
 | Unidade de materializacao | `core/harness/agents/{id}/` | `core/system-planes/planes/{id}/` | `core/security/{domain}.md` |
 | Skill protocolar | `harness-9-dimensions` | `harness-integration-planes` | `security-domains` |
-| Consome | — | — | `core/harness/` + `core/system-planes/` como insumos |
+| Consome | — | — | `core/harness/` + `core/system-planes/` + `core/devops/` + `core/compliance/` como insumos |
 | Lente 1a consumidora | 21 (Harness) | 22+ (Systems) | 16 (Risks) |
-| Posicao no pipeline | pos-briefing | pos-briefing | pos-harness+system-planes pre-readiness |
+| Posicao no pipeline | pos-briefing | pos-briefing | pos-compliance pre-readiness |
 
 ## Posicao no pipeline
 
 ```
-… /harness -> /system-planes -> /data-vision -> /devops -> /security -> /readiness -> modelagem
+… /harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security -> /readiness -> modelagem
 ```
 
 Posicao **soft** (recomendado, **nao-bloqueante**). `/readiness` emite o finding `security_posture_not_materialized` com severidade **medium** quando `core/security/` esta ausente — sinaliza, mas nao trava a transicao.
@@ -96,7 +100,8 @@ Posicao **soft** (recomendado, **nao-bloqueante**). `/readiness` emite o finding
 - Agente acionado: `agents/briefing/briefing-security.md`.
 - Skill protocolar canonica (fonte da verdade taxonomica): `skills/security-domains/SKILL.md`.
 - Skill protocolar de producao (v1.45.0+, repertorio de controles concretos): `skills/security-production-protocol/SKILL.md`.
-- Skills irmas (familia transversal): `skills/harness/SKILL.md` + `skills/system-planes/SKILL.md` + `skills/devops/SKILL.md`.
+- Skills irmas (familia transversal): `skills/harness/SKILL.md` + `skills/system-planes/SKILL.md` + `skills/data-vision/SKILL.md` + `skills/devops/SKILL.md` + `skills/compliance/SKILL.md`.
+- Skills irmas de conformidade (v1.68.0+, insumo do Dominio 11): `skills/compliance-domains/SKILL.md` + `skills/compliance-production-protocol/SKILL.md`.
 - Skill irma (canonizacao): `skills/canonize/SKILL.md`.
 - Lente consumidora primaria: Lente 16 (Risks). Tambem consumida por Lentes 28 (Privacy), 20, 17 (Observability), 12 (Integrations), 14 (Coupling), 23 (Platform), 21 (Harness).
 

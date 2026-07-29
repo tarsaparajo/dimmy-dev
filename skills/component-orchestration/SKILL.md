@@ -60,7 +60,7 @@ Cada invocação — inclusive com `refresh` — cria uma **nova rodada datada**
 
 ## Posição no pipeline
 
-Capacidade **transversal opt-in** — um **loop de decomposição** de processo (durante a iteração da visão, antes de `/canonize`) ou antes da modelagem. Não bloqueia nenhuma transição; **não entra na cadeia linear** `/harness -> /system-planes -> /data-vision -> /devops -> /security` (é decomposição product-wide, não postura transversal). Rode-o **depois de `/architecture-vision`**, contra o briefing (que a essa altura já tem os bounded contexts que os componentes espelham).
+Capacidade **transversal opt-in** — um **loop de decomposição** de processo (durante a iteração da visão, antes de `/canonize`) ou antes da modelagem. Não bloqueia nenhuma transição; **não entra na cadeia linear** `/harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security` (é decomposição product-wide, não postura transversal). Rode-o **depois de `/architecture-vision`**, contra o briefing (que a essa altura já tem os bounded contexts que os componentes espelham).
 
 ## Referências
 

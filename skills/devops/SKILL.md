@@ -1,6 +1,6 @@
 ---
 name: devops
-description: DevOps & Delivery Architect (v1.44.0+) — analise de senior platform & delivery engineer que le TODO briefing/ + TODO core/ (incluindo core/architecture-vision/, core/harness/ e core/system-planes/ como insumos) e desenha a postura de entrega transversal do projeto (infra, automacao, CI/CD, ambientes, GitOps, tooling, padronizacao, governanca), materializando core/devops/. Membro da familia transversal (apos /data-vision, antes de /security). Faz um pre-gate humano D1-D5 de postura de plataforma (D1 arquetipo obrigatorio, bloqueia enrich) + captura de sinais de plataforma nao-vinculantes. Aciona briefing-devops com modos list ou enrich. Suporta --domain=<id> para enriquecimento seletivo, refresh para re-leitura idempotente com reconciliacao pos-Stack-Gate, e sugere /canonize core/devops/ quando estabilizado.
+description: DevOps & Delivery Architect (v1.44.0+) — analise de senior platform & delivery engineer que le TODO briefing/ + TODO core/ (incluindo core/architecture-vision/, core/harness/ e core/system-planes/ como insumos) e desenha a postura de entrega transversal do projeto (infra, automacao, CI/CD, ambientes, GitOps, tooling, padronizacao, governanca), materializando core/devops/. Membro da familia transversal (apos /data-vision, antes de /compliance). Faz um pre-gate humano D1-D5 de postura de plataforma (D1 arquetipo obrigatorio, bloqueia enrich) + captura de sinais de plataforma nao-vinculantes. Aciona briefing-devops com modos list ou enrich. Suporta --domain=<id> para enriquecimento seletivo, refresh para re-leitura idempotente com reconciliacao pos-Stack-Gate, e sugere /canonize core/devops/ quando estabilizado.
 argument-hint: "<list | enrich | enrich --domain=<id> | refresh> + observacoes inline opcionais"
 non_user_invocable: false
 protocol_skill_role: public_invocable
@@ -13,7 +13,7 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 
 O operador quer materializar, listar ou enriquecer a **postura de entrega transversal** do projeto — uma analise de **senior platform & delivery engineer** que desenha como o sistema e provisionado, construido, testado, promovido, entregue e operado em producao. Materializacao vai para `core/devops/` no repo root, separado do briefing. Quando estabilizado, pode ser canonizado via `/canonize core/devops/` ganhando sincronia bilateral com o briefing.
 
-Visao **complementar** a `/architecture-vision` (forma macro do sistema), `/harness` (9 dimensoes internas por agente) e `/system-planes` (14 planes externos do sistema): `/devops` **embrulha** os tres — cai por cima do que ja foi destilado no briefing — e cobre a **POSTURA DE ENTREGA ACIONAVEL TRANSVERSAL**: infraestrutura, automacao, CI/CD (ex: GitHub Actions), definicao de tooling, padronizacao e governanca de entrega, topologia de ambientes e GitOps. **Membro da familia transversal** (apos `/data-vision`, antes de `/security`; cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /security`). Por design, `/devops` le `core/architecture-vision/` (tecido de infra + espinha de execucao), `core/harness/` (Cross-Cutting CI/CD para artefatos de harness), `core/system-planes/` (planes Operations, Cross-Cutting, Observability) e `core/data-vision/` (retention-intent do dominio data-retention-tiering-intent) como **insumos** — destila a postura de entrega a partir da forma e das fronteiras ja materializadas, sem duplica-las.
+Visao **complementar** a `/architecture-vision` (forma macro do sistema), `/harness` (9 dimensoes internas por agente) e `/system-planes` (14 planes externos do sistema): `/devops` **embrulha** os tres — cai por cima do que ja foi destilado no briefing — e cobre a **POSTURA DE ENTREGA ACIONAVEL TRANSVERSAL**: infraestrutura, automacao, CI/CD (ex: GitHub Actions), definicao de tooling, padronizacao e governanca de entrega, topologia de ambientes e GitOps. **Membro da familia transversal** (apos `/data-vision`, antes de `/compliance`; cadeia `/harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security`). Por design, `/devops` le `core/architecture-vision/` (tecido de infra + espinha de execucao), `core/harness/` (Cross-Cutting CI/CD para artefatos de harness), `core/system-planes/` (planes Operations, Cross-Cutting, Observability) e `core/data-vision/` (retention-intent do dominio data-retention-tiering-intent) como **insumos** — destila a postura de entrega a partir da forma e das fronteiras ja materializadas, sem duplica-las.
 
 Serve **qualquer arquetipo de plataforma**: cloud primitives (AWS/GCP/Azure com IaC completo), PaaS gerenciado (Vercel/Railway/Fly/Supabase), hibrido, ou container platform (K8s/ECS). Desenha com **melhores praticas** (build-once-promote-many, zero ClickOps, OIDC no lugar de chaves long-lived, rollback-first, environment parity) no nivel de **papel ubiquo** — nomes concretos de stack sao **sinais nao-vinculantes** que alimentam o Stack Gate, nao congelamento.
 
@@ -65,7 +65,7 @@ Serve **qualquer arquetipo de plataforma**: cloud primitives (AWS/GCP/Azure com 
 
 - Briefing existe e foi minimamente populado.
 - **Recomendado rodar APOS `/harness` e `/system-planes`** — `/devops` os consome como insumos (Cross-Cutting/Operations dos planes; tecido de infra da architecture-vision).
-- Recomendado rodar **ANTES de `/security`** (a passada de seguranca cobre o desenho de entrega) e **ANTES de `/readiness`/modelagem**.
+- Recomendado rodar **ANTES de `/compliance` e `/security`** (a varredura regulatoria le o desenho de entrega para dizer o que o regime exige dele; a passada de seguranca cobre esse mesmo desenho) e **ANTES de `/readiness`/modelagem**.
 - Em modo `enrich`: pre-gate D1 (arquetipo de plataforma) respondido.
 - `metadata.yaml#active_track` resolvivel.
 - Em modo `refresh`: `core/devops/` deve existir previamente.
@@ -94,12 +94,12 @@ Serve **qualquer arquetipo de plataforma**: cloud primitives (AWS/GCP/Azure com 
 | Skill protocolar | `architecture-vision-narrative` | `harness-9-dimensions` | `harness-integration-planes` | `devops-delivery-domains` + `devops-production-protocol` |
 | Consome | `core/product-vision/` | — | — | `core/architecture-vision/` + `core/harness/` + `core/system-planes/` como insumos |
 | Lente 1a consumidora | — (upstream) | 21 (Harness) | 22+ (Systems) | 23 (Platform) + 25 (Release) |
-| Posicao no pipeline | pre-briefing, pos product-vision | pos-briefing | pos-briefing | pos-data-vision, pre-security |
+| Posicao no pipeline | pre-briefing, pos product-vision | pos-briefing | pos-briefing | pos-data-vision, pre-compliance |
 
 ## Posicao no pipeline
 
 ```
-… /harness -> /system-planes -> /data-vision -> /devops -> /security -> /readiness -> modelagem
+… /harness -> /system-planes -> /data-vision -> /devops -> /compliance -> /security -> /readiness -> modelagem
 ```
 
 Posicao **soft** (recomendado, **nao-bloqueante**). `/readiness` emite o finding `devops_architecture_not_materialized` com severidade **medium** quando o projeto tem superficie de deploy nao-trivial e `core/devops/` esta ausente — sinaliza, mas nao trava a transicao. O `_platform-signals.md` canonizado e consumido pelo Stack Gate (Onda 7-8) como sinal (`operator_selected` = sugestao primaria; `mentioned` = entrada ponderada).
@@ -109,7 +109,7 @@ Posicao **soft** (recomendado, **nao-bloqueante**). `/readiness` emite o finding
 - Agente acionado: `agents/briefing/briefing-devops.md`.
 - Skill protocolar canonica (fonte da verdade taxonomica): `skills/devops-delivery-domains/SKILL.md`.
 - Skill protocolar de producao (repertorio de praticas concretas): `skills/devops-production-protocol/SKILL.md`.
-- Skills irmas (familia transversal): `skills/architecture-vision/SKILL.md` + `skills/harness/SKILL.md` + `skills/system-planes/SKILL.md` + `skills/data-vision/SKILL.md` + `skills/security/SKILL.md`.
+- Skills irmas (familia transversal): `skills/architecture-vision/SKILL.md` + `skills/harness/SKILL.md` + `skills/system-planes/SKILL.md` + `skills/data-vision/SKILL.md` + `skills/compliance/SKILL.md` + `skills/security/SKILL.md`.
 - Skill irma (canonizacao): `skills/canonize/SKILL.md`.
 - Agente de implementacao parceiro: `agents/implementing/impl-devops.md` (materializa IaC/pipelines/ambientes na fase de implementacao).
 - Lentes consumidoras primarias: Lente 23 (Platform) + Lente 25 (Release). Tambem consumida por Lentes 17 (Observability), 19 (Cost), 13 (Orchestration), 22 (Systems), 32 (Static Code Quality).

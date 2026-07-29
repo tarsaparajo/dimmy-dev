@@ -155,6 +155,33 @@ A pista paralela existe em **todas as fases** (v0.4.0+). Cada fase tem regra pro
   - **Abandono:** os refreshes `refresh_pending_merge: true` sao **revertidos** ao estado pre-branch (git restore do `core/{cap}/` afetado). Rodadas datadas de branch abandonada permanecem (imutaveis, marcadas por `track_origin` — auditaveis, nao consumidas como canonicas se a branch nao mergeou).
 - **Guard:** um `core/{cap}/` com `refresh_pending_merge: true` cujo `refreshed_by_branch` aponta para branch `merged`/`abandoned` sem reconciliacao e drift — detectavel pelo `/plugin-coherence-check` (analogo a `archived_abandoned_desync`).
 
+#### 4.8.1 Canonizacao track-aware (v1.69.0+, Canonize 360)
+
+> A v1.66.0 tornou o **artefato** re-materializavel dentro de uma branch, mas parou antes do **apontamento**: `/canonize` seguia declarando "track ativa = trunk" como pre-condicao, enquanto o `evolving-feature` ja instruia "re-canonizar quando estabilizado". A v1.69.0 fecha essa contradicao. A distincao que a resolve e simples e e a espinha desta secao: **o ARTEFATO permanece global; o APONTAMENTO passa a ser track-aware.**
+
+1. **O artefato nao muda de natureza.** `{repo-root}/core/` continua **GLOBAL e nao track-scoped** — uma unica copia por tema, comum a trunk e a todas as branches. Uma branch continua **sem** overlay esparso de `core/`. Tudo em §4.8 permanece valido.
+
+2. **O apontamento resolve pela track ativa.** `/canonize` (e o `briefing-ingest --from-core` que ele reusa) grava o bloco **"Apontamento Canonico"** no briefing da **track ativa**:
+   - `type=trunk` -> `{brain}/briefing/parts/<part>.md` (comportamento historico, inalterado).
+   - `type=branch` -> `{brain}/briefing/branches/{NNN}-{slug}/branch-briefing.md` (ou suas `parts/` quando fragmentado por P19).
+   O bump de versao acompanha o alvo: canonizar em branch bumpa a versao do **proprio `branch-briefing.md`**, **nunca** a do trunk.
+
+3. **`pointed_from_anchors[]` passa a admitir anchors de branch.** Uma entrada com prefixo `briefing/branches/{NNN}-{slug}/` e um **anchor de branch**; sem esse prefixo, e anchor de trunk. O campo permanece uma lista plana de paths — a dimensao de track e **derivada do path**, nao um campo novo. Um mesmo `core/{tema}/` pode carregar anchors de trunk e de branch simultaneamente (o caso normal de um substrato ja canonizado no trunk que uma branch reaponta).
+
+4. **Registro no manifesto da branch.** Canonizar em branch registra o efeito em `branch-manifest.md#impact.transversal_reruns[]`: `canonized_in_branch: true`, `canonical_anchors[]` (os paths gravados) e `canonization_promotion: pending`. E o que torna a reconciliacao no fecho da branch verificavel em vez de implicita.
+
+5. **Reconciliacao no ciclo de vida da branch** (executada pelo `evolving-router`, na mesma ordem canonica de fecho do §8):
+   - **Merge — promocao ao trunk (human-gated).** Para cada rerun com `canonized_in_branch: true`, o router apresenta o bloco "Apontamento Canonico" da branch lado a lado com a secao correspondente do trunk e, sob aprovacao explicita, **atualiza ou cria cirurgicamente** esse bloco no `briefing/parts/<part>.md` do trunk, troca os anchors de branch por anchors de trunk nos headers de `core/`, marca `canonization_promotion: promoted` e registra a promocao no `iteration_log` do trunk. Em recusa: `reverted` + remocao dos anchors de branch.
+   - **Abandono — reversao.** Os anchors `briefing/branches/{NNN}-{slug}/` sao removidos dos `pointed_from_anchors[]` dos `core/` afetados, junto do git-restore ja previsto para os refreshes `refresh_pending_merge: true`; `canonization_promotion: reverted`; `/brain-map rebuild` ao final.
+
+6. **Segunda escrita autorizada no trunk pos-congelamento.** A promocao do passo 5 e, ao lado do append ao `iteration_log` na consolidacao de merge, **a unica outra escrita autorizada no briefing trunk apos o congelamento** — e e igualmente restrita: escrita cirurgica limitada ao bloco "Apontamento Canonico", human-gated, exclusiva do fluxo de merge do `evolving-router`. O corpo narrativo do trunk permanece intocado. Qualquer outra escrita no trunk pos-congelamento continua exigindo reabertura explicita.
+
+7. **Efeito no grafo.** Os `core:` nodes deixam de ser carimbados `track: trunk` incondicionalmente: `track`/`branch_slug` sao **derivados dos `pointed_from_anchors[]`** do proprio artefato. A deteccao de drift acompanha — um artefato ancorado em branch compara sua `briefing_version_at_last_update` contra a versao do **branch-briefing**, nao contra a do trunk.
+
+8. **Guard:** branch `merged`/`abandoned` cujos `core/` ainda carregam anchors daquela branch, ou cujo `transversal_reruns[].canonization_promotion` permanece `pending`, e drift — finding `branch_canonization_desync` do `/plugin-coherence-check` (irmao de `core_refresh_pending_merge_desync`).
+
+9. **Fora de escopo — permanecem trunk-only.** O **bootstrap** de artefato empirico (`/empirical`) e o **Strategic Mapping** (`/strategic-map`, `/strategic-def`) continuam operando somente no trunk. O que se tornou track-aware e a **canonizacao** de substratos `core/`, nao a criacao deles. O `AGENTS.md` raiz do repo tambem permanece trunk-only (branches nao geram mapa raiz proprio).
+
 ### 4.9 Read-path de realidade de codigo para re-run transversal em evolving (v1.66.0+, Evolving 360)
 - Toda capacidade transversal / da fase de briefing, quando acionada com `context: evolving` (`track: branch`), monta contexto holistico **das duas pontas** antes de re-materializar:
   1. **Upstream do Brain (grafo-first):** briefing do trunk + overlay da branch ativa (fallback trunk) + gates + modelagens ancoradas + `core/` global + snapshot do grafo (`_graph/index.yaml`).

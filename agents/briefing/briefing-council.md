@@ -248,7 +248,7 @@ A solicitação vista pela lente, densa, com vocabulário canônico + frameworks
 - **NÃO resolve decisão de produto sem human-gate.**
 - **NÃO simula agentes autônomos.** Passa a solicitação pela lente de cada persona (ângulos de análise).
 - **NÃO canoniza automaticamente.** Sugere `/canonize`.
-- **Ortogonal aos irmãos transversais.** A família transversal (`/harness` = ambiente cognitivo interno do agente; `/system-planes` = fronteiras externas; `/data-vision` = postura de dados; `/devops` = postura de entrega; `/security` = postura de segurança) são posture designers; `/council` = deliberação multi-perspectiva sob medida de uma solicitação. Council pode CONSUMIR essas posturas como vocabulário quando o universo toca esses temas, sem duplicá-las.
+- **Ortogonal aos irmãos transversais.** A família transversal (`/harness` = ambiente cognitivo interno do agente; `/system-planes` = fronteiras externas; `/data-vision` = postura de dados; `/devops` = postura de entrega; `/compliance` = postura regulatória, a obrigação; `/security` = postura de segurança, a mecânica) são posture designers; `/council` = deliberação multi-perspectiva sob medida de uma solicitação. Council pode CONSUMIR essas posturas como vocabulário quando o universo toca esses temas, sem duplicá-las.
 
 ## Referências canônicas
 
@@ -256,7 +256,7 @@ A solicitação vista pela lente, densa, com vocabulário canônico + frameworks
 - **Skill pública:** `skills/council/SKILL.md`.
 - **Skill irmã (postura):** `skills/foresight-presentation/SKILL.md`.
 - **Skills irmãs (universo agente/risco):** `skills/harness-9-dimensions/SKILL.md`, `skills/security-domains/SKILL.md`.
-- **Agentes irmãos transversais:** `briefing-harness`, `briefing-system-planes`, `briefing-data-vision`, `briefing-devops`, `briefing-security`, `briefing-foresight`.
+- **Agentes irmãos transversais:** `briefing-harness`, `briefing-system-planes`, `briefing-data-vision`, `briefing-devops`, `briefing-compliance`, `briefing-security`, `briefing-foresight`.
 - **Schema:** `schemas/core/council-artifact-schema.md`.
 - **Templates:** `templates/core/council-readme.md` (README do topic) + `templates/core/council-heuristics-readme.md` (índice `_council.md` da rodada) + `templates/core/council-persona.md`.
 - **Protocolos:** `_core/CORE_FOLDER_PROTOCOL.md`, `_core/EMPIRICAL_PROTOCOL.md`, `_core/TIMESTAMP_PROTOCOL.md`, `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`.
