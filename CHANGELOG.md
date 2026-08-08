@@ -4,6 +4,50 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.72.0] - 2026-08-08
+
+**Hook Envelope Contract — o hook de Stop emitia um envelope que o host rejeitava inteiro, e a rejeicao aparecia como erro no chat do operador a cada turno.** O contrato de saida de hook do claude-code trata `hookSpecificOutput` como um **union DISCRIMINADO POR EVENTO**: `hookEventName` e o discriminante e e obrigatorio em todas as variantes. O `brain_drift_check_hook.py` montava `{"hookSpecificOutput": {"additionalContext": ...}}` — JSON **sintaticamente valido e semanticamente invalido**. Sem o discriminante o host nao consegue tipar o objeto, descarta a saida inteira (o `additionalContext` junto) e imprime `Hook JSON output validation failed` no chat. Nenhuma protecao do hook dispara, porque do lado dele nada falhou: ele sai com exit 0.
+
+A causa-raiz de segunda ordem e mais interessante que a primeira: **a especificacao interna estava incompleta**. O docstring "Contrato dos eventos" de ambos os hooks descrevia a saida como "JSON com `hookSpecificOutput.additionalContext`" e **nao mencionava `hookEventName`**. O hook de Stop, escrito na v1.34.0, implementou o docstring literalmente; o hook irmao, mais antigo, ja emitia o campo em 7 de 7 emissoes. Ou seja: o contrato correto era conhecido dentro do repositorio e a omissao era local a um arquivo — mas a descricao errada permaneceu como fonte, e **propagou por copia para os dois adapters de provider**, que ainda por cima **destruiam** o `hookEventName` do hook canonico ao reagregar o envelope. `grep hookEventName CHANGELOG.md` retornava zero em 687 kB: o campo nunca havia sido tratado como contrato em nenhuma release.
+
+Terceira camada, e a que explica a **frequencia**: o debounce prometido nao existia. `DEBOUNCE_TTL_SECONDS = 3600` estava declarada desde a v1.34.0 e **nunca era lida** — constante morta. O debounce real era uma fingerprint do **texto inteiro do alerta**, e o texto carrega contadores; qualquer variacao numerica furava a supressao. Como drift persistente e justamente o caso em que o alerta importa, o operador via a mensagem de erro a cada turno.
+
+E a quarta: `brain_reverse_link_hook.py` emitia sob **`SessionEnd`**, evento que **nao consta** do enum de eventos que aceitam `hookSpecificOutput`. Falha analoga latente, e sem beneficio — no SessionEnd direto nao ha assistente vivo para ler `additionalContext`. A emissao so tem consumidor real no wire-format interno dos adapters, que invocam esse hook dentro do Stop DELES; passa a ser condicionada a um marcador explicito.
+
+**A licao que a release institucionaliza:** um hook que viola o contrato de envelope **nao tem como saber** — ele sai com exit 0 e a falha so existe do lado do host. Por isso os quatro emissores ganham `--self-test` proprio, e o primeiro assert de cada um e o contrato de envelope. O self-test provou o valor na propria escrita: pegou um defeito no debounce novo (estado em formato legado abortava a funcao antes de regravar, o que teria mantido o alerta por turno para quem ja tinha o arquivo antigo).
+
+### Fixed
+
+- **`hooks/brain_drift_check_hook.py`**: o envelope passa a carregar `hookEventName`. O valor e o evento recebido no stdin, **sanitizado** contra o par que este hook serve (`Stop`/`SubagentStop`), com fallback `Stop` — eco cru reproduziria a rejeicao sob qualquer wiring futuro fora do enum.
+- **`providers/codex/hooks/codex_hook_adapter.py` e `providers/antigravity/hooks/antigravity_hook_adapter.py`**: mesma omissao, herdada por copia. `_run_hook` passa a devolver `(additionalContext, hookEventName)` em vez de descartar o discriminante do filho, e a re-emissao declara o evento do proprio host. No Antigravity, os nomes dotted provisorios (`session.end`, `turn.end`, `agent.stop`) **nao sao discriminantes validos** e sao mapeados para `Stop`.
+- **Debounce real no drift-check**: chaveado pelo **conjunto de CLASSES de drift ativas** (`counter_drift`, `broken`, `section_drift`, `stale`, `core_drift`), com o TTL que a constante sempre prometeu. Alerta quando o drift aparece, re-alerta quando uma classe **nova** surge, e volta a lembrar so apos o TTL. Variacao de contador dentro das mesmas classes nao re-alerta — a sugestao (`/brain-map rebuild`) e identica em qualquer magnitude. Estado no formato legado (texto plano) e tratado como ausente e migrado, **sem abortar a gravacao**.
+- **`hooks/brain_reverse_link_hook.py`**: o flush de `SessionEnd` deixa de emitir `hookSpecificOutput` na invocacao direta (evento fora do union do host, e sem assistente para ler). A emissao permanece **apenas** sob o marcador `adapter_reemit`, posto pelos adapters — wire-format interno que nunca chega ao validador. Os efeitos colaterais (finalizacao do heartbeat, limpeza de estado) rodam nos dois caminhos, como antes.
+- **`manifests/modules.json` e `manifests/components.json`**: contagens defasadas ha varias releases (81 agentes, 81 skills, 77/82 schemas, 38/68 migracoes) reconciliadas com o real. `hooks:canonical` passa a nomear o `brain_drift_check_hook.py`, que existia desde a v1.34.0 e nunca constou do manifesto.
+- **`hooks/hooks.json`**: a descricao dizia "header canonico (10 campos)" contra os 9 campos minimos do `schemas/core/core-artifact-schema.md`.
+
+### Added
+
+- **`--self-test` nos quatro emissores de envelope** (`brain_drift_check_hook.py`, `brain_reverse_link_hook.py` e os dois adapters), cada um com um `_assert_envelope` que exige `hookEventName` presente, dentro do enum do host e igual ao evento esperado — com stdout vazio permanecendo saida legal (no-op). Cenarios cobrem eco de evento, fallback, supressao por classe, re-alerta por classe nova, re-alerta por TTL vencido, migracao de estado legado, no-op sem `.db`, no-op fora do Brain, ausencia de envelope no SessionEnd direto e preservacao do flush sob `adapter_reemit`. Fecha a lacuna nomeada na v1.71.0: ate aqui, **nenhum** hook de evento tinha cobertura.
+- **Contrato de envelope escrito onde o proximo autor tropeca**: o docstring "Contrato dos eventos" dos dois hooks canonicos, a `description` de `hooks/hooks.json` e o docstring dos dois adapters passam a enunciar a obrigatoriedade do discriminante e a listar os eventos que aceitam `hookSpecificOutput`.
+
+### Changed
+
+- Permissoes normalizadas para `0755` nos seis arquivos Python com shebang que estavam `0644` (`brain_drift_check_hook.py`, `brain_rebuild.py`, `derive_dag.py`, `generate_image.py`, `render_init.py`, `antigravity_hook_adapter.py`). Nao-causal sob `python3 <path>`, mas era divergencia de higiene entre irmaos.
+
+### Design
+
+- **Eco sanitizado, nao eco cru.** O hook poderia devolver `hook_event_name` verbatim. Preferiu-se restringir ao par de eventos que ele serve, com fallback: um wiring futuro (ou um adapter) que o invoque sob outro nome reproduziria exatamente a falha que este campo existe para evitar. O mesmo criterio governa os adapters — nenhum caminho pode emitir valor fora do enum do host.
+- **Implementar o debounce em vez de remover a constante morta.** Remover consertaria a mentira do docstring e manteria o ruido por turno. A condicao de drift e persistente por natureza; o comportamento util e alertar na mudanca de **natureza**, nao de magnitude, e lembrar periodicamente.
+- **A emissao de SessionEnd nao foi apagada, foi condicionada.** Apagar quebraria o flush multi-provider, que e o unico consumidor real. O marcador `adapter_reemit` separa o wire-format interno (adapter↔hook) do contrato externo (hook↔host) — e o skew de instalacao parcial degrada para perda do lembrete de flush, com heartbeat e estado preservados.
+
+### Counts
+
+92 agentes, 121 skills, 92 schemas, 83 templates, 88 migracoes.
+
+**Affects materialized projects: NAO** — os hooks vivem no plugin; nenhum artefato de projeto muda. Migracao de continuidade: `migrations/v1.71.0-to-v1.72.0.md`.
+
+---
+
 ## [1.71.0] - 2026-07-29
 
 **Graph Integrity 360 — a mesma classe de bug que a v1.69.0 fechou para os nodes `core:` seguia de pe em todo o resto do motor, e o maior contrato morto do plugin ganha produtor.** Auditoria adversarial do subsistema de grafo encontrou quatro bugs reais, todos silenciosos, e uma lacuna de teste que explica por que nenhum deles foi visto: **a v1.69.0 embarcou a canonizacao track-aware sem nenhuma cobertura de regressao** — a fixture era trunk-only, sem um unico diretorio `briefing/branches/`, e o `--self-test` nao asseverava nenhum dos comportamentos novos. Os bugs: (1) `track`/`branch_slug` de nodes e edges nao-`core:` eram carimbados com a track **da sessao** em vez de derivados do **caminho do artefato**, o que anulava na pratica o filtro de contadores por track da v1.58.0; (2) `node_id` colidia entre trunk e branch — a lente da branch e sua gemea de trunk resolviam para a mesma chave e o trunk **sobrescrevia** a branch, que simplesmente **nao existia** no `node_index`, com edges de node id nulo; (3) a costura da propria v1.69.0 — o hook carimbava a versao pela track **ativa** enquanto o motor comparava pelo **anchor**, fabricando drift num sentido e mascarando no outro; (4) o Stop-hook de drift era track-blind e lia o bloco errado do metadata, disparando `counter_drift` a cada turno em projeto multi-track, logo apos um rebuild limpo. Mais o contrato morto: **`canonical_divergences_index`** — declarado no schema, semeado no template, lido por cerca de trinta consumidores e **sem produtor desde a v1.34.0**.

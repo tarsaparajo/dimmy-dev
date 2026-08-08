@@ -33,13 +33,27 @@ o hook e no-op silencioso.
 
 Contrato dos eventos (claude-code):
 - Input via stdin: JSON com `session_id`, `hook_event_name`, `cwd` (opcional).
-- Output via stdout: JSON com `hookSpecificOutput.additionalContext` (opcional).
+- Output via stdout (opcional): JSON no formato
+  `{"hookSpecificOutput": {"hookEventName": "Stop"|"SubagentStop",
+    "additionalContext": "..."}}`.
+  **`hookEventName` e OBRIGATORIO.** O host trata `hookSpecificOutput` como um
+  union DISCRIMINADO POR EVENTO; sem o discriminante a saida INTEIRA e
+  rejeitada na validacao de schema e o erro e impresso no chat (o
+  `additionalContext` e descartado junto). O JSON fica sintaticamente valido e
+  semanticamente invalido — nenhuma protecao do hook dispara, porque ele sai
+  com exit 0.
+  Eventos que aceitam `hookSpecificOutput`: PreToolUse, UserPromptSubmit,
+  PostToolUse, PostToolBatch, Stop, SubagentStop. **SessionEnd NAO aceita.**
 
 Design de robustez:
 - Nunca lanca (qualquer excecao vira no-op silencioso — um hook nao deve
   quebrar o fluxo do assistente).
-- Debounce por sessao via /tmp para nao repetir o mesmo alerta a cada Stop
-  dentro da mesma sessao (so alerta 1x por sessao, ou quando o drift muda).
+- Debounce por sessao via /tmp, chaveado pelo CONJUNTO DE CLASSES de drift
+  ativas (nao pelo texto do alerta): alerta quando o drift aparece, re-alerta
+  quando uma classe NOVA surge, e volta a lembrar apos `DEBOUNCE_TTL_SECONDS`
+  enquanto o drift persistir. Variacao de contador dentro das mesmas classes
+  NAO re-alerta — a sugestao (`/brain-map rebuild`) e identica em qualquer
+  magnitude, entao repetir por variacao numerica so produz ruido por turno.
 - Usa `sqlite3` stdlib (sempre disponivel). Sem PyYAML — parse minimo do
   metadata via regex.
 """
@@ -48,8 +62,20 @@ import os
 import re
 import sqlite3
 import sys
+import time
 
 DEBOUNCE_TTL_SECONDS = 3600  # nao repetir o mesmo alerta dentro de 1h/sessao
+
+# Eventos do claude-code que aceitam `hookSpecificOutput` (union discriminado
+# por evento). Espelho do enum do host — SessionEnd/SessionStart NAO constam.
+HOOKSPECIFIC_EVENTS = frozenset({
+    "PreToolUse", "UserPromptSubmit", "PostToolUse", "PostToolBatch",
+    "Stop", "SubagentStop",
+})
+
+# Eventos sob os quais ESTE hook e legitimamente invocado (hooks.json registra
+# apenas Stop; SubagentStop e o irmao semantico de fim-de-turno).
+_OWN_EVENTS = ("Stop", "SubagentStop")
 
 
 def _read_stdin_json():
@@ -287,25 +313,51 @@ def _derive_from_db(db_path, track_type="trunk", branch_slug=None):
     return res
 
 
-def _debounce_key(session_id, payload):
-    """Fingerprint do alerta — so re-emite se mudar dentro da sessao."""
-    return f"{session_id}:{payload}"
+def _debounce_state_path(session_id):
+    return f"/tmp/dimmy-dev-drift-{session_id}.txt"
 
 
-def _debounced(session_id, payload):
-    """True se este alerta ja foi emitido para esta sessao (mesmo conteudo)."""
+def _debounced(session_id, classes):
+    """True se este alerta deve ser SUPRIMIDO nesta sessao.
+
+    Chaveado pelo CONJUNTO DE CLASSES de drift ativas, nao pelo texto do
+    alerta. Ate a v1.71.0 a fingerprint era o payload inteiro: como o payload
+    carrega contadores, qualquer variacao numerica furava o debounce e o alerta
+    reaparecia a cada turno enquanto o drift persistisse (e drift costuma
+    persistir — e por isso que ele foi reportado). A constante
+    `DEBOUNCE_TTL_SECONDS` existia desde a v1.34.0 e nunca era lida.
+
+    Regra: suprime enquanto (a) o conjunto de classes for o MESMO e (b) o
+    ultimo alerta tiver menos de `DEBOUNCE_TTL_SECONDS`. Classe nova re-alerta
+    na hora (informacao nova); TTL vencido re-alerta como lembrete.
+    """
     if not session_id:
         return False
-    p = f"/tmp/dimmy-dev-drift-{session_id}.txt"
-    key = _debounce_key(session_id, payload)
+    p = _debounce_state_path(session_id)
+    now = time.time()
+    key = sorted(classes)
+    prev = None
     try:
         if os.path.exists(p):
             with open(p, encoding="utf-8") as f:
-                if f.read().strip() == key:
-                    return True
+                raw = f.read()
+            try:
+                prev = json.loads(raw or "{}")
+            except ValueError:
+                # Formato legado (texto plano, pre-v1.72.0): tratado como
+                # AUSENTE e migrado abaixo. O parse falho nao pode abortar a
+                # funcao — se abortasse, o estado nunca seria reescrito e o
+                # debounce jamais engataria (o alerta voltaria a cada turno,
+                # que e exatamente o defeito que este bloco existe para curar).
+                prev = None
+        if (isinstance(prev, dict)
+                and prev.get("classes") == key
+                and (now - float(prev.get("emitted_at") or 0))
+                < DEBOUNCE_TTL_SECONDS):
+            return True
         with open(p, "w", encoding="utf-8") as f:
-            f.write(key)
-    except OSError:
+            json.dump({"classes": key, "emitted_at": now}, f)
+    except (OSError, ValueError, TypeError):
         return False
     return False
 
@@ -373,8 +425,19 @@ def main():
             f"(quais artefatos, magnitude e acao sugerida).")
     payload = " | ".join(parts)
 
-    if _debounced(session_id, payload):
-        return  # ja alertado nesta sessao com o mesmo conteudo
+    # Classes ATIVAS de drift — a chave do debounce. O texto do alerta carrega
+    # contadores e muda a cada rebuild parcial; o CONJUNTO de classes so muda
+    # quando ha informacao nova para o operador.
+    classes = [name for name, active in (
+        ("counter_drift", bool(drift_lines)),
+        ("broken", broken > 0),
+        ("section_drift", section_drift > 0),
+        ("stale", stale > 0),
+        ("core_drift", core_drift > 0),
+    ) if active]
+
+    if _debounced(session_id, classes):
+        return  # mesmas classes dentro do TTL -> silencio
 
     msg = (
         "[dimmy-dev hook | drift-check] Estado do grafo do Brain com divergencia detectada:\n"
@@ -387,11 +450,205 @@ def main():
           "no briefing, via `/radar`.)"
     )
 
-    out = {"hookSpecificOutput": {"additionalContext": msg}}
+    # `hookEventName` e OBRIGATORIO — o host discrimina o union por ele e
+    # rejeita a saida inteira sem o campo. Ecoamos o evento recebido apenas
+    # quando ele e um dos que ESTE hook serve; qualquer outro valor cairia fora
+    # do enum do host e reproduziria exatamente a rejeicao que o campo existe
+    # para evitar.
+    evt = data.get("hook_event_name")
+    out = {"hookSpecificOutput": {
+        "hookEventName": evt if evt in _OWN_EVENTS else "Stop",
+        "additionalContext": msg,
+    }}
     sys.stdout.write(json.dumps(out))
 
 
+# ---------------------------------------------------------------------------
+# Self-test (--self-test) — contrato de ENVELOPE + debounce por classes.
+#
+# Existe porque a violacao do contrato de envelope e SILENCIOSA do lado do hook
+# (ele sai com exit 0 mesmo emitindo JSON invalido); a rejeicao so acontece no
+# validador do host. Um hook sem este assert nao tem como saber que quebrou.
+# ---------------------------------------------------------------------------
+
+def _assert_envelope(raw_stdout, expected_event, ctx):
+    """Valida a saida de um hook contra o contrato de envelope do host.
+
+    stdout vazio e saida LEGAL (no-op). Havendo JSON com `hookSpecificOutput`:
+    `hookEventName` presente, dentro de `HOOKSPECIFIC_EVENTS`, e igual ao
+    evento esperado.
+    """
+    if not (raw_stdout or "").strip():
+        return
+    obj = json.loads(raw_stdout)
+    hso = obj.get("hookSpecificOutput")
+    assert isinstance(hso, dict), f"{ctx}: hookSpecificOutput ausente/invalido"
+    evt = hso.get("hookEventName")
+    assert evt, (f"{ctx}: hookEventName AUSENTE — o host rejeita a saida "
+                 f"INTEIRA e descarta o additionalContext")
+    assert evt in HOOKSPECIFIC_EVENTS, \
+        f"{ctx}: hookEventName={evt!r} fora do enum de eventos do host"
+    assert evt == expected_event, \
+        f"{ctx}: hookEventName={evt!r}, esperado {expected_event!r}"
+
+
+def _self_test():
+    import shutil
+    import subprocess
+    import tempfile
+
+    root = tempfile.mkdtemp(prefix="dimmy-drift-selftest-")
+    sessions = []
+    failures = []
+
+    def run(proj_dir, payload):
+        if payload.get("session_id"):
+            sessions.append(payload["session_id"])
+        p = subprocess.run(
+            [sys.executable, os.path.abspath(__file__)],
+            input=json.dumps(payload), capture_output=True, text=True,
+            cwd=proj_dir)
+        return p.stdout
+
+    def check(name, fn):
+        try:
+            fn()
+            print(f"  ok   {name}")
+        except AssertionError as e:
+            failures.append(f"{name}: {e}")
+            print(f"  FAIL {name}: {e}")
+
+    try:
+        # Projeto sintetico COM drift: metadata declara 2 slice-specs, o grafo
+        # tem 0 (counter_drift) e ha 1 edge broken.
+        proj = os.path.join(root, "proj")
+        brain = os.path.join(proj, "x-brain")
+        os.makedirs(os.path.join(brain, "_graph"))
+        with open(os.path.join(brain, "metadata.yaml"), "w",
+                  encoding="utf-8") as f:
+            f.write("project_slug: x\n"
+                    "active_track:\n"
+                    "  type: trunk\n"
+                    "  branch_slug: null\n"
+                    "tracks:\n"
+                    "  trunk:\n"
+                    "    sdd_progress:\n"
+                    "      deliveries_spec: 2\n"
+                    "      deliveries_planned: 0\n")
+        db = os.path.join(brain, "_graph", "brain.db")
+        con = sqlite3.connect(db)
+        con.executescript(
+            "CREATE TABLE nodes (node_id TEXT, track TEXT, branch_slug TEXT);"
+            "CREATE TABLE edges (edge_id TEXT, status TEXT, broken_cause TEXT);"
+            "INSERT INTO edges VALUES ('e1','broken','artifact_not_found');")
+        con.commit()
+        con.close()
+
+        # Projeto sintetico SEM .db -> no-op silencioso.
+        proj_nodb = os.path.join(root, "proj-nodb")
+        brain_nodb = os.path.join(proj_nodb, "y-brain")
+        os.makedirs(brain_nodb)
+        with open(os.path.join(brain_nodb, "metadata.yaml"), "w",
+                  encoding="utf-8") as f:
+            f.write("project_slug: y\n")
+
+        sid = f"selftest-{os.path.basename(root)}"
+
+        # (a) evento Stop -> envelope com hookEventName "Stop"
+        def a():
+            out = run(proj, {"session_id": sid + "-a",
+                             "hook_event_name": "Stop", "cwd": proj})
+            assert out.strip(), "(a) esperava alerta de drift, veio vazio"
+            _assert_envelope(out, "Stop", "(a)")
+        check("(a) Stop emite envelope com hookEventName", a)
+
+        # (b) SubagentStop -> eco do evento irmao
+        def b():
+            out = run(proj, {"session_id": sid + "-b",
+                             "hook_event_name": "SubagentStop", "cwd": proj})
+            assert out.strip(), "(b) esperava alerta"
+            _assert_envelope(out, "SubagentStop", "(b)")
+        check("(b) SubagentStop ecoa o evento recebido", b)
+
+        # (c) sem hook_event_name -> fallback "Stop" (nunca ausente)
+        def c():
+            out = run(proj, {"session_id": sid + "-c", "cwd": proj})
+            assert out.strip(), "(c) esperava alerta"
+            _assert_envelope(out, "Stop", "(c)")
+        check("(c) evento ausente cai no fallback Stop", c)
+
+        # (d) 2a chamada, mesma sessao e mesmas classes -> silencio (debounce)
+        def d():
+            out = run(proj, {"session_id": sid + "-a",
+                             "hook_event_name": "Stop", "cwd": proj})
+            assert not out.strip(), \
+                "(d) esperava silencio por debounce, veio alerta"
+        check("(d) mesmas classes dentro do TTL sao suprimidas", d)
+
+        # (e) classe NOVA (stale) na mesma sessao -> re-alerta na hora
+        def e():
+            con2 = sqlite3.connect(db)
+            con2.execute("INSERT INTO edges VALUES ('e2','stale',NULL);")
+            con2.commit()
+            con2.close()
+            out = run(proj, {"session_id": sid + "-a",
+                             "hook_event_name": "Stop", "cwd": proj})
+            assert out.strip(), "(e) classe nova deveria re-alertar"
+            _assert_envelope(out, "Stop", "(e)")
+        check("(e) classe de drift nova re-alerta imediatamente", e)
+
+        # (f) TTL vencido -> re-alerta como lembrete
+        def f_():
+            p = _debounce_state_path(sid + "-a")
+            with open(p, encoding="utf-8") as fh:
+                st = json.load(fh)
+            st["emitted_at"] = time.time() - (DEBOUNCE_TTL_SECONDS + 1)
+            with open(p, "w", encoding="utf-8") as fh:
+                json.dump(st, fh)
+            out = run(proj, {"session_id": sid + "-a",
+                             "hook_event_name": "Stop", "cwd": proj})
+            assert out.strip(), "(f) TTL vencido deveria re-alertar"
+            _assert_envelope(out, "Stop", "(f)")
+        check("(f) TTL vencido re-alerta como lembrete", f_)
+
+        # (g) formato legado (texto plano) e tratado como ausente, sem crash
+        def g():
+            p = _debounce_state_path(sid + "-g")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write("legado:texto-plano-pre-v1.72.0")
+            out = run(proj, {"session_id": sid + "-g",
+                             "hook_event_name": "Stop", "cwd": proj})
+            assert out.strip(), "(g) estado legado deveria re-emitir 1x"
+            _assert_envelope(out, "Stop", "(g)")
+            with open(p, encoding="utf-8") as fh:
+                json.load(fh)  # migrou para JSON
+        check("(g) estado legado migra sem quebrar", g)
+
+        # (h) projeto sem brain.db -> no-op silencioso
+        def h():
+            out = run(proj_nodb, {"session_id": sid + "-h",
+                                  "hook_event_name": "Stop", "cwd": proj_nodb})
+            assert not out.strip(), "(h) sem .db deveria ser no-op"
+        check("(h) projeto sem brain.db e no-op", h)
+
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+        for s in set(sessions):
+            try:
+                os.remove(_debounce_state_path(s))
+            except OSError:
+                pass
+
+    if failures:
+        print(f"\nself-test: {len(failures)} FALHA(S)")
+        return 1
+    print("\nself-test: OK")
+    return 0
+
+
 if __name__ == "__main__":
+    if "--self-test" in sys.argv:
+        sys.exit(_self_test())
     try:
         main()
     except Exception:

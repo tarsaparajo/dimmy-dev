@@ -37,7 +37,16 @@ ou consolidado).
 Contrato dos eventos (claude-code):
 - Input via stdin: JSON com `tool_input`, `tool_response`, `session_id`,
   `hook_event_name` (em SessionEnd vem null para tool_input).
-- Output via stdout: JSON com `hookSpecificOutput.additionalContext` (opcional).
+- Output via stdout (opcional): JSON no formato
+  `{"hookSpecificOutput": {"hookEventName": "<evento>",
+    "additionalContext": "..."}}`.
+  **`hookEventName` e OBRIGATORIO.** O host trata `hookSpecificOutput` como um
+  union DISCRIMINADO POR EVENTO; sem o discriminante — ou com um valor fora do
+  enum — a saida INTEIRA e rejeitada na validacao e o erro e impresso no chat.
+  Eventos que aceitam `hookSpecificOutput`: PreToolUse, UserPromptSubmit,
+  PostToolUse, PostToolBatch, Stop, SubagentStop. **SessionEnd NAO aceita** —
+  ver `handle_session_end` para o unico caso em que este hook ainda emite sob
+  esse nome (wire-format interno adapter<->hook, que nunca chega ao validador).
 
 Heartbeat de sessao concorrente (v1.3.1+, fechando G1/G5/G6 do protocolo):
 
@@ -1631,7 +1640,27 @@ def handle_post_tool_use(payload: dict, session_id: str) -> int:
     return 0
 
 
-def handle_session_end(session_id: str) -> int:
+def handle_session_end(session_id: str, adapter_reemit: bool = False) -> int:
+    """Flush consolidado do reverse-link no encerramento.
+
+    Dois consumidores, com contratos de saida DIFERENTES:
+
+    1. **Claude Code direto** (`hooks.json` registra este hook em SessionEnd):
+       o evento NAO aceita `hookSpecificOutput` e, ainda que aceitasse, nao ha
+       assistente vivo para ler o `additionalContext` — a instrucao ja era
+       perdida. Emitir o envelope so produzia rejeicao de schema no chat. Desde
+       a v1.72.0 nao emitimos nada aqui: o gap continua coberto pela instrucao
+       IMEDIATA de cada path novo no PostToolUse e pelo alerta de drift do Stop.
+    2. **Adapters Codex/Antigravity** (`adapter_reemit=True`): eles invocam
+       este hook com `hook_event_name='SessionEnd'` dentro do Stop DELES (fim
+       de TURNO, com assistente vivo), colhem o `additionalContext` do stdout e
+       re-envelopam sob o evento do proprio host. Esse stdout e wire-format
+       interno adapter<->hook e nunca chega ao validador — por isso a emissao
+       permanece, condicionada ao marcador.
+
+    Os efeitos colaterais (finalizacao do heartbeat e limpeza de estado) rodam
+    nos DOIS casos: eles nao dependem da emissao.
+    """
     state = load_state(session_id)
     paths_map = state.get("paths") or {}
 
@@ -1665,12 +1694,18 @@ def handle_session_end(session_id: str) -> int:
         return 0
 
     instruction = build_consolidated_instruction(distinct_paths, reason="session-end-flush", track=track)
-    emit({
-        "hookSpecificOutput": {
-            "hookEventName": "SessionEnd",
-            "additionalContext": instruction,
-        }
-    })
+    if adapter_reemit:
+        # Wire-format INTERNO adapter<->hook: o adapter le este stdout e
+        # re-envelopa sob um evento legal do host dele. Nao passa pelo
+        # validador do Claude Code.
+        emit({
+            "hookSpecificOutput": {
+                "hookEventName": "SessionEnd",
+                "additionalContext": instruction,
+            }
+        })
+    # Invocacao DIRETA (Claude Code SessionEnd): nenhum `hookSpecificOutput` —
+    # o evento esta fora do union do host e nao ha assistente para ler.
     clear_state(session_id)
     return 0
 
@@ -1689,11 +1724,153 @@ def main() -> int:
     event_name = payload.get("hook_event_name") or ""
 
     if event_name == "SessionEnd":
-        return handle_session_end(session_id)
+        # `adapter_reemit` e posto pelos adapters Codex/Antigravity, que
+        # re-envelopam a saida sob o evento do proprio host (ver docstring de
+        # handle_session_end). Ausente = invocacao direta do Claude Code.
+        return handle_session_end(
+            session_id, adapter_reemit=bool(payload.get("adapter_reemit")))
 
     # Default: PostToolUse (compatibilidade com chamada sem hook_event_name).
     return handle_post_tool_use(payload, session_id)
 
 
+# ---------------------------------------------------------------------------
+# Self-test (--self-test) — contrato de ENVELOPE dos emitidos.
+#
+# Existe porque a violacao do contrato e SILENCIOSA do lado do hook (ele sai com
+# exit 0 mesmo emitindo um envelope que o host rejeita inteiro); a falha so
+# aparece no validador do host, ja no chat do operador.
+# ---------------------------------------------------------------------------
+
+# Eventos que aceitam `hookSpecificOutput` (union discriminado por evento).
+# Espelho do enum do host — SessionEnd/SessionStart NAO constam.
+HOOKSPECIFIC_EVENTS = frozenset({
+    "PreToolUse", "UserPromptSubmit", "PostToolUse", "PostToolBatch",
+    "Stop", "SubagentStop",
+})
+
+
+def _assert_envelope(raw_stdout: str, expected_event: str, ctx: str) -> None:
+    """stdout vazio e legal (no-op); havendo envelope, o discriminante e exigido."""
+    if not (raw_stdout or "").strip():
+        return
+    obj = json.loads(raw_stdout)
+    hso = obj.get("hookSpecificOutput")
+    assert isinstance(hso, dict), f"{ctx}: hookSpecificOutput ausente/invalido"
+    evt = hso.get("hookEventName")
+    assert evt, (f"{ctx}: hookEventName AUSENTE — o host rejeita a saida "
+                 f"INTEIRA e descarta o additionalContext")
+    assert evt in HOOKSPECIFIC_EVENTS, \
+        f"{ctx}: hookEventName={evt!r} fora do enum de eventos do host"
+    assert evt == expected_event, \
+        f"{ctx}: hookEventName={evt!r}, esperado {expected_event!r}"
+
+
+def _self_test() -> int:
+    import shutil
+    import subprocess
+
+    root = tempfile.mkdtemp(prefix="dimmy-revlink-selftest-")
+    sessions: list[str] = []
+    failures: list[str] = []
+
+    def run(payload: dict) -> str:
+        if payload.get("session_id"):
+            sessions.append(payload["session_id"])
+        p = subprocess.run(
+            [sys.executable, os.path.abspath(__file__)],
+            input=json.dumps(payload), capture_output=True, text=True)
+        return p.stdout
+
+    def check(name: str, fn) -> None:
+        try:
+            fn()
+            print(f"  ok   {name}")
+        except AssertionError as e:
+            failures.append(f"{name}: {e}")
+            print(f"  FAIL {name}: {e}")
+
+    try:
+        brain = os.path.join(root, "proj", "x-brain")
+        os.makedirs(os.path.join(brain, "modeling", "wave-2"))
+        with open(os.path.join(brain, "metadata.yaml"), "w",
+                  encoding="utf-8") as f:
+            f.write("project_slug: x\n"
+                    "active_track:\n  type: trunk\n  branch_slug: null\n")
+        artifact = os.path.join(brain, "modeling", "wave-2", "lens-01-domain.md")
+        with open(artifact, "w", encoding="utf-8") as f:
+            f.write("---\nid: lens-01-domain\n---\n\n# Lente 01\n")
+
+        sid = f"selftest-{os.path.basename(root)}"
+
+        def seed(session: str) -> str:
+            return run({"session_id": session,
+                        "hook_event_name": "PostToolUse",
+                        "tool_input": {"file_path": artifact}})
+
+        # (a) PostToolUse sobre artefato do Brain -> envelope com discriminante
+        def a():
+            out = seed(sid + "-a")
+            assert out.strip(), "(a) esperava instrucao de reverse-link"
+            _assert_envelope(out, "PostToolUse", "(a)")
+        check("(a) PostToolUse emite envelope com hookEventName", a)
+
+        # (b) SessionEnd DIRETO -> nenhum hookSpecificOutput (evento fora do
+        #     union do host) + estado limpo mesmo assim
+        def b():
+            seed(sid + "-b")
+            out = run({"session_id": sid + "-b",
+                       "hook_event_name": "SessionEnd"})
+            assert "hookSpecificOutput" not in (out or ""), (
+                "(b) SessionEnd direto NAO pode emitir hookSpecificOutput — "
+                "o evento esta fora do union do host")
+            assert not state_file_for(sid + "-b").exists(), \
+                "(b) estado da sessao deveria ter sido limpo"
+        check("(b) SessionEnd direto nao emite envelope", b)
+
+        # (c) SessionEnd com adapter_reemit -> wire-format interno preservado
+        def c():
+            seed(sid + "-c")
+            out = run({"session_id": sid + "-c",
+                       "hook_event_name": "SessionEnd",
+                       "adapter_reemit": True})
+            assert out.strip(), \
+                "(c) adapters dependem deste flush — nao pode ser vazio"
+            obj = json.loads(out)
+            hso = obj.get("hookSpecificOutput") or {}
+            assert hso.get("additionalContext"), \
+                "(c) additionalContext ausente no flush do adapter"
+            assert hso.get("hookEventName") == "SessionEnd", \
+                "(c) wire-format interno deve carregar o evento de origem"
+        check("(c) SessionEnd com adapter_reemit preserva o flush", c)
+
+        # (d) path fora do Brain -> no-op
+        def d():
+            outside = os.path.join(root, "fora.md")
+            with open(outside, "w", encoding="utf-8") as f:
+                f.write("# fora do Brain\n")
+            out = run({"session_id": sid + "-d",
+                       "hook_event_name": "PostToolUse",
+                       "tool_input": {"file_path": outside}})
+            assert not out.strip(), "(d) path fora do Brain deveria ser no-op"
+        check("(d) path fora do Brain e no-op", d)
+
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+        for s in set(sessions):
+            try:
+                state_file_for(s).unlink()
+            except OSError:
+                pass
+
+    if failures:
+        print(f"\nself-test: {len(failures)} FALHA(S)")
+        return 1
+    print("\nself-test: OK")
+    return 0
+
+
 if __name__ == "__main__":
+    if "--self-test" in sys.argv:
+        sys.exit(_self_test())
     sys.exit(main())
