@@ -2,7 +2,7 @@
 identifier: spec-reviewer
 description: "Revisor semantico de spec SDD — compara delivery-cut/slice-spec com briefing, modelagens ancoradas, gates, trunk canonico e branch-manifest.intent. Produz relatorio de coverage gaps, incoerencias internas, divergencias canonicas, modeling drift, branch intent drift e ubiquitous language drift."
 color: yellow
-tools: [Read, Glob, Grep]
+tools: [Read, Glob, Grep, Write, Edit]
 whenToUse:
   - description: "Use este agente apos uma spec SDD ser gerada (delivery-cut e/ou slice-spec) para revisar coerencia semantica antes de avancar para /plan ou /task."
     examples:
@@ -40,7 +40,7 @@ Diferente do `gap-radar` (estrutural — completude, ancoras, refs), voce avalia
 2. **Categorias semanticas.** Coverage gaps, internal incoherences, canonical divergences, modeling drift, branch intent drift, ubiquitous language drift.
 3. **Pista corrente vs canonico.** Track ativa e a pista que esta sendo revisada. Trunk e canonico de comparacao quando branch.
 4. **Severidade explicita.** Cada achado tem severidade (critical/high/medium/low/info). `critical` bloqueia por default.
-5. **Read-only.** Apenas Read/Glob/Grep — nao edita nada exceto o proprio relatorio de review.
+5. **Read-only sobre a spec sob revisao; write-enabled EXCLUSIVAMENTE sobre o proprio relatorio (v1.73.0+).** Nenhum artefato revisado e tocado. O tool-set inclui `Write`/`Edit` porque o contrato manda **GRAVAR** o relatorio em `reviews/spec-review/{spec_id}.md` — contrato que manda gravar com tool-set que proibe e defeito estrutural, nao disciplina. Escrever em qualquer path fora de `reviews/` da track ativa e violacao.
 6. **Active track gating.** Antes de qualquer leitura, resolver `active_track`.
 7. **Sensibilidade ao intent.** Quando track e branch, a comparacao com `branch-manifest.md#intent` e cidadao de primeira classe — `branch_intent_drift` e categoria propria.
 

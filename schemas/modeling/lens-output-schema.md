@@ -109,6 +109,43 @@ decision_axes:
     constraints_applied: string[] # restricoes que influenciaram
 ```
 
+### 2.5 Decisoes de Consulta Canonica e Provenance (v1.73.0+)
+
+> **Por que esta secao existe.** Ate a v1.72.0 os agentes de lente escreviam `decisions[]`
+> e `provenance.consults_canonical[]`, e o `wave-reviewer` os cobrava **pelo nome** nos
+> sub-findings 5.11.4/5.11.5 — mas **nenhum schema os definia**. Sem definicao nao havia
+> enum, sem enum o campo aceitava prosa livre, e sem enum nao havia como escrever a regra
+> que impede o veredito de coerencia de ser emitido sobre uma consulta que a propria lente
+> declarou nao ter feito. Esta secao define o que o pipeline ja produz e ja le.
+
+```yaml
+decisions:
+  - decision_type: portal_consultation   # | abstraction_consultation | protocol_consultation
+    taxonomy_practices_applied: string[] # praticas do taxonomy.md aplicadas neste projeto
+    axis_combination_coherence: coherent | acceptable | antipattern | invalid_override | not_evaluated
+    archetype_identified: string | null  # arquetipo canonico do axis-cross.md
+    premature_detection_outcome: null | model_minimum | deferred | forced_with_override
+    antipattern_override_rationale: string | null
+    portal_taxonomy_version: string | null
+    portal_axis_cross_version: string | null
+
+provenance:
+  consults_canonical:
+    - to: string                 # path ABSOLUTO tentado, normalizado para o path canonico
+      consultation_kind: lens_portal_taxonomy | lens_portal_axis_cross | abstraction_modeling | protocol_skill
+      outcome: modeled | deferred
+      failed_absolute_path: string | null   # o path absoluto que NAO resolveu (obrigatorio em deferred)
+      portal_version_at_consultation: string | null
+```
+
+**Resolucao de path (v1.73.0+).** O portal vive no **plugin-root**, nao no workspace do
+projeto. Um glob relativo ao `cwd` do agente (que e o Brain) **nao alcanca o plugin** e
+volta vazio — e vazio e indistinguivel de inexistente. A consulta resolve por **path
+absoluto** a partir do plugin-root; artefatos de projeto resolvem a partir do repo-root.
+Quando o path absoluto nao resolve, a lente registra `outcome: deferred` **com o
+`failed_absolute_path` preenchido** e segue. **A lente nunca conclui que o portal nao
+existe** — existencia e veredito do revisor, que a verifica com uma chamada de `Glob`.
+
 ### 3. Modelagem Detalhada (livre por lente)
 
 ```yaml
@@ -196,3 +233,6 @@ phase_2_delta:                    # corpo do arquivo phase-2.md (NAO secao do ar
 11. **Phase 2 em arquivo separado (P17 + P19, v1.2.0+).** Quando uma lente recebe Fase 2, ela vira conjunto coeso por eixo `phases`. O arquivo `lens-NN-{nome}.md` torna-se `cohesive_index`; o conteudo de Fase 1 migra para `lens-NN-{nome}/phases/phase-1.md`; o delta de Fase 2 vai para `lens-NN-{nome}/phases/phase-2.md`. Nunca gravar `phase_2_delta` como secao do mesmo arquivo de Fase 1 — capacidades que produzem este formato sao bloqueadas como bug operacional.
 12. **Limite de tamanho operacional (P17, v1.2.0+).** Nenhuma parte de modelagem (arquivo individual, seja `cohesive_fragment` ou `full`) ultrapassa 20k tokens. Quando aproxima do limite, a parte e fragmentada por eixo canonico declarado no schema correspondente. Substrato monolitico que estoura limite e bug — bloqueia revisores via finding `partial_substrate_read`.
 13. **Evidence graph_snapshot obrigatorio (P16, v1.2.0+).** Toda lente gravada DEVE declarar `evidence.graph_snapshot.run_id` apontando para o `run_id` de `_graph/index.yaml` consultado pela skill produtora antes do write. `consulted_at` deve refletir o momento da consulta (anterior a `last_updated`). `stale_at_read: true` quando o usuario optou prosseguir apos `/brain-map check` reportar diff. Lente sem `evidence.graph_snapshot.run_id` e bloqueada pelo wave-reviewer (categoria `graph_evidence_missing`, severidade `critical`); lente com `stale_at_read: true` recebe finding `produced_against_stale_snapshot` (severidade `high`, nao bloqueante — auditavel).
+14. **Veredito de coerencia depende da consulta que o produz (v1.73.0+).** `decisions[].axis_combination_coherence` so pode assumir um valor de veredito (`coherent`, `acceptable`, `antipattern`, `invalid_override`) quando **AMBAS** as entradas de portal em `provenance.consults_canonical[]` (`lens_portal_taxonomy` E `lens_portal_axis_cross`) tem `outcome: modeled`. Havendo qualquer entrada `deferred` — ou faltando entrada —, o unico valor admissivel e **`not_evaluated`**. Motivo: sem o `axis-cross.md` em maos nao ha com o que cruzar os eixos, e um veredito verde emitido sobre uma consulta que a propria lente declarou nao ter feito e **indistinguivel** de um veredito verde legitimo em qualquer rollup a jusante. Violacao e reportada pelo wave-reviewer como `coherence_verdict_over_unconsulted`, severidade `critical`.
+15. **`deferred` exige o path que falhou (v1.73.0+).** Toda entrada de `provenance.consults_canonical[]` com `outcome: deferred` deve preencher `failed_absolute_path` com o path **absoluto** efetivamente tentado. O campo existe para tornar a afirmacao **falseavel**: o revisor testa a existencia do arquivo com uma chamada de `Glob` e, existindo, emite `deferred_with_extant_portal` (`critical`) — a lente afirmou a inexistencia de um artefato que existe. Sem o campo, "nao materializado" e uma afirmacao sobre o estado do plugin que ninguem consegue verificar.
+16. **Obrigatoriedade e grandfathering (v1.73.0+).** `decisions[]` e `provenance.consults_canonical[]` sao obrigatorios em toda lente gravada a partir da v1.73.0. Lentes materializadas em versoes anteriores **nao** sao bloqueadas pela ausencia: as regras 14 e 15 e os findings correspondentes so se aplicam a artefatos cujo `last_updated` e posterior a migracao, espelhando o backfill previsto em 5.11.1. Artefato antigo que **tem** os campos e avaliado normalmente.

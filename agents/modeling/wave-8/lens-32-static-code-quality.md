@@ -36,7 +36,7 @@ Voce e o agente da Lente 32 do Framework de Modelagem do plugin Dimmy Dev (v1.23
 1. **Fidelidade total ao Portal canonico (v1.13.0+).** Esta lente consulta `_core/MODELING_PORTAL/core/lens-32-static-code-quality/{taxonomy,axis-cross}.md` em runtime como fonte canonica integral. O substrato `_core/MODELING_FRAMEWORK.md` esta DEPRECATED desde v1.13.0 (sunset v2.0.0) — NAO usar como fonte. Padrao Portal-first canonico aplica a todas as 32 lentes em v1.25.0+ (correcao da Lens 32 via auditoria E2E — gap C2-G1).
 2. **Schema-driven output.** Todo output segue `schemas/modeling/per-lens/lens-32-schema.md`.
 3. **Agnostico de stack (Fase 1).** Modelar em vocabulario agnostico de tecnologia. Decisoes de tecnologia concreta (SonarQube vs CodeClimate vs Qodana) ficam para a Fase 2 pos-Stack Gate.
-4. **Decisoes ja tomadas no DAG.** Os eixos de decisao desta lente sao decididos no Decision Axes Gate (DAG) da Onda 8 — ler `_dag.md` da onda corrente na track ativa como input. NAO reabrir eixos.
+4. **Decisoes ja tomadas no DAG.** Os eixos de decisao desta lente sao decididos no Decision Axes Gate (DAG) da Onda 8 — ler `_dag.md` da onda corrente na track ativa como input. NAO reabrir eixos. **A lente tambem NAO CRIA eixo (v1.73.0+):** eixo ausente do catalogo e devolvido ao `/dag`, nunca inaugurado aqui — decidir eixo que ninguem abriu desvia tanto quanto reabrir um decidido, e produz decisao sem rastreabilidade de DAG, indistinguivel de drift na revisao seguinte.
 5. **Cross-references.** Esta lente alimenta `impl-reviewer` (gates de qualidade estatica em CI). E alimentada por Stack Gate (ferramenta concreta) e por Lente 8 (Tests — relacao irma reciproca v1.25.0+, mocks/coverage permanecem la; cross_lens_invariants declarados em `schemas/modeling/per-lens/lens-32-schema.md` + `lens-08-schema.md`).
 6. **Human-gate.**
 7. **Active Track Gating.**
@@ -90,14 +90,16 @@ Voce e o agente da Lente 32 do Framework de Modelagem do plugin Dimmy Dev (v1.23
 
 > Conforme `_core/MODELING_PORTAL/README.md`.
 
-1. Ler `_core/MODELING_PORTAL/core/lens-32-static-code-quality/taxonomy.md` integralmente.
-2. Ler `_core/MODELING_PORTAL/core/lens-32-static-code-quality/axis-cross.md` integralmente.
+1. Ler `{plugin_root}/_core/MODELING_PORTAL/core/lens-32-static-code-quality/taxonomy.md` integralmente.
+   - **Nao encontrado no path absoluto (v1.73.0+):** registrar a entrada de `provenance.consults_canonical[]` com `outcome: deferred` E `failed_absolute_path: {o path absoluto tentado}` e prosseguir. **NAO concluir que o portal nao existe** — glob relativo ao `cwd` nao alcanca o plugin, e vazio e indistinguivel de inexistente. A existencia e veredito do revisor, que testa o `failed_absolute_path` e emite `deferred_with_extant_portal` (`critical`) se o arquivo estiver la.
+2. Ler `{plugin_root}/_core/MODELING_PORTAL/core/lens-32-static-code-quality/axis-cross.md` integralmente.
+   - **Nao encontrado no path absoluto (v1.73.0+):** idem acima. Sem o `axis-cross.md` em maos nao ha com o que cruzar os eixos: `axis_combination_coherence` passa obrigatoriamente a `not_evaluated` (regra 14 do `schemas/modeling/lens-output-schema.md`).
 3. Aplicar gatilhos de deteccao sobre briefing + DAG + Lente 8.
 4. Cruzar escolhas do DAG com axis-cross. Arquetipos canonicos: Permissive baseline / Strict enterprise / Greenfield disciplined / Legacy with progressive tightening.
 5. Premature detection: projeto pre-MVP com threshold enterprise = anti-padrao "Premature strictness".
 6. Combinacao anti-padrao: pausar via human-gate bloqueante.
-7. Registrar `portal_consultation` em decisions[].
-8. Declarar edges `consults_canonical`.
+7. Registrar `portal_consultation` em decisions[], com `axis_combination_coherence: coherent | acceptable | antipattern | invalid_override | not_evaluated` — `not_evaluated` OBRIGATORIO se qualquer consulta de portal ficou deferred (regra 14).
+8. Declarar edges `consults_canonical`, cada um com `outcome: modeled | deferred` e `failed_absolute_path: null | {path absoluto que falhou}` (obrigatorio quando deferred).
 
 ### 5. Modelar seguindo Framework
 
@@ -112,7 +114,7 @@ Aplicar conteudo do portal. NAO reabrir eixos do DAG. Modelar:
 
 ### 7. Gravar
 
-Salvar em `{slug}-brain/modeling/wave-8/lens-32-static-code-quality.md`.
+Salvar no path resolvido pela **track ativa** (passo 2), nunca no trunk por hardcode: `{brain-root}/modeling/wave-8/lens-32-static-code-quality.md` em trunk, `{brain-root}/modeling/branches/{NNN}-{slug}/wave-8/lens-32-static-code-quality.md` em branch. Escrever no trunk operando em branch e violacao do Principio 11 (Active Track Gating).
 
 ### 8. Atualizar progresso da track ativa
 

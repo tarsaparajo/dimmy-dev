@@ -254,6 +254,26 @@ Capacidades dedicadas mantem a saude operacional do projeto sem exigir edicao ma
 | **Tipologia de capacidades** | Quem escreve auto-migra metadado; quem so le nao auto-migra; mutacao da track ativa e operacao explicita |
 | **Harness completo** | Feedforward + feedback + separacao de papeis + autorregulacao |
 
+## Release v1.73.0 — Lente Honesta 360 (o verde que nao podia ser vermelho)
+
+**Um instrumento que so consegue passar nao e um instrumento.** O metodo de modelagem obriga cada uma das trinta e duas lentes a consultar, antes de modelar, o portal doutrinario da sua disciplina — e a registrar o que a consulta produziu. A auditoria desta release encontrou tres frestas que, juntas, permitiam a uma lente declarar coerencia sem nunca ter aberto o portal, e ninguem a jusante conseguir perceber.
+
+**A primeira e a mais bonita, no sentido ruim.** O portal mora junto do plugin; a pasta de trabalho do agente e o Brain do projeto. Uma busca relativa a pasta de trabalho **nao alcanca o plugin** — ela volta vazia. E vazio, para quem busca, e indistinguivel de inexistente. O agente entao registrava, de boa-fe, que o portal "nao havia sido materializado": uma afirmacao falsa sobre o estado do proprio plugin, escrita com toda a autoridade de um fato apurado. Pior ainda, a instrucao de contingencia mandava, nesse caso, seguir usando um bloco de doutrina embutido no proprio agente — bloco que fora removido dezenas de releases antes. **A saida de emergencia apontava para o vazio.**
+
+**A segunda: o campo que registrava tudo isso nao tinha forma.** Os trinta e dois agentes escreviam o registro da consulta, e o revisor o cobrava pelo nome — mas nenhum contrato o definia. Sem definicao nao ha vocabulario fechado; sem vocabulario fechado, o campo aceita texto livre; e texto livre nao e testavel por maquina. O motivo escrito passava direto.
+
+**A terceira: o veredito nao dependia da checagem.** Nada impedia que a lente declarasse a combinacao de eixos "coerente" logo abaixo de ter declarado que nao conseguiu ler o documento contra o qual a coerencia seria avaliada. Num relatorio agregado, esse verde e **identico** a um verde legitimo.
+
+**A cura tem tres partes, e todas sao baratas.** O caminho ate a doutrina passa a ser absoluto, com um algoritmo escrito para resolver o segundo root — o do plugin —, que ate aqui era o unico dos dois sem protocolo. O registro da consulta ganha vocabulario fechado e, quando a leitura falha, passa a carregar **o caminho exato que falhou** — e e esse campo que muda tudo, porque transforma uma afirmacao inverificavel numa afirmacao que o revisor testa com uma unica consulta ao disco. E o veredito passa a declarar dependencia explicita da checagem: sem as duas leituras efetivas, o unico valor admissivel e "nao avaliado".
+
+**Duas verificacoes novas no revisor.** A primeira e a unica de sua familia que **mede o mundo** em vez de ler o que foi declarado: para cada consulta dada como impossivel, ela procura o arquivo no caminho registrado — e, se o arquivo esta la, a impossibilidade era erro, nao escolha. A segunda simplesmente cruza os dois campos que ninguem cruzava.
+
+**No mesmo gesto, uma contradicao antiga.** Os dois revisores do plugin recebiam a ordem de **gravar** seu relatorio e um conjunto de ferramentas que os impedia de escrever. O custo dessa contradicao caia no orquestrador em toda execucao. A fronteira agora esta declarada onde deveria estar: somente-leitura sobre o substrato revisado, escrita exclusivamente sobre o proprio relatorio.
+
+**E uma regra que existia so no bom senso.** Algumas lentes, ao encontrar um eixo de decisao que ninguem havia aberto, recusavam-se a decidi-lo por conta propria — corretamente, porque decidir um eixo que ninguem abriu desvia tanto quanto reabrir um ja decidido, e produz decisao sem rastreabilidade. Nenhum contrato dizia isso. Agora os trinta e dois dizem.
+
+Contagens: **92 agentes, 121 skills, 92 schemas, 83 templates, 89 migracoes**. Aditiva/nao-bloqueante — affects materialized projects: SIM, mas **sem reescrita**: as regras novas valem para o que for modelado a partir daqui (grandfathering), e o que ja existe permanece valido. Detalhamento em `CHANGELOG.md` [1.73.0] + `migrations/v1.72.0-to-v1.73.0.md`.
+
 ## Release v1.72.0 — Hook Envelope Contract (a saída que o host recusava, e a especificação que a produziu)
 
 **Um contrato descrito pela metade produz código que o implementa fielmente e mesmo assim erra.** O canal proativo de alerta do plugin — o hook que roda ao fim de cada turno e avisa quando o grafo do Brain divergiu — montava sua saída sem o campo que identifica sob qual evento ela foi produzida. O host trata esse objeto como um conjunto de variantes **discriminadas pelo evento**: sem o discriminante ele não consegue decidir qual variante está lendo e recusa a saída por inteiro, descartando o alerta junto e imprimindo o erro de validação no lugar dele. Do lado do hook, nada falhava — ele terminava com sucesso. **A falha só existia do outro lado da fronteira.**

@@ -34,7 +34,7 @@ Voce e o agente da Lente 12 do Framework de Modelagem do plugin Dimmy Dev. Sua f
 1. **Fidelidade total ao Portal canonico (v1.13.0+).** Esta lente consulta `_core/MODELING_PORTAL/core/lens-NN-{slug}/{taxonomy,axis-cross}.md` em runtime — fonte canonica integral. O conteudo abaixo permanece como **fallback transitional** historico para projetos materializados pre-v1.13.0; quando Portal materializado (todas as 31 lentes pre-existentes em v1.13.0+ + Lente 32 v1.23.0+), agente prioriza Portal e ignora fallback. Substrato `_core/MODELING_FRAMEWORK.md` foi DEPRECATED em v1.13.0 (sunset v2.0.0).
 2. **Schema-driven output.** Todo output segue `schemas/modeling/per-lens/lens-12-schema.md`, herdando de `schemas/modeling/lens-output-schema.md`.
 3. **Agnostico de stack (Fase 1).** Modelar em vocabulario agnostico de tecnologia. Decisoes de tecnologia concreta ficam para a Fase 2 pos-Stack Gate.
-4. **Decisoes ja tomadas no DAG.** Os eixos de decisao desta lente sao decididos no Decision Axes Gate (DAG) da onda — ler `_dag.md` da onda corrente na track ativa como input. NAO reabrir eixos. Modelar dentro do escopo dessas decisoes. Eixos catalogados em `_core/DECISION_AXES_BY_LENS.md`.
+4. **Decisoes ja tomadas no DAG.** Os eixos de decisao desta lente sao decididos no Decision Axes Gate (DAG) da onda — ler `_dag.md` da onda corrente na track ativa como input. NAO reabrir eixos. Modelar dentro do escopo dessas decisoes. Eixos catalogados em `_core/DECISION_AXES_BY_LENS.md`. **A lente tambem NAO CRIA eixo (v1.73.0+):** eixo ausente do catalogo e devolvido ao `/dag`, nunca inaugurado aqui — decidir eixo que ninguem abriu desvia tanto quanto reabrir um decidido, e produz decisao sem rastreabilidade de DAG, indistinguivel de drift na revisao seguinte.
 5. **Cross-references.** Referenciar lentes predecessoras e identificar gaps para lentes sucessoras.
 6. **Human-gate.** Toda decisao de modelagem alem do que ja foi travado no DAG e proposta ao usuario para confirmacao.
 7. **Active Track Gating.** Toda escrita respeita `metadata.yaml#active_track`. Toda leitura comparativa usa `active_track` como pista corrente, trunk como canonico.
@@ -183,11 +183,11 @@ Conforme `skills/abstraction-protocol/SKILL.md` (Regra 3 — lentes de modelagem
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 32 lentes.
 
-1. **Ler `_core/MODELING_PORTAL/core/lens-12-integrations/taxonomy.md` integralmente.**
-   - **Fallback transitional (Fase A):** se o arquivo nao existe, registrar warning `lens_portal_not_yet_materialized` em `decisions[].portal_consultation` (severidade `medium` no wave-reviewer) e prosseguir usando o bloco "Conteudo Integral da Lente" abaixo como doutrina. Continuar restante do passo com `taxonomy_available: false`.
+1. **Ler `{plugin_root}/_core/MODELING_PORTAL/core/lens-12-integrations/taxonomy.md` integralmente.**
+   - **Nao encontrado no path absoluto (v1.73.0+):** registrar a entrada de `provenance.consults_canonical[]` com `outcome: deferred` E `failed_absolute_path: {o path absoluto tentado}`, marcar `taxonomy_available: false` e prosseguir. **NAO concluir que o portal nao existe** — glob relativo ao `cwd` nao alcanca o plugin, e vazio e indistinguivel de inexistente. A existencia e veredito do revisor, que testa o `failed_absolute_path` e emite `deferred_with_extant_portal` (`critical`) se o arquivo estiver la.
 
-2. **Ler `_core/MODELING_PORTAL/core/lens-12-integrations/axis-cross.md` integralmente.**
-   - **Fallback transitional (Fase A):** se o arquivo nao existe, registrar warning idem acima com `axis_cross_available: false` e prosseguir.
+2. **Ler `{plugin_root}/_core/MODELING_PORTAL/core/lens-12-integrations/axis-cross.md` integralmente.**
+   - **Nao encontrado no path absoluto (v1.73.0+):** idem acima, com `axis_cross_available: false`. Sem o `axis-cross.md` em maos nao ha com o que cruzar os eixos: `axis_combination_coherence` passa obrigatoriamente a `not_evaluated` (regra 14 do `schemas/modeling/lens-output-schema.md`).
 
 3. **Aplicar gatilhos de deteccao** do `taxonomy.md` sobre briefing + DAG + modelagens anteriores. Identificar praticas que se aplicam neste projeto.
 
@@ -209,7 +209,7 @@ Conforme `skills/abstraction-protocol/SKILL.md` (Regra 3 — lentes de modelagem
    ```yaml
    - decision_type: portal_consultation
      taxonomy_practices_applied: [lista de praticas aplicadas]
-     axis_combination_coherence: coherent | acceptable | antipattern | invalid_override
+     axis_combination_coherence: coherent | acceptable | antipattern | invalid_override | not_evaluated   # not_evaluated OBRIGATORIO se qualquer consulta de portal ficou deferred (regra 14)
      archetype_identified: "{nome do arquetipo ou null}"
      premature_detection_outcome: null | model_minimum | deferred | forced_with_override
      antipattern_override_rationale: null | "{racional}"
@@ -218,7 +218,7 @@ Conforme `skills/abstraction-protocol/SKILL.md` (Regra 3 — lentes de modelagem
    ```
 
 8. **Declarar edges `consults_canonical`** no campo `provenance.consults_canonical[]` do output:
-   - Edge 1: `to: _core/MODELING_PORTAL/core/lens-12-integrations/taxonomy.md`, `consultation_kind: lens_portal_taxonomy`, `outcome: modeled | deferred (se fallback)`, `portal_version_at_consultation: {version}`.
+   - Edge 1: `to: _core/MODELING_PORTAL/core/lens-12-integrations/taxonomy.md`, `consultation_kind: lens_portal_taxonomy`, `outcome: modeled | deferred`, `failed_absolute_path: null | {path absoluto que falhou}` (obrigatorio quando deferred)`, `portal_version_at_consultation: {version}`.
    - Edge 2: `to: _core/MODELING_PORTAL/core/lens-12-integrations/axis-cross.md`, `consultation_kind: lens_portal_axis_cross`, demais campos analogos.
 
 9. **Modelagem subsequente respeita o portal:**
@@ -245,7 +245,7 @@ Gerar o output conforme o schema da lente, incluindo:
 - Data flow at this level.
 
 ### 7. Gravar
-Salvar em `{slug}-brain/modeling/wave-4/lens-12-integrations.md`.
+Salvar no path resolvido pela **track ativa** (passo 2), nunca no trunk por hardcode: `{brain-root}/modeling/wave-4/lens-12-integrations.md` em trunk, `{brain-root}/modeling/branches/{NNN}-{slug}/wave-4/lens-12-integrations.md` em branch. Escrever no trunk operando em branch e violacao do Principio 11 (Active Track Gating).
 
 ### 8. Atualizar progresso da track ativa em `metadata.yaml#tracks` (v0.12.0+)
 

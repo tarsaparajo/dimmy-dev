@@ -4,6 +4,51 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.73.0] - 2026-08-08
+
+**Lente Honesta 360 — o veredito de coerencia podia ser verde sobre uma consulta que a propria lente declarou nao ter feito, e nenhum artefato de revisao cruzava os dois campos.** O plugin construiu 32 lentes que consultam um portal doutrinario em runtime, um revisor que audita a consulta e um indice deterministico que a conta. E deixou tres frestas pelas quais um verde escapa sem lastro.
+
+**Fresta 1 — o portal e inalcancavel por construcao.** O portal vive no **plugin-root**; o `cwd` do agente de lente e o **Brain do projeto**. Um `Glob` relativo ao `cwd` procurando `_core/MODELING_PORTAL/...` nao alcanca o plugin: volta vazio. E **vazio e indistinguivel de inexistente** — o agente conclui, de boa-fe, que o portal "nao foi materializado" e segue. Pior: os 31 agentes que carregavam o fallback transitional mandavam, nesse caso, "prosseguir usando o bloco 'Conteudo Integral da Lente' abaixo" — **bloco que foi removido na v1.11.0**. A instrucao de fallback apontava para o vazio havia 62 releases.
+
+**Fresta 2 — o campo nao tinha schema.** `decisions[]` e `provenance.consults_canonical[]` eram escritos pelos 32 agentes e cobrados **pelo nome** pelo `wave-reviewer` (§5.11.4/5.11.5) — e **nenhum schema os definia**. Sem definicao nao ha enum; sem enum, `outcome` aceita prosa livre e o motivo escrito vira uma afirmacao sobre o estado do plugin que ninguem consegue falsear, mas que revisores humanos leem como fato verificado.
+
+**Fresta 3 — o veredito nao declarava dependencia da checagem.** Nada impedia `axis_combination_coherence: coherent` sobre uma consulta `deferred`. Um verde emitido sobre uma checagem que nao aconteceu e, em qualquer rollup a jusante, **indistinguivel** de um verde legitimo.
+
+**A correcao e barata e fecha a classe.** Path absoluto com root declarado; enum fechado com `not_evaluated`; `failed_absolute_path` obrigatorio no `deferred` (o campo que torna a afirmacao **falseavel**); e duas checagens no revisor — uma que **mede o disco** (`Glob` no path que a lente disse ter falhado) e outra que **cruza os dois campos**. O criterio que guiou o desenho: tornar o rigor mais **barato**, nao mais obrigatorio.
+
+### Added
+
+- **`schemas/modeling/lens-output-schema.md` §2.5** define `decisions[]` e `provenance.consults_canonical[]` — o que os 32 agentes ja escreviam e o revisor ja lia, agora com enum: `axis_combination_coherence: coherent | acceptable | antipattern | invalid_override | **not_evaluated**`, `outcome: modeled | deferred`, `consultation_kind`, e o campo novo **`failed_absolute_path`**.
+- **Regras de validacao 14, 15 e 16.** R14: `axis_combination_coherence` so carrega veredito quando AMBAS as consultas tem `outcome: modeled` — qualquer `deferred` obriga `not_evaluated`. R15: todo `deferred` carrega o path absoluto tentado. R16: obrigatoriedade com **grandfathering** — lentes anteriores a esta release nao sao bloqueadas pela ausencia.
+- **`_core/BRAIN_ROOT_RESOLUTION.md` §6.5 — resolucao de `{plugin_root}`**, o segundo root. Ate aqui o protocolo canonico so descrevia como achar o Brain do projeto; o root da doutrina do plugin nao tinha algoritmo escrito, o que e a raiz da fresta 1. Fast-path `CLAUDE_PLUGIN_ROOT`, fallback por ancestor walk ate `.claude-plugin/plugin.json` (o mesmo marcador que o guard dos hooks ja usa), e tres invariantes — sendo a INV-2 a que importa: **ausencia de resultado nunca vira conclusao de inexistencia**.
+- **`wave-reviewer` 5.11.6 `deferred_with_extant_portal`** (`critical`): para cada consulta `deferred`, um `Glob` no `failed_absolute_path`; existindo o arquivo, o `deferred` e **erro reportavel, nao escolha**. `deferred` sem o path tambem e `critical` — sem ele a afirmacao nao e falseavel. E o unico sub-finding de 5.11 que **mede o mundo** em vez de ler o que a lente declarou.
+- **`wave-reviewer` 5.11.7 `coherence_verdict_over_unconsulted`** (`critical`): cruza `axis_combination_coherence` com o `outcome` das duas consultas. Ambas as categorias registradas no enum e no `categories_explained` do `schemas/quality/wave-review-schema.md`.
+- **`templates/brain/lens-output.md`** ganha a secao 2.5 espelhando o schema — o template nao carregava nenhum dos campos que o revisor cobrava.
+
+### Changed
+
+- **Varredura uniforme nos 32 agentes de lente** (aplicada por script deterministico com contagem esperada por regra — divergencia aborta sem escrever nada): (a) leitura do portal por **path absoluto** `{plugin_root}/...`; (b) a instrucao de fallback morta substituida pela regra de `deferred` + `failed_absolute_path`, com a proibicao explicita de concluir inexistencia; (c) enum de coerencia com `not_evaluated`; (d) `outcome` com `failed_absolute_path`; (e) passo de gravacao resolvendo pela **track ativa** em vez do path de trunk hardcoded — 32 de 32 agentes gravavam no trunk por hardcode, contradizendo o proprio passo 2 e o Principio 11; (f) Principio 4 ganha **"a lente NAO CRIA eixo"** — disciplina que tres lentes seguiam por bom senso e que nenhum contrato declarava; um agente menos disciplinado produziria decisao sem rastreabilidade de DAG, indistinguivel de drift na revisao seguinte.
+- **`_core/MODELING_PORTAL/README.md`**: o passo 4.6 canonico passa a declarar a resolucao por path absoluto, a regra do `deferred` falseavel e a obrigatoriedade de `not_evaluated`.
+
+### Fixed
+
+- **Contrato que manda gravar com tool-set que proibe (`wave-reviewer` e `spec-reviewer`).** Ambos declaravam `tools: [Read, Glob, Grep]` enquanto o proprio contrato manda "GRAVE o relatorio" — o custo caia no orquestrador em 100% das execucoes. Os dois agentes e as duas skills (`/wave-review`, `/spec-review`) ganham `Write`/`Edit`, e o Principio 5 passa a declarar a fronteira real: **read-only sobre o substrato revisado, write-enabled exclusivamente sobre o proprio relatorio**.
+
+### Design
+
+- **Definir o que ja existe, nao inventar vocabulario novo.** O enum de `outcome` ficou `modeled | deferred` porque e o que os 32 agentes escrevem e o que o motor projeta — introduzir um terceiro vocabulario no schema recriaria, no ato de corrigir, a divergencia que a release fecha.
+- **A verificacao mede o disco.** 5.11.6 e a unica checagem de portal que nao le uma declaracao: ela testa a afirmacao com um `Glob`. Uma afirmacao de inexistencia sem o path que falhou nao e falseavel — e uma afirmacao nao-falseavel atravessa o pipeline com a mesma autoridade de um fato medido.
+- **Grandfathering em vez de reescrita em massa.** As regras novas valem para lentes gravadas a partir desta release. Reescrever artefatos existentes trocaria um problema real por um risco maior, e a doutrina do plugin ja resolve isso por backfill (o precedente e 5.11.1).
+- **A varredura de 32 arquivos aborta em bloco.** O script declara, por regra, quantos arquivos deve tocar; divergencia nao escreve nada. Extracao de 0 sobre N declarado e **erro**, nunca resultado — a mesma classe que esta release corrige nas lentes.
+
+### Counts
+
+92 agentes, 121 skills, 92 schemas, 83 templates, 89 migracoes.
+
+**Affects materialized projects: SIM** — doc-only, com grandfathering. Nenhum artefato e reescrito. `migrations/v1.72.0-to-v1.73.0.md`.
+
+---
+
 ## [1.72.0] - 2026-08-08
 
 **Hook Envelope Contract — o hook de Stop emitia um envelope que o host rejeitava inteiro, e a rejeicao aparecia como erro no chat do operador a cada turno.** O contrato de saida de hook do claude-code trata `hookSpecificOutput` como um **union DISCRIMINADO POR EVENTO**: `hookEventName` e o discriminante e e obrigatorio em todas as variantes. O `brain_drift_check_hook.py` montava `{"hookSpecificOutput": {"additionalContext": ...}}` — JSON **sintaticamente valido e semanticamente invalido**. Sem o discriminante o host nao consegue tipar o objeto, descarta a saida inteira (o `additionalContext` junto) e imprime `Hook JSON output validation failed` no chat. Nenhuma protecao do hook dispara, porque do lado dele nada falhou: ele sai com exit 0.

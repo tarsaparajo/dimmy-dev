@@ -72,8 +72,24 @@ Adicionado ao fluxo de operacao de cada uma das 32 lentes:
 ```markdown
 ### 4.6. Consulta ao portal canonico da lente (obrigatorio, v1.11.0+)
 
-- **Ler `_core/MODELING_PORTAL/core/lens-{NN}-{slug}/taxonomy.md` integralmente.**
-- **Ler `_core/MODELING_PORTAL/core/lens-{NN}-{slug}/axis-cross.md` integralmente.**
+- **Ler `{plugin_root}/_core/MODELING_PORTAL/core/lens-{NN}-{slug}/taxonomy.md` integralmente.**
+- **Ler `{plugin_root}/_core/MODELING_PORTAL/core/lens-{NN}-{slug}/axis-cross.md` integralmente.**
+
+> **RESOLUCAO DE PATH (v1.73.0+, inviolavel).** O portal vive no **plugin-root**; o `cwd` do
+> agente de lente e o **Brain do projeto**. Um `Glob`/`Read` relativo ao `cwd` **nao alcanca o
+> plugin** e volta vazio — e **vazio e indistinguivel de inexistente**. Toda leitura de portal
+> resolve por **path ABSOLUTO** a partir do plugin-root; artefatos do projeto resolvem por path
+> absoluto a partir do repo-root. **A resolucao dos dois roots e canonica em
+> `_core/BRAIN_ROOT_RESOLUTION.md` §6.5** (`CLAUDE_PLUGIN_ROOT`, com fallback por ancestor
+> walk ate o diretorio que contem `.claude-plugin/plugin.json`).
+>
+> **Nao encontrado no path absoluto** ⇒ registrar `outcome: deferred` **com
+> `failed_absolute_path` preenchido** e prosseguir. A lente **NUNCA conclui que o portal nao
+> existe**: existencia e veredito do revisor, que a testa com um `Glob` no
+> `failed_absolute_path` e emite `deferred_with_extant_portal` (`critical`) se o arquivo
+> estiver la. Uma afirmacao de inexistencia sem o path que falhou nao e falseavel — e uma
+> afirmacao nao-falseavel sobre o estado do plugin atravessa o pipeline inteiro como se fosse
+> fato verificado.
 - **Detectar superficies do projeto** via `metadata.yaml#client_surfaces[]` + `applications`. Para cada superficie tocada por esta lente:
   - **Se existe `_core/MODELING_PORTAL/platforms/{platform}/lens-{NN}/taxonomy.md`**, ler integralmente.
   - **Se existe `_core/MODELING_PORTAL/platforms/{platform}/lens-{NN}/axis-cross.md`**, ler integralmente.
@@ -94,7 +110,11 @@ Adicionado ao fluxo de operacao de cada uma das 32 lentes:
 - **Combinacao anti-padrao ou invalida:** PAUSAR e apresentar ao operador via human-gate bloqueante.
 - **Registrar em `decisions[]` da lente como `portal_consultation`:**
   - `taxonomy_practices_applied: [lista de praticas aplicadas]`
-  - `axis_combination_coherence: coherent | acceptable | antipattern | invalid_override`
+  - `axis_combination_coherence: coherent | acceptable | antipattern | invalid_override | not_evaluated`
+    - **`not_evaluated` e obrigatorio** quando qualquer das duas consultas de portal ficou
+      `deferred` (v1.73.0+). Sem o `axis-cross.md` em maos nao ha com o que cruzar os eixos;
+      emitir veredito ali produz um verde **indistinguivel** de um verde legitimo em todo
+      rollup a jusante. Regra 14 do `schemas/modeling/lens-output-schema.md`.
   - `archetype_identified: {nome do arquetipo}`
   - `platforms_consulted: [core, ou core + lista de platforms]`
   - `stack_refinements_consulted: [lista de stacks refinadas, ou []]` (v1.33.0+)

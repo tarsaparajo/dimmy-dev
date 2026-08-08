@@ -233,6 +233,53 @@ Skills que invocam agentes herdam por delegacao (skill nao precisa duplicar reso
 
 ---
 
+## 6.5 Resolucao de `{plugin_root}` — o segundo root (v1.73.0+)
+
+Todo agente opera sob **dois** roots, e confundi-los produz uma falha silenciosa e
+particularmente cara:
+
+| Root | O que vive la | Como resolve |
+|---|---|---|
+| `{brain-root}` / `{repo-root}` | Substrato do **projeto** (Brain, `core/`, `_strategic/`, `{slug}-app/`) | Secoes 1-4 deste protocolo |
+| `{plugin_root}` | Doutrina do **plugin** (`_core/`, incluindo o MODELING_PORTAL, o ABSTRACTION e o DESIGN_PORTAL) | Esta secao |
+
+**Por que a distincao e load-bearing.** O `cwd` de um agente de modelagem e o Brain do
+projeto. Um `Glob`/`Read` relativo ao `cwd` procurando `_core/MODELING_PORTAL/...`
+**nao alcanca o plugin** — o plugin nao esta debaixo do projeto. O glob volta vazio, e
+**vazio e indistinguivel de "o artefato nao existe"**. O agente entao registra, de boa-fe,
+uma afirmacao falsa sobre o estado do plugin ("portal nao materializado"), que revisores
+humanos leem como fato verificado e que nenhuma checagem falseia.
+
+### Algoritmo
+
+1. **Caminho rapido:** a variavel de ambiente `CLAUDE_PLUGIN_ROOT`, quando disponivel no
+   contexto de execucao (e o mesmo valor que `hooks/hooks.json` usa para invocar os hooks).
+2. **Fallback (ancestor walk):** a partir do path de qualquer artefato conhecido do plugin,
+   subir ate encontrar o diretorio que contem `.claude-plugin/plugin.json` **ou**
+   `.claude-plugin/marketplace.json`. Esse diretorio **e** o plugin root — o mesmo marcador
+   que o guard de plugin dos hooks ja usa para se reconhecer dentro de uma arvore de plugin.
+3. **Resolucao falha:** nao inferir e nao concluir inexistencia. Registrar a tentativa com o
+   **path absoluto** que falhou (ex.: `provenance.consults_canonical[].failed_absolute_path`)
+   e prosseguir em modo degradado declarado.
+
+### Invariantes
+
+- **INV-1.** Leitura de doutrina do plugin resolve por path **ABSOLUTO** a partir de
+  `{plugin_root}`. Glob relativo ao `cwd` para alcancar `_core/` e anti-padrao operacional.
+- **INV-2.** Ausencia de resultado **nunca** vira conclusao de inexistencia. O agente
+  registra `deferred` com o path tentado; a verificacao de existencia e responsabilidade do
+  revisor, que a executa com um `Glob` sobre o path registrado.
+- **INV-3.** Todo campo que registra uma consulta diferida por "nao encontrado" carrega o
+  path absoluto tentado — sem ele a afirmacao nao e falseavel, e uma afirmacao nao-falseavel
+  atravessa o pipeline com a mesma autoridade de um fato medido.
+
+**Consumidores:** os 32 agentes de lente (passo 4.6, via `_core/MODELING_PORTAL/README.md`),
+`abstraction-foresight` e as lentes 01/12/14/15 (passo 4.5, portal de abstracao), os agentes
+do grupo de Design (DESIGN_PORTAL), `wave-reviewer` (findings `deferred_with_extant_portal` e
+`coherence_verdict_over_unconsulted`).
+
+---
+
 ## 7. Roadmap futuro
 
 - v0.16.0+: cache global de brain_root entre sessoes em `~/.claude/projects/<project>/cache.yaml`.

@@ -73,6 +73,43 @@ evidence:
 
 <!-- Para cada eixo recebido do _dag.md desta onda: identificador, escolha registrada no DAG, instanciação concreta na lente -->
 
+## 2.5 Consulta Canonica e Provenance (v1.73.0+)
+
+<!--
+  Registro da consulta obrigatoria ao portal canonico (passo 4.6). Schema:
+  `schemas/modeling/lens-output-schema.md` §2.5 + regras 14-16.
+
+  REGRA 14 — `axis_combination_coherence` so carrega veredito quando AMBAS as
+  consultas tem `outcome: modeled`. Qualquer `deferred` ⇒ `not_evaluated`.
+  REGRA 15 — todo `deferred` carrega `failed_absolute_path` (o path ABSOLUTO
+  tentado). Sem ele a afirmacao de inexistencia nao e falseavel.
+-->
+
+```yaml
+decisions:
+  - decision_type: portal_consultation
+    taxonomy_practices_applied: []
+    axis_combination_coherence: coherent | acceptable | antipattern | invalid_override | not_evaluated
+    archetype_identified: null
+    premature_detection_outcome: null
+    antipattern_override_rationale: null
+    portal_taxonomy_version: null
+    portal_axis_cross_version: null
+
+provenance:
+  consults_canonical:
+    - to: "{plugin_root}/_core/MODELING_PORTAL/core/lens-{NN}-{slug}/taxonomy.md"
+      consultation_kind: lens_portal_taxonomy
+      outcome: modeled
+      failed_absolute_path: null
+      portal_version_at_consultation: null
+    - to: "{plugin_root}/_core/MODELING_PORTAL/core/lens-{NN}-{slug}/axis-cross.md"
+      consultation_kind: lens_portal_axis_cross
+      outcome: modeled
+      failed_absolute_path: null
+      portal_version_at_consultation: null
+```
+
 ## 3. Modelagem Detalhada
 
 <!-- Conteudo especifico da lente conforme schema per-lens -->
