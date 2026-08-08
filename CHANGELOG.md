@@ -4,6 +4,45 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.75.0] - 2026-08-08
+
+**Medicao com Instrumento 360 — o ciclo de execucao registrava QUE validou, e nao com que instrumento, nem o que o verde significa, nem se o verde ainda vale.** Desde a v1.58.0 toda task deterministica persiste `validation_evidence`. Isso fechou a lacuna de *existir* evidencia. Ficou aberta a de **provar**: o numero que a task afirma nao carregava o comando que o produziu; o comando de verificacao era prosa que ninguem executava; um RED nunca visto falhar contava como TDD; `skipped` somava com `passed`; e uma DoD "satisfeita" nunca era confrontada com o disco.
+
+**A raiz e sempre a mesma.** Um numero sem o instrumento que o produziu viaja com autoridade de fato canonico enquanto o comando fica para tras — e numeros **envelhecem dentro do proprio ciclo**, muitas vezes invalidados por tasks da mesma fatia. Uma DoD fechada por julgamento nao omite so o artefato: omite **a medicao que teria encontrado a omissao**. Um teste nunca visto falhar e indistinguivel de um teste que **nao pode** falhar — e o RED vacuo e mais facil de escrever, porque nao exige entender o mecanismo. E `skip` compartilha exit code com `pass` na maioria dos runners, o que permite a um tier inteiro nunca executar enquanto o agregado soma verde.
+
+**E a contraparte positiva:** esta release sistematiza o unico mecanismo que se provou eficaz contra o impulso de prosseguir — o **pre-compromisso escrito antes da medicao**. Escrito depois, e racionalizacao do que ja se decidiu; escrito antes, nomeando o resultado desconfortavel, a saida que alguem razoavel vai propor para nao parar, e por que essa saida e o defeito, ele segura a decisao no momento em que o caminho facil esta disponivel. Custa uma duzia de linhas.
+
+### Added
+
+- **Quatro blocos de prova no `task-schema`** (regra 21), todos `null`-ate-executar e todos com **leitor nomeado** — campo sem leitor nao entra, aplicacao reflexiva da regra que impede contrato declarado numa ponta e nao cabeado na outra:
+  - **`measured_claims[]`** — `claim` + `instrument` (o comando literal) + `value` + **`unit`** + `measured_at`, mais `expires_when` e `derived_from`. Numero sem unidade e ambiguidade silenciosa: quando uma tabela mistura colunas de unidades diferentes, **isso e o achado**.
+  - **`dod_evidence[]`** — `attestation_kind` (`mechanical_existence` | `command_result` | `human_ack`) + **`predicate`**, a condicao decidivel sobre a saida. **Escrever o predicate e o teste:** se nao existe predicate que torne o comando decidivel, o comando nao serve como verificacao — e tentar escreve-lo revela isso.
+  - **`red_proven`** — `failure_output` **literal** ("o visto falhar") + `red_modality`, com `pipeline_rejection` para a fatia cujo produto **e** a verificacao: ali o RED e o mecanismo reprovando, e vale a regra **nenhum criterio e satisfeito pelo mecanismo que a propria fatia constroi**.
+  - **`precommitment`** — escrito antes da medicao, com os quatro campos na ordem que importa.
+- **`validation_evidence` com tres colunas** (regra 22): `passed`/`failed`/`skipped` + `skipped_detail`. Tier declarado obrigatorio com 100% skip conta como `failed` para efeito de DoD.
+- **`assertion_kind: presence | absence | non_vacuity`** em criterio de aceite (regra 23). `tests_required` e booleano e nao distingue asserção de presenca de asserção de **ausencia**, cuja forma degenerada — varrer um conjunto vazio — e verde por construcao. Quando `absence`, declara-se tambem **o que garante que havia algo a procurar**: o alvo da varredura tem o mesmo tamanho da frase que ela prova.
+- **Cinco findings novos no `impl-review-report-schema`**: `measured_claim_without_instrument`, `skip_counted_as_pass`, `dod_attestation_missing`, `dod_item_unverifiable`, `red_never_seen_failing`.
+
+### Changed
+
+- **`impl-executor`** ganha o sub-passo **5.0** (pre-compromisso antes de medir), **2.5** (tres colunas; skip nunca e verde), **2.6** (prova do RED) e os passos **6** (re-executar os instrumentos dos claims no fechamento — uma vez por task, nunca copiar de run anterior; atestacao mecanica de cada item de DoD, com `test -e` para todo artefato que a task declara entregar).
+- **`impl-orchestrator`**: `done` passa a exigir `dod_evidence[]` com predicates satisfeitos, alem de `validation_evidence.result: passed`. Tier obrigatorio 100% skip nao fecha.
+- **`/implement`** descreve o ciclo com os dois novos momentos — o pre-compromisso antes de medir e o fechamento com instrumento.
+
+### Design
+
+- **Todo campo novo entrou com leitor nomeado.** Um schema que cresce sem consumidor produz teatro: campo preenchido de qualquer jeito, porque ninguem o le. A regra foi aplicada como criterio de admissao, nao como recomendacao.
+- **O revisor confere DECIDIBILIDADE do predicate, nao a verdade dele.** A verdade e do instrumento; ao revisor cabe recusar o predicate que nao decide nada. E a divisao que mantem a revisao barata.
+- **`dod_item_unverifiable` e `medium`, nao `high`.** Nao e defeito de execucao: e sinal de que o item de DoD foi escrito de forma nao verificavel e precisa ser decomposto. Tratar como falha do executor puniria quem revelou o problema.
+
+### Counts
+
+92 agentes, 121 skills, 92 schemas, 83 templates, 91 migracoes.
+
+**Affects materialized projects: SIM** — doc-only, campos `null`-por-default. Tasks ja `done` nao sao reabertas; os findings novos valem para fechamentos posteriores a migracao. `migrations/v1.74.0-to-v1.75.0.md`.
+
+---
+
 ## [1.74.0] - 2026-08-08
 
 **Rebuild Truthfulness — o parser e tolerante por design, e a tolerancia produzia a pior assinatura de falha possivel: sintaxe valida, semantica perdida, zero sinal.** O extrator do `brain-map` tem vocabulario fechado: o que ele nao reconhece, ele ignora. Isso e correto — e significa que uma chave escrita num dialeto que ele nao le devolve **zero entradas**, e zero e exatamente o que uma chave legitimamente vazia devolveria. **Nada no artefato distingue "ancorado" de "parece ancorado".** As ancoras declaradas simplesmente nao viram edges, o artefato passa impecavel na leitura humana, e o grafo fica sem as arestas mais load-bearing.

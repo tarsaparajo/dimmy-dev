@@ -61,6 +61,75 @@ validation_evidence:              # null ate a task ser executada
   result: passed | failed | null  # resultado da ultima tentativa
   attempts: integer | null        # tentativas ate passar (limite: ai_agent_contract.max_attempts)
   summary: string | null          # resumo curto (ex: "42 testes, 0 falhas"; "lint 3 erros")
+  # v1.75.0+ — TRES colunas, nunca duas. `skipped` existe porque skip e pass
+  # compartilhavam o mesmo exit code na maioria dos runners: um tier inteiro
+  # podia nunca executar e o agregado somava verde. Um teste que nao rodou nao
+  # e um teste que passou.
+  passed: integer | null
+  failed: integer | null
+  skipped: integer | null
+  skipped_detail: string | null   # QUAIS foram pulados e por que (lista vazia != null)
+
+# --- Vocabulario de PROVA (v1.75.0+) ---------------------------------------
+#
+# O ciclo registrava QUE validou. Nao registrava COM QUE INSTRUMENTO, o que o
+# verde significa, nem se o verde ainda vale. Os blocos abaixo sao null-ate-
+# executar (mesmo padrao de implementation_record) e cada um tem LEITOR nomeado:
+# campo sem leitor nao entra (a mesma regra que impede contrato declarado numa
+# ponta e nao cabeado na outra).
+
+measured_claims:                  # LEITOR: impl-orchestrator (fecho), impl-reviewer
+  # Todo numero que a task AFIRMA carrega o instrumento que o produziu. Sem
+  # isso, o numero viaja com autoridade de fato canonico e o instrumento fica
+  # para tras — e numeros envelhecem DENTRO do proprio ciclo, muitas vezes por
+  # tasks da mesma fatia. O executor RE-EXECUTA o instrumento no fechamento;
+  # nunca copia numero de run anterior.
+  - claim: string                 # a afirmacao ("cobertura de 90%", "41 relacoes")
+    instrument: string            # o comando literal que produz o numero
+    value: string                 # o valor medido, como o instrumento o imprimiu
+    unit: string                  # a unidade (arquivos? testes? relacoes? %?) — colunas de unidades diferentes na mesma tabela sao o achado
+    measured_at: string           # ISO-8601 da medicao
+    expires_when: string | null   # a condicao que invalida o numero (null = nao expira)
+    derived_from: string | null   # ancora do artefato de origem quando o numero foi DERIVADO em vez de medido aqui
+
+dod_evidence:                     # LEITOR: impl-orchestrator (bloqueia `done`), impl-reviewer
+  # Cada item de DoD carrega COMO foi atestado. `[local_executable]` sem
+  # evidencia de execucao e uma distincao decorativa: nada avalia a condicao.
+  - dod_item: string              # o item literal da DoD
+    instrument: string | null     # o comando rodado (null quando attestation_kind = human_ack)
+    predicate: string | null      # a condicao DECIDIVEL sobre a saida ("exit 0", "0 ocorrencias", "arquivo existe")
+                                  #   Escrever o predicate REVELA comando indecidivel: se nao existe predicate
+                                  #   que torne o comando decidivel, o comando nao serve como verificacao.
+    exit_code: integer | null
+    output_tail: string | null    # as ultimas linhas da saida (evidencia, nao resumo)
+    ran_at: string | null
+    attestation_kind: mechanical_existence | command_result | human_ack
+                                  #   mechanical_existence: `test -e`/`ls` sobre artefato que a task declara entregar
+                                  #   command_result: predicate avaliado sobre a saida de um comando
+                                  #   human_ack: julgamento humano registrado (o unico que nao e falseavel por maquina)
+
+red_proven:                       # LEITOR: impl-reviewer (finding red_never_seen_failing)
+  # TDD tem tres passos e o registro guardava dois. Um teste NUNCA VISTO FALHAR
+  # e indistinguivel de um teste que NAO PODE falhar — e o RED vacuo e mais
+  # facil de escrever, porque nao exige entender o mecanismo.
+  failure_output: string | null   # a saida LITERAL do teste falhando (o "visto falhar")
+  observed_at: string | null
+  red_modality: assertion_failure | pipeline_rejection | not_applicable_with_reason | null
+                                  #   pipeline_rejection: quando o produto da fatia E a verificacao, o RED e o
+                                  #   proprio mecanismo REPROVANDO. Nenhum criterio e satisfeito pelo mecanismo
+                                  #   que a fatia constroi.
+  not_applicable_reason: string | null
+
+precommitment:                    # LEITOR: impl-executor (passo 5.0), impl-reviewer
+  # O UNICO mecanismo que se provou eficaz contra o impulso de prosseguir. Vale
+  # quando escrito ANTES da medicao; escrito depois, e racionalizacao do que ja
+  # se decidiu. Custa uma duzia de linhas.
+  written_before_measurement: boolean
+  expected_result_meaning: string | null    # o que o resultado esperado significaria
+  early_green_means: string | null          # o que um verde PRECOCE significaria — e que isso e resultado INVALIDO,
+                                            #   nunca sucesso: a acao correta e PARAR, jamais ajustar a assercao
+  anticipated_workaround: string | null     # a saida que alguem razoavel vai propor para nao parar
+  why_workaround_is_the_defect: string | null  # por que essa saida e o defeito, e nao a solucao
 
 # Registro de implementacao (v1.61.0+) — IRMAO de validation_evidence; null ate a task executar.
 # Homes duraveis de: DIFF (o que a task materializou), WIRING (o que o impl-devops materializou), DEFER (o que foi conscientemente adiado, v1.64.0+) e RUN/OVERRIDE (log auditavel).
@@ -265,3 +334,10 @@ dod:
 18. **Evidencia de validacao para tasks deterministicas (v1.58.0+).** Quando `tests_required: true`, uma task so vira `done` com `validation_evidence.result: passed` preenchido pelo `impl-executor` (passo 5): o executor roda o `ai_agent_contract.validation_command` (fallback: o comando de teste/build da stack conforme ADR), captura o resultado, e persiste `command`/`ran_at`/`result`/`attempts`/`summary`. Falha repetida ate `ai_agent_contract.max_attempts` aciona a `degradation_policy` (rollback -> `status: blocked` + `blocked_reason`; ou parada com human-gate). Ate v1.57.0 o TDD nao registrava resultado em lugar nenhum (o EDD ja persistia `evals/runs/`); esta evidencia e a fonte canonica que o `impl-reviewer` le no nivel "Contra Spec de Comportamento" (antes documental, sem fonte). Task `done` com `tests_required: true` e sem `validation_evidence.result: passed` = finding `validation_evidence_missing` (severidade `high`).
 19. **`implementation_record` (v1.61.0+) — registro por task de diff/wiring/run (aditivo/opcional).** Cada sub-campo tem escritor proprio, sem conflito: o `impl-executor` (passo 5) grava `files_touched[]` (o manifesto do que a task materializou) + `run_context` (`external_edit_warned` quando detecta edicao concorrente; `overrides_operated_under[]` quando roda sob override ativo — o registro **auditavel** que a doutrina do executor prometia sem lastro ate v1.60.0); o `impl-devops` (passo 11) grava `wiring_materialized[]` (o subset **duravel** do `devops_execution_result` transitorio — o que foi wirado em producao, com `gates_passed`/`secrets_referenced`-nomes/`rollback_note`). Campos null-ate-executar; leitura no-op quando ausente. `secrets_referenced` carrega NOMES, nunca valores (segredo literal = bloqueio, mesma regra do impl-devops). Resumo ancorado no Brain (P15) — o dado bruto do devops fica no App (`ops/validation-runs/`). Consumido por `gap-radar` (`brain_code_alignment`), `/readiness launch` e `/status`.
 20. **`implementation_record.deferred_work[]` (v1.64.0+) — DEFER como conceito rastreado, sem novo status.** Um item conscientemente adiado durante o wiring/execucao (hook-up/edge-case/integracao/wiring de producao **nao-critico**) e registrado aqui pelo `impl-executor` (passo 5) e/ou `impl-devops` (subtipo `wiring_deferred`, passo 11) — **irmao de `wiring_materialized[]`**. Contrato do DEFER: (a) o `status` da task permanece **inalterado** — NAO existe `status: deferred`; a task pode ficar `done`/`approved` **carregando** `deferred_work[]`, porque o adiamento e um registro explicito, nao um estado (distinto de `blocked`, que PARA a task com `blocked_reason`); (b) so trabalho **`contract_pinned: false`** e elegivel — item que algum contrato modelado (slice-spec/ADR/lente) exigia NAO e DEFER legitimo, a omissao vira o `*_fidelity_gap` correspondente; (c) no fecho da task o `impl-orchestrator` propaga cada `deferred_work[]` legitimo ao `{brain}/roadmap/roadmap.md` (Decisoes Pendentes / Horizonte Curto) com `origin` (task/slice) — ponte impl->roadmap, espelhando o `continue_and_defer` do `evolving-router`. Deixar um item incompleto vs a slice **sem** cobri-lo por `*_fidelity_gap` **nem** declara-lo em `deferred_work[]` = DEFER silencioso, detectado pelo `impl-reviewer` como `deferred_without_registration` (severidade `high`, requer ack — `schemas/quality/impl-review-report-schema.md`).
+21. **Vocabulario de prova (v1.75.0+) — o instrumento viaja com o numero.** Quatro blocos aditivos, todos `null`-ate-executar, cada um com **leitor nomeado** (campo sem leitor nao entra no schema — a mesma regra que impede contrato declarado numa ponta e nao cabeado na outra):
+    - **`measured_claims[]`** (leitor: `impl-orchestrator` no fecho, `impl-reviewer`). Todo numero que a task **afirma** carrega `instrument` (o comando literal), `value`, `unit`, `measured_at` e, quando aplicavel, `expires_when`/`derived_from`. Sem o instrumento, o numero viaja com autoridade de fato canonico e o comando que o produziu fica para tras — e numeros **envelhecem dentro do proprio ciclo**, frequentemente por tasks da mesma fatia. O executor **re-executa** o instrumento no fechamento (uma vez por task); copiar numero de run anterior e o defeito. Numero sem unidade declarada e ambiguidade silenciosa: quando uma tabela mistura colunas de unidades diferentes, **isso e o achado**. Finding: `measured_claim_without_instrument`.
+    - **`dod_evidence[]`** (leitor: `impl-orchestrator`, que **bloqueia `done`** sem ela; `impl-reviewer`). Cada item de DoD declara `attestation_kind` e, quando mecanico, o `predicate` — **a condicao decidivel sobre a saida**. Escrever o predicate e o teste: se nao existe predicate que torne o comando decidivel, o comando nao serve como verificacao, e tentar escreve-lo revela isso. Para todo artefato que a task declara entregar, a atestacao minima e `mechanical_existence` (`test -e`) — fechar por julgamento omite nao so o artefato, mas **a medicao que teria encontrado a omissao**. Findings: `dod_attestation_missing`, `dod_item_unverifiable`.
+    - **`red_proven`** (leitor: `impl-reviewer`). O ciclo TDD tem tres passos e o registro guardava dois: exigia-se que o RED **existisse**, nunca que ele **provasse**. Um teste nunca visto falhar e indistinguivel de um teste que **nao pode** falhar, e o RED vacuo e mais facil de escrever porque nao exige entender o mecanismo. `failure_output` guarda a saida **literal** do teste falhando. `red_modality: pipeline_rejection` cobre a fatia cujo produto **e** a verificacao — ali o RED e o proprio mecanismo reprovando, e vale a regra: **nenhum criterio de aceite e satisfeito pelo mecanismo que a propria fatia constroi**. Finding: `red_never_seen_failing`.
+    - **`precommitment`** (leitor: `impl-executor` no sub-passo 5.0; `impl-reviewer`). Escrito **antes** da medicao, nomeia (a) o que o resultado esperado significaria, (b) o que um verde **precoce** significaria — que e resultado **invalido**, nunca sucesso, e que a acao correta e **parar**, jamais ajustar a assercao —, (c) a saida que alguem razoavel vai propor para nao parar, e (d) por que essa saida e o defeito. Escrito depois da medicao, vale como racionalizacao do que ja se decidiu; escrito antes, e o unico mecanismo que se provou eficaz contra o impulso de prosseguir. Obrigatorio quando o instrumento da task **pode nascer verde**.
+22. **`skipped` nunca conta como verde (v1.75.0+).** `validation_evidence` passa a carregar **tres** colunas (`passed`/`failed`/`skipped`) e `skipped_detail`. Um teste que nao rodou nao e um teste que passou — e na maioria dos runners skip e pass compartilham o mesmo exit code, o que permite a um tier inteiro **nunca executar** enquanto o agregado soma verde. Regra: tier declarado obrigatorio com **100% skip** conta como `failed` para efeito de DoD. Finding: `skip_counted_as_pass`.
+23. **`assertion_kind` em criterio de aceite (v1.75.0+).** `tests_required` e booleano e nao distingue **asserção de presenca** de **asserção de ausencia**, cuja forma degenerada — varrer um conjunto vazio — e verde por construcao. Cada criterio de aceite declara `assertion_kind: presence | absence | non_vacuity`; quando `absence`, declara tambem **o que garante que havia algo a procurar** (o alvo da varredura tem o mesmo tamanho da frase que ela prova; varredura mais larga que a proposicao produz falso vermelho probabilistico ou falso verde silencioso).
