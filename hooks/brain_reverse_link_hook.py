@@ -228,6 +228,56 @@ def find_brain_root_via_metadata(file_path: str) -> str | None:
     return None
 
 
+# --- P17: o instrumento de medicao vive no hook (v1.74.0+) ------------------
+#
+# Gatilho canonico do P17: **50 kB de bytes brutos**, conforme
+# `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md` ("Quando uma fragmentacao e
+# exigida", item 1). O numero e em BYTES por escolha do protocolo: em portugues
+# com diacriticos e termos compostos o tokenizador real produz ~1.5-1.6x o que
+# `bytes/4` sugere, entao o gatilho em bytes ja embute a margem ate o limite
+# duro de leitura. Aviso comeca a 90% — cedo o bastante para a fragmentacao
+# (P19) ser DECIDIDA antes do estouro, e nao constatada depois dele.
+P17_TRIGGER_BYTES = 50000
+P17_WARN_BYTES = int(P17_TRIGGER_BYTES * 0.9)               # 45.000
+
+
+def build_p17_size_warning(file_path: str) -> str | None:
+    """Mede o arquivo escrito e devolve o numero quando ele se aproxima do P17.
+
+    Devolve None abaixo do limiar de aviso — o silencio e o caso comum.
+
+    Existe porque o P17 cobra um limite de um ator sem instrumento: o agente
+    dispoe de Read/Glob/Grep e nenhum deles conta bytes. Cobrar medicao de quem
+    nao pode medir nao produz medicao, produz estimativa — e estimativa de
+    tamanho por leitura erra em ordem de grandeza nos DOIS sentidos, o que a
+    torna ruido, nao vies (nao ha constante que a calibre). O hook ja roda em
+    toda escrita e tem `os.stat`: entao ele mede e devolve o numero.
+    """
+    try:
+        size = os.stat(file_path).st_size
+    except OSError:
+        return None
+    if size < P17_WARN_BYTES:
+        return None
+    if size >= P17_TRIGGER_BYTES:
+        estado = (f"**ACIMA do gatilho P17** ({P17_TRIGGER_BYTES} bytes): este "
+                  f"substrato exige fragmentacao coesa")
+        acao = ("Fragmente pelo eixo canonico declarado no schema "
+                "correspondente (P19: indice + partes com frontmatter "
+                "contratual) ANTES de considerar o artefato entregue")
+    else:
+        pct = int(size * 100 / P17_TRIGGER_BYTES)
+        estado = f"a {pct}% do gatilho P17 ({P17_TRIGGER_BYTES} bytes)"
+        acao = ("Avalie fragmentar por P19 agora — depois do estouro a "
+                "fragmentacao custa mais e a leitura ja saiu parcial")
+    return (f"[dimmy-dev hook | p17-size] `{os.path.basename(file_path)}`: "
+            f"**{size} bytes** — {estado}. {acao}. Este numero foi MEDIDO "
+            f"(`os.stat`), nao estimado: **nao re-estime o tamanho por "
+            f"leitura** — use este valor. Auto-estimativa registrada como "
+            f"medicao e o defeito que este aviso existe para eliminar "
+            f"(`_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`).")
+
+
 def is_brain_artifact(file_path: str) -> tuple[bool, str | None]:
     """Determina se o path e um artefato do Brain elegivel para reverse-link.
 
@@ -245,6 +295,26 @@ def is_brain_artifact(file_path: str) -> tuple[bool, str | None]:
         pass
     else:
         # Fallback custom-layout: procura metadata.yaml em ancestrais.
+        #
+        # v1.74.0 — GUARD DE PLUGIN, antes do fallback. O mesmo guard ja
+        # protegia `is_core_artifact` e `is_strategic_artifact` desde a v1.43.3,
+        # e nunca foi estendido a este terceiro caminho de deteccao. A
+        # consequencia: a arvore do PROPRIO plugin tem
+        # `templates/brain/metadata.yaml` — um TEMPLATE, com `project_slug:` no
+        # corpo —, entao o ancestor walk o encontrava e tratava a pasta de
+        # templates do plugin como se fosse o Brain de um projeto. Toda edicao
+        # em `templates/brain/` (isto e, toda sessao de `/self-improve`) emitia
+        # instrucao espuria de reverse-link + aviso de layout custom.
+        #
+        # Guard assimetrico e a assinatura do defeito: a protecao existia em dois
+        # de tres caminhos, e o terceiro nunca foi coberto porque ninguem cruzou
+        # a lista de caminhos com a lista de guards.
+        try:
+            resolved_for_guard = str(Path(file_path).resolve()).replace("\\", "/")
+        except (OSError, ValueError):
+            resolved_for_guard = norm
+        if _is_inside_plugin(resolved_for_guard):
+            return False, None
         custom_root = find_brain_root_via_metadata(file_path)
         if custom_root is None:
             return False, None
@@ -1555,6 +1625,21 @@ def handle_post_tool_use(payload: dict, session_id: str) -> int:
         except Exception:
             section_ripple_warning = None
 
+    # v1.74.0 — INSTRUMENTO de P17 no ponto de escrita.
+    #
+    # O P17 cobra um limite em TOKENS de um ator que nao tem ferramenta de
+    # contagem: um agente dispoe de Read/Glob/Grep, e nenhum deles conta bytes.
+    # Cobrar uma medicao de quem nao tem instrumento nao produz medicao — produz
+    # estimativa, e estimativa de tamanho de texto por leitura erra em ordem de
+    # grandeza, nos DOIS sentidos (ruido, nao vies: nao ha constante que a
+    # calibre). O hook, que ja roda em toda escrita, tem `os.stat`. Entao ele
+    # mede e DEVOLVE o numero, em vez de pedir que o agente o adivinhe.
+    size_warning: str | None = None
+    try:
+        size_warning = build_p17_size_warning(file_path)
+    except Exception:
+        size_warning = None
+
     entry = paths.get(file_path)
 
     def _compose(instruction: str) -> str:
@@ -1565,6 +1650,8 @@ def handle_post_tool_use(payload: dict, session_id: str) -> int:
             prefix_parts.append(custom_layout_warning)
         if section_ripple_warning:
             prefix_parts.append(section_ripple_warning)
+        if size_warning:
+            prefix_parts.append(size_warning)
         if prefix_parts:
             return "\n\n".join(prefix_parts) + "\n\n" + instruction
         return instruction
@@ -1600,6 +1687,8 @@ def handle_post_tool_use(payload: dict, session_id: str) -> int:
             warnings.append(custom_layout_warning)
         if section_ripple_warning:
             warnings.append(section_ripple_warning)
+        if size_warning:
+            warnings.append(size_warning)
         if warnings:
             emit({
                 "hookSpecificOutput": {
@@ -1854,6 +1943,54 @@ def _self_test() -> int:
                        "tool_input": {"file_path": outside}})
             assert not out.strip(), "(d) path fora do Brain deveria ser no-op"
         check("(d) path fora do Brain e no-op", d)
+
+        # (e) v1.74.0 — GUARD DE PLUGIN no fallback custom-layout. Uma arvore
+        #     com `.claude-plugin/plugin.json` ancestral E um `metadata.yaml`
+        #     com project_slug (que e exatamente o layout de
+        #     `templates/brain/` do proprio plugin) NAO e Brain de projeto.
+        def e():
+            plug = os.path.join(root, "fake-plugin")
+            os.makedirs(os.path.join(plug, ".claude-plugin"))
+            os.makedirs(os.path.join(plug, "templates", "brain"))
+            with open(os.path.join(plug, ".claude-plugin", "plugin.json"), "w",
+                      encoding="utf-8") as f:
+                f.write('{"name": "fake", "version": "0.0.0"}')
+            tmpl_meta = os.path.join(plug, "templates", "brain", "metadata.yaml")
+            with open(tmpl_meta, "w", encoding="utf-8") as f:
+                f.write("project_slug: {project-slug}\n")
+            tmpl = os.path.join(plug, "templates", "brain", "lens-output.md")
+            with open(tmpl, "w", encoding="utf-8") as f:
+                f.write("---\nid: template\n---\n\n# Template\n")
+            out = run({"session_id": sid + "-e",
+                       "hook_event_name": "PostToolUse",
+                       "tool_input": {"file_path": tmpl}})
+            assert not out.strip(), (
+                "(e) template DENTRO da arvore de um plugin foi tratado como "
+                "Brain de projeto — guard de plugin ausente no fallback")
+        check("(e) guard de plugin cobre o fallback custom-layout", e)
+
+        # (f) v1.74.0 — INSTRUMENTO P17: o hook mede o arquivo e devolve o
+        #     numero quando ele cruza o limiar. Contraprova: arquivo pequeno
+        #     nao carrega o aviso (o silencio e o caso comum).
+        def f_():
+            big = os.path.join(brain, "modeling", "wave-2", "lens-99-big.md")
+            with open(big, "w", encoding="utf-8") as fh:
+                fh.write("---\nid: lens-99-big\n---\n\n")
+                fh.write("linha de substrato para exceder o limiar P17.\n"
+                         * 3000)
+            assert os.stat(big).st_size >= P17_WARN_BYTES, "fixture pequena demais"
+            out = run({"session_id": sid + "-f",
+                       "hook_event_name": "PostToolUse",
+                       "tool_input": {"file_path": big}})
+            assert "p17-size" in out, "(f) aviso de tamanho nao emitido"
+            assert str(os.stat(big).st_size) in out, \
+                "(f) o aviso precisa carregar o numero MEDIDO"
+            out2 = run({"session_id": sid + "-f2",
+                        "hook_event_name": "PostToolUse",
+                        "tool_input": {"file_path": artifact}})
+            assert "p17-size" not in out2, \
+                "(f) arquivo pequeno nao pode disparar aviso de tamanho"
+        check("(f) instrumento P17 mede e devolve o numero", f_)
 
     finally:
         shutil.rmtree(root, ignore_errors=True)

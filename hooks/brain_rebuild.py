@@ -727,6 +727,143 @@ def _nested_list(fm_text, parent, child):
     return [x for x in out if x]
 
 
+# --- Detectores de "sintaxe valida, semantica perdida" (v1.74.0+) ------------
+#
+# O parser do brain-map tem vocabulario fechado e e tolerante por design: o que
+# ele nao reconhece, ele ignora. Isso e correto — e produz a pior assinatura de
+# falha possivel, porque uma chave escrita num dialeto que o extrator nao le
+# devolve ZERO entradas, e zero e exatamente o que uma chave legitimamente vazia
+# devolveria. Nada no artefato distingue "ancorado" de "parece ancorado".
+#
+# Os tres detectores abaixo nao mudam o parser: eles fazem o extrator RECUSAR o
+# vazio suspeito, emitindo warning quando ha corpo e nao ha extracao.
+
+# Chaves list-valued de topo cuja extracao pode falhar em silencio.
+_ZERO_EXTRACTION_TOP_KEYS = (
+    "sources", "consumers", "manual_edges", "parts", "must_read_together_with",
+)
+
+
+def duplicate_frontmatter_keys(fm_text):
+    """Chaves de TOPO repetidas no frontmatter (v1.74.0+).
+
+    YAML com chave duplicada e mal-formado. Parsers permissivos aplicam
+    `last-wins` em silencio; parsers estritos (`ruamel` com deteccao de
+    duplicata, `yaml.v3` com KnownFields) ERRAM. Um artefato que so funciona sob
+    o parser mais permissivo da cadeia nao e um artefato valido — e os dois
+    blocos podem divergir entre si, caso em que metade dos leitores enxerga uma
+    verdade e metade enxerga outra.
+    """
+    seen, dups = {}, []
+    for line in (fm_text or "").splitlines():
+        m = re.match(r"^([A-Za-z_][A-Za-z0-9_-]*)\s*:", line)
+        if not m:
+            continue
+        k = m.group(1)
+        seen[k] = seen.get(k, 0) + 1
+    for k, n in seen.items():
+        if n > 1:
+            dups.append(f"{k} (x{n})")
+    return sorted(dups)
+
+
+def zero_extraction_keys(fm_text, fm):
+    """Chaves conhecidas com CORPO mas com ZERO entradas extraidas (v1.74.0+).
+
+    Causa tipica: YAML de fluxo (`sources: [{path: x}]`) ou indentacao fora do
+    dialeto que `_block_lines`/`_list_of_maps` leem. O parser aceita, o extrator
+    devolve vazio, e nenhum sinal e emitido — as ancoras simplesmente nao viram
+    edges. Aqui o silencio vira warning.
+    """
+    out = []
+    if not fm_text:
+        return out
+
+    def has_body(key):
+        """True se a chave carrega CONTEUDO — inline (fluxo) ou em bloco.
+
+        O caso inline e o que importa: `sources: [{path: x}]` e YAML de fluxo
+        valido, e `_block_lines` devolve [] para ele por design (nao ha bloco).
+        Era exatamente por ai que a chave sumia sem sinal.
+        """
+        m = re.search(rf"(?m)^{re.escape(key)}\s*:\s*(.*)$", fm_text)
+        if m:
+            inline = m.group(1).strip()
+            if (inline and not inline.startswith("#")
+                    and inline not in ("[]", "{}", "null", "~")):
+                return True
+        lines = _block_lines(fm_text, key)
+        return any(ln.strip() and not ln.strip().startswith("#") for ln in lines)
+
+    for key in _ZERO_EXTRACTION_TOP_KEYS:
+        if has_body(key) and not (fm.get(key) or []):
+            out.append(key)
+    # Familias aninhadas: anchor_refs.<familia> e spec_anchors.<kind>.
+    for parent, children, bucket in (
+            ("anchor_refs", ANCHOR_REF_FAMILIES, fm.get("anchor_refs") or {}),
+            ("spec_anchors", ("invariants", "slos", "bdd_scenarios"),
+             fm.get("spec_anchors") or {})):
+        parent_lines = _block_lines(fm_text, parent)
+        if not any(ln.strip() and not ln.strip().startswith("#")
+                   for ln in parent_lines):
+            continue
+        joined = "\n".join(parent_lines)
+        for child in children:
+            m = re.search(rf"(?m)^\s+{re.escape(child)}\s*:\s*(.*)$", joined)
+            if not m:
+                continue
+            inline = m.group(1).strip()
+            # corpo existe se ha valor inline nao-vazio/nao-comentario, ou se a
+            # proxima linha nao-vazia esta mais indentada que a chave
+            body = bool(inline and not inline.startswith("#")
+                        and inline not in ("[]", "{}", "null", "~"))
+            if not body:
+                after = joined[m.end():].splitlines()
+                for ln in after:
+                    if not ln.strip():
+                        continue
+                    body = len(ln) - len(ln.lstrip()) > (
+                        len(m.group(0)) - len(m.group(0).lstrip()))
+                    break
+            if body and not (bucket.get(child) or []):
+                out.append(f"{parent}.{child}")
+    return out
+
+
+# Regex montadas por concatenacao para que o proprio detector nao case consigo
+# mesmo quando este arquivo for varrido.
+_TOOL_MARKUP_RE = re.compile(
+    r"(?m)^\s*<" + r"/?(?:content|invoke|parameter|function_calls|"
+    r"function_results)>\s*$")
+_HOME_PATH_RE = re.compile(
+    r"(?:/Users/[A-Za-z0-9._-]+/|/home/[A-Za-z0-9._-]+/|[A-Z]:\\\\Users\\\\)")
+_IMPERATIVE_RE = re.compile(
+    r"(?mi)^\s*(?:[-*]\s*|\d+\.\s*)?(?:Leia|Ler|Read|Execute|Rode|Abra|Open|"
+    r"Run|Analise|Escreva|Write|Consulte|Siga)\b")
+
+
+def leaked_content_warnings(body):
+    """Vazamentos de contexto do AGENTE para dentro do artefato (v1.74.0+).
+
+    Duas classes, ambas invisiveis para todo o pipeline de qualidade porque
+    nenhum revisor le o artefato procurando por elas:
+
+    1. **Markup de invocacao de ferramenta** — quando vaza, vaza EM LOTE (uma
+       execucao de agente contamina a pasta inteira que ela escreveu).
+    2. **Fragmento de prompt com path de outra maquina** — instrucao dirigida a
+       um leitor, embutida em artefato canonico. E a forma exata de
+       prompt-injection: instrucao embutida em dado, num substrato que agentes
+       posteriores leem como verdade.
+    """
+    out = []
+    for i, line in enumerate(( body or "").splitlines(), start=1):
+        if _TOOL_MARKUP_RE.match(line):
+            out.append(f"leaked_toolcall_markup: linha {i}")
+        elif _HOME_PATH_RE.search(line) and _IMPERATIVE_RE.match(line):
+            out.append(f"leaked_prompt_fragment: linha {i}")
+    return out
+
+
 def parse_frontmatter(fm_text):
     """Extrai APENAS as chaves conhecidas do brain-map (vocabulario fechado).
 
@@ -2890,6 +3027,25 @@ def rebuild(brain_root, apply, self_check):
         section_index[rel] = slugs
         for d in dups:
             warnings.append({"path": rel, "warning": f"duplicate_section_slug: {d}"})
+        # v1.74.0 — "sintaxe valida, semantica perdida, zero sinal": as tres
+        # classes em que o artefato PARECE integro e o extrator nao le nada.
+        for k in duplicate_frontmatter_keys(fm_text):
+            warnings.append({
+                "path": rel,
+                "warning": f"duplicate_frontmatter_key: {k} — YAML mal-formado; "
+                           "parsers permissivos aplicam last-wins em silencio e "
+                           "parsers estritos erram. Blocos duplicados podem "
+                           "divergir entre si."})
+        for k in zero_extraction_keys(fm_text, fm_by_path[rel]):
+            warnings.append({
+                "path": rel,
+                "warning": f"frontmatter_zero_extraction: chave `{k}` tem corpo "
+                           "mas produziu 0 entradas extraidas — dialeto fora do "
+                           "que o extrator le (YAML de fluxo? indentacao?). Use "
+                           "bloco indentado. As ancoras desta chave NAO viraram "
+                           "edges."})
+        for w in leaked_content_warnings(body):
+            warnings.append({"path": rel, "warning": w})
         # v1.71.0 — pasta de branch em layout legado (`branches/{slug}/` sem o
         # prefixo `{NNN}-`): o artefato e tratado como TRUNK, mas com aviso —
         # ate v1.70.0 a degradacao era silenciosa. _core/BRANCH_FOLDER_NAMING.md
@@ -3165,12 +3321,40 @@ def rebuild(brain_root, apply, self_check):
     agents_md = generate_agents_md(con, header, node_desc)
 
     # --- contadores SDD derivados (passo 11.8) ---
+    # v1.74.0 — a chave de delivery respeita os DOIS layouts de tasks.
+    #
+    # Ate v1.73.0 a chave era sempre `rel.split("/tasks/")[0]`. Isso e correto no
+    # layout aninhado (`sdd/deliveries/{d}/tasks/`), onde o prefixo E a delivery.
+    # No layout FLAT (`sdd/tasks/*.md`) o prefixo degenera para `sdd` — TODAS as
+    # tasks do projeto caem num balde unico, e `deliveries_implemented` so pode
+    # valer 0 ou 1, valendo 1 apenas se cada task de cada delivery estiver done.
+    # Nao e imprecisao: e incapacidade estrutural de contar.
+    #
+    # No layout flat a delivery e derivada do `spec_ref` da task. Task flat sem
+    # `spec_ref` nao tem como ser atribuida — e EXCLUIDA do computo com aviso,
+    # nunca imputada a um balde arbitrario (imputar produziria contagem errada
+    # com aparencia de contagem certa).
     task_status_by_delivery = {}
     for rel, fm in fm_by_path.items():
-        if "/tasks/" in rel and fm.get("status"):
-            delivery = rel.split("/tasks/")[0]
-            task_status_by_delivery.setdefault(delivery, []).append(
-                fm.get("status"))
+        if "/tasks/" not in rel or not fm.get("status"):
+            continue
+        prefix = rel.split("/tasks/")[0]
+        nested = prefix.endswith("/deliveries") or "/deliveries/" in prefix
+        if nested:
+            delivery = prefix
+        else:
+            spec_ref = fm.get("spec_ref")
+            if not spec_ref:
+                warnings.append({
+                    "path": rel,
+                    "warning": "flat_task_without_spec_ref: task em layout flat "
+                               "(`sdd/tasks/`) sem `spec_ref` — sem ela a task "
+                               "nao pode ser atribuida a uma delivery e fica "
+                               "FORA do computo de deliveries_implemented."})
+                continue
+            delivery = normalize_path_anchor(str(spec_ref), brain_slug)[0]
+        task_status_by_delivery.setdefault(delivery, []).append(
+            fm.get("status"))
     derived = derive_counters(con, task_status_by_delivery,
                               meta["active_track_type"],
                               meta["active_track_branch_slug"])
@@ -3218,7 +3402,19 @@ def rebuild(brain_root, apply, self_check):
         "frontmatter_warnings": warnings,
     }
     # A8: ciclo depends_on bloqueia independentemente do diff (erro de plano).
-    gate_needed = bool(dependency_cycles) or bool(
+    #
+    # v1.74.0 — `frontmatter_zero_extraction` e `duplicate_frontmatter_key`
+    # entram no gate INDEPENDENTEMENTE do diff, como os ciclos: nao sao
+    # divergencia entre rodadas, sao artefato mal-formado. Uma chave com corpo
+    # que extrai zero significa que as ancoras declaradas NAO existem no grafo —
+    # e o artefato parece integro na leitura humana. Os vazamentos (`leaked_*`)
+    # ficam como warning informativo nesta release (calibrar ruido antes de
+    # bloquear), coerentes com a politica de introduzir detector novo sem
+    # converter rodada verde em vermelha por surpresa.
+    malformed = [w for w in warnings
+                 if "frontmatter_zero_extraction" in w["warning"]
+                 or "duplicate_frontmatter_key" in w["warning"]]
+    gate_needed = bool(dependency_cycles) or bool(malformed) or bool(
         diff["changed"] and (
             gate_items["new_broken"] or gate_items["new_stale"]
             or renames or autofix or section_autofix or inline_ambiguous
@@ -4371,6 +4567,76 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (m) — " + msg_bt + "\n")
             return 1
 
+        # --- v1.74.0: os detectores de "sintaxe valida, semantica perdida" ---
+        #
+        # Cada grupo assere DUAS coisas: que o detector PEGA o caso plantado, e
+        # (onde ha contraprova na fixture) que ele NAO acusa a forma correta. Um
+        # detector que nunca pode acusar nada e indistinguivel de um detector que
+        # nunca dispara — a mesma classe que estes grupos existem para fechar.
+        warns = {(w["path"], w["warning"].split(":")[0])
+                 for w in (rep1.get("gate") or {}).get("frontmatter_warnings", [])}
+        warn_paths = {}
+        for w in (rep1.get("gate") or {}).get("frontmatter_warnings", []):
+            warn_paths.setdefault(w["warning"].split(":")[0], set()).add(w["path"])
+
+        def _need(kind, path, group):
+            if (path, kind) not in warns:
+                sys.stderr.write(
+                    f"[self-test] FALHA ({group}) — `{kind}` nao emitido para "
+                    f"{path}. Emitidos: {sorted(warn_paths.get(kind, []))}\n")
+                return False
+            return True
+
+        # (n) zero-extraction: `sources` em YAML de fluxo produz 0 entradas.
+        if not _need("frontmatter_zero_extraction",
+                     "briefing/parts/05-zero-extract.md", "n"):
+            return 1
+        # contraprova: a mesma fixture usa bloco indentado em
+        # must_read_together_with, e a forma CORRETA nao pode ser acusada.
+        zx = [w for w in (rep1.get("gate") or {}).get("frontmatter_warnings", [])
+              if w["path"] == "briefing/parts/05-zero-extract.md"
+              and "frontmatter_zero_extraction" in w["warning"]]
+        if any("must_read_together_with" in w["warning"] for w in zx):
+            sys.stderr.write("[self-test] FALHA (n) — detector acusou a forma "
+                             "CORRETA (bloco indentado):\n"
+                             + "\n".join(w["warning"] for w in zx) + "\n")
+            return 1
+
+        # (o) chave YAML de topo duplicada (`status` 2x, valores divergentes).
+        if not _need("duplicate_frontmatter_key",
+                     "briefing/parts/06-dup-key.md", "o"):
+            return 1
+
+        # (p) vazamentos: markup de tool-call e fragmento de prompt com path de
+        #     home de outra maquina.
+        if not _need("leaked_toolcall_markup",
+                     "briefing/parts/07-leaked-markup.md", "p"):
+            return 1
+        if not _need("leaked_prompt_fragment",
+                     "briefing/parts/08-leaked-prompt.md", "p"):
+            return 1
+        # contraprova: nenhum outro artefato da fixture pode ser acusado de
+        # vazamento (o detector precisa ser especifico, nao pegajoso).
+        for kind in ("leaked_toolcall_markup", "leaked_prompt_fragment"):
+            extra = warn_paths.get(kind, set()) - {
+                "briefing/parts/07-leaked-markup.md",
+                "briefing/parts/08-leaked-prompt.md"}
+            if extra:
+                sys.stderr.write(f"[self-test] FALHA (p) — `{kind}` acusou "
+                                 f"artefato limpo: {sorted(extra)}\n")
+                return 1
+
+        # (q) GRF-09: layout FLAT de tasks. task-c declara `spec_ref` e e
+        #     atribuida a sua delivery; task-a/b nao declaram e ficam de fora do
+        #     computo COM aviso (nunca imputadas a um balde arbitrario).
+        if not _need("flat_task_without_spec_ref", "sdd/tasks/task-a.md", "q"):
+            return 1
+        if "sdd/tasks/task-c.md" in warn_paths.get("flat_task_without_spec_ref",
+                                                   set()):
+            sys.stderr.write("[self-test] FALHA (q) — task flat COM spec_ref "
+                             "foi excluida do computo.\n")
+            return 1
+
         sys.stdout.write(
             "[self-test] OK — (a) core_drift_index drift_severity: medium; "
             "(b) edge_empirical_meta/node_core_meta/node_pointed_from_anchors "
@@ -4388,7 +4654,12 @@ def _self_test():
             f"(m) branch-track [{msg_bt}]: track path-derivada, node_id "
             "`@checkout` coexistindo com o de trunk, core_index track-aware, "
             "drift contra o branch-briefing (+ fallback ao trunk), rollup "
-            "trunk-dominante, contadores por track e shadowed_in_branch.\n")
+            "trunk-dominante, contadores por track e shadowed_in_branch; "
+            "(n) frontmatter_zero_extraction pega YAML de fluxo e NAO acusa "
+            "bloco indentado; (o) duplicate_frontmatter_key; "
+            "(p) leaked_toolcall_markup + leaked_prompt_fragment, sem acusar "
+            "artefato limpo; (q) task flat sem spec_ref fica fora do computo "
+            "com aviso, e a que tem spec_ref e atribuida a delivery.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

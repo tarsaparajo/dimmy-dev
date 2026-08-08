@@ -4,6 +4,46 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.74.0] - 2026-08-08
+
+**Rebuild Truthfulness — o parser e tolerante por design, e a tolerancia produzia a pior assinatura de falha possivel: sintaxe valida, semantica perdida, zero sinal.** O extrator do `brain-map` tem vocabulario fechado: o que ele nao reconhece, ele ignora. Isso e correto — e significa que uma chave escrita num dialeto que ele nao le devolve **zero entradas**, e zero e exatamente o que uma chave legitimamente vazia devolveria. **Nada no artefato distingue "ancorado" de "parece ancorado".** As ancoras declaradas simplesmente nao viram edges, o artefato passa impecavel na leitura humana, e o grafo fica sem as arestas mais load-bearing.
+
+A release nao muda o parser. Ela faz o extrator **recusar o vazio suspeito** — emitindo warning quando ha corpo e nao ha extracao — e instala, no mesmo gesto, o instrumento que faltava do outro lado: **o P17 cobra um limite em bytes de um ator que nao tem ferramenta de byte**. Um agente dispoe de `Read`/`Glob`/`Grep`; nenhum conta bytes. Cobrar medicao de quem nao pode medir nao produz medicao, produz estimativa — e estimativa de tamanho por leitura erra em ordem de grandeza **nos dois sentidos**, o que a torna ruido, nao vies. Nenhum prompt calibra ruido. O hook, que ja roda em toda escrita, tem `os.stat`: entao ele mede e **devolve o numero**.
+
+### Added
+
+- **Tres detectores de "vazio suspeito" no `brain_rebuild.py`**, todos funcoes puras de conteudo (compativeis com a asserção de idempotencia do harness):
+  - **`frontmatter_zero_extraction`** — chave conhecida com corpo e 0 entradas extraidas. Cobre as chaves de topo (`sources`, `consumers`, `manual_edges`, `parts`, `must_read_together_with`) e as familias aninhadas (`anchor_refs.*`, `spec_anchors.*`). O caso que mais escapava e o **inline**: `sources: [{path: x}]` e YAML de fluxo valido, e o leitor de blocos devolve vazio para ele **por design** — era exatamente por ai que a chave sumia.
+  - **`duplicate_frontmatter_key`** — chave de topo repetida. YAML mal-formado: parsers permissivos aplicam `last-wins` em silencio, parsers estritos erram. Um artefato que so funciona sob o parser mais permissivo da cadeia nao e valido — e quando os dois blocos divergem, metade dos leitores enxerga uma verdade e metade enxerga outra.
+  - **`leaked_toolcall_markup` / `leaked_prompt_fragment`** — markup de invocacao de ferramenta e fragmento de prompt com path de home de outra maquina, vazados para dentro de artefato canonico. O segundo e a forma exata de prompt-injection: instrucao embutida em dado, num substrato que agentes posteriores leem como verdade.
+- **Instrumento de P17 no ponto de escrita** (`brain_reverse_link_hook.py`): o hook `PostToolUse` mede o arquivo com `os.stat` e devolve o **numero medido** quando ele cruza 90% do gatilho canonico de 50 kB, com a instrucao explicita de **nao re-estimar por leitura**. Contraparte doutrinaria em `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md` (secao "Instrumento de medicao"), e gate **pre-write** no passo 9.5 da skill `/model` — porque uma capacidade que mede o estouro DEPOIS de gravar entrega um monolito mais um aviso, e a fragmentacao passa a custar uma reescrita.
+- **`derive_dag.py` recusa a extracao vazia.** Ate aqui, lente sem `axis-cross.md` era pulada com `continue` e parse que devolvesse zero eixos produzia lista vazia: **sucesso e fracasso tinham a mesma assinatura**. Agora `axis_source_missing`, `lens_number_missing` e `axis_extraction_zero` (arquivo COM tabela e 0 eixos extraidos — tipicamente header de 1a coluna diferente de `Eixo`, regra R1 do contrato de derivacao) sao findings que bloqueiam `check` e `rebuild`, como os de onda.
+- **Grupos (n)-(q) no `--self-test` do rebuild** e **(e)-(f) no do reverse-link**, todos **mutation-tested**: converter a fixture de fluxo YAML para bloco indentado faz (n) falhar; remover o markup vazado faz (p) falhar. Cada grupo assere tambem a **contraprova** — o detector nao pode acusar a forma correta nem artefato limpo. Um detector que nunca pode acusar nada e indistinguivel de um que nunca dispara.
+- **Caso sintetico no `selftest` do `derive_dag`**: o header canonico da primeira coluna e mutado em memoria e o parse tem que passar a devolver zero — prova de que a deteccao existe, em vez de disciplina de operador.
+
+### Fixed
+
+- **`deliveries_implemented` era estruturalmente incapaz de contar em layout flat.** A chave de delivery era sempre o prefixo antes de `/tasks/`. Correto no layout aninhado (`sdd/deliveries/{d}/tasks/`), onde o prefixo E a delivery; no layout **flat** (`sdd/tasks/*.md`) o prefixo degenera para `sdd` e **todas as tasks do projeto caem num balde unico** — o contador so pode valer 0 ou 1, e 1 apenas se cada task de cada delivery estiver `done`. Agora a chave respeita os dois layouts, derivando a delivery do `spec_ref` no caso flat; task flat sem `spec_ref` fica **fora** do computo **com aviso** (`flat_task_without_spec_ref`), nunca imputada a um balde arbitrario — imputar produziria contagem errada com aparencia de contagem certa.
+- **Guard de plugin ausente no terceiro caminho de deteccao.** `_is_inside_plugin` protegia `is_core_artifact` e `is_strategic_artifact` desde a v1.43.3 e **nunca foi estendido a `is_brain_artifact`**. Consequencia: a arvore do proprio plugin tem `templates/brain/metadata.yaml` — um TEMPLATE, com `project_slug:` no corpo —, entao o ancestor walk o encontrava e tratava a pasta de templates do plugin como Brain de projeto. **Toda edicao em `templates/brain/` (isto e, toda sessao de `/self-improve`) emitia instrucao espuria de reverse-link + aviso de layout custom.** Guard assimetrico e a assinatura do defeito: a protecao existia em dois de tres caminhos, e ninguem cruzou a lista de caminhos com a lista de guards. Coberto por asserção propria.
+
+### Changed
+
+- `frontmatter_zero_extraction` e `duplicate_frontmatter_key` entram no gate do rebuild **independentemente do diff**, como os ciclos `depends_on`: nao sao divergencia entre rodadas, sao artefato mal-formado. Os dois detectores de vazamento ficam como **warning informativo** nesta release — introduzir detector novo nao deve converter rodada verde em vermelha por surpresa; a calibragem de ruido vem antes do bloqueio.
+
+### Design
+
+- **O alinhamento do numero veio antes da implementacao.** O primeiro rascunho do instrumento de P17 usava 20k tokens x 4 bytes = 80 kB. O gatilho canonico do protocolo e **50 kB de bytes brutos**, e o proprio protocolo explica por que: em portugues com diacriticos o tokenizador real produz ~1.5-1.6x o que `bytes/4` sugere, entao o gatilho em bytes ja embute a margem. Manter os 80 kB teria criado, no ato de corrigir a medicao, uma divergencia entre o instrumento e a doutrina que ele serve.
+- **Contraprova em todo detector.** Cada grupo de asserção verifica que o detector pega o caso plantado **e** que nao acusa a forma correta. Sem a contraprova, um detector pegajoso passa no teste exatamente como um detector correto.
+- **A rede de seguranca nao substitui o gate.** O hook continua medindo no pos-write, mas o gate de fragmentacao entra **antes** do write: quando a rede dispara, o monolito ja existe.
+
+### Counts
+
+92 agentes, 121 skills, 92 schemas, 83 templates, 90 migracoes.
+
+**Affects materialized projects: SIM** — nenhum artefato e reescrito, mas o proximo `/brain-map rebuild` pode parar no gate em projetos que carregam YAML de fluxo ou chave duplicada (comportamento desejado), e `deliveries_implemented` passa do 0/1 degenerado para o valor real em layout flat, disparando `counter_drift` uma vez ate o rebuild regravar. `migrations/v1.73.0-to-v1.74.0.md`.
+
+---
+
 ## [1.73.0] - 2026-08-08
 
 **Lente Honesta 360 — o veredito de coerencia podia ser verde sobre uma consulta que a propria lente declarou nao ter feito, e nenhum artefato de revisao cruzava os dois campos.** O plugin construiu 32 lentes que consultam um portal doutrinario em runtime, um revisor que audita a consulta e um indice deterministico que a conta. E deixou tres frestas pelas quais um verde escapa sem lastro.

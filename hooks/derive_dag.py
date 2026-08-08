@@ -119,17 +119,50 @@ def bullet(name,opts,nt):
     return f"- **{name}:** {opts} — {nt}" if nt else f"- **{name}:** {opts}."
 
 def lens_bullets():
-    out={}
+    """Devolve (bullets_por_lente, findings).
+
+    v1.74.0 — o extrator RECUSA o vazio suspeito. Ate aqui, uma lente sem
+    axis-cross era pulada em silencio (`continue`) e uma lente cujo parse
+    devolvesse zero eixos produzia lista vazia: **sucesso e fracasso tinham a
+    mesma assinatura**. Um extrator escrito contra a forma A, aplicado a forma B,
+    devolve zero — e zero e exatamente o que uma lente legitimamente sem eixos
+    devolveria. Agora: arquivo ausente, `lens_number` ausente e extracao-zero
+    sobre um arquivo que CONTEM tabela sao findings, nao resultados.
+    """
+    out, findings = {}, []
+    expected = sorted({n for w in WAVE_ORDER.values() for n in w})
+    seen = set()
     for d in sorted(glob.glob(os.path.join(PORTAL,"lens-*"))):
         ax=os.path.join(d,"axis-cross.md")
-        if not os.path.exists(ax): continue
+        if not os.path.exists(ax):
+            findings.append(f"axis_source_missing: {os.path.basename(d)} sem "
+                            f"axis-cross.md (a fonte da derivacao nao existe)")
+            continue
         txt=read(ax)
-        n=int(re.search(r"^lens_number:\s*(\d+)",txt,re.M).group(1))
-        out[n]=[bullet(*a) for a in parse_axes(txt)]
-    return out
+        m=re.search(r"^lens_number:\s*(\d+)",txt,re.M)
+        if not m:
+            findings.append(f"lens_number_missing: {os.path.basename(d)}/"
+                            f"axis-cross.md sem `lens_number` no frontmatter")
+            continue
+        n=int(m.group(1))
+        seen.add(n)
+        axes=parse_axes(txt)
+        if not axes and re.search(r"(?m)^\s*\|", txt):
+            findings.append(
+                f"axis_extraction_zero: lente {n} — o axis-cross contem tabela "
+                f"mas 0 eixos foram extraidos. Header de 1a coluna diferente de "
+                f"`Eixo`? (regra R1 do DAG_DERIVATION_CONTRACT). Extracao de 0 "
+                f"sobre um arquivo com tabela e ERRO, nunca resultado.")
+        out[n]=[bullet(*a) for a in axes]
+    for n in expected:
+        if n not in seen:
+            findings.append(f"axis_source_missing: lente {n} esta no frame de "
+                            f"ondas e nao produziu bullets (portal ausente ou "
+                            f"ilegivel)")
+    return out, findings
 
 def generate():
-    lb=lens_bullets()
+    lb, _findings = lens_bullets()
     parts=[PREAMBLE, "", "---", ""]
     for w in range(9):
         parts.append(f"## Onda {w} — {WAVE_HDR[w]}")
@@ -143,7 +176,7 @@ def generate():
                 parts.append("")
                 parts.append(LENS_BLOCKQUOTE[n])
                 parts.append("")
-            parts.extend(lb[n])
+            parts.extend(lb.get(n, []))
             if li < len(order)-1:
                 parts.append("")   # blank line between lenses
         parts.append("---")
@@ -250,6 +283,12 @@ if __name__=="__main__":
     def norm(t): return "\n".join(l for l in t.splitlines() if l.strip())
     content_equal = norm(generated)==norm(current)
     wave_findings = check_wave_frontmatter()   # frame (WAVE_ORDER) x `wave:` frontmatter cross-check
+    # v1.74.0 — findings de EXTRACAO (fonte ausente / lens_number ausente /
+    # extracao-zero sobre arquivo com tabela). Bloqueiam como os de wave:
+    # um DAG derivado de uma extracao vazia e verde, vazio e formalmente
+    # correto sobre o conjunto vazio — a pior assinatura de falha possivel.
+    _lb, extraction_findings = lens_bullets()
+    wave_findings = list(wave_findings) + list(extraction_findings)
     if mode=="check":
         print(f"[derive-dag check] content_equal={content_equal} changes={len(changes)}")
         for n,kind,axis,before,after in changes:
@@ -284,8 +323,15 @@ if __name__=="__main__":
         synth[0].discard(2); synth[1].add(2)
         synth_findings = diff_membership(frame, synth, [])
         ok_synth = bool(synth_findings)
-        if ok_real and ok_synth:
-            print(f"[derive-dag selftest] PASS — real Portal membership == frame ({len(real_membership)} waves, {sum(len(s) for s in real_membership.values())} lenses); synthetic drift detected ({len(synth_findings)} finding(s))")
+        # (c) v1.74.0 — extracao-zero deve ser DETECTADA, nao devolvida como
+        #     resultado. Mutacao em memoria: o header canonico da 1a coluna
+        #     (`Eixo`, regra R1) vira `Axis` e o parse passa a devolver zero.
+        sample = sorted(glob.glob(os.path.join(PORTAL, "lens-*")))[0]
+        sample_txt = read(os.path.join(sample, "axis-cross.md"))
+        ok_zero = bool(parse_axes(sample_txt)) and not parse_axes(
+            re.sub(r"(?m)^\|\s*Eixo\s*\|", "| Axis |", sample_txt))
+        if ok_real and ok_synth and ok_zero:
+            print(f"[derive-dag selftest] PASS — real Portal membership == frame ({len(real_membership)} waves, {sum(len(s) for s in real_membership.values())} lenses); synthetic drift detected ({len(synth_findings)} finding(s)); axis_extraction_zero detectado sob mutacao do header R1")
             sys.exit(0)
         sys.stderr.write("[derive-dag selftest] FAIL:\n")
         if not ok_real:
@@ -293,6 +339,8 @@ if __name__=="__main__":
             for wf in real_findings: sys.stderr.write(f"    {wf}\n")
         if not ok_synth:
             sys.stderr.write("  synthetic drift (lens 2 wave 0->1) NOT detected by diff_membership\n")
+        if not ok_zero:
+            sys.stderr.write("  axis_extraction_zero NOT detected: parse_axes devolveu o mesmo resultado com o header R1 mutado — extracao vazia seria indistinguivel de sucesso\n")
         sys.exit(1)
     else:
         sys.stderr.write("usage: derive_dag.py [rebuild|check|selftest] [--apply]\n"); sys.exit(1)

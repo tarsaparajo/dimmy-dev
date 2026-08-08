@@ -18,6 +18,20 @@ Um substrato deve ser fragmentado segundo este protocolo quando:
 4. **Fase 2 da modelagem.** Cada lente que tem reprocessamento na Fase 2 (pos-Stack Gate) declara sua Fase 2 em arquivo separado, **sempre**, independentemente do tamanho.
 5. **Outros casos quando declarado pelo schema correspondente.** Schemas de saida estruturada podem declarar pontos de fragmentacao obrigatoria (ex.: ADR composto por multiplos eixos).
 
+## Instrumento de medicao (v1.74.0+, inviolavel)
+
+O gatilho do item 1 e expresso em **bytes**. Um agente dispoe de `Read`, `Glob` e `Grep` — **nenhum deles conta bytes**. Cobrar uma medicao de quem nao tem instrumento nao produz medicao: produz **estimativa**. E estimativa de tamanho de texto por leitura erra em ordem de grandeza, **nos dois sentidos** — o que a torna **ruido, nao vies**. Vies constante calibra-se com uma constante; ruido nao se calibra com prompt nenhum, e nenhuma instrucao de "desconte X%" conserta a ausencia de um instrumento.
+
+**Regra.** O numero vem de um instrumento, sempre:
+
+- **Preferencial (automatico):** o hook `PostToolUse` mede o arquivo escrito com `os.stat` e **devolve o numero** ao agente no mesmo turno da escrita, com o aviso a partir de 90% do gatilho. O agente nao precisa pedir nada — recebe.
+- **Fallback (explicito):** quando a skill produtora tem `Bash`, medir com `wc -c` **antes** de gravar.
+- **Proibido:** registrar como medicao um numero obtido por leitura ("este arquivo parece ter ~60kB"). Se nao ha instrumento disponivel, a postura honesta e declarar `nao medido`, nunca produzir um numero.
+
+**Corolario — a hora de decidir e antes de escrever.** O gatilho e automatico e o remedio (fragmentacao coesa) e do produtor. Uma capacidade que mede o estouro **depois** de gravar entrega um monolito e um aviso; a fragmentacao entao custa uma reescrita. A decisao pertence ao passo que precede o write — ver o gate de fragmentacao pre-write da skill `/model`.
+
+**Corolario — banda de erro so e honesta quando medida.** Quando um valor precisa ser reportado como faixa, a largura da faixa vem de um erro **medido**, nunca presumido. Converter um limite superior duro (que se sabe correto) num intervalo de dois lados (que se supoe) troca uma afirmacao verdadeira por uma plausivel.
+
 ## Eixos canonicos de divisao
 
 A fragmentacao escolhe **um eixo canonico** entre os seguintes (declarado no campo `split_axis` do frontmatter):
