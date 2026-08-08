@@ -86,6 +86,13 @@ EDGE_TYPES = frozenset({
     "invalidates", "supersedes", "covers", "tested_by", "derived_from",
     "sibling_of", "empirical_anchor", "empirical_anchor_reverse",
     "consults_canonical",
+    # v1.76.0 — o canal de ENTRADA de achado. O reviewer emite para
+    # `reviews/**` e NENHUMA lente consome `reviews/**`: o pipeline detecta
+    # os proprios defeitos e nao tem por onde devolve-los. Este edge e a
+    # via de volta, com estado proprio no metadata (aberto/absorvido/
+    # recusado) — sem reverso natural (o alvo nao guarda back-link do
+    # achado; quem cobra e o reviewer da onda seguinte).
+    "finding_returned_to",
 })
 
 # anchor_refs.{family} -> EdgeType (ANCHOR_RESOLUTION_PROTOCOL §1.3)

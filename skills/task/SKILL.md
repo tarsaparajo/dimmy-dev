@@ -21,7 +21,7 @@ O usuario quer decompor uma fatia em tasks de implementacao ou visualizar/avanca
    - **`next`:** Mostrar a proxima task pendente para implementacao.
    - **Sem argumento:** Listar tasks pendentes de todas as fatias.
 4. **Spec-review blocking gate (apenas em modo decomposicao):** verificar se existe relatorio de spec-review para a fatia em `reviews/spec-review/{spec_id}.md` (trunk) ou `reviews/branches/{slug}/spec-review/{spec_id}.md` (branch).
-   - Se nao existe: sugerir `/spec-review {spec_id}` antes de decompor (recomendado).
+   - Se nao existe: **BLOQUEAR** e instruir `/spec-review {spec_id}` (v1.76.0+). Ate a v1.75.0 este gate dizia "recomendado, nao obrigatorio" aqui enquanto o `impl-executor` §0.1 ja **bloqueava** com `spec_review_missing` severidade `critical` — duas metades do mesmo pipeline com contratos opostos, e a mais permissiva era a que o operador lia primeiro. O review mais barato do ciclo era opcional exatamente na fase em que corrigir ainda custa pouco. **Valvula:** override registrado (`OVERRIDE: {justificativa}`, TTL 14 dias, mesma gramatica dos gates) — quem pula, pula por escrito.
    - Se existe e tem `critical` sem override: bloquear decomposicao e listar achados.
    - Se existe e passou: prosseguir.
 5. **Anchor status gate (apenas em modo decomposicao):** consultar `{slug}-brain/_graph/edges.yaml` para validar `status` de cada `anchor_refs[].path` da spec. Se snapshot ausente ou defasado, invocar `/brain-map check` antes (rebuild se diff). Se algum `anchor_ref` tem `status: broken`: bloquear decomposicao — task nao pode herdar ancora quebrada conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 4.

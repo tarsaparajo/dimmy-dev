@@ -46,6 +46,32 @@ sources:                            # spec revisada + briefing + branch-manifest
     description: string
 consumers: []                       # back-filled — geralmente vazio (review e folha)
 manual_edges: []                    # edges declaradas explicitamente
+
+# --- Autoria do veredito e historico de passadas (v1.76.0+) ----------------
+#
+# `verdict`/`blocks_*` sao campos que qualquer agente com escrita pode flipar, e
+# a separacao de papeis existia so na doutrina. Duas vezes, o que impediu a
+# auto-aprovacao foi conduta de agente, nao mecanismo — e onde a cultura falhar,
+# o defeito passa.
+verdict_written_by: string          # identificador de QUEM escreveu o veredito corrente
+                                    #   (skill/agente/humano). Quem REMEDIOU um achado nao
+                                    #   pode ser quem o aprova: o gate a jusante confere
+                                    #   este campo contra o autor da remediacao.
+second_pass_required: boolean       # true enquanto houver `critical` remediado sem nova
+                                    #   passada limpa. Remediacao NAO e ato terminal: as
+                                    #   segundas passadas independentes acharam achados
+                                    #   NOVOS plantados pela propria remediacao.
+pass_history:                       # o veredito corrente vive no frontmatter; o historico,
+                                    #   aqui. Ate a v1.75.0 o padrao de re-revisao era
+                                    #   append-log no CORPO e o plugin nao dizia o que fazer
+                                    #   com o frontmatter — que e exatamente o que os gates
+                                    #   leem. Veredito em dois lugares dessincronizaveis.
+  - pass_number: integer
+    ran_at: string                  # ISO-8601
+    verdict: string
+    written_by: string
+    critical_count: integer
+    remediation_between_passes: boolean   # houve escrita corretiva entre esta passada e a anterior
 ---
 ```
 

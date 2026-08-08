@@ -455,3 +455,27 @@ Proximo passo: {recommended_next_step}
 - **Re-revisoes sao append-log.** Nunca sobrescrever historico de relatorios.
 - **Track-aware sempre.** Se `active_track` ausente, nao mascarar — reportar como pre-requisito faltante.
 - **Confianca em gap-radar.** Se relatorio recente de gap-radar aponta lacunas estruturais nao resolvidas, nao reduplicar — referenciar e seguir com revisao semantica.
+
+#### 5.16 finding_unabsorbed (v1.76.0+) — o canal de ENTRADA de achado
+
+Ate a v1.75.0 o pipeline **detectava os proprios defeitos e nao tinha por onde devolve-los**: o revisor emitia para `reviews/**`, nenhuma lente consumia `reviews/**`, e um achado de tempo-de-spec so voltava a modelagem por ato humano. O EdgeType `finding_returned_to` (v1.76.0+) e a via de volta; este passo e quem a **cobra**.
+
+**Como detectar:**
+
+1. Ler `index.yaml#edges_by_type.finding_returned_to`, filtrando as entradas cujo `to` e um artefato da onda sob revisao.
+2. Para cada entrada com `metadata.finding_state: aberto`, emitir **`finding_unabsorbed`** — severidade `medium` na primeira revisao em que aparece, **`high`** a partir da segunda (reincidencia: o achado voltou, foi ignorado, e voltou de novo).
+3. `absorvido` e `recusado` nao emitem finding. `recusado` **exige** racional registrado no relatorio que o recusou — recusa sem racional e tratada como `aberto`.
+
+**Ao emitir um achado com alvo claro**, este revisor declara o edge `finding_returned_to` no frontmatter do proprio relatorio, apontando o artefato competente para absorve-lo (a lente, a spec ou o ADR), com `finding_ref` e `finding_state: aberto`. Um achado sem alvo declarado permanece so no relatorio — e volta a depender de alguem le-lo.
+
+> **Degradacao explicita, nunca silenciosa.** Quando `index.yaml` nao carrega a chave `edges_by_type.finding_returned_to` (snapshot anterior a v1.76.0), este passo e **no-op DECLARADO**: registrar no relatorio que a checagem nao foi executada por ausencia do indice. Rodar sobre indice inexistente e ler vazio, e **vazio seria indistinguivel de "nenhum achado em aberto"** — a classe exata que a v1.73.0 fechou nas lentes.
+
+## Doutrina de remediacao (v1.76.0+)
+
+> Vale para este revisor e para quem **age** sobre os achados dele. A remediacao e a fase menos observada do ciclo: a spec e revisada, o relatorio e revisado, e a escrita que os conserta e tratada como ato terminal.
+
+1. **Subtracao antes de adicao.** Todo o vocabulario de remediacao e aditivo — "acrescentar campo", "adicionar checagem", "documentar a excecao" — e nao existe passo que pergunte se a peca deve **encolher**. O resultado medido de ciclos puramente aditivos e conhecido: cada rodada de conserto **planta defeitos novos**, e a natureza deles migra de *dentro da peca nova* para *entre pecas de remediacoes diferentes* — ou seja, o custo e **composto**. Antes de escrever qualquer acrescimo, avaliar explicitamente se remover ou simplificar fecha o mesmo achado. A rodada que subtraiu produziu zero defeitos novos.
+2. **Tabela ANTES x DEPOIS obrigatoria.** Toda remediacao anexa ao relatorio a contagem do que existia e do que passou a existir (artefatos, campos, regras, checagens tocadas). Sem ela, "consertei" e uma afirmacao sobre trabalho, nao sobre estado.
+3. **Remediacao puramente aditiva sobre defeito ESTRUTURAL e suspeita.** Quando o achado e de classe (nao de instancia) e a correcao so acrescenta, emitir `additive_remediation_suspect` (severidade `medium`, nao bloqueante): provavelmente a peca ganhou mais uma camada em vez de perder a que causava o defeito.
+4. **Retratar no ponto de origem, nunca anexar ao lado do erro.** Ratificacao aplicada por **anexacao** deixa o texto pre-ratificacao vivo no mesmo artefato: os dois convivem, e o leitor seguinte encontra o antigo primeiro. Corolario canonico: **o estado vive em UM lugar por artefato; os demais o CITAM.**
+5. **Quem remedia nao aprova.** Ver `verdict_written_by` no schema de relatorio.

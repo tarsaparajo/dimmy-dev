@@ -27,7 +27,7 @@ Edges materializadas eliminam navegacao artefato-por-artefato em runtime: agente
   to: string                        # path-ancora do artefato destino (formato igual)
   from_node_id: string | null       # v0.11.0+ — node_id semantico do artefato origem (formato: "<phase>:<frontmatter.id>") quando resolvivel; null para artefatos sem frontmatter `id`
   to_node_id: string | null         # v0.11.0+ — node_id semantico do artefato destino (formato igual a from_node_id) quando resolvivel
-  type: source | consumer | domain_ref | behavior_ref | data_ref | contract_ref | adr_ref | component_ref | event_ref | nfr_ref | privacy_ref | threat_ref | invariant_ref | slo_ref | depends_on | invalidates | supersedes | covers | tested_by | derived_from | sibling_of | empirical_anchor | empirical_anchor_reverse | consults_canonical
+  type: source | consumer | domain_ref | behavior_ref | data_ref | contract_ref | adr_ref | component_ref | event_ref | nfr_ref | privacy_ref | threat_ref | invariant_ref | slo_ref | depends_on | invalidates | supersedes | covers | tested_by | derived_from | sibling_of | empirical_anchor | empirical_anchor_reverse | consults_canonical | finding_returned_to
                                     # v1.71.0+ — os tres ultimos (empirical_anchor v1.8.0+, empirical_anchor_reverse v1.8.0+,
                                     # consults_canonical v1.10.0+) ja eram emitidos pelo engine, aceitos pelo `CHECK` do DDL
                                     # (schemas/_graph/sqlite-schema.md#edges) e documentados no Catalogo de Tipos abaixo, mas
@@ -122,6 +122,7 @@ Edges materializadas eliminam navegacao artefato-por-artefato em runtime: agente
 | `empirical_anchor` | "artefato do Brain (briefing ou modeling) referencia artefato `core/{tema}/*.md` como verdade empirica complementar (v1.8.0+)" | `empirical_anchor_reverse` |
 | `empirical_anchor_reverse` | "artefato `core/` registra que e apontado por artefato do Brain — back-link materializado via `pointed_from_anchors[]` no header canonico do `core/`" | `empirical_anchor` |
 | `consults_canonical` | "artefato do Brain (lente de modelagem) declara consulta a taxonomia canonica do plugin como genealogia de decisao de abstracao (v1.10.0+)" | nenhum (1-via, sem reverse — `_core/` do plugin nao guarda back-link) |
+| `finding_returned_to` | "relatorio de revisao devolve um achado ao artefato COMPETENTE para absorve-lo (lente, spec, ADR) — o canal de ENTRADA que faltava (v1.76.0+). Ate aqui o reviewer emitia para `reviews/**` e nenhuma lente consumia `reviews/**`: o pipeline detectava os proprios defeitos e o achado so voltava a modelagem por ato humano. Metadata: `finding_ref` + `finding_state: aberto \| absorvido \| recusado`" | nenhum (1-via; quem cobra e o `wave-reviewer` da onda seguinte, via 5.16) |
 
 ---
 

@@ -8,6 +8,10 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.76.0] - 2026-08-08
+
+**EdgeType novo no grafo canonico — provider-agnostico, sem impacto de projecao.** Zero agente/skill/schema/template novo (92/121/92/83 estaveis; 91->92 migracoes). O delta canonico e `finding_returned_to` em `hooks/brain_rebuild.py#EDGE_TYPES` + `schemas/_graph/edge-schema.md`, materializado identicamente nos quatro providers (o motor do grafo e compartilhado; nao ha casca por provider no caminho). Regra de release respeitada sem excecao: **a categoria de finding que o consome (`finding_unabsorbed`, passo 5.16 do `wave-reviewer`) entrou na MESMA versao que o emissor** — publicar a leitura antes da escrita recriaria a classe "declarado numa ponta, nao cabeado na outra", que a v1.71.0 pagou por 37 releases no `canonical_divergences_index`. **E15 (reprojecao) nao executado nesta rodada.**
+
 ## [1.74.0] - 2026-08-08
 
 **Instrumento no hook e guard simetrico — a casca fina de I/O ganha responsabilidade de MEDICAO, e a protecao de arvore-de-plugin cobre finalmente os tres caminhos.** Zero agente/skill/schema/template novo (92/121/92/83 estaveis; 89->90 migracoes). Delta canonico em `hooks/`: (a) o `PostToolUse` do hook provider-agnostico passa a medir o arquivo escrito com `os.stat` e a devolver o numero medido ao assistente — o P17 cobrava um limite em bytes de um ator cujo tool-set nao conta bytes, e a unica saida honesta era mover a medicao para onde o instrumento ja existe; (b) `_is_inside_plugin`, que protegia `is_core_artifact` e `is_strategic_artifact` desde a v1.43.3, e estendido a `is_brain_artifact` — sem isso o `templates/brain/metadata.yaml` do proprio plugin (um TEMPLATE) era encontrado pelo ancestor walk e a pasta de templates virava "Brain de projeto", com instrucao espuria de reverse-link a cada edicao do plugin. Guard assimetrico e a assinatura: a protecao existia em dois de tres caminhos porque ninguem cruzou a lista de caminhos com a lista de guards.

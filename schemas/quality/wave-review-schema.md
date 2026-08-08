@@ -45,6 +45,32 @@ sources:                            # ondas + briefing + DAG + gates revisados
     description: string
 consumers: []                       # back-filled — geralmente vazio (review e folha)
 manual_edges: []                    # edges declaradas explicitamente
+
+# --- Autoria do veredito e historico de passadas (v1.76.0+) ----------------
+#
+# `verdict`/`blocks_*` sao campos que qualquer agente com escrita pode flipar, e
+# a separacao de papeis existia so na doutrina. Duas vezes, o que impediu a
+# auto-aprovacao foi conduta de agente, nao mecanismo — e onde a cultura falhar,
+# o defeito passa.
+verdict_written_by: string          # identificador de QUEM escreveu o veredito corrente
+                                    #   (skill/agente/humano). Quem REMEDIOU um achado nao
+                                    #   pode ser quem o aprova: o gate a jusante confere
+                                    #   este campo contra o autor da remediacao.
+second_pass_required: boolean       # true enquanto houver `critical` remediado sem nova
+                                    #   passada limpa. Remediacao NAO e ato terminal: as
+                                    #   segundas passadas independentes acharam achados
+                                    #   NOVOS plantados pela propria remediacao.
+pass_history:                       # o veredito corrente vive no frontmatter; o historico,
+                                    #   aqui. Ate a v1.75.0 o padrao de re-revisao era
+                                    #   append-log no CORPO e o plugin nao dizia o que fazer
+                                    #   com o frontmatter — que e exatamente o que os gates
+                                    #   leem. Veredito em dois lugares dessincronizaveis.
+  - pass_number: integer
+    ran_at: string                  # ISO-8601
+    verdict: string
+    written_by: string
+    critical_count: integer
+    remediation_between_passes: boolean   # houve escrita corretiva entre esta passada e a anterior
 ---
 ```
 
@@ -72,7 +98,7 @@ inputs_consulted:
 
 findings:
   - id: string                                # finding-{seq}
-    category: coverage_gaps | internal_incoherences | canonical_divergences | dag_drift | dag_drift_from_canonical | dag_branch_pioneers_wave | ubiquitous_language_drift | canonical_adr_invalidation_check | gate_consolidation_unsynced | stack_adr_consistency_check | branch_intent_drift | partial_substrate_read | application_scope_drift | partition_violation | tdd_edd_duplication | tdd_static_duplication | cross_lens_invariant_violation | canonical_core_consumption | cohesive_set_drift | fragmentation_drift | lens_portal_not_consulted | deferred_with_extant_portal | coherence_verdict_over_unconsulted | frontmatter_zero_extraction | duplicate_frontmatter_key | leaked_toolcall_markup | leaked_prompt_fragment | reasoning_posture_gap
+    category: coverage_gaps | internal_incoherences | canonical_divergences | dag_drift | dag_drift_from_canonical | dag_branch_pioneers_wave | ubiquitous_language_drift | canonical_adr_invalidation_check | gate_consolidation_unsynced | stack_adr_consistency_check | branch_intent_drift | partial_substrate_read | application_scope_drift | partition_violation | tdd_edd_duplication | tdd_static_duplication | cross_lens_invariant_violation | canonical_core_consumption | cohesive_set_drift | fragmentation_drift | lens_portal_not_consulted | deferred_with_extant_portal | coherence_verdict_over_unconsulted | finding_unabsorbed | frontmatter_zero_extraction | duplicate_frontmatter_key | leaked_toolcall_markup | leaked_prompt_fragment | reasoning_posture_gap
     severity: critical | high | medium | low | info
     blocking: boolean                         # default true se severity=critical
     summary: string                           # uma frase
@@ -135,6 +161,7 @@ categories_explained:
   duplicate_frontmatter_key: "v1.74.0+ (EMISSOR: motor). Chave de topo repetida no frontmatter. YAML mal-formado: parsers permissivos aplicam last-wins em silencio e parsers estritos ERRAM — um artefato que so funciona sob o parser mais permissivo da cadeia nao e valido. Quando os dois blocos divergem, metade dos leitores enxerga uma verdade e metade enxerga outra. Bloqueia o gate."
   leaked_toolcall_markup: "v1.74.0+ (EMISSOR: motor, warning informativo). Markup de invocacao de ferramenta vazado do contexto do agente para dentro do artefato canonico. Quando vaza, vaza EM LOTE — uma execucao contamina toda a pasta que escreveu. Invisivel para o pipeline de qualidade inteiro porque nenhum revisor le o artefato procurando por isso, e o detector e uma regex."
   leaked_prompt_fragment: "v1.74.0+ (EMISSOR: motor, warning informativo). Linha com path de home de OUTRA maquina + verbo imperativo dirigido a um leitor, dentro de artefato canonico. E a forma exata de prompt-injection: instrucao embutida em dado, num substrato que agentes posteriores leem como verdade. Tratar como dado e a conduta correta — e nao e garantida por construcao, que e a razao do detector."
+  finding_unabsorbed: "v1.76.0+ (passo 5.16). Achado devolvido a um artefato desta onda via edge `finding_returned_to` continua com `finding_state: aberto`. Severidade `medium` na primeira revisao, `high` a partir da segunda (reincidencia: o achado voltou, foi ignorado, e voltou de novo). Fecha o defeito cronico do canal de ENTRADA — ate a v1.75.0 o revisor emitia para `reviews/**`, nenhuma lente consumia `reviews/**`, e o pipeline detectava os proprios defeitos sem ter por onde devolve-los. `recusado` sem racional registrado conta como `aberto`. Snapshot sem a chave no indice: no-op DECLARADO no relatorio, nunca silencioso."
   wireframe_structural_intent_untriaged: "v1.49.0+. Lente 6 (UI Macro) ou Lente 7 (Components) consumiu core/wireframes/ canonizado que declara intencao-estrutural e/ou componentizacao em ao menos uma secao, mas o output nao registra decisions[].structural_intent_triage[] ({page_id, secao, declared, outcome, justification}) — ou registra outcome: substituted sem justification. Doutrina: o wireframe declara intencao estrutural (hint NAO-VINCULANTE); a lente formaliza, valida ou substitui com justificativa. Lente 6 tria os padroes de estrutura (Modal/Accordion/Stepper/Wizard/Disclosure e demais valores do enum whitelisted); Lente 7 tria primitivo vs composto. Substituir sem justificativa e drift. Severidade high. Opt-in — so dispara em Onda 5, quando core/wireframes/ existe, foi canonizado (pointed_from_briefing: true) e carrega intencao declarada. Ver wave-reviewer secao 5.12 + schemas/core/wireframe-artifact-schema.md invariante 7. Acao: lente registra a triagem por secao com outcome validated | substituted + justificativa quando substituted."
 ```
 

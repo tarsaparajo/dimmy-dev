@@ -4,6 +4,53 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.76.0] - 2026-08-08
+
+**Review Soberano 360 — o review mais barato do ciclo era opcional em tres skills e obrigatorio numa quarta, e o achado nao tinha para onde voltar.** Duas metades do mesmo pipeline carregavam contratos opostos: `/plan`, `/task` e `/implement` diziam "recomendado, nao obrigatorio", enquanto o `impl-executor` §0.1 ja **bloqueava** com `spec_review_missing` severidade `critical`. A metade permissiva era a que o operador lia primeiro — e o review ficava opcional exatamente na fase em que corrigir ainda custa pouco.
+
+**E quando o review encontrava, o achado morria no relatorio.** O revisor emite para `reviews/**`; **nenhuma lente consome `reviews/**`**. O pipeline detecta os proprios defeitos com competencia — em auditoria, a maioria dos achados veio dos proprios agentes do plugin, nao de inspecao externa — e nao tinha **canal para agir sobre eles**: um achado de tempo-de-spec so voltava a modelagem por ato humano. Era o defeito que impedia o plugin de aprender com o que ele mesmo detecta.
+
+**A terceira frente e a remediacao — a fase menos observada do ciclo.** A spec e revisada, o relatorio e revisado, e a escrita que os conserta e tratada como ato terminal. O vocabulario inteiro e aditivo ("acrescentar campo", "adicionar checagem"), e nao existe passo que pergunte se a peca deve **encolher**. Ciclos puramente aditivos plantam defeitos novos a cada rodada, e a natureza deles migra de *dentro da peca nova* para *entre pecas de remediacoes diferentes* — o custo e **composto**. A rodada que subtraiu produziu zero.
+
+### Added
+
+- **EdgeType `finding_returned_to`** (prosa + motor **na mesma release**, sem excecao): o canal de ENTRADA de achado. Review → artefato competente para absorve-lo, com `finding_ref` e `finding_state: aberto | absorvido | recusado`. Sem reverso natural — quem cobra e o revisor da onda seguinte.
+- **`wave-reviewer` passo 5.16 `finding_unabsorbed`**: le do indice os achados devolvidos a artefatos da onda que seguem `aberto` e re-emite (`medium` na primeira revisao, **`high` a partir da segunda** — reincidencia significa que o achado voltou, foi ignorado, e voltou de novo). `recusado` **exige** racional; recusa sem racional conta como `aberto`. **Snapshot sem a chave: no-op DECLARADO no relatorio, nunca silencioso** — rodar sobre indice inexistente e ler vazio, e vazio seria indistinguivel de "nenhum achado em aberto", a classe exata que a v1.73.0 fechou nas lentes.
+- **`verdict_written_by`, `second_pass_required` e `pass_history[]`** nos dois schemas de review. O veredito passa a declarar **autoria**: quem remediou um achado nao pode ser quem o aprova, e o gate a jusante confere o campo contra o autor da remediacao. Ate aqui a separacao de papeis existia so na doutrina — duas vezes, o que impediu a auto-aprovacao foi conduta de agente, e onde a cultura falhar o defeito passa.
+- **Doutrina de remediacao** nos dois revisores: subtracao antes de adicao; tabela ANTES x DEPOIS obrigatoria; `additive_remediation_suspect` quando a correcao de um defeito **estrutural** so acrescenta; e a regra de retratacao — **retratar no ponto de origem, nunca anexar ao lado do erro**, porque ratificacao por anexacao deixa o texto pre-ratificacao vivo no mesmo artefato e o leitor seguinte encontra o antigo primeiro. Corolario canonico: **o estado vive em UM lugar por artefato; os demais o CITAM.**
+
+### Fixed
+
+- **`/plan`, `/task` e `/implement`** passam a **bloquear** na ausencia de relatorio de spec-review, alinhando-se ao contrato que o `impl-executor` ja impunha. Valvula: **override registrado** com justificativa e TTL de 14 dias, mesma gramatica dos gates — quem pula, pula por escrito.
+- **`pass_history[]` resolve o veredito em dois lugares.** O padrao de re-revisao era append-log no **corpo** e o plugin nao dizia o que fazer com o **frontmatter** — que e exatamente o que os gates leem. O frontmatter passa a refletir a passada corrente; o historico vive na lista.
+
+### Design
+
+- **Prosa e detector na mesma versao, sem excecao.** `finding_unabsorbed` so entrou porque `finding_returned_to` entrou junto no motor. Publicar a categoria antes do emissor recriaria a classe "declarado numa ponta, nao cabeado na outra" — que este trem de releases existe para fechar, e que a propria historia do plugin mostra custar dezenas de releases para pagar.
+- **Bloquear com valvula, nao sem ela.** Endurecer um gate sem saida transforma disciplina em atrito e produz contorno criativo. O override registrado com TTL preserva a velocidade e deixa rastro.
+- **Reincidencia escala a severidade.** Um achado em aberto na primeira revisao e trabalho pendente; na segunda, e sinal de que o canal nao esta sendo lido.
+
+### Deferred
+
+O trem de releases v1.72.0–v1.76.0 fechou o Tier 0 e os defeitos de maior alavancagem de uma auditoria ampla. O que ficou mapeado e **nao** entrou, em ordem de alavancagem estimada:
+
+1. **DAG de Ferro** — `_dag.md` sem schema de conteudo: a forma varia por onda (prosa em 0-1, tabela em 2+) e nada no artefato declara qual forma usa, entao todo consumidor re-deriva o formato e a forma errada perde eixos em silencio. Inclui `axis_id` com namespace por lente (IDs colidem dentro da mesma onda), `choice_authority` declarado, cross-check aritmetico nao-removivel, e a prova por injecao no `/dag`.
+2. **Estado que Nao Mente** — status derivado por fecho transitivo de `depends_on` (hoje `pending` com upstream `blocked` afirma prontidao falsa); parada como desfecho de primeira classe; agregador de obrigacoes em aberto no `/status`; verde **datado** ("passou quando escrito" vs "passa agora"); recontagem de divida diferida na reabertura.
+3. **SDD Sem Pontas Soltas** — a familia "nao ha onde dizer": `evaluated_at`, `observable_via`, separacao assertion/mechanism, `writes_to[]` (territorio de escrita, nao so ordem), `exclusive_resources[]`, `failure_classification` ("exit 127 nunca e violacao de codigo"), `baseline_measured_at`, `enforced_by` em ADR com null explicito.
+4. **Fronteiras da Verdade Empirica** — `/canonize` mutando o corpo junto do frontmatter; regra de arbitragem `core/` x `core/`; "apos falha de subagente, o DISCO e a autoridade"; achado de ausencia exigindo `pattern` + `counter_check`; `negative_checks[]` como campo de primeira classe.
+5. **Arquetipos para Todos os Tamanhos** — nenhum arquetipo de portal preve operador solo, e guards com cardinalidade de time no antecedente sao **silenciosos por construcao** em N=1: devolvem "sem violacao" sem medir nada, produzindo output indistinguivel de saude. Inclui `guard_scale: absolute | proportional` e o veredito `not_evaluable` com causa.
+6. **Edge Identity 1.7** — `target_section` na identidade da aresta (hoje N seções do mesmo arquivo colapsam numa aresta so, e quanto mais preciso o autor, mais ele perde); split `content_changed` x `semantic_drift`; classe de alvo persistida. Exige bump do `SCHEMA_VERSION` do grafo e migracao regenerativa.
+7. **Fronteira de Ambiente 360** — doutrina de CI no `devops-production-protocol`: escopo herdado de configuracao atingindo quem nao tem o pressuposto; "um artefato de supressao nao pode morar dentro do escopo que ele suprime"; `toolchain:` unica que o pipeline instala e o desenvolvedor reproduz; e smoke test que exercita **capacidade**, nao existencia.
+8. **Segunda onda de medicao e processo** — refinamentos que dependem do vocabulario-base introduzido em v1.75.0 e so ancoram depois de uso real. Reavaliar apos dois ciclos, pela pergunta que guiou este trem: *isto tornou o rigor mais barato?*
+
+### Counts
+
+92 agentes, 121 skills, 92 schemas, 83 templates, 92 migracoes.
+
+**Affects materialized projects: SIM** — doc-only + um `/brain-map rebuild` para materializar o EdgeType novo. Relatorios antigos sem `verdict_written_by` sao tolerados. `migrations/v1.75.0-to-v1.76.0.md`.
+
+---
+
 ## [1.75.0] - 2026-08-08
 
 **Medicao com Instrumento 360 — o ciclo de execucao registrava QUE validou, e nao com que instrumento, nem o que o verde significa, nem se o verde ainda vale.** Desde a v1.58.0 toda task deterministica persiste `validation_evidence`. Isso fechou a lacuna de *existir* evidencia. Ficou aberta a de **provar**: o numero que a task afirma nao carregava o comando que o produziu; o comando de verificacao era prosa que ninguem executava; um RED nunca visto falhar contava como TDD; `skipped` somava com `passed`; e uma DoD "satisfeita" nunca era confrontada com o disco.

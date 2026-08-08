@@ -419,3 +419,13 @@ Proximo passo: {recommended_next_step}
 - **Intent obrigatorio em branch.** Se branch nao tem intent declarado em `branch-manifest.md`, bloquear: spec-reviewer nao consegue avaliar `branch_intent_drift` sem intent.
 - **`i18n_targets[]` obrigatorio em branch i18n-* (v1.0.0+).** Se slug casa `^i18n-.*` mas `intent.i18n_targets[]` esta vazio ou ausente: bloquear com finding `i18n_intent_drift / missing_targets` severidade `critical`. Branch i18n sem locale-alvo declarado nao tem proposito auditavel.
 - **Bloqueio sobre `/plan`/`/task`/`/implement`.** Quando ha `critical` ativo (sem override), as skills downstream da fatia revisada devem se recusar a operar — esta e a forma como o bloqueio se materializa na pipeline.
+
+## Doutrina de remediacao (v1.76.0+)
+
+> Vale para este revisor e para quem **age** sobre os achados dele. A remediacao e a fase menos observada do ciclo: a spec e revisada, o relatorio e revisado, e a escrita que os conserta e tratada como ato terminal.
+
+1. **Subtracao antes de adicao.** Todo o vocabulario de remediacao e aditivo — "acrescentar campo", "adicionar checagem", "documentar a excecao" — e nao existe passo que pergunte se a peca deve **encolher**. O resultado medido de ciclos puramente aditivos e conhecido: cada rodada de conserto **planta defeitos novos**, e a natureza deles migra de *dentro da peca nova* para *entre pecas de remediacoes diferentes* — ou seja, o custo e **composto**. Antes de escrever qualquer acrescimo, avaliar explicitamente se remover ou simplificar fecha o mesmo achado. A rodada que subtraiu produziu zero defeitos novos.
+2. **Tabela ANTES x DEPOIS obrigatoria.** Toda remediacao anexa ao relatorio a contagem do que existia e do que passou a existir (artefatos, campos, regras, checagens tocadas). Sem ela, "consertei" e uma afirmacao sobre trabalho, nao sobre estado.
+3. **Remediacao puramente aditiva sobre defeito ESTRUTURAL e suspeita.** Quando o achado e de classe (nao de instancia) e a correcao so acrescenta, emitir `additive_remediation_suspect` (severidade `medium`, nao bloqueante): provavelmente a peca ganhou mais uma camada em vez de perder a que causava o defeito.
+4. **Retratar no ponto de origem, nunca anexar ao lado do erro.** Ratificacao aplicada por **anexacao** deixa o texto pre-ratificacao vivo no mesmo artefato: os dois convivem, e o leitor seguinte encontra o antigo primeiro. Corolario canonico: **o estado vive em UM lugar por artefato; os demais o CITAM.**
+5. **Quem remedia nao aprova.** Ver `verdict_written_by` no schema de relatorio.
