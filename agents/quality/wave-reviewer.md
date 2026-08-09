@@ -173,6 +173,8 @@ Comparar modelagem da branch com modelagem da mesma lente no trunk:
 
 #### 5.4 dag_drift
 Para cada lente da onda, cruzar com `_dag.md` da onda **na track ativa**:
+- **Cruzar por `axis_id` (v1.78.0+), nunca por nome do eixo.** Cada eixo do `_dag.md` carrega um bloco YAML autoritativo com `axis_id: "lens-{NN}.{axis-slug}"`; a lente rastreia sua `chosen_option` a esse id. Cruzar por nome torna a checagem refem da redacao — renomear o eixo quebrava o cruzamento sem que nada acusasse.
+- **Formato legado, com tolerancia DECLARADA.** `_dag.md` anterior a v1.78.0 nao tem `axis_id` — os eixos vivem so em prosa (`#### Eixo:` + `**Decisao do usuario.**`). Nesse caso: parsear a prosa, registrar **`legacy_dag_format`** (severidade `low`, informativo) e prosseguir. **Legado NAO e drift** — reportar como drift puniria o projeto por uma mudanca de contrato do plugin. O que continua sendo drift e a lente decidir fora do que o DAG (em qualquer formato) registrou.
 - Identificar a opcao escolhida no DAG para cada eixo da lente.
 - Verificar se a modelagem usou de fato essa opcao.
 - Se a lente decidiu por outra opcao (ou abriu novo eixo nao previsto): registrar drift.

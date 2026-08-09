@@ -215,7 +215,8 @@ Para cada lente da onda N (na ordem da pipeline):
 
 - Compilar `summary` com totais (decididos, default-assumed, deviations, blockers).
 - Detectar bloqueios: eixos que dependem de cross-link nao decidido.
-- Gravar `_dag.md` no path resolvido (Active Track Resolution).
+- Gravar `_dag.md` no path resolvido (Active Track Resolution), com **um bloco YAML autoritativo por eixo** (`axis_id`, `choice_authority`, `decided_by`/`pre_decided_from`, `chosen.option_label` verbatim) seguido do espelho em prosa — conforme `templates/brain/decision-axes.md` (v1.78.0+). O `## Sumario` carrega o **cross-check aritmetico nao-removivel** (regra 16 do schema).
+- **Apos gravar, RELER o arquivo do disco** e contar os blocos `axis_id:` efetivamente materializados. Se a contagem divergir de `summary.total_axes` — e sobretudo se for **zero** sobre um total maior que zero —, isso e **erro de gravacao**: reportar e parar, nunca seguir para as lentes. Um extrator aplicado a forma errada devolve zero, e zero e indistinguivel de "esta onda nao tem eixos".
 - Atualizar progresso da track ativa em `metadata.yaml#tracks` (v0.12.0+):
   - `tracks[<active>].current_phase: modeling` (se nao estava); `tracks[<active>].current_wave: <N>`.
   - Adicionar `<N>` em `tracks[<active>].dag_completed[]` se ainda nao consta.
@@ -228,7 +229,7 @@ Para cada lente da onda N (na ordem da pipeline):
 DAG da Onda {N} gravado em {path}.
 Track ativa: {type} {slug se branch}.
 Lentes desta onda: {lista}.
-Eixos decididos: {N} de {total}.
+Eixos decididos: {N} de {total}   # numeros RELIDOS do arquivo gravado (passo 7), nunca os pretendidos.
 Defaults assumidos: {N}.
 Desvios da recomendacao: {N}.
 

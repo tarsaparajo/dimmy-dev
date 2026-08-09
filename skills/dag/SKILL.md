@@ -53,6 +53,17 @@ O usuario quer travar as decisoes dos eixos das lentes da onda corrente (ou de u
    - Apresenta lente por lente, eixo por eixo, com recomendacao + risco + trade-offs.
    - Captura escolha humana por eixo.
    - Grava `_dag.md` no path resolvido pela track ativa, com `evidence.graph_snapshot.run_id` preenchido (P16, v1.2.0+).
+8.5. **Verificacao pos-gravacao — a extracao vazia e ERRO, nunca resultado (v1.78.0+).** Reler o `_dag.md` **que acabou de ser gravado** (Bash/Grep, nao o que o agente acha que escreveu) e conferir:
+
+   - `grep -c '^axis_id:' {path}` — contar os blocos de eixo efetivamente materializados.
+   - Comparar com `summary.total_axes` declarado no proprio arquivo.
+   - **`0` extraidos sobre `total_axes > 0` e ERRO de gravacao. NAO prosseguir para as lentes** — reportar e parar.
+   - Divergencia diferente de zero (ex.: 12 extraidos, 15 declarados) tambem para: o agregado esta mentindo sobre as partes.
+
+   > **Por que este passo existe.** Um extrator escrito contra a forma A, aplicado a forma B, devolve **zero linhas** — e zero e exatamente o que uma onda legitimamente sem eixos devolveria. **Sucesso e fracasso tem a mesma assinatura**, e um relatorio que diga "0/0 OK" e verde, vazio e formalmente correto sobre o conjunto vazio. A unica defesa e o cross-check contra um total **declarado independentemente**. Mesma disciplina que o `derive_dag.py` aplica ao catalogo desde a v1.74.0 (`axis_extraction_zero`).
+   >
+   > **Formato legado.** `_dag.md` anterior a v1.78.0 nao tem blocos `axis_id:` — o gate detecta a ausencia TOTAL de `axis_id` junto de blocos `#### Eixo:` presentes e trata como **formato legado**, com warning `legacy_dag_format`, sem bloquear. Legado nao e erro; ausencia de eixos num arquivo que se declara ter eixos, sim.
+
 9. **Back-link reverso automatico** (conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 13): apos `decision-axes-gate` gravar o `_dag.md` com `sources[]` (briefing + ondas anteriores + gates), invocar `/brain-map reverse-link-only` para back-fillar `consumers[]` nos artefatos referenciados. Operacao idempotente, sem human-gate.
 10. Atualizar progresso da track ativa em `metadata.yaml#tracks` (v0.12.0+):
     - `tracks[<active>].current_phase: modeling` (se nao estava). `tracks[<active>].current_wave: <N>` (a onda do DAG).

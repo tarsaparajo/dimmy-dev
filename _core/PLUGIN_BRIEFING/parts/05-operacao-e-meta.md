@@ -254,6 +254,24 @@ Capacidades dedicadas mantem a saude operacional do projeto sem exigir edicao ma
 | **Tipologia de capacidades** | Quem escreve auto-migra metadado; quem so le nao auto-migra; mutacao da track ativa e operacao explicita |
 | **Harness completo** | Feedforward + feedback + separacao de papeis + autorregulacao |
 
+## Release v1.78.0 — DAG de Ferro (o gerador escrevia prosa; o contrato prometia estrutura)
+
+**O artefato mais lido da modelagem era o unico sem forma declarada.** Antes de cada onda, um portao apresenta ao operador os eixos de decisao das lentes daquela onda e registra as escolhas num documento. Esse documento e o insumo de todas as lentes seguintes e a referencia da revisao de onda. O contrato dele descrevia uma estrutura de campos nomeados. O modelo que o gerava produzia **texto corrido** — cabecalho do eixo, paragrafo da decisao. O unico trecho estruturado do modelo inteiro era o bloco que compara a escolha com a do tronco, e mesmo ele referenciava o eixo **pelo nome**.
+
+**A consequencia mais grave nao e a inconsistencia, e a assinatura da falha.** Quem precisa ler os eixos tem de descobrir sozinho a forma do arquivo. Um leitor escrito contra uma forma, aplicado a outra, devolve **zero eixos** — e zero e exatamente o que uma onda legitimamente sem eixos devolveria. **Sucesso e fracasso ficam indistinguiveis**, e um relatorio que diga "nenhum desvio encontrado" e verde, vazio e formalmente correto sobre o conjunto vazio. A unica defesa possivel e comparar a extracao com um total declarado de forma independente — e o total existia, sem que regra nenhuma o cruzasse com coisa alguma.
+
+**A segunda consequencia e sobre nomes como identificadores.** Sem um identificador proprio, o eixo so pode ser citado pela redacao do seu titulo. Toda referencia cruzada — inclusive a comparacao com o tronco — vira refem da escrita: renomear um eixo quebra ponteiros silenciosamente. E, quando prefixos curtos sao usados como identificadores improvisados, eles **colidem** entre lentes da mesma onda e ate entre ondas diferentes, de modo que uma leitura indexada guardaria apenas o ultimo homonimo e perderia o resto sem aviso.
+
+**A correcao tem tres partes e nenhuma delas exige tocar o que ja existe.** Cada eixo passa a carregar um bloco estruturado autoritativo, seguido do espelho legivel — quando os dois divergem, o bloco vence. O identificador e prefixado pela lente, o que elimina a colisao por construcao. E o sumario passa a carregar, em texto, as duas identidades aritmeticas que o tornam **falseavel**: o total tem de bater com a contagem de eixos no arquivo e com a soma das categorias de decisao. Remover esse cross-check ao herdar o artefato deixa o numero solto — e isso agora e violacao de regra, nao simplificacao.
+
+**O portao passa a desconfiar de si mesmo.** Depois de gravar, ele **rele o arquivo do disco** e conta o que de fato materializou. Extracao zero sobre um total declarado maior que zero e **erro de gravacao**, e o portao para ali — nao entrega o documento as lentes. Ate aqui, ele anunciava ao operador os numeros que **pretendia** ter escrito.
+
+**E um campo novo separa decisao de proposta.** Cada eixo declara **quem** decidiu: o proprio portao, um portao de arquitetura ou stack que ja congelou aquilo, ou uma lente que **propos** e ainda aguarda ratificacao. Proposta pendente nao e decisao — e as duas coisas eram indistinguiveis no artefato.
+
+**Nada do que existe e reescrito.** Documentos no formato anterior continuam validos: a revisao os parseia pela prosa e registra um aviso informativo. Tratar o formato antigo como desvio puniria o projeto por uma mudanca de contrato do **plugin** — o que continua sendo desvio e a lente decidir fora do que o portao registrou, em qualquer formato.
+
+Contagens: **92 agentes, 121 skills, 92 schemas, 83 templates, 95 migracoes**. Affects materialized projects: SIM, **sem reescrita**. Detalhamento em `CHANGELOG.md` [1.78.0] + `migrations/v1.77.0-to-v1.78.0.md`.
+
 ## Release v1.77.0 — Grafo 1.7 (o canal que nao existia e a precisao que era punida)
 
 **Um tipo de aresta declarado e nao construido nao e uma capacidade incompleta: e uma armadilha.** A release anterior criou o canal pelo qual um relatorio de revisao devolve um achado ao artefato competente para absorve-lo. Ela registrou o tipo no catalogo do motor, escreveu o contrato dizendo aos revisores que o declarassem — e nao construiu nem o produtor nem o espaco no banco. Pior: a tabela **recusava** o tipo. O resultado e que seguir o contrato recem-escrito **derrubava a reconstrucao inteira do grafo**. A licao aqui nao e sobre esquecimento; e sobre a assimetria entre declarar e cabear: declarar custa uma linha, cabear custa um caminho inteiro, e nada no meio avisa que o caminho ficou pela metade.

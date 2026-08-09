@@ -4,6 +4,41 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.78.0] - 2026-08-09
+
+**DAG de Ferro — o artefato mais consumido da modelagem era o unico cujo gerador escrevia PROSA enquanto o schema prometia YAML.** O `_dag.md` de projeto e o input estruturado de todas as lentes de uma onda e a referencia do `wave-reviewer` §5.4. O `schemas/gates/decision-axes-gate-schema.md` declara `lenses[].axes[]` com campos nomeados. O `templates/brain/decision-axes.md` materializava `#### Eixo: {Nome}` seguido de `**Decisao do usuario.** {Opcao}` — **o unico bloco YAML do template inteiro era `canonical_relation`**, e mesmo ele ancorava por `#{eixo}`, isto e, **pelo nome**.
+
+**Tres consequencias, todas silenciosas.** (1) Todo consumidor **re-derivava o formato** por conta propria, e um extrator escrito contra a forma errada devolve **zero linhas** — e zero e exatamente o que uma onda legitimamente sem eixos devolveria: **sucesso e fracasso com a mesma assinatura**. (2) Sem identificador, o eixo so podia ser referenciado pelo **nome**, o que torna toda referencia refem da redacao. (3) O `## Sumario` declarava `total_axes` sem **nenhuma** das 14 regras do schema cruzando esse numero com coisa alguma.
+
+**E ha um detalhe de escopo que muda o desenho.** O `_core/DAG_DERIVATION_CONTRACT.md` governa **apenas** o catalogo `_core/DECISION_AXES_BY_LENS.md` — o frontmatter dele declara `generated_artifact` e nao ha uma clausula sequer sobre o `_dag.md` **de projeto**. Sao artefatos distintos com o mesmo apelido; estender aquele contrato teria criado uma terceira fonte de verdade. O contrato do `_dag.md` de projeto e o schema do gate, e e la que as regras novas entraram.
+
+### Added
+
+- **Bloco YAML autoritativo por eixo** no `templates/brain/decision-axes.md`, seguido do **espelho em prosa** para leitura humana (em divergencia, o bloco prevalece). Campos: **`axis_id: "lens-{NN}.{axis-slug}"`**, `axis_name` verbatim, `options[]`, `recommendation{}`, `chosen{}`, **`choice_authority`**, `decided_by`, `pre_decided_from`.
+- **`choice_authority: dag | architecture_gate | stack_gate | lens_proposal_pending_ratification`** — QUEM decidiu. A quarta opcao existe porque proposta de lente aguardando ratificacao **nao e decisao**, e ate aqui as duas coisas eram indistinguiveis no artefato.
+- **Regra 15 — chave canonica `(lens_number, axis_id)`.** Prefixos curtos (`A1`, `B3`, `D1`) **colidem entre lentes da mesma onda** e ate entre ondas (`D` de Domain na Onda 2, `D` de Data na Onda 3). Uma extracao indexada por id sem prefixo guardaria so o ultimo homonimo e perderia o resto **em silencio**; uma referencia cruzada a "D1" seria ambigua sem que nada acusasse.
+- **Regra 16 — cross-check aritmetico obrigatorio e NAO-REMOVIVEL.** `total_axes == blocos axis_id no arquivo` e `total_axes == decididos + default_assumed + len(blockers)`. Um agregado escrito **uma vez** e nunca re-verificado envelhece a cada mudanca de parte, enquanto o especifico e tocado sempre — e a autoridade percebida **inverte** a confiabilidade. Herdar o artefato **removendo** o cross-check e violacao da regra, nao simplificacao.
+- **Passo 8.5 do `/dag` — a extracao vazia e ERRO, nunca resultado.** Apos gravar, **reler o arquivo do disco** e contar os `axis_id:` materializados. Zero sobre um total declarado maior que zero **para o gate**: nao prossegue para as lentes. Mesma disciplina que o `derive_dag.py` aplica ao catalogo desde a v1.74.0.
+- **`relationship_kind: data_dependency | sequence_convention`** nos cross-links. **So a primeira e violavel:** dependencia de dado invertida produz decisao sobre dado que nao existe; convencao de sequencia e habito entre lentes que leem a mesma fonte read-only. Tratar convencao como dependencia produz bloqueio ficticio; tratar dependencia como convencao produz drift real.
+
+### Changed
+
+- **`wave-reviewer` §5.4 cruza por `axis_id`, nunca por nome** — cruzar por nome torna a checagem refem da redacao.
+- **`canonical_relation.canonical_dag_path`** ancora por `#{axis_id}` em vez de `#{eixo}`.
+- **`decision-axes-gate` §7/§8**: grava no formato novo e passa a **ecoar numeros relidos do disco**, nao os que pretendia escrever.
+
+### Fixed
+
+- **`legacy_dag_format`** (severidade `low`, informativo) registrado no enum **na mesma release do emissor**: `_dag.md` anterior a v1.78.0 e parseado pela prosa e **nao e tratado como drift**. Reportar legado como drift puniria o projeto por uma mudanca de contrato do plugin — o que permanece drift e a lente decidir fora do que o DAG registrou, em qualquer formato.
+
+### Counts
+
+92 agentes, 121 skills, 92 schemas, 83 templates, 95 migracoes.
+
+**Affects materialized projects: SIM** — **nenhum `_dag.md` existente e reescrito**. O formato legado continua valido com warning informativo; o formato novo vale para DAGs gerados a partir daqui. `migrations/v1.77.0-to-v1.78.0.md`.
+
+---
+
 ## [1.77.0] - 2026-08-09
 
 **Grafo 1.7 — o canal de achado da v1.76.0 era inerte e derrubava o rebuild; e a identidade da aresta contradizia a doutrina havia oito releases.** Duas correcoes de motor que compartilham a mesma DDL, e por isso a mesma migracao e o mesmo rebuild.

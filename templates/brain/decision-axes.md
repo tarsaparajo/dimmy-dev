@@ -45,12 +45,54 @@ Cada lente abaixo lista seus eixos com a decisao tomada. Este artefato e o **inp
 
 #### Eixo: {Nome do eixo}
 
+```yaml
+# BLOCO AUTORITATIVO do eixo (v1.78.0+). A prosa abaixo e ESPELHO para leitura
+# humana; em divergencia, este bloco prevalece.
+#
+# Por que existe: ate a v1.77.0 o eixo era APENAS prosa (`#### Eixo:` +
+# `**Decisao do usuario.**`), enquanto `schemas/gates/decision-axes-gate-schema.md`
+# declarava YAML. Todo consumidor — as lentes da onda, o `wave-reviewer` §5.4 —
+# tinha de RE-DERIVAR o formato por conta propria, e a forma errada perdia eixos
+# em silencio. E, sem identificador, o eixo so podia ser referenciado pelo NOME.
+axis_id: "lens-{NN}.{axis-slug}"   # chave canonica. Slug ASCII, kebab-case.
+                                   # Prefixado pela lente porque prefixos curtos
+                                   # (A1, B3, D1) COLIDEM entre lentes da mesma
+                                   # onda: uma extracao indexada por id guardaria
+                                   # so o ultimo e perderia o resto em silencio.
+axis_name: "{Nome do eixo}"        # rotulo verbatim do catalogo (nunca parafrasear)
+axis_description: "{parafrase do eixo}"
+options:
+  - label: "{Opcao A}"
+    description: "{descricao}"
+  - label: "{Opcao B}"
+    description: "{descricao}"
+recommendation:
+  option_label: "{Opcao recomendada}"
+  rationale: "{racional ancorado no briefing/ondas anteriores}"
+  risk_level: low | medium | high
+  trade_offs: ["{...}"]
+  attention_points: ["{...}"]
+chosen:
+  option_label: "{Opcao escolhida}"      # VERBATIM de options[].label
+  rationale_user: "{breve}"
+  deviation_from_recommendation: true | false
+  confirmed_at: "{ISO-8601}"
+choice_authority: dag | architecture_gate | stack_gate | lens_proposal_pending_ratification
+  # QUEM decidiu. `dag` = decidido aqui, neste gate. `architecture_gate`/`stack_gate`
+  # = pre-decidido por ADR de gate e apenas HERDADO aqui (o DAG nao reabre o que o
+  # gate congelou). `lens_proposal_pending_ratification` = a lente propos e o
+  # operador ainda nao ratificou — NAO e decisao, e proposta.
+decided_by: "{quem}"                     # operador | gate | heranca de {ADR}
+pre_decided_from: "{ancora}" | null      # o ADR/metadata de onde a decisao veio
+```
+
+**Espelho legivel** (a fonte e o bloco acima):
+
 **Descricao.** {parafrase do eixo}
 
 **Opcoes:**
 - {Opcao A}: {descricao}
 - {Opcao B}: {descricao}
-- {Opcao C}: {descricao}
 
 **Recomendacao do gate.** {Opcao escolhida com racional ancorado no briefing/ondas anteriores}.
 - **Risco:** {low | medium | high}.
@@ -74,7 +116,9 @@ canonical_relation:
   #           detectado pelo wave-reviewer (categoria `dag_drift_from_canonical`).
   # independent: eixo so existe nesta branch (nao havia precedente no trunk).
   canonical_choice: "{opcao escolhida no trunk}"        # obrigatorio quando type=inherited|reopened
-  canonical_dag_path: "modeling/wave-{N}/_dag.md#{eixo}" # obrigatorio quando type=inherited|reopened
+  canonical_dag_path: "modeling/wave-{N}/_dag.md#{axis_id}" # obrigatorio quando type=inherited|reopened
+  #   v1.78.0+: ancora pelo `axis_id`, nao pelo NOME do eixo. Ancorar pelo nome
+  #   torna a referencia refem da redacao — renomear o eixo quebrava o ponteiro.
   rationale_for_relation: "{por que herdou, reabriu ou e independente}"
 ```
 
@@ -82,6 +126,12 @@ canonical_relation:
 
 **Cross-links:**
 - Lente {M}: {depends_on | feeds | constrains} — {nota}.
+  - `relationship_kind: data_dependency | sequence_convention` (v1.78.0+).
+    **So a primeira e violavel.** `data_dependency` = a lente M precisa do
+    OUTPUT desta para modelar; inverter a ordem produz decisao sobre dado que
+    nao existe. `sequence_convention` = as duas leem a mesma fonte read-only e
+    a ordem e habito, nao contrato. Tratar convencao como dependencia produz
+    bloqueio ficticio; tratar dependencia como convencao produz drift real.
 
 ---
 
@@ -99,6 +149,19 @@ canonical_relation:
 - **Desvios da recomendacao:** {N}.
 - **Bloqueadores:** {lista — eixos com decisao pendente bloqueante; vazio se gate completo}.
 - **Notas:** {livre — observacoes do gate sobre o estado das ondas anteriores ou ausencia de inputs}.
+
+**Cross-check aritmetico (v1.78.0+ — NAO remover).**
+
+```
+total_axes ({N}) == blocos `axis_id:` neste arquivo ({N})
+total_axes ({N}) == axes_decided ({N}) + axes_default_assumed ({N}) + len(blockers) ({N})
+```
+
+> Um agregado escrito UMA vez e nunca re-verificado envelhece a cada mudanca de
+> parte, enquanto o especifico e tocado sempre — e a autoridade percebida
+> **inverte** a confiabilidade. O cross-check e o que torna o agregado
+> falseavel. **Removê-lo ao herdar este artefato transforma o numero num numero
+> solto**, e a regra 16 do schema o exige de volta.
 
 ## Proximos passos
 
