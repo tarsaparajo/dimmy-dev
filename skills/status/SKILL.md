@@ -90,6 +90,7 @@ O usuario quer ver o estado atual do projeto na pipeline do Dimmy Dev.
    - **`implementation_record.deferred_work[]` sem fecho no roadmap** — item adiado cujo `suggested_trigger` ja passou, ou que nao aparece em `{brain}/roadmap/roadmap.md`. **A divida diferida CRESCE enquanto esta diferida** (fatias posteriores acrescentam itens ao mesmo dono) e atualizar a contagem nao e tarefa de ninguem.
    - **Overrides expirados** — de `tracks[].overrides[]` (gate) e de `pending_overrides[]` (review). **Expirado nao e inexistente:** o override deixou de cobrir e o finding voltou a valer, mas nada avisa.
    - **`finding_unabsorbed`** (v1.76.0) em aberto nos relatorios de wave-review.
+   - **`wave_counter_drift`** (v1.84.0) no aviso do ultimo `/brain-map rebuild` — onda declarada em `tracks.trunk.waves_completed[]` **sem nenhuma lente no disco**. O unico escritor documentado daquela lista **adiciona**; nenhum caminho de reabertura de onda a decrementa, entao uma onda remodelada continua declarada como concluida. **Warning-only no motor** (nao bloqueia rebuild nem `/dag`): quem cobra e este agregador. Reportar a onda e sugerir conferir o disco antes de confiar no numero.
    - **Gaps P0-foresight abertos** em substratos `core/` canonizados.
    - **Dono inexistente:** item cujo dono declarado (`origin`, `owner_phase`, "lens-NN — Onda X, DIFERIDA") aponta para artefato/onda que **nao existe no disco** — detectavel por `Glob`, e sinal de que a divida foi atribuida a um endereco vazio.
 
