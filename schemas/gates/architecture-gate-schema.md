@@ -171,14 +171,14 @@ revision_adr: string | null          # path do adr-NNN-revision-*.md gerado (so 
 
 - Branch decide sobre **slot novo** (camada nao decidida no ADR canonico ou nova camada introduzida pela branch).
 - **Nao invalida ADR canonico** do trunk.
-- Filename: `adr-NNN-extend-{decisao}.md`.
+- Filename: `adr-NNN-extend-{assunto}.md` (v1.80.0+ — o slug nomeia o **assunto**; o veredito vive no `title`/`status`, que sao emendaveis).
 - Human-gate em **uma etapa** (apresenta opcoes -> usuario decide).
 - Atualiza `branch-manifest.md#canonical_divergences.adr_extensions[]`.
 
 ### Modo `reopen` (excecional)
 
 - Branch **invalida** ADR canonico do trunk.
-- Filename: `adr-NNN-revision-{decisao}.md`.
+- Filename: `adr-NNN-revision-{assunto}.md` (v1.80.0+ — o slug nomeia o **assunto**; o veredito vive no `title`/`status`, que sao emendaveis).
 - ADR contem campo `supersedes: <path-do-adr-canonico>` em `manual_edges[]`.
 - Human-gate em **duas etapas**:
   1. **Etapa 1:** apresenta o ADR canonico que sera invalidado, justificativa e impacto. Usuario aprova **a invalidacao**.

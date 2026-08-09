@@ -173,6 +173,12 @@ Cruzar partes da propria spec:
 - SLOs sem `nfr_ref`: achado.
 - Criterios de aceitacao do tipo `deterministic` sem `test_mapping`; ou `stochastic` mapeando para teste deterministico.
 - `non_goals[]` cuja descricao se sobrepoe a `scope_statement`: achado.
+- **(v1.80.0+) Criterio de aceite sem `evaluated_at`, ou com `evaluated_at` incompativel com o `test_mapping`** (ex.: dado que so existe em runtime mapeado para gate de build): achado. Sem o campo, o autor nao ve campo vazio porque nao havia campo.
+- **(v1.80.0+) Criterio sem `observable_via`**: achado. Ninguem perguntava por qual caminho o criterio e observavel, logo ninguem detectava quando **nenhum caminho existia**.
+- **(v1.80.0+, fecha o campo orfao da v1.76.1) `assertion_kind: absence` sem `absence_guard`**: achado `high`. A forma degenerada da assercao de ausencia — varrer um conjunto vazio — e **verde por construcao**; sem declarar o que garante que HAVIA algo a procurar, o criterio nao e falseavel. Ate a v1.79.0 o campo existia nos dois schemas e **nenhum agente o lia**.
+- **(v1.80.0+) Invariante cujo `mechanism` e tratado como assercao** (o `test_mapping` ancora no mecanismo, nao na `assertion`): achado. A razao publicada viaja com a autoridade da conclusao, e o teste fica verde sobre a barreira que nao existe.
+- **(v1.80.0+) `operational_limits[]` sem `unit` ou sem `direction`**: achado. Numero sem unidade e ambiguidade silenciosa; limite sem direcao produz guard invertido — e um guard invertido e pior que nenhum, porque **parece** um controle.
+- **(v1.80.0+) `lens_divergences[]` com `kind` diferente de `widening` e `returned_via: null`**: achado `high`. Contradicao ou gap sem devolucao **morre na spec**, e a modelagem nunca sabe — o dono e a fase de modelagem (P3/P8), nunca a spec.
 - Cenario BDD cujo `behavior_ref` aponta para lente nao listada em `behavior_refs`: achado.
 - Severidade: `high` por default; `critical` se invalida criterio de aceitacao mensuravel.
 
@@ -285,7 +291,7 @@ Comparar a spec contra `sdd/substrate.md` (o contrato-de-transferencia macro->SD
 2. **Referencia fora do substrate.** Se a spec referencia subsistema/contrato/ownership que nao consta na matriz do substrate, registrar achado — sinal de que o substrate precisa regeneracao ou de que a spec extrapola o recorte consolidado. Severidade: `high`.
 
 #### 5.10 dod_completeness_gap (v1.51.0+)
-Verificar que o DoD (§12 da slice-spec) cobre as ativacoes condicionais aplicaveis a fatia, cruzando contra as lentes ativadas e as flags declaradas:
+Verificar que o DoD (derivado — `schemas/sdd/task-schema.md#definition-of-done-derivado`; a slice-spec **nao tem** secao de DoD, e a §12 dela e Frontend Profile) cobre as ativacoes condicionais aplicaveis a fatia, cruzando contra as lentes ativadas e as flags declaradas:
 - Fatia com `evaluation_required: true` (ancora Lente 21) mas DoD sem criterio de passagem de eval = achado.
 - Fatia com `devops_required: true` mas DoD sem o ladder de verificacao devops = achado.
 - Fatia com `frontend_profile` presente (v1.51.0+) mas DoD sem criterio de fidelidade art-direction/responsividade = achado.

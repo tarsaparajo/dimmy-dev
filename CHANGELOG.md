@@ -4,6 +4,42 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.80.0] - 2026-08-09
+
+**SDD Sem Pontas Soltas — doze afirmacoes que a spec e a task precisavam fazer e nao tinham ONDE.** A familia inteira tem a mesma forma: a doutrina existe, o consumidor existe, e falta o **campo**. O caso mais nu e a regra 18 da slice-spec, que manda "registrar warning de possivel gap de modelagem" e **nao diz onde registrar** — sem destino, o registro vira prosa inventada por quem escreve a spec, ou simplesmente nao acontece.
+
+**E a release fecha uma meia-fiacao propria.** A v1.76.1 criou `assertion_kind`/`absence_guard` porque a regra 23 os exigia — e **nao criou o leitor**: grep em `agents/` e `skills/` devolvia zero. Campo com regra e sem consumidor e a terceira variante da classe que este trem vem fechando, e ela nasceu aqui dentro. Agora o `spec-reviewer` §5.2 o le, e `absence` sem `absence_guard` e finding `high`: a forma degenerada da assercao de ausencia — **varrer um conjunto vazio** — e verde por construcao.
+
+### Added
+
+- **`evaluated_at` + `observable_via` + `not_observable_via`** em `acceptance_criteria[]`. Sem o primeiro, um criterio cujo dado so existe em **runtime** pode ser escrito para rodar num gate de **build**, e o autor nao ve campo vazio porque **nao havia campo**. Sem o segundo, nada perguntava por qual caminho o criterio e observavel — logo ninguem detectava quando **nenhum caminho existia**. O terceiro nomeia a medida **proxima e errada**: a que coincide hoje e diverge em silencio amanha.
+- **`assertion` × `mechanism`** nos invariantes. Viviam colados numa descricao unica, e a razao publicada viajava com a **autoridade da conclusao** — o teste acabava ancorado na razao, ficando verde sobre a barreira que nao existe. O teste ancora na `assertion`; `mechanism` e hipotese falsificavel; `enforcement` continua sendo a classe.
+- **§15 `operational_limits[]`** — a doutrina mandava declarar o custo "no ponto de uso" e **nunca disse onde**, entao a mesma regra foi re-derivada do zero a cada fatia, em formas diferentes. Com `unit` obrigatorio (numero sem unidade e ambiguidade silenciosa; tabela que mistura unidades **e o achado**) e **`direction: floor | ceiling | window`**: um limite registrado como "piso" cujo validador so recusa valores baixos **aceita 10^9** — o que desliga o controle e ELEVAR. Metade das chaves com o guard invertido e pior que nenhum guard, porque **parece** um controle.
+- **§16 `lens_divergences[]`** — o destino que a regra 18 nunca teve, com `returned_via` **obrigatorio** quando `kind != widening`: contradicao ou gap sem devolucao **morre na spec**, e a modelagem nunca sabe. O dono e a fase de modelagem (P3/P8), nunca a spec.
+- **§17 `ci_posture`** — `executable: true` era afirmacao **sem lastro**. Agora cada comando declara `proves`, `does_not_cover`, `blocking`, `resolves_from` (**`build` mede o artefato compilado**: um teste sobre o que foi ESCRITO deve ler a FONTE, ou duas ferramentas dao vereditos opostos sobre o mesmo defeito) e **`detection_proven_at`** — todo comando nomeado prova **uma vez** que detecta o que promete. Comando nomeado e nunca falseado e prosa.
+- **`writes_to[]` + `exclusive_resources[]`** na task: o **territorio** de escrita, declarado ANTES (o `files_touched[]` e pos-fato). `dependencies` modela **ordem**, nunca territorio — duas tasks independentes na ordem colidem quando uma move responsabilidade do teste para a producao, e o harness que planta fixture em arvore compartilhada e depois afirma que a arvore esta limpa e o caso canonico.
+- **`failure_classification` + `baseline_measured_at`**: **exit 127 nunca e violacao de codigo**. Sem a classe, falta de setup se disfarca de impossibilidade, vira "nao pude verificar", e o retry contratado queima tentativas contra um problema que nenhuma tentativa resolve. E imputar a esta fatia um erro que **ja existia** e falso positivo caro — nada exigia medir o ANTES.
+- **`stable_order`** no `sequencing`: ordenacao topologica **nao e unica**. Sem desempate declarado, duas execucoes do mesmo plano produzem ordens diferentes — e sobre substrato compartilhado o verde vira **sorteio**, com qualquer arquivo novo re-embaralhando o conjunto.
+- **`enforced_by` nos dois templates de ADR**, com **`null` explicito** como resposta legitima (a decisao vale por convencao — e isso e uma escolha registrada); campo **ausente** nao e. Garantia verificavel sem `enforced_by` e prosa aspiracional: o ADR promete a propriedade e **nada a converte em checagem**.
+- **`deferred_work[].owner`**: `origin` e procedencia, `owner` e quem retoma. O item aterrissava no roadmap **sem responsavel** — o mesmo defeito que a v1.70.0 fechou nas obrigacoes de compliance.
+
+### Changed
+
+- **Convencao de nome de ADR: o slug nomeia o ASSUNTO, nunca o veredito.** ADR e emendavel — `status` transita para `superseded` — e um nome de arquivo que carrega a decisao continua **afirmando o veredito revogado**, com toda ancora lendo o nome como afirmacao e nenhum campo do corpo o contradizendo. O veredito vive no `title`/`status`, que sao emendaveis. **ADRs ja materializados nao sao renomeados** (as ancoras apontam para eles).
+- **Doze campos, doze leitores** (regra de admissao aplicada como criterio, nao como recomendacao): `spec-reviewer` §5.2 ganha sete checagens; `impl-reviewer` §3.6 le `ci_posture` e §3.18 le `enforced_by`; `impl-orchestrator` serializa por `writes_to`/`exclusive_resources`, exige `baseline_measured_at` antes de imputar culpa e `owner` na ponte impl→roadmap; `impl-executor` 2.7 classifica a falha antes de reagir.
+
+### Fixed
+
+- **Referencia pendurada ativa** no `spec-reviewer`: mandava verificar "o DoD (§12 da slice-spec)" — a slice-spec **nao tem** secao de DoD (o DoD e derivado e vive no task-schema), e a §12 dela e Frontend Profile.
+
+### Counts
+
+92 agentes, 121 skills, 92 schemas, 83 templates, 97 migracoes.
+
+**Affects materialized projects: SIM** — doc-only, campos aditivos e opcionais. Nenhuma spec, task ou ADR existente e reescrita ou renomeada. `migrations/v1.79.0-to-v1.80.0.md`.
+
+---
+
 ## [1.79.0] - 2026-08-09
 
 **Estado que Nao Mente — o registro de progresso afirmava coisas que o disco contradizia, e cinco skills operavam sobre dois campos que schema nenhum declarava.** Quatro defeitos independentes, todos da mesma familia: **estado exibido com mais confianca do que merece**.

@@ -272,6 +272,11 @@ Rodar de fato a validacao — nunca declarar "passa" sem executar:
 
 2.6. **Prova do RED (v1.75.0+), quando `tests_required`.** Registrar `red_proven.failure_output` com a saida **literal** do teste falhando antes da implementacao — o "visto falhar". Exigir que o RED **exista** e diferente de exigir que ele **prove**: um teste nunca visto falhar e indistinguivel de um que **nao pode** falhar, e o RED vacuo e mais facil de escrever, porque nao exige entender o mecanismo. Quando o produto da fatia **e** a propria verificacao, usar `red_modality: pipeline_rejection` — ali o RED e o mecanismo **reprovando**; e vale a regra: **nenhum criterio de aceite e satisfeito pelo mecanismo que a propria fatia constroi**.
 
+2.7. **Classificar a falha antes de reagir (v1.80.0+).** Toda falha registra `validation_evidence.failure_classification`:
+   - **`environment`** — ferramenta ausente ou incompativel. **Exit 127 NUNCA e violacao de codigo.** Sem esta classe, falta de setup se disfarca de impossibilidade e vira "nao pude verificar" — e o retry contratado queima tentativas contra um problema que nenhuma tentativa resolve.
+   - **`pre_existing`** — o erro ja existia antes desta task. Exige `baseline_measured_at`: comando de repo inteiro **so pode imputar culpa a esta fatia depois de medir o ANTES**. Sem baseline, erro herdado vira falso positivo caro.
+   - **`code_violation`** — a task causou. So esta classe aciona a `degradation_policy`.
+
 3. **Retry contratado:** em falha, iterar ate `task.ai_agent_contract.max_attempts`. Esgotado, aplicar a `ai_agent_contract.degradation_policy`: `rollback`/`rollback_task` → devolver ao `impl-orchestrator` para gravar `status: blocked` + `blocked_reason`; caso contrario, parar e pedir revisao humana (default — nunca improvisar, ver Cuidados). Registrar `attempts` real na evidencia.
 4. **Fronteira estocastica:** a validacao de componente de LLM/agente e do `impl-eval-executor` (evals + thresholds + eval-report), nao deste passo — aqui so o deterministico.
 6. **Re-executar os instrumentos dos claims, e atestar a DoD mecanicamente (v1.75.0+).**

@@ -254,6 +254,24 @@ Capacidades dedicadas mantem a saude operacional do projeto sem exigir edicao ma
 | **Tipologia de capacidades** | Quem escreve auto-migra metadado; quem so le nao auto-migra; mutacao da track ativa e operacao explicita |
 | **Harness completo** | Feedforward + feedback + separacao de papeis + autorregulacao |
 
+## Release v1.80.0 — SDD Sem Pontas Soltas (a doutrina existia; faltava o campo)
+
+**Ha uma classe de defeito que nao e esquecimento nem descuido: e a ausencia de um lugar.** A regra manda registrar; o revisor sabe cobrar; o consumidor sabe ler. E nao existe campo onde escrever. O que acontece entao e previsivel: quem escreve inventa uma forma propria, ou simplesmente nao registra — e nos dois casos o registro nao e legivel por maquina nenhuma. O exemplo mais nu vivia numa regra que mandava anotar um possivel vazio de modelagem **sem dizer onde anotar**.
+
+**Doze afirmacoes ganharam lugar, e cada uma fecha um modo de falha especifico.** Um criterio de aceite passa a declarar **em que tempo** ele e sequer avaliavel — sem isso, um criterio cujo dado so nasce em execucao pode ser escrito para rodar na compilacao, e quem escreve nao percebe o vazio porque nao havia campo para ficar vazio. Passa a declarar tambem **por qual caminho** ele e observavel, e **qual medida proxima seria a errada** — aquela que coincide hoje e diverge em silencio amanha.
+
+**Um invariante deixa de misturar o que deve valer com a razao pela qual se acredita que vale.** As duas coisas viviam coladas numa descricao unica, e o problema e sutil: a razao publicada viaja com a autoridade da conclusao, entao o teste acaba ancorado nela — e fica verde sobre uma barreira que nao existe. Agora o teste ancora na afirmacao; o mecanismo e hipotese, e hipotese e falsificavel.
+
+**Limites operacionais ganharam nao so um lugar, mas uma DIRECAO.** A doutrina dizia que o custo se declara no ponto de uso e nunca dizia onde — entao a mesma regra foi redescoberta do zero a cada fatia, em formas diferentes. E faltava algo mais grave que o lugar: um limite registrado apenas como numero perde a informacao de qual lado dele e perigoso. Um controle descrito como "piso", cujo validador so recusa valores baixos, aceita um valor absurdamente alto — e o que desliga o controle e justamente **elevar**. Metade das chaves recebendo o guard invertido e pior que nenhum guard, porque parece um controle.
+
+**A postura de verificacao continua deixou de ser uma afirmacao sem lastro.** Havia um campo dizendo que a especificacao era "executavel", e nada registrava qual comando, se ele bloqueia, ou se esta ativo. Agora cada comando declara o que prova, **o que nao cobre**, e quando provou uma unica vez que detecta o que promete detectar. Comando nomeado e nunca falseado e prosa.
+
+**E a release fecha uma falha propria, do trem anterior.** Duas releases atras foi criado um campo porque uma regra o exigia — e nenhum agente passou a le-lo. Campo com regra e sem consumidor e a terceira variante da mesma classe que este ciclo vem fechando, e ela nasceu aqui dentro. Por isso a regra de admissao virou criterio, e nao recomendacao: **nenhum dos doze campos entrou sem um leitor nomeado**, e dois deles quase entraram sem, sendo aceitos so depois de ganhar um.
+
+**Uma convencao de nome tambem mudou.** Registros de decisao arquitetural sao emendaveis: seu estado transita para "substituido". Mas o nome do arquivo carregava a decisao — de modo que, depois de revogada, o arquivo continuava **afirmando o veredito revogado**, e toda referencia a ele lia o nome como afirmacao, sem que campo algum do corpo o contradissesse. O nome passa a nomear o assunto; o veredito vive onde pode ser emendado. Registros ja existentes **nao sao renomeados** — as referencias apontam para eles.
+
+Contagens: **92 agentes, 121 skills, 92 schemas, 83 templates, 97 migracoes**. Aditiva/doc-only — affects materialized projects: SIM, **sem reescrever nada**. Detalhamento em `CHANGELOG.md` [1.80.0] + `migrations/v1.79.0-to-v1.80.0.md`.
+
 ## Release v1.79.0 — Estado que Nao Mente (o registro afirmava o que o disco contradizia)
 
 **Um registro de progresso que so cresce nao e um registro de progresso.** Quando uma onda ja concluida e reaberta para ser remodelada, a lista de ondas concluidas continuava afirmando que ela estava pronta — porque o unico escritor documentado daquela lista **adiciona**, e nenhum dos quatro caminhos de reabertura tocava nela. O mesmo vale para o contador de fatias implementadas quando uma fatia e paralisada e retomada. O estado exibido nao estava errado por descuido: estava errado **por construcao**, porque a operacao inversa nunca foi escrita.

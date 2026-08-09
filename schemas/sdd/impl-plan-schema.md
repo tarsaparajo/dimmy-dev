@@ -93,6 +93,14 @@ sequencing:
       slices: string[]            # slice_ids nesta fase
       can_parallelize: boolean    # se as slices podem ser feitas em paralelo
       gate_before_next: boolean   # se precisa de aprovacao antes da proxima fase
+      stable_order: boolean       # v1.80.0+ — a ordem dentro da fase e DETERMINISTICA?
+                                  #   Ordenacao topologica NAO E UNICA: sem criterio de desempate
+                                  #   declarado, duas execucoes do mesmo plano produzem ordens
+                                  #   diferentes. Quando o tier compartilha substrato (arvore de
+                                  #   fixture, banco, porta), a ordem variavel torna o verde um
+                                  #   SORTEIO — e qualquer arquivo novo re-embaralha o conjunto.
+                                  #   `true` exige desempate declarado (default canonico: caminho
+                                  #   relativo, lexicografico).
 ```
 
 ### 4. Decisoes Locais (ADRs locais)

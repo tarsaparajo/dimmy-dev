@@ -150,9 +150,16 @@ bdd_scenarios:
 ```yaml
 invariants:
   - invariant_id: string          # identificador
-    description: string           # descricao do invariante
+    # v1.80.0+ — a ASSERCAO e o MECANISMO sao coisas diferentes, e ate aqui viviam
+    # colados numa descricao unica. A razao publicada viajava com a autoridade da
+    # conclusao, e o teste acabava ancorado na razao errada: verde sobre a barreira
+    # que nao existe. O teste ancora na `assertion`; `mechanism` e HIPOTESE sobre
+    # como ela e garantida — falsificavel, e nao objeto do teste.
+    assertion: string             # a proposicao que DEVE valer, em si
+    mechanism: string | null      # como se acredita que ela e garantida (hipotese)
+    description: string           # descricao livre (legado; assertion prevalece)
     domain_ref: string            # ancora para lens-01-domain
-    enforcement: compile_time | runtime | test | manual
+    enforcement: compile_time | runtime | test | manual   # a CLASSE do mecanismo
 ```
 
 ### 5. SLOs da Fatia
@@ -189,6 +196,18 @@ acceptance_criteria:
     assertion_kind: presence | absence | non_vacuity
     absence_guard: string | null    # obrigatorio quando assertion_kind: absence —
                                     # o que garante que HAVIA algo a procurar
+    # v1.80.0+ — ONDE e POR ONDE o criterio e avaliavel.
+    evaluated_at: build | runtime | review
+      # Sem este campo, um criterio cujo dado so existe em RUNTIME pode ser escrito
+      # para rodar num gate de BUILD, e o autor nao ve campo vazio porque nao havia
+      # campo. A assercao passa a declarar o tempo em que ela e sequer avaliavel.
+    observable_via: string          # o caminho concreto pelo qual o criterio e observavel
+      # (endpoint, log, metrica, artefato, comando). Nada perguntava por qual caminho
+      # o criterio se observa, logo ninguem detectava quando NENHUM caminho existia.
+    not_observable_via: string | null
+      # A medida PROXIMA e ERRADA — a que coincide hoje e diverge em silencio amanha.
+      # Nomear o contador errado e o que impede o teste de medir uma grandeza
+      # enquanto a proposicao fala de outra.
 ```
 
 ### 8. Flags TDD + EDD (v1.21.0+)
@@ -357,6 +376,68 @@ content_profile:                        # null quando a fatia nao toca superfici
 
 ---
 
+### 15. Limites Operacionais Declarados (v1.80.0+)
+
+> A doutrina do plugin manda declarar o custo **no ponto de uso** — e nunca disse ONDE. O resultado: a mesma regra de limite foi re-derivada do zero a cada fatia, em formas diferentes (por teste, por config, por app), e o criterio de qual forma usar era redescoberto por medicao a cada vez. Este bloco e o lugar; a task **nunca reinventa**.
+
+```yaml
+operational_limits:               # null quando a fatia nao declara limite proprio
+  - limit_id: string
+    what: string                  # o que e limitado (timeout de request, retry de job, janela de replay)
+    value: number | string
+    unit: string                  # OBRIGATORIO — numero sem unidade e ambiguidade silenciosa.
+                                  #   Quando uma tabela mistura colunas de unidades diferentes, ISSO e o achado.
+    declared_where: per_test | per_config | per_app
+                                  # criterio de densidade: `per_test` quando poucos casos carregam o custo;
+                                  # `per_config` quando a suite e dominada pela classe. A regra existia pela
+                                  # metade — dizia que o custo se declara no ponto de uso e nao dizia onde.
+    direction: floor | ceiling | window
+                                  # A DIRECAO do controle, nao so o numero. Um limite registrado como "piso"
+                                  # cujo validador so recusa valores baixos aceita 10^9 — e o que desliga o
+                                  # controle e ELEVAR. Para limites em forma de janela, a direcao inverte de
+                                  # novo. Metade das chaves recebendo o guard invertido e pior que nenhum
+                                  # guard, porque parece um controle.
+    expires_when: string | null   # a condicao que invalida o valor (null = nao expira)
+```
+
+### 16. Divergencias de Lente Declaradas (v1.80.0+)
+
+> A regra 18 manda **registrar warning de possivel gap de modelagem** e `nunca resolver localmente` — e nao dizia **onde** registrar. Sem campo, o registro virava prosa inventada por quem escrevia a spec, ou nao acontecia. Este bloco e o destino; a devolucao a lente competente sai daqui via `findings_returned[]` do relatorio de revisao (P3/P8: o dono e a fase de modelagem, nunca a spec).
+
+```yaml
+lens_divergences:                 # [] quando a spec nao diverge de nenhuma lente
+  - lens_ref: string              # a lente da qual esta spec diverge
+    what_diverges: string         # o que a spec afirma e a lente nao (ou o contrario)
+    why: string                   # por que a divergencia existe (o que a spec descobriu)
+    kind: widening | contradiction | gap_detected
+                                  # widening: a spec ALARGA a definicao da lente (caso comum e legitimo)
+                                  # contradiction: a spec contradiz a lente (exige devolucao)
+                                  # gap_detected: a lente nao cobre o territorio (exige devolucao)
+    returned_via: string | null   # ancora do `findings_returned[]` que devolveu o item a lente.
+                                  #   OBRIGATORIO quando kind != widening — sem a devolucao, a divergencia
+                                  #   morre na spec e a modelagem nunca sabe.
+```
+
+### 17. Postura de CI Declarada (v1.80.0+)
+
+> `executable: true` (§1) e afirmacao **sem lastro**: nada registra qual CI, se o gate bloqueia, ou se ele esta ativo. E a distincao que mais escapa: todo instrumento de revisao le **configuracao** e nenhum pergunta pelo **registro de execucao** — um aparato voluntario e indistinguivel de um imposto.
+
+```yaml
+ci_posture:                       # null quando a fatia nao declara postura propria
+  commands:
+    - name: string                # o comando canonico (o que um humano digita)
+      proves: string              # o que ele prova
+      does_not_cover: string      # o que ele NAO cobre (o ponto cego do instrumento)
+      blocking: boolean           # e required check, ou informativo?
+      resolves_from: source | build
+                                  # `build` mede o artefato COMPILADO: um teste sobre o que foi escrito
+                                  # deve ler a FONTE, ou duas ferramentas dao vereditos opostos sobre o
+                                  # mesmo defeito — uma reconstruindo antes, a outra nao.
+      detection_proven_at: string | null
+                                  # ISO-8601 de quando este comando provou UMA VEZ que detecta o que
+                                  # promete detectar. Comando nomeado e nunca falseado e prosa.
+```
+
 ## Regras de Validacao
 
 1. **As 4 propriedades obrigatorias canon** (`_core/SDD_PIPELINE.md` secao 3) devem estar `true` no frontmatter `mandatory_properties`:
@@ -382,3 +463,7 @@ content_profile:                        # null quando a fatia nao toca superfici
 16. **Coerencia `transversal_bindings` (v1.52.0+).** Um sub-bloco de `transversal_bindings` e obrigatorio (nao-null) quando a fatia toca a superficie correspondente **E** o substrato foi canonizado (graph: `node_index` + `pointed_from_briefing: true`): superficie sensivel (auth, secrets, input externo, pagamentos, multi-tenant, upload) + `core/security/` → sub-bloco `security`; fatia que cruza fronteira de subsistema/plane + `core/system-planes/` → `system_planes`; superficie de dados (instrumentacao, contrato de dados, dataset, corpus) + `core/data-vision/` → `data_vision`; fatia agentica + `core/harness/` → `harness`; **(v1.70.0+)** superficie regulada (consent, DSR/RTBF, retencao legal, transferencia internacional, texto legal, decisao automatizada, documento fiscal, acessibilidade de fluxo critico) + `core/compliance/` → `compliance`. Ausencia nesse caso = finding `transversal_binding_gap` (severidade `high`). Quando declarado: `anchor_to` deve incluir os paths `core/{tema}/...` efetivamente consumidos; as medidas liftadas (`p0_measures_lifted`/`failure_modes_covered`/`signal_contracts`/`contracts_lifted`/`obligations_lifted`) devem mapear para itens de `acceptance_criteria[]`/`invariants[]`/DoD desta fatia — o lift e o que traz a verdade empirica ja decidida para o tempo de spec. Derivado nao-decisorio: **formaliza, nao re-decide** (em divergencia o `core/` prevalece); `core/architecture-vision/` NAO tem sub-bloco (non_binding_upstream). O sub-bloco `harness` complementa `evaluation_outline.anchor_to` (nao o duplica): o outline ancora a intencao de eval, o binding lifta os contratos concretos do agente canonizado. O sub-bloco `compliance` (v1.70.0+) lifta somente obrigacao cujo **dono downstream** e o territorio da fatia — obrigacao de outro dono e cross-reference, nunca duplicada; a `evidence_required[]` de cada obrigacao liftada vira item de DoD/verificacao quando aplicavel; texto legal permanece autoria da familia F4 do `content-writing-protocol` com human-gate.
 17. **Coerencia `content_profile` (v1.54.0+).** `content_profile` e obrigatorio (nao-null) quando a fatia toca superficie de **conteudo escrito** — qualquer artefato cujo valor primario e o texto lido por humano ou por modelo (familias F1-F6 do `content-writing-protocol`): e-mails/notificacoes/mensagens de erro/onboarding (F1); system prompts, tool descriptions, prompts de guardrail estocastico, rubricas de judge, itens de golden, prompts de simulador (F2); descricoes de campo de structured output/JSON Schema/OpenAPI e textos de codigo de erro de API (F3); termos/privacidade/consent (F4); macros de suporte, help center, release notes (F5); conteudo especifico do projeto (F6). A deteccao e por **superficie tocada E/OU pelo `content_surface_inventory` aprovado da Lente 29** cobrindo a superficie. Ausencia nesse caso = finding `content_profile_gap` (severidade `high`, `spec-reviewer` §5.13). Quando declarado: `pieces[]` nao-vazio; cada peca com `family`, `substance_source[]` e `authoring_owner`; peca `legal_institutional` exige `sensitivity: legal_requires_human_gate` **e** item de DoD com human-gate explicito + disclaimer de que o rascunho nao e aconselhamento juridico (ausencia = `content_profile_gap` severidade `critical` — P1); `inventory_ref` preenchido quando o inventario existe e foi aprovado (`approved_by_operator: true` — inventario nao-aprovado nunca e liftado); `anchor_to` inclui `lens-29-content` + as fontes de substancia consumidas. Peca de familia `model_facing` **nao re-decide a estrutura EDD** — `evaluation_outline` continua mandando na estrutura de goldens/rubricas/simuladores; o profile governa a **autoria do texto** dessas pecas. Derivado nao-decisorio: **formaliza, nao re-decide**. O profile NAO escreve o texto — a materializacao e da implementacao (`impl-executor` §1.7).
 18. **Coerencia `transversal_bindings.empirical[]` (v1.57.0+).** Um item de `empirical[]` e obrigatorio quando um node `core:*` com `canonical_topic in {empirical_proof, freeform}` e `pointed_from_briefing: true` esta conectado ao escopo da fatia — por rota `lens_provenance` (edge `references`/`consults_canonical` de uma lente ancorada) OU `briefing_anchor` (edge `empirical_anchor` de secao de briefing em escopo) — **E** o artefato restringe o territorio da fatia (endpoints, formatos, limites, seletores, fluxos validados). Cada item: `topic`, `resolved_via`, `constraints_lifted[]` mapeando para `acceptance_criteria[]`/`invariants[]`/DoD, `anchor_to[]` com os `core/{tema}/*` consumidos. Ausencia nesse caso = finding `empirical_binding_gap` (spec-reviewer §5.14). **Exclusoes por design (nunca liftadas por esta via):** `architecture_vision` (non_binding_upstream — precedencia invertida), `design_system` (derivado), tribunais (`product_tribunal`/`architecture_tribunal`/`completeness_audit`, materializacao imutavel), `product_vision` (destilado no briefing e semeia a Lente 1, dona da linguagem ubiqua), `_strategic/` (fora do grafo). Derivado nao-decisorio: **formaliza, nao re-decide** (em divergencia o `core/` prevalece); quando SO a rota `briefing_anchor` encontra o node — a lente competente nao roteou a verdade empirica — registrar warning de possivel gap de modelagem, **nunca resolver localmente** (P3/P8).
+19. **Criterio de aceite declara ONDE e avaliavel (v1.80.0+).** Todo item de `acceptance_criteria[]` preenche `evaluated_at` e `observable_via`. Sem `evaluated_at`, um criterio cujo dado so existe em runtime pode ser escrito para rodar num gate de build — e o autor **nao ve campo vazio porque nao havia campo**. Sem `observable_via`, ninguem pergunta por qual caminho o criterio e observavel, logo ninguem detecta quando **nenhum caminho existe**. `not_observable_via` nomeia a medida **proxima e errada** — a que coincide hoje e diverge em silencio amanha. E quando `assertion_kind: absence`, `absence_guard` e **obrigatorio**: a forma degenerada da assercao de ausencia (varrer conjunto vazio) e verde por construcao. Findings no `spec-reviewer` §5.2.
+20. **Invariante separa a ASSERCAO do MECANISMO (v1.80.0+).** `assertion` e a proposicao que deve valer; `mechanism` e a **hipotese** sobre como ela e garantida; `enforcement` continua sendo a CLASSE do mecanismo. O teste ancora na `assertion` — ancorar no `mechanism` produz verde sobre a barreira que nao existe, porque a razao publicada viaja com a autoridade da conclusao.
+21. **Limites, divergencias e postura de CI tem lugar declarado (v1.80.0+).** §15 `operational_limits[]` (com `unit` e `direction` obrigatorios — numero sem unidade e ambiguidade silenciosa, e limite sem direcao produz **guard invertido**, que e pior que nenhum guard porque parece um controle); §16 `lens_divergences[]` (com `returned_via` obrigatorio quando `kind != widening` — contradicao sem devolucao morre na spec e a modelagem nunca sabe; o dono e a fase de modelagem, P3/P8); §17 `ci_posture` (todo comando nomeado prova **uma vez** que detecta, via `detection_proven_at` — comando nomeado e nunca falseado e prosa).
+

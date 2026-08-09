@@ -69,6 +69,17 @@ validation_evidence:              # null ate a task ser executada
   failed: integer | null
   skipped: integer | null
   skipped_detail: string | null   # QUAIS foram pulados e por que (lista vazia != null)
+  # v1.80.0+ — de QUEM e a falha, e contra QUE linha de base ela foi julgada.
+  failure_classification: environment | code_violation | pre_existing | null
+                                  # `environment`: ferramenta ausente/incompativel. **Exit 127 NUNCA e
+                                  #   violacao de codigo** — sem esta classe, falta de setup se disfarca
+                                  #   de impossibilidade e vira "nao pude verificar".
+                                  # `pre_existing`: o erro ja existia antes desta task (ver baseline).
+                                  # `code_violation`: a task causou.
+  baseline_measured_at: string | null
+                                  # ISO-8601 da medicao do ANTES, para comandos de repo inteiro.
+                                  #   Sem ela, erro pre-existente e imputado a fatia nova porque nada
+                                  #   exige rodar o comando ANTES da mudanca.
 
 # --- Vocabulario de PROVA (v1.75.0+) ---------------------------------------
 #
@@ -152,7 +163,13 @@ implementation_record:
     - what: string                # o que foi adiado (o hook-up/edge-case/integracao/wiring nao-critico deixado para depois)
       why: string                 # racional do adiamento (por que era seguro adiar agora)
       suggested_trigger: string   # horizonte/condicao para retomar (ex: "proxima delivery", "quando volume > X", "ao ativar tenant Y")
-      origin: string              # task/slice de origem do item (task-{id} | slice-{id})
+      origin: string              # task/slice de origem do item (task-{id} | slice-{id}) — PROCEDENCIA
+      owner: string               # v1.80.0+ — QUEM retoma. `origin` diz de ONDE veio, nunca QUEM leva
+                                  #   adiante: o item aterrissava no roadmap sem responsavel. Formato:
+                                  #   `lens-NN` | `delivery-{id}` | `gate:{arch|stack}` | `operador`.
+                                  #   O `/status` §7.2 ja cobra DONO INEXISTENTE (detectavel por Glob) —
+                                  #   divida atribuida a endereco vazio e divida sem dono, com aparencia
+                                  #   de divida atribuida.
       contract_pinned: boolean    # true se algum contrato modelado (slice-spec / ADR / lente) exigia o item.
                                   #   Se true: NAO e elegivel a DEFER silencioso — a omissao vira o *_fidelity_gap correspondente (nunca deferred_work legitimo).
                                   #   Se false: DEFER legitimo — o impl-orchestrator propaga ao roadmap (Decisoes Pendentes / Horizonte Curto) no fecho da task.
@@ -200,6 +217,21 @@ task:
   brain_refs:                     # referencias diretas ao Brain (para leitura aprofundada)
     - path: string                # path ancora para artefato do Brain
       what: string                # o que consultar
+
+  # v1.80.0+ — TERRITORIO de escrita, declarado ANTES de escrever.
+  # `implementation_record.files_touched[]` e o manifesto POS-FATO; estes sao a
+  # INTENCAO. `depends_on` modela ORDEM, nao territorio: duas tasks independentes
+  # na ordem podem colidir no mesmo substrato quando uma move responsabilidade do
+  # teste para a producao. Interseccao de `writes_to[]` entre tasks marcadas como
+  # paralelizaveis e aviso, nao erro — mas precisa ser VISIVEL.
+  writes_to:                      # [] quando a task nao escreve (analise/documentacao)
+    - path: string                # relativo ao app; glob permitido
+      kind: production | test | config | infra
+  exclusive_resources: string[]   # recursos que a task exige em exclusividade durante a execucao
+                                  #   (porta, banco de fixture, arvore compartilhada de plantio).
+                                  #   Sem isto, o harness planta fixtures na arvore compartilhada e depois
+                                  #   afirma que a arvore esta limpa, e o plano promete um paralelismo que
+                                  #   a execucao nao suporta — sem que nada declare a serialidade.
 
   dependencies:
     upstream_tasks: string[]      # task-{id} que devem estar prontas antes
@@ -358,4 +390,7 @@ dod:
 25. **Higiene de retomada — o disco e a autoridade (v1.79.0+).** Nao existe estado entre `in_progress` e `done`, e `validation_evidence`/`implementation_record` sao gravados **so no fim** do fluxo do executor. Uma task interrompida entre a escrita do codigo e o registro da evidencia fica `in_progress` com **arquivos do app ja modificados e zero rastro no Brain**.
 
     **Regra.** Ao abrir uma task que ja esta `in_progress`, o executor **mede o disco antes de decidir** — `implementation_record.files_touched[]` declarado (se houver) confrontado com o working tree — e registra `implementation_record.partial_state` com o que encontrou, **antes** de continuar ou refazer. Relatorio de agente nao e fonte confiavel de progresso: apos falha, o disco e a autoridade. Refazer sobre trabalho existente sem medir pode **sobrescrever trabalho bom**.
+26. **Territorio de escrita declarado ANTES de escrever (v1.80.0+).** `writes_to[]` e a INTENCAO; `implementation_record.files_touched[]` e o manifesto POS-FATO. `dependencies` modela **ordem**, nunca **territorio**: duas tasks independentes na ordem colidem no mesmo substrato quando uma move responsabilidade do teste para a producao. O `impl-orchestrator` **serializa** tasks paralelizaveis cujo `writes_to[]` se intersecta ou que compartilhem `exclusive_resources[]` — o harness que planta fixture em arvore compartilhada e depois afirma que a arvore esta limpa e o caso canonico.
+27. **Falha classificada, e culpa medida contra baseline (v1.80.0+).** `validation_evidence.failure_classification` distingue `environment` de `pre_existing` de `code_violation`, e **exit 127 nunca e violacao de codigo**: sem a classe, falta de setup se disfarca de impossibilidade e o retry contratado queima tentativas contra um problema que nenhuma tentativa resolve. `baseline_measured_at` e obrigatorio para comando de repo inteiro — imputar a esta fatia um erro que ja existia e falso positivo caro, e nada exigia medir o ANTES.
+28. **`deferred_work[].owner` obrigatorio (v1.80.0+).** `origin` e PROCEDENCIA (de onde veio); `owner` e QUEM retoma. Ate a v1.79.0 o item aterrissava no roadmap **sem responsavel** — o mesmo defeito que a v1.70.0 fechou nas obrigacoes de compliance com dono downstream obrigatorio. O `/status` §7.2 ja cobra dono **inexistente** (detectavel por `Glob`): divida atribuida a endereco vazio e divida sem dono com aparencia de divida atribuida.
 

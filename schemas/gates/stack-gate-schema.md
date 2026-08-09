@@ -161,14 +161,14 @@ architecture_adr_ref: string | null  # ADR arquitetural que enquadra a decisao d
 
 - Branch decide sobre **slot novo** de stack (categoria nao decidida no Stack Gate canonico ou nova categoria introduzida pela branch).
 - **Nao invalida ADR canonico** do trunk.
-- Filename: `adr-stack-NNN-extend-{decisao}.md`.
+- Filename: `adr-stack-NNN-extend-{assunto}.md` (v1.80.0+ — o slug nomeia o **assunto**; o veredito vive no `title`/`status`, que sao emendaveis).
 - Human-gate em **uma etapa**.
 - Atualiza `branch-manifest.md#canonical_divergences.adr_extensions[]`.
 
 ### Modo `reopen` (excecional)
 
 - Branch **invalida** ADR de stack canonico do trunk (ex.: trocar React SPA por Next.js SSR).
-- Filename: `adr-stack-NNN-revision-{decisao}.md`.
+- Filename: `adr-stack-NNN-revision-{assunto}.md` (v1.80.0+ — o slug nomeia o **assunto**; o veredito vive no `title`/`status`, que sao emendaveis).
 - ADR contem campo `supersedes: <path-do-adr-canonico>` em `manual_edges[]`.
 - Human-gate em **duas etapas**:
   1. **Etapa 1:** apresenta ADR canonico que sera invalidado, justificativa, impacto em phase-2 e custos. Usuario aprova **a invalidacao**.
