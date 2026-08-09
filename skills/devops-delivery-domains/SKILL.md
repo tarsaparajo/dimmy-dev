@@ -130,6 +130,7 @@ Convencao de aplicabilidade: dominios `(1)`-`(6)` e `(9)`-`(10)` sao **quase uni
 
 **Categorias de medidas canonicas:**
 - **Build reproduzivel** — mesma entrada produz mesmo artefato (lockfiles, versoes pinadas, build hermetico quando possivel).
+- **Toolchain declarada UMA vez** (v1.83.0+) — runtime e ferramentas do build vem de um bloco unico que o CI instala e o ambiente de desenvolvimento reproduz. Duas declaracoes independentes divergem por padrao, e a divergencia so aparece na execucao: o verde local e o vermelho do CI passam a ser sobre coisas diferentes. Mecanica em `devops-production-protocol` parte 03 §6.3.
 - **Build-once-promote-many** — o artefato construido em CI e o MESMO em staging e prod; nunca rebuild por ambiente.
 - **Imagens / containers** — quando containerizado, imagem versionada por digest, nao so por tag mutavel (`latest` e anti-padrao).
 - **Registry** — artefatos vivem em registry versionado (container registry, package registry) com retencao e imutabilidade.
@@ -338,6 +339,7 @@ Convencao de aplicabilidade: dominios `(1)`-`(6)` e `(9)`-`(10)` sao **quase uni
 
 **Categorias de medidas canonicas:**
 - **Bootstrap local** — um comando (ou poucos) sobe o ambiente de desenvolvimento; sem "funciona na minha maquina".
+- **Bootstrap provado em diretorio LIMPO** (v1.83.0+) — o golden path e exercitado num clone efemero, nunca so na maquina de quem o escreveu: ali o estado local ja tinha o que falta ao proximo. Um bootstrap que so foi rodado onde ja funcionava nao foi testado, foi **assistido**. Mecanica em `devops-production-protocol` parte 03 §6.4.
 - **Golden paths** — caminho pavimentado documentado para tarefas comuns (criar servico, adicionar endpoint, subir feature).
 - **Scaffolding / templates** — geradores que produzem estrutura padronizada; padronizacao por construcao.
 - **Docs-as-code** — documentacao de operacao versionada junto ao codigo; runbooks e ADRs no repo.
@@ -452,6 +454,7 @@ Invariantes de entrega que atravessam multiplos dominios — os principios inego
 5. **Environment parity** — ambientes diferem em escala e dados, nunca em forma.
 6. **Promotion auditavel** — mudanca sobe por um caminho unico e rastreavel.
 7. **Segredo nunca em claro** — nunca em repo, log de CI, artefato; sempre referencia.
+8. **Capacidade provada, nunca presumida** (v1.83.0+) — todo passo de instalacao ou provisionamento prova a **capacidade que o passo seguinte usa**, nunca a existencia do artefato. Um binario responde a `--version` por um atalho e falha no comando real um passo depois, com a causa **deslocada** do ponto onde nasceu; um container que existe no registro nao e um container que **sobe**. Vale igual para toolchain de CI, imagem publicada e referencia externa cuja sintaxe e valida mas cujo alvo pode nao existir.
 
 ### 3.4 `_pipeline-map`
 

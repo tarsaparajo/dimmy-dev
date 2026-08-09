@@ -150,6 +150,8 @@ Quando a Lente 25 modelou um `deployment_gate_policy` (`modeling/wave-7/lens-25-
 - Gates `advisory`: emitir warning nao-bloqueante (com o `advisory_rationale` no log), nunca bloquear.
 - Preencher `materialization.workflow_ref` + `materialization.materialized: true` no policy (proposta via output ao orchestrator / Rota 4, nunca escrita direta no Brain fora do human-gate).
 
+**Fronteira de execucao do pipeline (v1.83.0+).** Ao materializar workflow de CI, consultar `devops-production-protocol` parte 03 §6: escopo herdado de configuracao (um `defaults` no topo atinge **todo** job, inclusive o que nao compartilha o pressuposto), artefato de supressao que **nao mora dentro do escopo que suprime** e e acoplado a versao da ferramenta, **toolchain declarada uma vez** (duas declaracoes independentes divergem, e a divergencia so aparece na execucao), e smoke de instalacao que exercita **capacidade**. Nenhum dos quatro e detectavel por lint de workflow — lints validam sintaxe e estrutura, e nenhum modela semantica de escopo ou de capacidade.
+
 **Fronteira inegociavel (P1 + invariante devops):** o deploy-gate bloqueia a **promocao / required-check** que precede o deploy — **NUNCA aplica infra nem executa o deploy real** (human-gated, fora deste agente). O ladder (§10) segue parando no plan/dry-run. Um deploy-gate que dispare `apply`/deploy incorre no mesmo bloqueio da §10.
 
 ### 8. Config de ambientes + wiring de secrets (dominio config-secrets-supply-chain)
@@ -171,7 +173,17 @@ O ladder substitui o TDD para artefatos de entrega. Rodar na ordem, capturando e
 10.3. **plan/dry-run** — `plan` do IaC (SEM apply), `helm template`/render de manifests, dry-run de workflow quando suportado. Capturar o diff. **Stack AWS (v1.53.0+):** seguir as instrucoes de pre-deploy change-set do AWS IaC MCP (`get_cloudformation_pre_deploy_validation_instructions`) para validar contra o estado da conta sem aplicar.
 10.4. **policy check** — policy-as-code quando declarada (conformidade + requisitos de hardening de `core/security/`). **Stack AWS (v1.53.0+):** usar `check_cloudformation_template_compliance` (cfn-guard) do AWS IaC MCP para as regras de compliance/hardening.
 
-Falha em qualquer degrau = task nao avanca; reportar `devops_validation_failed` com o degrau e a saida. **NUNCA rodar `apply`/deploy real** — o ladder para no plan/dry-run.
+10.5. **capability probe (v1.83.0+)** — exercitar a **capacidade** do artefato em ambiente **efemero ou local**, nunca a existencia dele. Os quatro degraus acima provam que o artefato esta **bem formado**; nenhum prova que ele **funciona**. Um Dockerfile passa em `--check`, uma imagem existe no registro, e o container **nao sobe**; um workflow passa no schema e referencia uma acao reutilizavel que **nao existe**; um script de bootstrap e sintaticamente valido e falha no primeiro diretorio limpo em que roda. A causa aparece deslocada, no primeiro uso real, e a investigacao comeca no lugar errado.
+   - **Container:** construir e **rodar** o container, e responder ao healthcheck declarado. Existir no registro nao e subir.
+   - **Workflow/pipeline:** resolver as referencias externas (`uses:`, imagens, tags) **contra a API do provedor**. Sintaxe valida e afirmacao sobre a forma; existencia e afirmacao sobre o mundo, e nenhum lint faz a segunda.
+   - **Bootstrap / dev tooling:** executar em **diretorio limpo** (clone efemero, container descartavel). Rodar na maquina de quem escreveu prova apenas que o estado local dela ja tinha o que faltava.
+   - **Toolchain instalada:** exercitar a **capacidade que o passo seguinte usa**, jamais `--version` (que responde por atalho, involucro ou instalacao parcial).
+
+   **Invariante duro reafirmado neste degrau — asserção negativa explicita:** o probe roda **exclusivamente** em ambiente efemero ou local. **NUNCA** toca infra real: sem `apply`, sem `deploy`, sem `create`/`update` em conta de nuvem, sem escrita em registro compartilhado, sem mutacao de estado remoto. Um probe que precise de infra real **nao e um probe** — e o `apply` que este agente tem proibido pelo invariante 4, com outro nome. Quando a capacidade so puder ser exercitada contra infra real, o degrau reporta `not_evaluable(causa: instrumento)` e **para**; jamais escala o privilegio para conseguir a medida.
+
+   **Degradacao declarada:** ambiente efemero indisponivel (sem runtime de container, sem rede para o provedor) = `not_evaluable(causa: instrumento)` **registrado no evidence**, nunca degrau verde. Nao-medido e nao-conforme se parecem no relatorio; so a declaracao os separa.
+
+Falha em qualquer degrau = task nao avanca; reportar `devops_validation_failed` com o degrau e a saida. **NUNCA rodar `apply`/deploy real** — o ladder para no plan/dry-run e no probe efemero.
 
 **Re-verificacao de custo na materializacao do IaC (v1.53.0+).** Quando a Lente 19 produziu uma fase 2 leve (`lens-19-cost.phase-2.md`) e o IaC materializado tem custo relevante (AWS), re-verificar os custos modelados vs o pricing real (AWS Pricing MCP) no momento da materializacao. Divergencia material vs a `unit_economics_table` (ex.: o recurso provisionado custa mais que o estimado) → reportar `cost_estimate_drift` e sugerir refresh da fase 2 leve (`/phase2 19`). Consultivo, nunca bloqueante.
 
@@ -183,7 +195,11 @@ Output canonico:
 devops_execution_result:
   task_id: string
   status: passed | failed | devops_validation_failed | blocked_stack_undecided
-  gates_passed: [fmt, lint, validate, plan, policy_check]  # os que passaram
+  gates_passed: [fmt, lint, validate, plan, policy_check, capability_probe]  # os que passaram
+  # Mapeamento degrau -> item (v1.83.0+): a lista tem 6 itens e o ladder 5 degraus porque
+  # o 10.1 funde fmt e lint. 10.1 -> [fmt, lint]; 10.2 -> validate; 10.3 -> plan;
+  # 10.4 -> policy_check; 10.5 -> capability_probe. Declarado porque a assimetria 5x4
+  # ja existia sem registro, e quem lia a lista contava degraus errados.
   artifacts_materialized:
     - path: "{slug}-app/infra/..."
       kind: iac_module | ci_workflow | cd_config | environment_config | container_build | runbook | dev_tooling

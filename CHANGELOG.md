@@ -4,6 +4,33 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.83.0] - 2026-08-09
+
+**Fronteira de Ambiente 360 — o ladder provava que o artefato estava BEM FORMADO; nada provava que ele FUNCIONA.** Os quatro degraus de validacao de entrega (fmt/lint, validate, plan/dry-run, policy) sao todos verificacoes de **forma**. Um Dockerfile passa em `--check` e o container **nao sobe**; um workflow passa no schema e referencia uma acao reutilizavel que **nao existe**; um script de bootstrap e sintaticamente valido e quebra no primeiro diretorio limpo em que roda. Nos tres casos a causa aparece **deslocada** — no primeiro uso real, longe do passo que a originou — e a investigacao comeca no lugar errado.
+
+**E havia quatro modos de morte do pipeline que nenhum lint pega**, pela mesma razao: lints validam sintaxe e estrutura, e **nenhum modela semantica de escopo ou de capacidade**. Sao regras para o DESENHO, nao para a ferramenta.
+
+### Added
+
+- **`devops-production-protocol` parte 03 §6 — Fronteira de execucao do pipeline.** Quatro regras, cada uma com o sintoma que a denuncia:
+  - **Escopo herdado de configuracao.** Um `defaults` no topo atinge **todo** passo de execucao do arquivo, inclusive o job que nao compartilha o pressuposto — o caso canonico e um `working-directory` global e um job sem checkout que morre **antes da primeira linha util**, com um erro que nao menciona o `defaults` em lugar nenhum. Job que executa sem compartilhar o pressuposto **declara o proprio escopo**, mesmo quando o valor coincide.
+  - **Artefato de supressao nao mora dentro do escopo que ele suprime.** Uma baseline que vive na arvore varrida e lida pela propria varredura e **se auto-anula** — os achados que ela suprime voltam **em dobro**, porque o arquivo contem literalmente os padroes procurados. E ela e **acoplada a versao da ferramenta**: baseline gerada por uma versao e lida por outra nao quebra e **nao avisa** — os fingerprints nao casam, as supressoes param de suprimir, e nenhuma e reportada como obsoleta.
+  - **Toolchain declarada uma vez.** Duas declaracoes independentes (o workflow instala X, a maquina de quem desenvolve tem Y) **divergem por padrao**, e a divergencia so aparece na execucao: o verde local e o vermelho do CI passam a ser sobre coisas diferentes. Repetir a versao em dois lugares nao e redundancia defensiva — sao **duas verdades esperando divergir**.
+  - **Smoke de instalacao exercita CAPACIDADE, nao existencia.** `ferramenta --version` responde por atalho, involucro ou instalacao parcial e **passa**. Corolario: referencia externa cuja sintaxe e valida mas cujo alvo pode nao existir e resolvida **contra a API do provedor** — sintaxe valida e afirmacao sobre a forma, existencia e afirmacao sobre o mundo, e nenhum lint faz a segunda.
+- **Invariante de entrega 8** (eram 7): **capacidade provada, nunca presumida**. Um container que existe no registro nao e um container que **sobe**.
+- **Degrau 10.5 `capability probe`** no ladder do `impl-devops` — container sobe e responde ao healthcheck; `uses:` resolvem contra a API do provedor; bootstrap roda em **diretorio limpo** (rodar onde ja funcionava nao e testar, e ser **assistido**). **O invariante duro e reafirmado dentro do degrau, com assercao negativa explicita**: sem `apply`, sem `deploy`, sem `create`/`update` em conta de nuvem, sem escrita em registro compartilhado, sem mutacao de estado remoto. **Um probe que precise de infra real nao e um probe — e o `apply` proibido com outro nome**; nesse caso o degrau reporta `not_evaluable(causa: instrumento)` e **para**, jamais escala privilegio para conseguir a medida.
+- **`gates_passed` ganha `capability_probe`** nos tres pontos, editados em conjunto: produtor (`impl-devops` §11), enum no `task-schema`, regra 19. **A assimetria 5x4 pre-existente passou a ser declarada** — a lista tem seis itens e o ladder cinco degraus porque o 10.1 funde `fmt` e `lint`, e quem lia a lista contava degraus errados.
+- **Leitor nomeado:** `impl-reviewer` §3.6 cobra o degrau 10.5 e os quatro pontos da §6. **Ausencia COM causa declarada nao e falha; ausencia SEM causa e `devops_fidelity_gap`** — nao-medido e nao-conforme se parecem no relatorio, e so a declaracao os separa.
+- Domains 3 e 10 ganham uma medida cada, ligando a doutrina nova: **toolchain declarada uma vez** (build reproduzivel) e **bootstrap provado em diretorio limpo** (golden paths).
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 100 migracoes.
+
+**Affects materialized projects: NAO** — a doutrina vive em `skills/` e `agents/`, lida em runtime; `gates_passed` ja era lista aberta de strings. **Tasks ja fechadas nao sao reabertas**: o degrau vale para o que for materializado daqui em diante. `migrations/v1.82.0-to-v1.83.0.md`.
+
+---
+
 ## [1.82.0] - 2026-08-09
 
 **Arquetipos para Todos os Tamanhos — o espaco de arquetipos do plugin comecava em TIME.** Numa lente auditada, o menor arquetipo declarava `<20 devs` e `3-9 people`, e **nao havia literal de operador solo em lugar nenhum** — nem na tabela de eixos. Quem opera sozinho nao recebe um erro: recebe o arquetipo mais proximo, que pede revisor par, segregacao de deveres e cerimonia de time, e **nao tem como saber que aquele arquetipo nao foi escrito para ele**.
