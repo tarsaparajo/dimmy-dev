@@ -182,6 +182,15 @@ task:
     - criterion: string           # criterio de aceitacao local
       test_mapping: string | null # teste que valida este criterio
       automatable: boolean        # se e automatizavel
+      # v1.76.1+ — o campo que a regra 23 (v1.75.0) exige e que nunca existiu.
+      # `tests_required` e booleano e nao distingue assercao de PRESENCA de assercao
+      # de AUSENCIA, cuja forma degenerada — varrer um conjunto vazio — e verde por
+      # construcao. Quando `absence`, `absence_guard` declara o que garante que HAVIA
+      # algo a procurar (o alvo da varredura tem o mesmo tamanho da frase que ela
+      # prova; varredura mais larga que a proposicao produz falso vermelho
+      # probabilistico ou falso verde silencioso).
+      assertion_kind: presence | absence | non_vacuity
+      absence_guard: string | null  # obrigatorio quando assertion_kind: absence
 
   spec_anchors:                   # ancoras para a spec (o que desta spec a task cobre)
     bdd_scenarios: string[]       # scenario_ids da slice-spec

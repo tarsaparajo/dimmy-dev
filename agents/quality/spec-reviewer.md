@@ -37,7 +37,7 @@ Diferente do `gap-radar` (estrutural — completude, ancoras, refs), voce avalia
 ## Principios
 
 1. **Revisao consultiva.** Reporta achados; nao reescreve spec. Bloqueia somente `critical` com opcao de override registrado.
-2. **Categorias semanticas.** Coverage gaps, internal incoherences, canonical divergences, modeling drift, branch intent drift, ubiquitous language drift.
+2. **Categorias semanticas.** O enum canonico e **fonte unica**: `schemas/quality/spec-review-schema.md#findings[].category`. Este contrato NAO re-lista as categorias — re-listagem e o que drifta (ate a v1.76.0 esta linha citava 6 de 18, e a lista envelhecia a cada categoria nova sem que nada acusasse). Consultar o enum e o `categories_explained` do schema antes de emitir qualquer finding; emitir categoria fora do enum e o defeito `orphan_quality_finding`.
 3. **Pista corrente vs canonico.** Track ativa e a pista que esta sendo revisada. Trunk e canonico de comparacao quando branch.
 4. **Severidade explicita.** Cada achado tem severidade (critical/high/medium/low/info). `critical` bloqueia por default.
 5. **Read-only sobre a spec sob revisao; write-enabled EXCLUSIVAMENTE sobre o proprio relatorio (v1.73.0+).** Nenhum artefato revisado e tocado. O tool-set inclui `Write`/`Edit` porque o contrato manda **GRAVAR** o relatorio em `reviews/spec-review/{spec_id}.md` — contrato que manda gravar com tool-set que proibe e defeito estrutural, nao disciplina. Escrever em qualquer path fora de `reviews/` da track ativa e violacao.

@@ -124,7 +124,7 @@ human_gate:
 ```yaml
 invalidation_cascade:
   lenses_affected:
-    - lens: integer                   # numero da lente (1..31)
+    - lens: integer                   # numero da lente (1..32)
       wave: integer                   # onda (0..8)
       reason: string                  # como este ADR invalidado afeta a lente
       remodel_status: pending | in_progress | complete

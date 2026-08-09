@@ -184,6 +184,11 @@ acceptance_criteria:
     type: deterministic | stochastic
     test_mapping: string          # para deterministic: nome do teste. Para stochastic: nome do eval
     bdd_scenario_ref: string | null  # cenario BDD associado
+    # v1.76.1+ — espelho do campo exigido pela regra 23 do task-schema (v1.75.0),
+    # que ate aqui nao existia em nenhum dos dois blocos. Regra sem campo e regra morta.
+    assertion_kind: presence | absence | non_vacuity
+    absence_guard: string | null    # obrigatorio quando assertion_kind: absence —
+                                    # o que garante que HAVIA algo a procurar
 ```
 
 ### 8. Flags TDD + EDD (v1.21.0+)

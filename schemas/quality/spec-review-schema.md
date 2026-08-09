@@ -100,7 +100,7 @@ inputs_consulted:
 
 findings:
   - id: string                               # finding-{seq}
-    category: coverage_gaps | internal_incoherences | canonical_divergences | modeling_drift | branch_intent_drift | ubiquitous_language_drift | partial_substrate_read | application_scope_drift | partition_violation | substrate_staleness | dod_completeness_gap | design_canonical_divergence | transversal_binding_gap | unowned_compliance_obligation | content_profile_gap | empirical_binding_gap | cohesive_set_drift | cross_application_anchor_mismatch
+    category: coverage_gaps | internal_incoherences | canonical_divergences | modeling_drift | branch_intent_drift | ubiquitous_language_drift | partial_substrate_read | application_scope_drift | partition_violation | substrate_staleness | dod_completeness_gap | design_canonical_divergence | transversal_binding_gap | unowned_compliance_obligation | content_profile_gap | empirical_binding_gap | cohesive_set_drift | cross_application_anchor_mismatch | additive_remediation_suspect
     severity: critical | high | medium | low | info
     blocking: boolean                        # default true se severity=critical
     summary: string                          # uma frase
@@ -135,6 +135,7 @@ summary:
   recommended_next_step: string
 
 categories_explained:
+  additive_remediation_suspect: "v1.76.1+ (emitido pela Doutrina de remediacao dos dois revisores). A correcao de um achado de classe ESTRUTURAL so ACRESCENTA — nenhuma subtracao foi avaliada. Severidade `medium`, nao bloqueante. Existe porque o vocabulario de remediacao e todo aditivo ('acrescentar campo', 'adicionar checagem') e nao ha passo que pergunte se a peca deve ENCOLHER: ciclos puramente aditivos plantam defeitos novos a cada rodada, e a natureza deles migra de dentro da peca nova para ENTRE pecas de remediacoes diferentes — o custo e composto. O finding era emitido pela doutrina desde a v1.76.0 e nao constava de nenhum enum: declarado numa ponta, nao cabeado na outra."
   coverage_gaps: "Elementos do briefing/modelagem dentro do escopo declarado da spec que nao foram referenciados nem em anchor_refs nem em non_goals."
   internal_incoherences: "Inconsistencias internas a spec — cenario BDD que viola invariante; SLO sem NFR ancorado; criterio de aceitacao sem teste mapeado; non_goal que entra em conflito com escopo."
   canonical_divergences: "Spec na branch propoe algo que altera trunk canonico (ADR invalidado, cenario BDD reescrito, contrato com versao incompativel) — alerta consciente."

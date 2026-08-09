@@ -486,10 +486,16 @@ Incluida em `--structural` e `--full`. Ao inserir um membro novo na familia (rel
 
 **Generaliza a classe que o plugin consertava a mao a cada release** (o finding fantasma `architecture_vision_canonical_not_consulted` da v1.50.0; `brand_canonical_not_consulted`/`canonization_premature`/`gate_consolidation_unsynced` da v1.65.0): todo identificador de finding deve estar cabeado nas tres pontas — **EMITIDO** por um agente, **DEFINIDO** num schema, e (quando **PROMETIDO** em prosa) coerente. Ate v1.64.0 nao havia detector sistematico; cada release achava o proximo lote na mao. Esta categoria coleta o universo de findings e cruza os papeis.
 
-**Coleta (o universo).** Grep dos identificadores de finding em `agents/`, `schemas/`, `skills/`:
+**Coleta (o universo) — em DUAS direcoes, porque cada uma tem uma fonte confiavel diferente (v1.76.1+).**
+
+**(A) O universo DECLARADO nao precisa de regex.** Ele e a uniao dos valores dos enums `category`/`findings` de `schemas/quality/*.md` + os enums de finding dos demais schemas. Le-se a lista; nao se adivinha. Esta direcao alimenta `finding_defined_not_emitted`.
+
+**(B) O universo EMITIDO precisa de heuristica** — findings vivem em prosa de agente. O grep abaixo e a rede; **ela e deliberadamente larga, porque sufixo e a parte que drifta**:
 ```
-grep -rhoE '\b[a-z][a-z0-9_]*(_gap|_not_consulted|_drift|_missing|_violation|_untriaged|_leakage|_mismatch|_unsynced|_unfulfilled)\b' agents/ schemas/ skills/ | sort -u
+grep -rhoE '\b[a-z][a-z0-9_]{4,}(_gap|_not_consulted|_unconsulted|_drift|_missing|_violation|_untriaged|_leakage|_leak|_mismatch|_unsynced|_unfulfilled|_suspect|_unabsorbed|_unaddressed|_desync|_bypass|_registration|_extraction|_failing|_unverifiable|_instrument|_as_pass|_key|_reason)\b' agents/ schemas/ skills/ | sort -u
 ```
+> **Por que a lista cresceu (v1.76.1).** A rede anterior cobria 10 sufixos e era **cega** aos findings introduzidos depois — `additive_remediation_suspect`, `finding_unabsorbed`, `skip_counted_as_pass`, `red_never_seen_failing` nao casavam com nenhum deles. Um guard que nao ve o identificador nao o cruza, e a ausencia de finding vira sinal de saude. **A rede sera insuficiente de novo:** por isso a direcao (A) nao depende dela, e todo finding novo com sufixo inedito deve acrescentar o sufixo aqui na mesma release que o cria.
+
 Para cada identificador, classificar a fonte por papel: EMITIDO (agente com prosa de deteccao / `finding \`X\``), DEFINIDO (enumerado num `schemas/**/*.md` — lista `category`/`findings`), PROMETIDO (nomeado em `skills/canonize/SKILL.md` ou prosa de doc/agente sem ser o emissor).
 
 Quatro findings:
@@ -497,9 +503,17 @@ Quatro findings:
 1. **`finding_promised_not_defined`** (severidade `high`) — identificador nomeado em skill/agente/doc, DEFINIDO em nenhum schema E EMITIDO por nenhum agente com regra real. Arquetipo da v1.50.0 (promessa sem enforcement). Correcao: implementar (definir + emitir) OU remover a promessa.
 2. **`finding_defined_not_emitted`** (severidade `medium`) — enumerado num schema mas EMITIDO por nenhum agente/hook. Finding morto. Correcao: cabear o emissor OU amputar do schema.
 3. **`finding_emitted_not_defined`** (severidade `medium`) — EMITIDO por agente mas ausente de todo schema. Nao-documentado. Correcao: registrar no schema de registro (ex.: `wave-review-schema` para os `*_canonical_not_consulted`).
+   - **Precisao do teste de DEFINIDO (v1.76.1+): definido em ALGUM schema NAO basta.** Para finding emitido por um agente de relatorio (`wave-reviewer`, `spec-reviewer`, `impl-reviewer`, `portal-reviewer`, `qa-*`), a definicao tem de estar no **enum do schema que governa aquele relatorio**. Caso real que escapou por anos: `transversal_layer_gap` e emitido pelo `wave-reviewer` e estava definido em `schemas/modeling/per-lens/lens-21-schema.md` — um schema legitimo, mas **nao** o contrato que o consumidor do relatorio le. Quem lesse `wave-review-schema.md` inteiro nao saberia que o finding existe. Sub-finding: **`finding_defined_in_wrong_contract`** (severidade `medium`) — definido em schema que nao governa o emissor.
+   - **Emissor sem schema de relatorio** (hoje: `portal-reviewer`, unico dos 7 relatorios de qualidade sem `schemas/quality/*-schema.md` proprio) e reportado como `finding_emitted_not_defined` com nota — a correcao e criar o schema, nao silenciar o finding.
 4. **`finding_severity_inconsistent`** (severidade `high`) — o MESMO identificador declarado com severidades conflitantes (`critical`/`high`/`medium`/`low`) entre arquivos. Correcao: unificar pela regra de papel (consumo: primaria `critical` / secundaria `high` — ver Categoria W + `/canonize` §severidade por papel). Isenta comparacoes "analogo a `X`" que citam o finding vizinho sem redeclarar severidade.
 
 **Isentos** (casam o regex mas nao sao diagnosticos): verificar contexto (`finding`/`severidade`/enumeracao de `category` por perto). Incluida em `--structural`/`--full`.
+
+**Tres classes de isencao EXPLICITA (v1.76.1+).** A rede larga da direcao (B) so e util se o ruido for nomeado — um guard com mais falso positivo que achado e um guard que ninguem le. Medido ao ampliar a rede: 7 candidatos novos, **5 isentos pelas regras abaixo**.
+
+1. **Nome de campo, nao de finding.** Identificador que aparece como chave YAML (`^\s*{nome}:`) e nao como finding em prosa. Ex.: `fallback_reason` (campo de `provenance`), casado pelo sufixo `_reason`. Teste: existe ocorrencia como chave de bloco YAML e nenhuma precedida de `finding`/`severidade`.
+2. **Sub-finding sob categoria-pai.** Sub-diagnostico numerado que vive DENTRO de uma categoria enumerada, e por isso nao aparece no enum. Ex.: `antipattern_combination_unaddressed` e `premature_lens_unaddressed` sao 5.11.4/5.11.5 sob `lens_portal_compliance`. Teste: o `categories_explained` do schema governante descreve o pai e o agente numera o filho (`#### 5.x.y`). **Nao e isencao gratuita** — o pai tem de estar no enum.
+3. **Referencia cruzada a finding de OUTRO relatorio.** Emissor cita, para orientar, um finding cujo dono e outro schema. Ex.: `wave-reviewer` mencionando `modeling_drift` (dono: `spec-review-schema`) e `stack_fidelity_gap` (dono: `impl-review-report-schema`). Teste: o identificador esta no enum de **algum** `schemas/quality/*.md` e o texto do emissor nao contem regra de deteccao propria para ele. Distingue-se de `finding_defined_in_wrong_contract` (onde o emissor **e** o dono e a definicao esta no schema errado).
 
 ### Y) Enums orfaos — coerencia valor↔writer↔reader (v1.65.0+) — `--orphan-enums`
 

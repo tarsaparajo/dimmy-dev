@@ -1,6 +1,6 @@
 ---
 type: lens_portal_taxonomy
-lens_number: {NN}                                  # 01..31
+lens_number: {NN}                                  # 01..32
 lens_slug: "{slug-da-lente}"                       # ex.: domain, requirements, data
 portal_version: "1.0.0"                            # semver proprio do portal (F5)
 last_updated_at: "{ISO-8601}"

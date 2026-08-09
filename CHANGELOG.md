@@ -4,6 +4,43 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.76.1] - 2026-08-09
+
+**Coerencia de Fonte III (patch) — a auditoria que planejava as proximas releases achou tres findings emitidos por agente e ausentes do enum, e DOIS deles foram introduzidos pelas duas releases anteriores.** As v1.75.0 e v1.76.0 declaram fechar a classe "declarado numa ponta, nao cabeado na outra". Elas a cometeram: a Doutrina de remediacao (v1.76.0) manda os dois revisores emitirem `additive_remediation_suspect` e o identificador nao existe em schema nenhum; a regra 23 (v1.75.0) determina que "cada criterio de aceite declara `assertion_kind`" e o campo nunca foi criado — nem no bloco da task, nem no da slice-spec. **Regra sem campo e regra morta; finding sem enum e finding invisivel.** Terceiro caso, pre-existente: `transversal_layer_gap` e emitido pelo `wave-reviewer` e definido em `schemas/modeling/per-lens/lens-21-schema.md` — schema legitimo, mas **nao** o contrato que o consumidor do relatorio le.
+
+**A pergunta que importa nao e "como consertar os tres", e "por que o guard nao os pegou".** A Categoria X (`--orphan-findings`, v1.65.0) existe exatamente para esta classe e tem o finding certo (`finding_emitted_not_defined`). Ela falhou por **dois defeitos de precisao**, e ambos sao mais interessantes que os achados:
+
+1. **A rede era cega por sufixo.** O grep de coleta cobria 10 sufixos (`_gap`, `_drift`, `_missing`, …) e **nenhum** dos findings introduzidos depois casava: `_suspect`, `_unabsorbed`, `_as_pass`, `_failing`. Um guard que nao ve o identificador nao o cruza — e a ausencia de achado vira sinal de saude.
+2. **"Definido em ALGUM schema" era teste fraco demais.** Para finding emitido por agente de relatorio, a definicao tem de estar no **enum do schema que governa aquele relatorio**. Foi por essa fresta que `transversal_layer_gap` passou anos: definido em algum lugar, invisivel onde importa.
+
+**A correcao aplicou a doutrina da propria v1.76.0 sobre ela mesma.** O impulso era criar uma categoria nova (`orphan_quality_finding`) — o caminho aditivo. Mas a Categoria X ja cobre a classe: acrescentar uma categoria paralela seria exatamente a **remediacao puramente aditiva** que a doutrina manda evitar. Entao a Categoria X foi **afiada**, nao duplicada.
+
+### Fixed
+
+- **`additive_remediation_suspect`** registrado no enum `category` + `categories_explained` de `spec-review-schema.md` e `wave-review-schema.md`.
+- **`assertion_kind: presence | absence | non_vacuity`** criado em `acceptance_criteria[]` **nos dois** schemas (task e slice-spec), com **`absence_guard`** — o campo que declara o que garante que HAVIA algo a procurar, porque a forma degenerada da assercao de ausencia (varrer conjunto vazio) e verde por construcao.
+- **`transversal_layer_gap`** registrado no enum de `wave-review-schema.md`.
+- **`agents/quality/spec-reviewer.md`** deixa de **re-listar** categorias na identidade (citava 6 de 18) e passa a apontar o enum do schema como fonte unica — a re-listagem e o que drifta.
+- **`1..31` em contratos ATIVOS** de um plugin com 32 lentes: `decision-axes-gate-schema.md`, `branch-gate-mode-schema.md` e os tres templates do MODELING_PORTAL. Menções historicas (CHANGELOG, `secao-10`, tabela do PROTOCOLO) **preservadas** — markers historicos nunca bumpam.
+
+### Changed
+
+- **Categoria X afiada em tres frentes.** (a) A coleta passa a ter **duas direcoes com fontes diferentes**: o universo DECLARADO vem dos enums (le-se a lista, nao se adivinha) e so o universo EMITIDO precisa de heuristica. (b) A rede de sufixos da direcao (B) mais que dobrou, com a advertencia de que **ela sera insuficiente de novo** — todo finding novo com sufixo inedito acrescenta o sufixo na mesma release que o cria. (c) Sub-finding novo **`finding_defined_in_wrong_contract`**: definido em schema que nao governa o emissor.
+- **Tres classes de isencao explicita.** Ampliar a rede produziu 7 candidatos novos e **5 sao ruido legitimo**: nome de campo (`fallback_reason`, casado por `_reason`), sub-finding sob categoria-pai (5.11.4/5.11.5 sob `lens_portal_compliance`) e referencia cruzada a finding de outro relatorio (`modeling_drift`, `stack_fidelity_gap`). Nomear o ruido e o que torna a rede larga utilizavel — um guard com mais falso positivo que achado e um guard que ninguem le.
+
+### Deferred
+
+- **`portal_fallback_drift`** continua sem enum porque **nao existe `schemas/quality/portal-review-schema.md`** — a unica ausencia entre os sete relatorios de qualidade. O guard passa a reporta-lo com nota, e a correcao e criar o schema, nao silenciar o finding. Escopo da release de portal.
+- **`finding_returned_to` (v1.76.0) e nao-funcional e tem caminho de crash alcancavel.** O EdgeType entrou no catalogo em memoria e **nao** no `CHECK` da tabela `edges`; provado empiricamente que o INSERT falha com `IntegrityError`. Como `edges_from_manual` filtra pelo catalogo, **um revisor que siga o contrato escrito na v1.76.0 derruba o rebuild inteiro**. Correcao na proxima release, junto do bump de schema do grafo — este patch nao mexe em DDL.
+
+### Counts
+
+92 agentes, 121 skills, 92 schemas, 83 templates, 93 migracoes.
+
+**Affects materialized projects: NAO** — patch plugin-interno. Migracao de continuidade: `migrations/v1.76.0-to-v1.76.1.md`.
+
+---
+
 ## [1.76.0] - 2026-08-08
 
 **Review Soberano 360 — o review mais barato do ciclo era opcional em tres skills e obrigatorio numa quarta, e o achado nao tinha para onde voltar.** Duas metades do mesmo pipeline carregavam contratos opostos: `/plan`, `/task` e `/implement` diziam "recomendado, nao obrigatorio", enquanto o `impl-executor` §0.1 ja **bloqueava** com `spec_review_missing` severidade `critical`. A metade permissiva era a que o operador lia primeiro — e o review ficava opcional exatamente na fase em que corrigir ainda custa pouco.

@@ -1,6 +1,6 @@
 ---
 type: lens_portal_platform_taxonomy
-lens_number: {NN}                                  # 01..31
+lens_number: {NN}                                  # 01..32
 lens_slug: "{slug-da-lente}"
 platform_slug: "{backend-saas | mobile | browser-extension | desktop-native | cli-tool | embedded-iot}"
 portal_version: "1.0.0"

@@ -72,7 +72,7 @@ inputs_consulted:
   active_branches: string[]         # snapshot da lista no momento do DAG
 
 lenses:
-  - lens_number: integer            # 1..31
+  - lens_number: integer            # 1..32
     lens_name: string               # nome da lente
     axes:
       - axis_name: string           # ex: "Adocao de DDD"
