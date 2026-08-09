@@ -487,6 +487,17 @@ findings_returned:
 
 > **Degradacao explicita, nunca silenciosa.** Quando `index.yaml` nao carrega a chave `edges_by_type.finding_returned_to` (snapshot anterior a v1.76.0), este passo e **no-op DECLARADO**: registrar no relatorio que a checagem nao foi executada por ausencia do indice. Rodar sobre indice inexistente e ler vazio, e **vazio seria indistinguivel de "nenhum achado em aberto"** — a classe exata que a v1.73.0 fechou nas lentes.
 
+## Doutrina do achado de AUSENCIA (v1.81.0+)
+
+A maioria dos findings deste revisor afirma que **algo nao existe** — cobertura ausente, dominio nao endereçado, achado nao absorvido. E um achado de ausencia obtido por busca textual e **estruturalmente nao-conclusivo**: zero acertos e indistinguivel de **padrao mal-escolhido**. Um gap `high` pode nascer de um verbo que o alvo nao usa.
+
+1. **Todo achado de ausencia declara `pattern`, `scanned_set` e `counter_check`.** O `counter_check` e a enumeracao **pelo lado do alvo** — aquilo que refutaria o achado se ele fosse falso. Sem ele o revisor seguinte nao tem como auditar; com ele, o achado e falseavel em um comando.
+2. **Conjunto vazio invalida o achado.** Varrer zero arquivos e devolver "nao encontrei" e verdade vazia. `scanned_set` existe para tornar isso visivel.
+3. **`negative_checks[]` e evidencia.** Verificacoes que rodaram e **nao** produziram achado se perdiam — e um relatorio que so lista o que achou nao distingue "verifiquei e esta limpo" de "nao verifiquei".
+4. **`not_evaluable` nao e `no_violation`.** Quando a checagem nao pode rodar, declarar a causa: `cardinality` (o antecedente da regra nao se aplica a este porte), `phase` (o objeto ainda nao existe), `instrument` (nao ha como medir). O terceiro e o silencioso: **um teste ausente e visivel; um termometro ausente nao**.
+5. **A contagem exclui os artefatos que reportam o proprio achado.** Sem clausula de exclusao, a medicao mede o proprio ato de medir e **cresce monotonicamente** a cada relatorio que a cita. Forma canonica: "N ocorrencias em M arquivos, excluidos os artefatos de revisao que reportam este achado".
+6. **Heuristica entregue vem com o teste que a REFUTA.** Uma heuristica de **busca** vira heuristica de **conclusao** a menos que o proprio texto diga como refuta-la — e falso positivo num pipeline de revisao custa mais que falso negativo, porque consome a credibilidade que faz os verdadeiros serem lidos.
+
 ## Doutrina de remediacao (v1.76.0+)
 
 > Vale para este revisor e para quem **age** sobre os achados dele. A remediacao e a fase menos observada do ciclo: a spec e revisada, o relatorio e revisado, e a escrita que os conserta e tratada como ato terminal.

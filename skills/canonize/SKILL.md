@@ -82,6 +82,11 @@ Fluxo internal do `briefing-ingest --from-core`:
 3. Apresenta para operador aprovar
 4. Apos aprovacao, grava no briefing + bloco "Apontamento Canonico para `core/{tema}/`"
 5. Marca `pointed_from_briefing: true` nos headers dos artefatos (via Edit)
+5-bis. **(v1.81.0+) Reconcilia o CORPO na MESMA operacao.** Ate a v1.80.0 a canonizacao tocava **so o header** — o artefato virava **fonte da verdade empirica** (`_core/CORE_FOLDER_PROTOCOL.md`, doutrina de divergencia) com o corpo ainda dizendo "hipotese a validar", "a testar", "PoC descartavel", "pre-canonical". Uma lente que leia o corpo conclui "isto ainda nao vale" e pula o substrato; uma que leia o header consome como verdade. **O mesmo artefato passa a afirmar duas coisas incompativeis, e o campo estruturado e o que governa.**
+   - Varrer o corpo por marcadores de estado provisorio (`hipotese`, `a validar`, `a testar`, `pre-canonical`, `PoC`, `rascunho`, `provisorio`, `nao validado`).
+   - Cada ocorrencia entra no **preview** que o operador ja aprova no sub-passo 3 — a reconciliacao **nao e automatica**: mudar o que um artefato empirico AFIRMA e decisao de produto (P1).
+   - Aprovada, a reescrita acontece **junto** da marcacao do header. **Nao existe estado intermediario** em que header e corpo discordam.
+   - Nenhum marcador encontrado: seguir em silencio (o caso comum).
 6. Atualiza `pointed_from_anchors[]` com paths das secoes do briefing
 
 ### Passo 3 — Renomeacao on-canonization (se aplicavel)

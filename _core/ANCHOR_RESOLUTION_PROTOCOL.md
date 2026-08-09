@@ -265,12 +265,23 @@ Quando um agente **escreve** anchor_ref novo:
 
 1. Resolver path absoluto seguindo Secao 2.
 2. Verificar existencia (Glob/ls) — nao validar conteudo, so existencia.
-3. Se `#secao` esta presente, verificar existencia da secao (Grep `^#+\s+{secao-literal}`).
+3. Se `#secao` esta presente, verificar existencia da secao **comparando SLUGS, nunca literais** (v1.81.0+): extrair os headings do alvo (`^#+\s+(.+)$`), aplicar a normalizacao da §5 passo 3 a cada um, e conferir se o slug da ancora esta no conjunto.
+
+   > **A contradicao corrigida.** Ate a v1.80.0 este passo mandava `Grep ^#+\s+{secao-literal}` — mas a ancora e gravada **slugificada** (minuscula, sem acentos, espacos em hifens, nao-alfanumericos descartados, hifens colapsados). Procurar o **literal** de um heading a partir de um slug **nunca casa**: `#bounded-context-pedidos` jamais encontra `## Bounded Context: Pedidos`. O passo 6 abaixo entao promete "warning soft" e `broken` garantido no proximo rebuild — ou seja, a validacao de escrita **sempre falhava**, e a doutrina descrevia como comportamento normal o que era o proprio defeito. A §5 e a §1.1 ja foram reconciliadas com o motor na v1.77.0; esta e a terceira formulacao, e ela ficou para tras.
 4. Se ambos passam: gravar o anchor_ref normalmente.
 5. Se artefato nao existe: erro hard — anchor_ref invalido por construcao. Agente deve corrigir antes de gravar (ou converter em `manual_edge` com `rationale` explicando se for caso de declaracao prospectiva).
 6. Se artefato existe mas secao nao: warning soft — agente pode gravar, mas brain-map vai marcar `broken` no proximo run; reviewer vai escalar.
 
 Esta validacao em escrita custa O(1) por anchor (uma checagem de existencia) e evita acumulo de broken edges.
+
+### 8.1 Regra de slug para AUTORES (v1.81.0+)
+
+A §10.4 governa o **rename** de um heading ja existente. Nada governava a **escrita inicial** — e e ali que o autor decide a forma da ancora. Regra:
+
+- **Escreva a ancora ja slugificada**, aplicando a §5 passo 3 ao heading de destino. Na duvida, prefira **copiar o heading literal e normalizar**, em vez de digitar o slug de memoria.
+- Casos de borda que mais quebram, todos resolvidos pela mesma normalizacao: **acentos** (`## Modelagem de Integrações` -> `#modelagem-de-integracoes`), **dois-pontos e pontuacao** (`## Bounded Context: Pedidos` -> `#bounded-context-pedidos`), **numeros e pontos** (`## 4.2 Contratos` -> `#42-contratos`), **parenteses** (`## Cache (Redis)` -> `#cache-redis`), **travessao e hifens seguidos** (`## Auth — OAuth2` -> `#auth-oauth2`, com os hifens consecutivos **colapsados**), **code-span** (`## O campo \`status\`` -> `#o-campo-status`).
+- **Heading duplicado no mesmo arquivo** produz slug duplicado, que o motor reporta (`duplicate_section_slug`) e que torna a ancora **ambigua**: desambiguar o heading no destino, nunca "escolher" qual ocorrencia se quis apontar.
+- **Um heading com edge de entrada e contrato publicado** (§10.4) — a implicacao para quem escreve e simetrica: ao criar o heading que sera ancorado, escolha um titulo que voce nao pretende reescrever por estilo.
 
 ---
 

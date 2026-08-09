@@ -703,6 +703,12 @@ Quando `/canonize {tema}` detecta no briefing que **nome canonico de engine** fo
 - **Genealogia rastreavel:** cada header ganha `previous_artifact_ids[]` com IDs antigos
 - **Grafo consistente:** edges bidirecionais re-materializadas
 
+## Estado pre-canonical: maturidade do CORPO (v1.81.0+)
+
+O gatilho desta secao e **temporal** — mede ha quanto tempo o artefato existe sem apontamento, e nao o que ele **afirma**. `core_kind` (`mockup`/`empirical_report`/`decisions_log`/`data_sample`/`freeform`) e o **tipo** do artefato, nunca o **grau de confianca** da afirmacao: nada no vocabulario distingue **hipotese** de **validado** de **refutado**.
+
+A consequencia aparece na canonizacao: um artefato cujo corpo diz "hipotese a validar" recebe `pointed_from_briefing: true` e vira **fonte da verdade empirica** para as lentes, com o corpo ainda se declarando provisorio. **O estado vive no header** (`_core/CORE_FOLDER_PROTOCOL.md`) — por isso o `/canonize` passo 5-bis reconcilia o corpo **na mesma operacao**, sob o preview que o operador ja aprova. Mudar o que um artefato empirico afirma e decisao de produto, nunca automacao.
+
 ## Estado pre-canonical com aviso de tempo
 
 Artefatos `core/` com `pointed_from_briefing: false` ficam em estado **pre-canonical**. Sao livres de pressao temporal por padrao, mas apos um threshold operacional o `/empirical --status` emite aviso.

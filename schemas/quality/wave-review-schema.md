@@ -112,6 +112,19 @@ inputs_consulted:
       - lens_number: integer
         path: string
 
+# v1.81.0+ — verificacoes que NAO produziram achado sao EVIDENCIA, e se perdiam.
+# Um relatorio que so lista o que achou nao distingue "verifiquei e esta limpo" de
+# "nao verifiquei" — e as duas leituras levam a decisoes opostas.
+negative_checks:
+  - what: string                # o que foi verificado
+    how: string                 # padrao/comando/consulta usada
+    scanned_set: string         # sobre que conjunto
+    result: clean | not_evaluable
+    not_evaluable_cause: cardinality | phase | instrument | null
+                                # `instrument` e o caso silencioso: um teste ausente e visivel,
+                                # um TERMOMETRO ausente nao. Declarar a causa impede que
+                                # "nao consegui medir" seja lido como "medi e esta limpo".
+
 findings:
   - id: string                                # finding-{seq}
     category: coverage_gaps | internal_incoherences | canonical_divergences | dag_drift | dag_drift_from_canonical | dag_branch_pioneers_wave | ubiquitous_language_drift | canonical_adr_invalidation_check | gate_consolidation_unsynced | stack_adr_consistency_check | branch_intent_drift | partial_substrate_read | application_scope_drift | partition_violation | tdd_edd_duplication | tdd_static_duplication | cross_lens_invariant_violation | canonical_core_consumption | cohesive_set_drift | fragmentation_drift | lens_portal_not_consulted | deferred_with_extant_portal | coherence_verdict_over_unconsulted | finding_unabsorbed | additive_remediation_suspect | transversal_layer_gap | legacy_dag_format | frontmatter_zero_extraction | duplicate_frontmatter_key | leaked_toolcall_markup | leaked_prompt_fragment | reasoning_posture_gap
@@ -124,6 +137,16 @@ findings:
     evidence:
       - source: string                        # path de onde a evidencia foi extraida
         excerpt: string                       # trecho relevante
+        # v1.81.0+ — achado de AUSENCIA e falseavel ou nao e achado.
+        # `source` e `excerpt` pressupoem que algo foi ENCONTRADO; a maioria dos
+        # findings deste relatorio afirma o CONTRARIO ("X nao existe"), e nao havia
+        # onde registrar o que foi varrido. Zero acertos e indistinguivel de padrao
+        # mal-escolhido — o unico jeito de um revisor auditar o achado e ver o padrao.
+        pattern: string | null        # OBRIGATORIO em achado de ausencia: o padrao varrido
+        scanned_set: string | null    # OBRIGATORIO em achado de ausencia: sobre QUE conjunto
+                                      #   (quantos arquivos, que glob) — conjunto vazio invalida o achado
+        counter_check: string | null  # OBRIGATORIO em achado de ausencia: a enumeracao pelo lado
+                                      #   do ALVO, que refutaria o achado se ele fosse falso
     suggested_actions:
       - action: string                        # acao sugerida
         owner_phase: briefing | modeling | gate | dag | impl

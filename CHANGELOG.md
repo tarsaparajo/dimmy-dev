@@ -4,6 +4,39 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.81.0] - 2026-08-09
+
+**Fronteiras da Verdade Empirica — seis lugares onde o plugin sabia o que fazer e nao tinha como saber SE tinha feito.** A release fecha uma contradicao viva na doutrina de ancoras, dois vazios de arbitragem, e a assimetria mais antiga dos relatorios de revisao: **eles registram o que encontraram, e a maioria dos seus achados afirma que algo NAO existe**.
+
+**O `/canonize` nunca tocava o corpo.** A canonizacao marca `pointed_from_briefing: true` no header — e esse campo e o **gatilho do dever de consumo** das lentes. O corpo continuava dizendo "hipotese a validar". O mesmo artefato passava a afirmar duas coisas incompativeis: uma lente que le o corpo conclui "isto ainda nao vale" e pula o substrato; uma que le o header consome como verdade. **So o campo estruturado governa**, entao a prosa enganava o leitor humano sem nenhum efeito sobre a maquina.
+
+**A validacao de escrita de ancora NUNCA podia passar.** A §8 mandava conferir a secao com `Grep ^#+\s+{secao-literal}` — mas a ancora e gravada **slugificada**. Procurar o literal a partir de um slug nao casa nunca: `#bounded-context-pedidos` jamais encontra `## Bounded Context: Pedidos`. E o passo seguinte prometia "warning soft" e `broken` garantido no proximo rebuild — ou seja, **a doutrina descrevia como comportamento normal o proprio defeito**. A v1.77.0 reconciliou a §5 e a §1.1 com o motor; esta era a terceira formulacao, e ficou para tras.
+
+**Nao havia arbitragem entre dois `core/`.** A doutrina arbitrava briefing x core e silenciava sobre dois temas transversais que se contradizem — e eles se contradizem porque sao materializados em **momentos diferentes**: um tema escrito depois absorve como **entregue** o que o anterior registrou como **exigido**. Nenhuma lente sabia qual consumir.
+
+### Added
+
+- **`/canonize` passo 5-bis** — varre o corpo por marcadores de estado provisorio e reconcilia **na mesma operacao**, sob o preview que o operador ja aprova. **Nao ha estado intermediario** em que header e corpo discordem. A reconciliacao **nao e automatica**: mudar o que um artefato empirico afirma e decisao de produto (P1).
+- **Doutrina "o estado vive no header"** (`CORE_FOLDER_PROTOCOL` + `EMPIRICAL_PROTOCOL`): o corpo **cita** o estado, nunca o duplica. A secao de pre-canonical era **exclusivamente temporal** — media ha quanto tempo o artefato existe, nunca o que ele afirma —, e `core_kind` e o **tipo** do artefato, jamais o grau de confianca: nada distinguia hipotese de validado de refutado.
+- **Arbitragem `core/` x `core/`**: relacao adversarial ⇒ prevalece o **mais recente** (a passada adversarial existe para corrigir); empate ⇒ prevalece **o que declara o PIOR estado** (o custo de agir sobre um problema inexistente e menor que o de ignorar um real); arbitragem sempre **registrada** com evidencia; e o corolario — **verbo de confirmacao nao e confirmacao**: uma medida cujo enunciado e "confirmar X" e uma medida **NAO confirmada**, e ler intencao como estado alcancado e a forma mais comum desta contradicao nascer.
+- **§8.1 — regra de slug para AUTORES.** A §10.4 governa o **rename**; nada governava a **escrita inicial**, que e onde o autor decide a forma. Com os casos de borda que mais quebram: acentos, dois-pontos, numeros com ponto, parenteses, travessao com hifens **colapsados**, code-span, e heading duplicado (que torna a ancora **ambigua** — desambiguar o destino, nunca "escolher" a ocorrencia).
+- **Achado de ausencia falseavel**: `pattern` + `scanned_set` + `counter_check` obrigatorios nos dois schemas de review, e **`negative_checks[]`** como campo de primeira classe. Zero acertos e **indistinguivel de padrao mal-escolhido** — um gap `high` pode nascer de um verbo que o alvo nao usa. O `counter_check` e a enumeracao **pelo lado do alvo**: o que refutaria o achado se ele fosse falso.
+- **Doutrina do achado de ausencia** nos dois revisores, com quatro regras que faltavam: conjunto vazio **invalida** o achado; `not_evaluable` **nao e** `no_violation` (com a causa declarada — e `instrument` e a silenciosa: **um teste ausente e visivel, um termometro ausente nao**); a contagem **exclui os artefatos que reportam o proprio achado** (sem a exclusao, a medicao mede o proprio ato de medir e cresce monotonicamente); e **toda heuristica vem com o teste que a refuta** — falso positivo num pipeline de revisao custa mais que falso negativo, porque consome a credibilidade que faz os verdadeiros serem lidos.
+- **`findings_returned[]` deixa de ser wave-only.** O motor ja materializava o bloco de **qualquer** artefato desde a v1.77.0 — faltava o contrato no `spec-review-schema`. E por ele que a `lens_divergences[]` da v1.80.0 volta a lente competente. Com a **cobranca simetrica**: `finding_unabsorbed` entra no `spec-review-schema` e o `spec-reviewer` passa a cobrar o achado devolvido **a spec** — ate aqui so o `wave-reviewer` cobrava o seu lado do canal —, e uma `lens_divergences[]` cujo `returned_via` nao resolve para devolucao nenhuma vira achado: a devolucao foi **declarada e nao aconteceu**.
+- **`impl-orchestrator` 6.5 e `/model` 9.1 — o DISCO e a autoridade na FRONTEIRA.** Todos os desfechos previstos eram eventos que o subagente **relata**; nenhum cobria o que **morre, estoura o tempo ou volta truncado**. Um agente pode morrer anunciando progresso minimo com o trabalho **inteiro** no disco — e um orquestrador que confie no relatorio **refaz e sobrescreve trabalho bom**. A formulacao ja existia **dentro** do executor (v1.79.0 §4.9); faltava valer onde a declaracao vem de outro processo.
+
+### Fixed
+
+- **§8 do `ANCHOR_RESOLUTION_PROTOCOL`**: a validacao de escrita compara **slugs**, nao literais.
+
+### Counts
+
+92 agentes, 121 skills, 92 schemas, 83 templates, 98 migracoes.
+
+**Affects materialized projects: SIM** — o comportamento do `/canonize` muda (corpos dessincronizados sao reconciliados **on-next-canonize**, nunca em massa). Nenhum artefato e reescrito pela migracao. `migrations/v1.80.0-to-v1.81.0.md`.
+
+---
+
 ## [1.80.0] - 2026-08-09
 
 **SDD Sem Pontas Soltas — doze afirmacoes que a spec e a task precisavam fazer e nao tinham ONDE.** A familia inteira tem a mesma forma: a doutrina existe, o consumidor existe, e falta o **campo**. O caso mais nu e a regra 18 da slice-spec, que manda "registrar warning de possivel gap de modelagem" e **nao diz onde registrar** — sem destino, o registro vira prosa inventada por quem escreve a spec, ou simplesmente nao acontece.

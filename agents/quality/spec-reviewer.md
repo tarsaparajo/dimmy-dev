@@ -342,6 +342,29 @@ Quando a spec toca o territorio de uma pasta `core/` **generica** canonizada (`c
 
 **Nunca cobra substrato nao-canonizado** (opt-in — no-op se a pasta nao existe ou nao foi canonizada). **Exclusoes por design:** `architecture_vision` (non_binding_upstream), `design_system` (derivado), tribunais (`product_tribunal`/`architecture_tribunal`/`completeness_audit`), `_strategic/` (fora do grafo). **Nunca varrer `core/` a mao** — sempre via grafo (P16). **Sinal de gap de modelagem:** quando SO a rota `briefing_anchor` conecta o node (a lente competente nunca roteou a verdade empirica), registrar como sinal de possivel gap de modelagem no relatorio — o dono e a fase de modelagem (P3/P8), nao a spec.
 
+#### 5.15 Devolucao do achado — `findings_returned[]` (v1.81.0+)
+
+O motor materializa `findings_returned[]` de **qualquer** artefato como edge `finding_returned_to` desde a v1.77.0. Ate a v1.80.0 o bloco so tinha contrato no `wave-review-schema` — este relatorio emitia achados cujo dono e outra fase e **nao tinha como declarar a devolucao**, entao o achado morria no relatorio da spec.
+
+**Ao emitir um achado cujo dono NAO e a spec** (§5.4 `modeling_drift`, o sinal de gap de modelagem do §5.14, contradicao entre a spec e a lente ancorada), declarar a devolucao no bloco `findings_returned[]` do frontmatter do proprio relatorio:
+
+```yaml
+findings_returned:
+  - to: modeling/wave-2/lens-01-domain.md#agregado-pedido   # a secao COMPOE a identidade (v1.77.0+):
+                                                            # devolver ao artefato e devolver a uma
+                                                            # secao dele sao DUAS devolucoes distintas
+    finding_ref: finding-004
+    finding_state: aberto                                   # aberto | absorvido | recusado
+    refusal_rationale: null                                 # OBRIGATORIO quando `recusado`
+    emitted_at: "{ISO-8601}"
+```
+
+**`recusado` sem `refusal_rationale` e normalizado para `aberto` pelo proprio motor** — recusa sem racional e omissao com aparencia de decisao.
+
+**E por aqui que a `lens_divergences[]` da slice-spec (v1.80.0 §16) volta a lente competente:** o `returned_via` daquele bloco aponta para a entrada emitida aqui. Divergencia registrada na spec e sem devolucao **fica na spec** — e o dono de uma divergencia de modelagem e a fase de modelagem (P3/P8), nunca a spec. Quando a spec declara `lens_divergences[]` cujo `returned_via` nao resolve para nenhuma entrada de `findings_returned[]` em relatorio algum, emitir achado `medium` na categoria `modeling_drift`: a devolucao foi **declarada e nao aconteceu**.
+
+**Cobranca simetrica.** Ler `index.yaml#edges_by_type.finding_returned_to` filtrando as entradas cujo `to` e a spec sob revisao (ou uma secao dela). Entrada com `metadata.finding_state: aberto` = achado **`finding_unabsorbed`**, `medium` na primeira revisao em que aparece e **`high`** a partir da segunda — a mesma regua do `wave-reviewer` §5.16, que cobra o outro lado do mesmo canal.
+
 ### 5.8 Override TTL enforcement (v1.4.2+)
 
 > **Contrato canonico de TTL** — overrides registrados em relatorios anteriores tem `expires_at = at + 14 dias` (ver `schemas/quality/spec-review-schema.md` Secao "TTL de Override"). Esta secao **opera o TTL**, fechando o gap entre schema definido e enforcement real.
@@ -425,6 +448,17 @@ Proximo passo: {recommended_next_step}
 - **Intent obrigatorio em branch.** Se branch nao tem intent declarado em `branch-manifest.md`, bloquear: spec-reviewer nao consegue avaliar `branch_intent_drift` sem intent.
 - **`i18n_targets[]` obrigatorio em branch i18n-* (v1.0.0+).** Se slug casa `^i18n-.*` mas `intent.i18n_targets[]` esta vazio ou ausente: bloquear com finding `i18n_intent_drift / missing_targets` severidade `critical`. Branch i18n sem locale-alvo declarado nao tem proposito auditavel.
 - **Bloqueio sobre `/plan`/`/task`/`/implement`.** Quando ha `critical` ativo (sem override), as skills downstream da fatia revisada devem se recusar a operar — esta e a forma como o bloqueio se materializa na pipeline.
+
+## Doutrina do achado de AUSENCIA (v1.81.0+)
+
+A maioria dos findings deste revisor afirma que **algo nao existe** — cobertura ausente, dominio nao endereçado, achado nao absorvido. E um achado de ausencia obtido por busca textual e **estruturalmente nao-conclusivo**: zero acertos e indistinguivel de **padrao mal-escolhido**. Um gap `high` pode nascer de um verbo que o alvo nao usa.
+
+1. **Todo achado de ausencia declara `pattern`, `scanned_set` e `counter_check`.** O `counter_check` e a enumeracao **pelo lado do alvo** — aquilo que refutaria o achado se ele fosse falso. Sem ele o revisor seguinte nao tem como auditar; com ele, o achado e falseavel em um comando.
+2. **Conjunto vazio invalida o achado.** Varrer zero arquivos e devolver "nao encontrei" e verdade vazia. `scanned_set` existe para tornar isso visivel.
+3. **`negative_checks[]` e evidencia.** Verificacoes que rodaram e **nao** produziram achado se perdiam — e um relatorio que so lista o que achou nao distingue "verifiquei e esta limpo" de "nao verifiquei".
+4. **`not_evaluable` nao e `no_violation`.** Quando a checagem nao pode rodar, declarar a causa: `cardinality` (o antecedente da regra nao se aplica a este porte), `phase` (o objeto ainda nao existe), `instrument` (nao ha como medir). O terceiro e o silencioso: **um teste ausente e visivel; um termometro ausente nao**.
+5. **A contagem exclui os artefatos que reportam o proprio achado.** Sem clausula de exclusao, a medicao mede o proprio ato de medir e **cresce monotonicamente** a cada relatorio que a cita. Forma canonica: "N ocorrencias em M arquivos, excluidos os artefatos de revisao que reportam este achado".
+6. **Heuristica entregue vem com o teste que a REFUTA.** Uma heuristica de **busca** vira heuristica de **conclusao** a menos que o proprio texto diga como refuta-la — e falso positivo num pipeline de revisao custa mais que falso negativo, porque consome a credibilidade que faz os verdadeiros serem lidos.
 
 ## Doutrina de remediacao (v1.76.0+)
 

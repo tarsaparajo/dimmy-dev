@@ -94,6 +94,27 @@ Esta doutrina **NAO** invalida o briefing — invalida apenas a narrativa quando
 - Se `core/` reflete realidade mais recente do que o briefing: rodar `/ingest --from-core` para absorver o delta no briefing
 - Se briefing reflete decisao mais recente que o `core/` precisa adotar: editar `core/` para conformar (hook atualiza timestamp automaticamente)
 
+## Arbitragem `core/` x `core/` (v1.81.0+)
+
+A doutrina acima arbitra **briefing x core**. Ela nao dizia nada sobre **dois artefatos de `core/` que se contradizem** — e a contradicao acontece: os temas transversais sao materializados em **momentos diferentes** por capacidades diferentes (`/harness` -> `/system-planes` -> `/data-vision` -> `/devops` -> `/compliance` -> `/security`), e um tema escrito depois pode absorver como **entregue** o que o anterior registrou como **exigido**. Nenhuma regra arbitrava, e nenhuma lente sabia qual dos dois consumir.
+
+**Regra de precedencia:**
+
+1. **Relacao adversarial** (um tema existe para criticar/verificar o outro — por exemplo, uma passada de seguranca sobre um desenho ja materializado): prevalece o **mais recente** por `last_updated_at`. A passada adversarial existe justamente para corrigir.
+2. **Empate ou relacao nao-adversarial:** prevalece **o que declara o PIOR estado**. Entre "controle construido" e "controle violado", vale o segundo ate prova em contrario — o custo de agir sobre um problema inexistente e menor que o de ignorar um real.
+3. **Toda arbitragem e REGISTRADA** na lente consumidora como decisao, com o estado afirmado e a evidencia que o sustenta. Arbitrar em silencio produz uma escolha invisivel que a proxima leitura desfaz.
+4. **Verbo de confirmacao nao e confirmacao.** Uma medida cujo enunciado e "confirmar X" e uma medida **NAO confirmada** — ela descreve o que falta fazer, nao o que foi feito. Ler enunciado de intencao como estado alcancado e a forma mais comum desta contradicao nascer.
+5. **P1 desempata.** Quando a arbitragem muda uma decisao de produto, a lente **para** e pergunta.
+
+## Doutrina: o estado vive no header (v1.81.0+)
+
+O `pointed_from_briefing` do frontmatter e o **gatilho do dever de consumo** das lentes. Portanto:
+
+> **O corpo do artefato NUNCA re-afirma estado que o frontmatter carrega.** Um artefato canonizado cujo corpo ainda diz "hipotese a validar" afirma duas coisas incompativeis — e so o campo estruturado governa, entao a prosa engana o leitor humano sem efeito nenhum sobre a maquina.
+
+Estado (canonizado/pre-canonical, validado/hipotese) vive em **um lugar por artefato**; o corpo o **cita**, nunca o duplica. A canonizacao reconcilia os dois na mesma operacao (`/canonize` passo 5-bis) — nao existe janela em que header e corpo discordem.
+
+
 ## Apontamento canonico do briefing para o `core/`
 
 Quando o briefing aponta para um tema do `core/`, deve usar o **bloco canonico** ao final da secao correspondente:
