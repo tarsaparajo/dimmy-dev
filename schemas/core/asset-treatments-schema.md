@@ -50,7 +50,7 @@ canonical_description: "{1 linha: o manifesto de tratamento humano dos ativos de
 - **generated_file:** `{slug}.webp`              # a still que o gerador produziu (mesma pasta)
 - **element_key:** `{secao}.{slot}`              # o slot da art-direction que originou o pedido
                                                  #   (ou **brand_anchor:** para ativo do brand book)
-- **treatment_kind:** `background_removal | video_conversion | compositing | rename_only | other`
+- **treatment_kind:** `background_removal | video_conversion | compositing | vectorization | rename_only | other`  <!-- vectorization: v1.87.0+ -->
 - **instruction:** {a instrucao literal ao operador — sem ambiguidade, executavel}
 - **target_filename:** `{hero-cube.png}`         # o nome que o ativo tratado DEVE ter (o que o codigo consome)
 - **status:** `pending | done | waived`
@@ -66,8 +66,13 @@ canonical_description: "{1 linha: o manifesto de tratamento humano dos ativos de
 | `background_removal` | O fundo precisa sair; o ativo final carrega canal alpha | `transparency_required: true` que o modelo recusou |
 | `video_conversion` | A still gerada vira MP4 (loop, parallax, animacao) | `video_intent: still_to_video` |
 | `compositing` | Varias pecas geradas se combinam numa unica imagem final | slot que a API nao compoe numa passada |
+| `vectorization` | O ativo precisa de **curva**, nao de pixel: o raster aprovado e tracado para SVG (v1.87.0+) | `vector_required: true` |
 | `rename_only` | O pixel esta certo; so o nome de arquivo diverge do contrato | `target_filename` != nome gerado |
-| `other` | Qualquer tratamento fora dos quatro (fallback, com `instruction` densa) | — |
+| `other` | Qualquer tratamento fora dos cinco (fallback, com `instruction` densa) | — |
+
+> **Por que `vectorization` e classe de primeira, e nao `other` (v1.87.0+).** A cadeia inteira de Design produz e versiona **raster**, e o sidecar declara que *"o pixel aprovado e verdade de produto"* — o que esta certo para uma imagem de campanha. **Para uma logomarca, nao.** Uma marca nao e um pixel: e uma curva. Favicon, icone de aplicativo, assinatura em video, impressao e o proprio front-end consomem vetor, e o `02-logo-brief.md` que a propria cadeia manda escrever enumera esses contextos como criterios de decisao. O resultado ate a v1.86.0 era que `/brand` conduzia sete estagios, capturava preferencia do operador num gate dedicado, escrevia um brief de logomarca com contextos de uso e escala minima — **e entregava um PNG**: o ativo que a marca inteira existe para produzir saia no unico formato em que ele nao pode ser usado. Era tambem, disparado, o caso mais comum da classe "o que a API nao entrega", e o manifesto que existe exatamente para essa classe **nao o nomeava**.
+
+> **Contrato de ida-e-volta do tratamento externo (v1.87.0+).** Quando o operador vetoriza por fora, o SVG volta **na mesma pasta de ativos**, o agente **re-verifica** com as duas pernas que o manifesto ja exige (metadata do arquivo *mais* leitura visual) e **troca o ativo de registro**: o SVG passa a ser a verdade e o PNG vira proveniencia (`asset_file` aponta o `.svg`; o raster permanece versionado como origem do traco). Sem esse contrato declarado, nao havia nem campo para dizer que o ativo final mudou de formato.
 
 ### Catalogo de `status` (vocabulario fixo)
 

@@ -89,12 +89,32 @@ Agora, e so agora, a marca ganha materia. Escreva `03-brand-decisions.md` — o 
 
 ---
 
+## Estagio B4.5 — Producao de ativos (v1.87.0+)
+
+O B4 decide a marca; o B6 monta o brand book. **Entre os dois falta o estagio que produz o ativo utilizavel** — e sem ele todo projeto que roda `/brand` ate o fim descobre no `impl-frontend` que a marca nao tem arquivo que sirva.
+
+Sete passos. Eles valem para **todo projeto cuja marca tem icone**.
+
+1. **Separar o icone da assinatura como ativos distintos.** O simbolo isolado e o que vive no favicon, no icone de aplicativo e no selo de notificacao — contextos em que a palavra **nao cabe**. Um lockup do qual nunca se extraiu o simbolo deixa esses tres contextos sem ativo.
+2. **Reisolar A PARTIR da geracao escolhida**, passando-a como `--input-references` — nunca regerar do prompt. Sem referencia, o "icone isolado" e um **redesenho**, e a geometria diverge da marca aprovada. (E o passo que so passou a existir na v1.86.0, quando a flag entrou.)
+3. **Recortar na caixa da tinta antes de tracar.** O vetorizador herda a **moldura do raster**, nao a extensao da marca. Um SVG com margem arbitraria embutida nao compoe: nao da para alinhar simbolo e palavra por altura, nem calcular area de protecao. Recortado, o `viewBox` **e** a marca, e a composicao vira aritmetica.
+4. **Tracar.** Para arte bilevel plana — que e o que uma logomarca e — um tracador de bitmap resolve com qualidade de producao. Ordem de grandeza medida: um PNG de centenas de kB vira um SVG de **~1 kB com um unico path**, com contadores e cantos preservados.
+5. **Compor os lockups em espaco vetorial**, a partir do simbolo e da palavra, com as proporcoes declaradas **em unidades de altura de simbolo**. Tracar um lockup ja rasterizado herda irregularidade de canto e impede ajustar o respiro depois.
+6. **Emitir com `fill="currentColor"`**, para que positivo e negativo sejam **o mesmo arquivo** — o que a doutrina de marca ja pede e o formato raster torna impossivel.
+7. **Declarar o caminho de volta.** O tratamento acontece fora da maquina: entrada `vectorization` no `_asset-treatments.md`, e no retorno o agente re-verifica com as duas pernas (metadata *mais* leitura visual) e **troca o ativo de registro** — o SVG passa a ser a verdade, o PNG vira proveniencia.
+
+**Gate G5.5:** o operador aprova os ativos produzidos (simbolo, assinatura, lockups) antes do brand book.
+
+**Escopo.** O estagio e **condicional**: marca sem icone (so tipografica) pula os passos 1-3 e 5. O que nao e condicional e a pergunta — *este ativo precisa de curva?* —, respondida no `vector_required` do `asset_spec`.
+
+---
+
 ## Estagio B5 — Verificar (anti-template)
 
 Rode `_core/DESIGN_PORTAL/core/LENS_APPLICATION_PROTOCOL.md` secao 5 e escreva `_verification.md`. Mecanica primeiro, editorial depois. Todas as varreduras devem ZERAR:
 
 - **Vazamento de slug de arquetipo:** grep dos slugs/rotulos de arquetipo do DESIGN_PORTAL no substrato de `core/brand/` = zero. O usuario ve a marca projetada, nunca a mecanica da lente.
-- **Meta-discurso:** grep de `recomendo`, `sugiro`, `poderia`, `talvez`, `uma opcao`, `depende de` = zero. Decisao narrada, nunca oferecida. (Cuidado com falsos positivos — investigue cada acerto.)
+- **Meta-discurso:** grep de `recomendo`, `sugiro`, `poderia`, `talvez`, `uma opcao`, `depende de` = zero. Decisao narrada, nunca oferecida. (Cuidado com falsos positivos — investigue cada acerto.) **(v1.87.0+)** o proprio `_verification.md` esta **fora do escopo** desta varredura: ele existe para relata-la, e relatar exige nomear os termos. A exclusao e declarada numa linha dentro do proprio documento — ver `LENS_APPLICATION_PROTOCOL` §5.
 - **Conceito precede selecao:** os docs `conceptual` (00-02) nao carregam hex nem nome de fonte; o `03` esta ancorado no universo `01`.
 - **Costura:** nomes conceituais de cor + enums identicos em todas as ocorrencias.
 - **Markers orfaos:** o marcador de continuacao nao sobrou.

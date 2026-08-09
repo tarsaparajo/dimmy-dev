@@ -39,7 +39,21 @@ Decida a fisica de navegacao **por superficie**. Um produto tem duas superficies
 
 **Paginas de marketing decidem o `expression_level` no MESMO gate (v1.49.0+).** Alem do paradigma, cada pagina de marketing recebe uma posicao no espectro de expressao (DESIGN_TAXONOMY secao 5d): `restrained | balanced | authorial` — o quanto de expressao e de animacao aquela pagina carrega. E o eixo que deixa a home ser cinematografica enquanto as paginas legais permanecem sobrias, no mesmo projeto e com a mesma marca. A **proposta default e derivada da posicao da marca no espectro de expressividade** (secao 2) — mas e proposta apresentada no gate, NUNCA gravada silenciosamente: como o brand presence, o expression level e projetado da substancia, e a decisao e humana (no gate L0, ou em lote via `--batch-gates`). Registrado por pagina no `00-paradigm-map.md` e no header de cada page doc.
 
-Escreva `00-paradigm-map.md`: por pagina, o `surface_kind`, o paradigma/shell casado com racional ancorado na marca, (para interface) o brand presence decidido, e (para marketing) o expression level decidido.
+### Inventario de superficies — DECLARADO, nunca presumido (v1.87.0+)
+
+**Antes de casar paradigma nenhum, declarar quais superficies este produto TEM.** A bifurcacao acima assume, como estrutura e nao como caso comum, que existem as duas. Ha uma classe grande e legitima de produto **sem superficie de marketing nenhuma**: ferramenta interna, sistema de operador unico, back-office, painel administrativo, produto vendido por contrato sem site. Para todos eles, a familia inteira de `page-paradigms/` (cinco arquetipos de fisica de navegacao) e **um dos dois dials do L0** — o `expression_level`, declarado explicitamente como dial **so de marketing** — ficam sem objeto.
+
+```yaml
+# no header do 00-paradigm-map.md
+marketing_surface: present | absent
+marketing_surface_rationale: "{obrigatorio quando absent}"
+```
+
+Quando `absent`, declarar **explicitamente** no corpo que `page-paradigms` e `expression_level` sao **inaplicaveis por razao registrada** — e nao nulos por omissao. Sem isso, o agente escreve `expression_level: null` em toda pagina e **nada no plugin distingue "nulo porque nao se aplica" de "nulo porque o gate nao rodou"**.
+
+O contraste com as capacidades irmas era direto e desfavoravel: `/devops` e `/data-vision` tem **applicability gating de primeira classe** — dominios sao avaliados e declarados `not_applicable` **com justificativa registrada**, e isso vira achado em vez de silencio. O `/art-direction` nao tinha o equivalente **para uma classe de superficie inteira**.
+
+Escreva `00-paradigm-map.md`: o inventario de superficies (com a razao quando alguma esta ausente), e por pagina o `surface_kind`, o paradigma/shell casado com racional ancorado na marca, (para interface) o brand presence decidido, e (para marketing) o expression level decidido.
 
 Este e o gate mais estrutural — o paradigma/shell constrange todas as camadas seguintes (uma cena pinada so existe em paradigmas de marketing que suportam scrubbing; um shell de interface organiza por regioes, nao por secoes narrativas).
 
@@ -70,10 +84,11 @@ O coracao da skill. Para cada secao de cada pagina, escreva a direcao de arte no
 ```yaml
 asset_spec:
   element_key: "{secao}.{slot}"
-  format: webp | png | mp4
+  format: webp | png | svg | mp4        # svg (v1.87.0+): o gerador nao o produz — ele chega por vetorizacao
   transparency_required: true | false
   target_dimensions: "{ex: 1536x1024 | aspect 16:9}"
   video_intent: none | still_to_video   # still gerada -> humano converte a MP4
+  vector_required: true | false         # v1.87.0+ — favicon, icone de app, assinatura em video, impressao
 ```
 
 O spec e o contrato tecnico do slot: o `brand-asset-producer` o le para escolher `--format`/`--size`/`--background` na geracao, e o `impl-frontend` o entrega ao executor junto com o path do ativo. Um slot que pede o que o gerador nao entrega numa passada — um MP4 (`video_intent: still_to_video`), um compositing, uma transparencia que o modelo recusa — nao vira promessa vaga: vira entrada obrigatoria no manifesto `assets/_asset-treatments.md`, com a instrucao ao operador e o nome de arquivo alvo. Ver `schemas/core/asset-treatments-schema.md`.

@@ -27,7 +27,7 @@ Invariantes canonicos (inviolaveis):
 ---
 core_artifact_id: "design-system-{doc-slug}"     # ex: design-system-readme, design-system-tokens, design-system-inventory
 canonical_topic: "design_system"                  # fixo (v1.52.0+)
-ds_doc_kind: "readme | tokens | element_inventory | motion_summary | shells_paradigms | asset_inventory | lexicon_pointers"
+ds_doc_kind: "portable_sheet | readme | tokens | element_inventory | motion_summary | shells_paradigms | asset_inventory | lexicon_pointers"  # portable_sheet: v1.87.0+, a saida PRIMARIA
 binding_status: "derived_consolidation"           # fixo — nunca decisorio, nunca canonizavel
 pointed_from_briefing: false                       # PERMANENTE (invariante 2)
 derived_from:                                      # proveniencia (invariante 4)
@@ -57,8 +57,20 @@ core/design-system/
 ├── motion-summary.md         # sintese da linguagem de motion de _motion-language.md (ds_doc_kind: motion_summary)
 ├── shells-paradigms.md       # shells de interface + paradigmas de pagina por rota (ds_doc_kind: shells_paradigms)
 ├── asset-inventory.md        # inventario de assets de imagem + proveniencia (ds_doc_kind: asset_inventory)
-└── lexicon-pointers.md       # ponteiros ao lexico canonico multilingue de core/product-defense/ (ds_doc_kind: lexicon_pointers)
+├── lexicon-pointers.md       # ponteiros ao lexico canonico multilingue de core/product-defense/ (ds_doc_kind: lexicon_pointers)
+└── design-system.md          # v1.87.0+ — A FOLHA UNICA, auto-contida: a saida PRIMARIA do consolidate
+                              #   (ds_doc_kind: portable_sheet). Os sete acima viram o detalhamento.
 ```
+
+### A folha unica e a saida primaria (v1.87.0+)
+
+**O proposito declarado deste artefato e ser *"referencia portavel do design system para fora do desenvolvimento deste app"*, e a forma contradizia o proposito.** Portabilidade — levar a identidade para outra ferramenta, outro time, outro ecossistema — quer exatamente o inverso de sete documentos com referencias cruzadas entre si e para as fontes: quer **um arquivo auto-contido**. Sete arquivos e o formato **menos** portavel possivel para a finalidade que o proprio schema enuncia.
+
+`design-system.md` e a folha: frontmatter com os tokens das tres camadas seguido de secoes narrativas — paleta e papel de cada cor, escala tipografica, inventario de element keys, temperamento de motion, shells e paradigmas por rota, ponteiros de lexico. **Auto-contida**: quem a recebe nao precisa de mais nenhum arquivo deste diretorio.
+
+Os sete documentos permanecem como **detalhamento** — quem trabalha dentro do projeto os prefere, porque cada um e navegavel por assunto. A mudanca e de **primazia**: o consolidate entrega a folha, e o detalhamento acompanha.
+
+> **Nota de honestidade.** As regras de validacao deste schema estao escritas em prosa e **nenhum mecanismo as executa**: o `rebuild` roda limpo com documento a mais ou a menos, e um doc sem cabecalho canonico entra no indice como linha nula — cosmetico, sem quebra, sem alerta. Enquanto for assim, o enum acima e contrato **para quem escreve**, nao guarda contra quem esquece.
 
 ---
 

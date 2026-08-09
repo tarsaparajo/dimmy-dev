@@ -90,6 +90,12 @@ Cada skill de metodo roda estas varreduras antes de sugerir `/canonize`. Todas d
 2. **Vazamento de meta-discurso.** Grep de termos de recomendacao/tentativa (`recomendo`, `sugiro`, `poderia`, `talvez`, `uma opcao`, `depende de`) = zero. Decisao narrada, nao oferecida.
 3. **Vazamento de stack/lib** (para art-direction/motion). Grep de marcas de biblioteca e propriedades de plataforma = zero (o substrato e cego a stack).
 4. **Markers de escrita orfaos.** Grep do marcador de continuacao (`<!-- ===CONTINUA=== -->`) = zero no documento final.
+
+> **O documento de verificacao esta FORA do escopo das varreduras que ele reporta (v1.87.0+).** O `_verification.md` existe para **relatar** estas varreduras — nomeando os termos procurados e citando as ocorrencias corrigidas. Ele nao consegue fazer isso sem conter os proprios termos: um relatorio que registra ter removido `recomendo` precisa escrever `recomendo`. A regra material e que o substrato nao **ofereca** alternativas; um relatorio que **registra** ter removido ofertas cumpre a regra ao quebrar a letra dela.
+>
+> Sem esta exclusao declarada, restavam tres saidas e as tres eram ruins: rodar e reportar acerto (relatorio internamente inconsistente), rodar excluindo sem declarar (varredura silenciosamente enfraquecida), ou parafrasear os termos e perder a precisao do registro — que e justamente o que o documento existe para ter.
+>
+> **A exclusao deve constar do proprio `_verification.md`**, numa linha, para que quem o leia saiba que ela e deliberada e nao um esquecimento. Ela vale **apenas** para o documento de verificacao, e **apenas** para os termos que ele esta relatando.
 5. **Costura do inventario.** Todo nome nomeado (element key, nome de cor conceitual, enum) aparece byte-identico em todas as suas ocorrencias. Divergencia de grafia = finding de costura.
 6. **Ancoragem de decisao.** Toda linha da tabela de rastreabilidade (§4) tem trecho de substancia real; nenhuma ancora na lente.
 

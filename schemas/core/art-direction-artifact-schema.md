@@ -20,6 +20,11 @@ art_doc_kind: "readme | paradigm_map | page | motion_language | element_keys | i
 page_id: "{slug-da-pagina} | null"              # so quando art_doc_kind: page (casa com o page_id do wireframe)
 client: "{client-id} | null"                    # particao por superficie (metadata.applications.frontend.clients)
 surface_kind: "marketing | interface | null"   # v1.42.0+ — marketing (site) vs interface (dashboard/app/auth). so em paradigm_map e page
+marketing_surface: "present | absent | null"   # v1.87.0+ — so em paradigm_map. INVENTARIO de superficie, decidido no L0.
+                                                #   `absent` exige `marketing_surface_rationale` e torna `page-paradigms` +
+                                                #   `expression_level` inaplicaveis POR RAZAO REGISTRADA — sem ele, um
+                                                #   `expression_level: null` nao distingue "nao se aplica" de "o gate nao rodou"
+marketing_surface_rationale: "{texto} | null"  # v1.87.0+ — obrigatorio quando marketing_surface: absent
 brand_presence: "quiet | subtle | expressive | null"  # v1.42.0+ — so paginas de interface: quanto da marca transparece (DESIGN_TAXONOMY 5c)
 expression_level: "restrained | balanced | authorial | null"  # v1.49.0+ — so paginas de marketing (interface usa brand_presence); decidido no gate L0
 layer_progress: "L0 | L1 | L2 | L3 | L4 | complete"  # camada corrente (lido por /design status)
@@ -102,10 +107,11 @@ tokens:
 # spec de asset por slot de imagem (L2, v1.49.0+) — so em image_mode: generated
 asset_spec:
   element_key: "{secao}.{slot}"
-  format: {webp | png | mp4}
+  format: {webp | png | svg | mp4}   # svg: v1.87.0+ (ativo que precisa de curva; chega por vetorizacao)
   transparency_required: {true | false}
   target_dimensions: "{ex: 1536x1024 | aspect 16:9}"
   video_intent: {none | still_to_video}
+  vector_required: {true | false}          # v1.87.0+ — o ativo precisa de CURVA, nao de pixel
 ```
 
 **Texto final (por element key textual):** {o texto do wireframe (linguagem primaria) adaptado

@@ -85,6 +85,8 @@ Para cada ativo, casar a lente imagetica (descriptor-index) e escrever o prompt 
 
 ### 3. Gerar
 
+**`vector_required: true` nao gera imagem (v1.87.0+).** O gerador produz raster; uma marca e curva. Quando o slot pede vetor, o caminho e o mesmo de todo `asset_spec` que a API nao cumpre: gerar a melhor raster, abrir entrada **`vectorization`** no `_asset-treatments.md` com a instrucao e o `target_filename` `.svg`, e instruir o operador. No retorno, re-verificar com as duas pernas (metadata do arquivo *mais* leitura visual) e **trocar o ativo de registro** — o `.svg` passa a ser `asset_file`, o raster fica como proveniencia. Os sete passos da producao de ativos estao no `brand-method` B4.5.
+
 Ler o `asset_spec` do slot e derivar os flags dele: `--format` do `format`, `--aspect-ratio` (ou `--size`) do `target_dimensions`, e `--background transparent` quando `transparency_required: true` (exige `--format png|webp`). Invocar:
 
 ```

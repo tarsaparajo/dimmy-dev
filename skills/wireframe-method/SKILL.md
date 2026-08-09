@@ -27,6 +27,13 @@ O agente `wireframe-extractor` chega com: o briefing; `core/product-vision/` e `
 
 Extraia do briefing + product-vision + product-defense a lista de paginas/telas do produto. Considere as superficies declaradas em `applications.frontend.clients` — um produto multi-cliente tem inventarios separados por cliente. Cada pagina ganha: um `page_id` (slug), um `page_kind` (landing, pricing, about, features, contact, app-screen, dashboard, auth, legal, other), e o cliente a que pertence.
 
+**Quando o bloco `applications:` NAO existe (v1.87.0+).** O `render_init.py` documenta, no proprio cabecalho do template, que `product_locales:` e `applications:` sao **removidos integralmente** quando o operador adia a captura no `/init`. Sao duas pecas do mesmo plugin, e a segunda apaga a entrada da primeira. Comportamento canonico:
+
+- **Fallback:** cliente unico, arquivos flat. Nao inventar clientes.
+- **Aviso obrigatorio ao operador** quando o inventario de paginas descreve **mais de uma superficie** e o bloco nao existe: *"o inventario sugere N superficies e `metadata.yaml#applications` nao esta declarado; os wireframes saem em cliente unico. Rode `/init` (captura adiada) ou declare o bloco antes de prosseguir."* Ate a v1.86.0 a queda em cliente unico era **silenciosa**, e um produto com clientes genuinamente assimetricos recebia um substrato silenciosamente errado — **o pior modo de falha, porque o resultado parece completo.**
+
+**Terceira forma canonica: substrato unico com assimetria declarada por regiao (v1.87.0+).** Alem de `flat` (um cliente) e `{client}/{page}.md` (varios), existe a forma que a pratica mostrou ser a melhor resposta na maioria dos casos: **um doc por pagina**, com a diferenca entre clientes declarada **por regiao dentro do doc**. A razao e que **a diferenca entre dois clientes costuma ser de PERMISSAO, nao de conteudo** — a mesma tela, com uma regiao a mais ou a menos —, e duplicar N paginas por cliente transforma uma pagina em duas que divergem com o tempo. Escolher entre as tres e decisao do gate de inventario: duplicar quando o conteudo diverge de fato; declarar por regiao quando o que diverge e acesso.
+
 **Gate na lista de paginas.** Antes de detalhar qualquer pagina, o operador aprova o inventario. Isto evita detalhar paginas que nao existem ou esquecer paginas que existem — o inventario e a fundacao.
 
 ---
@@ -73,9 +80,17 @@ O texto do wireframe (headline, corpo, rotulos de cta) e **texto real e concreto
 
   **Etapa 1 — validar os slots estruturais contra o enum.** Extrair do doc as linhas dos slots `intencao-estrutural:` e `componentizacao:`. Cada valor de `intencao-estrutural` deve pertencer ao enum whitelisted fechado (`modal`, `retratil`, `tooltip`, `tabs`, `stepper`, `wizard`, `drawer`, `accordion`, `disclosure`, `lista`, `tabela`, `formulario`, `paginacao`, `busca-filtro`, `breadcrumb`, `toast-area`, `inline-edit`, `kanban`, `arrastar-soltar`, `canvas-de-nos`, `grade-de-dados`, `editor-rico`, `paleta-de-comandos`, `lista-virtualizada`, `grafico-area`, `calendario`, `upload-arquivos`); cada valor de `componentizacao` deve ser `primitivo`, `composto` ou `null`. **Valor fora do enum = bloqueio** — inclusive (e sobretudo) os banidos `carousel`/`slider`/`marquee`/`scroll`/`hover`, que sao motion disfarcado de estrutura.
 
-  **Etapa 2 — rodar o grep estetico no RESTANTE do doc**, com as linhas dos slots estruturais ja extraidas e excluidas do escopo. Termos proibidos: `cor`, `paleta`, `hex`, `fonte`, `tipografia`, `font`, `animacao`, `hover`, `gradiente`, `sombra`, `shadow`, `parallax`, `scroll`, `shader`, `easing`, `blur`, `radius`, e similares = zero acertos.
+  **Etapa 2 — rodar o grep estetico no RESTANTE do doc**, com o escopo recortado e por **fronteira de palavra**.
 
-  **Motivo tecnico do escopo (obrigatorio entender antes de alterar a ordem):** `accordion` contem a substring `cor` — rodar o grep estetico sobre o doc inteiro dispararia **falso-positivo** num valor perfeitamente legitimo do enum. Por isso os slots estruturais sao validados PRIMEIRO contra o whitelist (validacao exata, nao substring) e so entao o restante do doc vai ao grep. Inverter a ordem quebra o sweep. (Demais falsos-positivos classicos permanecem: "corpo" contem "cor"; investigue cada acerto.)
+  **Escopo (v1.87.0+) — o que sai ANTES de grepar.** Excluir do texto varrido, nesta ordem: (a) o **bloco de frontmatter inteiro**; (b) as linhas dos slots estruturais (`intencao-estrutural:`, `componentizacao:`); (c) os **nomes canonicos de slot e de campo** (`corpo`, `core_artifact_id`, `core_kind`, `type: core_artifact`, `midia`, `itens`, `cta`). O que sobra e prosa de conteudo — que e o unico lugar onde estetica seria contrabando.
+
+  **Casamento (v1.87.0+) — por fronteira de palavra, nunca substring.** `\bcor\b`, `\bfonte\b`, e assim por diante. Termos: `cor`, `paleta`, `hex`, `fonte`, `tipografia`, `font`, `animacao`, `hover`, `gradiente`, `sombra`, `shadow`, `parallax`, `scroll`, `shader`, `easing`, `blur`, `radius` = zero acertos.
+
+  **Sensibilidade a locale (v1.87.0+).** Em pt-BR, **`fonte` significa origem de dados**. Qualquer produto que leia dados de terceiros tem fontes — com saude, latencia e credenciamento — e nenhuma relacao com tipografia. O termo so conta como acerto quando **qualificado**: `fonte tipografica`, `familia de fonte`, `fonte serifada`. Isolado, nao e acerto.
+
+  **Por que o recorte e o casamento sao obrigatorios, e nao refinamento cosmetico.** Medido num substrato de catorze arquivos: **146 acertos brutos, ZERO reais.** Eles se distribuiam em tres classes, todas falso-positivo por construcao — (1) **estrutural inevitavel**: o proprio schema MANDA o slot de conteudo se chamar `corpo` e os campos de cabecalho se chamarem `core_artifact_id`/`core_kind`/`type: core_artifact`, e todos contem `cor`, de modo que **nenhum wireframe valido podia evita-los**; (2) **homonimo de dominio**: `fonte`; (3) **substring em palavra comum**: `corrija`, `correspondente`, `recorrencia`, `ancorada`, `corrente`, `recorte`, `acervo`, `marco`, e ate o path `core/brand/`. A varredura e declarada **bloqueante** — e a 146 para 0 o agente honesto queima esforco substancial e o desatento carimba. **Nos dois casos ela deixa de ser controle**, e o plugin trata como portao algo que ninguem consegue ler.
+
+  **Motivo da ORDEM (preservado):** `accordion` contem a substring `cor`. Por isso os slots estruturais sao validados PRIMEIRO contra o whitelist (validacao exata, nao substring) e so entao o restante vai ao grep. Inverter a ordem quebra o sweep.
 
   Um wireframe que descreve estetica falhou no seu unico proposito.
 - **Um doc por pagina:** sem consolidar multiplas paginas num arquivo.
