@@ -85,6 +85,16 @@ O usuario quer ver o estado atual do projeto na pipeline do Dimmy Dev.
      [!] Override expirado em {expires_at}: finding {finding_id} sera re-emergido no proximo /{wave-review|spec-review}.
      ```
 
+7.2. **`outstanding_obligations` — o agregador que cobra (v1.79.0+).** O passo 7.0.1 agrega **so overrides de review**. Tudo o mais que fica em aberto vive espalhado e **nenhuma superficie o soma** — divida em aberto que ninguem conta e divida que cresce. Agregar, numa secao unica do relatorio:
+
+   - **`implementation_record.deferred_work[]` sem fecho no roadmap** — item adiado cujo `suggested_trigger` ja passou, ou que nao aparece em `{brain}/roadmap/roadmap.md`. **A divida diferida CRESCE enquanto esta diferida** (fatias posteriores acrescentam itens ao mesmo dono) e atualizar a contagem nao e tarefa de ninguem.
+   - **Overrides expirados** — de `tracks[].overrides[]` (gate) e de `pending_overrides[]` (review). **Expirado nao e inexistente:** o override deixou de cobrir e o finding voltou a valer, mas nada avisa.
+   - **`finding_unabsorbed`** (v1.76.0) em aberto nos relatorios de wave-review.
+   - **Gaps P0-foresight abertos** em substratos `core/` canonizados.
+   - **Dono inexistente:** item cujo dono declarado (`origin`, `owner_phase`, "lens-NN — Onda X, DIFERIDA") aponta para artefato/onda que **nao existe no disco** — detectavel por `Glob`, e sinal de que a divida foi atribuida a um endereco vazio.
+
+   Exibir contagem + os **mais antigos** primeiro. Um item que envelhece sem dono e o caso que o agregador existe para tornar visivel.
+
 7.0.5. **Estado v1.9.0+ do projeto (single-repo + committer canonico + AGENTS.md vivo; CLAUDE.md e symlink) — v1.9.1+:**
 
 Coletar e exibir:
@@ -183,6 +193,9 @@ Coletar e exibir:
 
    SDD:
    Spec'd: {sdd_progress.deliveries_spec} | Planned: {sdd_progress.deliveries_planned} | Implemented: {sdd_progress.deliveries_implemented}
+     (derivado no rebuild {run_id} de {data} — "passou quando escrito")
+     Validacao mais antiga entre as tasks done: {validation_evidence.ran_at mais antigo}
+     Tasks exibidas como blocked_upstream (derivado): {N}
 
    Bugs abertos: X (Y critical)
    Last activity: {tracks[<active>].last_activity_at}

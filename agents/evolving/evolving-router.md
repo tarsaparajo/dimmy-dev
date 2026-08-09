@@ -455,6 +455,14 @@ Quando a branch tem `gates/branches/{slug}/{architecture|stack}/_mode.md` ou `mo
      - **Cascata:** consultar `_mode.md#invalidation_cascade.lenses_affected[]` — se houver lentes com `remodel_status: pending`, bloquear consolidacao com mensagem: "Reopen consolidado exige reabrir lentes [lista] na track ativa antes de marcar branch merged. Ação: rodar `/model {lens}` para cada lente afetada e atualizar `_mode.md#invalidation_cascade.lenses_affected[].remodel_status: complete`."
    - **Sem aprovacao:** abortar consolidacao. Branch permanece nao-mergeada. Operador pode rodar `/track` para voltar a branch e revisar.
 
+> **RECONTAGEM OBRIGATORIA NA REABERTURA (v1.79.0+).** Reabrir onda, fatia ou gate **nao e evento neutro para os contadores**, e ate aqui nenhum dos quatro pontos de reabertura os tocava. `tracks[].waves_completed[]` e **append-only** (o escritor documentado so adiciona), entao uma onda reaberta continuava afirmando "concluida" **enquanto estava literalmente sendo remodelada**; e uma fatia em `paralyze_and_reopen` nao decrementava `sdd_progress`.
+>
+> Em TODA reabertura, na mesma operacao:
+> 1. **Remover a onda de `waves_completed[]`** e reposicionar `current_wave` para a onda reaberta. `current_wave` e **cursor, nao maximo** — reabrir e operacao suportada, e assumir monotonicidade ordinal quebra silenciosamente.
+> 2. **Decrementar `sdd_progress`** quando a fatia reaberta ja contava como spec'd/planned/implemented.
+> 3. **RE-CONTAR a divida diferida associada.** O numero registrado quando o diferimento comecou **envelhece**: fatias posteriores acrescentam itens ao mesmo dono, e atualizar a contagem nao era tarefa de ninguem. Planejar pelo numero antigo subestima o trabalho. Re-contar significa varrer `deferred_work[]` cujo `origin` aponta a onda/fatia reaberta **agora**, nao ler o total anotado antes.
+> 4. **Verificar que o dono declarado existe** (`Glob`). Divida atribuida a "lens-NN — Onda X, DIFERIDA" quando `wave-X/` nao existe e divida com endereco vazio.
+
 4. **DAG (`_dag-mode.md`):**
    - Para cada onda com `_dag-mode.md` declarando `mode: reopen`: aplicar mesma logica de reopen ao `_dag.md` do trunk, marcando eixos do trunk como `superseded` e adicionando o `_dag.md` da branch ao append-log do trunk.
    - Para `mode: extend` (eixos novos): incorporar ao `_dag.md` do trunk como append.

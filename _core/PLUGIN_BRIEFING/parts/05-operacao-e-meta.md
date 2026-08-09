@@ -254,6 +254,22 @@ Capacidades dedicadas mantem a saude operacional do projeto sem exigir edicao ma
 | **Tipologia de capacidades** | Quem escreve auto-migra metadado; quem so le nao auto-migra; mutacao da track ativa e operacao explicita |
 | **Harness completo** | Feedforward + feedback + separacao de papeis + autorregulacao |
 
+## Release v1.79.0 — Estado que Nao Mente (o registro afirmava o que o disco contradizia)
+
+**Um registro de progresso que so cresce nao e um registro de progresso.** Quando uma onda ja concluida e reaberta para ser remodelada, a lista de ondas concluidas continuava afirmando que ela estava pronta — porque o unico escritor documentado daquela lista **adiciona**, e nenhum dos quatro caminhos de reabertura tocava nela. O mesmo vale para o contador de fatias implementadas quando uma fatia e paralisada e retomada. O estado exibido nao estava errado por descuido: estava errado **por construcao**, porque a operacao inversa nunca foi escrita.
+
+**E ha uma divida que cresce exatamente enquanto ninguem olha.** Quando um trabalho e adiado, o numero de itens adiados e anotado. Depois disso, fatias posteriores acrescentam itens ao mesmo responsavel — e atualizar aquele numero nao e tarefa de ninguem. Quem planeja a retomada lendo o total registrado planeja para menos do que existe. A correcao nao e um contador melhor: e **recontar no momento da reabertura**, varrendo os itens de verdade em vez de ler o total anotado antes.
+
+**A segunda familia de defeitos e sobre confianca mal calibrada.** Uma tarefa cuja predecessora esta bloqueada aparecia como pronta para ser despachada — o campo que registra as predecessoras existia desde sempre e **nenhuma regra o consultava**. Agora a prontidao e derivada do fecho das dependencias e **exibida** como tal, sem nunca ser gravada: gravar criaria uma segunda fonte para o mesmo fato, que e precisamente o que a regra do escritor unico existe para impedir. A distincao importa: parada propria e parada herdada tem donos diferentes, e confundi-las esconde onde o problema esta.
+
+**Um verde sem data e uma fotografia apresentada como estado atual.** O painel exibia quantas entregas foram implementadas sem dizer **quando** aquilo foi verificado. O plugin ja aplicava o conceito de "defasado" ao grafo, e nao aos proprios relatorios. Agora o numero vem acompanhado da reconstrucao que o derivou e da validacao mais antiga entre as tarefas fechadas — o que distingue "passou quando foi escrito" de "passa agora".
+
+**E cinco comandos operavam sobre dois campos que contrato nenhum descrevia.** Tres deles escreviam um; um escrevia o outro; um lia os dois. Nenhum estava no contrato do arquivo de metadados. Essa e a variante mais dificil de perceber da classe que o plugin vem fechando: nao era uma promessa sem implementacao, era uma **implementacao sem promessa** — cabeada nas duas pontas e declarada em nenhuma, de modo que nenhum verificador tinha o que comparar.
+
+**Por fim, uma parada que so existia na mensagem.** Quando um portao bloqueia, o operador via o motivo na tela e nada ficava no registro. Depois, ninguem consegue distinguir "nunca comecou" de "comecou e parou no portao". A parada passa a ser gravada no artefato que **abriu** o trabalho — e o vocabulario foi unificado, porque ate aqui os comandos usavam uma palavra e o agente que de fato grava usava outra, o que tornava a parada impossivel de procurar.
+
+Contagens: **92 agentes, 121 skills, 92 schemas, 83 templates, 96 migracoes**. Aditiva/doc-only — affects materialized projects: SIM, **sem mutar estado algum**. Detalhamento em `CHANGELOG.md` [1.79.0] + `migrations/v1.78.0-to-v1.79.0.md`.
+
 ## Release v1.78.0 — DAG de Ferro (o gerador escrevia prosa; o contrato prometia estrutura)
 
 **O artefato mais lido da modelagem era o unico sem forma declarada.** Antes de cada onda, um portao apresenta ao operador os eixos de decisao das lentes daquela onda e registra as escolhas num documento. Esse documento e o insumo de todas as lentes seguintes e a referencia da revisao de onda. O contrato dele descrevia uma estrutura de campos nomeados. O modelo que o gerava produzia **texto corrido** — cabecalho do eixo, paragrafo da decisao. O unico trecho estruturado do modelo inteiro era o bloco que compara a escolha com a do tronco, e mesmo ele referenciava o eixo **pelo nome**.

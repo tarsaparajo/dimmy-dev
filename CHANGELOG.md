@@ -4,6 +4,50 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.79.0] - 2026-08-09
+
+**Estado que Nao Mente — o registro de progresso afirmava coisas que o disco contradizia, e cinco skills operavam sobre dois campos que schema nenhum declarava.** Quatro defeitos independentes, todos da mesma familia: **estado exibido com mais confianca do que merece**.
+
+**Contrato orfao, dos dois lados.** `/dag`, `/model` e `/phase2` **escrevem** `metadata.yaml#tracks[<active>].overrides[]`; `/sync` **escreve** `pending_overrides[]`; `/status` **le**. E o `schemas/project/metadata-schema.md` **nao declarava nenhum dos dois**. Cinco skills operando sobre estrutura nao especificada — a classe que o plugin vem fechando desde a v1.64.0, aqui na variante mais dificil de ver: **cabeado nas duas pontas e declarado em nenhuma**, entao nada acusava.
+
+**`pending` que afirma prontidao falsa.** `dependencies.upstream_tasks[]` existe desde sempre e **nenhuma regra o consultava**. Uma task `pending` cuja ancestral esta `blocked` aparece como pronta para despacho — mente exatamente no momento em que a verdade importa, que e a hora de escolher a proxima task.
+
+**A divida diferida cresce enquanto esta diferida, e ninguem a conta.** `waves_completed[]` e **append-only**: o escritor documentado so adiciona. Uma onda reaberta continuava afirmando "concluida" **enquanto estava literalmente sendo remodelada**; uma fatia em `paralyze_and_reopen` nao decrementava `sdd_progress`; e o numero de itens diferidos anotado quando o diferimento comecou **envelhece**, porque fatias posteriores acrescentam itens ao mesmo dono e atualizar a contagem nao e tarefa de ninguem. Planejar pelo numero registrado subestima o trabalho.
+
+**Task interrompida nao deixa rastro.** O fluxo do executor e linear e grava `validation_evidence`/`implementation_record` **so no fim**. Uma interrupcao entre escrever o codigo e registrar a evidencia deixa a task `in_progress` com **arquivos do app ja modificados e zero rastro no Brain** — e um agente que confie no registro pode **refazer por cima de trabalho bom**.
+
+### Added
+
+- **`tracks[].overrides[]` e `pending_overrides[]` declarados** no metadata-schema, com a distincao canonica: o primeiro cobre **gate** (a decisao de avancar sem o gate fechado), o segundo cobre **finding de review**. Os dois tem TTL, e **expirado nao e inexistente** — e um estado, e o `/status` o exibe como tal.
+- **Regra 24 — status derivado por fecho transitivo, EXIBIDO e nunca gravado.** Toda superficie que exibe status computa o fecho de `upstream_tasks[]` e apresenta `blocked_upstream (derivado)`. **Gravar quebraria o escritor unico da regra 17** e criaria duas fontes para o mesmo fato — o defeito que a regra 17 existe para impedir. A distincao preservada importa: `blocked` e parada **desta** task, com razao propria; `blocked_upstream` e consequencia de outra, e confundi-las esconde onde o problema esta.
+- **Regra 25 + `impl-executor` §4.9 — higiene de retomada.** Ao abrir task ja `in_progress`, **medir o disco antes de decidir**, registrar `partial_state` e re-derivar baseline. Relatorio de agente nao e fonte confiavel de progresso: apos falha, **o disco e a autoridade**.
+- **`/status` passo 7.2 `outstanding_obligations`** — o agregador que cobra: `deferred_work[]` sem fecho no roadmap, overrides **expirados** (de gate e de review), `finding_unabsorbed` em aberto, gaps P0, e **dono inexistente** (item atribuido a onda/artefato que nao existe no disco — detectavel por `Glob`). Exibe os mais antigos primeiro.
+- **Verde datado** no `/status`: `Implemented: N (derivado no rebuild {run_id} de {data})` + a validacao **mais antiga** entre as tasks `done`. Distingue "passou quando escrito" de "passa agora" — um relatorio de QA e uma fotografia, e o plugin aplicava o conceito de `stale` ao grafo e nao aos proprios registros.
+- **`/model` passo 9.4 — parada como desfecho de PRIMEIRA CLASSE.** `summary.halted{at_gate, reason, at}` gravado **no artefato que ABRIU o trabalho**. Parada que vive so na mensagem some do registro: depois, ninguem distingue "nunca comecou" de "parou no gate".
+
+### Changed
+
+- **Recontagem obrigatoria nos quatro pontos de reabertura do `evolving-router`**: onda sai de `waves_completed[]`, `current_wave` volta (e **e cursor, nao maximo** — reabrir e operacao suportada, e assumir monotonicidade ordinal quebra em silencio), `sdd_progress` decrementa, e a divida diferida e **re-contada agora**, varrendo `deferred_work[]`, nunca lendo o total anotado antes.
+- **Vocabulario de parada unificado.** `BLOQUEIO —` passa a ser a forma unica em skills **e** agentes; as 4 ocorrencias de `ABORT:` no `decision-axes-gate` — que e quem efetivamente grava, e usava uma forma que nenhuma skill emitia — foram convertidas. Duas gramaticas para o mesmo desfecho tornam a parada nao-greppavel.
+
+### Deferred
+
+Encerra o trem v1.76.1–v1.79.0. O que fica planejado, com ancoras ja validadas, em ordem de alavancagem:
+
+1. **SDD Sem Pontas Soltas** — a familia "nao ha onde dizer": `evaluated_at`, `observable_via`, separacao assertion/mechanism, **`enforced_by`** em ADR (grep 0 no plugin inteiro — nenhum ADR declara o que FORCA a decisao a valer), `lens_divergences` (a doutrina manda "registrar warning" **sem dizer onde**), `ci_posture`, `writes_to[]`, `exclusive_resources[]`, `failure_classification` (**"exit 127 nunca e violacao de codigo"**), `baseline_measured_at`, **`owner` em `deferred_work[]`** (hoje ha `origin`, que e procedencia, nao dono — o item aterrissa no roadmap sem responsavel), ordem estavel no `sequencing`, e o **slug de ADR que carrega o veredito** (com `status: superseded`, o nome do arquivo continua afirmando a decisao revogada).
+2. **Fronteiras da Verdade Empirica** — `/canonize` **nunca toca o corpo** do artefato: um texto que diz "hipotese a validar" vira fonte da verdade empirica com o corpo ainda se declarando provisorio. Mais: **regra de arbitragem `core/` x `core/`** (so existe briefing x core); a **contradicao da §8** do protocolo de ancoras (a ancora e gravada slugificada e a validacao procura o literal — o check nunca casa); `pattern` + `counter_check` em achado de **ausencia** (hoje `evidence` so tem `source` e `excerpt`, e **ambos pressupoem que algo foi ENCONTRADO**, enquanto a maioria dos findings e de ausencia); e **"apos falha de subagente, o DISCO e a autoridade"** generalizado para a fronteira orquestrador↔subagente.
+3. **Arquetipos para Todos os Tamanhos** — **nenhum arquetipo de portal preve operador solo** (o piso e `<20 devs` / `Team Sizing: 3-9`), e **13 de 18 regras** de uma lente disparam incondicionalmente por porte enquanto 3 tem cardinalidade de time no antecedente — guards com premissa de escala sao **silenciosos por construcao** em N=1 e devolvem "sem violacao" sem medir nada. Inclui `guard_scale: absolute | proportional`, veredito `not_evaluable(causa)`, `## Upstream`/`## Downstream` obrigatorios (**0 de 32 axis-cross** tem qualquer forma), e o `portal-review-schema.md` que nao existe.
+4. **Fronteira de Ambiente 360** — doutrina de CI ausente por completo (grep 0): escopo de `defaults` em workflow, **"artefato de supressao nao mora dentro do escopo que ele suprime"**, toolchain declarada uma vez, e smoke test que exercita **capacidade**, nao existencia. Mais o degrau que falta no ladder do `impl-devops`: os quatro degraus atuais sao **inteiramente estaticos** e nenhum prova que o artefato **funciona**.
+5. **Backlog residual** (fantasmas de tecnologia, contratos de agente, epistemologia, decisoes, 2a onda de medicao/processo): reavaliar apos **2 ciclos reais** de uso dos vocabularios introduzidos, pela pergunta que guiou o trem inteiro — *isto tornou o rigor mais barato?*
+
+### Counts
+
+92 agentes, 121 skills, 92 schemas, 83 templates, 96 migracoes.
+
+**Affects materialized projects: SIM** — doc-only, campos aditivos. Nenhum artefato e reescrito; `/status` degrada graciosamente sem os campos novos. `migrations/v1.78.0-to-v1.79.0.md`.
+
+---
+
 ## [1.78.0] - 2026-08-09
 
 **DAG de Ferro — o artefato mais consumido da modelagem era o unico cujo gerador escrevia PROSA enquanto o schema prometia YAML.** O `_dag.md` de projeto e o input estruturado de todas as lentes de uma onda e a referencia do `wave-reviewer` §5.4. O `schemas/gates/decision-axes-gate-schema.md` declara `lenses[].axes[]` com campos nomeados. O `templates/brain/decision-axes.md` materializava `#### Eixo: {Nome}` seguido de `**Decisao do usuario.** {Opcao}` — **o unico bloco YAML do template inteiro era `canonical_relation`**, e mesmo ele ancorava por `#{eixo}`, isto e, **pelo nome**.

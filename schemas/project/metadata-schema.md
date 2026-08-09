@@ -154,6 +154,17 @@ tracks:
       deliveries_planned: integer # quantos tem impl-plan
       deliveries_implemented: integer # quantos foram implementados completamente
     last_activity_at: "{ISO-8601}"
+    overrides:                    # v1.79.0+ — overrides de GATE registrados nesta track.
+                                  #   Campo escrito por /dag, /model e /phase2 desde a v1.4.2
+                                  #   e NUNCA declarado aqui — contrato orfao: tres skills
+                                  #   escreviam num campo que o schema nao conhecia.
+      - category: gate_arch_bypass | gate_stack_bypass | other
+        severity: critical | high | medium
+        justification: string     # obrigatorio — override sem justificativa e so um bypass
+        granted_at: "{ISO-8601}"
+        expires_at: "{ISO-8601}"  # TTL (default 14 dias). Expirado != inexistente:
+                                  #   o /status o lista como `expired` e ele deixa de cobrir.
+        granted_by: string
   branches:                        # mapa por slug — esparso (so contem branches registradas)
     "<branch-slug>":               # exemplo: "feat-checkout-pix"
       index: integer               # v1.7.0+ — indice cronologico (auto-atribuido pela /track); usado pelo filesystem como {NNN}-{slug}. Ver _core/BRANCH_FOLDER_NAMING.md.
@@ -429,6 +440,23 @@ Este schema e projetado para operacao **single-session**: um unico terminal de C
 - **0.12.0+:** schema canonico desta versao. `tracks` obrigatorio.
 
 ---
+
+## `pending_overrides[]` — agregado de overrides de REVIEW (v1.79.0+ no schema)
+
+```yaml
+pending_overrides:                # AGREGADO — escritor unico: /sync (§7.1). Leitor: /status (7.0.1).
+  - finding_ref: string           # o finding de wave-review/spec-review coberto
+    source_report: string         # ancora do relatorio que registrou o override
+    severity: critical | high | medium | low
+    justification: string
+    granted_at: "{ISO-8601}"
+    expires_at: "{ISO-8601}"
+    status: active | expiring_soon | expired   # derivado do TTL na leitura
+```
+
+> **Por que este bloco existe (v1.79.0).** `/sync` escrevia `pending_overrides[]` e `/status` o lia desde a v1.4.2, e **o schema nao o declarava** — um campo com escritor, leitor e nenhum contrato. Somado a `tracks[].overrides[]` (escrito por `/dag`, `/model` e `/phase2`), eram **dois campos orfaos e cinco skills** operando sobre estrutura nao especificada. A classe e a mesma que o plugin vem fechando desde a v1.64.0: **declarado numa ponta, nao cabeado na outra** — aqui, cabeado nas duas pontas e declarado em nenhuma.
+>
+> **Distincao canonica:** `tracks[].overrides[]` cobre **gate** (arquitetura/stack — a decisao de avancar sem o gate fechado); `pending_overrides[]` cobre **finding de review**. Os dois tem TTL e os dois expiram; nenhum dos dois se apaga ao expirar — expirado e um **estado**, e o `/status` o exibe como tal.
 
 ## Mapa de quem escreve em `tracks`
 

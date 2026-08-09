@@ -249,6 +249,15 @@ Componente tocado sem story co-produzida (ou com story desatualizada quando vari
 ### 4. Implementar codigo
 Seguindo specs, ADRs, contratos, design system.
 
+### 4.9. Retomada de task interrompida — o DISCO e a autoridade (v1.79.0+)
+
+Antes de escrever qualquer coisa, se a task chega com `status: in_progress` (ou seja, ela ja foi despachada antes):
+
+1. **Medir o disco, nao acreditar no registro.** Confrontar `implementation_record.files_touched[]` (quando existir) com o working tree do app. O fluxo grava `validation_evidence` e `implementation_record` **so no passo 5** — uma interrupcao entre o §4 e o §5 deixa a task `in_progress` com **arquivos ja modificados e zero rastro no Brain**.
+2. **Registrar o que foi encontrado** em `implementation_record.partial_state` **antes** de continuar: quais arquivos ja existem, quais testes ja passam, qual vermelho e intencional (RED aguardando implementacao) e qual e regressao.
+3. **Re-derivar o baseline** dos comandos de repo inteiro antes de atribuir culpa — erro pre-existente imputado a esta task e falso positivo caro.
+4. So entao decidir entre continuar de onde parou ou refazer. **Refazer sem medir pode sobrescrever trabalho bom** — relatorio de agente nao e fonte confiavel de progresso; apos falha, o disco e.
+
 ### 5. Verificar localmente e registrar evidencia (v1.58.0+)
 
 Rodar de fato a validacao — nunca declarar "passa" sem executar:

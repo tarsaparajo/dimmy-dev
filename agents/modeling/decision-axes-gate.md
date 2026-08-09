@@ -140,7 +140,7 @@ Se `wave == 5`, aplicar regra canonica de heranca de `product_locales` declarada
 
 4. **Validacao bloqueante.** Se `wave == 5` e `product_locales` esta ausente ou invalido: abortar DAG da Onda 5 com mensagem:
    ```
-   ABORT: DAG da Onda 5 requer metadata.yaml#product_locales valido.
+   BLOQUEIO — DAG da Onda 5 requer metadata.yaml#product_locales valido.
    Lente 5 (Experience) e Lente 29 (Content) herdam locales como pre-decided.
    Acao: editar metadata.yaml ou rodar /migrate-project.
    ```
@@ -260,13 +260,13 @@ Quando `active_track.type = branch`, o DAG opera em **modo branch**.
 
 1. **`branch-manifest.md#intent` populado.** Bloco `intent` (Princípio 13) deve existir com `purpose`, `scope_statement` e `out_of_scope[]`. Se ausente:
    ```
-   ABORT: branch-manifest.md#intent ausente ou incompleto.
+   BLOQUEIO — branch-manifest.md#intent ausente ou incompleto.
    Acao: rodar `/track` ou completar manualmente o bloco intent antes de re-executar /dag.
    ```
 
 2. **`branch-manifest.md#impact.waves_with_dag[]` declara a onda N.** Procurar entrada com `wave == N`. Se ausente:
    ```
-   ABORT: branch-manifest nao declara que esta branch toca a Onda N.
+   BLOQUEIO — branch-manifest nao declara que esta branch toca a Onda N.
    waves_with_dag[] atual: {lista de ondas declaradas}.
    Acao: atualizar `branch-manifest.md#impact.waves_with_dag[]` adicionando
    a entrada para a onda N (com mode: independent | derived_from_trunk + status: pending),
@@ -279,7 +279,7 @@ Quando `active_track.type = branch`, o DAG opera em **modo branch**.
 
 4. **Coerencia trunk para `derived_from_trunk`.** Quando `mode = derived_from_trunk`, o arquivo `modeling/wave-{N}/_dag.md` (trunk canonico) deve existir. Se ausente:
    ```
-   ABORT: branch declara mode=derived_from_trunk para a Onda N, mas o DAG canonico
+   BLOQUEIO — branch declara mode=derived_from_trunk para a Onda N, mas o DAG canonico
    do trunk em modeling/wave-{N}/_dag.md nao existe.
    Acao: corrigir branch-manifest.md#impact.waves_with_dag[wave=N].mode para `independent`,
    ou rodar /dag no trunk antes de criar a branch.
