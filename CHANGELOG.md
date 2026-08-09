@@ -4,6 +4,38 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.82.0] - 2026-08-09
+
+**Arquetipos para Todos os Tamanhos — o espaco de arquetipos do plugin comecava em TIME.** Numa lente auditada, o menor arquetipo declarava `<20 devs` e `3-9 people`, e **nao havia literal de operador solo em lugar nenhum** — nem na tabela de eixos. Quem opera sozinho nao recebe um erro: recebe o arquetipo mais proximo, que pede revisor par, segregacao de deveres e cerimonia de time, e **nao tem como saber que aquele arquetipo nao foi escrito para ele**.
+
+**O efeito mais grave estava nas REGRAS, nao nos arquetipos.** Quinze das dezoito regras invalidas daquela lente carregam cardinalidade, organograma ou papel dedicado no antecedente. Aplicadas a uma pessoa so, as quinze devolvem "sem violacao" **sem ter medido nada** — um guard com premissa de escala e **silencioso por construcao** abaixo do seu piso, e o relatorio fica indistinguivel de uma organizacao saudavel.
+
+**E nenhum dos 32 portais declarava de quem depende.** A ausencia de uma secao de dependencias e **indistinguivel de "esta lente nao depende de ninguem"**, e as duas leituras levam a decisoes opostas de agendamento: uma manda esperar a onda anterior, a outra manda seguir.
+
+### Added
+
+- **`## Upstream / Downstream` obrigatoria** no template de axis-cross, com **`nenhum` como valor legitimo e EXPLICITO** — e a unica forma de distinguir "nao depende" de "nao foi declarado". O bloco Downstream e tambem o unico registro de **blast radius** quando a lente for reaberta.
+- **`**Escala assumida:**`** por arquetipo (`solo | duo | small-team | scale-up | enterprise`) mais a **regra do piso**: todo conjunto DEVE incluir o arquetipo de menor cardinalidade. **Nenhum espaco de arquetipos comeca em time.** Quando a lente genuinamente nao se aplica abaixo de certo porte, isso e um sinal de **premature detection (F4)** com o porte declarado — nunca a omissao do piso.
+- **`guard_scale: absolute | proportional`** por regra invalida (com o piso declarado quando `proportional`) e o veredito **`violation | no_violation | not_evaluable(causa: cardinalidade | fase | instrumento)`**. `not_evaluable` **nao e** `no_violation`: dobrar um no outro e o que transforma um guard nao-medido em atestado de saude. A causa `instrumento` e a mais perigosa — regra sem medida disponivel nao produz achado nenhum, entao **nao ha o que ler no relatorio**.
+- **Escada semantica de `portal_version` (§F5)** — eram duas linhas ("semver proprio", "nao exige bump de plugin") que nao diziam **o que conta como MINOR**, e sem isso todo bump vira PATCH por inercia e o numero para de significar risco. PATCH (redacao) / MINOR (aditivo) / MAJOR (remove ou re-significa — **varredura de consumidores obrigatoria**). Criterio unico de desempate: *a mudanca poderia fazer uma modelagem ja gravada estar ERRADA agora?*
+- **`schemas/quality/portal-review-schema.md` — NOVO.** Fecha o unico dos sete relatorios de qualidade sem schema: as categorias viviam so na secao 4 do agente, e a consequencia foi concreta — `portal_fallback_drift` ficou registrado como **finding orfao** pela Categoria X do coherence-check desde a v1.76.1. Modelado no gemeo `sync-report-schema` (read-only nao-bloqueante), com o path `{repo-root}/.portal-review-report.md` canonizado **fora do grafo**: o alvo auditado e o `_core/` do plugin, nao o Brain do projeto.
+- **`solo_archetype_missing` e `upstream_section_missing`** no `portal-reviewer`. O primeiro traz **contraprova obrigatoria** — se **nenhum** arquetipo declara escala, o achado correto e `portal_template_residuals`, porque "nao declarado" nao e "declarado alto" — e e **suprimido** por um F4 que declare o porte minimo. O segundo separa **ausencia** (`medium`) de **forma nao-canonica** (`low`).
+- **Amostra: o arquetipo do piso.** "Operador Solo / Dupla pre-time" entra com as tres substituicoes canonicas, porque nao e "o arquetipo A com menos gente" — tres praticas nao tem substrato em N=1: revisao por par vira **a maquina como segunda linha de defesa** (lint, tipo, teste e gate de CI deixam de ser higiene e passam a ser o unico revisor que existe); segregacao de deveres vira **trilha auditavel** (o controle migra do *quem* para o *registro*); cadencia de cerimonia vira **cadencia com o registro**. O risco tambem muda de natureza: nao e sobrecarga, e **bus factor 1**.
+
+### Fixed
+
+- **Quatro defeitos proprios de um portal**, todos encontrados na re-validacao de ancoras: titulo `(R1-R12)` sobre corpo `R1-R20`; uma regra **identica a outra byte-a-byte** no antecedente e na acao (deduplicada com o **numero preservado** — renumerar quebraria as referencias externas as regras seguintes); dois pares de `###` com o mesmo texto **colidindo no slug** (o `duplicate_section_slug` do proprio motor os flagra), mesclados **sem perder um unico bullet**; e um historico declarando "7 arquetipos, 24 anti-padroes, 12 regras" sobre um corpo de 10 arquetipos, 17 categorias e 20 regras — a contagem descrevia um estado anterior ao proprio conteudo que ela acompanhava.
+- **Drift skill↔agente na `/portal-review`**: a skill descrevia "4 familias" com **sete** categorias ja emitidas, e `portal_template_residuals` **nao aparecia na lista dela**. Ambas passam a apontar o schema novo como fonte unica — a mesma correcao aplicada ao `spec-reviewer` na v1.76.1. Enquanto uma lista existir em dois lugares, ela diverge.
+- **`platform-lens-axis-cross.template.md`**: o unico dos cinco templates sem o comentario `# 01..32` no `lens_number`.
+
+### Counts
+
+92 agentes, 121 skills, **93 schemas**, 83 templates, 99 migracoes.
+
+**Affects materialized projects: NAO** — tudo vive em `_core/`, `agents/` e `schemas/` do plugin, lido em runtime. **Os 30 portais restantes NAO foram editados, e isso e deliberado:** entram como backlog via as duas categorias novas, consumido **bump a bump de `portal_version`**. Sessenta e quatro edicoes numa release e exatamente o que a escada F5 existe para evitar. `migrations/v1.81.0-to-v1.82.0.md`.
+
+---
+
 ## [1.81.0] - 2026-08-09
 
 **Fronteiras da Verdade Empirica — seis lugares onde o plugin sabia o que fazer e nao tinha como saber SE tinha feito.** A release fecha uma contradicao viva na doutrina de ancoras, dois vazios de arbitragem, e a assimetria mais antiga dos relatorios de revisao: **eles registram o que encontraram, e a maioria dos seus achados afirma que algo NAO existe**.

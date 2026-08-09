@@ -330,6 +330,22 @@ Quando portal e fragmentado:
 
 Cada portal carrega `portal_version` proprio (semver), independente do `plugin_version`. Bumps de portal **nao exigem bump de plugin** (doutrina e dado vivo).
 
+### A escada semantica de `portal_version` (v1.82.0+)
+
+Duas linhas nao bastavam: "semver proprio" nao diz **o que conta como MINOR**, e sem isso todo bump vira PATCH por inercia — o numero para de significar risco e a unica pergunta que ele existe para responder ("preciso reler isto?") deixa de ter resposta.
+
+| Degrau | O que muda | Consumidor |
+|--------|------------|------------|
+| **PATCH** (`1.1.0 → 1.1.1`) | Redacao, exemplo, typo, referencia cruzada corrigida. **Nenhuma** proposicao nova, removida ou re-significada. | Nada a fazer. |
+| **MINOR** (`1.1.0 → 1.2.0`) | **Aditivo**: arquetipo novo, regra invalida nova, anti-padrao novo, secao nova, eixo novo espelhado do DAG, fragmentacao por P19. O que existia continua valendo com o mesmo sentido. | Reler so o que foi acrescentado. Modelagens ja feitas permanecem validas. |
+| **MAJOR** (`1.2.0 → 2.0.0`) | **Remove ou re-significa**: arquetipo retirado, regra invalidada, veredito de uma regra alterado, eixo renomeado, piso de `guard_scale` deslocado. | **Varredura de consumidores obrigatoria** — modelagens que declararam o arquetipo removido ou passaram pela regra alterada precisam ser reavaliadas. Registrar a varredura no historico do portal. |
+
+**Criterio unico de desempate:** a mudanca poderia fazer uma modelagem ja gravada estar **errada** agora? Se sim, e MAJOR — mesmo que o diff seja de uma linha. Se apenas incompleta, e MINOR. Se nem isso, e PATCH.
+
+**Caso da escada:** a fragmentacao por P19 (secao anterior) e **MINOR** — o conteudo doutrinario e preservado integralmente e apenas muda de arquivo. E aditiva na forma, nao na substancia; nenhuma modelagem existente passa a estar errada por causa dela.
+
+**Bump de portal nao arrasta bump de plugin, e o inverso tambem vale:** uma release do plugin que corrige um portal bumpa **os dois numeros independentemente**, cada um pelo seu proprio criterio. Confundi-los faz o `portal_version` virar espelho da versao do plugin e perder toda a informacao que ele carrega.
+
 ---
 
 ## Referencias cruzadas

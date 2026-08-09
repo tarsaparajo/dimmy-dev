@@ -5,7 +5,7 @@ lens_number: 27
 lens_slug: "teams"
 lens_name: "Modelagem de Times e Topologia Organizacional"
 wave: 3
-portal_version: "1.1.0"
+portal_version: "1.2.0"
 last_updated_at: "2026-05-28"
 plugin_introduced_at: "1.13.0"
 plugin_compatible_since: "1.13.0"
@@ -78,9 +78,74 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 27). Arquetipos
 
 **Atualizacao (v1.35.0+):** este axis-cross e a FONTE da verdade dos eixos; o DAG (`_core/DECISION_AXES_BY_LENS.md`) e DERIVADO dele via `/derive-dag` (nunca editado a mao). Editar um eixo/opcao/nota AQUI e rodar `/derive-dag rebuild`. Ver `_core/DAG_DERIVATION_CONTRACT.md` + `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (protocolo de derivacao).
 
+## Upstream / Downstream
+
+### Upstream
+
+| Fonte | O que esta lente precisa dela | Se faltar |
+|-------|-------------------------------|-----------|
+| `lens-01-domain` (Onda 2) | os bounded contexts — Conway opera sobre eles, e sao a unidade de ownership | **adiar**: sem fronteira de dominio nao ha o que atribuir a um dono |
+| `lens-14-coupling` (Onda 3, irma) | o mapa de acoplamento (Conway vale nos dois sentidos) | modelar em conjunto — ver as conexoes F3 |
+| `lens-22-systems` (Onda 3, irma) | a topologia que o organograma vai espelhar | modelar em conjunto |
+| `gate:architecture` | a organizacao de codigo congelada (dimensao canonica do gate) | bloqueado por gate |
+
+### Downstream
+
+| Consumidor | O que consome | Efeito de mudanca aqui |
+|------------|---------------|------------------------|
+| `lens-23-platform` (Onda 7) | a existencia (ou nao) de platform team — decide se ha IDP a construir | revisar postura de plataforma |
+| `lens-25-release` (Onda 7) | quem tem autonomia de deploy | revisar estrategia de release |
+| `lens-30-support` (Onda 8) | on-call e ownership operacional | re-modelar a operacao humana |
+| `lens-19-cost` (Onda 7) | o custo de coordenacao e a alocacao por time | revisar unit economics |
+
+---
+
 ## Arquetipos canonicos
 
+### Arquetipo S — Operador Solo / Dupla pre-time (Cardinalidade 1-2)
+
+**Escala assumida:** `solo | duo`
+
+**Combinacao:**
+- Adocao de Team Topologies: **nao aplicavel** (nao ha times a tipificar; o vocabulario entra so quando existe mais de um time)
+- Modalidades de interacao: **nao aplicavel** (interacao entre times pressupoe dois times)
+- Cognitive load: **gerenciado por cadencia**, nunca por cap de dominio — a carga nao se distribui, entao se controla no tempo (o que se faz nesta semana), nao no organograma
+- Ownership maps: arquivo versionado com **dono unico declarado**; o mapa continua existindo porque seu leitor real e o operador de daqui a seis meses
+- Inner source: **nao aplicavel**
+- RFC process: **nao**; a decisao vira **ADR** direto — o RFC existe para construir consenso entre pessoas, e nao ha consenso a construir
+- Postura sobre reorgs: **nao aplicavel**
+- 4 team types: **nao classificado**
+- Platform team: nao
+- Team Sizing: **1-2**
+- Service Catalog: **inventario minimo versionado** (uma tabela) — vira catalogo quando entrar a terceira pessoa
+- DORA Metrics: **lead time e change failure rate apenas**, medidos pela ferramenta, nunca reportados a ninguem
+- OKRs: informal
+
+**Quando aplica:**
+- Operador solo, dupla fundadora, side project que pode virar produto
+- Consultor unico entregando para um cliente
+- **A fase em que a maioria dos produtos comeca** — e o porte em que o arquetipo A ja e grande demais
+
+**As tres substituicoes canonicas.** Este arquetipo nao e "o A com menos gente": tres praticas que o restante da lente pressupoe **nao tem substrato aqui**, e cada uma tem um substituto proprio:
+
+| Pratica que pressupoe time | Por que nao cabe | O que ocupa o lugar |
+|---|---|---|
+| Revisao por par (PR review) | nao existe o par | **a maquina como segunda linha de defesa** — lint, type-check, teste e gate de CI deixam de ser higiene e passam a ser o unico revisor que existe |
+| Segregacao de deveres | nao existe entre quem separar | **trilha auditavel** — o mesmo ator faz e aprova, entao o controle migra do *quem* para o *registro*: o que foi feito, quando, e sob qual decisao |
+| Cadencia de cerimonia (retro, planning) | nao ha com quem cadenciar | **cadencia com o registro** — revisao periodica do proprio ownership map e do backlog de decisoes adiadas, no lugar da reuniao |
+
+**Tradeoffs:**
+- Velocidade maxima; zero custo de coordenacao.
+- **O unico ponto de falha e uma pessoa** — e o risco nao e de sobrecarga, e de **bus factor 1**. A trilha auditavel e o que torna o trabalho recuperavel por outro.
+- Toda pratica adiada aqui volta como divida no primeiro dia em que entra a terceira pessoa. Adiar e legitimo; **nao registrar o que foi adiado, nao**.
+
+**Quando desviar (o gatilho de saida):** a terceira pessoa. E ela que cria a **primeira fronteira de ownership real** e faz o arquetipo A passar a caber.
+
+---
+
 ### Arquetipo A — Startup Informal (Pre-Scaling)
+
+**Escala assumida:** `small-team` (o proprio texto diz `<20 devs`, `3-9 people`)
 
 **Combinacao:**
 - Adocao de Team Topologies: informal
@@ -111,6 +176,8 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 27). Arquetipos
 ---
 
 ### Arquetipo B — Mainstream Team Topologies (Scale-Up)
+
+**Escala assumida:** `scale-up` (20-100 devs)
 
 **Combinacao:**
 - Adocao de Team Topologies: vocabulario adotado + classificacao explicita
@@ -153,6 +220,8 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 27). Arquetipos
 ---
 
 ### Arquetipo C — Enterprise Platform Engineering
+
+**Escala assumida:** `enterprise` (100+ devs)
 
 **Combinacao:**
 - Adocao de Team Topologies: + revisao periodica
@@ -204,6 +273,8 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 27). Arquetipos
 
 ### Arquetipo D — Spotify-Inspired Squad Model (Pragmatic)
 
+**Escala assumida:** `scale-up` (50-200 devs)
+
 **Combinacao:**
 - Adocao de Team Topologies: vocabulario adotado
 - Spotify model: + Tribes/Chapters/Guilds
@@ -233,6 +304,8 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 27). Arquetipos
 ---
 
 ### Arquetipo E — Two-Pizza Autonomous Teams (Amazon-Style)
+
+**Escala assumida:** `scale-up`
 
 **Combinacao:**
 - Adocao de Team Topologies: classificacao explicita
@@ -264,6 +337,8 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 27). Arquetipos
 
 ### Arquetipo F — Distributed Open Source-like (Inner Source Heavy)
 
+**Escala assumida:** `scale-up`
+
 **Combinacao:**
 - Inner source: + ownership compartilhado de ferramentas + InnerSource Maturity Model levels 4-5
 - Inner Source framework: InnerSource Commons + Patterns book
@@ -291,6 +366,8 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 27). Arquetipos
 ---
 
 ### Arquetipo G — AI-Native Specialist Teams (Complicated-Subsystem)
+
+**Escala assumida:** `small-team | scale-up`
 
 **Combinacao:**
 - 4 team types: + Complicated-Subsystem teams (ML/AI/Data Science)
@@ -443,76 +520,96 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 27). Arquetipos
 
 ## Regras de combinacao invalida (R1-R18)
 
+> **`guard_scale` e o veredito (v1.82.0+).** Esta e a lente em que o problema morde mais forte: **quinze das dezoito regras tem cardinalidade, organograma ou papel dedicado no antecedente**. Aplicadas a um operador solo, as quinze devolvem "sem violacao" **sem ter medido nada** — e o relatorio fica indistinguivel de uma organizacao saudavel. Regra `proportional` avaliada abaixo do seu piso devolve **`not_evaluable(causa: cardinalidade)`**, nunca `no_violation`. Vereditos: `violation | no_violation | not_evaluable(causa: cardinalidade | fase | instrumento)`.
+
 ### R1 — Stream-aligned com 3+ bounded contexts
 - **Padrao:** `team_type == "stream_aligned" AND bounded_contexts_count >= 3`
+- **`guard_scale`:** `proportional (piso: small-team — `stream_aligned` pressupoe um time tipificado)`
 - **Acao:** PAUSAR. Cognitive overload. Split team.
 
 ### R2 — Platform team sem Platform-as-Product mindset
 - **Padrao:** `platform_team == true AND platform_as_product_mindset == false`
+- **`guard_scale`:** `proportional (piso: scale-up — pressupoe platform team)`
 - **Acao:** AVISAR. Apenas shared services.
 
 ### R3 — Enabling team permanente
 - **Padrao:** `team_type == "enabling" AND lifecycle == "permanente"`
+- **`guard_scale`:** `proportional (piso: scale-up — pressupoe enabling team)`
 - **Acao:** AVISAR. Deveria ser transitorio.
 
 ### R4 — Team >9 people
 - **Padrao:** `team_size > 9`
+- **`guard_scale`:** `proportional (piso: small-team — `team_size > 9` E a cardinalidade; abaixo do piso o antecedente e falso por construcao)`
 - **Acao:** AVISAR. Cognitive overload. Split team.
 
 ### R5 — Zonas cinzentas / orfas detectadas
 - **Padrao:** `services_orphan > 0 OR services_gray_zone > 0`
+- **`guard_scale`:** `absolute`
 - **Acao:** PAUSAR. Compliance + on-call gap.
 
 ### R6 — Reverse Conway nao-detectada
 - **Padrao:** `team_count >= 5 AND reverse_conway_audit == "nao"`
+- **`guard_scale`:** `proportional (piso: scale-up — `team_count >= 5`)`
 - **Acao:** AVISAR. Architecture acidental.
 
 ### R7 — Inverse Conway sem buy-in
 - **Padrao:** `inverse_conway_maneuver == true AND team_buy_in == "nao"`
+- **`guard_scale`:** `proportional (piso: small-team — reorg pressupoe organograma a inverter)`
 - **Acao:** PAUSAR. Reorg imposto = resistance.
 
 ### R8 — Spotify Model copy-paste sem 2016 awareness
 - **Padrao:** `spotify_model_adopted == true AND failed_2016_awareness == false`
+- **`guard_scale`:** `proportional (piso: scale-up — o Spotify Model pressupoe squads)`
 - **Acao:** AVISAR. Same trap.
 
 ### R9 — Cognitive load nao gerenciado
 - **Padrao:** `team_count >= 3 AND cognitive_load_management == "nao"`
+- **`guard_scale`:** `proportional (piso: small-team — `team_count >= 3`)`
 - **Acao:** AVISAR. Burnout silent.
 
 ### R10 — RFC sem aprovadores
 - **Padrao:** `rfc_process == "formal" AND approvers_named == false`
+- **`guard_scale`:** `absolute`
 - **Acao:** AVISAR. Bikeshedding.
 
 ### R11 — RFC nao linked a ADRs
 - **Padrao:** `rfc_process == "formal" AND adr_linkage == false`
+- **`guard_scale`:** `absolute`
 - **Acao:** AVISAR. Decisions lost.
 
 ### R12 — Inner Source claimed sem cross-team PRs
 - **Padrao:** `inner_source_claimed == true AND cross_team_pr_count_monthly == 0`
+- **`guard_scale`:** `proportional (piso: small-team — `cross_team_pr` pressupoe dois times)`
 - **Acao:** AVISAR. Cosmetic.
 
 ### R13 — IDP sem usuarios reais
 - **Padrao:** `idp_adopted == true AND idp_active_users == 0`
+- **`guard_scale`:** `proportional (piso: scale-up — IDP pressupoe usuarios internos)`
 - **Acao:** AVISAR. Vanity project.
 
 ### R14 — DORA per team sem context
 - **Padrao:** `dora_per_team == true AND psychological_safety_context == false`
+- **`guard_scale`:** `proportional (piso: small-team — `dora_per_team`)`
 - **Acao:** AVISAR. Wrong incentives.
 
 ### R15 — Reactive reorgs constantes
 - **Padrao:** `reorg_count_yearly > 2 AND reorg_posture == "reactive"`
+- **`guard_scale`:** `proportional (piso: small-team — reorg pressupoe organograma)`
 - **Acao:** AVISAR. Constant churn.
 
 ### R16 — Platform team sem SLA + roadmap + DX
 - **Padrao:** `platform_team == true AND (sla == false OR roadmap == false OR dx_investment == false)`
+- **`guard_scale`:** `proportional (piso: scale-up — pressupoe platform team)`
 - **Acao:** AVISAR. Falha do Platform-as-Product mindset.
 
 ### R17 — Backstage adopted sem governance
 - **Padrao:** `backstage_adopted == true AND catalog_governance == "nao"`
+- **`guard_scale`:** `proportional (piso: scale-up — Backstage pressupoe catalogo com varios donos)`
 - **Acao:** AVISAR. Catalog drift.
 
 ### R18 — Single DORA metric obsession
 - **Padrao:** `dora_metrics_tracked > 0 AND space_or_devex_framework == false`
+- **`guard_scale`:** `absolute`
 - **Acao:** AVISAR. Use SPACE for holistic view.
 
 ---
@@ -530,3 +627,4 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 27). Arquetipos
 |--------|------|----------|
 | 1.0.0 | 2026-05-27 | Versao inicial (template generico). |
 | 1.1.0 | 2026-05-28 | Materializacao completa (axis-cross 22kB+). 7 arquetipos (A=Startup Informal, B=Mainstream Team Topologies Scale-Up, C=Enterprise Platform Engineering, D=Spotify-Inspired Squad Model, E=Two-Pizza Autonomous Teams Amazon-style, F=Distributed Open Source-like Inner Source Heavy, G=AI-Native Specialist Teams). 11 categorias anti-padroes cruzados. 8 categorias heuristicas. 18 regras invalidas R1-R18. |
+| 1.2.0 | 2026-08-09 | MINOR (aditivo, escada F5): **Arquetipo S — Operador Solo / Dupla pre-time**, o piso que faltava (o menor arquetipo do conjunto era `<20 devs` / `3-9 people`, entao **o espaco inteiro comecava em time** e o operador solo caia no A, que pede papeis que ele nao tem), com as tres substituicoes canonicas — maquina como segunda linha de defesa, trilha auditavel, cadencia com o registro. `**Escala assumida:**` nos oito arquetipos. `guard_scale` nas 18 regras (**quinze sao `proportional`**) + veredito `not_evaluable(causa)`. Secao `## Upstream / Downstream`. |

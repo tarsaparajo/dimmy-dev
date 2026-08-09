@@ -1,6 +1,6 @@
 ---
 type: lens_portal_platform_axis_cross
-lens_number: {NN}
+lens_number: {NN}                                  # 01..32
 lens_slug: "{slug-da-lente}"
 platform_slug: "{backend-saas | mobile | browser-extension | desktop-native | cli-tool | embedded-iot}"
 portal_version: "1.0.0"

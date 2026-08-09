@@ -43,11 +43,14 @@ Portais de lente (`_core/MODELING_PORTAL/core/lens-{NN}-{slug}/`) sao **doutrina
    - `scan_materialized_projects`: bool (se `metadata.yaml` presente)
    - `portal_scope`: `modeling` (default) | `design` | `abstraction` (v1.57.0+)
 3. Apos conclusao, validar o relatorio:
-   - Findings categorizados (drift / gap / orfao / version_lag).
-   - Recomendacoes especificas por portal.
+   - Findings categorizados conforme **`schemas/quality/portal-review-schema.md`** (fonte unica das categorias, v1.82.0+).
+   - Recomendacoes especificas por portal, com `suggested_portal_bump` na escada F5 (`patch`/`minor`/`major`).
+   - `negative_checks[]` e `skips[]` preenchidos — verificacao que nao achou nada, e portal nao auditado com a causa, sao **informacao**, nao vazio.
 4. Apresentar ao operador. Sem mutar nada.
 
 ## Findings tipicos
+
+> **Enum canonico:** `schemas/quality/portal-review-schema.md`. A lista abaixo e leitura de apoio — **nao e fonte**. Ate a v1.81.0 ela vivia so aqui e no agente, em duas versoes que ja divergiam: a taxonomia "4 familias" (drift / gap / orfao / version_lag) nao cobria as sete categorias emitidas, e `portal_template_residuals` **nao aparecia nesta lista**. Enquanto uma lista existir em dois lugares, ela diverge.
 
 - **`portal_fallback_drift`** — doutrina hardcoded fallback diverge do portal (portal evoluiu, fallback ficou parado, OU vice-versa).
 - **`portal_gap_from_project`** — projeto materializado declarou `taxonomy_practices_applied[]` que o portal nao cataloga. Recomenda adicionar ao portal.
@@ -55,10 +58,15 @@ Portais de lente (`_core/MODELING_PORTAL/core/lens-{NN}-{slug}/`) sao **doutrina
 - **`portal_antipattern_never_triggered`** — anti-padrao catalogado nunca foi detectado em projeto real. Pode estar mal definido OU ser raro (ambos validos).
 - **`portal_orphan`** — portal de lente nunca consultado em nenhum projeto materializado conhecido. Possivelmente lente prematura no Framework.
 - **`portal_version_lag`** — `portal_version` defasado em relacao a notas de revisao acumuladas (`_review-notes.md`).
+- **`portal_template_residuals`** — sentinelas de template (`[A materializar conforme...]`) em secoes nao preenchidas com conteudo especifico da lente.
+- **`solo_archetype_missing`** (v1.82.0+) — o **menor** arquetipo do portal ja pressupoe time. O operador solo nao recebe erro: recebe o arquetipo mais proximo, que pede papeis que ele nao tem.
+- **`upstream_section_missing`** (v1.82.0+) — portal sem `## Upstream / Downstream` na forma canonica. Ausencia e indistinguivel de "nao depende de ninguem"; forma nao-canonica produz **ancora diferente por portal**.
 
 ## Output
 
-Relatorio markdown apresentado ao operador, sem gravar em arquivo (a menos que operador peca explicitamente para gravar em `{repo-root}/.portal-review-report.md` ou similar).
+Relatorio markdown apresentado ao operador, sem gravar em arquivo (a menos que operador peca explicitamente para gravar em `{repo-root}/.portal-review-report.md` — path canonizado no schema, **fora do grafo**: o alvo auditado e o `_core/` do plugin, nao o Brain do projeto).
+
+**Read-only e nao-bloqueante.** Nenhuma severidade deste relatorio impede `/model`, `/dag` ou `/spec` — o dono do achado e a evolucao do plugin (`self-improve`), nao a modelagem corrente. O output de `solo_archetype_missing`/`upstream_section_missing` e o **backlog dos portais restantes**, consumido bump a bump de `portal_version` (escada F5), nunca numa varredura unica.
 
 ## Cuidados
 

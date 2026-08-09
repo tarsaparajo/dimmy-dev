@@ -124,6 +124,8 @@ Manual updates (3.3) leem o `_review-notes.md` do portal quando existir; `--scan
 
 ### 4. Identificar findings
 
+> **Fonte unica das categorias: `schemas/quality/portal-review-schema.md` (v1.82.0+).** Ate a v1.81.0 este era o unico dos sete relatorios de qualidade **sem schema** — as categorias viviam so aqui, e o resultado foi concreto: `portal_fallback_drift` ficou registrado como **finding orfao** pela Categoria X do coherence-check (que procura todo identificador de finding em algum schema), e a skill descrevia "4 familias" com sete categorias ja emitidas. Os blocos abaixo detalham a **deteccao**; o contrato (enum, severidade, frontmatter, path) e do schema. Categoria nova entra nos dois na mesma release.
+
 #### 4.1 `portal_fallback_drift`
 
 - Doutrina ainda hardcoded como bloco de referencia no agente diverge semanticamente do portal.
@@ -158,6 +160,21 @@ Manual updates (3.3) leem o `_review-notes.md` do portal quando existir; `--scan
 
 - Portal contem sentinelas tipo `[A materializar conforme...]` que indicam secoes templated nao preenchidas com conteudo especifico.
 - Severidade: `low` (versao 1.0.0) ate `medium` (versoes posteriores — esperado ter especifico).
+
+#### 4.8 `solo_archetype_missing` (v1.82.0+)
+
+- Nenhum arquetipo do `axis-cross.md` declara `Escala assumida: solo` ou `duo` — **o menor membro do conjunto ja pressupoe time**.
+- Severidade: `medium`. Um espaco de arquetipos que comeca em time e cego ao porte em que a maioria dos produtos comeca: o operador solo nao recebe erro, recebe o arquetipo mais proximo — que pede papeis que ele nao tem.
+- **Contraprova obrigatoria:** enumerar, pelo lado do portal, os arquetipos **com** `Escala assumida` declarada. Se nenhum declara, o achado correto e `portal_template_residuals` — "nao declarado" nao e "declarado alto".
+- **Suprimido** por um sinal de premature detection (F4) que declare o porte minimo: ali a ausencia do piso e posicao declarada, nao omissao.
+
+#### 4.9 `upstream_section_missing` (v1.82.0+)
+
+- Portal sem `## Upstream / Downstream` (axis-cross) ou sem `### Upstream` / `### Downstream` (taxonomy) na forma canonica.
+- Severidade: `medium` quando **ausente** (a ausencia e indistinguivel de "nao depende de ninguem", e as duas leituras levam a decisoes opostas de agendamento — por isso `nenhum` e valor explicito); `low` quando presente em **forma nao-canonica** (os titulos sao slugificados como ancora: variacoes produzem ancoras diferentes por portal, e uma referencia escrita contra uma delas quebra nas outras).
+- Remedio: proximo bump do proprio portal (F5 MINOR). **Nunca varredura em massa** — 30 portais editados numa release e exatamente o que a escada F5 existe para evitar.
+
+> **O output destas duas categorias e o BACKLOG dos portais restantes,** consumido bump a bump de `portal_version` — nao uma lista de tarefas para uma unica release do plugin.
 
 ### 5. Compor relatorio
 

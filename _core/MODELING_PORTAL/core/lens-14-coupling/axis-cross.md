@@ -5,7 +5,7 @@ lens_number: 14
 lens_slug: "coupling"
 lens_name: "Modelagem de Acoplamento"
 wave: 3
-portal_version: "1.1.0"
+portal_version: "1.2.0"
 last_updated_at: "2026-05-28"
 plugin_introduced_at: "1.13.0"
 plugin_compatible_since: "1.13.0"
@@ -93,6 +93,28 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md`. Arquetipos representam comb
 | **Vendor change tracking (v1.13.0+)** | nao / opt-in (release notes monitoring) / sistemico (vendor change → impact analysis automated) |
 
 **Atualizacao (v1.35.0+):** este axis-cross e a FONTE da verdade dos eixos; o DAG (`_core/DECISION_AXES_BY_LENS.md`) e DERIVADO dele via `/derive-dag` (nunca editado a mao). Editar um eixo/opcao/nota AQUI e rodar `/derive-dag rebuild`. Ver `_core/DAG_DERIVATION_CONTRACT.md` + `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (protocolo de derivacao).
+
+## Upstream / Downstream
+
+### Upstream
+
+| Fonte | O que esta lente precisa dela | Se faltar |
+|-------|-------------------------------|-----------|
+| `lens-01-domain` (Onda 2) | os bounded contexts — sao eles que esta lente acopla ou desacopla | **adiar**: sem fronteira de dominio, "acoplamento" nao tem unidade de medida |
+| `lens-11-events` (Onda 2) | as relacoes assincronas ja decididas (um evento e uma aresta de acoplamento que nao aparece na chamada) | modelar minimo e revisitar |
+| `lens-22-systems` (Onda 3, irma) | a topologia; decidida na mesma onda, ver as conexoes F3 abaixo | modelar em conjunto |
+| `gate:architecture` | estilo e topologia congelados (a Onda 3 so roda com o gate fechado) | bloqueado por gate |
+
+### Downstream
+
+| Consumidor | O que consome | Efeito de mudanca aqui |
+|------------|---------------|------------------------|
+| `lens-12-integrations` (Onda 4) | as fronteiras que viram contrato de API | re-modelar os contratos das fronteiras alteradas |
+| `lens-27-teams` (Onda 3, irma) | o mapa de acoplamento; Conway vale nos dois sentidos | revisar ownership |
+| `lens-25-release` (Onda 7) | o blast radius que decide se o deploy e independente | revisar estrategia de release |
+| `lens-08-tests` (Onda 8) | as fronteiras que viram contract testing | revisar cobertura de contrato |
+
+---
 
 ## Arquetipos canonicos (combinacoes coerentes)
 
@@ -437,12 +459,18 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md`. Arquetipos representam comb
 
 - **Cell-Based claimed sem isolation real.** Hype.
 - **Single cell for multi-tenant SaaS at scale.** Blast radius wide.
+- **Cell-Based em scale baixa (<100 tenants).** Overkill.
+- **Inter-cell coupling alto.** Fundamental violation.
+- **Cell Router fat.** Single point of failure.
 
 ### Refactoring mismatch
 
 - **Big-bang refactoring legacy.** Risk alto.
 - **Feature toggle nunca removido.** Technical debt.
-- **Strangler Fig sem ACL.** New BCs contaminados por legacy.
+- **Strangler Fig sem ACL.** New BCs contaminados por legacy — vale igual em migracao pontual e em migracao massiva.
+- **Branch by Abstraction sem feature toggle.** Long-lived branches.
+- **Parallel Change sem todas 3 fases.** Migration incomplete.
+- **Database Refactoring sem testing.** Production risk.
 
 ### Metrics mismatch
 
@@ -465,20 +493,6 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md`. Arquetipos representam comb
 - **Sidecar pattern em low-traffic services.** Overhead alto.
 - **mTLS missing em production microservices.**
 - **Istio sem reduce ao essential.** Configuration explosion.
-
-### Refactoring mismatch
-
-- **Strangler Fig sem ACL massivo.** New BCs contaminados.
-- **Branch by Abstraction sem feature toggle.** Long-lived branches.
-- **Feature toggle nunca removido.** Technical debt.
-- **Parallel Change sem todas 3 fases.** Migration incomplete.
-- **Database Refactoring sem testing.** Production risk.
-
-### Cell-Based mismatch
-
-- **Cell-Based em scale baixa (<100 tenants).** Overkill.
-- **Inter-cell coupling alto.** Fundamental violation.
-- **Cell Router fat.** Single point of failure.
 
 ### GraphQL Federation mismatch
 
@@ -559,86 +573,108 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md`. Arquetipos representam comb
 
 ---
 
-## Regras de combinacao invalida (R1-R12)
+## Regras de combinacao invalida (R1-R20)
+
+> **`guard_scale` e o veredito (v1.82.0+).** Cada regra declara se vale em qualquer porte (`absolute`) ou se o antecedente carrega cardinalidade/limiar/ambiente (`proportional`, com o piso declarado). Regra `proportional` avaliada abaixo do seu piso devolve **`not_evaluable(causa: cardinalidade)`** — **nunca `no_violation`**. A diferenca importa: um guard cujo antecedente pressupoe frota de servicos, aplicado a um operador solo com um servico, nao mede nada e mesmo assim sai verde. Vereditos: `violation | no_violation | not_evaluable(causa: cardinalidade | fase | instrumento)`.
 
 ### R1 — MACH claimed sem ACLs em fronteiras BC
 - **Padrao:** `posture == "sistemica_mach" AND acl_all_bc == false`
+- **`guard_scale`:** `absolute`
 - **Acao:** PAUSAR. Distributed monolith dressed.
 
 ### R2 — Microservices com shared database multi-write
 - **Padrao:** `architecture == "microservices" AND shared_db_multi_write == true`
+- **`guard_scale`:** `absolute`
 - **Acao:** PAUSAR. Microservices ilusorios.
 
 ### R3 — PBC sem contratos versionados
 - **Padrao:** `pbc_used == true AND pbc_versioning == "nao"`
+- **`guard_scale`:** `absolute`
 - **Acao:** PAUSAR. Breaking changes silent.
 
 ### R4 — Microservices sem Service Mesh em production
 - **Padrao:** `architecture == "microservices" AND environment == "production" AND service_mesh == "nao"`
+- **`guard_scale`:** `proportional (piso: small-team — `environment == production` pressupoe ambiente produtivo mantido)`
 - **Acao:** AVISAR. mTLS + observability missing.
 
 ### R5 — BFF unico shared entre surfaces
 - **Padrao:** `bff == "unico_shared" AND surfaces_count >= 2`
+- **`guard_scale`:** `proportional (piso: duo — `entre surfaces` pressupoe mais de uma superficie)`
 - **Acao:** AVISAR. Lowest common denominator.
 
 ### R6 — Monorepo sem boundary rules
 - **Padrao:** `monorepo == true AND project_boundary_tools == "nenhum"`
+- **`guard_scale`:** `proportional (piso: duo — monorepo com um so autor nao tem fronteira a violar)`
 - **Acao:** AVISAR. Cross-project drift.
 
 ### R7 — Bidirectional coupling detected
 - **Padrao:** `bidirectional_coupling_detected == true`
+- **`guard_scale`:** `absolute`
 - **Acao:** PAUSAR. Circular dependency.
 
 ### R8 — Fan-out critico sem mitigation
 - **Padrao:** `fan_out_critical == true AND mitigation == "sem"`
+- **`guard_scale`:** `absolute`
 - **Acao:** PAUSAR. Cascade failure risk.
 
 ### R9 — Feature toggle sem sunset date
 - **Padrao:** `feature_toggle_count > 5 AND toggles_without_sunset > 2`
+- **`guard_scale`:** `absolute`
 - **Acao:** AVISAR. Technical debt accumulating.
 
 ### R10 — Strangler Fig sem ACL
 - **Padrao:** `strangler_fig == true AND acl_legacy_boundary == false`
+- **`guard_scale`:** `absolute`
 - **Acao:** PAUSAR. New BCs contaminados.
 
 ### R11 — Coupling Metrics nao tracked em microservices
 - **Padrao:** `architecture == "microservices" AND coupling_metrics == "nao"`
+- **`guard_scale`:** `proportional (piso: small-team — `architecture == microservices`)`
 - **Acao:** AVISAR. Drift silencioso.
 
 ### R12 — Cell-Based claimed sem isolation real
 - **Padrao:** `cell_based == "sistemica" AND isolation_verified == false`
+- **`guard_scale`:** `absolute`
 - **Acao:** AVISAR. Hype.
 
 ### R13 — GraphQL Federation subgraphs com same DB
 - **Padrao:** `graphql_federation == true AND database_per_service == false`
+- **`guard_scale`:** `absolute`
 - **Acao:** PAUSAR. Database-per-Service violated.
 
 ### R14 — Microfrontend sem versioning
 - **Padrao:** `microfrontends == true AND module_federation_versioning == false`
+- **`guard_scale`:** `proportional (piso: small-team — microfrontend pressupoe times distintos publicando)`
 - **Acao:** AVISAR. Runtime breaking changes.
 
 ### R15 — Inter-cell coupling alto em Cell-Based
 - **Padrao:** `cell_based == "sistemica" AND inter_cell_coupling == "alto"`
+- **`guard_scale`:** `proportional (piso: scale-up — `inter-cell` pressupoe mais de uma cell)`
 - **Acao:** PAUSAR. Fundamental violation.
 
 ### R16 — Service Mesh adopted sem use case real
 - **Padrao:** `service_mesh == "sistemico" AND use_cases_documented == "nao"`
+- **`guard_scale`:** `proportional (piso: small-team — Service Mesh pressupoe frota de servicos)`
 - **Acao:** AVISAR. Operational burden.
 
-### R17 — Strangler Fig sem ACL massivo
-- **Padrao:** `strangler_fig == true AND acl_legacy_boundary == false`
-- **Acao:** PAUSAR. New BCs contaminados.
+### R17 — (deduplicada em R10)
+- **Padrao identico ao da R10** (`strangler_fig == true AND acl_legacy_boundary == false`) — a "versao massiva" nao muda o antecedente nem a acao, entao eram **duas regras com o mesmo predicado**. Numero preservado: as referencias externas a `R17` continuam resolvendo, e renumerar R18-R20 quebraria as delas.
+- **`guard_scale`:** `absolute`
+- **Acao:** ver **R10**.
 
 ### R18 — Parallel Change sem todas 3 fases
 - **Padrao:** `parallel_change == true AND phases_completed < 3`
+- **`guard_scale`:** `absolute`
 - **Acao:** PAUSAR. Migration incomplete.
 
 ### R19 — Coupling Metrics nao tracked em projeto >10k LOC
 - **Padrao:** `loc > 10000 AND coupling_metrics == "nao"`
+- **`guard_scale`:** `proportional (piso: small-team — o limiar `>10k LOC` E a cardinalidade)`
 - **Acao:** AVISAR. Drift silencioso.
 
 ### R20 — Fitness Functions ausentes em CI
 - **Padrao:** `architecture_critical == true AND fitness_functions_ci == false`
+- **`guard_scale`:** `proportional (piso: duo — `em CI` pressupoe pipeline compartilhado)`
 - **Acao:** AVISAR. Boundary rules nao enforced.
 
 ---
@@ -655,4 +691,5 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md`. Arquetipos representam comb
 | Versao | Data | Mudancas |
 |--------|------|----------|
 | 1.0.0 | 2026-05-28 | Versao inicial. |
-| 1.1.0 | 2026-05-28 | Re-materializacao com riqueza completa (axis-cross 20kB+). 7 arquetipos (A=Monolito Modular, B=Microservices Disciplined, C=MACH/Composable Full, D=Cell-Based Multi-Tenant Scale, E=Distributed Monolith Anti, F=Headless/API-First sem Full MACH, G=Legacy Strangling). 24 anti-padroes cruzados em 10 categorias. 9 categorias heuristicas. 12 regras invalidas R1-R12. |
+| 1.1.0 | 2026-05-28 | Re-materializacao com riqueza completa (axis-cross 20kB+). Arquetipos A-J. Anti-padroes cruzados em 17 categorias. 9 categorias heuristicas. Regras invalidas R1-R20. *(A linha original registrava "7 arquetipos / 24 anti-padroes em 10 categorias / 12 regras R1-R12" — a contagem descrevia um estado anterior ao proprio conteudo que ela acompanhava. Corrigida na 1.2.0; o historico do portal descreve o portal, nao a intencao de quem o escreveu.)* |
+| 1.2.0 | 2026-08-09 | MINOR (aditivo, escada F5): secao `## Upstream / Downstream` obrigatoria; `guard_scale` (`absolute`/`proportional` com piso) nas 20 regras invalidas + veredito `not_evaluable(causa)`. Quatro defeitos proprios corrigidos: titulo `(R1-R12)` sobre corpo R1-R20; **R17 identica a R10 byte-a-byte** no antecedente e na acao (deduplicada, numero preservado para nao quebrar referencias); dois pares de `###` com o mesmo texto (`Cell-Based mismatch`, `Refactoring mismatch`) **colidindo no slug** — mesclados sem perda de bullet; contagem do historico defasada. |

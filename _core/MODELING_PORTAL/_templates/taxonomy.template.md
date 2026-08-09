@@ -95,13 +95,15 @@ Principios decisorios consolidados (mesma forma das 14 heuristicas do `_core/ABS
 
 Declaracao explicita das conexoes inter-lentes que devem ser respeitadas:
 
-### Lentes que alimentam esta (upstream)
+### Upstream
 - **Lente NN — {nome}:** que tipo de input flui daqui para esta lente. Ex.: lens-16-risks fornece para lens-02-requirements os requisitos derivados de risco.
-- ...
+- `nenhum` — valor legitimo e **explicito**. A ausencia da subsecao e indistinguivel de "nao depende de ninguem".
 
-### Lentes que esta alimenta (downstream)
+### Downstream
 - **Lente NN — {nome}:** que tipo de output flui desta lente para a irma. Ex.: lens-02-requirements fornece para lens-08-tests os criterios de aceite que viram cenarios BDD.
-- ...
+- `nenhum` — idem.
+
+> **Forma canonica dos titulos (v1.82.0+):** `### Upstream` e `### Downstream`, exatamente assim. Os titulos sao **slugificados como ancora** (`#upstream`, `#downstream`) — variacoes como "Lentes que alimentam esta (upstream)" produzem ancoras diferentes por portal, e uma referencia escrita contra uma delas quebra em todos os outros. O template se alinha a forma que a maioria dos portais ja usa; portais em forma antiga migram no proximo bump do proprio portal (F5), nunca em massa.
 
 ### Vocabulario compartilhado
 - **{Termo}:** aparece em [lista de lentes]. **Convencao canonica:** [definicao].

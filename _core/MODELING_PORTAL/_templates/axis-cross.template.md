@@ -39,6 +39,30 @@ Lista dos eixos do `_core/DECISION_AXES_BY_LENS.md` desta lente (referenciados a
 
 ---
 
+## Upstream / Downstream
+
+**Obrigatoria.** De quem esta lente depende para modelar, e quem depende dela. A ausencia desta secao e **indistinguivel de "esta lente nao depende de ninguem"** — e as duas leituras levam a decisoes opostas de agendamento: uma manda esperar, a outra manda seguir. Por isso `nenhum` e valor **legitimo e explicito**, nunca omissao.
+
+### Upstream
+
+Artefatos e lentes que precisam estar decididos ANTES desta lente modelar. Formato: `lens-NN-{slug}` (onda), `gate:{architecture|stack}`, `core:{tema}`, ou `nenhum`.
+
+| Fonte | O que esta lente precisa dela | Se faltar |
+|-------|-------------------------------|-----------|
+| lens-NN-{slug} | [a decisao concreta consumida] | [modelar mesmo assim / adiar / modelar minimo] |
+| `nenhum` | — | — |
+
+### Downstream
+
+Quem consome o que esta lente decide. Declarar mesmo quando o consumidor esta em onda distante — e o unico registro de **blast radius** quando esta lente for reaberta.
+
+| Consumidor | O que consome | Efeito de mudanca aqui |
+|------------|---------------|------------------------|
+| lens-NN-{slug} | [a decisao propagada] | [re-modelar / revisar / nenhum] |
+| `nenhum` | — | — |
+
+---
+
 ## Arquetipos canonicos de produto (F2)
 
 Arquetipos sao **combinacoes tipicas** dos eixos desta lente associadas a um contexto de produto. Reduzem a complexidade cognitiva (em vez de enumerar 2^N combinacoes, declarar combinacoes que aparecem em projetos reais).
@@ -46,6 +70,8 @@ Arquetipos sao **combinacoes tipicas** dos eixos desta lente associadas a um con
 ### Arquetipo 1 — {Nome do Arquetipo}
 
 **Contexto tipico:** [descricao do tipo de produto que tipicamente cai aqui]
+
+**Escala assumida:** `solo | duo | small-team | scale-up | enterprise` — **obrigatoria**. Todo arquetipo pressupoe um porte, e o pressuposto costuma ficar implicito na prosa ("o time de dominio", "o revisor", "o dono do servico"). Declarado, ele vira criterio de selecao; implicito, o operador de menor porte recebe um arquetipo que **nao cabe nele** e nao tem como saber por que.
 
 **Combinacao base dos eixos:**
 - {eixo-1}: opcao X
@@ -72,6 +98,8 @@ Arquetipos sao **combinacoes tipicas** dos eixos desta lente associadas a um con
 (mesmo template — repetir para cada arquetipo canonico)
 
 ---
+
+> **Regra do piso (obrigatoria).** Todo conjunto de arquetipos DEVE incluir o arquetipo de **menor cardinalidade** que faca sentido para a lente — tipicamente `solo` ou `duo`. **Nenhum espaco de arquetipos comeca em time.** Um conjunto cujo menor membro ja pressupoe varias pessoas nao e "focado": ele e **cego** ao porte em que a maioria dos produtos comeca, e o operador solo cai no arquetipo mais proximo, que sempre pede papeis que ele nao tem. Quando a lente genuinamente nao se aplica abaixo de certo porte, isso e um **sinal de premature detection (F4)** com o porte declarado — nunca a omissao do piso.
 
 ### Hibrido
 
@@ -170,6 +198,8 @@ Combinacoes **formalmente impossiveis** — devem ser bloqueadas com human-gate 
 - {eixo-X}: opcao A
 - {eixo-Y}: opcao B
 
+**`guard_scale`:** `absolute | proportional` — **obrigatorio**. `absolute` = a regra vale em qualquer porte. `proportional` = o antecedente carrega cardinalidade, limiar ou volume ("mais de um time", "acima de N servicos", "quando ha revisor dedicado") e **so e avaliavel a partir de certo porte**. Uma regra `proportional` aplicada a um porte abaixo do seu piso e **silenciosa por construcao**: ela devolve "sem violacao" sem ter medido nada, e o relatorio fica **indistinguivel de saude**. Quando `proportional`, declarar o piso: `guard_scale: proportional (piso: small-team)`.
+
 **Por que e invalida:** [explicacao tecnica ou logica — ex.: as opcoes A e B sao mutuamente exclusivas por definicao]
 
 **Como o agente trata:**
@@ -178,6 +208,10 @@ Combinacoes **formalmente impossiveis** — devem ser bloqueadas com human-gate 
 3. Operador decide:
    - `revisar DAG`: voltar e ajustar uma das opcoes (recomendado).
    - `aceitar com override forte`: registrar racional detalhado em `decisions[]`. Override gera finding no wave-reviewer severidade `high`.
+
+**Vereditos possiveis:** `violation` | `no_violation` | `not_evaluable(causa: cardinalidade | fase | instrumento)`.
+
+`not_evaluable` **nao e** `no_violation`. Dobrar um no outro e o que transforma um guard nao-medido em atestado de saude — e as tres causas falham de modos diferentes: `cardinalidade` (o porte esta abaixo do piso do `guard_scale`), `fase` (a decisao que o antecedente le ainda nao foi tomada) e `instrumento` (nao existe medida disponivel para o antecedente). A terceira e a mais perigosa: uma regra sem instrumento nao produz achado nenhum, entao **nao ha o que ler no relatorio** — e a ausencia de achado se parece exatamente com conformidade.
 
 ---
 
