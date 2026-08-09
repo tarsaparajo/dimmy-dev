@@ -760,6 +760,12 @@ canonization_alert_thresholds:
   disable_all_alerts: false   # opt-out global do projeto
 ```
 
+## Escrita por shell nao carimba (v1.85.0+)
+
+O header de um artefato `core/` e escrito pelo hook `PostToolUse`, que dispara em `Edit`/`Write`/`MultiEdit` e **so neles**. Uma substituicao em massa por script — o caminho natural quando ha dezenas de edicoes — reescreve o arquivo **sem** atualizar `last_updated_at` nem `briefing_version_at_last_update`, que sao exatamente os campos que o `core_drift_index` le como verdade.
+
+Regra, deteccao (`stamp_desync`) e a excecao dos substratos sem campo temporal vivem em `_core/CORE_FOLDER_PROTOCOL.md#escrita-por-shell-e-nao-canonica-nesta-pasta-v1850`. Aqui basta o corolario para quem opera `/empirical`: **o artefato que voce escreveu por script continua afirmando a data em que voce nao o escreveu.**
+
 ## Integracao com infra existente
 
 Este protocolo **NAO modifica** os componentes ja existentes do v1.8.0+. Apenas adiciona camada de orquestracao.

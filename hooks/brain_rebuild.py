@@ -682,6 +682,69 @@ def _scalar(v):
     return v if v else None
 
 
+def _strip_inline_comment(v):
+    """Remove `  # ...` fora de aspas (a mesma regra de `_scalar`, isolada).
+
+    v1.85.0 — extraida porque a deteccao de colecao vazia precisa dela: um
+    `sources: []  # sem fontes` nao e a string `[]`, e comparar cru fazia o
+    detector de extracao-zero acusar a forma canonica de declarar vazio.
+    """
+    if v is None:
+        return ""
+    v = v.strip()
+    if v and v[0] not in ("'", '"'):
+        v = re.sub(r"\s+#.*$", "", v).strip()
+    return v
+
+
+# colecao de fluxo VAZIA (`[]` / `{}`, com espaco interno tolerado)
+_EMPTY_FLOW_RE = re.compile(r"^(?:\[\s*\]|\{\s*\})$")
+
+
+def _parse_inline_map(rest, known):
+    """`- { path: "x", type: spec }` -> dict das sub-chaves conhecidas.
+
+    v1.85.0 — YAML de fluxo por item, que o extrator lia como ZERO entradas.
+    A forma e valida, qualquer serializador a produz, e o silencio era total:
+    as ancoras declaradas simplesmente nunca viravam aresta.
+
+    Escopo DELIBERADO: apenas item `- { ... }` de UMA linha dentro de lista em
+    bloco. A lista de fluxo top-level (`sources: [{...}]`) continua NAO lida —
+    e o `frontmatter_zero_extraction` continua sendo quem a sinaliza.
+
+    O split por virgula e um scanner com estado de aspa: `"a, b"` e UM valor,
+    nao dois. Sub-chave fora do vocabulario fechado e descartada (mesma regra
+    do caminho em bloco). Devolve None quando nao e mapa inline fechado.
+    """
+    body = _strip_inline_comment(rest)
+    if not (body.startswith("{") and body.endswith("}")):
+        return None
+    fields, buf, quote = [], [], None
+    for ch in body[1:-1]:
+        if quote:
+            buf.append(ch)
+            if ch == quote:
+                quote = None
+        elif ch in ("'", '"'):
+            quote = ch
+            buf.append(ch)
+        elif ch == ",":
+            fields.append("".join(buf))
+            buf = []
+        else:
+            buf.append(ch)
+    fields.append("".join(buf))
+    out = {}
+    for f in fields:
+        k, sep, v = f.partition(":")
+        k = k.strip()
+        if sep and re.fullmatch(r"[A-Za-z0-9_]+", k) and k in known:
+            val = _scalar(v)
+            if val is not None:
+                out[k] = val
+    return out or None
+
+
 def _top_scalar(fm_text, key):
     """Valor escalar de uma chave top-level (coluna 0).
 
@@ -751,6 +814,15 @@ def _list_of_maps(fm_text, key):
                 items.append(cur)
             cur = {}
             rest = item_start.group(1)
+            # v1.85.0 — mapa inline `- { k: v, ... }`: YAML valido que o
+            # extrator lia como zero. Cobre TODAS as chaves de ancora de uma
+            # vez (sources, consumers, manual_edges, parts, findings_returned,
+            # anchor_refs.*, consults_canonical) porque o parser e compartilhado.
+            if rest.lstrip().startswith("{"):
+                inline_map = _parse_inline_map(rest, known)
+                if inline_map:
+                    cur.update(inline_map)
+                continue
             kv = re.match(r"^([A-Za-z0-9_]+)\s*:\s*(.*)$", rest)
             if kv and kv.group(1) in known:
                 cur[kv.group(1)] = _scalar(kv.group(2))
@@ -857,6 +929,20 @@ def zero_extraction_keys(fm_text, fm):
     dialeto que `_block_lines`/`_list_of_maps` leem. O parser aceita, o extrator
     devolve vazio, e nenhum sinal e emitido — as ancoras simplesmente nao viram
     edges. Aqui o silencio vira warning.
+
+    v1.85.0 — COLECAO VAZIA DECLARADA nao e anomalia. Ha duas maneiras opostas
+    de uma chave extrair zero: entradas em dialeto que o extrator nao le (as
+    ancoras se perdem — defeito real) e `chave: []` (o zero E a verdade, escrita
+    de proposito, muitas vezes com a razao no comentario ao lado). O detector
+    tratava as duas como a mesma coisa porque comparava o valor inline CRU
+    contra `"[]"`: com o comentario junto, `[]  # sem upstream` nunca casava.
+
+    O custo era alto e assimetrico. O warning e BLOQUEANTE (entra na lista
+    `malformed` do gate), entao um projeto disciplinado — que declara vazios em
+    vez de omitir chaves — recebia MAIS alarme falso que um desleixado, e as
+    saidas eram apagar a declaracao (perdendo a distincao entre "verifiquei, e
+    zero" e esquecimento) ou conviver com um gate que grita sempre. O detector
+    punia exatamente a pratica que a doutrina recomenda.
     """
     out = []
     if not fm_text:
@@ -871,9 +957,10 @@ def zero_extraction_keys(fm_text, fm):
         """
         m = re.search(rf"(?m)^{re.escape(key)}\s*:\s*(.*)$", fm_text)
         if m:
-            inline = m.group(1).strip()
+            inline = _strip_inline_comment(m.group(1))
             if (inline and not inline.startswith("#")
-                    and inline not in ("[]", "{}", "null", "~")):
+                    and inline not in ("null", "~")
+                    and not _EMPTY_FLOW_RE.match(inline)):
                 return True
         lines = _block_lines(fm_text, key)
         return any(ln.strip() and not ln.strip().startswith("#") for ln in lines)
@@ -895,11 +982,12 @@ def zero_extraction_keys(fm_text, fm):
             m = re.search(rf"(?m)^\s+{re.escape(child)}\s*:\s*(.*)$", joined)
             if not m:
                 continue
-            inline = m.group(1).strip()
+            inline = _strip_inline_comment(m.group(1))
             # corpo existe se ha valor inline nao-vazio/nao-comentario, ou se a
             # proxima linha nao-vazia esta mais indentada que a chave
             body = bool(inline and not inline.startswith("#")
-                        and inline not in ("[]", "{}", "null", "~"))
+                        and inline not in ("null", "~")
+                        and not _EMPTY_FLOW_RE.match(inline))
             if not body:
                 after = joined[m.end():].splitlines()
                 for ln in after:
@@ -1518,6 +1606,196 @@ def sibling_edges_for_cohesive_sets(cohesive_sets):
     return out
 
 
+def _parse_fragment_banner(body):
+    """(indice, [irmas]) do banner de fragmento P19, ou (None, []).
+
+    O banner e a UNICA lista de irmas que um humano de fato le — e era a unica
+    que nenhum mecanismo conferia. O formato e fixo no protocolo:
+
+        > - **Indice:** `path/do/indice.md`
+        > - **Partes irmas:**
+        >   - `path/da/irma-1.md`
+    """
+    idx, sisters, in_sisters = None, [], False
+    for line in body.splitlines():
+        if not line.lstrip().startswith(">"):
+            if idx is not None and in_sisters:
+                break
+            continue
+        stripped = line.lstrip().lstrip(">").strip()
+        m = re.match(r"^-\s*\*\*Indice:\*\*\s*`([^`]+)`", stripped)
+        if m:
+            idx, in_sisters = m.group(1).strip(), False
+            continue
+        if re.match(r"^-\s*\*\*Partes irmas:\*\*", stripped):
+            in_sisters = True
+            continue
+        if in_sisters:
+            m2 = re.match(r"^-\s*`([^`]+)`", stripped)
+            if m2:
+                sisters.append(m2.group(1).strip())
+            elif stripped and not stripped.startswith("-"):
+                in_sisters = False
+    return idx, sisters
+
+
+def check_root_agents_md(repo_root, core_index, plugin_version,
+                         briefing_version):
+    """`root_agents_md_stale` — o mapa raiz que se declara automatico (v1.85.0).
+
+    O `{repo-root}/AGENTS.md` e o PRIMEIRO documento que qualquer agente le
+    para se orientar, e ele afirma de si mesmo que e mantido automaticamente
+    pelo `project-structure-curator`, "sem o operador precisar editar". Na
+    pratica o sub-passo nunca roda: quem o invoca e um subagente, e subagente
+    nao aciona subagente. A falha e silenciosa nos dois sentidos — o rebuild
+    fecha limpo e o mapa apodrece.
+
+    Este detector nao mecaniza a escrita (isso muda contrato visual e exige
+    gate proprio); ele da a promessa de automacao o que ela nunca teve: um
+    finding quando NAO se cumpre. Compara so o que e derivavel com exatidao —
+    as duas linhas de versao e o conjunto de temas de `core/` — e nunca a
+    formatacao da arvore, para nao inventar staleness por estilo.
+
+    TRUNK-ONLY: o mapa raiz e do trunk por doutrina; numa sessao de branch o
+    roster carrega temas apontados de outra pista e a comparacao fabricaria
+    divergencia.
+    """
+    out = []
+    path = os.path.join(repo_root, "AGENTS.md")
+    txt = _read_file(path)
+    if not txt:
+        out.append({
+            "path": "AGENTS.md",
+            "warning": ("root_agents_md_missing: o mapa raiz do projeto nao "
+                        "existe. Ele e o primeiro documento que um agente le "
+                        "para se orientar (`/init` o materializa de "
+                        "`templates/project-root-claude-md.md`).")})
+        return out
+    if plugin_version:
+        m = re.search(r"(?m)^\*\*Plugin:\*\*\s*dimmy-dev\s*v?([0-9][^\s]*)",
+                      txt)
+        got = m.group(1).strip() if m else None
+        if got != plugin_version:
+            out.append({
+                "path": "AGENTS.md",
+                "warning": (f"root_agents_md_stale: a linha `**Plugin:**` diz "
+                            f"`{got}` e o `metadata.yaml` diz "
+                            f"`{plugin_version}`.")})
+    if briefing_version:
+        m = re.search(r"(?m)^\*\*Briefing atual:\*\*\s*v?([0-9][^\s]*)", txt)
+        got = m.group(1).strip() if m else None
+        if got != briefing_version:
+            out.append({
+                "path": "AGENTS.md",
+                "warning": (f"root_agents_md_stale: a linha `**Briefing "
+                            f"atual:**` diz `{got}` e o briefing corrente e "
+                            f"`{briefing_version}`.")})
+    temas = sorted({e["canonical_topic"] for e in core_index
+                    if e.get("canonical_topic")
+                    and (e.get("track") or "trunk") == "trunk"})
+    ausentes = [tm for tm in temas if f"core/{tm}/" not in txt]
+    if ausentes:
+        out.append({
+            "path": "AGENTS.md",
+            "warning": ("root_agents_md_stale: tema(s) de `core/` ausente(s) "
+                        "do mapa raiz: " + ", ".join(ausentes)
+                        + ". O curator os acrescentaria; o sub-passo dele nao "
+                          "roda (subagente nao aciona subagente).")})
+    return out
+
+
+def cohesive_set_assertions(cohesive_sets, fragments, fm_by_path,
+                            files_index, body_by_path, brain_slug):
+    """Integridade estrutural dos conjuntos coesos (v1.85.0).
+
+    `broken: 0` e o sinal que o operador usa para dizer "o grafo esta sao", e
+    ele NAO cobria a estrutura mais fragil do substrato — justamente a que
+    nasce por fragmentacao de emergencia, no meio de outra operacao, sob
+    pressao. Um conjunto mal formado tem consequencia nomeada pelo proprio
+    plugin (`partial_substrate_read`): uma capacidade a jusante le N-1 partes e
+    decide sobre evidencia parcial sem nunca saber que faltou uma.
+
+    Cinco asserções, todas comparacoes de conjunto sobre dados ja em memoria:
+      (i)   `parts[]` <-> arquivos do diretorio do split, NOS DOIS SENTIDOS;
+      (ii)  `total_parts` DECLARADO no indice == numero de partes;
+      (iii) `must_read_together_with[]` == irmas menos ela propria;
+      (iv)  `parent` resolve para um indice que lista o fragmento;
+      (v)   o BANNER em prosa == o frontmatter.
+    """
+    out = []
+
+    def _w(path, msg):
+        return {"path": path, "warning": "cohesive_set_malformed: " + msg}
+
+    by_part, parents = {}, {}
+    for cs in cohesive_sets:
+        parents[cs["parent"]] = cs
+        for p in cs["parts"]:
+            by_part[normalize_path_anchor(p, brain_slug)[0]] = cs
+    for cs in cohesive_sets:
+        norm_parts = [normalize_path_anchor(p, brain_slug)[0]
+                      for p in cs["parts"]]
+        for p in norm_parts:
+            if p not in files_index:
+                out.append(_w(cs["parent"],
+                              f"`parts[]` aponta `{p}`, que nao existe"))
+        parent = cs["parent"]
+        split_dir = (parent[:-3] if parent.endswith(".md") else parent) + "/"
+        for rel in files_index:
+            if (rel.startswith(split_dir) and rel.endswith(".md")
+                    and rel not in norm_parts):
+                out.append(_w(parent,
+                              f"`{rel}` vive no diretorio do split e esta FORA "
+                              "de `parts[]` — leitura parcial silenciosa"))
+        tp = (fm_by_path.get(parent) or {}).get("total_parts")
+        if tp is not None and str(tp) != str(len(norm_parts)):
+            out.append(_w(parent, f"`total_parts: {tp}` != {len(norm_parts)} "
+                                  "entradas em `parts[]`"))
+    for path, fm in fragments.items():
+        cs = by_part.get(path)
+        if cs is None:
+            declared = normalize_path_anchor(
+                str(fm.get("parent") or ""), brain_slug)[0]
+            causa = ("`parent` ausente" if not declared
+                     else f"`parent: {declared}` nao e um indice que liste "
+                          "este fragmento")
+            out.append(_w(path, causa + " — o fragmento nao pertence a "
+                                "conjunto nenhum, e nada o cobrava"))
+            continue
+        declared_parent = normalize_path_anchor(
+            str(fm.get("parent") or ""), brain_slug)[0]
+        if declared_parent and declared_parent != cs["parent"]:
+            out.append(_w(path, f"`parent: {declared_parent}` diverge do "
+                                f"indice que lista este fragmento "
+                                f"(`{cs['parent']}`) — duas verdades sobre a "
+                                "que conjunto ele pertence"))
+        expected = sorted(normalize_path_anchor(x, brain_slug)[0]
+                          for x in cs["parts"] if x != path)
+        current = sorted(normalize_path_anchor(x, brain_slug)[0]
+                         for x in (fm.get("must_read_together_with") or []))
+        if current != expected:
+            out.append(_w(path, "`must_read_together_with[]` diverge das irmas "
+                                "do conjunto (cura proposta em "
+                                "`gate.cohesive_set_autofix`)"))
+        b_idx, b_sisters = _parse_fragment_banner(body_by_path.get(path, ""))
+        if b_idx is None:
+            out.append(_w(path, "banner de fragmento ausente ou fora do "
+                                "formato fixo do protocolo — e a unica lista "
+                                "que um humano le"))
+            continue
+        if normalize_path_anchor(b_idx, brain_slug)[0] != cs["parent"]:
+            out.append(_w(path, f"banner declara indice `{b_idx}`, e o "
+                                f"conjunto e `{cs['parent']}`"))
+        b_norm = sorted(normalize_path_anchor(s, brain_slug)[0]
+                        for s in b_sisters)
+        if b_norm != expected:
+            out.append(_w(path, "as irmas do BANNER divergem de "
+                                "`must_read_together_with[]` — o texto que o "
+                                "humano le e o campo que a maquina le dizem "
+                                "coisas diferentes"))
+    return out
+
+
 def cohesive_autofix_proposals(fragments, cohesive_sets):
     """Propoe (NAO aplica) correcoes de frontmatter dos fragmentos P19.
 
@@ -1882,7 +2160,11 @@ def parse_core_drift_thresholds(brain_root):
     high=2+ minor, critical=1 major). O eixo de tempo (dias) NAO e lido aqui —
     e overlay de leitura do consumidor (a view v_core_drift ja o exclui)."""
     th = {"info_min_patch": 1, "medium_min_minor": 1,
-          "high_min_minor": 2, "critical_min_major": 1}
+          "high_min_minor": 2, "critical_min_major": 1,
+          # v1.85.0 — tolerancia do `stamp_desync` (horas). Nao e eixo de
+          # versao: e a distancia admitida entre o carimbo do header e o mtime
+          # do arquivo antes de suspeitar de escrita fora do hook.
+          "stamp_desync_hours": 48}
     try:
         with open(os.path.join(brain_root, "metadata.yaml"),
                   encoding="utf-8", errors="replace") as f:
@@ -1896,11 +2178,28 @@ def parse_core_drift_thresholds(brain_root):
     over = {"info_min_patch": _int("semver_max_patches_behind"),
             "medium_min_minor": _int("semver_max_minor_behind"),
             "high_min_minor": _int("semver_min_minor_behind"),
-            "critical_min_major": _int("semver_min_major_behind")}
+            "critical_min_major": _int("semver_min_major_behind"),
+            "stamp_desync_hours": _int("stamp_desync_hours")}
     for k, v in over.items():
         if v is not None:
             th[k] = v
     return th
+
+
+def _iso_delta_hours(newer, older):
+    """|newer - older| em horas, ou None quando algum carimbo e ilegivel.
+
+    Ilegivel devolve None de proposito: nao-medido nao e dessincronizado (a
+    mesma doutrina de `unverifiable` em `classify_unindexed_target`)."""
+    from datetime import datetime
+    try:
+        a = datetime.fromisoformat(str(newer).replace("Z", "+00:00"))
+        b = datetime.fromisoformat(str(older).replace("Z", "+00:00"))
+    except (ValueError, TypeError):
+        return None
+    if (a.tzinfo is None) != (b.tzinfo is None):
+        return None
+    return abs((a - b).total_seconds()) / 3600.0
 
 
 def _parse_semver(s):
@@ -3351,10 +3650,14 @@ def compute_transitions(edges, prev_status, run_id, prev_run_id, now):
 # ===========================================================================
 # Orquestracao — rebuild (passos 3-15)
 # ===========================================================================
-def rebuild(brain_root, apply, self_check):
+def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
     """Deriva o grafo em .db temp + YAML em memoria; three-way diff vs disco.
     Devolve (report_dict, gate_needed, artifacts) — artifacts sao os textos a
-    escrever quando apply=True."""
+    escrever quando apply=True.
+
+    v1.85.0 — `allow_schema_downgrade` libera a reescrita do snapshot quando o
+    `.db` em disco foi gerado por um plugin MAIS NOVO. Sem a flag, o caminho de
+    ESCRITA aborta (o dry continua avisando e seguindo)."""
     now = now_iso()
     run_id = make_run_id(now)
     meta = parse_metadata(brain_root)
@@ -3367,18 +3670,46 @@ def rebuild(brain_root, apply, self_check):
     prev = load_prev_graph(db_path)
 
     # v1.71.0 — deteccao de DOWNGRADE de schema: snapshot anterior gerado por um
-    # plugin MAIS NOVO. O schema promete a deteccao desde sempre e nada a
-    # implementava. Avisa e prossegue (nunca bloqueia — o rebuild reescreve o
-    # snapshot no schema corrente).
+    # plugin MAIS NOVO.
+    #
+    # v1.85.0 — a deteccao passa a BLOQUEAR o caminho de escrita. De v1.3.0 ate
+    # v1.70.0 o schema prometia bloquear e nada implementava; a v1.71.0 fechou a
+    # lacuna pelo lado do aviso, argumentando que "o grafo e derivado dos `.md`,
+    # entao nada se perde". O argumento vale para o CONTEUDO e falha para o
+    # SCHEMA: o que se perde sao exatamente os campos que a versao mais nova
+    # materializa, e a reescrita acontece no comando que a `/qa` RECOMENDA no
+    # gate de frescor. Aviso dentro de JSON, numa operacao apresentada como
+    # idempotente e recomendada, nao e guarda.
+    #
+    # O bloqueio e do caminho de ESCRITA apenas. Modos dry (`check`) nao
+    # escrevem nada: bloquea-los travaria o gate de frescor de ~20 skills sem
+    # ganho de seguranca. O dry avisa e segue; o `--apply` exige a flag.
     prev_schema = prev.get("schema_version")
     schema_downgrade = None
     if (prev_schema and _version_tuple(prev_schema)
             > _version_tuple(SCHEMA_VERSION)):
+        if apply and not allow_schema_downgrade:
+            blocked = (
+                f"schema_version_downgrade: snapshot anterior em {prev_schema} "
+                f"> {SCHEMA_VERSION} corrente (plugin foi rebaixado?). "
+                f"Reescrever o snapshot em {SCHEMA_VERSION} PERDERIA os campos "
+                f"introduzidos depois de {SCHEMA_VERSION}. Restaure a versao "
+                f"correta do plugin, ou prossiga conscientemente com "
+                f"`--allow-schema-downgrade`. NADA foi escrito.")
+            sys.stderr.write("[brain_rebuild] ERRO — " + blocked + "\n")
+            return ({"mode": "rebuild", "error": "schema_version_downgrade",
+                     "message": blocked, "prev_schema": prev_schema,
+                     "current_schema": SCHEMA_VERSION}, False, None)
         schema_downgrade = (
             f"schema_version_downgrade: snapshot anterior em {prev_schema} > "
-            f"{SCHEMA_VERSION} corrente (plugin foi rebaixado?). O rebuild "
-            f"prossegue e reescreve o snapshot em {SCHEMA_VERSION}; campos "
-            f"introduzidos depois de {SCHEMA_VERSION} serao perdidos.")
+            f"{SCHEMA_VERSION} corrente (plugin foi rebaixado?). "
+            + ("O rebuild prossegue sob `--allow-schema-downgrade` e reescreve "
+               f"o snapshot em {SCHEMA_VERSION}; campos introduzidos depois de "
+               f"{SCHEMA_VERSION} serao perdidos."
+               if apply else
+               "Este modo NAO escreve. Um `rebuild --apply` aqui reescreveria "
+               f"o snapshot em {SCHEMA_VERSION} e perderia campos posteriores "
+               "— ele exige `--allow-schema-downgrade`."))
         sys.stderr.write("[brain_rebuild] AVISO — " + schema_downgrade + "\n")
 
     # v1.77.0 — caminho de UPGRADE de schema. Havia guard de downgrade e NENHUM
@@ -3390,23 +3721,43 @@ def rebuild(brain_root, apply, self_check):
     # Recriar e seguro por doutrina: o grafo e 100% DERIVADO dos `.md` (nenhum
     # dado vive so no `.db`). O unico estado que se perde e o historico entre
     # rodadas — e ele e reconstruido pela heranca do proprio rebuild.
+    #
+    # v1.85.0 — a remocao passa a acontecer SO no caminho de escrita. Ate a
+    # v1.84.0 ela rodava em TODOS os modos, inclusive no `check`, cuja unica
+    # promessa e nao escrever ("dry-run read-only" no --help; "mesmo pipeline,
+    # nao grava" na skill). A sequencia era: le o `.db` real -> detecta upgrade
+    # -> APAGA o real -> monta o temporario -> descarta o temporario. O projeto
+    # ficava sem `brain.db`, num comando que ~20 skills rodam como gate de
+    # frescor, exatamente na janela entre atualizar o plugin e migrar.
+    #
+    # A remocao nunca foi necessaria para o dry: o `.db` novo e montado num
+    # arquivo TEMPORARIO (a DDL sempre cria o schema novo la), e a leitura do
+    # antigo ja e tolerante por construcao (SELECTs separados em
+    # `load_prev_graph`). Apagar o real so importa no momento do `os.replace`.
     schema_upgraded = None
     if (prev_schema and _version_tuple(prev_schema)
             < _version_tuple(SCHEMA_VERSION)):
-        schema_upgraded = (
-            f"schema_version_upgrade: snapshot anterior em {prev_schema} < "
-            f"{SCHEMA_VERSION} corrente. O `.db` foi RECRIADO do zero (a DDL "
-            f"usa CREATE TABLE IF NOT EXISTS — sem recriar, tabela/coluna/CHECK "
-            f"novos nao existiriam no banco antigo). Seguro: o grafo e derivado "
-            f"integralmente dos `.md`.")
+        if apply:
+            schema_upgraded = (
+                f"schema_version_upgrade: snapshot anterior em {prev_schema} < "
+                f"{SCHEMA_VERSION} corrente. O `.db` foi RECRIADO do zero (a DDL "
+                f"usa CREATE TABLE IF NOT EXISTS — sem recriar, tabela/coluna/CHECK "
+                f"novos nao existiriam no banco antigo). Seguro: o grafo e derivado "
+                f"integralmente dos `.md`.")
+            try:
+                for suffix in ("", "-wal", "-shm"):
+                    stale_db = db_path + suffix
+                    if os.path.exists(stale_db):
+                        os.remove(stale_db)
+            except OSError as exc:
+                schema_upgraded += f" (falha ao remover o .db antigo: {exc})"
+        else:
+            schema_upgraded = (
+                f"schema_version_upgrade_pending: snapshot anterior em "
+                f"{prev_schema} < {SCHEMA_VERSION} corrente. NADA foi removido "
+                f"neste modo — o `.db` sera recriado no proximo "
+                f"`/brain-map rebuild` (o unico caminho que escreve).")
         sys.stderr.write("[brain_rebuild] " + schema_upgraded + "\n")
-        try:
-            for suffix in ("", "-wal", "-shm"):
-                stale_db = db_path + suffix
-                if os.path.exists(stale_db):
-                    os.remove(stale_db)
-        except OSError as exc:
-            schema_upgraded += f" (falha ao remover o .db antigo: {exc})"
 
     # --- passo 3: varrer + hash ---
     scanned = {}          # path -> (mtime, sha)
@@ -3541,6 +3892,47 @@ def rebuild(brain_root, apply, self_check):
         body_by_path[rel] = info["body"]
         core_scanned.add(rel)
 
+    # --- v1.85.0: stamp_desync (carimbo do header x mtime do arquivo) ---
+    # O `core_drift_index` le `briefing_version_at_last_update` como verdade
+    # sobre o mundo. Quem escreve esse campo — e o `last_updated_at` ao lado —
+    # e o hook `PostToolUse`, que dispara em Edit/Write/MultiEdit e SO neles.
+    # Escrita por shell (`python3 - <<EOF`, `cat >`, `sed -i`, `tee`) nao e
+    # patologica: e o caminho natural de uma substituicao em massa. E ela nao
+    # carimba. O artefato pode ser reescrito por completo e continuar com o
+    # carimbo antigo — o indice o le como em-dia, ou como divergente, conforme
+    # a ferramenta que foi usada, nao conforme o conteudo.
+    #
+    # REGRA DE DOIS SINAIS. Comparar carimbo com mtime cru teria um falso
+    # positivo estrutural: num clone/checkout fresco o git seta mtime=agora em
+    # TODOS os arquivos, e o core/ inteiro dispararia. Entao exige-se tambem
+    # que o CONTEUDO tenha mudado desde a rodada anterior (sha != sha). No
+    # clone fresco: primeira rodada sem linha de base (silencio), rodadas
+    # seguintes com sha igual (silencio). Na escrita por shell: sha muda e o
+    # carimbo fica parado — dispara.
+    _stamp_tol = drift_thresholds.get("stamp_desync_hours") or 48
+    for _nid, _cm in core_meta.items():
+        _rel = core_nodes.get(_nid, {}).get("current_path")
+        if not _rel:
+            continue
+        _lu = _cm.get("last_updated_at")
+        _mt = files_index.get(_rel)
+        _prev_sha = prev["files_sha"].get(_rel)
+        _cur_sha = scanned.get(_rel, (None, None))[1]
+        if not (_lu and _mt and _prev_sha and _cur_sha
+                and _prev_sha != _cur_sha):
+            continue
+        _delta = _iso_delta_hours(_mt, _lu)
+        if _delta is None or _delta <= _stamp_tol:
+            continue
+        warnings.append({
+            "path": _rel,
+            "warning": (f"stamp_desync: o conteudo mudou desde a rodada "
+                        f"anterior e `last_updated_at` ({_lu}) esta "
+                        f"{_delta:.0f}h atras do mtime ({_mt}) — escrita fora "
+                        "do hook de carimbo? O `core_drift_index` le o carimbo "
+                        "como verdade; recarimbe o header (ou re-salve pelo "
+                        "editor, com o hook ativo).")})
+
     # --- passo 4.5/4.6: nodes ---
     nodes = {}
     node_desc = {}
@@ -3590,6 +3982,29 @@ def rebuild(brain_root, apply, self_check):
     fragments = {}
     inline_ambiguous = []
     for rel, fm in fm_by_path.items():
+        # v1.85.0 — `sources[].type` NAO e um EdgeType: o vocabulario canonico
+        # da chave e `briefing | lens | gate_adr | constraint | dag` (a natureza
+        # da fonte), e `sources[]` SEMPRE materializa `source`. Avisar sobre
+        # todo `type` descartado acusaria todo artefato conformante aos
+        # templates — ruido puro.
+        #
+        # O caso que merece aviso e outro e estreito: o autor escreveu ali um
+        # nome que E do catalogo de EdgeTypes (ex.: `type: data_ref`). Nesse
+        # caso ele tentou declarar SEMANTICA DE ARESTA, o motor reescreve para
+        # `source` em silencio, e a intencao se perde sem sinal nenhum. A
+        # mensagem aponta a rota onde o tipo e honrado.
+        for _it in (fm.get("sources") or []):
+            _declared = _it.get("type")
+            if (_declared and _declared in EDGE_TYPES
+                    and _declared != "source"):
+                warnings.append({
+                    "path": rel,
+                    "warning": "source_type_discarded: `sources[]` declara "
+                               f"`type: {_declared}` (um EdgeType), mas esta "
+                               "chave SEMPRE materializa `source` — o tipo e "
+                               "descartado. Para uma aresta tipada use "
+                               "`manual_edges[]` (onde `type` e honrado) ou a "
+                               "familia correspondente de `anchor_refs`."})
         candidates += edges_from_sources_consumers(rel, fm)
         candidates += edges_from_anchor_refs(rel, fm)
         candidates += edges_from_spec_anchors(rel, fm)
@@ -3609,6 +4024,8 @@ def rebuild(brain_root, apply, self_check):
     candidates += sibling_edges_for_cohesive_sets(cohesive_sets)
     candidates += empirical_candidates   # A1 — empirical_anchor (fwd) + reverse
     autofix = cohesive_autofix_proposals(fragments, cohesive_sets)
+    warnings += cohesive_set_assertions(cohesive_sets, fragments, fm_by_path,
+                                        files_index, body_by_path, brain_slug)
 
     # --- BUG A: indexar core/ referenciado (sibling do Brain, fora do brain_root) ---
     # Os alvos core/ dos edges empirical_anchor (e source/data_ref via ../core/)
@@ -3825,6 +4242,11 @@ def rebuild(brain_root, apply, self_check):
     # v1.64.0 — roster de todo core/ (canonizado + pre-canonical) para o
     # index.yaml (pre-canonical nao vive no .db; enumeracao pura de headers).
     core_index = build_core_index(repo_root)
+    # v1.85.0 — o mapa raiz declara-se automatico e nao tem executor.
+    if meta["active_track_type"] == "trunk":
+        warnings += check_root_agents_md(
+            repo_root, core_index, meta.get("plugin_version"),
+            briefing_version_current)
 
     header = {"project_slug": brain_slug or "", "generated_at": now,
               "generated_by": GENERATOR, "run_id": run_id,
@@ -3854,12 +4276,49 @@ def rebuild(brain_root, apply, self_check):
         if "/tasks/" not in rel or not fm.get("status"):
             continue
         prefix = rel.split("/tasks/")[0]
+        after = rel.split("/tasks/", 1)[1]
         nested = prefix.endswith("/deliveries") or "/deliveries/" in prefix
         if nested:
             delivery = prefix
         else:
+            # v1.85.0 — TRES layouts, nao dois. Ate aqui o motor conhecia o
+            # aninhado (`sdd/deliveries/{d}/tasks/`, onde o prefixo E a
+            # delivery) e o flat (`sdd/tasks/`, resolvido por `spec_ref` desde
+            # a v1.74.0). O layout que o PROPRIO plugin materializa em branch —
+            # `sdd/branches/{NNN}-{slug}/tasks/{d}/` — caia no segundo braco
+            # com o prefixo `sdd/branches/{NNN}-{slug}`, que e o MESMO para
+            # todas as deliveries: elas colapsavam num balde so.
+            #
+            # O modo de falha piorava com o sucesso. Com fatias em aberto o
+            # colapso produzia 0 contra N fechadas — visivelmente absurdo, logo
+            # inofensivo. Quando a ultima fatia fechava, TODAS as tasks ficavam
+            # `done` e o mesmo colapso passava a produzir 1: um numero
+            # plausivel, que parece um projeto que acabou de fechar a primeira
+            # fatia. O zero se denunciava; o um, nao.
             spec_ref = fm.get("spec_ref")
-            if not spec_ref:
+            if spec_ref:
+                delivery = normalize_path_anchor(str(spec_ref), brain_slug)[0]
+                if delivery not in files_index:
+                    # `spec_ref` no formato node-id (o que o task-schema pede,
+                    # ex. `slice-spec-{delivery-id}`) em vez de path: resolver
+                    # pelos mesmos indices do BUG B. Sem isto, a chave nao
+                    # resolve track e a task some do computo em sessao de branch.
+                    resolved = (node_to_path.get(delivery)
+                                or bareid_to_path.get(delivery))
+                    if not resolved and meta["active_track_branch_slug"]:
+                        # v1.71.0 sufixa o node_id de artefato de branch com
+                        # `@{slug}`; um `spec_ref` escrito como node-id nu
+                        # (a forma que o task-schema pede) nunca casaria.
+                        suffixed = (delivery + "@"
+                                    + meta["active_track_branch_slug"])
+                        resolved = (node_to_path.get(suffixed)
+                                    or bareid_to_path.get(suffixed))
+                    if resolved:
+                        delivery = resolved
+            elif "/" in after:
+                # `tasks/{delivery}/task.md` — o segmento seguinte E a delivery.
+                delivery = prefix + "/tasks/" + after.split("/", 1)[0]
+            else:
                 warnings.append({
                     "path": rel,
                     "warning": "flat_task_without_spec_ref: task em layout flat "
@@ -3867,7 +4326,6 @@ def rebuild(brain_root, apply, self_check):
                                "nao pode ser atribuida a uma delivery e fica "
                                "FORA do computo de deliveries_implemented."})
                 continue
-            delivery = normalize_path_anchor(str(spec_ref), brain_slug)[0]
         task_status_by_delivery.setdefault(delivery, []).append(
             fm.get("status"))
     derived = derive_counters(con, task_status_by_delivery,
@@ -3927,9 +4385,18 @@ def rebuild(brain_root, apply, self_check):
     # ficam como warning informativo nesta release (calibrar ruido antes de
     # bloquear), coerentes com a politica de introduzir detector novo sem
     # converter rodada verde em vermelha por surpresa.
+    #
+    # v1.85.0 — `cohesive_set_malformed` entra no mesmo balde, pela mesma
+    # razao: um conjunto coeso quebrado nao e divergencia entre rodadas, e
+    # substrato mal-formado, e a consequencia (`partial_substrate_read`) e uma
+    # decisao tomada sobre evidencia parcial. ATENCAO OPERACIONAL: a cura NAO e
+    # re-rodar o rebuild — e aplicar `gate.cohesive_set_autofix` ou editar os
+    # fragmentos. A mensagem do finding diz isso, para que o `[r] rebuild` que
+    # as skills oferecem no gate nao vire laco.
     malformed = [w for w in warnings
                  if "frontmatter_zero_extraction" in w["warning"]
-                 or "duplicate_frontmatter_key" in w["warning"]]
+                 or "duplicate_frontmatter_key" in w["warning"]
+                 or "cohesive_set_malformed" in w["warning"]]
     gate_needed = bool(dependency_cycles) or bool(malformed) or bool(
         diff["changed"] and (
             gate_items["new_broken"] or gate_items["new_stale"]
@@ -4292,6 +4759,8 @@ def status_only_rebuild(brain_root, task_rel, apply):
     # a incrementalidade SHA ja garante que so o alvo re-parseia frontmatter.
     report, gate_needed, _artifacts = rebuild(
         brain_root, apply=apply, self_check=False)
+    if report.get("error") == "schema_version_downgrade":
+        return report, False, 1
     report["mode"] = "rebuild --status-only"
     report["status_only_target"] = target
     # done-flip e provadamente benigno: nao dispara gate por si so.
@@ -4304,10 +4773,15 @@ def status_only_rebuild(brain_root, task_rel, apply):
 # ===========================================================================
 USAGE = (
     "usage: brain_rebuild.py [rebuild|check] [--apply] [--self-check] "
-    "[--status-only <task_path>] [--root <dir>] | [--self-test]\n"
+    "[--allow-schema-downgrade] [--status-only <task_path>] [--root <dir>] "
+    "| [--self-test]\n"
     "  rebuild               dry-report + human-gate (exit 2 se drift)\n"
     "  rebuild --apply       comita .db + edges.yaml + index.yaml + AGENTS.md\n"
     "  check                 dry-run read-only (exit 2 se drift; modo do Stop hook)\n"
+    "  --allow-schema-downgrade   prossegue com a ESCRITA quando o snapshot em\n"
+    "                        disco foi gerado por um plugin mais NOVO (v1.85.0+;\n"
+    "                        sem a flag o `--apply` aborta com exit 1, porque a\n"
+    "                        reescrita perderia os campos da versao posterior)\n"
     "  rebuild --status-only <task_path>   fast-path done-flip\n"
     "  --self-test           roda o rebuild contra hooks/fixtures/ e assere "
     "(core_drift_index/medium + .db meta + dependency_cycles + core_index "
@@ -4323,6 +4797,7 @@ def main(argv):
         return _self_test()
     mode = argv[0]
     apply = "--apply" in argv
+    allow_downgrade = "--allow-schema-downgrade" in argv
     self_check = "--self-check" in argv
     status_only = None
     if "--status-only" in argv:
@@ -4355,10 +4830,15 @@ def main(argv):
         return code
 
     report, gate_needed, _artifacts = rebuild(
-        brain_root, apply=apply, self_check=self_check)
+        brain_root, apply=apply, self_check=self_check,
+        allow_schema_downgrade=allow_downgrade)
     report["mode"] = mode
     sys.stdout.write(json.dumps(report, indent=2, sort_keys=True) + "\n")
 
+    # v1.85.0 — downgrade de schema bloqueado no caminho de escrita: erro, nao
+    # drift. Exit 1 (a convencao do script: 0 limpo/aplicado, 1 erro, 2 gate).
+    if report.get("error") == "schema_version_downgrade":
+        return 1
     if not report.get("self_check", True):
         sys.stderr.write("[brain_rebuild] SELF-CHECK FALHOU — "
                          "projecao YAML diverge do .db.\n")
@@ -4751,14 +5231,54 @@ def _self_test_branch_track(scenario):
             con_d.close()
         # stderr capturado: o aviso E o contrato (o schema promete deteccao de
         # downgrade), e capturar evita poluir a saida do proprio harness.
+        #
+        # v1.85.0 — o contrato MUDOU: a deteccao passa a BLOQUEAR a escrita.
+        # Ate a v1.84.0 este sub-teste asseria que o rebuild `--apply`
+        # prosseguia (e o report carregava o aviso). Sob a semantica nova isso
+        # e exatamente o que NAO pode acontecer sem a flag — o sub-teste antigo
+        # passaria a certificar o defeito.
         import contextlib
         import io
+        db_d = os.path.join(brain_d, "_graph", "brain.db")
+        with open(db_d, "rb") as fh:
+            sha_before = hashlib.sha256(fh.read()).hexdigest()
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
-            rep_d2, _g, _a = rebuild(brain_d, apply=True, self_check=False)
-        if "schema_version_downgrade" not in err.getvalue():
+            rep_blk, _g, art_blk = rebuild(brain_d, apply=True,
+                                           self_check=False)
+        if rep_blk.get("error") != "schema_version_downgrade":
             return False, ("(B-11) downgrade de schema_version (99.0 -> "
-                           + SCHEMA_VERSION + ") nao foi avisado em stderr")
+                           + SCHEMA_VERSION + ") NAO bloqueou o `--apply`; "
+                           "a reescrita perderia os campos da versao posterior")
+        if art_blk is not None:
+            return False, "(B-11) downgrade bloqueado devolveu artifacts"
+        with open(db_d, "rb") as fh:
+            if hashlib.sha256(fh.read()).hexdigest() != sha_before:
+                return False, ("(B-11) o `.db` foi TOCADO num rebuild que "
+                               "abortou por downgrade")
+        if ("99.0" not in err.getvalue()
+                or SCHEMA_VERSION not in err.getvalue()):
+            return False, ("(B-11) a mensagem de bloqueio nao nomeia as duas "
+                           "versoes: " + err.getvalue())
+        # CONTRAPROVA 1: o modo dry NAO bloqueia (bloquea-lo travaria o gate de
+        # frescor de ~20 skills sem ganho — o dry nao escreve nada).
+        err2 = io.StringIO()
+        with contextlib.redirect_stderr(err2):
+            rep_dry, _g2, _a2 = rebuild(brain_d, apply=False, self_check=False)
+        if rep_dry.get("error"):
+            return False, "(B-11) o modo dry foi bloqueado por downgrade"
+        if not any(w["warning"].startswith("schema_version_downgrade")
+                   for w in rep_dry["gate"]["frontmatter_warnings"]):
+            return False, ("(B-11) downgrade de schema_version ausente do "
+                           "report do dry (auditabilidade)")
+        # CONTRAPROVA 2: com a flag explicita, o `--apply` prossegue.
+        err3 = io.StringIO()
+        with contextlib.redirect_stderr(err3):
+            rep_d2, _g3, _a3 = rebuild(brain_d, apply=True, self_check=False,
+                                       allow_schema_downgrade=True)
+        if rep_d2.get("error"):
+            return False, ("(B-11) `--allow-schema-downgrade` nao destravou a "
+                           "escrita — a flag seria inerte")
         if not any(w["warning"].startswith("schema_version_downgrade")
                    for w in rep_d2["gate"]["frontmatter_warnings"]):
             return False, ("(B-11) downgrade de schema_version ausente do "
@@ -5011,6 +5531,526 @@ def _self_test_target_class_and_waves(scenario):
                            "ocorrencias — editar a segunda deu "
                            f"{ey and ey.get('stale_reason')!r}: {ey}")
         return True, "y/z ok"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _self_test_root_agents_md(scenario):
+    """Grupo (ag) — v1.85.0: o mapa raiz que se declara automatico.
+
+    Contraprovas: (1) mapa em dia nao acusa nada; (2) numa sessao de BRANCH o
+    detector nao roda (o mapa raiz e trunk-only; comparar ali fabricaria
+    divergencia com temas de outra pista).
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-ag-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        repo_root = os.path.dirname(brain_root)
+        # a fixture nao declara `plugin_version` (o detector corretamente
+        # nao compara contra o que nao existe) — o cenario o fornece.
+        mpath = os.path.join(brain_root, "metadata.yaml")
+        _write(mpath, _read_file(mpath) + "\nplugin_version: 1.85.0\n")
+        meta = parse_metadata(brain_root)
+        pv = meta.get("plugin_version")
+        bv = read_briefing_version_local(brain_root) or "0.0.0"
+        if not pv:
+            return False, "(ag) preparo falhou — plugin_version nao foi lido"
+
+        def _write_root(plugin_v, briefing_v, temas):
+            linhas = ["# Fixture — Projeto", "", "**Slug:** driftfix",
+                      f"**Plugin:** dimmy-dev v{plugin_v}",
+                      f"**Briefing atual:** v{briefing_v}", "",
+                      "## Estrutura do Projeto", "", "```"]
+            linhas += [f"core/{tm}/" for tm in temas]
+            linhas += ["```", ""]
+            _write(os.path.join(repo_root, "AGENTS.md"), "\n".join(linhas) + "\n")
+
+        temas_reais = sorted({e["canonical_topic"]
+                              for e in build_core_index(repo_root)
+                              if e.get("canonical_topic")})
+        # CONTRAPROVA 1 — mapa em dia
+        _write_root(pv, bv, temas_reais)
+        _touch_all(brain_root)
+        rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+        stale = [w for w in (rep.get("gate") or {}).get(
+            "frontmatter_warnings", [])
+            if w["warning"].startswith("root_agents_md")]
+        if stale:
+            return False, ("(ag) CONTRAPROVA falhou: mapa raiz EM DIA acusado "
+                           + str([w["warning"][:80] for w in stale]))
+        # versao de plugin defasada + um tema fora da arvore
+        _write_root("0.0.1", bv, temas_reais[:-1] if len(temas_reais) > 1
+                    else [])
+        rep2, _g2, _a2 = rebuild(brain_root, apply=True, self_check=False)
+        got = [w["warning"] for w in (rep2.get("gate") or {}).get(
+            "frontmatter_warnings", [])
+            if w["warning"].startswith("root_agents_md_stale")]
+        if not any("`**Plugin:**`" in g for g in got):
+            return False, ("(ag) linha de versao do plugin defasada nao "
+                           "acusada: " + str(got))
+        if not any("tema(s) de `core/` ausente(s)" in g for g in got):
+            return False, ("(ag) tema de core/ fora da arvore do mapa raiz nao "
+                           "acusado: " + str(got))
+        # CONTRAPROVA 2 — em sessao de BRANCH o detector nao roda
+        _set_active_track(brain_root, "branch", "checkout")
+        rep3, _g3, _a3 = rebuild(brain_root, apply=True, self_check=False)
+        if any(w["warning"].startswith("root_agents_md")
+               for w in (rep3.get("gate") or {}).get(
+                   "frontmatter_warnings", [])):
+            return False, ("(ag) CONTRAPROVA falhou: o detector rodou numa "
+                           "sessao de branch — o mapa raiz e trunk-only")
+        # ausencia do arquivo tem finding proprio
+        _set_active_track(brain_root, "trunk")
+        os.remove(os.path.join(repo_root, "AGENTS.md"))
+        rep4, _g4, _a4 = rebuild(brain_root, apply=True, self_check=False)
+        if not any(w["warning"].startswith("root_agents_md_missing")
+                   for w in (rep4.get("gate") or {}).get(
+                       "frontmatter_warnings", [])):
+            return False, "(ag) mapa raiz AUSENTE passou em silencio"
+        return True, "ag ok"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _self_test_cohesive_integrity(scenario):
+    """Grupo (ah) — v1.85.0: integridade do conjunto coeso.
+
+    CONTRAPROVA PRIMEIRO: um conjunto correto nao pode produzir achado nenhum
+    (um detector pegajoso passaria em todas as mutacoes e seria inutil). Depois,
+    cinco mutacoes INDEPENDENTES, uma por asserção.
+    """
+    import shutil
+    import tempfile
+
+    def _mk(brain_root, parts_decl, total, frag_specs):
+        """Materializa indice + fragmentos. frag_specs: [(nome, mrtw, parent,
+        banner_idx, banner_sisters)]."""
+        gdir = os.path.join(brain_root, "briefing")
+        idx = os.path.join(gdir, "guia.md")
+        lines = ["---", "id: guia", "substrate_status: cohesive_index",
+                 "split_axis: parts", f"total_parts: {total}", "parts:"]
+        for p in parts_decl:
+            lines.append(f"  - path: {p}")
+        lines += ["---", "", "# Guia (indice, fixture)", ""]
+        _write(idx, "\n".join(lines) + "\n")
+        os.makedirs(os.path.join(gdir, "guia", "parts"), exist_ok=True)
+        for name, mrtw, parent, b_idx, b_sis in frag_specs:
+            fl = ["---", f"id: guia-{name}", "substrate_status: cohesive_fragment",
+                  f"parent: {parent}", "split_axis: parts",
+                  f"discriminator: {name}", "must_read_together_with:"]
+            for s in mrtw:
+                fl.append(f"  - {s}")
+            fl += ["reading_contract: fragment_of_cohesive_set", "---", "",
+                   "> **FRAGMENTO do conjunto coeso.**"]
+            if b_idx is not None:
+                fl.append(f"> - **Indice:** `{b_idx}`")
+                fl.append("> - **Partes irmas:**")
+                for s in b_sis:
+                    fl.append(f">   - `{s}`")
+            fl += ["", f"# Guia — {name} (fixture)", ""]
+            _write(os.path.join(gdir, "guia", "parts", f"{name}.md"),
+                   "\n".join(fl) + "\n")
+
+    P1 = "briefing/guia/parts/um.md"
+    P2 = "briefing/guia/parts/dois.md"
+    IDX = "briefing/guia.md"
+
+    def _run(mutate):
+        tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-ci-")
+        try:
+            dst = os.path.join(tmp, "proj")
+            shutil.copytree(scenario, dst)
+            brain_root = resolve_brain_root(dst)
+            parts, total, frags = mutate([P1, P2], 2, [
+                ("um", [P2], IDX, IDX, [P2]),
+                ("dois", [P1], IDX, IDX, [P1]),
+            ])
+            _mk(brain_root, parts, total, frags)
+            _touch_all(brain_root)
+            rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+            return [w for w in (rep.get("gate") or {}).get(
+                "frontmatter_warnings", [])
+                if w["warning"].startswith("cohesive_set_malformed")]
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    # CONTRAPROVA: conjunto integro nao acusa nada
+    clean = _run(lambda p, tt, f: (p, tt, f))
+    if clean:
+        return False, ("(ah) CONTRAPROVA falhou: conjunto coeso CORRETO "
+                       "acusado — detector pegajoso: "
+                       + str([w["warning"][:70] for w in clean]))
+
+    casos = [
+        ("parts[] fantasma",
+         lambda p, tt, f: (p + ["briefing/guia/parts/fantasma.md"], tt, f)),
+        ("total_parts errado", lambda p, tt, f: (p, 3, f)),
+        ("must_read_together_with errado",
+         lambda p, tt, f: (p, tt, [("um", [], IDX, IDX, [P2]), f[1]])),
+        ("parent apontando fora",
+         lambda p, tt, f: (p, tt, [("um", [P2], "briefing/outro.md", IDX, [P2]),
+                                   f[1]])),
+        ("banner divergente",
+         lambda p, tt, f: (p, tt, [("um", [P2], IDX, IDX,
+                                    ["briefing/guia/parts/tres.md"]), f[1]])),
+    ]
+    for nome, mut in casos:
+        got = _run(mut)
+        if not got:
+            return False, (f"(ah) `{nome}` nao produziu cohesive_set_malformed "
+                           "— a asserção correspondente nao existe ou nao mede")
+    # arquivo no diretorio do split e FORA de parts[] (o sentido disco->parts)
+    def _orphan(p, tt, f):
+        return p, tt, f + [("orfao", [P1, P2], IDX, IDX, [P1, P2])]
+    got = _run(lambda p, tt, f: _orphan(p, tt, f))
+    if not any("esta FORA de `parts[]`" in w["warning"] for w in got):
+        return False, ("(ah) arquivo no diretorio do split e ausente de "
+                       "`parts[]` passou em silencio — a asserção so olha um "
+                       "dos dois sentidos")
+    return True, "ah ok"
+
+
+def _self_test_source_type_and_stamp(scenario):
+    """Grupos (af)(ai) — v1.85.0: type descartado e carimbo dessincronizado.
+
+    (af) `sources[].type` NAO e EdgeType (o vocabulario e `briefing|lens|...`),
+         entao so o valor que COLIDE com o catalogo de EdgeTypes vira aviso —
+         e a contraprova garante que o `type: briefing` dos templates continua
+         calado, senao o aviso acusaria todo artefato conformante.
+    (ai) `stamp_desync` exige DOIS sinais. Contraprova de clone fresco: mtime
+         novo em tudo com conteudo intacto nao pode disparar.
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-st2-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        if not brain_root:
+            return False, "brain root nao encontrado no sub-cenario (af)(ai)"
+        tasks = os.path.join(brain_root, "sdd", "tasks")
+        _write(os.path.join(tasks, "15-source-type.md"),
+               "---\nid: task-source-type\nstatus: pending\nsources:\n"
+               "  - path: briefing/briefing.md\n    type: data_ref\n"
+               "  - path: modeling/wave-2/lens-01-domain.md\n"
+               "    type: briefing\n"
+               "  - path: sdd/tasks/task-a.md\n"
+               "---\n\n# Source Type (fixture)\n")
+        _touch_all(brain_root)
+        rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+        w1 = [w for w in (rep.get("gate") or {}).get("frontmatter_warnings", [])
+              if w["warning"].startswith("source_type_discarded")]
+        if not any(w["path"] == "sdd/tasks/15-source-type.md" for w in w1):
+            return False, ("(af) `type: data_ref` em sources[] (um EdgeType) "
+                           "foi descartado em silencio")
+        if len(w1) != 1:
+            return False, ("(af) CONTRAPROVA falhou: `type: briefing` (o "
+                           "vocabulario canonico da chave, que os templates "
+                           f"estampam) tambem foi acusado — {len(w1)} avisos")
+        y = _read_file(os.path.join(brain_root, "_graph", "edges.yaml"))
+        e = _edge_block(y, "sdd/tasks/15-source-type.md", "briefing/briefing.md")
+        if not e or e.get("type") != "source":
+            return False, "(af) a aresta deixou de ser materializada como source"
+
+        # --- (ai) stamp_desync ---
+        core_rel = "core/partner-discovery/_engine-decisions-log.md"
+        core_abs = os.path.join(os.path.dirname(brain_root), core_rel)
+        if not os.path.exists(core_abs):
+            return False, "(ai) fixture sem artefato core/ canonizado"
+        # CONTRAPROVA 1 (clone fresco): mtime de TODOS novo, conteudo intacto
+        os.utime(core_abs, (2_100_000_000, 2_100_000_000))
+        rep_c, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+        if any(w["warning"].startswith("stamp_desync")
+               for w in (rep_c.get("gate") or {}).get(
+                   "frontmatter_warnings", [])):
+            return False, ("(ai) CONTRAPROVA falhou: mtime novo com conteudo "
+                           "INTACTO disparou — todo clone/checkout fresco "
+                           "acusaria o core/ inteiro")
+        # agora escrita por shell: conteudo muda, carimbo NAO
+        with open(core_abs, "a", encoding="utf-8") as fh:
+            fh.write("\n\nParagrafo escrito fora do hook (fixture ai).\n")
+        os.utime(core_abs, (2_100_100_000, 2_100_100_000))
+        rep_d, _g2, _a2 = rebuild(brain_root, apply=True, self_check=False)
+        if not any(w["warning"].startswith("stamp_desync")
+                   and w["path"] == core_rel
+                   for w in (rep_d.get("gate") or {}).get(
+                       "frontmatter_warnings", [])):
+            return False, ("(ai) conteudo mudou com o carimbo parado e nada "
+                           "acusou — o core_drift_index leria o carimbo velho "
+                           "como verdade")
+        return True, "af/ai ok"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _self_test_delivery_key(branch_scenario):
+    """Grupo (ad) — v1.85.0: a chave de delivery no layout de BRANCH.
+
+    `sdd/branches/{NNN}-{slug}/tasks/{delivery}/task.md` e um layout que o
+    proprio plugin materializa, e o motor o lia com a regra do layout flat: o
+    prefixo antes de `/tasks/` e o MESMO para todas as deliveries, entao elas
+    colapsavam num balde so. Sete fatias fechadas viravam `1`.
+
+    Tres asserts: (1) deliveries em diretorio distinto contam distinto;
+    (2) `spec_ref` em formato node-id resolve (o task-schema o pede assim);
+    (3) CONTRAPROVA — reverter UMA task para `pending` derruba o contador em
+    exatamente 1 (refuta "o contador virou len(dirs)").
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-dk-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(branch_scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        if not brain_root:
+            return False, "brain root nao encontrado no sub-cenario (ad)"
+        _set_active_track(brain_root, "branch", "checkout")
+        bdeliv = os.path.join(brain_root, "sdd", "branches", "001-checkout",
+                              "deliveries", "delivery-003")
+        os.makedirs(bdeliv, exist_ok=True)
+        _write(os.path.join(bdeliv, "slice-spec.md"),
+               "---\nid: slice-spec-delivery-003\nstatus: specified\n---\n\n"
+               "# Slice Spec 003 (branch, fixture)\n")
+        btasks = os.path.join(brain_root, "sdd", "branches", "001-checkout",
+                              "tasks")
+        # duas deliveries em DIRETORIO (sem spec_ref) + uma por node-id
+        for d, tid in (("delivery-101", "x"), ("delivery-102", "y")):
+            os.makedirs(os.path.join(btasks, d), exist_ok=True)
+            _write(os.path.join(btasks, d, f"task-{tid}.md"),
+                   f"---\nid: task-{tid}\nstatus: done\n---\n\n"
+                   f"# Task {tid.upper()} ({d}, fixture)\n")
+        # unica task da delivery-003, e ela se declara por NODE-ID (a forma
+        # que o task-schema pede). So conta se a resolucao por id funcionar.
+        os.makedirs(os.path.join(btasks, "delivery-103"), exist_ok=True)
+        _write(os.path.join(btasks, "delivery-103", "task-z.md"),
+               "---\nid: task-z\nstatus: done\n"
+               "spec_ref: slice-spec-delivery-003\n---\n\n"
+               "# Task Z (spec_ref por node-id, fixture)\n")
+        _touch_all(brain_root)
+        rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+        got = rep["sdd_progress_derived"]["deliveries_implemented"]
+        warns = {w["path"] for w in (rep.get("gate") or {}).get(
+            "frontmatter_warnings", [])
+            if w["warning"].startswith("flat_task_without_spec_ref")}
+        if any("/branches/001-checkout/tasks/" in w for w in warns):
+            return False, ("(ad) task em diretorio de delivery acusada de "
+                           "`flat_task_without_spec_ref`: " + str(warns))
+        # 4 = delivery-001 (task-b0 done) + 101 + 102 (por diretorio)
+        #     + 003 (por node-id resolvido). A delivery-002 tem task `pending`.
+        # Valor EXATO de proposito: `>= 2` passaria com as deliveries de
+        # diretorio colapsadas numa chave so, que e o defeito sob teste.
+        if got != 4:
+            return False, ("(ad) deliveries_implemented esperado 4 "
+                           f"(001 + 101 + 102 + 003-por-node-id), obtido {got} "
+                           "— colapso de chave ou node-id nao resolvido")
+        # CONTRAPROVA: uma task volta a `pending` -> cai exatamente 1
+        _write(os.path.join(btasks, "delivery-101", "task-x.md"),
+               "---\nid: task-x\nstatus: pending\n---\n\n"
+               "# Task X (delivery-101, fixture)\n")
+        os.utime(os.path.join(btasks, "delivery-101", "task-x.md"),
+                 (2_000_000_000, 2_000_000_000))
+        rep2, _g2, _a2 = rebuild(brain_root, apply=True, self_check=False)
+        got2 = rep2["sdd_progress_derived"]["deliveries_implemented"]
+        if got2 != got - 1:
+            return False, ("(ad) CONTRAPROVA falhou: uma task `pending` "
+                           f"deveria derrubar o contador em 1 ({got} -> "
+                           f"{got - 1}), obtido {got2}")
+        return True, "ad ok"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _self_test_frontmatter_dialects(scenario):
+    """Grupos (ab)(ac) — v1.85.0: vazio DECLARADO e mapa INLINE.
+
+    (ab) `chave: []  # razao` NAO e extracao-zero: o zero e a verdade escrita
+         de proposito. Contraprova: fluxo com CONTEUDO continua acusado — sem
+         ela, o teste passaria com o detector simplesmente desligado.
+    (ac) `- { k: v }` vira entrada de verdade, com virgula dentro de aspas
+         preservada, misturavel com itens em bloco na mesma chave.
+         Contraprova: item malformado nao derruba o rebuild nem inventa edge,
+         e a lista de FLUXO top-level continua sendo sinalizada (contrato do
+         grupo (n), que este fix nao pode afrouxar).
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-fm-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        if not brain_root:
+            return False, "brain root nao encontrado no sub-cenario (ab)(ac)"
+        tasks = os.path.join(brain_root, "sdd", "tasks")
+
+        # (ab) vazios declarados, nas tres formas (top-level, {} e aninhado)
+        empty = os.path.join(tasks, "12-declared-empty.md")
+        _write(empty, "---\nid: task-declared-empty\nstatus: pending\n"
+                      "sources: []  # sem upstream — nada a materializar\n"
+                      "manual_edges: {}  # reservado, sem aresta manual\n"
+                      "anchor_refs:\n"
+                      "  domain_refs: []  # n/a nesta task\n"
+                      "---\n\n# Declared Empty (fixture)\n")
+        # (ab-contraprova) fluxo COM conteudo continua acusado
+        flowy = os.path.join(tasks, "13-flow-nonempty.md")
+        _write(flowy, "---\nid: task-flow-nonempty\nstatus: pending\n"
+                      "sources: [{path: briefing/briefing.md, type: briefing}]\n"
+                      "---\n\n# Flow Non-Empty (fixture)\n")
+        # (ac) mapa inline + item em bloco na MESMA chave + virgula em aspas
+        inline = os.path.join(tasks, "14-inline-map.md")
+        _write(inline,
+               "---\nid: task-inline-map\nstatus: pending\n"
+               "manual_edges:\n"
+               "  - { to: \"sdd/tasks/task-a.md\", type: depends_on, "
+               "rationale: \"a, b\" }\n"
+               "  - to: sdd/tasks/task-b.md\n"
+               "    type: depends_on\n"
+               "  - { path }\n"
+               "sources:\n"
+               "  - { path: \"briefing/briefing.md\", type: briefing, "
+               "description: \"com, virgula\" }\n"
+               "---\n\n# Inline Map (fixture)\n")
+
+        _touch_all(brain_root)
+        rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+        warns = [(w["path"], w["warning"])
+                 for w in (rep.get("gate") or {}).get(
+                     "frontmatter_warnings", [])]
+        zero = {p for p, w in warns if w.startswith("frontmatter_zero_extraction")}
+
+        # --- (ab) ---
+        if "sdd/tasks/12-declared-empty.md" in zero:
+            return False, ("(ab) vazio DECLARADO acusado como extracao-zero — "
+                           "o detector pune a pratica que a doutrina recomenda")
+        if "sdd/tasks/13-flow-nonempty.md" not in zero:
+            return False, ("(ab) CONTRAPROVA falhou: fluxo top-level COM "
+                           "conteudo deixou de ser sinalizado — o detector foi "
+                           "desligado em vez de afiado")
+
+        # --- (ac) ---
+        y = _read_file(os.path.join(brain_root, "_graph", "edges.yaml"))
+        e_inline = _edge_block(y, "sdd/tasks/14-inline-map.md",
+                               "sdd/tasks/task-a.md")
+        e_block = _edge_block(y, "sdd/tasks/14-inline-map.md",
+                              "sdd/tasks/task-b.md")
+        e_src = _edge_block(y, "sdd/tasks/14-inline-map.md",
+                            "briefing/briefing.md")
+        if not e_inline or e_inline.get("type") != "depends_on":
+            return False, ("(ac) mapa inline nao virou edge — as ancoras "
+                           "declaradas somem em silencio")
+        if not e_block:
+            return False, ("(ac) item em BLOCO na mesma chave do inline se "
+                           "perdeu — o caso misto quebrou")
+        if not e_src or e_src.get("type") != "source":
+            return False, "(ac) `sources` inline nao virou edge"
+        con = sqlite3.connect(os.path.join(brain_root, "_graph", "brain.db"))
+        try:
+            snips = [r[0] or "" for r in con.execute(
+                "SELECT raw_snippet FROM edge_audit ea JOIN edges e "
+                "ON e.id = ea.edge_id WHERE e.from_path = ?",
+                ("sdd/tasks/14-inline-map.md",))]
+        finally:
+            con.close()
+        if not any("a, b" in s for s in snips):
+            return False, ("(ac) valor com virgula DENTRO de aspas foi partido "
+                           "em dois campos: " + str(snips))
+        if "sdd/tasks/14-inline-map.md" in zero:
+            return False, ("(ac) chave com entradas inline extraidas ainda "
+                           "acusada como extracao-zero")
+        return True, "ab/ac ok"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _self_test_check_is_readonly(scenario):
+    """Grupo (aa) — v1.85.0: `check` NAO apaga o `brain.db`.
+
+    Ate a v1.84.0 o caminho de upgrade de schema rodava `os.remove` do `.db`
+    REAL em todos os modos. A sequencia no `check` era: le o real -> detecta
+    upgrade -> APAGA o real -> monta o temporario -> descarta o temporario. O
+    projeto ficava sem grafo, num comando cuja unica promessa e nao escrever e
+    que ~20 skills rodam como gate de frescor.
+
+    Contraprova: o `--apply` DEVE recriar (senao o teste passaria com um motor
+    que simplesmente nunca faz o upgrade) e a heranca de `created_at` tem de
+    sobreviver a recriacao.
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-ro-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        if not brain_root:
+            return False, "brain root nao encontrado no sub-cenario (aa)"
+        gdir = os.path.join(brain_root, "_graph")
+        db = os.path.join(gdir, "brain.db")
+        _touch_all(brain_root)
+        rebuild(brain_root, apply=True, self_check=False)
+        # `created_at` de um edge conhecido, para provar a heranca depois
+        con = sqlite3.connect(db)
+        try:
+            row = con.execute("SELECT id, created_at FROM edges "
+                              "ORDER BY id LIMIT 1").fetchone()
+        finally:
+            con.close()
+        if not row:
+            return False, "(aa) fixture sem edges — cenario invalido"
+        edge_id, created_before = row
+        # forca o gatilho de upgrade: snapshot em schema ANTERIOR
+        con = sqlite3.connect(db)
+        try:
+            con.execute("UPDATE meta SET v='1.7' WHERE k='schema_version'")
+            con.commit()
+        finally:
+            con.close()
+        with open(db, "rb") as fh:
+            sha_before = hashlib.sha256(fh.read()).hexdigest()
+
+        import contextlib
+        import io
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            rep_chk, _g, _a = rebuild(brain_root, apply=False,
+                                      self_check=False)
+        if not os.path.exists(db):
+            return False, ("(aa) o modo dry APAGOU o `brain.db` — o comando "
+                           "que ~20 skills rodam como gate de frescor destroi "
+                           "o grafo na janela entre upgrade e migracao")
+        with open(db, "rb") as fh:
+            if hashlib.sha256(fh.read()).hexdigest() != sha_before:
+                return False, "(aa) o modo dry MUTOU o `brain.db`"
+        if "schema_version_upgrade_pending" not in err.getvalue():
+            return False, ("(aa) o dry nao anunciou o upgrade pendente — a "
+                           "deteccao tem de continuar visivel: " + err.getvalue())
+
+        # CONTRAPROVA: o `--apply` recria de fato, e herda `created_at`.
+        err2 = io.StringIO()
+        with contextlib.redirect_stderr(err2):
+            rebuild(brain_root, apply=True, self_check=False)
+        con = sqlite3.connect(db)
+        try:
+            sv = con.execute(
+                "SELECT v FROM meta WHERE k='schema_version'").fetchone()
+            ca = con.execute("SELECT created_at FROM edges WHERE id=?",
+                             (edge_id,)).fetchone()
+        finally:
+            con.close()
+        if not sv or sv[0] != SCHEMA_VERSION:
+            return False, ("(aa) CONTRAPROVA falhou: o `--apply` nao recriou o "
+                           f"`.db` no schema corrente: {sv}")
+        if not ca or ca[0] != created_before:
+            return False, ("(aa) CONTRAPROVA falhou: a heranca de `created_at` "
+                           "nao sobreviveu a recriacao — o edge envelheceria "
+                           "de novo a cada upgrade")
+        return True, "aa ok"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -5395,6 +6435,42 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
             return 1
 
+        # (ag) v1.85.0 — mapa raiz vivo sem executor
+        ok_ag, msg_ag = _self_test_root_agents_md(scenario)
+        if not ok_ag:
+            sys.stderr.write("[self-test] FALHA " + msg_ag + "\n")
+            return 1
+
+        # (ah) v1.85.0 — integridade do conjunto coeso
+        ok_ci, msg_ci = _self_test_cohesive_integrity(scenario)
+        if not ok_ci:
+            sys.stderr.write("[self-test] FALHA " + msg_ci + "\n")
+            return 1
+
+        # (af)(ai) v1.85.0 — type descartado e carimbo dessincronizado
+        ok_ss, msg_ss = _self_test_source_type_and_stamp(scenario)
+        if not ok_ss:
+            sys.stderr.write("[self-test] FALHA " + msg_ss + "\n")
+            return 1
+
+        # (ad) v1.85.0 — chave de delivery no layout de branch
+        ok_dk, msg_dk = _self_test_delivery_key(branch_scenario)
+        if not ok_dk:
+            sys.stderr.write("[self-test] FALHA " + msg_dk + "\n")
+            return 1
+
+        # (ab)(ac) v1.85.0 — vazio declarado e mapa inline
+        ok_fm, msg_fm = _self_test_frontmatter_dialects(scenario)
+        if not ok_fm:
+            sys.stderr.write("[self-test] FALHA " + msg_fm + "\n")
+            return 1
+
+        # (aa) v1.85.0 — `check` e read-only de fato
+        ok_ro, msg_ro = _self_test_check_is_readonly(scenario)
+        if not ok_ro:
+            sys.stderr.write("[self-test] FALHA " + msg_ro + "\n")
+            return 1
+
         # (u)(v)(w)(x) v1.84.0 — semantica de status 1.8
         ok_st, msg_st = _self_test_status_semantics(scenario)
         if not ok_st:
@@ -5607,7 +6683,24 @@ def _self_test():
             "(y) slug colidido: a fatia cobre TODAS as ocorrencias; "
             "(z) alvo existente-mas-nao-indexado vira exists_unindexed (o "
             "inexistente continua broken) + wave_counter_drift acusa a onda "
-            "declarada e ausente do disco, nunca a que tem lente.\n")
+            "declarada e ausente do disco, nunca a que tem lente; "
+            "(aa) o modo dry NAO apaga o `brain.db` no upgrade de schema, e o "
+            "`--apply` recria herdando `created_at`; "
+            "(ab) colecao vazia DECLARADA (`[]  # razao`) nao e extracao-zero, "
+            "e o fluxo com conteudo continua acusado; "
+            "(ac) mapa inline `- {k: v}` vira entrada de verdade (virgula "
+            "dentro de aspas preservada, misturavel com item em bloco); "
+            "(ad) deliveries em `tasks/{d}/` de branch contam distinto e "
+            "`spec_ref` por node-id resolve (com o sufixo `@branch`); "
+            "(af) so o `type` que COLIDE com o catalogo de EdgeTypes vira "
+            "aviso — o vocabulario canonico da chave segue calado; "
+            "(ag) o mapa raiz que se declara automatico ganha detector de "
+            "descumprimento (trunk-only, silencioso quando em dia); "
+            "(ah) conjunto coeso integro nao acusa nada, e cada uma das cinco "
+            "asserções pega a sua mutacao (inclusive o BANNER, que ate aqui "
+            "era o unico artefato lido por humano e conferido por ninguem); "
+            "(ai) `stamp_desync` exige DOIS sinais — mtime novo com conteudo "
+            "intacto (clone fresco) nao dispara.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

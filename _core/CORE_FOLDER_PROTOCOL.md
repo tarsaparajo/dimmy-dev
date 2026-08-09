@@ -154,6 +154,18 @@ Template canonico em `templates/project-root-claude-md.md`.
 | Arquivo novo sem header | Injeta header canonico via `hooks/get_timestamp.py` + leitura de `{slug}-brain/briefing/briefing.md#version` |
 | Arquivo editado com header | Atualiza `last_updated_at` + `briefing_version_at_last_update` (preserva `created_at`, `briefing_version_at_creation`, `core_artifact_id`, `core_kind`, `pointed_from_*`) |
 
+### Escrita por shell e NAO-CANONICA nesta pasta (v1.85.0+)
+
+O hook dispara em `Edit`/`Write`/`MultiEdit` e **so neles**. Qualquer outro caminho de escrita — `python3 - <<EOF`, `cat >`, `sed -i`, `tee`, um script que o agente gera e executa — **nao carimba**. E esses caminhos nao sao patologicos: sao o natural quando a operacao e uma substituicao em massa.
+
+A consequencia e que o **`core_drift_index` mede a ferramenta, nao o mundo**. Os dois campos que o hook escreve (`last_updated_at` e `briefing_version_at_last_update`) sao a **unica** entrada do indice. Um artefato pode ser reescrito por completo e continuar carimbado com a versao antiga — aparecendo como em-dia enquanto divergiu — ou o inverso, se um `Edit` cosmetico carimbar um arquivo cujo conteudo nao acompanhou.
+
+**Regra.** Escrita por shell dentro de `core/` exige **recarimbo explicito** do header na mesma operacao. Quem prefere nao recarimbar a mao usa o editor (o hook faz o resto).
+
+**Deteccao (v1.85.0+).** O `/brain-map rebuild` emite **`stamp_desync`** quando o conteudo de um artefato canonizado mudou desde a rodada anterior **e** o carimbo ficou mais de 48h atras do mtime (configuravel em `metadata.yaml#core_drift_thresholds.stamp_desync_hours`). Sao **dois sinais** de proposito: so o mtime produziria falso positivo estrutural em clone ou checkout fresco, onde o git seta mtime=agora em todos os arquivos e o `core/` inteiro dispararia.
+
+**Excecao legitima.** Fragmentos de briefing e outros substratos **sem campo temporal no frontmatter** nao precisam de recarimbo — nao ha carimbo a dessincronizar. A distincao e derivavel do proprio frontmatter do alvo: se ele carrega `last_updated_at`, a escrita precisa carimbar.
+
 ## Validacao via brain-map
 
 `/brain-map rebuild` (v1.8.0+) varre `{repo-root}/core/**/*.md` **apenas quando referenciado** por path-anchor de algum artefato do Brain. Materializa:
@@ -173,6 +185,8 @@ Artefatos `core/` **nao referenciados** pelo Brain ficam fora do grafo — apena
 | `critical` | 1 major atras |
 
 Override por projeto via `{slug}-brain/metadata.yaml#core_drift_thresholds` (opcional — chave inteira ausente = defaults).
+
+**`stamp_desync_hours` (v1.85.0+)** vive no mesmo bloco e **nao e eixo de versao**: e a distancia admitida entre o carimbo do header e o mtime do arquivo antes de suspeitar de escrita fora do hook (default 48). Carimbo ilegivel nao dispara nada — nao-medido nao e dessincronizado.
 
 ## Referencias
 

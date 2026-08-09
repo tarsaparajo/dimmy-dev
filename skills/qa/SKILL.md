@@ -52,6 +52,18 @@ Snapshot do grafo desatualizado. Opcoes:
   [n] Cancelar.
 ```
 
+**Excecao (v1.85.0+) — quando o report do `check` traz `schema_version_downgrade`, NAO oferecer `[r]` cru.** O snapshot em disco foi gerado por um plugin **mais novo** que o corrente, e um `rebuild --apply` ali reescreveria o snapshot na versao antiga, perdendo os campos que a mais nova materializa. O caminho de escrita ja aborta sozinho desde a v1.85.0; a skill deixa de convidar para ele:
+
+```
+Snapshot gerado por um plugin MAIS NOVO ({prev} > {corrente}). Opcoes:
+  [u] Restaurar a versao correta do plugin e repetir (recomendado).
+  [d] /brain-map rebuild --apply --allow-schema-downgrade
+      (reescreve o snapshot na versao corrente e PERDE os campos posteriores).
+  [n] Cancelar.
+```
+
+**Excecao (v1.85.0+) — `cohesive_set_malformed` no report NAO se cura com `[r]`.** Um conjunto coeso quebrado (parte fora de `parts[]`, `must_read_together_with` divergente, banner discordando do frontmatter) e substrato mal-formado, nao divergencia entre rodadas: re-rodar o rebuild devolve o mesmo achado. A cura e aplicar `gate.cohesive_set_autofix` ou editar os fragmentos. Oferecer isso, nunca o laco.
+
 Se ancoras `broken` em spec referenciada pelo escopo: bloquear e escalar para `/spec-review`.
 
 ### 3. Determinar escopo e localizar artefatos
