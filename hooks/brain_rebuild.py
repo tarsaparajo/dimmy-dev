@@ -49,7 +49,7 @@ import sys
 # (nao mais carimbados com a track ativa), node_id de artefato de branch
 # sufixado com `@{branch_slug}`, `canonical_divergences_index` EMITIDO e extras
 # do namespace `core:` projetados no `node_index`.
-SCHEMA_VERSION = "1.7"
+SCHEMA_VERSION = "1.8"
 GENERATOR = "brain-map"
 CANON_DESC_MAX = 120            # canonical_description ≤ 120 chars (passo 4.6)
 MAX_PREVIOUS_PATHS = 5          # previous_paths[] FIFO (passo 4.5)
@@ -138,9 +138,12 @@ REFERENCE_HEADING_RE = re.compile(
     re.IGNORECASE,
 )
 
-# 14 lentes elegiveis a Phase 2 (ANCHOR_RESOLUTION_PROTOCOL §4.1)
+# 15 lentes elegiveis a Phase 2 (ANCHOR_RESOLUTION_PROTOCOL §4.1).
+# v1.84.0 — a lente 32 (Static Code Quality) entrou na Phase 2 em v1.26.0 e
+# NUNCA esteve neste frozenset: a doc dizia 15 lentes, o codigo tinha 14, e
+# `phase2_reprocessing` jamais disparava para ela. Aqui o defasado era o MOTOR.
 PHASE2_ELIGIBLE_LENSES = frozenset(
-    {3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31})
+    {3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31, 32})
 
 
 # ===========================================================================
@@ -219,6 +222,8 @@ CREATE TABLE IF NOT EXISTS edges (
   status TEXT NOT NULL,
   stale_reason TEXT,
   broken_cause TEXT,
+  target_content_sha TEXT,
+  target_class TEXT,
   discovery_kind TEXT NOT NULL,
   discovered_in TEXT NOT NULL,
   track TEXT NOT NULL DEFAULT 'trunk',
@@ -232,7 +237,9 @@ CREATE TABLE IF NOT EXISTS edges (
     'empirical_anchor_reverse','consults_canonical','finding_returned_to'
   )),
   CHECK (status IN ('valid','broken','stale')),
-  CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found'))
+  CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found')),
+  CHECK (stale_reason IS NULL OR stale_reason IN ('content_changed','semantic_drift','phase2_reprocessing')),
+  CHECK (target_class IS NULL OR target_class IN ('exists_unindexed','external','unverifiable'))
 );
 CREATE INDEX IF NOT EXISTS idx_edges_from ON edges(from_path);
 CREATE INDEX IF NOT EXISTS idx_edges_to   ON edges(to_path);
@@ -334,7 +341,9 @@ CREATE VIEW IF NOT EXISTS v_reverse_index AS
 CREATE VIEW IF NOT EXISTS v_brokenness AS
   SELECT from_path AS artifact, id AS edge_id, to_path AS "to", status,
          CASE WHEN status='broken'
-              THEN COALESCE(broken_cause,'artifact_not_found') END AS cause
+              THEN COALESCE(broken_cause,'artifact_not_found')
+              WHEN status='stale'
+              THEN COALESCE(stale_reason,'content_changed') END AS cause
   FROM edges WHERE status IN ('broken','stale');
 CREATE VIEW IF NOT EXISTS v_edges_by_type AS
   SELECT type, count(*) AS count,
@@ -461,7 +470,59 @@ def parse_metadata(brain_root):
     pv = re.search(r"^plugin_version\s*:\s*([^\s\n#]+)", text, re.MULTILINE)
     if pv:
         out["plugin_version"] = pv.group(1).strip().strip('"').strip("'")
+    # v1.84.0 — `waves_completed[]` do TRUNK, insumo do `wave_counter_drift`.
+    # TRUNK-ONLY por doutrina: a lista e track-scoped e a pasta de branch e
+    # ESPARSA (so contem o que a branch tocou), entao comparar diretorios de
+    # branch contra a lista dela fabricaria drift a cada onda herdada do trunk.
+    out["trunk_waves_completed"] = _parse_trunk_waves_completed(text)
     return out
+
+
+def _trunk_block_span(text):
+    """(start, end) do bloco `trunk:` inteiro em metadata.yaml#tracks, ou None.
+
+    Irmao de `_active_track_sdd_span`, que devolve o span do `sdd_progress:`
+    DENTRO da track — `waves_completed` e irmao dele, nao filho, e ficaria de
+    fora daquele span."""
+    lines = text.splitlines(keepends=True)
+    offs, o = [], 0
+    for ln in lines:
+        offs.append(o); o += len(ln)
+    n = len(lines)
+
+    def indent_of(s):
+        return len(s) - len(s.lstrip(" "))
+
+    for i, ln in enumerate(lines):
+        if re.match(r"^\s*trunk\s*:\s*$", ln.rstrip("\n")):
+            hdr_indent = indent_of(ln)
+            end_idx = n
+            for j in range(i + 1, n):
+                if not lines[j].strip():
+                    continue
+                if indent_of(lines[j]) <= hdr_indent:
+                    end_idx = j; break
+            return (offs[i], offs[end_idx] if end_idx < n else len(text))
+    return None
+
+
+def _parse_trunk_waves_completed(text):
+    """`tracks.trunk.waves_completed[]` -> set de inteiros (regex, sem PyYAML).
+
+    Aceita as duas formas YAML: inline (`waves_completed: [0, 1, 2]`) e bloco
+    (`waves_completed:` + `  - 0`). Fora do bloco `trunk:` nada e lido — sem o
+    recorte, um `waves_completed` de branch seria lido como se fosse do trunk."""
+    span = _trunk_block_span(text)
+    if span is None:
+        return set()
+    scope = text[span[0]:span[1]]
+    m = re.search(r"waves_completed\s*:\s*\[([^\]]*)\]", scope)
+    if m:
+        return {int(x) for x in re.findall(r"\d+", m.group(1))}
+    m = re.search(r"waves_completed\s*:\s*\n((?:\s*-\s*\d+\s*\n?)+)", scope)
+    if m:
+        return {int(x) for x in re.findall(r"\d+", m.group(1))}
+    return set()
 
 
 # ===========================================================================
@@ -1005,6 +1066,56 @@ def build_section_index(body, fm_text=None):
     return seen, dups
 
 
+def build_section_slices(body):
+    """{slug: sha256 do conteudo da SECAO} — a fatia ancorada, nao o arquivo.
+
+    v1.84.0. Uma fatia vai da linha do heading ate o heading seguinte de
+    QUALQUER nivel (exclusive), incluindo a propria linha do heading (renomear
+    o titulo E mudanca semantica da secao).
+
+    Usa o MESMO regex de `build_section_index` de proposito — inclusive a
+    cegueira a code-fence. Corrigir so num dos lados dessincronizaria a fatia
+    do `section_not_found`: um heading falso dentro de bloco de codigo entra no
+    indice de slugs, e se nao entrasse aqui a ancora resolveria contra uma
+    fatia que nao existe.
+
+    Colisao de slug: sha da CONCATENACAO das ocorrencias em ordem de documento
+    (o mesmo criterio do `duplicate_section_slug` — a ancora e ambigua, entao a
+    fatia e o conjunto). Pseudo-slugs de frontmatter (`scenario-*`,
+    `invariant-*`, `slo-*`) NAO tem fatia: nao sao headings do corpo. O caller
+    degrada esses casos para a regra de arquivo."""
+    chunks = {}
+    cur_slug, cur_lines = None, []
+    for line in body.splitlines():
+        m = re.match(r"^#+\s+(.+?)\s*$", line)
+        if m:
+            if cur_slug is not None:
+                chunks.setdefault(cur_slug, []).append("\n".join(cur_lines))
+            cur_slug = slugify_section(m.group(1))
+            cur_lines = [line]
+        elif cur_slug is not None:
+            cur_lines.append(line)
+    if cur_slug is not None:
+        chunks.setdefault(cur_slug, []).append("\n".join(cur_lines))
+    return {slug: hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
+            for slug, parts in chunks.items()}
+
+
+def make_slice_provider(body_by_path):
+    """Provedor LAZY com memoizacao de `build_section_slices` por path.
+
+    Precedente: a closure `headings(path)` do curador de ancoras. Fatiar todo
+    arquivo varrido a cada rebuild seria trabalho jogado fora — so os paths que
+    sao ALVO de um edge com `target_section` precisam de fatia."""
+    cache = {}
+
+    def slices(path):
+        if path not in cache:
+            cache[path] = build_section_slices(body_by_path.get(path, ""))
+        return cache[path]
+    return slices
+
+
 # ===========================================================================
 # Node resolution (passo 4.5 + 4.6)
 # ===========================================================================
@@ -1225,6 +1336,51 @@ def edges_from_revision_adr(rel_path, fm):
     return [_mk_edge(rel_path, target, "invalidates", None, sec_to,
                      "revision_adr", rel_path,
                      raw=f"canonical_adr_invalidated: {target}")]
+
+
+def classify_unindexed_target(to_p, etype, brain_root, repo_root,
+                              plugin_root=None):
+    """Classe do alvo que NAO esta no indice de arquivos (v1.84.0).
+
+    Ate a 1.7, "fora do indice" era sinonimo de `broken/artifact_not_found` —
+    e isso mistura tres coisas diferentes num unico veredito:
+
+      - `exists_unindexed`: o alvo EXISTE em disco e simplesmente nao entrou no
+        scan (nao e `.md`, ou vive fora do escopo varrido — `metadata.yaml` e o
+        caso canonico). Nao ha mtime/sha comparavel, entao nunca stale.
+      - `external`: alvo deliberadamente fora do escopo do Brain — um artefato
+        do proprio plugin, alvo de `consults_canonical`. A doc prometia "broken
+        se removido" e o motor devolvia valid incondicionalmente, sem sequer
+        usar o `plugin_root` que ja recebia; a classe torna a exclusao VISIVEL
+        em vez de silenciosa.
+      - `unverifiable`: nao foi possivel decidir (erro de stat, permissao).
+        Valid com a classe declarada — jamais broken por nao ter conseguido
+        olhar. Nao-medido e nao-existente sao coisas distintas.
+
+    Devolve None quando o alvo nao se encaixa em nenhuma (segue broken)."""
+    if etype == "consults_canonical":
+        return "external"
+    if not to_p or to_p.startswith("/") or ".." in to_p.split("/"):
+        return None
+    for root in (brain_root, repo_root):
+        if not root:
+            continue
+        # guarda anti-traversal com realpath DOS DOIS LADOS. Comparar o real do
+        # alvo contra o abspath da raiz falha em qualquer raiz que passe por um
+        # symlink (`/var` -> `/private/var` no macOS e o caso comum): o prefixo
+        # nunca casa, todo alvo e recusado, e o guard vira um `return None`
+        # incondicional que se parece com "nao existe".
+        root_real = os.path.realpath(root)
+        cand = os.path.join(os.path.abspath(root), to_p)
+        try:
+            real = os.path.realpath(cand)
+            if real != root_real and not real.startswith(root_real + os.sep):
+                continue
+            if os.path.isfile(cand):
+                return "exists_unindexed"
+        except OSError:
+            return "unverifiable"
+    return None
 
 
 def edges_from_consults_canonical(rel_path, fm, plugin_root):
@@ -2091,7 +2247,35 @@ def compute_edge_id(from_node_id, to_node_id, from_path, to_path, etype,
     return "edge-" + hashlib.sha256(basis.encode("utf-8")).hexdigest()[:12]
 
 
-def compute_status(edge, files_index, section_index, is_phase2_lens):
+def relevant_target_sha(edge, sha_index, slices):
+    """O sha do conteudo RELEVANTE do alvo (v1.84.0).
+
+    Com `target_section`: o sha da FATIA daquela secao. Sem secao (ou quando a
+    secao e um pseudo-slug de frontmatter, que nao tem fatia): o sha do arquivo
+    inteiro. Devolve None quando nao ha o que medir.
+
+    Este e o eixo do split: `semantic_drift` so pode ser afirmado quando existe
+    uma fatia para comparar. Sem fatia, o unico fato disponivel e "o arquivo
+    mudou" — e afirmar mais que isso seria inventar precisao."""
+    to_path = edge["to"]
+    file_sha = sha_index.get(to_path)
+    ts = edge.get("target_section")
+    if ts and slices:
+        slug = ts.lstrip("#")
+        sl = slices(to_path)
+        if slug in sl:
+            # COMPOSTA: fatia + arquivo, num unico valor carregado adiante como
+            # unidade. A linha de base do arquivo NAO pode vir da tabela
+            # `files` — ela e reescrita a cada rodada, esteja o edge stale ou
+            # nao, e o stale se curaria sozinho na rodada seguinte sem que nada
+            # tivesse sido lido.
+            return "%s:%s" % (sl[slug], file_sha or "")
+    return file_sha
+
+
+def compute_status(edge, files_index, section_index, is_phase2_lens,
+                   sha_index=None, slices=None, prev_target_sha=None,
+                   target_class=None):
     """§4 / edge-schema §Regras. Retorna (status, stale_reason, broken_cause).
 
     files_index: {path: mtime_iso}. section_index: {path: set(slugs)}.
@@ -2100,15 +2284,44 @@ def compute_status(edge, files_index, section_index, is_phase2_lens):
       - 'artifact_not_found': o arquivo `to` não existe;
       - 'section_not_found': o arquivo existe, mas a #seção apontada não
         resolve — SECTION-ANCHOR DRIFT (heading renomeado ou fragmentado).
-    None quando o edge não é broken."""
+    None quando o edge não é broken.
+
+    SEMANTICA DE STATUS 1.8 (v1.84.0). Ate a 1.7, `stale` nascia num unico
+    lugar comparando MTIME — de modo que um `touch` virava drift, e uma mudanca
+    NA secao ancorada era indistinguivel de uma mudanca em qualquer outro canto
+    do arquivo. Os seis consumidores de transicao tratavam todo `valid ->
+    stale` como um bloco `medium`. Agora a causa e computada:
+
+      - `semantic_drift`  — a FATIA da secao ancorada mudou. E o caso que
+        realmente exige reler o trecho antes de seguir.
+      - `content_changed` — o arquivo mudou fora da secao ancorada, ou nao ha
+        secao, ou nao ha linha de base para comparar.
+      - (nenhum)          — apenas o mtime mudou e o conteudo relevante NAO:
+        `touch` deixa de ser drift. E a promessa de supressao de mudanca
+        cosmetica que a §14.6 do protocolo de ancoras carregava como
+        nao-implementada.
+
+    `prev_target_sha` e a linha de base: o sha capturado quando este edge
+    computou `valid`, CARREGADO ADIANTE enquanto ele estiver stale/broken (sem
+    o carry-forward, a segunda rodada compararia o alvo com ele mesmo e o stale
+    se curaria sozinho). Linha de base ausente degrada para `content_changed`,
+    NUNCA para `semantic_drift`: afirmar que a secao mudou exige ter visto a
+    secao antes."""
     to_path = edge["to"]
     from_path = edge["from"]
     etype = edge["type"]
     target_section = edge.get("target_section")
+    sha_index = sha_index or {}
 
     # consults_canonical / plugin_core: valid se o arquivo to existe (checado
     # pelo caller via plugin_root); aqui tratamos como valido por padrao.
     if etype == "consults_canonical":
+        return ("valid", None, None)
+
+    # v1.84.0 — alvo fora do indice mas EXISTENTE no disco (ou fora de escopo,
+    # ou nao verificavel). Nao ha mtime nem sha para comparar, entao nunca
+    # stale: a classe carrega a informacao que o status sozinho perderia.
+    if target_class:
         return ("valid", None, None)
 
     if to_path not in files_index:
@@ -2127,10 +2340,44 @@ def compute_status(edge, files_index, section_index, is_phase2_lens):
 
     mtime_to = files_index.get(to_path)
     mtime_from = files_index.get(from_path)
-    if mtime_to and mtime_from and mtime_to > mtime_from:
-        reason = "phase2_reprocessing" if is_phase2_lens else None
-        return ("stale", reason, None)
-    return ("valid", None, None)
+    if not (mtime_to and mtime_from and mtime_to > mtime_from):
+        return ("valid", None, None)
+
+    cur = relevant_target_sha(edge, sha_index, slices)
+    has_slice = bool(
+        target_section and slices
+        and target_section.lstrip("#") in slices(to_path))
+
+    if prev_target_sha is None:
+        reason = "content_changed"
+    elif has_slice:
+        if ":" not in prev_target_sha:
+            # linha de base gravada quando este alvo ainda nao tinha a fatia
+            # (heading criado depois). Nao da para afirmar nada sobre a secao.
+            reason = "content_changed"
+        else:
+            base_slice, _, base_file = prev_target_sha.partition(":")
+            cur_slice, _, cur_file = (cur or "").partition(":")
+            if cur_slice != base_slice:
+                reason = "semantic_drift"
+            elif base_file and cur_file == base_file:
+                return ("valid", None, None)     # touch puro
+            else:
+                # a fatia esta intacta e o ARQUIVO mudou: a mudanca foi fora da
+                # secao ancorada. Menos grave que semantic_drift, e ainda assim
+                # drift — quem ancorou uma secao pode depender do entorno.
+                reason = "content_changed"
+    elif cur is not None and cur == prev_target_sha:
+        return ("valid", None, None)             # touch puro, sem secao
+    else:
+        reason = "content_changed"
+
+    # Phase 2 tem precedencia sobre content/semantic — mas NAO sobre o touch
+    # (que ja retornou valid acima). Ate a 1.7, ate um `touch` numa lente
+    # elegivel virava `phase2_reprocessing`.
+    if is_phase2_lens:
+        reason = "phase2_reprocessing"
+    return ("stale", reason, None)
 
 
 def is_phase2_target(to_path):
@@ -2211,9 +2458,11 @@ def emit_edges_yaml(con, header):
 
     Campos projetados: id, from, to, from_node_id, to_node_id, type,
     source_section, target_section, bidirectional_pair, created_at,
-    last_verified_at, status, evidence.{discovered_in,discovery_kind},
-    metadata.{track,branch_slug}. raw_snippet/notes/stale_history NAO
-    projetados (vivem so no .db — v1.34.0)."""
+    last_verified_at, status, stale_reason (v1.84.0), target_class (v1.84.0),
+    evidence.{discovered_in,discovery_kind}, metadata.{track,branch_slug}.
+    raw_snippet/notes/stale_history/target_content_sha NAO projetados (vivem so
+    no .db — v1.34.0; o sha e insumo de comparacao entre rodadas, nao dado de
+    consulta)."""
     lines = ["---"]
     lines += _emit_header_lines(header, kind="edges")
     lines.append("---")
@@ -2222,10 +2471,11 @@ def emit_edges_yaml(con, header):
     rows = con.execute(
         "SELECT id, from_path, to_path, from_node_id, to_node_id, type, "
         "source_section, target_section, bidirectional_pair, created_at, "
-        "last_verified_at, status, discovery_kind, discovered_in, track, "
+        "last_verified_at, status, stale_reason, target_class, "
+        "discovery_kind, discovered_in, track, "
         "branch_slug FROM edges ORDER BY id").fetchall()
     for r in rows:
-        (eid, frm, to, fn, tn, etype, ss, ts, bp, ca, lv, st, dk, di,
+        (eid, frm, to, fn, tn, etype, ss, ts, bp, ca, lv, st, sr, tc, dk, di,
          tr, bs) = r
         lines.append(f"  - id: {yaml_scalar(eid)}")
         lines.append(f"    from: {yaml_scalar(frm)}")
@@ -2239,6 +2489,12 @@ def emit_edges_yaml(con, header):
         lines.append(f"    created_at: {yaml_scalar(ca)}")
         lines.append(f"    last_verified_at: {yaml_scalar(lv)}")
         lines.append(f"    status: {yaml_scalar(st)}")
+        # v1.84.0 — `stale_reason` e `target_class` sao PROJETADOS (os ~50
+        # consumidores graph-first leem os YAMLs, nao o `.db`). O
+        # `target_content_sha` fica `.db`-only: e insumo de comparacao entre
+        # rodadas, nao informacao para quem consulta o grafo.
+        lines.append(f"    stale_reason: {yaml_scalar(sr)}")
+        lines.append(f"    target_class: {yaml_scalar(tc)}")
         lines.append("    evidence:")
         lines.append(f"      discovered_in: {yaml_scalar(di)}")
         lines.append(f"      discovery_kind: {yaml_scalar(dk)}")
@@ -2838,14 +3094,16 @@ def upsert_all(con, files, nodes, edges, cohesive_sets, snapshot, meta,
         cur.execute(
             "INSERT INTO edges(id,from_path,to_path,from_node_id,to_node_id,"
             "type,source_section,target_section,bidirectional_pair,created_at,"
-            "last_verified_at,status,stale_reason,broken_cause,discovery_kind,"
+            "last_verified_at,status,stale_reason,broken_cause,"
+            "target_content_sha,target_class,discovery_kind,"
             "discovered_in,track,branch_slug) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (e["id"], e["from"], e["to"], e.get("from_node_id"),
              e.get("to_node_id"), e["type"], e.get("source_section"),
              e.get("target_section"), e.get("bidirectional_pair"),
              e["created_at"], e["last_verified_at"], e["status"],
              e.get("stale_reason"), e.get("broken_cause"),
+             e.get("target_content_sha"), e.get("target_class"),
              e["discovery_kind"], e["discovered_in"],
              e.get("track", "trunk"), e.get("branch_slug")))
         if e.get("raw_snippet") or e.get("notes"):
@@ -2955,7 +3213,8 @@ def load_prev_graph(prev_db_path):
     node_index (para renames), stale_history por edge id, e o `schema_version`
     do meta (v1.71.0 — insumo da deteccao de downgrade). Vazio se ausente."""
     prev = {"created_at": {}, "status": {}, "node_index": {},
-            "stale_history": {}, "run_id": None, "schema_version": None}
+            "stale_history": {}, "run_id": None, "schema_version": None,
+            "target_sha": {}, "files_sha": {}}
     if not os.path.exists(prev_db_path):
         return prev
     try:
@@ -2989,6 +3248,29 @@ def load_prev_graph(prev_db_path):
             prev["schema_version"] = r[0]
     except sqlite3.Error:
         pass
+    # v1.84.0 — SELECTs SEPARADOS e tolerantes, deliberadamente FORA do try
+    # acima. Se `target_content_sha` entrasse no SELECT principal, um `.db` em
+    # schema 1.7 levantaria OperationalError na PRIMEIRA query e engoliria
+    # `created_at`, `status` e — pior — o proprio `schema_version`, que e o
+    # gatilho do upgrade: o caminho de upgrade nunca dispararia, e o banco
+    # antigo sobreviveria indefinidamente sem as colunas novas.
+    try:
+        try:
+            for eid, tsha in con.execute(
+                    "SELECT id, target_content_sha FROM edges"):
+                if tsha:
+                    prev["target_sha"][eid] = tsha
+        except sqlite3.Error:
+            pass   # schema < 1.8: sem linha de base, degrada declarado
+        # `files` tambem entra aqui (e nao so via load_prev_files_from_prev)
+        # porque aquele leitor roda DEPOIS da possivel delecao do `.db` pelo
+        # upgrade de schema — nele, a linha de base de arquivo desapareceria
+        # exatamente na rodada em que a semantica nova estreia.
+        try:
+            for path, sha in con.execute("SELECT path, sha256 FROM files"):
+                prev["files_sha"][path] = sha
+        except sqlite3.Error:
+            pass
     finally:
         con.close()
     return prev
@@ -3053,8 +3335,15 @@ def compute_transitions(edges, prev_status, run_id, prev_run_id, now):
         out.append({"run_id": run_id, "edge_id": e["id"], "kind": kind,
                     "transition": trans, "previous_status": old,
                     "previous_run_id": prev_run_id,
+                    # v1.84.0 — a causa passa a acompanhar TAMBEM o stale.
+                    # A projecao ja emitia `cause` condicional para os 3 kinds
+                    # desde a v1.67.0; so o motor nunca a preenchia fora de
+                    # broken, e os 6 consumidores de transicao tratavam todo
+                    # `valid -> stale` como um bloco unico `medium`.
                     "cause": (e.get("broken_cause")
-                              if e["status"] == "broken" else None),
+                              if e["status"] == "broken"
+                              else e.get("stale_reason")
+                              if e["status"] == "stale" else None),
                     "detected_at": now})
     return out
 
@@ -3182,11 +3471,50 @@ def rebuild(brain_root, apply, self_check):
                            "prefixo `{NNN}-` (_core/BRANCH_FOLDER_NAMING.md); "
                            "artefato tratado como trunk. Rode /migrate-project."})
 
+    # --- v1.84.0: wave_counter_drift (TRUNK-ONLY, warning-only) ---
+    # `waves_completed[]` so tem escritor que ADICIONA: nenhum dos caminhos de
+    # reabertura de onda a decrementa, entao uma onda remodelada continua
+    # declarada como concluida. Aqui o registro e conferido contra o DISCO —
+    # ondas com `modeling/wave-N/lens-*.md` varridas nesta rodada — sem um unico
+    # IO extra (o `scanned` ja esta em memoria).
+    #
+    # WARNING-ONLY nesta versao (precedente: `leaked_*`): o detector estreia
+    # sem finding para nao transformar divida pre-existente em bloqueio na
+    # primeira rodada pos-upgrade. TRUNK-ONLY: a pasta de branch e ESPARSA por
+    # doutrina — comparar diretorios de branch contra a lista dela fabricaria
+    # drift a cada onda herdada do trunk.
+    waves_declared = set(meta.get("trunk_waves_completed") or ())
+    if waves_declared:
+        waves_on_disk = set()
+        for rel in scanned:
+            wm = re.match(r"^modeling/wave-(\d+)/lens-\d", rel)
+            if wm:
+                waves_on_disk.add(int(wm.group(1)))
+        # Uma onda declarada concluida SEM nenhuma lente no disco e o sinal
+        # forte: ou a lista nunca foi corrigida apos a reabertura, ou a onda
+        # nunca foi modelada. O inverso (lente no disco sem declaracao) NAO e
+        # drift — e simplesmente uma onda em andamento.
+        ghost = sorted(w for w in waves_declared if w not in waves_on_disk)
+        if ghost:
+            warnings.append({
+                "path": "metadata.yaml",
+                "warning": "wave_counter_drift: tracks.trunk.waves_completed "
+                           "declara a(s) onda(s) " + ", ".join(map(str, ghost))
+                           + " como concluida(s), e nao ha `modeling/wave-N/"
+                           "lens-*.md` no disco para ela(s). O unico escritor "
+                           "documentado da lista ADICIONA; nenhum caminho de "
+                           "reabertura a decrementa. Warning-only nesta versao."})
+
     prev_files = load_prev_files_from_prev(prev, db_path)
     changes = classify_changes(scanned, prev_files)
 
     # --- files_index (mtime) para status: todos os arquivos varridos ---
     files_index = {p: scanned[p][0] for p in scanned}
+    # v1.84.0 — sha do arquivo e provedor LAZY de fatia de secao: o insumo do
+    # split content_changed x semantic_drift. O sha ja vivia na tabela `files`
+    # e NUNCA alimentava o status.
+    sha_index = {p: scanned[p][1] for p in scanned}
+    section_slices = make_slice_provider(body_by_path)
 
     # --- A1: descoberta de core/ canonizado (pointed_from_briefing: true) ---
     # Roda ANTES da resolucao de node_ids para o node core: existir quando os
@@ -3347,9 +3675,32 @@ def rebuild(brain_root, apply, self_check):
         e["_legacy_id"] = compute_edge_id(
             e["from_node_id"], e["to_node_id"], from_p, to_p, e["type"],
             e["source_section"], None, legacy=True)
-        st, reason, bcause = compute_status(e, files_index, section_index,
-                                             is_phase2_target(to_p))
+        # v1.84.0 — classe do alvo fora do indice (stat), ANTES do status:
+        # "nao esta no indice" deixa de ser sinonimo de "nao existe".
+        tclass = None
+        if to_p not in files_index:
+            tclass = classify_unindexed_target(
+                to_p, e["type"], brain_root, repo_root, plugin_root)
+        e["target_class"] = tclass
+        # linha de base: o sha do conteudo relevante na ultima vez que este edge
+        # esteve valid. `_legacy_id` cobre a heranca one-shot da v1.77.0.
+        base_sha = (prev["target_sha"].get(e["id"])
+                    or prev["target_sha"].get(e["_legacy_id"]))
+        st, reason, bcause = compute_status(
+            e, files_index, section_index, is_phase2_target(to_p),
+            sha_index=sha_index, slices=section_slices,
+            prev_target_sha=base_sha, target_class=tclass)
         e["status"], e["stale_reason"], e["broken_cause"] = st, reason, bcause
+        # CARRY-FORWARD da linha de base (v1.84.0). Capturar o sha corrente
+        # quando `valid`; PRESERVAR o anterior enquanto stale/broken. Sem isto,
+        # a rodada seguinte compararia o alvo com ele mesmo e o stale se curaria
+        # sozinho sem que nada tivesse sido lido — e a idempotencia byte-a-byte
+        # do snapshot quebraria (rodada N+1 diferente da N sem mudanca alguma).
+        if st == "valid" and not tclass:
+            e["target_content_sha"] = relevant_target_sha(
+                e, sha_index, section_slices)
+        else:
+            e["target_content_sha"] = base_sha
         # v1.69.0 — os edges empirical_anchor/_reverse ja chegam com
         # track/branch_slug DERIVADOS por-anchor (Canonize 360). Nunca
         # sobrescreve o derivado.
@@ -4465,8 +4816,15 @@ def _self_test_branch_track(scenario):
 def _self_test_transitions(scenario):
     """Sub-cenario A2 — prova uma transição de status NAO-VAZIA entre dois
     rebuilds: ancora task-a/task-b num mtime antigo (depends_on task-a->task-b
-    VALID), depois torna o alvo (task-b) mais novo (valid -> stale) e assere que
-    stale_transitions[] é EMITIDO não-vazio (projetado da tabela transitions).
+    VALID), depois MUDA O CONTEUDO do alvo (task-b) e o torna mais novo
+    (valid -> stale), e assere que stale_transitions[] é EMITIDO não-vazio
+    (projetado da tabela transitions) COM a causa `content_changed`.
+
+    v1.84.0 — ate a 1.7 este grupo mutava APENAS o mtime, e isso bastava para
+    produzir stale. Sob a semantica nova, mtime sozinho e `touch` e o edge
+    permanece VALID: o cenario antigo passaria a nao provar nada. A correcao e
+    o proprio teste da mudanca de semantica — e o assert de `cause` garante que
+    a transicao carrega a causa, o que ate a 1.7 so acontecia em broken.
     Determinismo: a transição em si é volátil (per-run) — só a EMISSAO é
     asserida. Devolve (ok, mensagem)."""
     import shutil
@@ -4484,7 +4842,9 @@ def _self_test_transitions(scenario):
         os.utime(task_a, (1_000_000_000, 1_000_000_000))
         os.utime(task_b, (1_000_000_000, 1_000_000_000))
         rebuild(brain_root, apply=True, self_check=False)
-        # alvo (task-b) fica mais novo -> task-a->task-b vira STALE no run 2
+        # alvo (task-b) MUDA DE CONTEUDO e fica mais novo -> STALE no run 2
+        with open(task_b, "a", encoding="utf-8") as f:
+            f.write("\n\nParagrafo acrescentado pelo self-test (f).\n")
         os.utime(task_b, (2_000_000_000, 2_000_000_000))
         rebuild(brain_root, apply=True, self_check=False)
         idx = _read_file(os.path.join(brain_root, "_graph", "index.yaml"))
@@ -4493,7 +4853,338 @@ def _self_test_transitions(scenario):
             return False, "stale_transitions vazio apos mudanca de status:\n" + st
         if "sdd/tasks/task-b.md" not in st:
             return False, "stale_transitions sem o edge task-a->task-b:\n" + st
+        # v1.84.0 — a transicao carrega a CAUSA (ate a 1.7, `cause` so vinha em
+        # broken; todo `valid -> stale` chegava aos 6 consumidores sem causa).
+        if "content_changed" not in st:
+            return False, ("stale_transitions sem cause: content_changed "
+                           "(a causa nao chegou a transicao):\n" + st)
         return True, st
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _edge_block(edges_yaml, frm, to, section=None):
+    """Bloco de um edge no edges.yaml projetado, como dict de campos simples.
+
+    Helper dos grupos (u)-(z): evita depender de PyYAML no self-test."""
+    blocks = re.split(r"(?m)^  - id:", edges_yaml)
+    for b in blocks[1:]:
+        fields = dict(re.findall(r"(?m)^\s{4}(\w+):\s*(.*?)\s*$", b))
+        f = (fields.get("from") or "").strip('"')
+        tt = (fields.get("to") or "").strip('"')
+        sec = (fields.get("target_section") or "").strip('"')
+        if f == frm and tt == to:
+            if section is None or sec == section:
+                return {k: v.strip('"') for k, v in fields.items()}
+    return None
+
+
+def _write(path, text):
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+_OLD_T = (1_000_000_000, 1_000_000_000)
+
+
+def _touch_all(brain_root, when=_OLD_T):
+    """Ancora TODO .md do Brain no mesmo mtime — mtime de checkout nao e
+    deterministico, e um edge so envelhece quando `to` e mais novo que `from`."""
+    for root, _dirs, files in os.walk(brain_root):
+        for fn in files:
+            if fn.endswith(".md") or fn.endswith(".yaml"):
+                try:
+                    os.utime(os.path.join(root, fn), when)
+                except OSError:
+                    pass
+
+
+def _self_test_target_class_and_waves(scenario):
+    """Grupos (y)(z) — colisao de slug, target_class e wave_counter_drift.
+
+    (y) dois headings com o MESMO texto: a fatia e a CONCATENACAO das
+        ocorrencias em ordem de documento, entao editar a SEGUNDA tambem
+        produz `semantic_drift` (se a fatia pegasse so a primeira, a segunda
+        seria um ponto cego).
+    (z) alvo fora do indice mas EXISTENTE (`metadata.yaml`) -> valid com
+        `target_class: exists_unindexed`. Contraprova: alvo inexistente
+        continua BROKEN — sem ela, o teste passaria com um motor que devolvesse
+        valid para tudo. Mais o `wave_counter_drift` trunk-only.
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-tc-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        if not brain_root:
+            return False, "brain root nao encontrado no sub-cenario (y)(z)"
+        gdir = os.path.join(brain_root, "_graph")
+        tasks = os.path.join(brain_root, "sdd", "tasks")
+
+        # --- (y) colisao de slug ---
+        dup_tgt = os.path.join(tasks, "09-dup-target.md")
+        dup_src = os.path.join(tasks, "10-dup-source.md")
+        dup_body = ("---\nid: task-dup-target\nstatus: pending\n---\n\n"
+                    "# Dup Target (fixture)\n\n"
+                    "## Regra\n\nPrimeira ocorrencia: limite de 10.\n\n"
+                    "## Meio\n\nTexto entre as duas.\n\n"
+                    "## Regra\n\nSegunda ocorrencia: limite de 20.\n")
+        _write(dup_tgt, dup_body)
+        _write(dup_src, "---\nid: task-dup-source\nstatus: pending\n"
+                        "manual_edges:\n"
+                        "  - to: sdd/tasks/09-dup-target.md#regra\n"
+                        "    type: depends_on\n"
+                        "    rationale: \"fixture (y) — ancora ambigua\"\n"
+                        "---\n\n# Dup Source (fixture)\n\nAncora ambigua.\n")
+
+        # --- (z) alvo existente-mas-nao-indexado + alvo inexistente ---
+        cls_src = os.path.join(tasks, "11-class-source.md")
+        _write(cls_src, "---\nid: task-class-source\nstatus: pending\n"
+                        "manual_edges:\n"
+                        "  - to: metadata.yaml\n"
+                        "    type: depends_on\n"
+                        "    rationale: \"fixture (z) — existe, nao indexado\"\n"
+                        "  - to: sdd/tasks/nao-existe.md\n"
+                        "    type: depends_on\n"
+                        "    rationale: \"fixture (z) — contraprova: broken\"\n"
+                        "---\n\n# Class Source (fixture)\n\nDuas classes.\n")
+
+        # --- wave_counter_drift: declara 2 e 3; so a wave-2 existe no disco ---
+        mpath = os.path.join(brain_root, "metadata.yaml")
+        mtext = _read_file(mpath)
+        _write(mpath, mtext + "\ntracks:\n  trunk:\n"
+                              "    waves_completed: [2, 3]\n"
+                              "    sdd_progress:\n"
+                              "      deliveries_spec: 0\n"
+                              "      deliveries_planned: 0\n"
+                              "      deliveries_implemented: 0\n")
+
+        _touch_all(brain_root)
+        rep1, _g1, _a1 = rebuild(brain_root, apply=True, self_check=False)
+        y1 = _read_file(os.path.join(gdir, "edges.yaml"))
+
+        ez = _edge_block(y1, "sdd/tasks/11-class-source.md", "metadata.yaml")
+        if not ez:
+            return False, "(z) edge para metadata.yaml ausente do snapshot"
+        if ez.get("target_class") != "exists_unindexed":
+            return False, ("(z) alvo existente fora do indice tem de ganhar "
+                           f"target_class exists_unindexed: {ez}")
+        if ez.get("status") != "valid":
+            return False, f"(z) alvo exists_unindexed nao pode ser broken: {ez}"
+        eb = _edge_block(y1, "sdd/tasks/11-class-source.md",
+                         "sdd/tasks/nao-existe.md")
+        if not eb or eb.get("status") != "broken":
+            return False, ("(z) CONTRAPROVA falhou: alvo inexistente tem de "
+                           f"continuar broken, senao (z) e vacuo: {eb}")
+
+        wmsgs = [w["warning"] for w in
+                 (rep1.get("gate") or {}).get("frontmatter_warnings", [])
+                 if w["warning"].startswith("wave_counter_drift")]
+        if not wmsgs:
+            return False, ("(z) wave_counter_drift nao emitido para a onda 3 "
+                           "declarada concluida e ausente do disco")
+        wblock = wmsgs[0]
+        decl = re.search(r"onda\(s\) ([0-9, ]+) como", wblock)
+        acusadas = {int(x) for x in re.findall(r"\d+", decl.group(1))} if decl \
+            else set()
+        if 3 not in acusadas:
+            return False, f"(z) wave_counter_drift sem a onda 3: {wblock}"
+        # contraprova: a onda 2 EXISTE no disco (modeling/wave-2/lens-01) e nao
+        # pode ser acusada — senao o detector acusaria toda onda declarada, e
+        # passaria por um motor que so lesse a lista e ignorasse o disco.
+        if 2 in acusadas:
+            return False, ("(z) CONTRAPROVA falhou: a onda 2 tem lente no disco "
+                           f"e foi acusada assim mesmo: {wblock}")
+
+        # (y) editar a SEGUNDA ocorrencia do heading colidido -> semantic_drift
+        _write(dup_tgt, dup_body.replace("Segunda ocorrencia: limite de 20.",
+                                         "Segunda ocorrencia: limite de 35."))
+        os.utime(dup_tgt, (2_000_000_500, 2_000_000_500))
+        rebuild(brain_root, apply=True, self_check=False)
+        y2 = _read_file(os.path.join(gdir, "edges.yaml"))
+        ey = _edge_block(y2, "sdd/tasks/10-dup-source.md",
+                         "sdd/tasks/09-dup-target.md", "#regra")
+        if not ey or ey.get("stale_reason") != "semantic_drift":
+            return False, ("(y) slug colidido: a fatia tem de cobrir TODAS as "
+                           "ocorrencias — editar a segunda deu "
+                           f"{ey and ey.get('stale_reason')!r}: {ey}")
+        return True, "y/z ok"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _self_test_status_semantics(scenario):
+    """Grupos (u)(v)(w)(x) — semantica de status 1.8 (v1.84.0).
+
+    (u) touch puro (so mtime) -> VALID  [na 1.7 era stale]
+        contraprova: mudanca de conteudo no MESMO edge -> stale/content_changed
+    (v) mudanca FORA da secao ancorada -> content_changed, e uma rodada no-op
+        MANTEM o stale (mata o overwrite-on-stale da linha de base)
+    (w) mudanca DENTRO da secao ancorada -> semantic_drift
+    (x) sem linha de base -> content_changed, NUNCA semantic_drift; e um `.db`
+        em schema 1.7 e lido sem envenenar o SELECT principal
+
+    Os artefatos extras sao criados na COPIA temporaria, nunca na fixture
+    compartilhada: acrescentar arquivos permanentes mudaria as contagens que os
+    grupos (c)/(h)/(q) asserem."""
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-st-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        if not brain_root:
+            return False, "brain root nao encontrado no sub-cenario de status"
+        gdir = os.path.join(brain_root, "_graph")
+        tasks = os.path.join(brain_root, "sdd", "tasks")
+        task_a = os.path.join(tasks, "task-a.md")
+        task_b = os.path.join(tasks, "task-b.md")
+        src = os.path.join(tasks, "task-sec-src.md")
+        tgt = os.path.join(tasks, "task-sec-tgt.md")
+        _write(src, "---\nid: task-sec-src\nstatus: pending\nmanual_edges:\n"
+                    "  - to: sdd/tasks/task-sec-tgt.md#regra-de-preco\n"
+                    "    type: depends_on\n"
+                    "    rationale: \"fixture (v)(w) — ancora com secao\"\n"
+                    "---\n\n# Task Sec Src (fixture)\n\nAncora a secao.\n")
+        tgt_body = ("---\nid: task-sec-tgt\nstatus: pending\n---\n\n"
+                    "# Task Sec Tgt (fixture)\n\n"
+                    "## Regra de preco\n\nO preco base vale por 30 dias.\n\n"
+                    "## Outra secao\n\nConteudo fora da secao ancorada.\n")
+        _write(tgt, tgt_body)
+
+        _touch_all(brain_root)
+        rebuild(brain_root, apply=True, self_check=False)
+        y0 = _read_file(os.path.join(gdir, "edges.yaml"))
+        e0 = _edge_block(y0, "sdd/tasks/task-sec-src.md",
+                         "sdd/tasks/task-sec-tgt.md", "#regra-de-preco")
+        if not e0 or e0.get("status") != "valid":
+            return False, f"(v/w) edge com secao nao nasceu valid: {e0}"
+
+        # --- (u-bis) touch PURO num edge COM SECAO -> valid ---
+        #     Cobre o ramo de touch da linha de base COMPOSTA (fatia+arquivo),
+        #     que e um caminho distinto do edge sem secao testado logo abaixo.
+        #     Sem este assert, remover o ramo `cur_file == base_file` passa
+        #     despercebido (mutante M1 sobreviveu ate esta assercao existir).
+        os.utime(tgt, (1_500_000_000, 1_500_000_000))
+        rebuild(brain_root, apply=True, self_check=False)
+        yub = _read_file(os.path.join(gdir, "edges.yaml"))
+        eub = _edge_block(yub, "sdd/tasks/task-sec-src.md",
+                          "sdd/tasks/task-sec-tgt.md", "#regra-de-preco")
+        if not eub or eub.get("status") != "valid":
+            return False, ("(u) touch puro num edge COM secao deveria manter "
+                           f"VALID (fatia e arquivo intactos): {eub}")
+
+        # --- (u) touch PURO: so mtime, conteudo identico -> valid ---
+        os.utime(task_b, (2_000_000_000, 2_000_000_000))
+        rebuild(brain_root, apply=True, self_check=False)
+        yu = _read_file(os.path.join(gdir, "edges.yaml"))
+        eu = _edge_block(yu, "sdd/tasks/task-a.md", "sdd/tasks/task-b.md")
+        if not eu:
+            return False, "(u) edge task-a->task-b ausente do snapshot"
+        if eu.get("status") != "valid":
+            return False, ("(u) touch puro deveria manter VALID (na 1.7 virava "
+                           f"stale por mtime): {eu}")
+        # contraprova do (u): o MESMO edge, agora com mudanca de conteudo
+        with open(task_b, "a", encoding="utf-8") as fh:
+            fh.write("\nLinha nova (contraprova do grupo u).\n")
+        os.utime(task_b, (2_000_000_100, 2_000_000_100))
+        rebuild(brain_root, apply=True, self_check=False)
+        yu2 = _read_file(os.path.join(gdir, "edges.yaml"))
+        eu2 = _edge_block(yu2, "sdd/tasks/task-a.md", "sdd/tasks/task-b.md")
+        if not eu2 or eu2.get("status") != "stale":
+            return False, ("(u) CONTRAPROVA falhou: mudanca de conteudo tem de "
+                           f"produzir stale, senao o teste (u) e vacuo: {eu2}")
+        if eu2.get("stale_reason") != "content_changed":
+            return False, f"(u) contraprova com stale_reason errado: {eu2}"
+
+        # --- (w) mudanca DENTRO da secao ancorada -> semantic_drift ---
+        _write(tgt, tgt_body.replace("O preco base vale por 30 dias.",
+                                     "O preco base vale por 45 dias."))
+        os.utime(tgt, (2_000_000_200, 2_000_000_200))
+        rebuild(brain_root, apply=True, self_check=False)
+        yw = _read_file(os.path.join(gdir, "edges.yaml"))
+        ew = _edge_block(yw, "sdd/tasks/task-sec-src.md",
+                         "sdd/tasks/task-sec-tgt.md", "#regra-de-preco")
+        if not ew or ew.get("stale_reason") != "semantic_drift":
+            return False, ("(w) mudanca NA secao ancorada tem de dar "
+                           f"semantic_drift: {ew}")
+
+        # --- (v) mudanca FORA da secao ancorada -> content_changed ---
+        #     (reancorando: o edge volta a valid antes do proximo cenario)
+        _touch_all(brain_root)
+        rebuild(brain_root, apply=True, self_check=False)
+        base = _read_file(os.path.join(gdir, "edges.yaml"))
+        eb = _edge_block(base, "sdd/tasks/task-sec-src.md",
+                         "sdd/tasks/task-sec-tgt.md", "#regra-de-preco")
+        if not eb or eb.get("status") != "valid":
+            return False, f"(v) preparo falhou — edge nao voltou a valid: {eb}"
+        cur = _read_file(tgt)
+        _write(tgt, cur.replace("Conteudo fora da secao ancorada.",
+                                "Conteudo fora da secao ancorada, editado."))
+        os.utime(tgt, (2_000_000_300, 2_000_000_300))
+        rebuild(brain_root, apply=True, self_check=False)
+        yv = _read_file(os.path.join(gdir, "edges.yaml"))
+        ev = _edge_block(yv, "sdd/tasks/task-sec-src.md",
+                         "sdd/tasks/task-sec-tgt.md", "#regra-de-preco")
+        if not ev or ev.get("stale_reason") != "content_changed":
+            return False, ("(v) mudanca FORA da secao tem de dar "
+                           f"content_changed, nunca semantic_drift: {ev}")
+
+        # --- (v-bis) rodada NO-OP mantem o stale (mata o overwrite-on-stale) ---
+        rebuild(brain_root, apply=True, self_check=False)
+        yv2 = _read_file(os.path.join(gdir, "edges.yaml"))
+        ev2 = _edge_block(yv2, "sdd/tasks/task-sec-src.md",
+                          "sdd/tasks/task-sec-tgt.md", "#regra-de-preco")
+        if not ev2 or ev2.get("status") != "stale":
+            return False, ("(v) rodada no-op CUROU o stale sozinha — a linha de "
+                           "base foi sobrescrita enquanto o edge estava stale, "
+                           f"e nada foi lido: {ev2}")
+
+        # --- (x) sem linha de base -> content_changed, nunca semantic_drift ---
+        for suffix in ("", "-wal", "-shm"):
+            dbp = os.path.join(gdir, "brain.db") + suffix
+            if os.path.exists(dbp):
+                os.remove(dbp)
+        os.utime(tgt, (2_000_000_400, 2_000_000_400))
+        rebuild(brain_root, apply=True, self_check=False)
+        yx = _read_file(os.path.join(gdir, "edges.yaml"))
+        ex = _edge_block(yx, "sdd/tasks/task-sec-src.md",
+                         "sdd/tasks/task-sec-tgt.md", "#regra-de-preco")
+        if ex and ex.get("stale_reason") == "semantic_drift":
+            return False, ("(x) sem linha de base NAO se pode afirmar que a "
+                           "secao mudou — degradacao tem de ser "
+                           f"content_changed: {ex}")
+
+        # --- (x-bis) `.db` em schema 1.7 e lido sem envenenar o SELECT ---
+        mini = os.path.join(tmp, "mini-1.7.db")
+        con = sqlite3.connect(mini)
+        con.execute("CREATE TABLE edges (id TEXT PRIMARY KEY, created_at TEXT,"
+                    " status TEXT)")            # SEM target_content_sha
+        con.execute("INSERT INTO edges VALUES('e1','2020-01-01','valid')")
+        con.execute("CREATE TABLE nodes (node_id TEXT, current_path TEXT)")
+        con.execute("CREATE TABLE node_previous_paths (node_id TEXT, path TEXT,"
+                    " ord INTEGER)")
+        con.execute("CREATE TABLE edge_stale_history (edge_id TEXT)")
+        con.execute("CREATE TABLE files (path TEXT, sha256 TEXT, mtime TEXT)")
+        con.execute("INSERT INTO files VALUES('a.md','deadbeef','2020-01-01')")
+        con.execute("CREATE TABLE meta (k TEXT, v TEXT)")
+        con.execute("INSERT INTO meta VALUES('schema_version','1.7')")
+        con.commit(); con.close()
+        pv = load_prev_graph(mini)
+        if pv.get("schema_version") != "1.7":
+            return False, ("(x) `.db` 1.7: schema_version foi ENGOLIDO — o "
+                           "SELECT de target_content_sha envenenou o principal, "
+                           "e sem schema_version o upgrade nunca dispara")
+        if pv["status"].get("e1") != "valid" or not pv["created_at"]:
+            return False, "(x) `.db` 1.7: created_at/status perdidos no SELECT"
+        if pv["files_sha"].get("a.md") != "deadbeef":
+            return False, ("(x) `.db` 1.7: linha de base de arquivo nao "
+                           "sobreviveu (ela precisa vir daqui, porque o leitor "
+                           "de `files` roda DEPOIS da delecao do .db)")
+        return True, "u/v/w/x ok"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -4704,6 +5395,18 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
             return 1
 
+        # (u)(v)(w)(x) v1.84.0 — semantica de status 1.8
+        ok_st, msg_st = _self_test_status_semantics(scenario)
+        if not ok_st:
+            sys.stderr.write("[self-test] FALHA " + msg_st + "\n")
+            return 1
+
+        # (y)(z) v1.84.0 — colisao de slug, target_class e wave_counter_drift
+        ok_tc, msg_tc = _self_test_target_class_and_waves(scenario)
+        if not ok_tc:
+            sys.stderr.write("[self-test] FALHA " + msg_tc + "\n")
+            return 1
+
         # (i) v1.67.0 — SECTION-ANCHOR DRIFT: cura determinística proposta
         ok_sa, msg_sa = _self_test_section_anchor(scenario)
         if not ok_sa:
@@ -4892,7 +5595,19 @@ def _self_test():
             "(s) target_section na IDENTIDADE — duas ancoras para o mesmo "
             "destino, uma com secao e uma sem, produzem 2 edges; "
             "(t) recusa sem racional normaliza para aberto, e o edge nao "
-            "envelhece por mtime.\n")
+            "envelhece por mtime; "
+            "(u) touch puro NAO e drift (com e sem secao), e a contraprova de "
+            "conteudo produz stale/content_changed; "
+            "(v) mudanca FORA da secao ancorada e content_changed, e a rodada "
+            "no-op MANTEM o stale (carry-forward da linha de base); "
+            "(w) mudanca NA secao ancorada e semantic_drift; "
+            "(x) sem linha de base degrada para content_changed, nunca "
+            "semantic_drift, e um `.db` 1.7 e lido sem envenenar o SELECT "
+            "principal (schema_version sobrevive — e o gatilho do upgrade); "
+            "(y) slug colidido: a fatia cobre TODAS as ocorrencias; "
+            "(z) alvo existente-mas-nao-indexado vira exists_unindexed (o "
+            "inexistente continua broken) + wave_counter_drift acusa a onda "
+            "declarada e ausente do disco, nunca a que tem lente.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

@@ -62,6 +62,7 @@ Sem argumento: roda com defaults (`--last=5 --top=10`).
    - Serie de `edges_by_status.broken` e `edges_by_status.stale` por run.
    - **Velocidade de drift** (delta de stale+broken entre runs consecutivos): media e desvio. Aceleracao = ultimo delta vs media.
    - **Velocidade de resolucao**: numero de transicoes `(stale|broken) -> valid` por run, derivada de `index.yaml#resolved_transitions[]` quando disponivel.
+   - **(v1.84.0) Serie por CAUSA de stale**: `transitions.cause` passa a ser preenchida tambem em stale, entao a tendencia pode ser quebrada em `semantic_drift` x `content_changed` x `phase2_reprocessing`. **Nao comparar series que atravessem o schema 1.7 -> 1.8**: ate a 1.7 um `touch` produzia stale e a causa era sempre nula, entao a queda de volume na virada e **mudanca de instrumento**, nunca melhora de saude do grafo.
 
    **6.2 Edges cronicos (cumulativo via `metadata.stale_history`):**
    - Top `--top` edges por `total_stale_episodes` (drift recorrente).

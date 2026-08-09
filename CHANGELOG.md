@@ -4,6 +4,41 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.84.0] - 2026-08-09
+
+**Grafo 1.8 — Semantica de Status. `stale` nascia num unico lugar, comparando MTIME.** Duas consequencias que todo relatorio de revisao carregava sem conseguir distinguir: **um `touch` virava drift** — `chmod`, checkout que reescreve o arquivo com o mesmo conteudo, salvar sem editar —, e **mudar a secao ancorada era indistinguivel de mudar qualquer outro canto do arquivo**. Os seis consumidores de transicao tratavam todo `valid -> stale` como um bloco unico `medium`: o caso em que o trecho de que alguem dependeu literalmente mudou debaixo dele recebia a mesma atencao que uma virgula no fim do arquivo.
+
+**O `sha256` de cada arquivo ja vivia na tabela `files` desde a v1.34.0 e NUNCA alimentou o status.** E a §14.6 do protocolo de ancoras **prometia** a supressao de mudanca cosmetica desde a v0.7.0 — condicionada a um campo `cosmetic_change: true` que **nenhum agente jamais escreveu**. Uma supressao que depende de declaracao voluntaria e uma supressao que nao acontece.
+
+### Added
+
+- **Split `content_changed` x `semantic_drift`.** `semantic_drift` = a **fatia da secao ancorada** mudou (severidade `high` — e o unico caso em que o trecho de que alguem dependeu mudou de fato); `content_changed` = o arquivo mudou **fora** dela, ou nao ha secao, ou nao ha linha de base (`medium`). **`touch` devolve `valid`** — a promessa de v0.7.0, implementada sem depender de ninguem declarar nada.
+- **`build_section_slices`** — a fatia de uma secao vai do heading ate o proximo heading de qualquer nivel, **incluindo a linha do titulo** (renomear o titulo e mudanca semantica). Usa o **mesmo regex** de `build_section_index` de proposito, **inclusive a cegueira a code-fence**: corrigir so num lado dessincronizaria a fatia do `section_not_found`, e a ancora resolveria contra uma fatia inexistente. Slug colidido → sha da **concatenacao em ordem de documento** (a ancora e ambigua, entao a fatia e o conjunto). Lazy com memoizacao — so paths que sao alvo de ancora com secao sao fatiados.
+- **`edges.target_content_sha`** (`.db`-only) — a linha de base, **composta** (`fatia:arquivo`) quando ha `target_section`, capturada quando o edge computa `valid` e **CARREGADA ADIANTE** enquanto ele esta stale/broken. A alternativa obvia — comparar contra o `files.sha256` da rodada anterior — **nao funciona**: aquela tabela e reescrita a cada rebuild **independentemente do status do edge**, entao o stale se curaria sozinho na rodada seguinte sem que ninguem tivesse lido nada. (Este defeito foi encontrado pelo proprio self-test (v-bis), contra a primeira versao desta implementacao.)
+- **`edges.target_class`** (`exists_unindexed` | `external` | `unverifiable`) — "fora do indice" deixa de ser sinonimo de "nao existe". `exists_unindexed`: o arquivo existe e so nao e `.md` (`metadata.yaml` e o caso canonico), resolvido por **stat** com guard anti-traversal. `external`: alvo deliberadamente fora do Brain — fecha de graca um drift doc↔motor, porque a doc prometia "broken se removido" e o motor devolvia `valid` incondicionalmente **sem sequer usar o `plugin_root` que ja recebia**. `unverifiable`: o stat nao foi possivel — `valid` com a classe, **jamais broken por nao ter conseguido olhar**.
+- **`stale_reason` ganha CHECK proprio e projecao.** Existia no `.db` desde sempre com **um unico valor possivel**, sem CHECK (assimetria com `broken_cause`, que tinha) e sem projecao. E as **transicoes de stale passam a carregar `cause`** — a projecao ja emitia a chave condicional para os tres kinds desde a v1.67.0; so o motor nunca a preenchia fora de broken.
+- **`wave_counter_drift`** (warning-only, **trunk-only**) — `waves_completed[]` so tem escritor que **adiciona**, e nenhum caminho de reabertura de onda a decrementa. O detector confere a lista contra o disco. Trunk-only porque a pasta de branch e **esparsa por doutrina**: comparar diretorios de branch fabricaria drift a cada onda herdada. Warning-only para nao transformar divida pre-existente em bloqueio na primeira rodada (precedente: `leaked_*`).
+- **Seis grupos novos de self-test (u)-(z)**, todos com contraprova e todos mutation-tested (8 mutantes, 8 mortos): touch com e sem secao; mudanca fora x dentro da secao; a **rodada no-op que nao pode curar o stale**; degradacao sem linha de base; um `.db` **1.7 de verdade** provando que o SELECT novo nao envenena o principal (se envenenasse, `schema_version` seria engolido — **e ele e o gatilho do upgrade**); slug colidido; `exists_unindexed` com a contraprova do alvo inexistente; e `wave_counter_drift` com a contraprova da onda que tem lente no disco.
+
+### Fixed
+
+- **`PHASE2_ELIGIBLE_LENSES` ganha a lente 32.** A doc dizia 15 lentes, o frozenset tinha 14, e `phase2_reprocessing` **nunca disparou** para a Lente 32 desde que ela entrou na Phase 2 na v1.26.0. Aqui o defasado era o **motor**.
+- **Guard anti-traversal comparando `realpath` dos DOIS lados.** Comparar o `realpath` do alvo contra o `abspath` da raiz falha em qualquer raiz sob symlink (`/var` → `/private/var` no macOS): o prefixo nunca casa, todo alvo e recusado, e o guard vira um `return None` incondicional **que se parece exatamente com "nao existe"**.
+- **Grupo (f) do self-test corrigido ANTES da suite rodar.** Ele mutava apenas o mtime — sob a semantica nova isso e `touch`, e o cenario passaria a nao provar nada. Agora muda conteudo **e** mtime, e assere a `cause`.
+- **Docs reconciliados:** `sqlite-schema` e `graph-snapshot-schema` diziam **1.6** com o motor em 1.7; agora declaram 1.8 com a linha 1.7 no historico. `stale_reason` passa a existir no `edge-schema` (tinha **zero** mencoes). §14.6 do protocolo de ancoras deixa de descrever a supressao como nao-implementada.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 101 migracoes.
+
+**Affects materialized projects: SIM — migracao REGENERATIVA.** Uma acao: `/brain-map rebuild` (o caminho de upgrade da v1.77.0 recria o `.db`; sem recriar, coluna e CHECK novos seriam no-op silencioso). **Nenhum `.md` e tocado.** Esperar: a contagem de `stale` **CAI** (todo drift que era so mtime volta a valid), edges para `metadata.yaml` saem de broken, e `wave_counter_drift` pode apontar divida real na primeira rodada. **Nao comparar series historicas atraves da virada** — a queda e mudanca de instrumento, nao melhora de saude. `migrations/v1.83.0-to-v1.84.0.md`.
+
+### Deferred
+
+O backlog residual do trem (fantasmas de artefato, contratos de agente, epistemologia de evidencia, registro de decisao, segunda onda de detectores) permanece **gated em 2 ciclos reais de uso**. Detector sem uso real vira teatro de rigor: a proxima leva sai do que os projetos materializados efetivamente acusarem, nao do que parece faltar lendo o proprio codigo.
+
+---
+
 ## [1.83.0] - 2026-08-09
 
 **Fronteira de Ambiente 360 — o ladder provava que o artefato estava BEM FORMADO; nada provava que ele FUNCIONA.** Os quatro degraus de validacao de entrega (fmt/lint, validate, plan/dry-run, policy) sao todos verificacoes de **forma**. Um Dockerfile passa em `--check` e o container **nao sobe**; um workflow passa no schema e referencia uma acao reutilizavel que **nao existe**; um script de bootstrap e sintaticamente valido e quebra no primeiro diretorio limpo em que roda. Nos tres casos a causa aparece **deslocada** — no primeiro uso real, longe do passo que a originou — e a investigacao comeca no lugar errado.

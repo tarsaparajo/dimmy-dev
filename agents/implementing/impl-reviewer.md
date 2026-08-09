@@ -88,7 +88,7 @@ Voce e o agente revisor de implementacao do plugin Dimmy Dev. Sua funcao e verif
    - **ADRs aplicaveis:** `index.yaml#edges_by_type.adr_ref` filtrado por origem.
 4. **Re-resolver manualmente apenas:** conteudo do cenario BDD/invariante/SLO/clausula contratual para conferir que o codigo respeita. Snapshot diz **onde**; leitura direta diz **o que**.
 5. **Detectar divergencia (Rota 4):** ancora `stale` + codigo recente = candidata a propor atualizacao do Brain. Snapshot ja entrega a lista — Rota 4 e priorizada por essas entradas.
-6. **Transicoes recentes (v0.7.0+):** `index.yaml#stale_transitions[]` filtrado pela cadeia da task = drift detectado entre o run que iniciou a task e este run. Cada entrada e candidata prioritaria a Rota 4 (mais provavel de ser drift legitimo do que stale antigo). `broken_transitions[]` recentes = bloqueio reportavel para a task. Conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.4.
+6. **Transicoes recentes (v0.7.0+):** `index.yaml#stale_transitions[]` filtrado pela cadeia da task = drift detectado entre o run que iniciou a task e este run. Cada entrada e candidata prioritaria a Rota 4 (mais provavel de ser drift legitimo do que stale antigo); **(v1.84.0)** entre elas, as de `cause: semantic_drift` vem PRIMEIRO — a secao ancorada mudou, e nao apenas o arquivo em volta dela. `broken_transitions[]` recentes = bloqueio reportavel para a task. Conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.4.
 
 ## Fluxo de Revisao (Rota 3)
 

@@ -8,6 +8,16 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.84.0] - 2026-08-09
+
+**Schema do grafo 1.7 → 1.8 — o primeiro uso real do caminho de upgrade criado na v1.77.0.** Zero agente/skill/template novo (92/121/83 estaveis; 93 schemas desde a v1.82.0; 100→101 migracoes). O delta canonico e `hooks/brain_rebuild.py` — provider-agnostico, materializado identicamente nos quatro providers (o motor do grafo e compartilhado; nao ha casca por provider no caminho).
+
+O que esta release prova, do ponto de vista de conformidade multi-provider, e que **o caminho de upgrade funciona sob evolucao real de DDL**: duas colunas novas (`target_content_sha`, `target_class`) e dois `CHECK` novos entram num banco existente de qualquer provider sem intervencao, porque `prev_schema < SCHEMA_VERSION` recria o banco — e recriar e seguro **por doutrina**, ja que o grafo e 100% derivado dos `.md`. Ate a v1.76.1 isto teria sido no-op silencioso nos quatro providers ao mesmo tempo.
+
+A armadilha que a implementacao teve de contornar e igualmente estrutural e vale registro: **a leitura do banco anterior nao pode consultar a coluna nova no mesmo `SELECT` das colunas antigas**. Num banco em formato 1.7, isso derruba a leitura inteira e engole o `schema_version` — que e exatamente o gatilho que dispara o upgrade. O erro se esconderia sozinho e o banco antigo sobreviveria indefinidamente sem as colunas novas, em todos os providers. `SELECT` separado e tolerante, com um grupo de self-test dedicado que constroi um banco 1.7 de verdade para provar a leitura.
+
+**Mudanca de comportamento observavel, identica nos quatro providers:** `touch` deixa de produzir defasagem, e a defasagem passa a carregar causa (`semantic_drift` x `content_changed`). A contagem de referencias defasadas cai na primeira reconstrucao pos-upgrade — e a queda e **mudanca de instrumento**, nunca melhora de saude do grafo. **E15 (reprojecao) nao executado nesta rodada.**
+
 ## [1.77.0] - 2026-08-09
 
 **Schema do grafo 1.6 → 1.7, com o caminho de upgrade que nunca existiu.** Zero agente/skill/schema/template novo (92/121/92/83 estaveis; 93→94 migracoes). O delta canonico e `hooks/brain_rebuild.py` — provider-agnostico, materializado identicamente nos quatro providers (o motor do grafo e compartilhado; nao ha casca por provider no caminho).

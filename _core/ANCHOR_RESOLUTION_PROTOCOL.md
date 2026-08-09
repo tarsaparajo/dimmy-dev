@@ -464,7 +464,16 @@ broken_transitions:
 Ao executar (graph-first, Secao "Consulta ao Grafo Materializado"):
 1. Ler `index.yaml#stale_transitions[]` e `broken_transitions[]`.
 2. Filtrar entradas onde `from` esta sob `modeling/wave-{N}/` (onda sob revisao) ou onde `to` aponta para artefato da onda.
-3. Para cada entrada filtrada: elevar para finding `modeling_drift` (transicao para stale) ou `coverage_gaps`/`canonical_divergences` (transicao para broken). Severidade: `medium` para stale, `critical` para broken.
+3. Para cada entrada filtrada: elevar para finding `modeling_drift` (transicao para stale) ou `coverage_gaps`/`canonical_divergences` (transicao para broken). Severidade **por CAUSA** (v1.84.0) — a transicao de stale passa a carregar `cause`:
+
+   | `cause` | Severidade | Por que |
+   |---|---|---|
+   | `semantic_drift` | **`high`** | a **fatia da secao ancorada** mudou — o trecho de que alguem dependeu literalmente mudou debaixo dele |
+   | `content_changed` | `medium` | o arquivo mudou **fora** da secao ancorada (ou nao ha secao, ou nao ha linha de base) |
+   | `phase2_reprocessing` | §4.1 (benigno) | reprocessamento Phase 2; nao escala severidade |
+   | (ausente) | `medium` | snapshot em schema anterior a 1.8 — degrada para o comportamento antigo, **declarando** que a causa nao veio |
+
+   Ate a 1.7 **todo** `valid -> stale` chegava aqui como um bloco unico `medium`, e a causa nao existia no motor. Um `touch` nao produz mais transicao alguma.
 4. Evidencia: `evidence.transition` + `detected_at_run_id`.
 
 #### spec-reviewer
@@ -492,7 +501,7 @@ Transicoes desde ultimo run ({previous_run_id}):
 ### 14.6 Quando NAO propagar
 
 - **Snapshot inicial** (sem `previous_run_id`): nao ha transicao a comparar. Nao emitir `stale_transitions[]` neste run.
-- **Mudanca cosmetica reconhecida:** se o agente que modificou o destino registrar `cosmetic_change: true` em commit ou em frontmatter (futuro), brain-map pode suprimir a transicao. Nao implementado em v0.7.0 — todas as mudancas timestamp-based viram stale.
+- **Mudanca cosmetica — IMPLEMENTADO em v1.84.0.** De v0.7.0 ate v1.83.0 esta linha dizia "nao implementado; todas as mudancas timestamp-based viram stale", e a supressao era prometida por um campo `cosmetic_change: true` que nenhum agente jamais escreveu. A implementacao real dispensa a declaracao: o motor **compara o sha do conteudo relevante** (a fatia da secao ancorada quando ha `target_section`; o arquivo inteiro quando nao ha) contra a linha de base gravada quando o edge esteve `valid`. **mtime novo com conteudo identico devolve `valid`** — um `touch`, um `chmod`, um checkout que reescreve o arquivo com o mesmo conteudo deixam de produzir drift, **sem ninguem precisar declarar nada**. Uma supressao que depende de declaracao voluntaria e uma supressao que nao acontece.
 - **Edge manual_edges[] sem section anchor:** edges granulares (path-only) tem stale apenas se artefato destino for inteiramente substituido; renomear secoes nao afeta.
 
 ### 14.7 Escalada cronica via `stale_history` (v0.9.0+)

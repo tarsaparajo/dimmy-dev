@@ -2,7 +2,7 @@
 
 **Tipo:** Schema do índice derivado materializado (substrato do grafo do Brain)
 **Introduzido em:** v1.34.0
-**Schema version do grafo:** `1.6` (v1.71.0+ — Graph Integrity 360: track path-derivada, sufixo `@{branch_slug}` no node_id de branch, `canonical_divergences_index` emitido, extras do namespace `core:` projetados. Alinhado com `schemas/_graph/graph-snapshot-schema.md#schema-versioning-v130` e com `SCHEMA_VERSION` em `hooks/brain_rebuild.py`. Historico: `1.5` em v1.69.0 — canonização track-aware; `1.4` em v1.67.0 — split de `broken_cause`; `1.3` em v1.34.0 — migração para SQLite)
+**Schema version do grafo:** `1.8` (v1.84.0+ — **Semantica de Status**: `edges.target_content_sha` (linha de base do conteudo relevante, `.db`-only), `edges.target_class`, CHECK proprio em `stale_reason`, e o split `content_changed` x `semantic_drift` — `touch` deixa de ser drift. Historico: `1.7` em v1.77.0 — `target_section` na identidade da aresta + `finding_returned_to` no CHECK + caminho de upgrade de schema; `1.6` em v1.71.0 — Graph Integrity 360: track path-derivada, sufixo `@{branch_slug}` no node_id de branch, `canonical_divergences_index` emitido, extras do namespace `core:` projetados. Alinhado com `schemas/_graph/graph-snapshot-schema.md#schema-versioning-v130` e com `SCHEMA_VERSION` em `hooks/brain_rebuild.py`. Historico: `1.5` em v1.69.0 — canonização track-aware; `1.4` em v1.67.0 — split de `broken_cause`; `1.3` em v1.34.0 — migração para SQLite)
 **Gerado por:** `brain-map` (agente, modo `rebuild`)
 **Localização:** `{project-slug}-brain/_graph/brain.db` (um `.db` por projeto, versionado no repo do projeto)
 **Referências canônicas:** `schemas/_graph/edge-schema.md` (campos por edge), `schemas/_graph/graph-snapshot-schema.md` (índices + header), `_core/ANCHOR_RESOLUTION_PROTOCOL.md` (resolução de path, status, hash determinista)
@@ -126,8 +126,21 @@ CREATE TABLE edges (
   created_at TEXT NOT NULL,      -- preservado entre runs (idempotência)
   last_verified_at TEXT NOT NULL,
   status TEXT NOT NULL,          -- valid | broken | stale
-  stale_reason TEXT,             -- null | 'phase2_reprocessing' (sub-status benigno §4.1)
+  stale_reason TEXT,             -- v1.84.0: null | 'content_changed' | 'semantic_drift' | 'phase2_reprocessing'
+                                 -- (CHECK proprio desde v1.84.0 — ate a 1.7 so `broken_cause` tinha um, e a
+                                 -- assimetria deixava qualquer string entrar aqui)
   broken_cause TEXT,             -- null | 'artifact_not_found' | 'section_not_found' (v1.67.0+; set na ingestão quando broken)
+  target_content_sha TEXT,       -- v1.84.0: sha do conteúdo RELEVANTE do alvo na última vez que este edge
+                                 -- esteve `valid`. Com `target_section`: COMPOSTO `{sha_da_fatia}:{sha_do_arquivo}`;
+                                 -- sem seção: o sha do arquivo. **CARREGADO ADIANTE** enquanto o edge está
+                                 -- stale/broken — sem isso, a rodada seguinte compararia o alvo com ele mesmo e o
+                                 -- stale se curaria sozinho sem que nada tivesse sido lido. `.db`-only (NÃO
+                                 -- projetado): é insumo de comparação entre rodadas, não dado de consulta.
+  target_class TEXT,             -- v1.84.0: null | 'exists_unindexed' | 'external' | 'unverifiable'.
+                                 -- "fora do índice" deixa de ser sinônimo de "não existe": o alvo pode EXISTIR e
+                                 -- só não ser `.md` (`metadata.yaml`), ser deliberadamente externo
+                                 -- (`consults_canonical` → artefato do plugin) ou não ter sido verificável.
+                                 -- Edge com classe é sempre `valid` (não há mtime/sha para comparar).
   discovery_kind TEXT NOT NULL,  -- frontmatter|anchor_refs|revision_adr|inline_link|manual
   discovered_in TEXT NOT NULL,
   track TEXT NOT NULL DEFAULT 'trunk',
@@ -141,7 +154,9 @@ CREATE TABLE edges (
     'empirical_anchor_reverse','consults_canonical','finding_returned_to'
   )),
   CHECK (status IN ('valid','broken','stale')),
-  CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found'))
+  CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found')),
+  CHECK (stale_reason IS NULL OR stale_reason IN ('content_changed','semantic_drift','phase2_reprocessing')),
+  CHECK (target_class IS NULL OR target_class IN ('exists_unindexed','external','unverifiable'))
 );
 CREATE INDEX idx_edges_from ON edges(from_path);
 CREATE INDEX idx_edges_to   ON edges(to_path);
@@ -237,6 +252,7 @@ CREATE TABLE transitions (
   previous_status TEXT,
   previous_run_id TEXT,
   cause TEXT,                    -- section_not_found|artifact_not_found (broken)
+                                 -- content_changed|semantic_drift|phase2_reprocessing (stale, v1.84.0)
   detected_at TEXT NOT NULL,
   PRIMARY KEY (run_id, edge_id, kind)
 );
@@ -257,7 +273,9 @@ CREATE VIEW v_reverse_index AS
 CREATE VIEW v_brokenness AS
   SELECT from_path AS artifact, id AS edge_id, to_path AS "to", status,
          CASE WHEN status='broken'
-              THEN COALESCE(broken_cause,'artifact_not_found') END AS cause
+              THEN COALESCE(broken_cause,'artifact_not_found')
+              WHEN status='stale'
+              THEN COALESCE(stale_reason,'content_changed') END AS cause
   FROM edges WHERE status IN ('broken','stale');
 
 -- edges_by_type (+ contagem)
@@ -311,11 +329,27 @@ CREATE VIEW v_totals AS
 O status depende do **mtime do filesystem** (não é derivável só do relacional) — por isso a tabela `files` persiste `mtime`. Na ingestão, para cada edge:
 
 - **`broken`** — `to_path` não existe em `files` (artefato ausente) OU `target_section` não encontrada no `to_path` (a checagem de seção é feita na ingestão, gravando o resultado).
-- **`stale`** — `to_path` existe + seção existe, MAS `files.mtime(to) > files.mtime(from)` (destino mudou depois do edge).
-  - **sub-status `stale_reason='phase2_reprocessing'`** (§4.1, benigno): quando o `to` é uma das 15 lentes Phase-2-elegíveis e o delta veio de reprocessamento Phase 2. Recompute na ingestão; não escala severidade.
-- **`valid`** — `to_path` existe + seção existe + `mtime(to) <= mtime(from)`.
+- **`stale`** — `to_path` existe + seção existe, `files.mtime(to) > files.mtime(from)` **E o conteúdo relevante mudou** (v1.84.0). O mtime deixa de ser suficiente: ele é a *condição de entrada* na decisão, não o veredito.
+  - **`stale_reason='semantic_drift'`** — a **fatia da seção ancorada** mudou. É o caso que exige reler o trecho antes de seguir.
+  - **`stale_reason='content_changed'`** — o arquivo mudou **fora** da seção ancorada, ou não há seção, ou não há linha de base para comparar.
+  - **`stale_reason='phase2_reprocessing'`** (§4.1, benigno): quando o `to` é uma das **15** lentes Phase-2-elegíveis. Tem precedência sobre as duas causas acima, mas **não sobre o touch** — até a 1.7, até um `touch` numa lente elegível virava `phase2_reprocessing`.
+- **`valid`** — `to_path` existe + seção existe + (`mtime(to) <= mtime(from)` **OU** o conteúdo relevante está intacto: **`touch` não é drift**).
 
-`consults_canonical` NÃO computa `stale` por mtime (o `_core/` do plugin evolui por SemVer) — é `valid` se o `to` existe no plugin instalado, `broken` se removido.
+> **A linha de base é por EDGE, não por arquivo (v1.84.0).** `edges.target_content_sha` é gravado quando o edge computa `valid` e **carregado adiante** enquanto ele está stale/broken. A alternativa óbvia — comparar contra `files.sha256` da rodada anterior — **não funciona**: aquela tabela é reescrita a cada rebuild independentemente do status do edge, então o stale se curaria sozinho na rodada seguinte, sem que ninguém tivesse lido nada.
+>
+> **Sem linha de base, a degradação é `content_changed` — nunca `semantic_drift`.** Afirmar que a seção mudou exige ter visto a seção antes. É o caso da primeira rodada após o upgrade 1.7→1.8 (o `.db` é recriado).
+
+`consults_canonical` NÃO computa `stale` por mtime (o `_core/` do plugin evolui por SemVer) — e passa a carregar **`target_class='external'`** (v1.84.0), tornando a exclusão visível. Até a 1.7 este schema prometia `broken` se removido e o engine devolvia `valid` **incondicionalmente**, sem sequer usar o `plugin_root` que já recebia; a classe registra o que de fato acontece.
+
+**Alvo fora do índice ≠ alvo inexistente (v1.84.0).** Quando a resolução esgota e o `to_path` não está em `files`, o engine faz **stat** (com guard anti-traversal por `realpath` **dos dois lados** — comparar `realpath` do alvo contra `abspath` da raiz falha em qualquer raiz sob symlink, como `/var` → `/private/var` no macOS, e recusa tudo em silêncio):
+
+| `target_class` | Quando | Status |
+|---|---|---|
+| `exists_unindexed` | o arquivo EXISTE mas não entrou no scan (não é `.md` — `metadata.yaml` é o caso canônico) | `valid` (sem mtime/sha comparável, nunca stale) |
+| `external` | alvo deliberadamente fora do Brain (`consults_canonical` → `_core/` do plugin) | `valid` |
+| `unverifiable` | o stat não foi possível (permissão, erro de IO) | `valid` com a classe — **jamais `broken` por não ter conseguido olhar** |
+
+Alvo que realmente não existe continua `broken/artifact_not_found`.
 
 Regras preservadas: id determinista (sha256[:12]); `from_path <> to_path` (CHECK); track-aware (`track`/`branch_slug`); idempotência (mesmo estado → mesmo `.db` módulo timestamps).
 
@@ -331,7 +365,7 @@ A cada rebuild, o `brain-map` atualiza `edge_stale_history` deterministicamente 
 
 Após materializar o `.db`, o `brain-map` **projeta**:
 
-- **`edges.yaml`** (enxuto) — 1 entrada por edge com **apenas** os campos que os consumidores usam em runtime: `id`, `from`, `to`, `from_node_id`, `to_node_id`, `type`, `source_section`, `target_section`, `bidirectional_pair`, `created_at`, `last_verified_at`, `status`, `metadata.{track,branch_slug}`. **Removidos do YAML** (vivem só no `.db`): `evidence.raw_snippet`, `metadata.notes` (tabela `edge_audit`, auditoria on-demand), `stale_history` verboso por edge (tabela `edge_stale_history` — o brain-trend lê do `.db`). O bloco **`totals`** (contadores agregados: `edges_total`, `edges_by_type`, `edges_by_status`, `artifacts_indexed`) vive no **header do `edges.yaml`** (`_emit_header_lines(kind="edges")`), **não** no `index.yaml` — nenhum consumidor lê `index.yaml#totals` (auditado por grep sobre `agents/`+`skills/`+`schemas/` em v1.63.0; o único `totals` do plugin é o do header de `edges.yaml`).
+- **`edges.yaml`** (enxuto) — 1 entrada por edge com **apenas** os campos que os consumidores usam em runtime: `id`, `from`, `to`, `from_node_id`, `to_node_id`, `type`, `source_section`, `target_section`, `bidirectional_pair`, `created_at`, `last_verified_at`, `status`, **`stale_reason`** (v1.84.0), **`target_class`** (v1.84.0), `metadata.{track,branch_slug}`. **`target_content_sha` NÃO é projetado** — é insumo de comparação entre rodadas, não dado de consulta. **Removidos do YAML** (vivem só no `.db`): `evidence.raw_snippet`, `metadata.notes` (tabela `edge_audit`, auditoria on-demand), `stale_history` verboso por edge (tabela `edge_stale_history` — o brain-trend lê do `.db`). O bloco **`totals`** (contadores agregados: `edges_total`, `edges_by_type`, `edges_by_status`, `artifacts_indexed`) vive no **header do `edges.yaml`** (`_emit_header_lines(kind="edges")`), **não** no `index.yaml` — nenhum consumidor lê `index.yaml#totals` (auditado por grep sobre `agents/`+`skills/`+`schemas/` em v1.63.0; o único `totals` do plugin é o do header de `edges.yaml`).
 - **`index.yaml`** (enxuto) — chaves top-level do contrato, projetadas das VIEWs/tabelas: `node_index`, `forward_index`, `reverse_index`, `brokenness_index`, `edges_by_type`, `orphan_artifacts`, `cohesive_sets`, **`core_drift_index`** (v1.63.0 — agora **emitido**, ver abaixo), **`core_index`** (v1.64.0 — roster completo de core/, ver abaixo), **`lens_portal_consultation_index`** (v1.65.0 — consultas de portal por lente, ver abaixo), **`dependency_cycles`** (v1.63.0 — agora **emitido**, ver abaixo), **`canonical_divergences_index`** (v1.71.0 — agora **emitido**, ver abaixo). `canonical_description` só onde presente (opcional). **`edges_by_type_index` (o bloco rico com `diff_hint`) deixa de ser materializado no YAML** — passa a ser query no `.db` quando o brain-trend precisa; o `index.yaml` mantém o `edges_by_type` simples (mapa type→lista de ids) para os consumidores. **Guard de contrato (v1.63.0+):** `_run_index_self_check` (ligado com `--self-check`) afirma que o `index.yaml` emitido contém TODAS essas chaves top-level (incluindo `core_index` em v1.64.0 e `lens_portal_consultation_index` em v1.65.0); falha → `exit 1` + stderr.
   - **`core_drift_index[]` (v1.63.0 — emitido, version-based).** Projetado de `v_core_drift` (edges `empirical_anchor` com `drift_detected=1`), com os campos da view na ordem: `edge_id`, `from`, `from_section`, `to`, `to_node_id`, `briefing_version_current`, `core_artifact_briefing_version_at_last_update`, `drift_magnitude`, `drift_severity` + um `suggested_action` determinístico. O drift é **puramente version-based** (SemVer `MAJOR.MINOR.PATCH`; `drift_detected=1` sse `briefing.version` corrente > `core_artifact.briefing_version_at_last_update`; ladder de severidade `info`/`medium`/`high`/`critical` dos defaults de `_core/CORE_FOLDER_PROTOCOL.md#thresholds`, override por eixo de versão em `metadata.yaml#core_drift_thresholds`). **`drift_magnitude_days` e a severidade-por-tempo NÃO são materializados** — são **overlay de leitura do consumidor** (a view `v_core_drift` já os exclui). Vazio → `core_drift_index: []`. Populado por `edge_empirical_meta` (só os forward `empirical_anchor`), `node_core_meta` e `node_pointed_from_anchors`, materializados a partir do conjunto de `core/**/*.md` **canonizado** (header `pointed_from_briefing: true`) — nodes `core:{core_artifact_id}` de primeira classe (os não-canonizados seguem a política referenced-only).
   - **Canonização track-aware no `core_drift_index[]` e no `core_index[]` (v1.69.0 — schema `1.5`).** O `{repo-root}/core/` continua **GLOBAL e não track-scoped** (uma cópia por tema, sem overlay esparso de branch); o que se tornou track-aware é o **apontamento**. Cada entrada de `core_drift_index[]` ganha `track`/`branch_slug` **derivados por-anchor** (projetados de `edges.track`/`edges.branch_slug`, agora expostos pela view `v_core_drift`), e um artefato ancorado em branch compara sua `briefing_version_at_last_update` contra a versão do **branch-briefing** daquela branch — não a do trunk (fallback para a do trunk quando o `branch-briefing.md` não é legível; nunca drift falso). Cada entrada de `core_index[]` ganha `track`/`branch_slug` pelo **rollup** dos `pointed_from_anchors[]` (todos os anchors de branch do mesmo slug ⇒ `branch`; sem anchors, qualquer anchor de trunk, ou slugs mistos ⇒ `trunk`/`null`, trunk-dominante). Os nodes `core:` deixam de ser carimbados `track: trunk` incondicionalmente (colunas já existentes em `nodes`). **Nenhum campo novo no header do artefato `core/`** — a dimensão de track é derivada do path. Aditivo e retrocompatível: um projeto **trunk-only** deriva exatamente os mesmos valores de antes. Normativo: `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1.
@@ -340,7 +374,7 @@ Após materializar o `.db`, o `brain-map` **projeta**:
   - **`dependency_cycles[]` (v1.63.0 — emitido, determinístico).** Ciclos no subgrafo `depends_on` (`from_path → to_path`), detectados por DFS stdlib ordenada (`detect_dependency_cycles`); cada ciclo é uma lista ordenada de paths (rotacionada para começar no menor path; lista final ordenada). Vazio → `dependency_cycles: []`. **Gate:** ciclo é erro de plano — bloqueia o rebuild independentemente do diff (`check`/`rebuild` sem `--apply` saem `2` quando há ciclo).
   - **`canonical_divergences_index` (v1.71.0 — emitido; DERIVADO NO EMIT, sem tabela nova).** Chave que foi contrato documentado sem produtor de v0.7.0 a v1.70.0. Passa a ser emitida **sempre** (entra no guard de chaves top-level do `_run_index_self_check`), com `shadowed_in_branch: []` numa run de trunk. **Não ganha tabela nem VIEW própria:** é computada na projeção, a partir das linhas de `edges` já materializadas — agrupando por artefato os pares (path de trunk, path de branch homólogo) e contrastando as cardinalidades e os conjuntos de `edges.id` de cada lado. A pré-condição que faltava não era estrutural, era semântica: só com `edges.track`/`edges.branch_slug` **derivados do path** (v1.71.0) o conjunto "edges da branch" é estável entre runs — enquanto a coluna carregava a track ATIVA do rebuild, qualquer diff calculado descreveria a sessão, não o conteúdo. Manter a derivação no emit (em vez de uma VIEW) é deliberado: o índice é um **contraste entre duas pistas do mesmo artefato**, não uma projeção 1:1 de linhas, e a resolução do par trunk↔branch usa a mesma normalização de path que o resto do emit. Forma da entrada em `graph-snapshot-schema.md#canonical_divergences_index`.
   - **Extras do namespace `core:` no `node_index` (v1.71.0 — emitidos).** Os 13 campos de `node_core_meta` + a lista de `node_pointed_from_anchors` deixam de viver **só** no `.db` e passam a ser projetados no `index.yaml`, sob a chave `node_index["core:{id}"]`, como o `graph-snapshot-schema.md` promete desde v1.8.0. Nenhuma tabela muda — é projeção pura de duas tabelas existentes (`SELECT` por `node_id` no emit, como `node_previous_paths` já fazia). O campo decisivo é **`pointed_from_anchors[]`**: sem ele, o snapshot só expunha o rollup já colapsado em `track`/`branch_slug`, que é **trunk-dominante em anchors mistos** e portanto mascara o estado exato que o guard `branch_canonization_desync` precisa enxergar (anchors de trunk e de branch coexistindo depois de um merge). Custo de token contido: são ~15 linhas por artefato `core/` **canonizado**, um conjunto pequeno por construção (o pré-canonical continua fora — ele vive no `core_index[]`, que só carrega a CONTAGEM de anchors).
-  - **`*_transitions[]` (`stale_transitions`/`broken_transitions`/`resolved_transitions`) (v1.63.0 — emitido).** Delta per-run projetado da tabela **`transitions`** (agora populada por `upsert_all` a partir do delta de `compute_transitions`), com JOIN em `edges` para `from`/`to`. Campos: `edge_id`, `from`, `to`, `transition`, `detected_at_run_id` (= `run_id`), `previous_status`, `previous_run_id`, `cause` (só em `broken_transitions`). Vazio → `stale_transitions: []` etc. São consumidos de `index.yaml#*_transitions[]` por 6 agentes (`spec-reviewer`, `wave-reviewer`, `impl-reviewer`, `impl-executor`, `gap-radar`, `brain-trend`), verificado por grep em v1.63.0. **São delta VOLÁTIL** (`detected_at_run_id`/`previous_run_id` mudam por run; a lista se limpa no próximo rebuild que não altera status) — por isso **não** entram na asserção de idempotência (`--self-test` só afirma que as 3 chaves são emitidas e que uma transição não-vazia é projetada quando um status muda). O `totals` continua no header do `edges.yaml` (não no `index.yaml`).
+  - **`*_transitions[]` (`stale_transitions`/`broken_transitions`/`resolved_transitions`) (v1.63.0 — emitido).** Delta per-run projetado da tabela **`transitions`** (agora populada por `upsert_all` a partir do delta de `compute_transitions`), com JOIN em `edges` para `from`/`to`. Campos: `edge_id`, `from`, `to`, `transition`, `detected_at_run_id` (= `run_id`), `previous_status`, `previous_run_id`, `cause` — **em `broken_transitions` E em `stale_transitions` desde v1.84.0**. A projeção já emitia `cause` condicional para os três kinds desde a v1.67.0; só o motor nunca a preenchia fora de `broken`, e por isso os 6 consumidores tratavam todo `valid -> stale` como um bloco único `medium`. Vazio → `stale_transitions: []` etc. São consumidos de `index.yaml#*_transitions[]` por 6 agentes (`spec-reviewer`, `wave-reviewer`, `impl-reviewer`, `impl-executor`, `gap-radar`, `brain-trend`), verificado por grep em v1.63.0. **São delta VOLÁTIL** (`detected_at_run_id`/`previous_run_id` mudam por run; a lista se limpa no próximo rebuild que não altera status) — por isso **não** entram na asserção de idempotência (`--self-test` só afirma que as 3 chaves são emitidas e que uma transição não-vazia é projetada quando um status muda). O `totals` continua no header do `edges.yaml` (não no `index.yaml`).
 
 Os dois YAMLs continuam sendo **projeção read-only** — nenhum agente os edita. São regenerados do `.db` a cada rebuild, e o `.db` é regenerado dos `.md`. Cadeia: `.md` (fonte) → `brain.db` (índice derivado) → `edges.yaml`/`index.yaml` (projeção diffável).
 
