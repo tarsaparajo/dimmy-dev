@@ -1,7 +1,7 @@
 ---
 name: brand-assets
-description: Brand Asset Generation (v1.41.0+) — gera ativos de imagem intencionais para o brand book e para o site. O agente escreve o prompt a mao (nivel de direcao de arte, carregando o universo da marca), invoca hooks/generate_image.py (chave do OpenRouter fornecida em conversa, NUNCA persistida), avalia o resultado com vision e itera, julga a harmonia da colecao, e materializa o ativo + sidecar de proveniencia (+ manifesto de tratamento humano quando a API nao cumpre o asset_spec). Aciona brand-asset-producer. Sub-capacidade de /brand (B6) e /art-direction (slots de imagem).
-argument-hint: "[--for=brand-book | --for=<page> | --regenerate=<slug>]"
+description: Brand Asset Generation (v1.41.0+) — gera ativos de imagem intencionais para o brand book e para o site. O agente escreve o prompt a mao (nivel de direcao de arte, carregando o universo da marca), invoca hooks/generate_image.py (chave do OpenRouter fornecida em conversa, NUNCA persistida), avalia o resultado com vision e itera, julga a harmonia da colecao, e materializa o ativo + sidecar de proveniencia (+ manifesto de tratamento humano quando a API nao cumpre o asset_spec). Aciona brand-asset-producer. Sub-capacidade de /brand (B6) e /art-direction (slots de imagem + colecoes editoriais/de produto, v1.86.0+).
+argument-hint: "[--for=brand-book | --for=<page> | --for=collection --set=<slug> | --regenerate=<slug>]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
@@ -13,7 +13,9 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 
 O operador quer gerar **ativos de imagem intencionais** para a marca ou para o site. Materializacao vai para `core/brand/assets/` (brand book) ou `core/art-direction/assets/` (per-section), cada ativo com um sidecar de proveniencia.
 
-A divisao de trabalho: o **prompt e autoria do agente** (escrito a mao, nivel de direcao de arte, sem custo de token do OpenRouter na redacao); o **script `hooks/generate_image.py` so gera** (via OpenRouter); a **avaliacao com vision e do agente** — a da peca e a da colecao. A **chave do OpenRouter vem do operador EM CONVERSA e NUNCA e persistida** (so via variavel de ambiente `OPENROUTER_API_KEY`, rotacionavel, nunca em disco/log/flag/sidecar). O operador tambem informa o slug do modelo de imagem no OpenRouter (sem default) — ex.: `openai/gpt-image-1`, `google/gemini-2.5-flash-image`, `black-forest-labs/flux.2-pro`, `bytedance-seed/seedream-4.5`.
+A divisao de trabalho: o **prompt e autoria do agente** (escrito a mao, nivel de direcao de arte, sem custo de token do OpenRouter na redacao); o **script `hooks/generate_image.py` so gera** (via OpenRouter); a **avaliacao com vision e do agente** — a da peca e a da colecao. A **chave do OpenRouter vem do operador EM CONVERSA, e rotacionavel, e NUNCA e persistida em artefato** (nunca em sidecar, log ou frontmatter). Dois transportes (v1.86.0+): `OPENROUTER_API_KEY` no ambiente, ou **`--key-file <path>` com permissao 0600**, lido e nunca ecoado — que existe porque num harness de agente o estado do shell **nao persiste entre chamadas**, e repetir `OPENROUTER_API_KEY=<chave>` em cada uma das dezenas de invocacoes de uma rodada faz o segredo aparecer dezenas de vezes na transcricao, que e exatamente a exposicao que a regra "nunca por flag" existe para evitar. O arquivo e apagado ao fim da rodada.
+
+O **modelo tem default canonico `openai/gpt-image-2`** (v1.86.0+). Override continua possivel via `--model`; o que governa os **parametros** e sempre o **catalogo** (`GET /api/v1/images/models`), lido pelo script antes de montar o payload — nao a lista de exemplos de uma skill, que apodrece. **Nota que custa dinheiro:** `GET /api/v1/models`, o endpoint obvio, enumera **apenas modelos de chat**; consultar o catalogo errado leva a concluir, com confianca e erro, que o modelo de imagem nao existe.
 
 Sub-capacidade: invocada standalone, ou como sub-passo por `/brand` (B6 brand book) e `/art-direction` (slots de imagem, modo geradas).
 
@@ -23,25 +25,30 @@ Sub-capacidade: invocada standalone, ou como sub-passo por `/brand` (B6 brand bo
 2. Interpretar argumentos:
    - **`--for=brand-book`**: gera as imagens do brand book (assets em `core/brand/assets/`).
    - **`--for=<page>`**: gera as imagens dos slots de uma pagina da art-direction (`core/art-direction/assets/`).
-   - **`--regenerate=<slug>`**: regenera um ativo especifico (o sidecar registra o historico de prompts).
+   - **`--for=collection --set=<slug>`** (v1.86.0+): gera as pecas de um **conjunto editorial ou de produto** declarado no `_image-demand.md` (assets em `core/art-direction/assets/collections/{set}/`). E a classe de imagem que nao pertence a uma secao de uma pagina: cabecalho editorial, arte de item de catalogo, avatar de arquetipo, ilustracao de tema — gerada **uma vez** e reusada por quantas superficies a exibirem.
+   - **`--regenerate=<slug>`**: regenera um ativo especifico. **(v1.86.0+)** a regeneracao passa o ativo atual como `--input-references`, o que e o que torna a operacao o que o nome diz: sem referencia, "regenerar" era gerar **outro** ativo do zero, e a instrucao da doutrina — corrigir o outlier **sem tocar nos irmaos ja aprovados** — descrevia algo que a ferramenta nao oferecia.
 3. O agente sempre le a skill protocolar `image-prompt-craft`; le `core/brand/01-brand-universe.md` + `03-brand-decisions.md` como pre-condicao; **solicita a chave rotacionavel do OpenRouter e o slug do modelo em conversa**; escreve o prompt a mao (multi-paragrafo, nivel de direcao de arte); invoca o script; **avalia cada resultado com vision e itera (max 3 tentativas; persistindo, human-gate)**; escreve o sidecar de proveniencia (prompt verbatim, modelo, params, veredito de QA — nunca a chave).
 4. **O `asset_spec` do slot governa a geracao (v1.49.0+).** Quando o ativo vem de um slot da art-direction em modo `generated`, o slot carrega um `asset_spec` (`format`, `transparency_required`, `target_dimensions`, `video_intent`) — o contrato tecnico do arquivo. O agente deriva dele os flags: `--format`, `--size`, e **`--background transparent`** quando a transparencia e exigida (a flag exige `--format png|webp` e depende de suporte do modelo).
 5. **Tratamento humano quando a API nao entrega (v1.49.0+).** Video (`video_intent: still_to_video`), compositing, ou transparencia recusada mesmo com `--background transparent` nao afrouxam o spec: o agente gera a melhor still, grava uma entrada `pending` no manifesto `{assets-dir}/_asset-treatments.md` (instrucao literal + `target_filename`), e instrui o operador em conversa. Quando o operador devolve o arquivo tratado, o agente re-verifica (metadata do arquivo — canal alpha, formato, dimensoes — **mais** vision) e so entao flipa para `done`. **Ativo `pending` nao e entregue como final**; quem consome asset le o STATUS do manifesto.
-6. **Passada de harmonia de colecao (v1.49.0+).** Apos um batch, o agente le o SET de ativos junto com vision e julga a coerencia cross-asset (mesmo universo, textura, luz, grao). Outliers voltam ao loop de QA; o veredito vai para `collection_qa_verdict` nos sidecars do batch.
-7. Apos materializacao: aciona `/brain-map rebuild`. Os binarios sao versionados no git (o pixel aprovado e verdade de produto; o sidecar torna o prompt reproduzivel).
+6. **Passada de harmonia de colecao (v1.49.0+).** Apos um batch, o agente le o SET de ativos junto com vision e julga a coerencia cross-asset (mesmo universo, textura, luz, grao). Outliers voltam ao loop de QA; o veredito vai para `collection_qa_verdict` nos sidecars do batch. **(v1.86.0+)** o outlier e corrigido passando os **irmaos ja aprovados** como `--input-references` — a instrucao "refinar o prompt do outlier, nunca dos irmaos" so e executavel com referencia; sem ela, a correcao era um redesenho.
+7. **Gate de aprovacao e fixacao (v1.86.0+).** QA de peca e harmonia de colecao aprovadas **nao** fixam o ativo: quem fixa e o operador. Apresentar o batch (o que cada peca e, o papel que cumpre, onde sera usada) e capturar a decisao. So entao a linha correspondente do `_image-demand.md` vai a `approved` com a data em `fixado em`, e o sidecar recebe `demand_ref`. **Um ativo `generated` nunca e entregue ao implementador como final** — a mesma regra que ja vale para `treatment_pending`.
+8. **Reuso, nao regeracao (v1.86.0+).** Um ativo `editorial` ou `product` **aprovado** e reutilizavel por qualquer superficie: acrescente a superficie ao `consumed_by[]` do sidecar. **Nunca regerar o que ja foi aprovado** para servir uma superficie nova — regerar desfaz o gate do operador e quebra a coerencia da colecao que a passada de harmonia acabou de estabelecer.
+9. Apos materializacao: aciona `/brain-map rebuild`. Os binarios sao versionados no git (o pixel aprovado e verdade de produto; o sidecar torna o prompt reproduzivel).
 
 ## Comandos de exemplo
 
 ```
-/brand-assets --for=brand-book        # imagens do brand book
-/brand-assets --for=home              # imagens dos slots da home
-/brand-assets --regenerate=hero-01    # regenerar um ativo especifico
+/brand-assets --for=brand-book                      # imagens do brand book
+/brand-assets --for=home                            # imagens dos slots da home
+/brand-assets --for=collection --set=hero-editorial # um conjunto editorial (v1.86.0+)
+/brand-assets --regenerate=hero-01                  # regenerar (usa o ativo atual como referencia)
 ```
 
 ## Pre-condicoes
 
 - `core/brand/01-brand-universe.md` existe (o tratamento fotografico + mundo de cor alimentam o prompt).
-- Operador fornece, em conversa: a chave rotacionavel do OpenRouter e o slug do modelo de imagem.
+- Operador fornece, em conversa: a chave rotacionavel do OpenRouter (por ambiente ou `--key-file` 0600). O modelo tem default canonico; informar so quando quiser outro.
+- **Para `--for=collection`:** o conjunto existe no `_image-demand.md` de `core/art-direction/` (materializado no L2-bis da art-direction, sob human-gate).
 - `metadata.yaml#active_track` resolvivel.
 
 ## Pos-condicoes

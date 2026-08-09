@@ -373,6 +373,9 @@ def build_manifest(p, mode):
         (f"{b}/.gitignore", read_template("brain/.gitignore")),
         (f"{b}/.gitattributes", read_template("brain/.gitattributes")),
         (".gitignore", read_template("project-root.gitignore")),
+        # v1.86.0 — os ativos de imagem aprovados sao versionados; a marcacao de
+        # binario era afirmada em dois documentos e nao tinha materializador.
+        (".gitattributes", read_template("project-root.gitattributes")),
         ("core/README.md", read_template("core-folder-readme.md")),
         (f"{b}/_graph/edges.yaml", edges),
         (f"{b}/_graph/index.yaml", index),

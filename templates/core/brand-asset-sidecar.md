@@ -3,7 +3,7 @@ core_artifact_id: "asset-{slug}-{nanoid}"
 canonical_topic: "{brand_identity | art_direction}"
 asset_sidecar: true
 asset_file: "{slug}.webp"
-model: "{slug de modelo do OpenRouter informado pelo operador — ex: openai/gpt-image-1}"
+model: "{slug de modelo do OpenRouter default canonico openai/gpt-image-2; override possivel}"
 size: "{ex: 1536x1024}"
 quality: "{ex: high}"
 format: "{webp | png | jpeg}"
@@ -11,6 +11,11 @@ background: "{transparent | opaque | null}"
 n_iterations: 1
 qa_verdict: "{approved | best_effort_accepted | skipped}"
 collection_qa_verdict: "{harmonious | outlier_regenerated | pending | n/a}"
+asset_role: "{page_slot | editorial | product | brand}"
+collection_set: "{slug-do-conjunto}" | null
+demand_ref: "_image-demand.md#{id}" | null
+seed: null
+input_references: []
 asset_spec_ref: "{page doc}#{element_key} | null"
 treatment_ref: "_asset-treatments.md#{asset_name} | null"
 prompt: |

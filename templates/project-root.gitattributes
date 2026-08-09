@@ -1,0 +1,20 @@
+# Dimmy Dev — .gitattributes canonico do REPO-ROOT (v1.86.0+)
+# Aplicado pelo project-init em {repo-root}/.gitattributes.
+#
+# Os ativos de imagem aprovados vivem em `core/*/assets/` e sao versionados no git
+# por decisao canonica (v1.41.0): o pixel aprovado e verdade de produto, e regerar
+# NAO o reproduz — o sidecar `.md` ao lado torna reproduzivel o PROMPT, nunca a
+# imagem. Marca-los como binario mantem o diff limpo e evita que a linguagem do
+# repositorio seja calculada sobre bytes de imagem.
+#
+# v1.86.0 — este arquivo passou a EXISTIR. Ate a v1.85.0 dois documentos afirmavam
+# que "o `.gitattributes` do projeto marca `core/**/assets/*` como binario", e o
+# unico template de `.gitattributes` do plugin cobria o `.db` do Brain. A afirmacao
+# era doutrina sem materializador — o projeto que a lesse nao a encontraria no disco.
+
+core/**/assets/*.png   binary
+core/**/assets/*.webp  binary
+core/**/assets/*.jpg   binary
+core/**/assets/*.jpeg  binary
+core/**/assets/*.mp4   binary
+core/**/assets/*.svg   text eol=lf

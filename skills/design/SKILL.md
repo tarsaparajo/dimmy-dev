@@ -21,7 +21,8 @@ briefing (+ core/product-vision/)
   -> /brand           -> core/brand/            (consome product-defense)
   -> /wireframes      -> core/wireframes/       (consome product-vision + product-defense)
   -> /art-direction   -> core/art-direction/    (consome wireframes x brand — pre-condicao HARD)
-        ↳ /brand-assets (sub-capacidade: imagens do brand book + slots do site)
+        ↳ /brand-assets (sub-capacidade: imagens do brand book + slots do site
+                           + colecoes editoriais/de produto, v1.86.0+)
 ```
 
 ## Instrucoes
@@ -30,11 +31,12 @@ Interpretar o argumento:
 
 - **`status`** (default, sem args): ler `{brain}/_graph/index.yaml` + `core/` e mostrar o estado de cada substrato do grupo:
   - **product-defense / brand / wireframes / art-direction / assets** — cada um: ausente | em progresso (com o estagio/camada corrente lido do `stage_progress`/`layer_progress` no README do tema) | completo pre-canonical | canonizado (`pointed_from_briefing: true`).
+  - **(v1.86.0+) `assets` ganha lastro estruturado.** O estado sai do **`_image-demand.md`** de `core/art-direction/` — contagem por estado (`pending` / `generated` / `treatment_pending` / `approved` / `waived`) em vez de inferencia por presenca de arquivo. **`approved` e o unico que conta como pronto:** um ativo `generated` existe em disco e nao passou pelo gate do operador, e ate aqui ele era indistinguivel de um ativo fixado.
   - **design-system (v1.52.0+)** — a consolidacao derivada: ausente | derivado | stale (fonte mudou apos a ultima consolidacao — sugerir `/design consolidate --refresh`).
   - Gates pendentes por capability.
   - **Recomendar o proximo comando** com racional (ex.: "product-defense completo, brand ausente -> rode `/brand`").
 - **`next`**: resolver o proximo passo da sequencia e disparar a skill da capability correspondente (delega — nunca reimplementa). Se a sequencia esta completa, informar.
-- **`run`**: percorrer a sequencia completa capability a capability, disparando cada skill em ordem, **parando em CADA human-gate**. Os gates internos de estagio/camada de cada capability continuam valendo (o run nao os pula); entre capabilities ha um gate de continuacao ("product-defense pronto — seguir para /brand?").
+- **`run`**: percorrer a sequencia completa capability a capability, disparando cada skill em ordem, **parando em CADA human-gate**. Os gates internos de estagio/camada de cada capability continuam valendo (o run nao os pula); entre capabilities ha um gate de continuacao ("product-defense pronto — seguir para /brand?"). **(v1.86.0+)** o `run` passa a incluir o passo de **assets**: fechada a art-direction com `image_mode: generated`, disparar `/brand-assets` para os slots e para cada conjunto declarado no `_image-demand.md`. Ate a v1.85.0 esse passo existia so na **prosa** do metodo ("os slots viram ativos reais via `/brand-assets` apos o L2") e o `run` nao o disparava — enquanto o `status` ja listava `assets` como estado observavel. Uma sequencia que observa um passo e nao o executa deixa o operador com um estado permanentemente "em progresso" e nenhuma acao que o feche.
 - **`consolidate [--refresh]`** (v1.52.0+): derivar o **design system portavel** em `core/design-system/` — a consolidacao das fontes de design ja canonizadas (brand + art-direction + wireframes), para servir de referencia fora do desenvolvimento deste app. Delega ao agente `art-director` em modo consolidacao (passo 10 do agente). Pre-condicao: art-direction canonizada (L4 completa). `--refresh` re-deriva pos-Stack-Gate, nomeando a ferramenta concreta de DTCG/tokens do ADR da Lente 7 Fase 2. **Artefato DERIVADO** (`no reverse writes`, nunca canonizavel) — nao muda as fontes.
 
 Regras:

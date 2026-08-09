@@ -22,7 +22,7 @@ core_artifact_id: "asset-{slug}"
 canonical_topic: "{brand_identity | art_direction}"  # herdado da pasta pai (assets/ sob core/brand ou core/art-direction)
 asset_sidecar: true
 asset_file: "{slug}.webp"                       # o binario que este sidecar descreve (mesma pasta)
-model: "{slug de modelo do OpenRouter usado}"   # ex: openai/gpt-image-1, google/gemini-2.5-flash-image.
+model: "{slug de modelo do OpenRouter usado}"   # ex: openai/gpt-image-2 (default canonico v1.86.0+).
                                                 #   o operador informa na conversa; registrado para reproducao
 size: "{ex: 1536x1024}"
 quality: "{ex: high}"
@@ -33,7 +33,20 @@ n_iterations: 1                                 # quantas tentativas ate a aprov
 qa_verdict: "{approved | best_effort_accepted | skipped}"  # veredito do loop de QA per-asset (image-prompt-craft Fase 3)
 collection_qa_verdict: "harmonious | outlier_regenerated | pending | n/a"  # v1.49.0+ — veredito da passada de
                                                 #   harmonia de colecao (o SET julgado junto); n/a quando ativo avulso
+asset_role: "page_slot | editorial | product | brand"   # v1.86.0+ — o PAPEL do ativo, que governa o reuso.
+                                                #   `page_slot` serve UMA superficie; `editorial`/`product` sao gerados
+                                                #   uma vez e REUSADOS por N superficies; `brand` e transversal.
+                                                #   Casa com a coluna `tipo` do `_image-demand.md`.
+collection_set: "{slug-do-conjunto} | null"     # v1.86.0+ — obrigatorio quando asset_role e editorial|product
+                                                #   (o ativo vive em `assets/collections/{set}/`); null nos demais
+demand_ref: "_image-demand.md#{id} | null"      # v1.86.0+ — a entrada de demanda que originou este ativo.
+                                                #   E por ela que o estado (`approved`/`fixado em`) e rastreado
+seed: "{inteiro} | null"                        # v1.86.0+ — enviado so quando o catalogo do modelo o declara.
+                                                #   Sem seed, regerar do mesmo sidecar produz OUTRA imagem
+input_references: []                            # v1.86.0+ — paths das imagens de referencia passadas na geracao
+                                                #   (harmonia de colecao, reisolamento, regeneracao dirigida)
 asset_spec_ref: "{page doc}#{element_key} | null"  # v1.49.0+ — o asset_spec do slot da art-direction que originou o ativo
+                                                #   (null quando asset_role e editorial|product — eles nao vem de slot)
 treatment_ref: "_asset-treatments.md#{asset_name} | null"  # v1.49.0+ — a entrada no manifesto de tratamento humano,
                                                 #   quando o gerador nao cumpriu o asset_spec integralmente
 prompt: |
@@ -42,7 +55,11 @@ prompt: |
 prompt_history: []                              # prompts das tentativas anteriores (quando n_iterations > 1)
 brand_anchor_refs:                              # quais docs de marca/art-direction este ativo serve
   - "core/brand/01-brand-universe.md#{secao}"
-consumed_by: []                                 # onde o ativo e usado (pages da art-direction, brand-book)
+consumed_by: []                                 # onde o ativo e usado (pages da art-direction, brand-book).
+                                                #   v1.86.0+ — num ativo `editorial`/`product` esta lista ACUMULA: o
+                                                #   mesmo ativo aprovado serve N superficies e NUNCA e regerado por
+                                                #   superficie nova (regerar o aprovado desfaz o gate do operador e
+                                                #   quebra a coerencia da colecao)
 generated_at: "ISO-8601"
 generated_by: "brand-asset-producer"
 created_at: "ISO-8601"

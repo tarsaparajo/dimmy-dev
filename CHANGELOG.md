@@ -4,6 +4,47 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.86.0] - 2026-08-09
+
+**Ferramenta da Doutrina — a unica integracao do plugin com uma API paga exigia duas disciplinas que ela propria tornava impossiveis.** A passada de harmonia de colecao e declarada obrigatoria (*"aprovar peca a peca e nunca ler o SET junto: cada imagem certa, a familia errada"*) e o `--regenerate` existe como operacao de primeira classe. As duas dependem do mesmo mecanismo — **passar imagens de referencia para a geracao** —, o modelo aceita ate dezesseis, e **o script nao tinha a flag**. Sem ela, "regenerar" era gerar outro ativo do zero, e "corrigir o outlier sem tocar nos irmaos ja aprovados" descrevia uma operacao que a ferramenta nao oferecia. **Manter uma regra que a ferramenta nao permite cumprir treina o agente a declarar conformidade falsa.**
+
+**E o payload era montado contra a API errada.** O script mandava `size`/`quality`/`output_format`/`background` — a forma da Images API da OpenAI —, enquanto o OpenRouter declara o contrato **por modelo**, num endpoint que nenhuma peca do plugin consultava. Nao havia controle de proporcao (o modelo expoe `aspect_ratio`), e `--background transparent` era validado contra o **formato** e nunca contra o **modelo**: a recusa chegava **depois** de a geracao ser cobrada.
+
+### Added — a ferramenta alcanca a doutrina
+
+- **O catalogo passa a ser a fonte da verdade dos parametros.** O script le `GET /api/v1/images/models` uma vez, monta o payload **apenas** com o que aquele modelo declara, e **avisa e omite** o resto **antes de gastar**. Slug fora do catalogo falha cedo, com a lista. **Guarda, nao dependencia:** catalogo ilegivel avisa e prossegue com o payload classico — transformar a validacao em ponto unico de falha trocaria um defeito por outro. Nota que custa dinheiro: `GET /api/v1/models`, o endpoint obvio, enumera **apenas modelos de chat**, e consultar o catalogo errado leva a concluir, com confianca e erro, que o modelo de imagem nao existe.
+- **`--input-references`** (data URIs na forma `{"type":"image_url","image_url":{"url":"data:..."}}` — o endpoint recusa string crua, e a forma tinha de ser descoberta por tentativa justamente porque o parametro nao era exposto), truncada no teto que o modelo declara. E o que torna executaveis a harmonia de colecao e a regeneracao dirigida.
+- **`--seed`** (so quando o catalogo o declara), **`--aspect-ratio`**, e **modelo default canonico `openai/gpt-image-2`** — o catalogo continua governando os parametros; o default governa so qual modelo.
+- **Bundle de CA resolvido** (`SSL_CERT_FILE` → armazenamento do sistema → `certifi`) com **exit code 7 proprio**. O codigo 6 ("rede") mandava o operador para o lugar errado: na instalacao Python mais comum do macOS o caminho de verificacao aponta para um bundle que **so existe depois** de rodar `Install Certificates.command`, e com `curl` funcionando no mesmo host no mesmo segundo a conclusao natural e que a rede esta boa e o plugin esta quebrado.
+- **`--key-file` (0600)**, lido e nunca ecoado. A regra "nunca por flag" esta certa e a **suposicao de ambiente que a sustentava nao vale num harness de agente**: o estado do shell nao persiste entre chamadas de ferramenta, entao `OPENROUTER_API_KEY=<chave> python3 ...` precisa ser repetido em TODA invocacao — e numa rodada sao dezenas. O segredo acabava aparecendo dezenas de vezes na transcricao, que e exatamente a exposicao que a regra existe para evitar. A chave continua nunca sendo aceita **por flag de valor**, nunca escrita em artefato, sidecar ou log.
+- **`--self-test` offline** (oito asserções, sem rede e sem custo): o script era o unico CLI relevante do plugin sem harness proprio.
+
+### Added — imagens editoriais e de produto
+
+O plugin sabia gerar imagem de **marca** e de **slot de pagina**. Faltava a classe que quase todo produto tem: a imagem que pertence ao **conteudo** — cabecalho editorial de artigo, arte de item de catalogo, avatar de arquetipo, ilustracao de tema — **gerada uma vez e reusada** por quantas superficies a exibirem. Ela nao cabia num slot porque nao pertence a uma secao de uma pagina.
+
+- **`_image-demand.md`** (lazy) em `core/art-direction/` — o inventario de toda imagem que o produto precisa, com `origem` (quem pediu: wireframe, art-direction ou briefing), `tipo`, `estado` e **`fixado em`**. E o registro que faltava para "aprovada" ser um **fato** e nao uma lembranca.
+- **`assets/collections/{set}/`** + `--for=collection --set=<slug>`.
+- **L2-bis** na art-direction: as linhas de slot **derivam** dos `asset_spec`; as de conteudo **exigem leitura do produto** e passam por human-gate — quantas pecas e que papel cumprem e **decisao de produto**. Anti-padrao nomeado: inventar demanda por simetria; demanda sem `origem` rastreavel e demanda inventada, e cada linha inventada vira geracao paga.
+- **Gate de fixacao (4.7).** QA de peca aprovada e colecao harmoniosa **nao fixam nada** — quem fixa e o operador. So entao a linha vai a `approved` com data. **Ativo `generated` nunca e entregue como final**, a mesma regra que ja valia para `treatment_pending`.
+- **Reuso, nunca regeracao.** Superficie nova consumindo ativo aprovado entra no `consumed_by[]`. Regerar desfaz o gate do operador e produz **duas pecas para o mesmo papel** — dois avatares do mesmo arquetipo, dois cabecalhos do mesmo tema —, e o produto passa a exibir versoes discordantes da mesma coisa. Cabeado nos dois consumidores: `impl-frontend` (entrega so `approved`) e `impl-reviewer` (detecta a duplicata por dois sidecars com o mesmo `demand_ref`).
+- **`key_kind: text | image | container`** no `_element-keys.md` — sem o discriminador, a lista dos slots de imagem so existia espalhada pelos `asset_spec` das paginas, e quem a quisesse tinha de varrer pagina a pagina.
+- **`/design run` passa a incluir o passo de assets.** Ate aqui ele existia so na **prosa** do metodo, enquanto o `/design status` ja listava `assets` como estado observavel — uma sequencia que observa um passo e nao o executa deixa o operador com um estado permanentemente "em progresso" e nenhuma acao que o feche. E o `status` ganha lastro estruturado: contagem por estado do inventario, com **`approved` como unico estado que conta como pronto**.
+
+### Fixed
+
+- **`templates/project-root.gitattributes` passa a EXISTIR e a ser materializado pelo `/init`.** Dois documentos afirmavam desde a v1.41.0 que o `.gitattributes` do projeto marca `core/**/assets/*` como binario, e o unico template do plugin cobria o `.db` do Brain: **doutrina sem materializador**.
+- **Dois espelhos ainda diziam "OpenAI"** (`AGENTS.md` e a tabela de skills do playbook) — stale desde a v1.49.0, que migrou o provider. As mencoes historicas do changelog permanecem, porque descrevem o que era verdade naquelas releases.
+- **`manifests/components.json` dizia "92 schemas"** — stale desde a v1.82.0.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 103 migracoes.
+
+**Affects materialized projects: SIM** — um arquivo a copiar (`.gitattributes` do repo-root) e cinco campos **opcionais** no sidecar. **Nenhum ativo e regerado; nenhum sidecar existente e invalidado.** `migrations/v1.85.0-to-v1.86.0.md`.
+
+---
+
 ## [1.85.0] - 2026-08-09
 
 **Motor Que Nao Destroi — o comando documentado como read-only apagava o banco do grafo.** O `check` e *dry-run read-only* no `--help` e *"mesmo pipeline, nao grava"* na skill; vinte skills o rodam como gate de frescor **antes** de escrever qualquer coisa. Quando o `.db` estava numa versao de schema anterior, a sequencia real era: le o banco real → detecta o upgrade → **apaga o banco real** → monta o temporario → descarta o temporario. E a janela em que isso acontece e exatamente aquela em que um operador mais usa o `check`: **entre atualizar o plugin e rodar a migracao**.

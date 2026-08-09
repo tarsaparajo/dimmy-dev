@@ -61,7 +61,7 @@ Para cada pagina, escreva a secao "Arco da pagina" no `pages/{page}.md`: densida
 
 O coracao da skill. Para cada secao de cada pagina, escreva a direcao de arte no nivel de um diretor descrevendo cada elemento. Tres pecas por secao:
 
-**Element keys.** Nomeie cada elemento com uma **element key** — identificador ubiquo, stack-agnostico, do geral ao especifico (`hero.manifesto`, `hero.backdrop`, `pricing.card`, `pricing.card.accent`). Regex canonica `^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$`. O nome carrega intencao, NUNCA marcacao — `div`, `span`, `section`, `h1`, `container`, `wrapper` sao proibidos como segmento. O namespace da secao nasce no wireframe (nome da secao); a art-direction herda e aprofunda. Todo key e declarado uma vez no `_element-keys.md` e reusado byte-identico.
+**Element keys.** Nomeie cada elemento com uma **element key** — identificador ubiquo, stack-agnostico, do geral ao especifico (`hero.manifesto`, `hero.backdrop`, `pricing.card`, `pricing.card.accent`). Regex canonica `^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)*$`. O nome carrega intencao, NUNCA marcacao — `div`, `span`, `section`, `h1`, `container`, `wrapper` sao proibidos como segmento. O namespace da secao nasce no wireframe (nome da secao); a art-direction herda e aprofunda. Todo key e declarado uma vez no `_element-keys.md` e reusado byte-identico. **(v1.86.0+)** cada entrada do inventario declara `key_kind: text | image | container` — sem ele, a lista dos slots de IMAGEM so existia espalhada pelos blocos `asset_spec` das paginas, e quem a quisesse tinha de varrer pagina a pagina.
 
 **Narrativa de composicao.** A prosa milimetrica: o que o olho encontra primeiro, a hierarquia visual, a relacao figura-fundo, o peso de cada elemento, o enquadramento das imagens. Presente do indicativo, decisao narrada. Para cada slot de imagem, a descricao do que a imagem mostra e do sentimento que carrega (isso alimenta o `image-prompt-craft` no modo generated, ou vira spec de placeholder no modo placeholder).
 
@@ -89,6 +89,23 @@ O spec e o contrato tecnico do slot: o `brand-asset-producer` o le para escolher
 **Gate L2** por pagina (ou em lote).
 
 ---
+
+### L2-bis — Inventario de demanda de imagem (v1.86.0+)
+
+Fechado o L2 de todas as paginas, consolidar `_image-demand.md`. Ele nao repete o `asset_spec`: ele **soma** o que estava espalhado e acrescenta a classe que os slots nao cobrem.
+
+**Duas fontes, e a segunda e a que faltava.**
+
+1. **Demanda de slot** — deriva mecanicamente: cada `asset_spec` escrito no L2 vira uma linha `tipo: page_slot`, com `origem` apontando a pagina e a secao. E derivacao, nao julgamento.
+2. **Demanda de conteudo** — **exige leitura do produto**. Ha imagens que nenhum slot de pagina descreve porque elas nao pertencem a uma pagina: pertencem ao **conteudo**. O cabecalho editorial de um artigo, a arte que representa um item de catalogo, o avatar gerado de um arquetipo, a ilustracao que acompanha um tema recorrente. Elas sao geradas **uma vez** e reusadas por quantas superficies as exibirem.
+
+**Como a segunda e levantada.** Lendo o briefing e o `core/product-vision/` com uma pergunta so: *este produto exibe alguma imagem que nao e de interface, nao e de marca, e nao pertence a uma secao especifica de uma pagina?* Onde a resposta for sim, propor um **conjunto** (`collection_set`) com um nome que descreva o papel — `hero-editorial`, `catalogo-avatares`, `ilustracoes-de-tema` — e enumerar as pecas que o produto precisa de partida.
+
+**Human-gate.** A demanda de conteudo **e decisao de produto**: quantas pecas, que papel elas cumprem, e se o produto de fato as quer. Apresentar o inventario proposto (linhas de slot derivadas + conjuntos propostos, com a razao de cada um) e capturar a decisao antes de gravar. O agente propoe; a lista e do operador.
+
+**Anti-padrao.** Inventar demanda de conteudo por simetria — "toda pagina de artigo tem imagem, logo crie um conjunto" — sem que o produto a peca. Demanda sem `origem` rastreavel ao briefing ou a um doc de pagina e demanda inventada, e cada linha inventada vira geracao paga.
+
+O arquivo e **lazy**: um produto sem imagem de conteudo materializa so as linhas de slot; um produto sem imagem nenhuma nao o materializa.
 
 ## Camada L3 — Motion
 
@@ -196,4 +213,4 @@ Falsos positivos existem — investigue cada acerto antes de corrigir.
 
 ## Entrega
 
-Os artefatos ficam em `core/art-direction/` conforme `schemas/core/art-direction-artifact-schema.md`: `00-paradigm-map.md`, `pages/{page}.md` (um por pagina), `_motion-language.md`, `_element-keys.md`, `README.md`, `assets/` (com `_asset-treatments.md` quando ha tratamento humano pendente — v1.49.0+). Ao fim (L4 concluido, varreduras zeradas), o agente atualiza o `README.md`, roda `/brain-map rebuild` e SUGERE `/canonize core/art-direction/` (e `/canonize core/brand/` se ainda nao feito). O relatorio ao operador destaca o mapa de paradigmas, o modo de imagem escolhido, e os resultados inegociaveis por pagina.
+Os artefatos ficam em `core/art-direction/` conforme `schemas/core/art-direction-artifact-schema.md`: `00-paradigm-map.md`, `pages/{page}.md` (um por pagina), `_motion-language.md`, `_element-keys.md`, `_image-demand.md` (v1.86.0+, lazy), `README.md`, `assets/` (com `_asset-treatments.md` quando ha tratamento humano pendente — v1.49.0+; e `assets/collections/{set}/` para os ativos editoriais e de produto — v1.86.0+). Ao fim (L4 concluido, varreduras zeradas), o agente atualiza o `README.md`, roda `/brain-map rebuild` e SUGERE `/canonize core/art-direction/` (e `/canonize core/brand/` se ainda nao feito). O relatorio ao operador destaca o mapa de paradigmas, o modo de imagem escolhido, e os resultados inegociaveis por pagina.

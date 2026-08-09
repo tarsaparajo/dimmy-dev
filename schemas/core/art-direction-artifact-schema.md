@@ -16,7 +16,7 @@ Todo arquivo em `core/art-direction/*.md` declara header canonico:
 ---
 core_artifact_id: "art-direction-{doc-slug}"   # ex: art-direction-readme, art-direction-paradigm-map, art-direction-page-home
 canonical_topic: "art_direction"                # fixo (v1.41.0+)
-art_doc_kind: "readme | paradigm_map | page | motion_language | element_keys"
+art_doc_kind: "readme | paradigm_map | page | motion_language | element_keys | image_demand"  # image_demand: v1.86.0+
 page_id: "{slug-da-pagina} | null"              # so quando art_doc_kind: page (casa com o page_id do wireframe)
 client: "{client-id} | null"                    # particao por superficie (metadata.applications.frontend.clients)
 surface_kind: "marketing | interface | null"   # v1.42.0+ — marketing (site) vs interface (dashboard/app/auth). so em paradigm_map e page
@@ -51,17 +51,24 @@ core/art-direction/
 │                           #   (art_doc_kind: element_keys) — a fonte de verdade da costura
 ├── _motion-language.md     # Camada de motion transversal: spine de scroll, transicoes de pagina, preloader,
 │                           #   shaders/canvas narrados (art_doc_kind: motion_language)
+├── _image-demand.md        # v1.86.0+ — INVENTARIO DE DEMANDA DE IMAGEM: toda imagem que este produto
+│                           #   precisa, de onde a demanda veio, e em que estado ela esta. E o registro
+│                           #   das imagens APROVADAS E FIXADAS (art_doc_kind: image_demand)
 ├── pages/                  # Um doc por pagina do wireframe (mesmos page_id)
 │   ├── {page}.md           #   L1-L4 por secao: arco da pagina, art-direction milimetrica, tokens por secao,
 │   └── ...                 #   motion por secao, adaptacao responsiva multi-tier, resultado inegociavel (art_doc_kind: page)
-└── assets/                 # Ativos de imagem gerados por secao (v1.41.0+ — versionados) + sidecars .md
+└── assets/                 # Ativos de imagem gerados (v1.41.0+ — versionados) + sidecars .md
     ├── _asset-treatments.md #   manifesto de tratamento humano (v1.49.0+, lazy — schema asset-treatments-schema.md)
-    ├── {slug}.{webp|png}   #   (herdam canonical_topic: art_direction do pai)
-    └── {slug}.md           #   sidecar (schema brand-asset-sidecar-schema.md)
+    ├── {slug}.{webp|png}   #   ativo de SLOT DE PAGINA (herdam canonical_topic: art_direction do pai)
+    ├── {slug}.md           #   sidecar (schema brand-asset-sidecar-schema.md)
+    └── collections/        #   v1.86.0+ — ativos EDITORIAIS/DE PRODUTO, agrupados por conjunto
+        └── {set}/          #     um diretorio por conjunto (ex.: `hero-editorial`, `catalogo-avatares`)
+            ├── {slug}.{webp|png}
+            └── {slug}.md   #     mesmo sidecar; `asset_role` distingue o papel
 ```
 
 - **`pages/{page}.md` espelha 1:1 as paginas do wireframe** (`core/wireframes/` -> mesmo `page_id`). Multi-cliente: `pages/{client}/{page}.md`.
-- **`_element-keys.md` e a autoridade de costura** — todo key aparece la uma vez; toda ocorrencia nos pages referencia identicamente.
+- **`_element-keys.md` e a autoridade de costura** — todo key aparece la uma vez; toda ocorrencia nos pages referencia identicamente. **(v1.86.0+)** cada entrada declara `key_kind: text | image | container`: sem o discriminador nao havia como saber, do proprio inventario, **quais keys sao slots de imagem** — a informacao existia so espalhada nos blocos `asset_spec` dos docs de pagina, e quem quisesse a lista tinha de varrer as paginas uma a uma. Com ele, o inventario de demanda (`_image-demand.md`) se cruza com a costura por comparacao de conjunto.
 - **Telas de interface** (`surface_kind: interface`) decupam por REGIAO de shell (`sidebar`/`topbar`/`canvas`/`table`/`card`/`modal`/`empty-state`...) no lugar de secoes narrativas, e dirigem os ESTADOS (empty/loading/error) como cidadaos de primeira classe. O `brand_presence` decidido no L0 calibra o quanto da marca aparece.
 
 ## Estrutura canonica de um doc de pagina (`pages/{page}.md`)
@@ -113,6 +120,56 @@ asset_spec:
 **Adaptacao responsiva (L4):** {por tier (wide/medium/compact): o que colapsa/reordena/substitui/escala/oculta-e-revela; deltas de token por tier; transformacao de navegacao (nav persistente -> hamburger/bottom-bar); interacoes touch do compact. Vocabulario capability-level (DESIGN_TAXONOMY secao 8b), SEM breakpoint numerico nem lib.}
 
 **Resultado inegociavel:** {uma frase — o contrato de fidelidade que o implementador persegue.}
+
+## `_image-demand.md` — o inventario de demanda de imagem (v1.86.0+)
+
+**O problema que ele resolve.** Ate a v1.85.0 o unico registro de "que imagens este produto precisa" era o conjunto dos blocos `asset_spec` espalhados pelos docs de pagina — um por slot, sem lugar nenhum que os somasse. Isso cobre a imagem que serve a **uma secao de uma pagina** e nao cobre a classe que existe em quase todo produto: a imagem **editorial ou de produto**, gerada uma vez e **reusada** por varias superficies (o retrato de um artigo, a arte de um card de catalogo, o avatar gerado de um item). Ela nao pertence a um slot; ela pertence ao **conteudo**. Sem inventario, ela nao tem estado, nao tem dono e nao tem como ser declarada aprovada.
+
+**O que ele e.** Um arquivo unico (`art_doc_kind: image_demand`) que enumera toda imagem que o produto precisa — de slot e de conteudo —, de onde a demanda veio, e em que estado ela esta. E o registro do que ja foi **aprovado e fixado**.
+
+```yaml
+---
+core_artifact_id: "art-direction-image-demand"
+canonical_topic: "art_direction"
+art_doc_kind: "image_demand"
+# ... demais campos do header canonico
+---
+
+Corpo: uma tabela unica.
+
+| id | origem | tipo | conjunto | element_key / referencia | estado | fixado em |
+|----|--------|------|----------|--------------------------|--------|-----------|
+| `hero.backdrop` | `wireframe:home#hero` | `page_slot` | — | `hero.backdrop` | `approved` | 2026-08-09 |
+| `editorial-lancamento-01` | `briefing:parte-04` | `editorial` | `hero-editorial` | `secao: lancamentos` | `generated` | — |
+| `avatar-arquetipo-01` | `briefing:parte-07` | `product` | `catalogo-avatares` | `item: arquetipo-01` | `pending` | — |
+```
+
+**`origem`** e obrigatoria e diz **quem pediu**: `wireframe:{page}#{secao}` (slot que o wireframe declarou), `art-direction:{page}#{element_key}` (slot que a direcao criou no L2), ou `briefing:{parte}` (demanda de conteudo que o agente identificou lendo o produto). Demanda sem origem e demanda inventada.
+
+**`tipo`** governa onde o ativo vive e como e reusado:
+
+| tipo | o que e | onde materializa | reuso |
+|---|---|---|---|
+| `page_slot` | imagem de uma secao de uma pagina | `assets/{slug}.{ext}` | uma superficie |
+| `editorial` | imagem de conteudo (cabecalho de artigo, arte de secao, ilustracao de tema) | `assets/collections/{set}/` | **N superficies** |
+| `product` | imagem que representa um item do produto (card de catalogo, avatar gerado, arte de item) | `assets/collections/{set}/` | **N superficies** |
+| `brand` | imagem do brand book | `core/brand/assets/` | transversal |
+
+**`estado`** e o ciclo de vida, e ele existe para que "aprovada" seja um **fato registrado** e nao uma lembranca:
+
+| estado | significa |
+|---|---|
+| `pending` | a demanda existe; nao ha ativo |
+| `generated` | ha ativo em disco; **nao** passou pelo gate do operador |
+| `treatment_pending` | o ativo depende de tratamento humano (ver `_asset-treatments.md`) |
+| `approved` | **fixado** — o operador aprovou; o ativo e verdade de produto e pode ser consumido |
+| `waived` | a demanda foi dispensada, com razao registrada |
+
+**`fixado em`** e preenchido **so** com `approved`, e a data e a do gate. Um ativo `generated` nunca e entregue ao implementador como final — a mesma regra que ja vale para `treatment_pending`.
+
+**Regra de reuso.** Um ativo `editorial` ou `product` aprovado e **reutilizavel por qualquer superficie**: o `consumed_by[]` do sidecar acumula as superficies que o usam, e a imagem NAO e regerada por superficie nova. Regerar o que ja foi aprovado desfaz o gate do operador e quebra a coerencia da colecao.
+
+**Lazy.** O arquivo so nasce quando ha demanda a registrar. Um produto sem imagem nenhuma nao o materializa.
 
 ## Rastreabilidade (obrigatoria — LENS_APPLICATION_PROTOCOL §4)
 | Decisao | Ancora de projecao | Trecho literal da substancia |
