@@ -44,7 +44,23 @@ sources:                            # ondas + briefing + DAG + gates revisados
     type: lens | dag | gate_adr | briefing | other
     description: string
 consumers: []                       # back-filled — geralmente vazio (review e folha)
-manual_edges: []                    # edges declaradas explicitamente
+manual_edges: []
+
+# --- Canal de ENTRADA de achado (v1.77.0+) ---------------------------------
+# Devolucoes deste relatorio para os artefatos COMPETENTES para absorve-las.
+# O motor materializa cada entrada como edge `finding_returned_to` + linha em
+# `edge_finding_meta`. Ate a v1.76.1 o EdgeType era inerte (sem extrator) e o
+# CHECK da tabela o recusava.
+findings_returned:
+  - to: string                  # artefato-alvo; `path.md#secao` e uma devolucao
+                                #   DISTINTA de `path.md` (a secao compoe a
+                                #   identidade do edge desde a v1.77.0)
+    finding_ref: string         # o finding deste relatorio que esta sendo devolvido
+    finding_state: aberto | absorvido | recusado
+    refusal_rationale: string | null   # OBRIGATORIO quando `recusado` — sem ele o
+                                #   motor NORMALIZA para `aberto` (recusa sem
+                                #   racional e omissao com aparencia de decisao)
+    emitted_at: string          # ISO-8601                    # edges declaradas explicitamente
 
 # --- Autoria do veredito e historico de passadas (v1.76.0+) ----------------
 #

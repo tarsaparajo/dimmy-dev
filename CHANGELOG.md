@@ -4,6 +4,47 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.77.0] - 2026-08-09
+
+**Grafo 1.7 — o canal de achado da v1.76.0 era inerte e derrubava o rebuild; e a identidade da aresta contradizia a doutrina havia oito releases.** Duas correcoes de motor que compartilham a mesma DDL, e por isso a mesma migracao e o mesmo rebuild.
+
+**O canal de achado nao existia.** A v1.76.0 declarou o EdgeType `finding_returned_to` no catalogo em memoria e parou ai: **nenhum extrator o produzia** (o tipo era inerte) e o **`CHECK` da tabela `edges` o recusava**. Como `edges_from_manual` filtra pelo catalogo, um revisor que seguisse o contrato escrito naquela release — declarar o edge no frontmatter do relatorio — **derrubava o `/brain-map rebuild` inteiro com `IntegrityError`**. O contrato mandava fazer exatamente o que o motor nao aceitava. O caminho de crash foi reproduzido antes da correcao e e hoje um mutante do `--self-test`.
+
+**A identidade da aresta contradizia a propria doutrina.** O `_core/ANCHOR_RESOLUTION_PROTOCOL.md` §6 declara, literalmente, que apontar `lens-01` e `lens-01#bc-pedidos` produz **dois** edges — *"sao informacoes diferentes (artefato inteiro vs secao especifica)"*. O motor produzia **um**: `target_section` ficava fora do hash e fora da chave de dedup, entao o segundo colidia com o primeiro e era **descartado em silencio**. O docstring de `compute_edge_id` admitia a divida desde o formato pre-0.11. O efeito pratico e o pior possivel para um sistema que pede precisao: **quanto mais preciso o autor da ancora, mais ele perdia** — o incentivo exatamente invertido.
+
+**E havia um terceiro problema, que tornava os dois primeiros insoluveis.** A DDL usa `CREATE TABLE IF NOT EXISTS` e o motor tinha guard de **downgrade** de schema e **nenhum de upgrade**. Toda evolucao de DDL — coluna nova, tabela nova, valor novo num `CHECK` — era **no-op silencioso** em `.db` ja existente. Sem resolver isso, nada nesta release alcancaria projeto algum: o `CHECK` corrigido no codigo continuaria antigo no banco, e a falha so apareceria como `IntegrityError` na primeira linha que usasse o valor novo.
+
+### Added
+
+- **`findings_returned[]`** no frontmatter dos relatorios de revisao, com extrator proprio (`edges_from_findings_returned`) e tabela **`edge_finding_meta`** (`finding_ref`, `finding_state`, `refusal_rationale`, `emitted_by`, `emitted_at`). **`recusado` sem `refusal_rationale` e normalizado para `aberto` pelo motor** — recusa sem racional nao e recusa, e omissao com aparencia de decisao.
+- **Caminho de UPGRADE de schema.** `prev_schema < SCHEMA_VERSION` ⇒ o `.db` e **recriado do zero**, com o fato registrado no run report. Seguro por doutrina: o grafo e **100% derivado** dos `.md` — nenhum dado vive so no banco.
+- **Grupos (r), (s) e (t) do `--self-test`**, os tres **mutation-tested**: reverter o `target_section` da identidade faz (r) falhar por 2 edges em vez de 3; reverter o `CHECK` reproduz o `IntegrityError` original; remover o racional da fixture faz (t) falhar.
+
+### Fixed
+
+- **`finding_returned_to` no `CHECK` da tabela `edges`** (motor + `sqlite-schema.md`). O caminho de crash esta fechado.
+- **`target_section` COMPOE a identidade da aresta** — entra no basis de `compute_edge_id` e na chave de `dedup_edges`. **Migracao one-shot:** o rebuild computa tambem o id no formato anterior e herda `created_at` **sempre** (N ids novos nascidos do mesmo id antigo sao o mesmo edge semantico, reindexado com mais precisao) e `status`/`stale_history` **apenas quando o mapeamento e 1:1** — copiar historia para um leque de ids **fabricaria** transicoes que nenhum deles viveu. Report: `edge_identity_migrated: N`.
+- **`_list_of_maps` tinha vocabulario fechado** e descartava em silencio toda sub-chave fora de uma lista de 12 nomes. Os campos do canal de achado sumiam sem sinal — o extrator devolvia itens, so que sem conteudo. O vocabulario ganhou os quatro campos, com a nota de que **todo campo novo de item de lista precisa ser registrado ali na mesma release que o cria**.
+- **Tres divergencias entre a doutrina e o motor no `ANCHOR_RESOLUTION_PROTOCOL` §5.** A formula do hash (a) misturava `{path}` de ORIGEM com `{to}` de DESTINO, (b) prefixava `#` na secao — o motor nunca prefixou — e (c) **nunca mencionava `source_section`**, que e justamente o campo que o motor usa. Lida ao pe da letra, a doutrina produzia um hash diferente do real. E a §1.1 descrevia o slugify **omitindo o colapso de hifens** que a §5 exige: duas formulacoes do mesmo algoritmo no mesmo protocolo.
+- Comentario do `INDEX_CONTRACT_KEYS` dizia `schema 1.3` com `SCHEMA_VERSION` em `1.6` — carimbo que so envelhece. Removido, com a advertencia de que `render_init.py` **parseia a tupla por regex** e mudar a forma quebra o seed do `/init`.
+
+### Changed
+
+- **`SCHEMA_VERSION` 1.6 → 1.7.**
+- `finding_returned_to` **nao envelhece por mtime**: o achado e devolvido justamente para que o alvo mude — marcar `stale` porque o alvo mudou inverteria o sinal, transformando a absorcao em defasagem. O ciclo de vida vive em `finding_state`, e quem o cobra e o passo 5.16.
+
+### Deferred
+
+- **Split `content_changed` × `semantic_drift`** (sha por fatia de secao) e **`target_class` persistido**. Ambos previstos para esta release e adiados **deliberadamente**: os dois mudam a semantica de `status` para **todo** edge, e somar isso ao re-chaveamento de identidade tornaria o diff da primeira rebuild pos-migracao ilegivel — nao haveria como distinguir o que mudou por identidade do que mudou por criterio de status. Uma mudanca de comportamento observavel por vez.
+
+### Counts
+
+92 agentes, 121 skills, 92 schemas, 83 templates, 94 migracoes.
+
+**Affects materialized projects: SIM** — migracao regenerativa (`/brain-map rebuild`). O `.db` e recriado no primeiro rebuild pos-upgrade e os ids de edges com secao mudam de uma vez. `migrations/v1.76.1-to-v1.77.0.md`.
+
+---
+
 ## [1.76.1] - 2026-08-09
 
 **Coerencia de Fonte III (patch) — a auditoria que planejava as proximas releases achou tres findings emitidos por agente e ausentes do enum, e DOIS deles foram introduzidos pelas duas releases anteriores.** As v1.75.0 e v1.76.0 declaram fechar a classe "declarado numa ponta, nao cabeado na outra". Elas a cometeram: a Doutrina de remediacao (v1.76.0) manda os dois revisores emitirem `additive_remediation_suspect` e o identificador nao existe em schema nenhum; a regra 23 (v1.75.0) determina que "cada criterio de aceite declara `assertion_kind`" e o campo nunca foi criado — nem no bloco da task, nem no da slice-spec. **Regra sem campo e regra morta; finding sem enum e finding invisivel.** Terceiro caso, pre-existente: `transversal_layer_gap` e emitido pelo `wave-reviewer` e definido em `schemas/modeling/per-lens/lens-21-schema.md` — schema legitimo, mas **nao** o contrato que o consumidor do relatorio le.

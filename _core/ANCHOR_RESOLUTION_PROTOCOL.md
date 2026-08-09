@@ -77,7 +77,7 @@ Regras:
 - **Sempre relativo ao Brain root.** Nao usar `{slug}-brain/` como prefixo. O prefixo e adicionado pelo agente apenas no momento do read absoluto.
 - **Slash unix.** Sem backslash, sem path windows.
 - **Section anchor opcional.** Se ausente, a ancora aponta o artefato inteiro. Se presente, aponta a secao definida por heading markdown (`^#+\s+...`).
-- **Section anchor em kebab-case.** Sem espacos, sem acentos, em minusculas. Heading "## Bounded Context: Pedidos" gera anchor `#bounded-context-pedidos` (acentos removidos, dois-pontos descartado, espacos viram hifens). Brain-map usa este algoritmo de slugify ao construir `target_section`.
+- **Section anchor em kebab-case.** Sem espacos, sem acentos, em minusculas. Heading "## Bounded Context: Pedidos" gera anchor `#bounded-context-pedidos` (acentos removidos, dois-pontos descartado, espacos viram hifens). Brain-map usa este algoritmo de slugify ao construir `target_section`. **Regra completa em §5 passo 3** — incluindo o **colapso de hifens consecutivos**, que esta descricao omitia ate a v1.76.1 (duas formulacoes do mesmo algoritmo no mesmo protocolo). Implementacao byte-exata: `hooks/brain_rebuild.py#slugify_section`, replicada em `hooks/brain_reverse_link_hook.py`.
 
 ### 1.2 Onde a ancora aparece
 
@@ -227,7 +227,10 @@ Status nao e auto-curativo — `brain-map` apenas detecta. Resolucao e sempre hu
 1. Decompor em `path` + `section`.
 2. `path`: relativo ao Brain root, sem prefixo `{slug}-brain/`, slash unix, sem `./` no comeco, sem `..`.
 3. `section`: minuscula, sem acentos, espacos -> hifens, caracteres nao alfanumericos (exceto hifen) descartados, hifens consecutivos colapsados.
-4. Concat `"{path}|{to}|{type}|#{section-or-empty}"` -> sha256 -> truncar 12 chars -> prefixar `edge-`.
+4. Concat do basis -> sha256 -> truncar 12 chars -> prefixar `edge-`. **Forma canonica (v1.77.0+, reconciliada com o motor):**
+   `"{from_node_id}|{to_node_id}|{type}|{source_section}"` quando ambos os node_ids resolvem; senao `"{from_path}|{to_path}|{type}|{source_section}"`. Quando `target_section` esta preenchido, e **concatenado ao final**: `"...|{target_section}"`.
+
+   > **Tres divergencias corrigidas em v1.77.0.** A formula anterior (a) misturava `{path}` de ORIGEM com `{to}` de DESTINO, (b) prefixava `#` na secao — o motor nunca prefixou — e (c) **nunca mencionava `source_section`**, que e justamente o campo que o motor usa. Doutrina e motor produziriam hashes diferentes se a doutrina fosse lida ao pe da letra. A implementacao e `hooks/brain_rebuild.py#compute_edge_id`, verificada pelo `--self-test`.
 
 Ancora escrita como `{slug}-brain/modeling/wave-2/lens-01-domain.md#Bounded Context: Pedidos` produz mesmo `edge.id` que `modeling/wave-2/lens-01-domain.md#bounded-context-pedidos`. Isso garante que reformatacoes cosmeticas nao fragmentam o grafo entre runs.
 

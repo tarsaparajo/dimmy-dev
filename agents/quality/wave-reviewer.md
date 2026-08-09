@@ -466,7 +466,22 @@ Ate a v1.75.0 o pipeline **detectava os proprios defeitos e nao tinha por onde d
 2. Para cada entrada com `metadata.finding_state: aberto`, emitir **`finding_unabsorbed`** — severidade `medium` na primeira revisao em que aparece, **`high`** a partir da segunda (reincidencia: o achado voltou, foi ignorado, e voltou de novo).
 3. `absorvido` e `recusado` nao emitem finding. `recusado` **exige** racional registrado no relatorio que o recusou — recusa sem racional e tratada como `aberto`.
 
-**Ao emitir um achado com alvo claro**, este revisor declara o edge `finding_returned_to` no frontmatter do proprio relatorio, apontando o artefato competente para absorve-lo (a lente, a spec ou o ADR), com `finding_ref` e `finding_state: aberto`. Um achado sem alvo declarado permanece so no relatorio — e volta a depender de alguem le-lo.
+**Ao emitir um achado com alvo claro**, este revisor declara a devolucao no bloco **`findings_returned[]`** do frontmatter do proprio relatorio — o motor o materializa como edge `finding_returned_to` (v1.77.0+):
+
+```yaml
+findings_returned:
+  - to: modeling/wave-2/lens-01-domain.md      # ou `...md#secao` — a secao COMPOE a identidade (v1.77.0+),
+                                               # entao devolver ao artefato e devolver a uma secao dele sao
+                                               # DUAS devolucoes distintas, nao uma
+    finding_ref: finding-001
+    finding_state: aberto                      # aberto | absorvido | recusado
+    refusal_rationale: null                    # OBRIGATORIO quando `recusado`
+    emitted_at: "{ISO-8601}"
+```
+
+**`recusado` sem `refusal_rationale` e normalizado para `aberto` pelo proprio motor** — recusa sem racional nao e recusa, e omissao com aparencia de decisao. Nao ha como registrar a recusa sem dizer por que.
+
+> **Nota de historia (v1.77.0).** Entre a v1.76.0 e a v1.76.1 este canal era **inerte**: o EdgeType existia no catalogo, nenhum extrator o produzia, e o `CHECK` da tabela `edges` **o recusava** — declarar o edge via `manual_edges` derrubava o rebuild com `IntegrityError`. O contrato mandava fazer o que o motor nao aceitava. Um achado sem alvo declarado permanece so no relatorio — e volta a depender de alguem le-lo.
 
 > **Degradacao explicita, nunca silenciosa.** Quando `index.yaml` nao carrega a chave `edges_by_type.finding_returned_to` (snapshot anterior a v1.76.0), este passo e **no-op DECLARADO**: registrar no relatorio que a checagem nao foi executada por ausencia do indice. Rodar sobre indice inexistente e ler vazio, e **vazio seria indistinguivel de "nenhum achado em aberto"** — a classe exata que a v1.73.0 fechou nas lentes.
 

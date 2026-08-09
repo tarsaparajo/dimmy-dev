@@ -8,6 +8,14 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.77.0] - 2026-08-09
+
+**Schema do grafo 1.6 → 1.7, com o caminho de upgrade que nunca existiu.** Zero agente/skill/schema/template novo (92/121/92/83 estaveis; 93→94 migracoes). O delta canonico e `hooks/brain_rebuild.py` — provider-agnostico, materializado identicamente nos quatro providers (o motor do grafo e compartilhado; nao ha casca por provider no caminho).
+
+O achado estrutural desta release e de conformidade multi-provider: **a DDL usa `CREATE TABLE IF NOT EXISTS` e havia guard de downgrade de schema e nenhum de upgrade**. Toda evolucao de DDL — coluna, tabela ou valor novo num `CHECK` — era **no-op silencioso** em `.db` ja existente, em qualquer provider. Um plugin atualizado convivia com um banco antigo sem nenhum sinal, e a falha so aparecia como `IntegrityError` na primeira linha que usasse o valor novo. Corrigido: `prev_schema < SCHEMA_VERSION` recria o banco, o que e seguro **por doutrina** — o grafo e 100% derivado dos `.md`, entao recriar nao perde dado, so historico entre rodadas, que o proprio rebuild reconstroi por heranca.
+
+Tambem nesta release: o EdgeType `finding_returned_to` (v1.76.0) sai do estado **inerte** — tinha catalogo e nenhum extrator, e o `CHECK` o recusava, de modo que declara-lo via `manual_edges` derrubava o rebuild. **E15 (reprojecao) nao executado nesta rodada.**
+
 ## [1.76.0] - 2026-08-08
 
 **EdgeType novo no grafo canonico — provider-agnostico, sem impacto de projecao.** Zero agente/skill/schema/template novo (92/121/92/83 estaveis; 91->92 migracoes). O delta canonico e `finding_returned_to` em `hooks/brain_rebuild.py#EDGE_TYPES` + `schemas/_graph/edge-schema.md`, materializado identicamente nos quatro providers (o motor do grafo e compartilhado; nao ha casca por provider no caminho). Regra de release respeitada sem excecao: **a categoria de finding que o consome (`finding_unabsorbed`, passo 5.16 do `wave-reviewer`) entrou na MESMA versao que o emissor** — publicar a leitura antes da escrita recriaria a classe "declarado numa ponta, nao cabeado na outra", que a v1.71.0 pagou por 37 releases no `canonical_divergences_index`. **E15 (reprojecao) nao executado nesta rodada.**

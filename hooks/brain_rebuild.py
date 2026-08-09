@@ -49,7 +49,7 @@ import sys
 # (nao mais carimbados com a track ativa), node_id de artefato de branch
 # sufixado com `@{branch_slug}`, `canonical_divergences_index` EMITIDO e extras
 # do namespace `core:` projetados no `node_index`.
-SCHEMA_VERSION = "1.6"
+SCHEMA_VERSION = "1.7"
 GENERATOR = "brain-map"
 CANON_DESC_MAX = 120            # canonical_description ≤ 120 chars (passo 4.6)
 MAX_PREVIOUS_PATHS = 5          # previous_paths[] FIFO (passo 4.5)
@@ -229,7 +229,7 @@ CREATE TABLE IF NOT EXISTS edges (
     'adr_ref','component_ref','event_ref','nfr_ref','privacy_ref','threat_ref',
     'invariant_ref','slo_ref','depends_on','invalidates','supersedes','covers',
     'tested_by','derived_from','sibling_of','empirical_anchor',
-    'empirical_anchor_reverse','consults_canonical'
+    'empirical_anchor_reverse','consults_canonical','finding_returned_to'
   )),
   CHECK (status IN ('valid','broken','stale')),
   CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found'))
@@ -272,6 +272,16 @@ CREATE TABLE IF NOT EXISTS edge_consults_meta (
   archetype_identified TEXT,
   axis_combination_coherence TEXT,
   stack TEXT
+);
+
+CREATE TABLE IF NOT EXISTS edge_finding_meta (
+  edge_id TEXT PRIMARY KEY REFERENCES edges(id) ON DELETE CASCADE,
+  finding_ref TEXT,
+  finding_state TEXT,          -- aberto | absorvido | recusado
+  refusal_rationale TEXT,      -- obrigatorio quando finding_state='recusado';
+                               -- recusa sem racional CONTA COMO 'aberto' (wave-reviewer 5.16)
+  emitted_by TEXT,             -- o relatorio que devolveu o achado
+  emitted_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS edge_audit (
@@ -663,7 +673,12 @@ def _list_of_maps(fm_text, key):
     items, cur = [], None
     known = ("path", "to", "type", "target_section", "source_section",
              "description", "rationale", "outcome", "consultation_kind",
-             "stack", "platform", "plugin_version_at_consultation")
+             "stack", "platform", "plugin_version_at_consultation",
+             # v1.77.0 — canal de achado. O vocabulario e FECHADO por design:
+             # sub-chave ausente daqui e descartada em silencio. Todo campo novo
+             # de item de lista precisa ser registrado aqui na MESMA release que
+             # o cria, ou ele nao existe para o motor.
+             "finding_ref", "finding_state", "refusal_rationale", "emitted_at")
     for line in block:
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
@@ -902,6 +917,7 @@ def parse_frontmatter(fm_text):
         "anchor_refs": {},
         "spec_anchors": {},
         "consults_canonical": _nested_provenance(fm_text),
+        "findings_returned": _list_of_maps(fm_text, "findings_returned"),
         "_raw": fm_text,
     }
     for family in ANCHOR_REF_FAMILIES:
@@ -1226,6 +1242,41 @@ def edges_from_consults_canonical(rel_path, fm, plugin_root):
             "plugin_version_at_consultation": item.get(
                 "plugin_version_at_consultation"),
             "stack": item.get("stack"),
+        }
+        out.append(edge)
+    return out
+
+
+def edges_from_findings_returned(rel_path, fm):
+    """findings_returned[] -> finding_returned_to (v1.77.0+).
+
+    O canal de ENTRADA de achado. Ate a v1.76.0 o EdgeType existia no catalogo
+    e NENHUM extrator o produzia — o tipo era inerte, e um `manual_edges` que o
+    declarasse derrubava o rebuild (o CHECK da tabela nao o aceitava). Aqui ele
+    ganha produtor proprio: o relatorio de revisao devolve o achado ao artefato
+    COMPETENTE para absorve-lo, com estado proprio.
+
+    `recusado` SEM `refusal_rationale` e normalizado para `aberto` — recusa sem
+    racional nao e recusa, e omissao com aparencia de decisao (wave-reviewer
+    5.16).
+    """
+    out = []
+    for item in fm.get("findings_returned") or []:
+        target = item.get("to") or item.get("path")
+        if not target:
+            continue
+        state = (item.get("finding_state") or "aberto").strip()
+        rationale = item.get("refusal_rationale")
+        if state == "recusado" and not rationale:
+            state = "aberto"
+        edge = _mk_edge(rel_path, target, "finding_returned_to", None, None,
+                        "frontmatter", rel_path)
+        edge["_finding_meta"] = {
+            "finding_ref": item.get("finding_ref"),
+            "finding_state": state,
+            "refusal_rationale": rationale,
+            "emitted_by": rel_path,
+            "emitted_at": item.get("emitted_at"),
         }
         out.append(edge)
     return out
@@ -2014,15 +2065,29 @@ def detect_dependency_cycles(con):
 # Edge id + status + bidirectional pair (passo 5, 6, 8)
 # ===========================================================================
 def compute_edge_id(from_node_id, to_node_id, from_path, to_path, etype,
-                    source_section):
-    """§5 / edge-schema rule-4. node-id form quando ambos resolviveis; senao
-    path fallback. source_section entra no hash (target_section NAO — herdado
-    do formato pre-0.11, preservado por idempotencia)."""
+                    source_section, target_section=None, legacy=False):
+    """§5 / §6 / edge-schema rule-4. node-id form quando ambos resolviveis;
+    senao path fallback.
+
+    v1.77.0 — `target_section` PASSA A COMPOR a identidade. Ate a v1.76.1 ele
+    ficava de fora ("herdado do formato pre-0.11, preservado por idempotencia"),
+    contradizendo o `ANCHOR_RESOLUTION_PROTOCOL` §6, que declara literalmente
+    que apontar `lens-01` e `lens-01#bc-pedidos` produz DOIS edges — "sao
+    informacoes diferentes (artefato inteiro vs secao especifica)". O motor
+    produzia UM: o segundo colidia no dedup e era descartado em silencio, de
+    modo que quanto mais preciso o autor da ancora, mais ele perdia.
+
+    `legacy=True` reproduz o hash pre-v1.77.0 — usado UMA vez, no rebuild da
+    migracao, para herdar `created_at`/`stale_history` do id antigo.
+    """
     sec = source_section or ""
+    tsec = "" if legacy else (target_section or "")
     if from_node_id and to_node_id:
         basis = f"{from_node_id}|{to_node_id}|{etype}|{sec}"
     else:
         basis = f"{from_path}|{to_path}|{etype}|{sec}"
+    if tsec:
+        basis = f"{basis}|{tsec}"
     return "edge-" + hashlib.sha256(basis.encode("utf-8")).hexdigest()[:12]
 
 
@@ -2052,6 +2117,14 @@ def compute_status(edge, files_index, section_index, is_phase2_lens):
         slug = target_section.lstrip("#")
         if slug and slug not in section_index.get(to_path, set()):
             return ("broken", None, "section_not_found")
+    # finding_returned_to (v1.77.0+): existencia e secao valem; mtime NAO.
+    # O achado e devolvido JUSTAMENTE para que o alvo mude — marcar stale porque
+    # o alvo mudou depois inverteria o sinal (a absorcao viraria defasagem). O
+    # ciclo de vida deste edge vive em `edge_finding_meta.finding_state`, nao no
+    # status: quem cobra e o passo 5.16 do wave-reviewer.
+    if etype == "finding_returned_to":
+        return ("valid", None, None)
+
     mtime_to = files_index.get(to_path)
     mtime_from = files_index.get(from_path)
     if mtime_to and mtime_from and mtime_to > mtime_from:
@@ -2081,13 +2154,20 @@ def assign_bidirectional_pairs(edges_by_id):
 
 
 def dedup_edges(candidates):
-    """De-dup por (from_node_id|to_node_id ou from|to, type, source_section),
-    mantendo a fonte de MAIOR precedencia (§Origens edge-schema)."""
+    """De-dup por (from_node_id|to_node_id ou from|to, type, source_section,
+    target_section), mantendo a fonte de MAIOR precedencia (§Origens
+    edge-schema).
+
+    v1.77.0 — `target_section` entra na chave, espelhando `compute_edge_id`.
+    Sem ele, duas ancoras da mesma origem para SECOES DIFERENTES do mesmo
+    destino colidiam e uma era descartada em silencio (§6 do
+    ANCHOR_RESOLUTION_PROTOCOL exige dois edges)."""
     best = {}
     for e in candidates:
         key = (e.get("from_node_id") or e["from"],
                e.get("to_node_id") or e["to"],
-               e["type"], e.get("source_section") or "")
+               e["type"], e.get("source_section") or "",
+               e.get("target_section") or "")
         cur = best.get(key)
         if cur is None or (DISCOVERY_PRECEDENCE.get(e["discovery_kind"], 9)
                            < DISCOVERY_PRECEDENCE.get(cur["discovery_kind"], 9)):
@@ -2773,6 +2853,15 @@ def upsert_all(con, files, nodes, edges, cohesive_sets, snapshot, meta,
                 "INSERT INTO edge_audit(edge_id,raw_snippet,notes) "
                 "VALUES(?,?,?)", (e["id"], e.get("raw_snippet"),
                                   e.get("notes")))
+        fmeta = e.get("_finding_meta")
+        if fmeta and e["type"] == "finding_returned_to":
+            cur.execute(
+                "INSERT OR REPLACE INTO edge_finding_meta(edge_id,finding_ref,"
+                "finding_state,refusal_rationale,emitted_by,emitted_at) "
+                "VALUES(?,?,?,?,?,?)",
+                (e["id"], fmeta.get("finding_ref"), fmeta.get("finding_state"),
+                 fmeta.get("refusal_rationale"), fmeta.get("emitted_by"),
+                 fmeta.get("emitted_at")))
         cm = e.get("_consults_meta")
         if cm:
             cur.execute(
@@ -3003,6 +3092,33 @@ def rebuild(brain_root, apply, self_check):
             f"introduzidos depois de {SCHEMA_VERSION} serao perdidos.")
         sys.stderr.write("[brain_rebuild] AVISO — " + schema_downgrade + "\n")
 
+    # v1.77.0 — caminho de UPGRADE de schema. Havia guard de downgrade e NENHUM
+    # de upgrade: a DDL usa `CREATE TABLE IF NOT EXISTS`, entao coluna nova,
+    # tabela nova e CHECK novo eram NO-OP SILENCIOSO em `.db` ja existente — a
+    # evolucao de schema simplesmente nao alcancava projeto nenhum, e a falha
+    # so aparecia como IntegrityError na primeira linha que usasse o valor novo.
+    #
+    # Recriar e seguro por doutrina: o grafo e 100% DERIVADO dos `.md` (nenhum
+    # dado vive so no `.db`). O unico estado que se perde e o historico entre
+    # rodadas — e ele e reconstruido pela heranca do proprio rebuild.
+    schema_upgraded = None
+    if (prev_schema and _version_tuple(prev_schema)
+            < _version_tuple(SCHEMA_VERSION)):
+        schema_upgraded = (
+            f"schema_version_upgrade: snapshot anterior em {prev_schema} < "
+            f"{SCHEMA_VERSION} corrente. O `.db` foi RECRIADO do zero (a DDL "
+            f"usa CREATE TABLE IF NOT EXISTS — sem recriar, tabela/coluna/CHECK "
+            f"novos nao existiriam no banco antigo). Seguro: o grafo e derivado "
+            f"integralmente dos `.md`.")
+        sys.stderr.write("[brain_rebuild] " + schema_upgraded + "\n")
+        try:
+            for suffix in ("", "-wal", "-shm"):
+                stale_db = db_path + suffix
+                if os.path.exists(stale_db):
+                    os.remove(stale_db)
+        except OSError as exc:
+            schema_upgraded += f" (falha ao remover o .db antigo: {exc})"
+
     # --- passo 3: varrer + hash ---
     scanned = {}          # path -> (mtime, sha)
     fm_by_path = {}       # path -> parsed frontmatter
@@ -3012,6 +3128,8 @@ def rebuild(brain_root, apply, self_check):
     warnings = []
     if schema_downgrade:
         warnings.append({"path": "_graph/brain.db", "warning": schema_downgrade})
+    if schema_upgraded:
+        warnings.append({"path": "_graph/brain.db", "warning": schema_upgraded})
     for rel in glob_brain_artifacts(brain_root):
         abspath = os.path.join(brain_root, rel)
         try:
@@ -3150,6 +3268,7 @@ def rebuild(brain_root, apply, self_check):
         candidates += edges_from_manual(rel, fm)
         candidates += edges_from_revision_adr(rel, fm)
         candidates += edges_from_consults_canonical(rel, fm, plugin_root)
+        candidates += edges_from_findings_returned(rel, fm)
         c_edges, cset, _ = edges_from_cohesive(rel, fm, run_id)
         candidates += c_edges
         if cset:
@@ -3221,7 +3340,13 @@ def rebuild(brain_root, apply, self_check):
         e["from_node_id"] = path_to_node.get(from_p)
         e["to_node_id"] = path_to_node.get(to_p)
         e["id"] = compute_edge_id(e["from_node_id"], e["to_node_id"],
-                                  from_p, to_p, e["type"], e["source_section"])
+                                  from_p, to_p, e["type"], e["source_section"],
+                                  e.get("target_section"))
+        # v1.77.0 — id no formato ANTERIOR, para a heranca one-shot de
+        # `created_at`/`stale_history` na primeira rebuild pos-migracao.
+        e["_legacy_id"] = compute_edge_id(
+            e["from_node_id"], e["to_node_id"], from_p, to_p, e["type"],
+            e["source_section"], None, legacy=True)
         st, reason, bcause = compute_status(e, files_index, section_index,
                                              is_phase2_target(to_p))
         e["status"], e["stale_reason"], e["broken_cause"] = st, reason, bcause
@@ -3236,7 +3361,15 @@ def rebuild(brain_root, apply, self_check):
             e_track, e_branch_slug, _legacy = track_of_path(from_p)
             e["track"] = e_track
             e["branch_slug"] = e_branch_slug
-        e["created_at"] = prev["created_at"].get(e["id"], now)
+        # v1.77.0 — heranca ONE-SHOT. O id mudou para todo edge com
+        # target_section; sem isto, `created_at` viraria `now` em massa na
+        # primeira rebuild pos-migracao e a idade real do edge se perderia.
+        # A heranca por `_legacy_id` e SEMPRE segura para created_at (N ids
+        # novos herdando a mesma data de nascimento do id antigo e a verdade:
+        # eles sao o mesmo edge semantico, reindexado com mais precisao).
+        e["created_at"] = (prev["created_at"].get(e["id"])
+                           or prev["created_at"].get(e.get("_legacy_id"))
+                           or now)
         e["last_verified_at"] = now
         edges_by_id[e["id"]] = e
 
@@ -3265,11 +3398,35 @@ def rebuild(brain_root, apply, self_check):
         list(edges_by_id.values()), body_by_path, cohesive_sets)
 
     # stale_history + transicoes
+    #
+    # v1.77.0 — heranca ONE-SHOT de status/stale_history por `_legacy_id`,
+    # porem SO quando o mapeamento e 1:1. Quando um id antigo se desdobrou em
+    # varios novos (o caso que a mudanca de identidade existe para permitir:
+    # N secoes do mesmo destino que antes colidiam), copiar a historia para
+    # todos FABRICARIA historico — cada um receberia transicoes que nunca
+    # viveu. Nesses casos a historia recomeca, que e o registro honesto.
+    _legacy_fanout = {}
+    for e in edges_by_id.values():
+        lid = e.get("_legacy_id")
+        if lid:
+            _legacy_fanout[lid] = _legacy_fanout.get(lid, 0) + 1
+    edge_identity_migrated = 0
+
+    def _prev_of(e, table, default=None):
+        nonlocal edge_identity_migrated
+        if e["id"] in table:
+            return table[e["id"]]
+        lid = e.get("_legacy_id")
+        if lid and lid in table and _legacy_fanout.get(lid) == 1:
+            edge_identity_migrated += 1
+            return table[lid]
+        return default
+
     stale_history = {}
     for e in edges_by_id.values():
         sh = update_stale_history(
-            e, prev["status"].get(e["id"], "valid"),
-            prev["stale_history"].get(e["id"]), now)
+            e, _prev_of(e, prev["status"], "valid"),
+            _prev_of(e, prev["stale_history"]), now)
         if sh:
             stale_history[e["id"]] = sh
     transitions = compute_transitions(
@@ -3407,6 +3564,7 @@ def rebuild(brain_root, apply, self_check):
         "counter_drift": counter_drift,
         "dependency_cycles": dependency_cycles,   # A8 — ciclo = erro de plano
         "frontmatter_warnings": warnings,
+        "edge_identity_migrated": edge_identity_migrated,
     }
     # A8: ciclo depends_on bloqueia independentemente do diff (erro de plano).
     #
@@ -3706,7 +3864,11 @@ def _run_self_check(con, edges_yaml):
     return yaml_ids == db_ids
 
 
-# Contrato de chaves top-level do index.yaml (schema 1.3 — projecao .db->YAML).
+# Contrato de chaves top-level do index.yaml (projecao .db->YAML).
+# NAO carimbar versao nesta linha: ela dizia `schema 1.3` com SCHEMA_VERSION
+# em 1.6 — um numero que so envelhece. A versao canonica e SCHEMA_VERSION.
+# ATENCAO: `hooks/render_init.py` parseia esta tupla POR REGEX para semear o
+# index.yaml do /init — mudar a FORMA (nao o conteudo) quebra o seed.
 INDEX_CONTRACT_KEYS = (
     "node_index", "forward_index", "reverse_index", "brokenness_index",
     "edges_by_type", "orphan_artifacts", "cohesive_sets",
@@ -4594,6 +4756,65 @@ def _self_test():
                 return False
             return True
 
+        # --- v1.77.0: canal de achado + identidade de aresta ---
+        con_r = sqlite3.connect(os.path.join(graph_dir, "brain.db"))
+        try:
+            fr = list(con_r.execute(
+                "SELECT m.finding_ref, e.to_path, e.target_section, e.status, "
+                "m.finding_state FROM edges e "
+                "LEFT JOIN edge_finding_meta m ON m.edge_id = e.id "
+                "WHERE e.type='finding_returned_to' ORDER BY m.finding_ref"))
+        finally:
+            con_r.close()
+
+        # (r) o EdgeType da v1.76.0 era INERTE (nenhum extrator o produzia) e
+        #     o CHECK da tabela o recusava — um manual_edge desse tipo derrubava
+        #     o rebuild com IntegrityError. Aqui ele materializa de fato.
+        if len(fr) != 3:
+            sys.stderr.write(
+                "[self-test] FALHA (r) — esperava 3 edges finding_returned_to, "
+                f"veio {len(fr)}: {fr}\n")
+            return 1
+        refs = [row[0] for row in fr]
+        if refs != ["finding-001", "finding-002", "finding-003"]:
+            sys.stderr.write(f"[self-test] FALHA (r) — finding_ref nao extraido "
+                             f"(vocabulario fechado de _list_of_maps?): {refs}\n")
+            return 1
+
+        # (s) IDENTIDADE DA ARESTA: finding-001 aponta o artefato INTEIRO e
+        #     finding-002 aponta uma SECAO dele. Ate a v1.76.1 os dois colidiam
+        #     na chave de dedup e um sumia em silencio — o §6 do
+        #     ANCHOR_RESOLUTION_PROTOCOL exige DOIS edges.
+        same_target = [r for r in fr
+                       if r[1] == "modeling/wave-2/lens-01-domain.md"]
+        if len(same_target) != 2:
+            sys.stderr.write(
+                "[self-test] FALHA (s) — duas ancoras da mesma origem para o "
+                "mesmo destino (uma com secao, uma sem) deveriam produzir 2 "
+                f"edges; vieram {len(same_target)}\n")
+            return 1
+        if sorted(bool(r[2]) for r in same_target) != [False, True]:
+            sys.stderr.write("[self-test] FALHA (s) — os 2 edges deveriam "
+                             "diferir por target_section\n")
+            return 1
+
+        # (t) `recusado` SEM racional e normalizado para `aberto` — recusa sem
+        #     racional nao e recusa, e omissao com aparencia de decisao.
+        by_ref = {r[0]: r for r in fr}
+        if by_ref["finding-002"][4] != "recusado":
+            sys.stderr.write("[self-test] FALHA (t) — recusa COM racional "
+                             "deveria permanecer `recusado`\n")
+            return 1
+        if by_ref["finding-003"][4] != "aberto":
+            sys.stderr.write("[self-test] FALHA (t) — recusa SEM racional "
+                             "deveria normalizar para `aberto`\n")
+            return 1
+        # contraprova: finding_returned_to nao envelhece por mtime
+        if by_ref["finding-003"][3] != "valid":
+            sys.stderr.write("[self-test] FALHA (t) — finding_returned_to para "
+                             "artefato existente deveria ser `valid`\n")
+            return 1
+
         # (n) zero-extraction: `sources` em YAML de fluxo produz 0 entradas.
         if not _need("frontmatter_zero_extraction",
                      "briefing/parts/05-zero-extract.md", "n"):
@@ -4666,7 +4887,12 @@ def _self_test():
             "bloco indentado; (o) duplicate_frontmatter_key; "
             "(p) leaked_toolcall_markup + leaked_prompt_fragment, sem acusar "
             "artefato limpo; (q) task flat sem spec_ref fica fora do computo "
-            "com aviso, e a que tem spec_ref e atribuida a delivery.\n")
+            "com aviso, e a que tem spec_ref e atribuida a delivery; "
+            "(r) finding_returned_to materializa de fato (3 edges + meta); "
+            "(s) target_section na IDENTIDADE — duas ancoras para o mesmo "
+            "destino, uma com secao e uma sem, produzem 2 edges; "
+            "(t) recusa sem racional normaliza para aberto, e o edge nao "
+            "envelhece por mtime.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

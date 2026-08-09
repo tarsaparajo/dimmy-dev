@@ -138,7 +138,7 @@ CREATE TABLE edges (
     'adr_ref','component_ref','event_ref','nfr_ref','privacy_ref','threat_ref',
     'invariant_ref','slo_ref','depends_on','invalidates','supersedes','covers',
     'tested_by','derived_from','sibling_of','empirical_anchor',
-    'empirical_anchor_reverse','consults_canonical'
+    'empirical_anchor_reverse','consults_canonical','finding_returned_to'
   )),
   CHECK (status IN ('valid','broken','stale')),
   CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found'))
@@ -185,6 +185,16 @@ CREATE TABLE edge_consults_meta (    -- só type = consults_canonical
 );
 
 -- notes / raw_snippet: auditoria ON-DEMAND (Verbosidade: fora do YAML enxuto) -
+CREATE TABLE edge_finding_meta (      -- só type = finding_returned_to (v1.77.0+)
+  edge_id TEXT PRIMARY KEY REFERENCES edges(id) ON DELETE CASCADE,
+  finding_ref TEXT,
+  finding_state TEXT,                -- aberto | absorvido | recusado
+  refusal_rationale TEXT,            -- obrigatório quando finding_state='recusado';
+                                     -- recusa sem racional CONTA COMO 'aberto' (wave-reviewer 5.16)
+  emitted_by TEXT,                   -- o relatório que devolveu o achado
+  emitted_at TEXT
+);
+
 CREATE TABLE edge_audit (
   edge_id TEXT PRIMARY KEY REFERENCES edges(id) ON DELETE CASCADE,
   raw_snippet TEXT,              -- excerto que comprova o edge — NÃO projetado no edges.yaml enxuto
