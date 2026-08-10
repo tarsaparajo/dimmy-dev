@@ -46,7 +46,7 @@ archetypes:
       - "Numerar sub-topicos cronologicamente (01-blog/, 02-youtube/, ...)"
       - "Manter shared/ para parsers genericos reutilizaveis"
       - "_decisions-log.md no nivel do tema (nao no nivel do sub-topico)"
-    example_reference: "core/partner-discovery/ no projeto SoulInbox"
+    example_reference: "core/partner-discovery/ num projeto materializado real"
 
   - code: B
     name: "Automacao Browser/Playwright"

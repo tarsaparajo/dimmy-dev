@@ -107,7 +107,7 @@ O Component Orchestration **entrega a decomposição do processo** (componentes 
 ## 7. Materialização (rodadas datadas per-processo; para na materialização)
 
 - Cria `core/component-orchestration/` na primeira invocação + o `README.md` do topic + a subpasta `{process}/`.
-- A cada chamada, uma pasta nova `core/component-orchestration/{process}/component-orchestration-{run-id}/` (run-id fs-safe via `hooks/get_timestamp.py`; `+00:00 → Z`; `: → -`).
+- A cada chamada, uma pasta nova `core/component-orchestration/{process}/component-orchestration-{run-id}/` (run-id fs-safe via `python3 hooks/get_timestamp.py --fs-safe` (v1.91.0+ — o helper EMITE a forma; ate a v1.90.0 seis capacidades derivavam a mesma cirurgia de string a partir de prosa, sem validador, e o erro e PERMANENTE porque rodada e imutavel)).
 - Dentro: o **mapa** (`_component-orchestration.md`, file_kind `component_orchestration_map`) — O1-O5 + `deferred_axes[]` + cards P0; e `_stack-signals.md` (file_kind `component_orchestration_stack_signals`) quando há sinais de broker/engine. Se o mapa cruzar 50kB, fragmenta por **P19** (índice + `parts/` 01-components/02-orchestration-graph/03-control-and-state/04-spec).
 - **Para na materialização:** `pointed_from_briefing: false`; **não** escreve no briefing automaticamente; sugere `/canonize`. O operador decide.
 - **Sem `AGENTS.md`/`CLAUDE.md` nas pastas** — o `_component-orchestration.md` (ou o índice) é o substrato; o `README.md` do topic lista os processos e rodadas.

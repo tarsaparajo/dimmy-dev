@@ -127,7 +127,7 @@ structure_tree.add("CLAUDE.md", desc="Symlink -> AGENTS.md (v1.29.0+)")
 structure_tree.add("{slug}-app/", desc="Codigo executavel")
 structure_tree.add("{slug}-brain/", desc="Fonte da verdade documental canonica")
 
-# Brain — varrer node_index filtrando por path-prefix "soulinbox-brain/"
+# Brain — varrer node_index filtrando por path-prefix "{slug}-brain/"
 brain_nodes = filter(node_index, current_path.startswith("{slug}-brain/"))
 for node in brain_nodes:
     path = node.current_path

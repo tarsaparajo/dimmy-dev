@@ -31,6 +31,16 @@ A reflexividade do principio aplica-se aqui: arquivos do plugin que estouram lim
 | 04 | `parts/04-grafo-e-formato.md` | Grafo de documentacao (frontmatter, materializacao, status valid/stale/broken, graph-first, identidade estavel, escalada de severidade, edges para invariantes/SLOs, hooks de freshness), format de arquivos (Markdown-first, excecoes, exemplo OpenAPI) |
 | 05 | `parts/05-operacao-e-meta.md` | Contrato narrativo do briefing (v1.4.0+), fragmentacao coesa aplicada ao briefing (v1.4.0+), versionamento semantico (projeto e plugin), Git/GitHub, MCPs e fallbacks, componentizacao e design systems (Storybook, sub-design-systems), logs de bugs e fixes, roadmap, mapas de arquitetura, local development tooling, auto-arquitetura, migracoes pos-upgrade, concorrencia multi-sessao e heartbeat, higiene operacional, limitacoes operacionais conhecidas, principios operacionais resumidos |
 
+## Apendice externalizado — narrativa de releases (v1.91.0+)
+
+A narrativa causal das releases **nao e parte do conjunto coeso**. Ela vive em `_core/PLUGIN_BRIEFING/release-narrative/`, em faixas de versao, cada uma com `growth: append_only` no header.
+
+**`total_parts` continua 5.** As faixas nao entram em `parts[]`, nao contam em `total_parts` e nao aparecem em `must_read_together_with[]` — e `/brain-query cohesive PLUGIN_BRIEFING` **nao** as retorna, corretamente.
+
+**Por que fora, e nao como sexta parte.** O conjunto coeso existe para partes que **devem ser lidas juntas**; a narrativa de releases e um **log cronologico**, cujas entradas sao frias por natureza — ninguem precisa da narrativa da v1.43.0 para entender a mais recente. Como sexta parte, o banner do conjunto afirmaria uma obrigacao falsa, e `partial_substrate_read` passaria a acusar leituras corretas. Medido: o `parts/05` chegou a **307 kB** (mais de **seis vezes** o teto do P19), dos quais **213 kB** eram narrativa; a divida ja estava registrada desde a v1.48.0, quando eram 126 kB. A externalizacao custou **zero ancoras quebradas** — nenhum artefato apontava para uma secao `#release-vX-Y-Z`.
+
+**Onde escrever a proxima:** na faixa mais recente; quando ela passar de **70%** do teto, abrir a proxima. A tabela de faixas vive em `parts/05-operacao-e-meta.md`.
+
 ## Como consumir
 
 | Caso de uso | Operacao |

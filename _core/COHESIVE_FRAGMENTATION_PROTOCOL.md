@@ -2,6 +2,36 @@
 
 > **Versao:** 1.4.0 — protocolo canonico introduzido pelo Principio Inviolavel 19. Define a gramatica universal de fragmentacao coesa para todo substrato dividido por P17 (limite de tamanho) ou P18 (particao por aplicacao/cliente). v1.4.0 estende explicitamente o trigger P17 para o **briefing do projeto** (trunk e branches) — o briefing e narrativa viva e pode crescer alem do limite operacional, ativando fragmentacao por eixo `parts`. Alinhado com `_core/PLUGIN_BRIEFING.md` Principio 19 e com `CLAUDE.md` raiz Principio 19.
 
+## O que NAO e parte de um conjunto coeso (v1.91.0+)
+
+O conjunto coeso existe para substrato cujas partes **devem ser lidas juntas** — e por isso cada parte carrega `must_read_together_with[]` e um banner declarando que a leitura isolada e anti-padrao. Segue que **nem todo arquivo grande e candidato a fragmentacao coesa**.
+
+**O contra-exemplo canonico e o log cronologico.** Um `## Historico de Iteracoes` (ou qualquer apendice `growth: append_only`) tem entradas **frias por natureza**: ninguem precisa ler a Iteracao 3 para entender a 15. Aplicar a gramatica coesa a ele produziria um conjunto cujas partes **nao sao coesas** — o banner mentiria, e `partial_substrate_read` passaria a acusar leituras perfeitamente corretas.
+
+**A remediacao correta e a externalizacao**, e o apendice externalizado **fica FORA do conjunto**:
+
+- nao entra em `parts[]`, nao conta em `total_parts`, nao aparece em `must_read_together_with[]`;
+- o arquivo vivo guarda um **ponteiro** (`iteration_log_path`) e o conteudo migra byte a byte;
+- o arquivo de destino declara `growth: append_only` no proprio header, e o ciclo se repete por faixa (`{log}/NN-{faixa-de-versao}.md`).
+
+**Arquivamento PREVENTIVO a 70-80% do teto, nunca na travessia.** O `brain_rebuild.py` emite `substrate_ceiling_approaching` em duas faixas — **80%** para substrato comum, **70%** para o que declara `growth: append_only` — porque a colisao com o teto acontece **sempre no meio de outra operacao**: e a escrita que acrescenta o conteudo que estoura o limite. Reestruturar substrato nesse instante e o pior momento possivel, e e exatamente quando o protocolo antigo obrigava a faze-lo.
+
+---
+
+## Acrescentar uma parte irma — o procedimento (v1.91.0+)
+
+Acrescentar uma parte a um conjunto de N partes exige, mecanicamente:
+
+- **no indice:** `total_parts` incrementado, uma entrada nova em `parts[]`, e a linha nova na tabela de navegacao;
+- **em CADA uma das N partes existentes:** a irma nova inserida em `must_read_together_with[]` **e** na lista em prosa do banner — porque o banner repete a lista;
+- **na parte nova:** frontmatter completo com as N irmas + o banner correspondente.
+
+São **2N insercoes distribuidas por N arquivos**, mais o indice. Numa operacao real com N=14: **28 insercoes em 14 arquivos**, todas a mao, todas conferidas a mao.
+
+**Isso e mecanizavel por inteiro** — dado um indice e um discriminador novo, as 2N insercoes sao **derivadas** do `parts[]` resultante. Enquanto a mecanizacao nao existe, o procedimento acima e o contrato, e as asserções de `cohesive_set_malformed` (v1.85.0+) sao a rede: elas conferem `parts[]` contra o disco nos dois sentidos, `total_parts`, `must_read_together_with[]` e **o banner**, que era o unico artefato que um humano de fato le e o unico que nenhum mecanismo conferia.
+
+**Ordem de execucao que evita o estado intermediario ruim:** criar a parte nova **por ultimo**. Com ela criada antes das insercoes, existe uma janela em que o disco tem N+1 arquivos e o indice declara N — e um rebuild nessa janela acusa o conjunto como malformado, corretamente.
+
 ## Proposito
 
 Quando um substrato do Brain (ou do plugin, reflexivamente) e dividido em multiplos arquivos, a leitura por uma capacidade parcial — apenas um fragmento, sem o conjunto coeso — produz interpretacao incompleta. Esta interpretacao incompleta e indistinguivel de leitura completa para o agente que recebe o fragmento, gerando decisao tomada sobre evidencia parcial.

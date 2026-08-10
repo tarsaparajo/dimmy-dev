@@ -117,7 +117,7 @@ Um ou mais arquivos dentro de uma pasta `delivery-{delivery_run_id}/` — a resp
 ## 5. A mini-pipeline (gramática canônica que `briefing-council` executa)
 
 ```
-0. Timestamp canônico (hooks/get_timestamp.py) -> council_run_id fs-safe
+0. Timestamp canônico + run-id: `python3 hooks/get_timestamp.py --fs-safe` (v1.91.0+ — uma chamada; o helper já emite a forma de nome de pasta)
 1. Parse args + carregar esta skill (projeção dinâmica)
 2. Ler briefing + core/ relevante (contexto da solicitação)
 3. Nomear assunto-slug (descritivo, SEM 'council') + criar core/council/{assunto-slug}-{run-id}/

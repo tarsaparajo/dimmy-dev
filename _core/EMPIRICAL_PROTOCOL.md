@@ -175,7 +175,7 @@ core/{tema}/
 - Manter `shared/` para parsers genericos reutilizaveis
 - `_decisions-log.md` no nivel do tema (nao no nivel do sub-topico)
 
-**Exemplo real do plugin (referencia):** `core/partner-discovery/` no projeto SoulInbox
+**Exemplo real do plugin (referencia):** `core/partner-discovery/` num projeto materializado real
 
 ### Arquetipo B — Automacao Browser/Playwright
 

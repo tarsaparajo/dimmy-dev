@@ -21,6 +21,16 @@ active_branches: []            # lista de branch-slugs com branches abertas (sta
 
 # Substrato (fragmentacao coesa P19) — atualizado pelo briefing-ingest passo 7.5
 substrate_status: monolith     # monolith | cohesive_index — default monolith
+growth: append_only            # v1.91.0+ — declara que o substrato SO ACUMULA (o
+                               #   `## Historico de Iteracoes` e append-only por regra).
+                               #   Lido por `substrate_ceiling_report` (brain_rebuild.py):
+                               #   baixa a faixa do aviso de teto de 80% para 70%, porque
+                               #   aqui o crescimento nao e eventual, e a regra.
+iteration_log_path: null       # v1.91.0+ — null = o log vive DENTRO deste arquivo (default,
+                               #   compativel com projeto jovem). Quando preenchido, o
+                               #   apendice foi EXTERNALIZADO para o path declarado — que
+                               #   NAO e parte do conjunto coeso (nao entra em `parts[]`,
+                               #   `total_parts` nem `must_read_together_with[]`).
 cohesive_set_id: null          # preenchido pelo brain-map quando substrate_status = cohesive_index
 
 # Frontmatter Padrao do Grafo (referenciar schemas/_graph/edge-schema.md + schemas/_graph/graph-snapshot-schema.md)
@@ -71,6 +81,17 @@ Exemplos de eixos que podem emergir (catalogo orientativo, nao exaustivo nem obr
 **Regra de granularidade:** quando o operador menciona uma dimensao pela primeira vez, mesmo que com uma unica frase, o agente cria a secao e escreve essa frase como paragrafo inicial. Em iteracoes posteriores, novo conteudo sobre aquela dimensao e fundido naquele paragrafo (expandindo-o) ou divide-o em subtitulos quando o volume justifica. **A secao comeca pequena e cresce — nunca nasce vazia esperando preenchimento.** Cada projeto tem topologia propria que reflete sua natureza.
 
 ### Apendice fixo — Historico de Iteracoes
+
+> **`iteration_log_path` e o teto duro (v1.91.0+).** Este apendice e **append-only por regra** — uma entrada por iteracao, "nunca remover entradas anteriores" — e vive dentro de um arquivo com **teto duro de 50.000 bytes** (P19). **Duas regras que se contradizem no tempo:** um log que so cresce sob um teto que nao cede colide **sempre**; a unica variavel e quando, e ela e funcao da frequencia de canonizacao. Com entradas de ~5 kB (elas sao substanciais, porque descrevem o que mudou e por que), o log sozinho consome o teto inteiro em cerca de dez iteracoes — e o indice ainda precisa carregar a tabela de navegacao, a linguagem ubiqua e o inventario taxonomico.
+>
+> **A unica remediacao que o P19 oferece e semanticamente ERRADA aqui.** A fragmentacao coesa existe para conjuntos cujas partes **devem ser lidas juntas**: os fragmentos carregam `must_read_together_with[]` e um banner declarando que a leitura isolada e anti-padrao. **Um changelog cronologico e o oposto exato** — as entradas antigas sao frias por natureza, e ninguem precisa ler a Iteracao 3 para entender a 15. Aplicar P19 a ele produziria um conjunto coeso cujas partes **nao sao coesas**.
+>
+> **Campo canonico:** `iteration_log_path` no frontmatter do briefing. Default: `null` (o log vive dentro do proprio arquivo — compativel com projeto jovem). Quando o indice se aproxima do teto, o log e **externalizado** para `briefing/iteration-log/NN-{faixa-de-versao}.md`, com **ponteiro no vivo** e conteudo preservado byte a byte.
+>
+> **O apendice externalizado NAO e uma parte do conjunto coeso.** Ele nao entra em `total_parts`, nem em `parts[]`, nem nos `must_read_together_with[]`. O schema precisa dizer isso, porque a alternativa e cada projeto decidir sozinho — e metade decidir errado.
+>
+> **Arquivamento PREVENTIVO, nao na travessia.** A rotacao acontece a **70-80% do teto**, e nao quando ele estoura — porque o estouro sempre acontece **no meio de outra operacao** (e a operacao que acrescenta a entrada que estoura o limite), que e o pior momento possivel para reestruturar substrato. Um projeto real colidiu **tres vezes**, e a terceira exigiu mover 12.748 bytes para arquivo **antes de comecar** a ingestao.
+
 
 Apos todo o corpo emergente, o briefing termina com a secao `## Historico de Iteracoes`, contendo log append-only **em prosa**, uma entrada por iteracao em paragrafo proprio, com timestamp ISO-8601, identificador da iteracao, resumo do que mudou e (quando aplicavel) referencia a branch de origem. Nao usar bloco YAML — manter como prosa tabelar ou paragrafo curto. Estrutura sugerida por entrada:
 

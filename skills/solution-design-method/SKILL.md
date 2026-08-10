@@ -92,7 +92,7 @@ Reusa a regra de deferral do Deepen (`skills/deepen-opacity-classes/SKILL.md` Se
 ## 7. Materializacao (rodadas datadas per-feature; para na materializacao)
 
 - Cria `core/solution-design/` na primeira invocacao + o `README.md` do topic + a subpasta `{capability}/`.
-- A cada chamada, uma pasta nova `core/solution-design/{capability}/solution-design-{run-id}/` (run-id fs-safe via `hooks/get_timestamp.py`; `+00:00 -> Z`; `: -> -`).
+- A cada chamada, uma pasta nova `core/solution-design/{capability}/solution-design-{run-id}/` (run-id fs-safe via `python3 hooks/get_timestamp.py --fs-safe` (v1.91.0+ — o helper EMITE a forma; ate a v1.90.0 seis capacidades derivavam a mesma cirurgia de string a partir de prosa, sem validador, e o erro e PERMANENTE porque rodada e imutavel)).
 - Dentro: o **report** (`_solution-design.md`, file_kind `solution_design_report`) — S1-S4 + `deferred_axes[]` + cards P0; e `_stack-signals.md` (file_kind `solution_design_stack_signals`) quando ha sinais de biblioteca/produto. Se o report cruzar 50kB, fragmenta por **P19** (indice + `parts/` 01-feasibility/02-architecture/03-algorithm/04-spec).
 - **Para na materializacao:** `pointed_from_briefing: false`; **nao** escreve no alvo/briefing automaticamente; sugere `/canonize`. O operador decide.
 - **Sem `AGENTS.md`/`CLAUDE.md` nas pastas** — o `_solution-design.md` (ou o indice) e o substrato; o `README.md` do topic lista as capabilities e rodadas.

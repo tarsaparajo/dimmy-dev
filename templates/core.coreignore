@@ -22,3 +22,17 @@
 
 # Um arquivo especifico
 # notas-brutas/dump-*.md
+
+# --- Verificacao de integridade (v1.91.0+) -----------------------------------
+# O caminho excluido aqui e protegido do hook; quem COMPROVA que ele continua
+# intacto e o manifesto de integridade que a dependencia trouxe. Todo manifesto
+# sob core/ declara, no proprio arquivo, o diretorio a partir do qual seus
+# caminhos resolvem — e o comando de verificacao e publicado junto com o `cd`:
+#
+#   # verify-from: core/{tema}/vendor/{pacote}     <- relativo ao repo-root
+#   # verify-with: cd "$(git rev-parse --show-toplevel)/core/{tema}/vendor/{pacote}" \
+#                  && sha256sum -c SHA256SUMS
+#
+# Sem o diretorio declarado, uma verificacao rodada do lugar errado pode achar
+# um homonimo e reportar digest divergente — que se le como ADULTERACAO.
+# Ver `_core/CORE_FOLDER_PROTOCOL.md#verificacao-de-manifesto-de-integridade`.

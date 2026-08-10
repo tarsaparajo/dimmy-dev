@@ -76,6 +76,6 @@ Uma automacao declarada e nao executada e pior que ausencia de automacao, porque
 
 ## Referencias
 
-- `_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md` — a narrativa da release que fechou a classe.
+- `_core/PLUGIN_BRIEFING/release-narrative/` (apendice append-only por faixa de versao, **fora** do conjunto coeso desde a v1.91.0) — a narrativa da release que fechou a classe (faixa `05-v1.80.0-a-v1.86.0.md`).
 - `agents/transversal/project-structure-curator.md` — o caso que motivou o protocolo.
 - `hooks/brain_rebuild.py` — `root_agents_md_stale`, o detector da promessa nao cumprida.

@@ -73,7 +73,7 @@ Na projecao do **proprio plugin** para os dotfolders, o `engine/providers/openco
 
 ## 4. Referencias
 
-- Namespacing do bundle: `PLUGIN_BRIEFING/parts/05-operacao-e-meta.md` (clausula v1.30.0) + `migrations/v1.29.4-to-v1.30.0.md`.
+- Namespacing do bundle: `_core/PLUGIN_BRIEFING/release-narrative/` (apendice append-only por faixa de versao, **fora** do conjunto coeso desde a v1.91.0), clausula v1.30.0 na faixa `01-v1.34.0-a-v1.47.0.md`; a divisao por faixa e a razao de o alvo ter mudado + `migrations/v1.29.4-to-v1.30.0.md`.
 - Driver de projecao: `scripts/project-dimmy.mjs` (BUNDLE = `_dimmy-dev`; Post-steps A/B/D/E).
 - Engine 0.8.1 frozen: comentario de cabecalho de `scripts/project-dimmy.mjs`.
 - Convencao upstream: global-plugins CHANGELOG 1.1.0 (namespacing generico) + 2.0.0 (clean bundle-member names).

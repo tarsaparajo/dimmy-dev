@@ -4,6 +4,22 @@
 **Helper:** `hooks/get_timestamp.py`
 **Consumidores:** todos os agentes **write-enabled** do plugin (briefing, modeling, gates, sdd, evolving, implementing, quality, transversal).
 
+## Forma fs-safe do run-id (v1.91.0+)
+
+`python3 hooks/get_timestamp.py --fs-safe` emite `2026-05-25T04-18-55Z` — a forma utilizavel como **nome de diretorio**.
+
+**Por que a flag existe.** Toda capacidade de rodada datada precisa dessa forma, e **seis delas a derivavam a mao**, por cirurgia de string descrita em **prosa** dentro de cada skill: trocar `+00:00` por `Z`, depois `:` por `-`. Seis reimplementacoes da mesma regra a partir de uma descricao em linguagem natural, **sem validador de formato em lugar nenhum**.
+
+**E o erro de derivacao e permanente.** Um `:` que sobrou cria uma pasta de rodada com nome fora do canonico — e como **rodadas sao imutaveis por invariante**, nao ha refresh in-place que corrija o nome de uma pasta que nao pode ser reescrita.
+
+Forma canonica (regex): `^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z$`.
+
+## Sessao que cruza a meia-noite UTC (v1.91.0+)
+
+O protocolo manda capturar o timestamp **uma vez** no inicio da capacidade e reutiliza-lo. Numa sessao longa que atravesse a meia-noite UTC — e elas acontecem —, o run-id carrega a data **anterior** a da materializacao.
+
+**Isso e correto por desenho:** o run-id identifica a **rodada**, nao o instante de cada gravacao. Fica registrado porque, sem o registro, a divergencia aparente vira algo que alguem "corrige" depois — reescrevendo o nome de uma pasta imutavel.
+
 ## Aplicacao default (v1.7.0+)
 
 **Este protocolo aplica-se por default a TODOS os agentes write-enabled do plugin a partir de v1.7.0**, independentemente de o agente cita-lo explicitamente em seu corpo. A regra e normativa: nenhum agente write-enabled pode gravar `last_updated`, `last_modified_at`, `set_at`, `last_activity_at`, `ran_at`, `created_at`, `merged_at`, `archived_at`, `consolidated_at`, `superseded_at` ou qualquer outro campo timestampado canonico **sem ter capturado o valor via `hooks/get_timestamp.py` no inicio da invocacao da skill**.

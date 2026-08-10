@@ -19,7 +19,7 @@ Materialização vai para `core/council/{assunto-slug}-{run-id}/` (topic dedicad
 1. Acionar o agente `briefing-council` (projeção dinâmica).
 2. O agente:
    - Lê a skill protocolar `skills/council-archetypes/SKILL.md` integralmente (fonte da verdade).
-   - Captura o timestamp canônico + o `council_run_id` (fs-safe).
+   - Captura o timestamp canônico + o `council_run_id` via `python3 hooks/get_timestamp.py --fs-safe` (v1.91.0+ — o helper emite a forma; não derivar por cirurgia de string).
    - Lê o briefing + `core/` relevante ao universo da solicitação.
    - **Nomeia um assunto-slug descritivo** (sem 'council') + cria `core/council/{assunto-slug}-{run-id}/` + `heuristics/` + o índice `_council.md` da rodada (NÃO `AGENTS.md`).
    - **Projeta o arquétipo** em `heuristics/_council-archetype.md`: personas cirúrgicas e ortogonais (sempre um ângulo adversarial), cada uma com **taxonomia canônica + frameworks** do universo, + a metodologia que as liga.

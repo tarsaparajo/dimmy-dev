@@ -79,6 +79,31 @@ pointed_from_anchors: []
 ---
 ```
 
+## Campos obrigatorios por `file_kind` (v1.91.0+)
+
+O header acima e **um so**, mas os arquivos que ele governa **nao sao da mesma especie**. O `README.md` do topico e um **indice vivo** — ele existe antes da primeira rodada, sobrevive a todas e e reescrito a cada nova; a rodada e um **artefato datado e imutavel**. Cobrar do README os campos da rodada obriga o agente a **inventar** um `{run_id}` para um arquivo que nao pertence a rodada nenhuma, e a declarar `immutable_run: true` num arquivo que e reescrito por contrato — duas afirmacoes falsas gravadas por obediencia ao schema.
+
+O inverso e pior: como nada declarava a obrigatoriedade **por especie**, um arquivo de rodada podia omitir o campo que o torna auditavel e passar, porque o schema tratava tudo como opcional na pratica.
+
+A regra: **`obrigatorio` significa obrigatorio para aquele `file_kind`, e `n/a` significa que o campo NAO deve ser declarado** — nao que possa ficar vazio. Campo declarado vazio e ruido que o proximo leitor interpreta como lacuna.
+
+| Campo | `component_orchestration_readme` | `component_orchestration_map` | `component_orchestration_stack_signals` |
+|---|---|---|---|
+| `orchestration_run_id` | **n/a** (o README precede as rodadas) | obrigatorio | obrigatorio |
+| `process_target` | n/a | obrigatorio | obrigatorio |
+| `immutable_run` | **`false`** (o indice e reescrito a cada rodada) | `true` | `true` |
+| `components` / `orchestration` | n/a | **obrigatorio** (a saga e o produto da rodada) | n/a |
+| `process_state` | n/a | obrigatorio | n/a |
+| `hitl_points` / `coordination_lean` | n/a | obrigatorio (podem ser `[]`) | n/a |
+| `open_decisions` / `deferred_axes` | n/a | obrigatorio (podem ser `[]`) | n/a |
+| `non_binding_upstream` | obrigatorio | obrigatorio | obrigatorio |
+
+**Campos base de `core_artifact`** (`type`, `core_kind`, `created_at`, `last_updated_at`, `briefing_version_at_*`, `pointed_from_*`) sao obrigatorios em **todos** os `file_kind` — sao do artefato, nao da rodada.
+
+**`superseded_items[]`** e sempre **opcional** e so aparece quando ha errata: e a unica excecao admitida a imutabilidade, porque aponta para fora do conteudo em vez de altera-lo.
+
+---
+
 ## Estrutura canônica de pasta `core/component-orchestration/`
 
 ```

@@ -1058,6 +1058,13 @@ def parse_frontmatter(fm_text):
         "canonical_adr_invalidated": _top_scalar(
             fm_text, "canonical_adr_invalidated"),
         "branch_mode": _top_scalar(fm_text, "branch_mode"),
+        # v1.91.0 — eixo de crescimento sob o teto do P19. `growth: append_only`
+        # marca o substrato que so acumula (o log de iteracoes e seus pares);
+        # `iteration_log_path` diz se o apendice ja foi externalizado. Ambos
+        # sao lidos por `substrate_ceiling_report`, que decide a FAIXA do
+        # aviso (70% vs 80%) e QUAL cura oferecer.
+        "growth": _top_scalar(fm_text, "growth"),
+        "iteration_log_path": _top_scalar(fm_text, "iteration_log_path"),
         "sources": _list_of_maps(fm_text, "sources"),
         "consumers": _list_of_maps(fm_text, "consumers"),
         "manual_edges": _list_of_maps(fm_text, "manual_edges"),
@@ -1702,6 +1709,89 @@ def check_root_agents_md(repo_root, core_index, plugin_version,
                         "do mapa raiz: " + ", ".join(ausentes)
                         + ". O curator os acrescentaria; o sub-passo dele nao "
                           "roda (subagente nao aciona subagente).")})
+    return out
+
+
+SUBSTRATE_CEILING_BYTES = 50_000
+CEILING_WARN_RATIO = 0.80          # substrato comum
+CEILING_WARN_RATIO_APPEND_ONLY = 0.70   # o que so cresce avisa antes
+
+
+def substrate_ceiling_report(sizes_by_path, fm_by_path, brain_root):
+    """Aviso PREVENTIVO de aproximacao do teto de 50 kB (v1.91.0).
+
+    O P19 declara um teto duro e a gramatica de fragmentacao que o remedia,
+    mas nada media a distancia ate ele. A colisao acontecia sempre **no meio
+    de outra operacao** — a operacao que acrescenta o conteudo que estoura o
+    limite —, que e o pior momento possivel para reestruturar substrato: o
+    operador precisa decidir eixo de split, criar N partes, reescrever N
+    frontmatters e N banners, tudo enquanto o trabalho que motivou a escrita
+    fica em suspenso.
+
+    Duas faixas, porque as duas populacoes crescem de forma diferente:
+
+      * substrato comum: avisa a **80%** — ainda ha folga para uma escrita
+        grande antes de reestruturar;
+      * `growth: append_only` declarado (o log de iteracoes e qualquer
+        apendice que so acumula): avisa a **70%**, porque para ele o
+        crescimento nao e eventual, e a regra — e a remediacao correta nao e
+        fragmentar (as entradas antigas sao frias; nao formam conjunto coeso),
+        e sim EXTERNALIZAR via `iteration_log_path`.
+
+    Report-only: o aviso nao entra no filtro `malformed` e nao fecha portao
+    nenhum. Ele existe para que a reestruturacao seja agendavel.
+    """
+    out = []
+    for rel, nbytes in sorted(sizes_by_path.items()):
+        fm = fm_by_path.get(rel) or {}
+        append_only = str(fm.get("growth", "")).strip() == "append_only"
+        ratio = (CEILING_WARN_RATIO_APPEND_ONLY if append_only
+                 else CEILING_WARN_RATIO)
+        limiar = int(SUBSTRATE_CEILING_BYTES * ratio)
+        if nbytes < limiar:
+            continue
+        pct = round(100.0 * nbytes / SUBSTRATE_CEILING_BYTES)
+        if append_only:
+            log_path = fm.get("iteration_log_path")
+            if log_path in (None, "", "null"):
+                cura = ("declare `iteration_log_path` e externalize o apendice "
+                        "append-only para `{log}/NN-{faixa-de-versao}.md` — ele "
+                        "NAO e parte do conjunto coeso (nao entra em `parts[]`, "
+                        "`total_parts` nem `must_read_together_with[]`)")
+            else:
+                cura = ("rotacione o apendice: abra a proxima faixa sob `"
+                        + str(log_path) + "` e deixe no vivo apenas o ponteiro")
+        else:
+            cura = ("prefira **parte irma** no mesmo conjunto (preserva todos "
+                    "os caminhos existentes); fragmentacao recursiva so quando "
+                    "o argumento semantico a exigir, porque ela invalida toda "
+                    "ancora que aponta para dentro da parte")
+        out.append({"path": rel,
+                    "warning": ("substrate_ceiling_approaching: " + str(nbytes)
+                                + " bytes = " + str(pct) + "% do teto de "
+                                + str(SUBSTRATE_CEILING_BYTES)
+                                + (" (faixa append_only: avisa a 70%)"
+                                   if append_only else "")
+                                + ". Remediacao: " + cura + ".")})
+    # metadata.yaml nao e `.md` (excecao do P15) e por isso escapava do teto —
+    # mas e lido por PRATICAMENTE TODO agente write-enabled para resolver a
+    # track ativa, entao o custo de deixa-lo crescer e pago em toda invocacao.
+    # O eixo e o mesmo: o indice fica, a historia vai para artefato proprio.
+    if brain_root:
+        meta = os.path.join(brain_root, "metadata.yaml")
+        try:
+            n = os.path.getsize(meta)
+        except OSError:
+            n = 0
+        if n >= int(SUBSTRATE_CEILING_BYTES * CEILING_WARN_RATIO):
+            out.append({"path": "metadata.yaml",
+                        "warning": ("substrate_ceiling_approaching: " + str(n)
+                                    + " bytes. `metadata.yaml` e lido por todo "
+                                      "agente write-enabled para resolver a "
+                                      "track ativa; historico que so cresce "
+                                      "(ex.: `plugin_version_history`) sai para "
+                                      "artefato proprio e deixa no lastro "
+                                      "apenas a entrada corrente.")})
     return out
 
 
@@ -3865,6 +3955,7 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
     scanned = {}          # path -> (mtime, sha)
     fm_by_path = {}       # path -> parsed frontmatter
     body_by_path = {}     # path -> body
+    sizes_by_path = {}    # path -> bytes do arquivo inteiro (teto P19)
     section_index = {}    # path -> set(slugs)
     core_scanned = set()  # subset de scanned que sao core/ (sibling; is_core=1)
     warnings = []
@@ -3890,6 +3981,7 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
             warnings.append({"path": rel,
                              "warning": f"frontmatter_parse_warning: {exc}"})
         body_by_path[rel] = body
+        sizes_by_path[rel] = len(content.encode("utf-8"))
         slugs, dups = build_section_index(body, fm_text)
         section_index[rel] = slugs
         for d in dups:
@@ -4175,6 +4267,8 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
     autofix = cohesive_autofix_proposals(fragments, cohesive_sets)
     warnings += cohesive_set_assertions(cohesive_sets, fragments, fm_by_path,
                                         files_index, body_by_path, brain_slug)
+    warnings += substrate_ceiling_report(sizes_by_path, fm_by_path,
+                                        brain_root)
 
     # --- BUG A: indexar core/ referenciado (sibling do Brain, fora do brain_root) ---
     # Os alvos core/ dos edges empirical_anchor (e source/data_ref via ../core/)
@@ -5747,6 +5841,92 @@ def _self_test_target_class_and_waves(scenario):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _self_test_substrate_ceiling(scenario):
+    """Grupo (al) — v1.91.0: o aviso preventivo de teto DISCRIMINA duas faixas.
+
+    Cinco sub-testes. As duas contraprovas sao o que impede o grupo de passar
+    com um detector pegajoso (que avisasse sempre) ou com um detector de faixa
+    unica (que tratasse `append_only` como substrato comum):
+
+      1. arquivo pequeno    -> silencio                      (CONTRAPROVA 1)
+      2. 82% sem `growth`   -> avisa, e recomenda PARTE IRMA
+      3. 70% sem `growth`   -> silencio                      (CONTRAPROVA 2:
+         prova que a faixa de 70% e exclusiva do append-only)
+      4. 70% COM `growth: append_only` e sem `iteration_log_path`
+                            -> avisa, e manda EXTERNALIZAR
+      5. o mesmo, com `iteration_log_path` declarado
+                            -> avisa, e manda ROTACIONAR (prova que o campo
+                               tem leitor que discrimina, e nao so declaracao)
+    """
+    import shutil
+    import tempfile
+
+    rel_fixture = os.path.join("modeling", "wave-0", "_ceiling-fixture.md")
+
+    def _run(fm_extra, nbytes):
+        tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-al-")
+        try:
+            dst = os.path.join(tmp, "proj")
+            shutil.copytree(scenario, dst)
+            brain_root = resolve_brain_root(dst)
+            cab = "---\nid: ceiling-fixture\n" + fm_extra + "---\n\n# Fixture (al)\n\n"
+            falta = max(0, nbytes - len(cab))
+            corpo = ("x" * 79 + "\n") * (falta // 80) + "x" * (falta % 80)
+            alvo = os.path.join(brain_root, rel_fixture)
+            os.makedirs(os.path.dirname(alvo), exist_ok=True)
+            _write(alvo, cab + corpo)
+            _touch_all(brain_root)
+            rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+            return [w for w in (rep.get("gate") or {}).get(
+                        "frontmatter_warnings", [])
+                    if "substrate_ceiling_approaching" in w.get("warning", "")
+                    and w.get("path", "").endswith("_ceiling-fixture.md")]
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    # 1. CONTRAPROVA — arquivo pequeno nao acusa nada
+    if _run("", 2_000):
+        return False, ("(al) CONTRAPROVA falhou: arquivo de 2 kB acusou "
+                       "aproximacao do teto — o detector e pegajoso.")
+
+    # 2. 82% do teto, substrato comum
+    w2 = _run("", 41_000)
+    if not w2:
+        return False, "(al) 41 kB (82% do teto) nao gerou aviso nenhum."
+    if "parte irma" not in w2[0]["warning"]:
+        return False, ("(al) o aviso de substrato comum nao oferece a PARTE "
+                       "IRMA como remediacao preferencial: "
+                       + w2[0]["warning"][:160])
+
+    # 3. CONTRAPROVA — 70% sem `growth` fica calado (as faixas sao distintas)
+    if _run("", 35_000):
+        return False, ("(al) CONTRAPROVA falhou: 35 kB (70%) SEM "
+                       "`growth: append_only` acusou — a faixa de 70% vazou "
+                       "para o substrato comum e o detector tem faixa unica.")
+
+    # 4. mesma massa, com `growth: append_only` e sem log externalizado
+    w4 = _run("growth: append_only\n", 35_000)
+    if not w4:
+        return False, ("(al) `growth: append_only` a 70% do teto nao avisou — "
+                       "o campo nao tem leitor.")
+    if "iteration_log_path" not in w4[0]["warning"]:
+        return False, ("(al) o aviso do append-only nao manda externalizar via "
+                       "`iteration_log_path`: " + w4[0]["warning"][:160])
+
+    # 5. com o log ja externalizado, a cura muda de externalizar para rotacionar
+    w5 = _run("growth: append_only\niteration_log_path: briefing/iteration-log\n",
+              35_000)
+    if not w5:
+        return False, "(al) append-only com log declarado deixou de avisar."
+    if "rotacione" not in w5[0]["warning"]:
+        return False, ("(al) `iteration_log_path` declarado nao mudou a cura "
+                       "para ROTACIONAR — o campo esta sem leitor que o "
+                       "discrimine: " + w5[0]["warning"][:160])
+    return True, ("(al) o teto avisa antes de estourar, em duas faixas "
+                  "(80% comum / 70% append-only), recomendando parte irma no "
+                  "primeiro caso e externalizacao ou rotacao no segundo.")
+
+
 def _self_test_canonization_hygiene(scenario):
     """Grupo (ak) — v1.90.0: canonizacao parcial, `.coreignore` e `maintained_by`.
 
@@ -6834,6 +7014,12 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
             return 1
 
+        # (al) v1.91.0 — aviso preventivo do teto de 50 kB
+        ok_al, msg_al = _self_test_substrate_ceiling(scenario)
+        if not ok_al:
+            sys.stderr.write("[self-test] FALHA " + msg_al + "\n")
+            return 1
+
         # (ak) v1.90.0 — canonizacao parcial, .coreignore e maintained_by
         ok_ch, msg_ch = _self_test_canonization_hygiene(scenario)
         if not ok_ch:
@@ -7111,7 +7297,14 @@ def _self_test():
             "asserções pega a sua mutacao (inclusive o BANNER, que ate aqui "
             "era o unico artefato lido por humano e conferido por ninguem); "
             "(ai) `stamp_desync` exige DOIS sinais — mtime novo com conteudo "
-            "intacto (clone fresco) nao dispara.\n")
+            "intacto (clone fresco) nao dispara; "
+            "(aj) o piso de conteudo DISCRIMINA — secao ancorada intacta pisa "
+            "em `info`, secao reescrita nao pisa; "
+            "(ak) canonizacao PARCIAL acusada, `.coreignore` exclui sem "
+            "esvaziar o roster, e tema sem capacidade escritora vira `manual`; "
+            "(al) o teto de 50 kB avisa ANTES de estourar, em duas faixas "
+            "(80% comum / 70% append-only), oferecendo parte irma num caso e "
+            "externalizacao ou rotacao do apendice no outro.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

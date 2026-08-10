@@ -89,6 +89,32 @@ non_binding_upstream: true
 ---
 ```
 
+## Campos obrigatorios por `file_kind` (v1.91.0+)
+
+O header acima e **um so**, mas os arquivos que ele governa **nao sao da mesma especie**. O `README.md` do topico e um **indice vivo** — ele existe antes da primeira rodada, sobrevive a todas e e reescrito a cada nova; a rodada e um **artefato datado e imutavel**. Cobrar do README os campos da rodada obriga o agente a **inventar** um `{run_id}` para um arquivo que nao pertence a rodada nenhuma, e a declarar `immutable_run: true` num arquivo que e reescrito por contrato — duas afirmacoes falsas gravadas por obediencia ao schema.
+
+O inverso e pior: como nada declarava a obrigatoriedade **por especie**, um arquivo de rodada podia omitir o campo que o torna auditavel e passar, porque o schema tratava tudo como opcional na pratica.
+
+A regra: **`obrigatorio` significa obrigatorio para aquele `file_kind`, e `n/a` significa que o campo NAO deve ser declarado** — nao que possa ficar vazio. Campo declarado vazio e ruido que o proximo leitor interpreta como lacuna.
+
+| Campo | `tribunal_readme` | `tribunal_roster` | `tribunal_strategic_intent` | `tribunal_authority_analysis` | `tribunal_verdict` |
+|---|---|---|---|---|---|
+| `tribunal_run_id` | **n/a** (o README precede as rodadas) | obrigatorio | obrigatorio | obrigatorio | obrigatorio |
+| `critique_target` | n/a | obrigatorio | obrigatorio | obrigatorio | obrigatorio |
+| `immutable_run` | **`false`** (o indice e reescrito a cada rodada) | `true` | `true` | `true` | `true` |
+| `authorities_activated` / `authorities_dismissed` | n/a | **obrigatorio** | n/a | n/a | opcional (eco) |
+| `strategic_forks` / `strategic_line_chosen` / `declared_assumptions` | n/a | n/a | **obrigatorio** | n/a | n/a |
+| `authority_id` / `authority_index` | n/a | n/a | n/a | **obrigatorio** | n/a |
+| `findings` / `findings_ledger_count` | n/a | n/a | n/a | **obrigatorio** (pode ser `[]`) | obrigatorio (consolidado) |
+| `readiness_verdict` | n/a | n/a | n/a | n/a | **obrigatorio** |
+| `non_binding_upstream` | obrigatorio | obrigatorio | obrigatorio | obrigatorio | obrigatorio |
+
+**Campos base de `core_artifact`** (`type`, `core_kind`, `created_at`, `last_updated_at`, `briefing_version_at_*`, `pointed_from_*`) sao obrigatorios em **todos** os `file_kind` — sao do artefato, nao da rodada.
+
+**`superseded_items[]`** e sempre **opcional** e so aparece quando ha errata: e a unica excecao admitida a imutabilidade, porque aponta para fora do conteudo em vez de altera-lo.
+
+---
+
 ## Estrutura canonica de pasta `core/product-tribunal/`
 
 ```

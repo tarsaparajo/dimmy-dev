@@ -456,6 +456,25 @@ Apos integrar todos os fragmentos:
 - Em modo branch: NUNCA gravar no trunk. Apenas no `branch-briefing.md`.
 - Em fragmentacao coesa (P19): escrever apenas nos arquivos-parte que tiveram conteudo modificado + atualizar o indice se a topologia macro mudou (titulo `##` novo). Nao reescrever o conjunto inteiro a cada iteracao.
 
+### 7.4-bis. Verificacao de capacidade PRE-VOO (v1.91.0+)
+
+**Antes de gravar, medir a folga do destino.** O passo 7.5 abaixo mede **apos gravar** — nesse ponto o arquivo ja violou o teto e o conteudo ja esta la. Nao existia verificacao que perguntasse *"o que vou escrever cabe onde pretendo escrever?"* **antes** de escrever, embora a informacao esteja toda disponivel: o agente escreveu o texto e sabe o caminho de destino. **O custo e uma soma.**
+
+Para cada fragmento roteado: `bytes_do_texto + bytes_do_destino` contra o teto de 50.000. **Quando nao cabe, apresentar as DUAS remediacoes com o custo de cada uma** — e nunca so a recursiva:
+
+| Remediacao | O que faz | Custo |
+|---|---|---|
+| **Parte irma (RECOMENDADA)** | cria uma parte nova no mesmo conjunto e manda o conteudo novo para la | **preserva todos os caminhos existentes**; zero ancoras quebradas |
+| Fragmentacao recursiva | a parte estourada vira indice do proprio sub-conjunto | **muda o caminho de arquivo de todo conteudo que estava nela** — e portanto quebra **toda** ancora que apontava para dentro |
+
+**O numero que separa as duas e derivavel do grafo numa consulta:** quantas ancoras apontam para dentro da parte candidata a virar indice (`reverse_index`). Exiba-o.
+
+**Medido em campo:** numa operacao real, a fragmentacao recursiva de duas partes teria custado **62 artefatos de outro substrato apontando para elas, em 182 arestas** — cada apontamento reverso reescrito. A alternativa (parte irma + redistribuicao) custou **zero ancoras quebradas**.
+
+**O default estava invertido.** Ate a v1.90.0 a fragmentacao recursiva era a **unica** opcao oferecida — e e a de **maior ripple possivel**. A parte irma nem era mencionada. Agora a irma e a recomendacao, e a recursiva e a excecao: a primeira preserva todos os caminhos, a segunda os invalida.
+
+**E a escolha do DESTINO tambem passa a ser medida antes.** Ao decidir para onde vai conteudo novo, o agente escolhia por semantica e descobria o teto depois. Medir a folga dos destinos **candidatos** e apresenta-la **junto** com o argumento semantico: quando o destino semanticamente melhor for tambem o mais apertado, a fragmentacao e a resposta certa — mas ela deve ser a **conclusao de uma comparacao**, nao a consequencia de nao ter olhado. (Medido: um destino aparentemente natural tinha 1.246 bytes de folga; o escolhido por argumento semantico tinha 28.737. Deu certo por raciocinio, nao por medicao — e nada no protocolo empurrava para la.)
+
 ### 7.5. Avaliar fragmentacao coesa (P19)
 
 Apos gravar, avaliar se o briefing aproxima o gatilho de fragmentacao:

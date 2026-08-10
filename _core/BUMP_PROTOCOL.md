@@ -39,7 +39,7 @@ Ate v1.30.x a doutrina de versionamento listava apenas 4 bump-targets (`plugin.j
 | C9 | `EVOLUTION.md` | Entrada `## [X.Y.Z]` no ledger append-only (evolucoes de namespacing/conformidade multi-provider). |
 | C10 | `GUIDE.md` linha `**Versao do plugin:** vX.Y.Z` | `v`-prefixed. Marker de versao vigente do guia. |
 | C11 | `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-10-versionamento.md` | Entrada no "Catalogo de releases recentes". |
-| C12 | `_core/PLUGIN_BRIEFING/parts/05-operacao-e-meta.md` | Clausula narrativa da release (regra de propagacao `_core/` <-> `PLUGIN_BRIEFING`). |
+| C12 | `_core/PLUGIN_BRIEFING/release-narrative/{faixa-mais-recente}.md` | Clausula narrativa da release (regra de propagacao `_core/` <-> `PLUGIN_BRIEFING`). **v1.91.0+: o alvo mudou** — o apendice e append-only e saiu do `parts/05`, que chegou a 307 kB (6x o teto do P19) com 213 kB so de narrativa. Escrever na faixa **mais recente**; quando ela passar de **70%** do teto, abrir a proxima (`NN+1-vX-a-vY.md`) e acrescentar a linha na tabela do `parts/05`. As faixas **NAO** sao partes do conjunto coeso — `total_parts` continua 5. |
 | C13 | `README.md` / `GUIDE.md` body | Atualizar quando componentes/estrutura/fluxos afetados. |
 
 ### D. Cadeia de migracao (quando a release afeta instalacao ou projetos materializados)

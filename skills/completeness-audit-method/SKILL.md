@@ -91,7 +91,7 @@ Reusa a regra de deferral do Deepen (`skills/deepen-opacity-classes/SKILL.md` Se
 
 Como o tribunal, o Completeness Audit materializa **rodadas datadas e imutaveis**:
 - Cria `core/completeness-audit/` na primeira invocacao + o `README.md` do topic.
-- A cada chamada, uma pasta nova `core/completeness-audit/completeness-audit-{run-id}/` (run-id fs-safe via `hooks/get_timestamp.py`; `+00:00 -> Z`; `: -> -`).
+- A cada chamada, uma pasta nova `core/completeness-audit/completeness-audit-{run-id}/` (run-id fs-safe via `python3 hooks/get_timestamp.py --fs-safe` (v1.91.0+ — o helper EMITE a forma; ate a v1.90.0 seis capacidades derivavam a mesma cirurgia de string a partir de prosa, sem validador, e o erro e PERMANENTE porque rodada e imutavel)).
 - Dentro: o **relatorio de completude** (`_completeness-report.md`, file_kind `completeness_report`) — gaps por classe + prioridade + os requisitos elicitados + as propostas no registro do alvo + `deferred_axes[]`. Se o relatorio cruzar 50kB, fragmenta por **P19** (indice + `parts/` na mesma pasta).
 - **Para na materializacao:** `pointed_from_briefing: false`; **nao** escreve no alvo nem no briefing automaticamente; sugere ao operador aplicar (editar o alvo / `/product-vision refresh` / `/ingest`) ou `/canonize`. O operador decide.
 - **Sem `AGENTS.md`/`CLAUDE.md` nas pastas** — o `_completeness-report.md` (ou o indice, se fragmentado) e o substrato; o `README.md` do topic lista as rodadas.

@@ -111,6 +111,28 @@ O roster varria **todo** `core/**/*.md` sem mecanismo de exclusao, e `metadata.y
 
 Opt-in: a ausencia do arquivo e o caso normal e nao muda comportamento nenhum.
 
+## Verificacao de manifesto de integridade — o CWD e parte do comando (v1.91.0+)
+
+Uma dependencia vendorizada costuma trazer manifesto de integridade (`SHA256SUMS`, `checksums.txt`, `MANIFEST` — o nome varia) com **caminhos relativos**. Relativos **a que**, o manifesto quase nunca diz: a convencao de fato e "a pasta onde o manifesto esta", mas ela e tacita.
+
+**O modo de falha nao e o erro barulhento.** Rodar a verificacao do diretorio errado quase sempre da `No such file or directory` — irritante e obvio. O caso caro e o outro: quando existe, no diretorio errado, um arquivo com o **mesmo nome relativo** e conteudo diferente, a verificacao roda ate o fim e reporta **digest divergente**. E digest divergente tem uma leitura estabelecida — **adulteracao**. O operador investiga uma violacao de integridade que nunca houve, e a conclusao errada e a mais alarmante das duas.
+
+**A convencao canonica:** todo manifesto de integridade sob `core/` declara, **no proprio arquivo**, o diretorio a partir do qual seus caminhos resolvem, e o comando de verificacao e citado **junto com o `cd`** — nunca sozinho.
+
+```
+# core/{tema}/vendor/{pacote}/SHA256SUMS
+# verify-from: core/{tema}/vendor/{pacote}      <- relativo ao repo-root
+# verify-with: cd "$(git rev-parse --show-toplevel)/core/{tema}/vendor/{pacote}" && sha256sum -c SHA256SUMS
+```
+
+Tres regras:
+
+1. **`verify-from` e relativo ao repo-root**, nunca ao CWD de quem le. O repo-root e a unica referencia estavel entre um agente, um operador e um runner de CI, que raramente partem do mesmo lugar.
+2. **O comando publicado carrega o `cd`.** Um comando de verificacao sem diretorio de partida esta incompleto do mesmo jeito que uma medida sem unidade. Copiar-colar precisa ser suficiente.
+3. **Divergencia so e reportavel como adulteracao depois de confirmar o CWD.** Antes disso, o achado correto e *"verificacao rodada de diretorio nao declarado — inconclusiva"*. Registrar um alarme de integridade com base num `cd` errado gasta a credibilidade do alarme para a proxima vez, que pode ser a real.
+
+O caminho vendorizado normalmente esta em `.coreignore` (secao acima) — o hook nao escreve nele, e a verificacao passa a ser a prova de que ele continua intacto. As duas metades trabalham juntas: **uma protege, a outra comprova**.
+
 ## Errata de rodada imutavel (v1.90.0+)
 
 Tres capacidades produzem **rodadas datadas com `immutable_run: true`** — auditoria de completude, decupagem de solucao, mapa de orquestracao —, e as tres sao canonizaveis. A invariante esta correta: uma rodada e registro historico, e reescreve-la destruiria a leitura longitudinal que justifica o formato.
