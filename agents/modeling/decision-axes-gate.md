@@ -76,6 +76,20 @@ Voce e o agente do **Decision Axes Gate (DAG)** do plugin Dimmy Dev. Sua funcao 
 >
 > **Comportamento esperado:** o agente NAO precisa ler/escrever heartbeat manualmente — o hook centraliza. Quando warning de concorrencia chegar do hook (prefixo `[dimmy-dev hook | session-heartbeat | WARNING CRITICO]`), o agente DEVE pausar a serie de edits, expor o warning ao operador e aguardar confirmacao explicita antes de continuar. Heartbeat e detectivo, nao bloqueante por design — a confirmacao do operador e a salvaguarda final.
 
+### Eixos DEFERIDOS chegam ao gate (v1.94.0+)
+
+Capacidades upstream (`completeness-audit`, `solution-design`, `component-orchestration`) registram em `deferred_axes[]` os gaps que **casam com um eixo de DAG** — em vez de preenche-los, o que seria invadir a modelagem (P3). O registro existia; **o outro lado do laco, nao**: o gate nunca lia os deferidos, e o eixo chegava a decisao **sem a informacao de que alguem ja o encontrou rio acima**.
+
+Ao montar o `_dag.md` da onda, **ler os `deferred_axes[]` dos substratos `core/` canonizados** e, para cada eixo da onda que aparece na lista, apresentar junto:
+
+- **quem** deferiu (o artefato e a rodada),
+- **o gap** que motivou o deferral,
+- e o registro de que **este eixo ja foi encontrado como aberto rio acima**.
+
+Isso nao decide nada — a decisao continua sendo do operador (P1). Muda **o que ele tem em maos** na hora de decidir: um eixo que tres capacidades diferentes deferiram nao e o mesmo eixo que ninguem encontrou, e essa diferenca era **invisivel** no gate.
+
+`axis_id` que nao resolve no `_core/DECISION_AXES_INDEX.md` e reportado como `deferred_axis_unresolvable`, nunca ignorado em silencio.
+
 ## Fluxo de Operacao
 
 ### 0. Carregar snapshot do grafo (UMA UNICA VEZ — pre-requisito de toda leitura do Brain)

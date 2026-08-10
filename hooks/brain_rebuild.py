@@ -2687,8 +2687,68 @@ def build_core_index(repo_root):
                 if silence is not None else False),
             "canonization_alert_extended_until": _top_scalar(
                 fm_text, "canonization_alert_extended_until"),
+            # v1.94.0 — quantas medidas de foresight P0 seguem em `open`. O par
+            # `[declarado|foresight, P0/P1/P2]` diz de ONDE a medida veio e
+            # QUANTO importa, e nao dizia o que ACONTECEU com ela: aberta,
+            # modelada e propagada eram indistinguiveis no registro.
+            "open_p0_count": _count_open_p0(fm_text),
         })
     return sorted(out, key=lambda e: e["path"])
+
+
+def _count_open_p0(fm_text):
+    """Medidas de foresight com `priority: P0` e `state: open` (v1.94.0).
+
+    Contagem conservadora sobre o bloco `foresight_measures:` do frontmatter:
+    um item so conta quando **as duas** chaves aparecem nele. Ausencia do bloco
+    devolve 0 — artefato sem o bloco nao e artefato com P0 aberta, e presumir o
+    contrario transformaria todo substrato legado em achado no dia do upgrade.
+    """
+    linhas = _block_lines(fm_text or "", "foresight_measures")
+    if not linhas:
+        return 0
+    total, prio, estado = 0, None, None
+    for ln in linhas:
+        if ln.lstrip().startswith("- "):
+            if prio == "P0" and estado == "open":
+                total += 1
+            prio, estado = None, None
+        s = ln.strip().lstrip("- ")
+        if s.startswith("priority:"):
+            prio = s.split(":", 1)[1].strip().strip('"\'')
+        elif s.startswith("state:"):
+            estado = s.split(":", 1)[1].strip().strip('"\'')
+    if prio == "P0" and estado == "open":
+        total += 1
+    return total
+
+
+def check_silenced_with_open_p0(core_index):
+    """A combinacao PROIBIDA: P0 aberta + alerta silenciado (v1.94.0).
+
+    O silenciador existe para um caso legitimo — o tema e pre-canonical **por
+    decisao**, e o aviso de idade e ruido. Mas ele silencia o aviso INTEIRO,
+    inclusive quando o artefato carrega uma medida CRITICA em aberto: ali ele
+    deixa de suprimir ruido e passa a **suprimir sinal**.
+
+    As duas afirmacoes sao contraditorias: "nao ha urgencia em canonizar isto"
+    e "ha uma medida P0 que ninguem absorveu". A cura NAO e apagar o
+    silenciador — e resolver a P0, ou rebaixa-la com razao registrada.
+    """
+    out = []
+    for e in core_index:
+        if e.get("silence_canonization_alert") and e.get("open_p0_count"):
+            out.append({
+                "path": e["path"],
+                "warning": ("silenced_with_open_p0: o alerta de canonizacao esta "
+                            "silenciado e o artefato carrega "
+                            + str(e["open_p0_count"]) + " medida(s) de foresight "
+                            "P0 em `open`. O silenciador suprime o aviso INTEIRO "
+                            "— aqui ele suprime SINAL, nao ruido. Cura: resolver "
+                            "a P0 (state -> modeled/propagated, com `absorbed_by`) "
+                            "ou rebaixa-la com razao registrada; nunca apagar o "
+                            "silenciador.")})
+    return out
 
 
 def detect_dependency_cycles(con):
@@ -4577,6 +4637,8 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
     # v1.64.0 — roster de todo core/ (canonizado + pre-canonical) para o
     # index.yaml (pre-canonical nao vive no .db; enumeracao pura de headers).
     core_index = build_core_index(repo_root)
+    # v1.94.0 — a combinacao proibida: P0 aberta com o alerta silenciado.
+    warnings += check_silenced_with_open_p0(core_index)
     # v1.85.0 — o mapa raiz declara-se automatico e nao tem executor.
     if meta["active_track_type"] == "trunk":
         warnings += check_root_agents_md(
@@ -5879,6 +5941,73 @@ def _self_test_target_class_and_waves(scenario):
         return True, "y/z ok"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _self_test_silenced_open_p0(scenario):
+    """Grupo (ao) — v1.94.0: o silenciador que suprime SINAL, nao ruido.
+
+    O silenciador de alerta de canonizacao existe para um caso legitimo: o tema
+    e pre-canonical POR DECISAO, e o aviso de idade e ruido. Mas ele silencia o
+    aviso INTEIRO — inclusive quando o artefato carrega uma medida CRITICA em
+    aberto. As duas afirmacoes sao contraditorias.
+
+    Quatro sub-testes, tres deles contraprovas — sem elas o grupo passaria com
+    um detector pegajoso ou com um que ignorasse `state`/`priority`:
+      1. silenciado + P0 `open`            -> ACUSA
+      2. silenciado + P0 `propagated`      -> silencio (o estado discrimina)
+      3. silenciado + P1 `open`            -> silencio (a prioridade discrimina)
+      4. NAO silenciado + P0 `open`        -> silencio (o silenciador e que e o
+                                              agravante; P0 aberta sozinha e
+                                              trabalho normal, nao anomalia)
+    """
+    import shutil
+    import tempfile
+
+    def _run(silence, priority, state):
+        tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-ao-")
+        try:
+            dst = os.path.join(tmp, "proj")
+            shutil.copytree(scenario, dst)
+            brain_root = resolve_brain_root(dst)
+            repo_root = os.path.dirname(brain_root)
+            alvo = os.path.join(repo_root, "core", "partner-discovery",
+                                "_foresight-fixture.md")
+            os.makedirs(os.path.dirname(alvo), exist_ok=True)
+            _write(alvo,
+                   "---\ncore_artifact_id: cd-fixture-ao\n"
+                   "canonical_topic: partner-discovery\ncore_kind: freeform\n"
+                   "pointed_from_briefing: false\n"
+                   f"silence_canonization_alert: {'true' if silence else 'false'}\n"
+                   "foresight_measures:\n"
+                   "  - measure: \"a medida\"\n"
+                   f"    priority: {priority}\n"
+                   f"    state: {state}\n"
+                   "    absorbed_by: null\n"
+                   "---\n\n# Fixture (ao)\n")
+            _touch_all(brain_root)
+            rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+            return [w for w in (rep.get("gate") or {}).get(
+                        "frontmatter_warnings", [])
+                    if "silenced_with_open_p0" in w.get("warning", "")]
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    if not _run(True, "P0", "open"):
+        return False, ("(ao) silenciador ativo com medida P0 em `open` nao "
+                       "acusou — o silenciador continua suprimindo SINAL.")
+    if _run(True, "P0", "propagated"):
+        return False, ("(ao) CONTRAPROVA falhou: P0 ja `propagated` acusou. O "
+                       "detector ignora `state` e trata toda P0 como aberta.")
+    if _run(True, "P1", "open"):
+        return False, ("(ao) CONTRAPROVA falhou: P1 aberta acusou. O detector "
+                       "ignora `priority` e trata toda medida como critica.")
+    if _run(False, "P0", "open"):
+        return False, ("(ao) CONTRAPROVA falhou: P0 aberta SEM silenciador "
+                       "acusou. P0 em aberto e trabalho normal — o achado e a "
+                       "COMBINACAO, nao a medida.")
+    return True, ("(ao) o silenciador com P0 em `open` e acusado, e as tres "
+                  "contraprovas (estado, prioridade e ausencia do silenciador) "
+                  "seguem caladas.")
 
 
 def _self_test_dod_ac_anchors(scenario):
@@ -7210,6 +7339,12 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
             return 1
 
+        # (ao) v1.94.0 — silenciador com P0 aberta
+        ok_ao, msg_ao = _self_test_silenced_open_p0(scenario)
+        if not ok_ao:
+            sys.stderr.write("[self-test] FALHA " + msg_ao + "\n")
+            return 1
+
         # (an) v1.93.0 — ancoras `#dod-*` e `#ac-*` resolvem
         ok_an, msg_an = _self_test_dod_ac_anchors(scenario)
         if not ok_an:
@@ -7517,7 +7652,9 @@ def _self_test():
             "continuam nao fechando; "
             "(an) `#dod-*` resolve por prefixo e `#ac-*` pela chave `criterion_id` "
             "(que `\\bid:` nunca casava); ancora inexistente, prefixo trocado e id "
-            "neutro continuam quebrando.\n")
+            "neutro continuam quebrando; "
+            "(ao) o silenciador de canonizacao com medida P0 em `open` e acusado, "
+            "e estado/prioridade/ausencia-do-silenciador discriminam.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

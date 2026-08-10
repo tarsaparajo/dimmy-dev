@@ -17,7 +17,9 @@ core_artifact_id: "security-{doc-slug}"        # ex: security-readme, security-d
 canonical_topic: "security"                     # canonical_topic v1.27.0+ (fixo)
 security_doc_kind: "readme | threat_model | transversal_invariants | owasp_coverage | posture_decisions | domain"
 domain_id: "data-protection-access-control | identity-auth-session | authorization-privilege | secrets-key-management | application-transport-surface | abuse-rate-limit-fraud-dos | payments-financial-integrity | agentic-llm-security | untrusted-input-code-execution | infrastructure-network-resilience | privacy-compliance | observability-audit-incident | null"
-applicability_status: "active | not_applicable" # so docs de dominio (security_doc_kind: domain)
+applicability_status: "active | partially_applicable | not_applicable" # so docs de dominio (security_doc_kind: domain)
+inapplicable_areas: []                          # v1.94.0+ — obrigatorio quando partially_applicable
+                                                #   [{area, reason, revisit_when}]
 enrichment_status: "listed_only | fully_enriched | canonized"
 archetype_identified: "Conversational AI assistant B2C | Agentic workflow automation B2B | Payments-bearing SaaS | Content-delivery product | null"
 created_at: "ISO-8601"
@@ -34,6 +36,29 @@ canonical_description: "{1-2 linhas densas: superficie de seguranca coberta por 
 ```
 
 > **NOTE:** este header **especializa** `schemas/core/core-artifact-schema.md`. `canonical_topic` e fixo em `security` (nao auto-derivado por subpasta, pois a estrutura e flat). `domain_id` e `null` para os 5 docs globais (readme, posture_decisions, threat_model, transversal_invariants, owasp_coverage); preenchido para docs tematicos (`security_doc_kind: domain`). `posture_decisions` (v1.45.0+) so materializa em modo enrich.
+
+> **`partially_applicable` — a aplicabilidade parcial e a REGRA, nao a excecao (v1.94.0+).**
+>
+> O binario `active | not_applicable` obriga uma escolha que **perde informacao nos dois lados**. Um dominio raramente e inteiramente aplicavel ou inteiramente inaplicavel: o tipico e que **algumas sub-areas valham e outras nao**, e cada uma pelo seu proprio motivo.
+>
+> - Marcar **`active`** e o que quase todo mundo faz — e ai **a informacao sobre o que NAO se aplica se perde**. O leitor a jusante assume o dominio inteiro em vigor, e a lente que o consome cobra o que nunca fez sentido cobrar.
+> - Marcar **`not_applicable`** descarta o dominio **por inteiro**, inclusive as sub-areas que de fato valiam — e o registro passa a **negar** algo verdadeiro.
+>
+> Isso vale em **todos** os catalogos applicability-gated do plugin — devops, security, data, compliance, planes, harness —, e por isso a correcao e do vocabulario, nao de cada catalogo.
+>
+> ```yaml
+> applicability_status: "active | partially_applicable | not_applicable"
+> inapplicable_areas:                 # obrigatorio quando partially_applicable; vazio nos outros
+>   - area: string                    # a sub-area do dominio que NAO se aplica, nomeada
+>     reason: string                  # POR QUE nao se aplica — a razao e o conteudo,
+>                                     #   e e ela que o leitor a jusante precisa
+>     revisit_when: string | null     # o que faria a sub-area passar a valer
+>                                     #   (null = nao ha gatilho previsto)
+> ```
+>
+> **`revisit_when` e o que separa exclusao de decisao permanente.** Uma sub-area excluida porque *"nao ha multi-tenancy hoje"* volta a valer no dia em que houver — e sem o gatilho registrado, ninguem reabre: a exclusao vira invisivel e permanente por inercia.
+>
+> **LEITOR:** a lente consumidora (cobra so as sub-areas em vigor), o `impl-reviewer` (o `*_fidelity_gap` correspondente **nao** cobra sub-area declarada inaplicavel), `/status` e `gap-radar` (exibem as exclusoes com o gatilho, para que sejam **revisitaveis** em vez de esquecidas).
 
 ## Estrutura canonica da pasta `core/security/`
 

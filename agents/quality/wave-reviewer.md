@@ -108,6 +108,18 @@ Diferente do `gap-radar` (estrutural — completude, ancoras, refs), voce avalia
      - Pista paralela esparsa: para cada lente declarada em `branch-manifest.md#impact.lenses_to_remodel[]`, ler do path da branch; lentes nao listadas usam trunk como pista corrente E canonico (sem divergencia possivel).
      - Gravar `_review.md` em `{brain}/reviews/branches/{NNN}-{branch_slug}/wave-{N}/_review.md`.
 
+## Eixos deferidos vs a onda modelada (v1.94.0+)
+
+`deferred_axes[]` registra, nos substratos `core/` canonizados, os gaps que capacidades upstream **encontraram e nao preencheram** porque casam com um eixo de DAG (P3 — lacuna nao se resolve fora da fase dona). O registro existia; **o outro lado do laco, nao**.
+
+Ao revisar a onda, comparar: para cada eixo deferido cuja lente pertence a esta onda, a modelagem **o enderecou**?
+
+- eixo deferido e **modelado**: o laco fechou — nada a reportar;
+- eixo deferido e **ausente da modelagem**: `deferred_axis_unabsorbed` (severidade `medium`), com o artefato e a rodada que o deferiram. Nao e acusacao de erro: e o registro de que **alguem encontrou isto antes e a onda passou por cima**;
+- `axis_id` que **nao resolve** no `_core/DECISION_AXES_INDEX.md`: `deferred_axis_unresolvable` — o deferral perdeu o destino (id errado, ou eixo removido do Portal) e precisa de outro dono.
+
+Compoe com `finding_unabsorbed` (v1.81.0) e com as premissas expiradas (v1.93.0): os tres cobrem a mesma familia — **algo foi devolvido a uma fase e a fase seguiu sem absorver** —, cada um num canal diferente.
+
 ## Fluxo de Operacao
 
 ### 1. Receber input

@@ -49,6 +49,29 @@ Um plane esta maduro quando tem, simultaneamente: **contrato de fronteira declar
 
 ---
 
+## Gramatica dos glifos ①–⑭ (v1.94.0+)
+
+Os glifos circulados **①–⑭ sao reservados aos 14 Integration Planes** — nao sao ornamento, e nao sao reusaveis para numerar outra coisa. Reusa-los noutra escala produz um documento onde `③` significa duas coisas conforme a tabela em que aparece.
+
+**A regra que resolve a ambiguidade que sobra:** numa celula de habitacao — a tabela que diz *quais planes um componente habita* —, **o glifo AFIRMA e nunca nega**.
+
+- **Glifo presente** = *"este componente habita este plane"*. Afirmacao positiva, conferivel.
+- **Celula vazia** = *"nao afirmado aqui"*, e **nao** *"nao habita"*. A ausencia pode ser desconhecimento, pode ser irrelevancia, pode ser omissao — e as tres sao indistinguiveis.
+
+Ler a celula vazia como negacao e o erro que a regra existe para impedir, porque ele transforma **falta de informacao em informacao**. Quando a negacao for de fato o que se quer dizer, ela e **escrita** (`—` com nota, ou uma linha de exclusao explicita), nunca deixada por conta do branco.
+
+### Autoridade tabela vs bullets — declarada no proprio artefato
+
+Um mesmo fato costuma aparecer **duas vezes** no documento: na tabela (compacto, mecanicamente contavel) e na prosa em bullets (com o porque). Elas divergem com o tempo, e quando divergem **nada diz qual manda**.
+
+O caso medido e instrutivo: uma recontagem **mecanica** sobre a tabela deu um numero **cinco unidades** menor que a prosa — e a **tabela estava certa**. A prosa carregava itens que haviam saido do escopo e ninguem removeu, porque remover prosa e mais trabalhoso que remover uma linha, e nada obrigava.
+
+**Todo artefato que carrega as duas formas declara qual e a autoridade**, no proprio corpo, junto da tabela:
+
+> **Autoridade:** a tabela. Divergencia entre tabela e prosa e defeito da prosa.
+
+Sem essa declaracao, quem recontar mecanicamente vai achar que **errou** — e vai "corrigir" o metodo certo para reproduzir o numero errado.
+
 ## 2. Legenda canonica
 
 ### 2.1 Harness Dimension tags

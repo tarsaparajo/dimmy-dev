@@ -1506,7 +1506,6 @@ A lente correspondente recebe `_dag.md` como input e modela **dentro** das opcoe
 - **Test smells review (Meszaros 2007) (v1.13.0+):** nao / opt-in / sistemic (Obscure test + Conditional test logic + Test code duplication + Test logic in production + Erratic test + Slow test + Mystery guest).
 - **Eval gates in CI (cross lens-21+25) (v1.13.0+):** nao / regression / + toxicity / + cost / + latency.
 - **Penetration testing (v1.13.0+):** nao / opt-in annual / sistemic + bug bounty programs (HackerOne+Bugcrowd) / sistemic + bug bounty programs HackerOne+Bugcrowd.
-- **Test smells review Meszaros 2007 (v1.13.0+):** nao / opt-in / sistemic (Obscure test + Conditional test logic + Test code duplication + Test logic in production + Erratic test + Slow test + Mystery guest).
 
 ### Lente 18 — Evolucao
 - **ADRs como pratica:** nao / informais wiki / versionados repo / + revisao obrigatoria + linkados / + revisao obrigatoria + linkados a stories e codigo.

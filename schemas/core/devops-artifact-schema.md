@@ -17,7 +17,9 @@ core_artifact_id: "devops-{doc-slug}"          # ex: devops-readme, devops-iac-p
 canonical_topic: "devops_architecture"          # canonical_topic v1.44.0+ (fixo)
 devops_doc_kind: "readme | pre_gate_decisions | platform_signals | delivery_invariants | pipeline_map | domain"
 domain_id: "environment-topology-promotion | source-control-delivery-workflow | build-artifacts-registry | ci-quality-gates | cd-gitops-progressive-delivery | iac-provisioning-drift | runtime-platform-scaling | config-secrets-supply-chain | release-observability-incident | developer-experience-golden-paths | data-lifecycle-operations | cost-guardrails-finops | null"
-applicability_status: "active | not_applicable" # so docs de dominio (devops_doc_kind: domain)
+applicability_status: "active | partially_applicable | not_applicable" # so docs de dominio (devops_doc_kind: domain)
+inapplicable_areas: []                          # v1.94.0+ — obrigatorio quando partially_applicable
+                                                #   [{area, reason, revisit_when}]
 enrichment_status: "listed_only | fully_enriched | canonized"
 platform_archetype_declared: "cloud_primitives | managed_paas | hybrid | container_platform | null"
                                                 # v1.88.0+ — `null` e INVALIDO em modo `enrich`. O pre-gate D1
@@ -39,6 +41,29 @@ canonical_description: "{1-2 linhas densas: superficie de entrega coberta por es
 ```
 
 > **NOTE:** este header **especializa** `schemas/core/core-artifact-schema.md`. `canonical_topic` e fixo em `devops_architecture` (nao auto-derivado por subpasta, pois a estrutura e flat; o hook `brain_reverse_link_hook.py` remapeia `devops` -> `devops_architecture` via `CANONICAL_TOPIC_REMAP`). `domain_id` e `null` para os 5 docs globais (readme, pre_gate_decisions, platform_signals, delivery_invariants, pipeline_map); preenchido para docs tematicos (`devops_doc_kind: domain`). `binding_status: non_binding_signal` so em `platform_signals` e `pre_gate_decisions`.
+
+> **`partially_applicable` — a aplicabilidade parcial e a REGRA, nao a excecao (v1.94.0+).**
+>
+> O binario `active | not_applicable` obriga uma escolha que **perde informacao nos dois lados**. Um dominio raramente e inteiramente aplicavel ou inteiramente inaplicavel: o tipico e que **algumas sub-areas valham e outras nao**, e cada uma pelo seu proprio motivo.
+>
+> - Marcar **`active`** e o que quase todo mundo faz — e ai **a informacao sobre o que NAO se aplica se perde**. O leitor a jusante assume o dominio inteiro em vigor, e a lente que o consome cobra o que nunca fez sentido cobrar.
+> - Marcar **`not_applicable`** descarta o dominio **por inteiro**, inclusive as sub-areas que de fato valiam — e o registro passa a **negar** algo verdadeiro.
+>
+> Isso vale em **todos** os catalogos applicability-gated do plugin — devops, security, data, compliance, planes, harness —, e por isso a correcao e do vocabulario, nao de cada catalogo.
+>
+> ```yaml
+> applicability_status: "active | partially_applicable | not_applicable"
+> inapplicable_areas:                 # obrigatorio quando partially_applicable; vazio nos outros
+>   - area: string                    # a sub-area do dominio que NAO se aplica, nomeada
+>     reason: string                  # POR QUE nao se aplica — a razao e o conteudo,
+>                                     #   e e ela que o leitor a jusante precisa
+>     revisit_when: string | null     # o que faria a sub-area passar a valer
+>                                     #   (null = nao ha gatilho previsto)
+> ```
+>
+> **`revisit_when` e o que separa exclusao de decisao permanente.** Uma sub-area excluida porque *"nao ha multi-tenancy hoje"* volta a valer no dia em que houver — e sem o gatilho registrado, ninguem reabre: a exclusao vira invisivel e permanente por inercia.
+>
+> **LEITOR:** a lente consumidora (cobra so as sub-areas em vigor), o `impl-reviewer` (o `*_fidelity_gap` correspondente **nao** cobra sub-area declarada inaplicavel), `/status` e `gap-radar` (exibem as exclusoes com o gatilho, para que sejam **revisitaveis** em vez de esquecidas).
 
 ## Estrutura canonica da pasta `core/devops/`
 

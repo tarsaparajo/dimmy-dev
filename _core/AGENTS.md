@@ -18,6 +18,7 @@ Projetos materializados consomem `_core/` em runtime via leitura direta pelos ag
 | `ABSTRACTION/core/TAXONOMY.md` | `canonical_taxonomy` | `briefing-ingest`, `briefing-foresight`, lentes `lens-01-domain`, `lens-12-integrations`, `lens-14-coupling`, `lens-15-opportunities` (consulta condicionada + human-gate) | v1.10.0+ |
 | `ABSTRACTION/core/AXES_CATALOG.md` | `canonical_taxonomy` | `briefing-foresight` (uso primario), `briefing-ingest` (uso secundario), `lens-15-opportunities` (consulta condicionada) | v1.10.0+ |
 | `DECISION_AXES_BY_LENS.md` | `canonical_decision_axes` | `decision-axes-gate`, todas as **32 lentes** v1.23.0+ (input de DAG) | v1.0+; **v1.35.0+ artefato DERIVADO** dos `axis-cross.md` do Portal (gerado por `/derive-dag`, nunca editado a mao — ver `DAG_DERIVATION_CONTRACT.md`) |
+| `DECISION_AXES_INDEX.md` | `canonical_decision_axes_index` | `decision-axes-gate`, `wave-reviewer`, capacidades com `deferred_axes[]` (completeness-audit, solution-design, component-orchestration) | **(v1.94.0+)** indice plano `{axis_id, lens, label, source}` — **segunda saida** de `/derive-dag`, tambem 100% DERIVADA. Existe porque `axis_id` (canonico desde a v1.78.0) vivia **so dentro da prosa** e `deferred_axes[]` apontava eixos sem que nada pudesse conferir se o eixo **existe**. Emite `axis_id_collision` quando a chave deixa de identificar. |
 
 ### Protocolos canonicos
 

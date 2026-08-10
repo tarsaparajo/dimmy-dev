@@ -118,6 +118,34 @@ def parse_axes(txt):
 def bullet(name,opts,nt):
     return f"- **{name}:** {opts} — {nt}" if nt else f"- **{name}:** {opts}."
 
+AXIS_INDEX = []   # v1.94.0 — {axis_id, lens, label, source}, preenchido por lens_bullets()
+
+
+def slug_axis(rotulo):
+    """Slug ASCII kebab-case do rotulo do eixo (identificador, nao prosa).
+
+    Higiene de identificador do plugin: slugs sao ASCII sem acento porque
+    alimentam chaves de indice; a PROSA segue UTF-8 (v1.61.0+).
+    """
+    import unicodedata
+    s = unicodedata.normalize("NFKD", rotulo or "")
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    s = re.sub(r"[^A-Za-z0-9]+", "-", s).strip("-").lower()
+    return s or "sem-rotulo"
+
+
+def axis_id_of(lens_number, rotulo):
+    """`lens-{NN}.{axis-slug}` — a chave canonica da regra 15 (v1.78.0+).
+
+    O id e derivado do PAR (lente, rotulo). Ele muda se o rotulo for
+    reescrito — e por isso o indice carrega tambem `source`, o caminho do
+    axis-cross que o originou: quando um rotulo e reescrito, o diff do indice
+    mostra o par (id_velho -> id_novo) na MESMA fonte, e a reescrita deixa de
+    ser indistinguivel de um eixo que sumiu e outro que nasceu.
+    """
+    return f"lens-{int(lens_number):02d}.{slug_axis(rotulo)}"
+
+
 def lens_bullets():
     """Devolve (bullets_por_lente, findings).
 
@@ -130,6 +158,11 @@ def lens_bullets():
     sobre um arquivo que CONTEM tabela sao findings, nao resultados.
     """
     out, findings = {}, []
+    # `lens_bullets()` e chamada mais de uma vez por execucao (generate() e a
+    # coleta de findings). O indice e DERIVADO da mesma passada, entao ele
+    # zera aqui — acumular entre chamadas produziria cada eixo N vezes, e um
+    # indice com duplicatas nao serve para responder "este axis_id existe?".
+    del AXIS_INDEX[:]
     expected = sorted({n for w in WAVE_ORDER.values() for n in w})
     seen = set()
     for d in sorted(glob.glob(os.path.join(PORTAL,"lens-*"))):
@@ -154,12 +187,84 @@ def lens_bullets():
                 f"`Eixo`? (regra R1 do DAG_DERIVATION_CONTRACT). Extracao de 0 "
                 f"sobre um arquivo com tabela e ERRO, nunca resultado.")
         out[n]=[bullet(*a) for a in axes]
+        # v1.94.0 — o INDICE de eixos, emitido ao lado dos bullets.
+        # `axis_id` e canonico desde a v1.78.0, e ele so existia DENTRO da
+        # prosa do `_dag.md` e do `axis-cross.md`: nao havia lugar de onde
+        # resolve-lo mecanicamente. Consequencia direta — `deferred_axes[]`
+        # (completeness-audit, solution-design, component-orchestration)
+        # aponta para eixos, e **nada podia conferir se o eixo apontado
+        # existe**: um deferral para um eixo inexistente e indistinguivel de
+        # um deferral legitimo, e o campo prometia um laco que nunca fechava.
+        for _rot, *_resto in axes:
+            AXIS_INDEX.append({
+                "axis_id": axis_id_of(n, _rot),
+                "lens": n,
+                "label": _rot,
+                "source": os.path.relpath(ax, os.path.dirname(PORTAL)),
+            })
     for n in expected:
         if n not in seen:
             findings.append(f"axis_source_missing: lente {n} esta no frame de "
                             f"ondas e nao produziu bullets (portal ausente ou "
                             f"ilegivel)")
+    # v1.94.0 — `axis_id` e a CHAVE CANONICA (regra 15 do decision-axes-gate).
+    # Duas linhas cujo id colide nao sao dois eixos: sao um eixo duplicado, ou
+    # dois eixos que a chave nao consegue distinguir — e nos dois casos tudo
+    # que aponta por `axis_id` (`deferred_axes[]`, cross-check aritmetico do
+    # `_dag.md`) passa a apontar para uma ambiguidade. Achado, nunca silencio.
+    vistos = {}
+    for e in AXIS_INDEX:
+        vistos.setdefault(e["axis_id"], []).append(e)
+    for aid, itens in sorted(vistos.items()):
+        if len(itens) > 1:
+            rotulos = " | ".join(sorted({i["label"] for i in itens}))
+            findings.append(
+                f"axis_id_collision: `{aid}` e produzido por {len(itens)} "
+                f"linhas da lente {itens[0]['lens']} ({rotulos}). A chave "
+                f"canonica deixou de identificar — o que aponta por `axis_id` "
+                f"passa a apontar para uma ambiguidade.")
     return out, findings
+
+def render_axis_index():
+    """O indice plano de eixos — DERIVADO, como o proprio DAG.
+
+    Existe para uma pergunta que nada respondia: **este `axis_id` existe?**
+    `deferred_axes[]` aponta eixos desde que o campo foi criado, e sem um
+    registro consultavel um deferral para eixo inexistente e **indistinguivel**
+    de um deferral legitimo — o campo prometia fechar um laco e nao tinha com
+    o que fecha-lo.
+    """
+    linhas = [
+        "# DECISION_AXES_INDEX — indice plano de eixos (DERIVADO)",
+        "",
+        "> **Artefato 100% derivado.** Gerado por `/derive-dag` a partir dos",
+        "> `axis-cross.md` do MODELING_PORTAL, junto com o proprio",
+        "> `DECISION_AXES_BY_LENS.md`. **Nunca editado a mao** (principio",
+        "> \"no reverse writes\" — `_core/DAG_DERIVATION_CONTRACT.md`).",
+        "",
+        "**Para que serve.** `axis_id` e canonico desde a v1.78.0 e vivia",
+        "**apenas dentro da prosa** do DAG e dos axis-cross: nao havia lugar de",
+        "onde resolve-lo mecanicamente. `deferred_axes[]` aponta eixos, e nada",
+        "podia conferir se o eixo apontado **existe** — um deferral para eixo",
+        "inexistente era indistinguivel de um deferral legitimo.",
+        "",
+        "**`source` e o que torna a reescrita de rotulo legivel.** O `axis_id`",
+        "deriva do par (lente, rotulo); reescrever o rotulo muda o id. Com a",
+        "fonte ao lado, o diff deste indice mostra o par `id_velho -> id_novo`",
+        "**na mesma fonte** — e a reescrita deixa de parecer um eixo que sumiu",
+        "somado a outro que nasceu.",
+        "",
+        f"**Total de eixos:** {len(AXIS_INDEX)}",
+        "",
+        "| axis_id | Lente | Rotulo | Fonte |",
+        "|---|---:|---|---|",
+    ]
+    for e in sorted(AXIS_INDEX, key=lambda x: (x["lens"], x["axis_id"])):
+        rot = (e["label"] or "").replace("|", "\\|")
+        linhas.append(f"| `{e['axis_id']}` | {e['lens']} | {rot} | `{e['source']}` |")
+    linhas.append("")
+    return "\n".join(linhas)
+
 
 def generate():
     lb, _findings = lens_bullets()
@@ -312,6 +417,10 @@ if __name__=="__main__":
             if "--apply" not in sys.argv: sys.exit(2)
         with open(out_path,"w",encoding="utf-8") as f: f.write(generated)
         print(f"[derive-dag rebuild] wrote {out_path} ({len(generated.splitlines())} lines)")
+        idx_path = os.path.join(os.path.dirname(out_path), "DECISION_AXES_INDEX.md")
+        with open(idx_path, "w", encoding="utf-8") as f:
+            f.write(render_axis_index())
+        print(f"[derive-dag rebuild] wrote {idx_path} ({len(AXIS_INDEX)} eixos)")
     elif mode=="selftest":
         frame={w:set(WAVE_ORDER[w]) for w in WAVE_ORDER}
         # (a) membership REAL do Portal deve bater com o frame hoje

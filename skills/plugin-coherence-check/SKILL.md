@@ -694,6 +694,18 @@ plugin_structural_audit:
   recommended_actions: []
 ```
 
+
+
+### Categoria AD — `related_lenses[]` vs a matriz de consumo (v1.94.0+)
+
+Cada catalogo applicability-gated (`security-domains`, `data-vision-domains`, `compliance-domains`, `devops-delivery-domains`) publica uma **Matriz Domain x Lente consumidora**, e os schemas correspondentes declaram um **minimo** de `related_lenses[]`. **O minimo virou o valor**: preenche-se as duas lentes exigidas e para-se ali.
+
+**Cumprir o minimo afirma um consumo que a propria taxonomia nega** — o artefato diz que duas lentes o consomem enquanto a matriz, no mesmo repositorio, lista sete. E a consequencia e exatamente o que o campo existia para evitar: o `briefing-ingest` le `related_lenses[]` para anunciar **quais lentes sao afetadas** por uma canonizacao, e anuncia duas onde deveria anunciar sete. **As cinco restantes nao sabem que ha substrato novo, e nenhuma delas sabe que perdeu alguma coisa.**
+
+**Finding `related_lenses_below_matrix`** (severidade `medium`): lente marcada na linha do dominio (`●` ou `◐`) e ausente de `related_lenses[]` **sem** entrada correspondente em `related_lenses_exceptions[]`.
+
+**Contraprova obrigatoria da categoria:** um doc cujo `related_lenses[]` **cobre** a linha inteira nao acusa nada. Sem ela, a verificacao passaria com um detector que acusasse todo doc.
+
 ## Validacoes canonicas v1.9.0+ (cravado v1.9.1+)
 
 Apos v1.9.0 introduzir mudancas estruturais (single-repo + committer canonico + curator), a skill ganhou validacoes adicionais especificas para contratos novos. Quando rodada em modo `--full`, valida tambem:

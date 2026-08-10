@@ -4,6 +4,12 @@
 **Introduzido em:** v1.62.0
 **Consumidor primário:** `component-orchestration-writer` (escritor); `briefing-ingest --from-core` / `/canonize` (quando o operador canoniza um mapa); as lentes consumidoras após canonização — **primária** `lens-13-orchestration` (whole-substrate); **secundárias (quando aplicável)** `lens-11-events`, `lens-04-behavior`, `lens-01-domain`, `lens-22-systems`.
 **Skill de metodologia:** `skills/component-orchestration-method/SKILL.md` (fonte da verdade: os 5 stages O1-O5, outputs, deferral ao DAG, boundary map, verificação).
+> **`deferred_axes[]` passa a ser CONFERIVEL (v1.94.0+).** O campo aponta eixos de DAG desde que existe, e **nada podia dizer se o eixo apontado existe**: um deferral para um `axis_id` inexistente — por erro de digitacao, por rotulo reescrito, por eixo que saiu do Portal — era **indistinguivel** de um deferral legitimo. O campo prometia fechar um laco (*"isto vai ser decidido na modelagem"*) e nao tinha com o que fecha-lo.
+>
+> O indice derivado `_core/DECISION_AXES_INDEX.md` (gerado por `/derive-dag` junto com o DAG) e o registro consultavel. Todo `axis_id` de `deferred_axes[]` resolve nele; o que nao resolver e **`deferred_axis_unresolvable`** — e a cura depende do caso: id errado se corrige, eixo removido do Portal significa que **o deferral perdeu o destino** e precisa de outro dono.
+>
+> **`source` no indice e o que torna a reescrita de rotulo legivel.** O `axis_id` deriva do par (lente, rotulo), entao reescrever o rotulo **muda o id**. Com a fonte ao lado, o diff do indice mostra `id_velho -> id_novo` **na mesma fonte** — a reescrita para de parecer *"um eixo sumiu e outro nasceu"*, que e como ela aparecia antes.
+
 
 ---
 

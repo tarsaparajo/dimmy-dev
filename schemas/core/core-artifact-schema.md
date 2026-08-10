@@ -48,7 +48,43 @@ external_references: array[string] | null      # URLs ou paths externos referenc
 
 # Campos novos v1.13.0+ (introduzidos por EMPIRICAL_PROTOCOL — anteriormente EMPIRICO_PROTOCOL em v1.13.0–v1.14.0):
 archetype: enum | null                         # A | B | C | D | E | F | G | H | I | J | K | L | M (auto-detectado por /empirical). Catalogo canonico em _core/EMPIRICAL_PROTOCOL.md#catalogo-de-arquetipos-canonicos-a-m
-silence_canonization_alert: bool | null        # default false; true silencia aviso de pre-canonical > 14 dias
+silence_canonization_alert: bool | null        # default false; true silencia aviso de pre-canonical
+                                              # v1.94.0+ — DERIVAVEL, e a combinacao com P0 aberta e PROIBIDA
+                                              #   (ver `foresight_measures[]` abaixo)
+
+# --- Estado por medida de foresight (v1.94.0+) -----------------------------
+# Toda medida do artefato carrega o par `[declarado|foresight, P0/P1/P2]` desde
+# a introducao dos catalogos. O par diz de ONDE a medida veio e QUANTO ela
+# importa — e nao diz **o que aconteceu com ela**. Uma medida `foresight, P0`
+# permanece identica no artefato depois de ter sido modelada por uma lente e
+# depois de ter sido propagada a uma spec: os tres estados sao **indistinguiveis
+# no registro**, e a leitura natural do leitor a jusante e a mais pessimista
+# (todas em aberto) ou a mais otimista (todas resolvidas) — nunca a verdadeira.
+foresight_measures:              # so quando o artefato carrega medidas de foresight
+  - measure: string              # a medida, como o corpo a enuncia
+    priority: P0 | P1 | P2
+    state: open | modeled | propagated
+                                 # open:       ninguem absorveu ainda
+                                 # modeled:    uma lente a modelou (com a ancora)
+                                 # propagated: virou criterio/DoD/contrato numa spec
+    absorbed_by: string | null   # a ancora que SUSTENTA `modeled`/`propagated`
+                                 #   Estado sem ancora e afirmacao sem lastro: proibido.
+# LEITOR: `/status`, `gap-radar` (P0 `open` entra no `outstanding_obligations`),
+#   `briefing-ingest` (ao canonizar, so as `open` viram trabalho novo),
+#   `hooks/brain_rebuild.py` (a combinacao proibida abaixo).
+
+# > **Combinacao PROIBIDA (v1.94.0+): P0 em `open` + `silence_canonization_alert: true`.**
+# >
+# > O silenciador existe para um caso legitimo — o tema e pre-canonical **por
+# > decisao**, e o aviso de idade e ruido. Mas ele silencia o aviso **inteiro**,
+# > inclusive quando o artefato carrega uma medida **critica em aberto**: e ai o
+# > silenciador deixa de suprimir ruido e passa a **suprimir sinal**.
+# >
+# > As duas afirmacoes sao contraditorias: *"nao ha urgencia em canonizar isto"*
+# > e *"ha uma medida P0 que ninguem absorveu"*. O motor emite
+# > `silenced_with_open_p0` (severidade `high`) — e a cura nao e apagar o
+# > silenciador, e resolver a P0 ou rebaixa-la com razao registrada.
+ > 14 dias
 silence_canonization_reason: string | null     # justificativa textual para silenciamento permanente
 canonization_alert_extended_until: "{ISO-8601}" | null   # data ate quando aviso fica silenciado (extensao temporal)
 canonization_extension_reason: string | null   # justificativa textual da extensao temporal

@@ -215,6 +215,25 @@ Apos a absorcao, `generate(Portal)` reproduz o DAG committed byte-a-byte (modulo
 
 ---
 
+## Segunda saida da derivacao — `DECISION_AXES_INDEX.md` (v1.94.0+)
+
+`/derive-dag rebuild --apply` escreve **dois** artefatos derivados, nao um:
+
+| Saida | O que e |
+|---|---|
+| `_core/DECISION_AXES_BY_LENS.md` | o DAG plano, para leitura humana e para o gate |
+| `_core/DECISION_AXES_INDEX.md` | o **indice** `{axis_id, lens, label, source}`, para resolucao mecanica |
+
+**Por que o indice existe.** `axis_id` e a chave canonica desde a v1.78.0 e vivia **apenas dentro da prosa** do DAG e dos `axis-cross.md`: nao havia lugar de onde resolve-lo. `deferred_axes[]` aponta eixos, e **nada podia conferir se o eixo apontado existe** — um deferral para `axis_id` inexistente era **indistinguivel** de um deferral legitimo.
+
+**`source` torna a reescrita de rotulo legivel.** O id deriva do par (lente, rotulo); reescrever o rotulo **muda o id**. Com a fonte ao lado, o diff mostra `id_velho -> id_novo` **na mesma fonte**, e a reescrita para de parecer *"um eixo sumiu e outro nasceu"*.
+
+**`axis_id_collision` — a chave que deixou de identificar.** Duas linhas cujo id colide nao sao dois eixos: sao um eixo duplicado, ou dois que a chave nao distingue. Nos dois casos, tudo que aponta por `axis_id` passa a apontar para uma **ambiguidade**. Reportado por `check` e `rebuild`, nunca silenciado.
+
+> **Achado da primeira rodada, registrado porque e a prova do mecanismo:** o indice encontrou **uma colisao real** no proprio Portal — a lente 08 tinha **duas linhas com conteudo identico**, diferindo so por parenteses no rotulo (`Test smells review (Meszaros 2007)` e `Test smells review Meszaros 2007`). A duplicata existia ha versoes e nenhuma verificacao a alcancava, porque nada comparava eixos **por chave**. Removida na v1.94.0; a contagem de eixos caiu de 1.547 para **1.546**, e a queda e a correcao.
+
+**O indice e 100% derivado**, como o DAG: nunca editado a mao (principio "no reverse writes").
+
 ## Compatibilidade e migracao
 
 - `affects_materialized_projects: false` — o DAG vive no `_core/` do plugin, consumido read-only por projetos via `consults_canonical`. Nada em `{slug}-brain` muda. Migracao `v1.34.0-to-v1.35.0` e `chain_continuity_bump`.

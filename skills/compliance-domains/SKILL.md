@@ -565,6 +565,26 @@ Estas perguntas sao o coracao NAO-limitante: o catalogo diz *o que normalmente i
 ---
 
 ## 8. Matriz Domain x Lente consumidora
+### `related_lenses[]` e DERIVADO da matriz — nunca preenchido com o minimo (v1.94.0+)
+
+O schema de cada catalogo declara um **minimo** de `related_lenses[]` (as consumidoras primarias), e o minimo virou, na pratica, **o valor**: preenche-se as duas lentes exigidas e pronto.
+
+**O problema e que o proprio catalogo ja diz outra coisa.** A secao *"Matriz Domain x Lente consumidora"* deste documento lista, por dominio, **todas** as lentes que o consomem — e frequentemente sao cinco, seis, sete. Cumprir o minimo, portanto, **afirma um consumo que a propria taxonomia nega**: o artefato declara que duas lentes o consomem enquanto a matriz, no mesmo repositorio, lista sete.
+
+A consequencia e a que o campo existia para evitar: `briefing-ingest` le `related_lenses[]` para dizer **quais lentes sao afetadas** por uma canonizacao, e passa a listar duas onde deveria listar sete. **As cinco restantes nao sao avisadas de que ha substrato novo** — e nenhuma delas sabe que perdeu alguma coisa.
+
+**A regra:** `related_lenses[]` de um doc de dominio e a **linha daquele dominio na matriz** — todas as lentes com marca de consumo (`●` primaria ou `◐` parcial). O minimo do schema continua sendo minimo: **piso, nunca alvo**.
+
+**Excecao declarada, nunca silenciosa.** Quando o autor conscientemente omite uma lente que a matriz marca, a omissao entra no proprio artefato:
+
+```yaml
+related_lenses_exceptions:
+  - lens: "lens-NN-{slug}"
+    reason: string        # POR QUE esta lente nao e avisada, apesar da matriz
+```
+
+Sem a excecao explicita, a divergencia entre `related_lenses[]` e a matriz e **erro**, e nao escolha — e e assim que o `plugin-coherence-check` a trata.
+
 
 **Lente 20 (Governance)** e a consumidora **PRIMARIA** — consome **todos os 12 dominios** + os 3 frameworks, porque e o lar de modelagem da conformidade. As demais consomem subconjuntos.
 

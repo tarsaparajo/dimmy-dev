@@ -77,7 +77,6 @@ Eixos canonicos em `_core/DECISION_AXES_BY_LENS.md` (secao Lente 8). Arquetipos 
 | **Test smells review (Meszaros 2007) (v1.13.0+)** | nao / opt-in / sistemic (Obscure test + Conditional test logic + Test code duplication + Test logic in production + Erratic test + Slow test + Mystery guest) |
 | **Eval gates in CI (cross lens-21+25) (v1.13.0+)** | nao / regression / + toxicity / + cost / + latency |
 | **Penetration testing (v1.13.0+)** | nao / opt-in annual / sistemic + bug bounty programs (HackerOne+Bugcrowd) / sistemic + bug bounty programs HackerOne+Bugcrowd |
-| **Test smells review Meszaros 2007 (v1.13.0+)** | nao / opt-in / sistemic (Obscure test + Conditional test logic + Test code duplication + Test logic in production + Erratic test + Slow test + Mystery guest) |
 
 **Atualizacao (v1.35.0+):** este axis-cross e a FONTE da verdade dos eixos; o DAG (`_core/DECISION_AXES_BY_LENS.md`) e DERIVADO dele via `/derive-dag` (nunca editado a mao). Editar um eixo/opcao/nota AQUI e rodar `/derive-dag rebuild`. Ver `_core/DAG_DERIVATION_CONTRACT.md` + `_core/PROTOCOLO_SINCRONIA_BIDIRECIONAL_PORTAL_DAG.md` (protocolo de derivacao).
 
