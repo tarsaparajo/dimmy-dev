@@ -20,11 +20,73 @@ slice_ref: "slice-{id}"           # fatia interna do plano
 spec_ref: "slice-spec-{delivery-id}"  # referencia a spec de comportamento
 impl_plan_ref: "impl-plan-{delivery-id}"  # referencia ao plano de implementacao
 date: "{ISO-8601}"
-status: pending | in_progress | review | approved | blocked | done
+status: pending | in_progress | review | approved | blocked | superseded | done
 # status: done e o terminal operacional (v1.58.0+) — DoD atendido + veredito de impl-review aprovado.
 # review/approved sao intermediarios opcionais; blocked exige blocked_reason preenchido.
+#
+# v1.92.0 — `superseded` e o SEGUNDO terminal. Uma task pode terminar porque o
+# trabalho dela DEIXOU DE SER NECESSARIO: a fatia mudou, uma irma a absorveu, a
+# premissa caiu. Sem terminal para isso, ela ficava `blocked` para sempre — e
+# `blocked` significa "parou e precisa de acao", que e o oposto exato do que
+# aconteceu. A consequencia nao era so semantica: a delivery inteira ficava
+# eternamente nao-implementada por causa de uma task que ninguem deveria
+# retomar, e o contador `deliveries_implemented` mentia para baixo sem que nada
+# apontasse a causa.
+#
+# `superseded` NAO e `done` disfarcado: `done` afirma que o trabalho foi feito,
+# `superseded` afirma que ele nao deve ser feito. Confundi-los apaga a diferenca
+# entre entrega e cancelamento na leitura longitudinal. **Ambos fecham a
+# delivery** — o motor (`hooks/brain_rebuild.py#TERMINAL_TASK_STATUS`) trata os
+# dois como terminais na MESMA release em que o enum os admite. Enum sem leitor
+# e o defeito que este trem fecha; a metade que faltaria aqui seria a do motor.
 blocked_reason: eval_failed | devops_validation_failed | stack_undecided | lens_level_divergence | bug_critical_subsystem | other | null  # (v1.58.0+) so quando status: blocked
 blocked_note: string | null      # (v1.58.0+) detalhe humano do bloqueio (qual bug/subsistema, qual eixo de lente, etc.)
+
+# --- Superseção (v1.92.0+) — obrigatorios quando status: superseded ---------
+superseded_by: string | null      # a task/fatia/decisao que tornou esta desnecessaria (node-id ou ancora).
+                                  #   Sem o ponteiro, `superseded` vira lixeira: some da contagem e leva
+                                  #   junto a razao de ter existido.
+superseded_reason: absorbed_by_sibling | slice_rescoped | premise_refuted | duplicate | obsolete_by_decision | other | null
+superseded_note: string | null    # detalhe humano — qual decisao, qual fatia, qual premissa caiu
+# LEITOR: impl-orchestrator (fecho), impl-reviewer (finding `superseded_without_pointer`,
+#   severidade high, quando `status: superseded` sem `superseded_by`), brain_rebuild
+#   (contagem de delivery), `/status` (exibe a task como encerrada, nao como pendente).
+
+# --- Desbloqueio (v1.92.0+) — a metade que faltava do bloqueio -------------
+# O bloqueio exigia `blocked_reason` desde a v1.58.0; a SAIDA dele nao exigia
+# nada. Uma task voltava de `blocked` para `in_progress` e o registro ficava
+# idêntico ao de uma task que nunca bloqueou — apagando o episodio inteiro.
+# **Retomar e o ato que MAIS precisa de justificativa**, porque alguem julgou
+# que a causa da parada deixou de valer, e esse julgamento e o que a proxima
+# pessoa precisa auditar quando o mesmo bloqueio voltar.
+unblocked_at: string | null       # ISO-8601 do desbloqueio (helper canonico; nunca inferido)
+unblocked_by:                     # o que resolveu — lista porque bloqueio composto tem resolucao composta
+  - resolution: dependency_landed | decision_taken | environment_fixed | scope_reduced | reclassified_as_deviation | other
+    evidence: string              # ancora/commit/run que SUSTENTA a resolucao — nao a afirmacao dela
+    note: string | null
+# LEITOR: impl-reviewer (finding `unblocked_without_evidence`, severidade high, quando
+#   uma transicao para fora de `blocked` aparece no `history[]` sem `unblocked_by[]`),
+#   `/status` (§7.2), gap-radar.
+
+# --- history[] (v1.92.0+) — o episodio sobrevive a transicao ---------------
+# A regra 17 fixa `status` como campo UNICO com escritor UNICO, e esta certa: dois
+# campos para o mesmo fato e a origem do drift. Mas ela produzia um efeito colateral
+# nao intencionado — ao sair de `blocked`, o escritor precisa limpar `blocked_reason`
+# (senao o par status/razao mente), e **a limpeza apaga o episodio**. Tres ponteiros
+# ficavam pendurados no nada: por que parou, quanto tempo ficou parada, o que
+# resolveu. `history[]` preserva os tres SEM criar segunda fonte para o status
+# corrente: ele e append-only e **nunca e lido para decidir o estado atual** — o
+# estado atual continua sendo, e so, o campo `status`.
+history:                          # append-only; escritor unico: impl-orchestrator
+  - at: string                    # ISO-8601 da transicao (helper canonico)
+    from_status: string
+    to_status: string
+    reason: string | null         # o `blocked_reason` vigente na entrada em `blocked`, preservado aqui
+    note: string | null
+    by: string | null             # capacidade/operador que transicionou
+# LEITOR: impl-reviewer (correlaciona com `unblocked_by[]`), `/status`, gap-radar,
+#   e a leitura longitudinal de "quantas vezes esta fatia parou pelo mesmo motivo" —
+#   a pergunta que nenhum registro conseguia responder.
 executor_type: human | ai_agent  # quem executa
 
 # Active Track (canon: _core/ACTIVE_TRACK_RESOLUTION.md) — herdado do impl-plan
@@ -81,6 +143,64 @@ validation_evidence:              # null ate a task ser executada
                                   #   Sem ela, erro pre-existente e imputado a fatia nova porque nada
                                   #   exige rodar o comando ANTES da mudanca.
 
+  # v1.92.0+ — INJECOES. O ciclo injeta defeito para provar que a verificacao
+  # DETECTA (o unico jeito de distinguir "passou" de "nao olhou"), e nada disso
+  # era registrado: medidas 15-20 injecoes por ciclo, todas invisiveis no
+  # artefato. E as ASSIMETRIAS sao o argumento mais forte que a task tem —
+  # "a mutacao M1 ficou VERMELHA e a M2 ficou VERDE" prova que a suite
+  # discrimina, e prova QUAL parte dela nao discrimina.
+  injections:                     # LEITOR: impl-reviewer (`red_then_green`), qa-orchestrator
+    - what: string                # a mutacao aplicada, literal
+      applied_to: string          # arquivo:linha ou identificador do alvo
+      landed: true | false        # v1.92.0 — a INJECAO ATERRISSOU? (ver guarda abaixo)
+      landed_evidence: string | null   # o diff/checksum/saida que PROVA que o patch entrou
+      expected: string            # o que deveria acontecer ("suite fica vermelha em X")
+      observed: string            # o que aconteceu, como o instrumento imprimiu
+      verdict: detected | not_detected | inconclusive
+      restored_by: string         # como o estado original foi restaurado (comando/commit)
+      restored_verified: true | false  # a restauracao foi CONFERIDA, nao apenas executada
+  # **Guarda de aterrissagem (v1.92.0+).** Uma injecao que NAO foi aplicada produz
+  # "0 failed" — indistinguivel de uma suite que detectaria o defeito. E o modo de
+  # falha e comum e silencioso: patch que nao aplica, arquivo errado, cache, build
+  # nao refeito. **`landed: true` exige `landed_evidence`**, e `landed: false`
+  # torna o resultado INVALIDO, nunca "detectado". Medir antes de provar que a
+  # injecao entrou e medir o nada: `injection_never_landed` (severidade high) no
+  # impl-reviewer.
+
+  # v1.92.0+ — DESVIOS. Medidos 17 por ciclo, e nenhum tinha lugar. Um desvio NAO
+  # e `deferred_work[]`: aquele e FUTURO com gatilho ("fica para depois, quando X");
+  # este e PRESENTE com medicao ("foi feito diferente do especificado, eis o
+  # numero"). Sem a distincao, o desvio ou virava deferral (e sumia do escopo
+  # corrente) ou virava nada.
+  deviations:                     # LEITOR: impl-reviewer, spec-reviewer, `/status` §7.2
+    - what: string                # o que foi feito diferente do que a spec/ADR pedia
+      why: string                 # a razao, no momento em que foi tomada
+      measured_at: string         # ISO-8601 — o desvio e um FATO datado, nao uma intencao
+      evidence: string            # ancora/saida que sustenta o "eis o numero"
+      contract_pinned: true | false   # mesma regua do deferred_work: se algum contrato
+                                  #   modelado EXIGIA o comportamento, o desvio nao e
+                                  #   desvio legitimo — e o `*_fidelity_gap` correspondente
+      accepted_by: string | null  # quem aceitou (null = ainda nao levado a decisao)
+
+# --- Ambiente de verificacao (v1.92.0+) ------------------------------------
+# Um teste que nao encontra o ambiente que ele exige **passa**, e o verde e
+# indistinguivel de merito. O skip por ausencia de dependencia e a forma mais
+# barata de verde falso que existe, e ela nao deixa rastro nenhum no artefato.
+environment_required: []          # nomes das dependencias de ambiente que a verificacao EXIGE
+                                  #   (servico, binario, variavel, credencial de sandbox).
+                                  #   Lista vazia e uma AFIRMACAO ("nao exige nada"), nao um default.
+# LEITOR: impl-reviewer — assere que cada item esta declarado no orquestrador de build
+#   OU que o skip correspondente e VERSIONADO com razao; caso contrario,
+#   `environment_undeclared` (severidade high).
+
+verification_environment: local | ci | both | null
+                                  # v1.92.0 — ONDE o verde vale. `both` exige evidencia
+                                  #   DOS DOIS: verde de laptop que o CI contradiz e o caso
+                                  #   que motivou o campo, e ele so e detectavel se o
+                                  #   artefato disser onde a medicao foi feita.
+# LEITOR: impl-reviewer (finding `verification_environment_unproven` quando `both`
+#   sem as duas evidencias), `/qa`, `/readiness launch`.
+
 # --- Vocabulario de PROVA (v1.75.0+) ---------------------------------------
 #
 # O ciclo registrava QUE validou. Nao registrava COM QUE INSTRUMENTO, o que o
@@ -118,6 +238,27 @@ dod_evidence:                     # LEITOR: impl-orchestrator (bloqueia `done`),
                                   #   mechanical_existence: `test -e`/`ls` sobre artefato que a task declara entregar
                                   #   command_result: predicate avaliado sobre a saida de um comando
                                   #   human_ack: julgamento humano registrado (o unico que nao e falseavel por maquina)
+    # v1.92.0+ — o `human_ack` tem DOIS usos que pareciam um so, e o segundo
+    # deixava divida invisivel:
+    #   (i)  o item e INERENTEMENTE de julgamento humano ("a copy soa como a
+    #        marca") — a atestacao e o instrumento definitivo, e nada e devido;
+    #   (ii) o item SERIA mecanizavel, e o verificador ainda nao existe. Aqui a
+    #        atestacao e um SUBSTITUTO TEMPORARIO, e alguem contraiu a obrigacao
+    #        de construir o mecanismo. Hoje essa promessa evapora: a task fecha
+    #        `done`, a atestacao fica registrada, e nada lembra que o verificador
+    #        continua faltando. O item volta a ser atestado a mao na proxima
+    #        fatia, e na seguinte, indistinguivel do caso (i).
+    seals_obligation: true | false | null
+    obligation:                   # obrigatorio quando seals_obligation: true
+      what: string                # o mecanismo devido ("o check que decide isto sem humano")
+      owner: string               # QUEM constroi — nao "a equipe". Endereco vazio e divida
+                                  #   sem dono com aparencia de divida atribuida (regra 28).
+      trigger: string             # o que torna a divida cobravel (fatia, data, evento)
+      settled_by: string | null   # ancora do mecanismo quando ele existir; null = em aberto
+# LEITOR: impl-orchestrator (propaga ao roadmap no fecho, mesma ponte do `deferred_work[]`),
+#   `/status` §7.2 `outstanding_obligations` (lista ate a quitacao, com o payload),
+#   impl-reviewer (`attestation_obligation_unowned` quando `seals_obligation: true` sem
+#   `obligation.owner`).
 
 red_proven:                       # LEITOR: impl-reviewer (finding red_never_seen_failing)
   # TDD tem tres passos e o registro guardava dois. Um teste NUNCA VISTO FALHAR
@@ -399,4 +540,17 @@ dod:
 26. **Territorio de escrita declarado ANTES de escrever (v1.80.0+).** `writes_to[]` e a INTENCAO; `implementation_record.files_touched[]` e o manifesto POS-FATO. `dependencies` modela **ordem**, nunca **territorio**: duas tasks independentes na ordem colidem no mesmo substrato quando uma move responsabilidade do teste para a producao. O `impl-orchestrator` **serializa** tasks paralelizaveis cujo `writes_to[]` se intersecta ou que compartilhem `exclusive_resources[]` — o harness que planta fixture em arvore compartilhada e depois afirma que a arvore esta limpa e o caso canonico.
 27. **Falha classificada, e culpa medida contra baseline (v1.80.0+).** `validation_evidence.failure_classification` distingue `environment` de `pre_existing` de `code_violation`, e **exit 127 nunca e violacao de codigo**: sem a classe, falta de setup se disfarca de impossibilidade e o retry contratado queima tentativas contra um problema que nenhuma tentativa resolve. `baseline_measured_at` e obrigatorio para comando de repo inteiro — imputar a esta fatia um erro que ja existia e falso positivo caro, e nada exigia medir o ANTES.
 28. **`deferred_work[].owner` obrigatorio (v1.80.0+).** `origin` e PROCEDENCIA (de onde veio); `owner` e QUEM retoma. Ate a v1.79.0 o item aterrissava no roadmap **sem responsavel** — o mesmo defeito que a v1.70.0 fechou nas obrigacoes de compliance com dono downstream obrigatorio. O `/status` §7.2 ja cobra dono **inexistente** (detectavel por `Glob`): divida atribuida a endereco vazio e divida sem dono com aparencia de divida atribuida.
+
+29. **Dois terminais, nao um (v1.92.0+).** `done` afirma que o trabalho foi feito; **`superseded` afirma que ele nao deve ser feito**. Antes existia so o primeiro, e a task cujo trabalho deixou de ser necessario — fatia rescoped, irma que a absorveu, premissa que caiu — nao tinha para onde ir: ficava `blocked` indefinidamente, e `blocked` significa *"parou e precisa de acao"*, o oposto exato do que aconteceu. **A consequencia nao era so semantica:** a delivery inteira ficava eternamente nao-implementada por causa de uma task que ninguem deveria retomar, e `deliveries_implemented` mentia para baixo sem que nada apontasse a causa. `superseded` exige `superseded_by` (o ponteiro para o que a tornou desnecessaria) — sem ele o status vira lixeira: a task some da contagem e leva junto a razao de ter existido. Task `superseded` sem `superseded_by` = finding `superseded_without_pointer` (severidade `high`). **As duas metades sao da mesma release:** o enum aqui e `TERMINAL_TASK_STATUS` em `hooks/brain_rebuild.py` — enum admitido num lado e ignorado no outro e o defeito que a disciplina deste trem existe para impedir.
+
+30. **A saida do bloqueio exige tanto quanto a entrada (v1.92.0+).** A entrada em `blocked` exige `blocked_reason` desde a v1.58.0; **a saida nao exigia nada**. Uma task voltava a `in_progress` e o registro ficava idêntico ao de uma task que nunca bloqueou. **Retomar e o ato que mais precisa de justificativa**, porque alguem julgou que a causa da parada deixou de valer — e e esse julgamento que a proxima pessoa precisa auditar quando o mesmo bloqueio voltar. `unblocked_at` + `unblocked_by[]` registram QUANDO e O QUE resolveu, com `evidence` que **sustenta** a resolucao em vez de afirma-la. Transicao para fora de `blocked` sem `unblocked_by[]` = `unblocked_without_evidence` (severidade `high`).
+
+31. **`history[]` preserva o episodio sem criar segunda fonte (v1.92.0+).** A regra 17 fixa `status` como campo unico com escritor unico, e esta certa. Mas ela produzia um efeito colateral nao intencionado: ao sair de `blocked`, o escritor **precisa** limpar `blocked_reason` (senao o par status/razao mente), e **a limpeza apaga o episodio** — ficavam tres ponteiros pendurados no nada: por que parou, quanto tempo ficou parada, o que resolveu. `history[]` e **append-only** e **nunca e lido para decidir o estado atual**: o estado atual continua sendo, e so, o campo `status`. E o que torna respondivel a pergunta que nenhum registro respondia — *"quantas vezes esta fatia parou pelo mesmo motivo?"*.
+
+32. **Injecao registrada, e provada que ATERRISSOU (v1.92.0+).** Injetar defeito e o unico jeito de distinguir *"a verificacao passou"* de *"a verificacao nao olhou"*, e o ciclo fazia isso — medidas **15 a 20 injecoes por ciclo**, **todas invisiveis** no artefato. Pior: **as assimetrias sao o argumento mais forte que a task tem** (*"a mutacao M1 ficou vermelha e a M2 ficou verde"* prova que a suite discrimina **e** prova qual parte dela nao discrimina), e eram exatamente o que se perdia. `validation_evidence.injections[]` registra cada uma. **E a guarda de aterrissagem e o item que protege todos os outros:** uma injecao que nao foi aplicada produz `0 failed`, **indistinguivel** de uma suite que detectaria o defeito — e o modo de falha e comum e silencioso (patch que nao aplica, arquivo errado, cache, build nao refeito). `landed: true` exige `landed_evidence`; `landed: false` torna o resultado **invalido**, nunca "detectado". `injection_never_landed` (severidade `high`).
+
+33. **Desvio e presente com medicao; deferral e futuro com gatilho (v1.92.0+).** Medidos **17 desvios por ciclo**, e nenhum tinha lugar no artefato: ou viravam `deferred_work[]` — e sumiam do escopo corrente, porque deferral e promessa de depois — ou viravam nada. `deviations[]` registra *"foi feito diferente do especificado, eis o numero"*, com `measured_at` (o desvio e **fato datado**, nao intencao) e a mesma regua de `contract_pinned` do deferral: se algum contrato modelado **exigia** o comportamento, nao e desvio legitimo — e o `*_fidelity_gap` correspondente.
+
+34. **Ambiente declarado, e onde o verde vale (v1.92.0+).** Um teste que nao encontra o ambiente que exige **passa** — o skip por dependencia ausente e a forma mais barata de verde falso que existe, e nao deixa rastro nenhum. `environment_required[]` e uma **afirmacao** mesmo quando vazia (*"nao exige nada"*), nunca um default silencioso; o `impl-reviewer` assere que cada item esta declarado no orquestrador de build **ou** que o skip correspondente e **versionado com razao** (`environment_undeclared`, severidade `high`). E `verification_environment` diz **onde** o verde vale: `both` exige evidencia dos dois, porque **verde de laptop que o CI contradiz** so e detectavel se o artefato disser onde a medicao foi feita.
+
 

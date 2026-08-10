@@ -208,7 +208,21 @@ acceptance_criteria:
       # A medida PROXIMA e ERRADA — a que coincide hoje e diverge em silencio amanha.
       # Nomear o contador errado e o que impede o teste de medir uma grandeza
       # enquanto a proposicao fala de outra.
+    # v1.92.0+ — O CRITERIO FIXA A PROPRIEDADE; A CONTAGEM E DO RUNNER.
+    property_asserted: string       # a propriedade INVARIANTE que o criterio afirma
+                                    #   ("nenhum endpoint publico sem rate-limit";
+                                    #    "toda rota autenticada rejeita token expirado")
+    expected_delta: string | null   # o numero, quando houver — e ele e SEMPRE derivado,
+                                    #   nunca a afirmacao em si (ver a regra abaixo)
 ```
+
+> **Delta numerico e numero TRANSCRITO — a propriedade e o criterio (v1.92.0+).**
+>
+> Um criterio escrito como *"a suite passa de 508 para 512 testes"* parece preciso e **e o oposto**: ele nao afirma propriedade nenhuma do produto. Ele afirma um numero **transcrito de uma execucao passada** — e quatro testes novos que nao verificam nada o satisfazem tao bem quanto quatro que verificam tudo. Pior: ele **quebra por motivo certo**. Uma fatia irma que acrescenta um teste faz o criterio falhar sem que nada de errado tenha acontecido, e o desfecho e sempre o mesmo: alguem **atualiza o numero** — e o ato de manter o criterio vivo e exatamente o ato de esvazia-lo.
+>
+> A regra: **o criterio fixa a PROPRIEDADE; a contagem fica com o runner.** *"Nenhum endpoint publico sem rate-limit"* e verificavel, sobrevive a fatias irmas e falha **so** quando algo esta de fato errado. Quando o numero for genuinamente informativo, ele entra em `expected_delta` como **derivado** — nunca como a afirmacao.
+>
+> `expected_delta` **nao** e criterio de aceitacao: e contexto. Um criterio cuja unica afirmacao e um delta numerico = finding `acceptance_criterion_is_transcribed_number` (severidade `high`) no `spec-reviewer`.
 
 ### 8. Flags TDD + EDD (v1.21.0+)
 

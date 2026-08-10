@@ -15,7 +15,33 @@ spec_ref: "slice-spec-{delivery-id}"
 impl_plan_ref: "impl-plan-{delivery-id}"
 date: "{ISO-8601}"
 status: pending
+# Terminais (v1.92.0+): `done` = o trabalho FOI feito; `superseded` = o trabalho
+# NAO deve ser feito (fatia rescoped, irma absorveu, premissa caiu). Os dois
+# fecham a delivery; nenhum outro fecha. `blocked` NAO e terminal — significa
+# "parou e precisa de acao", que e o oposto de "deixou de ser necessario".
+superseded_by: null               # obrigatorio quando status: superseded
+superseded_reason: null           # absorbed_by_sibling | slice_rescoped | premise_refuted | duplicate | obsolete_by_decision | other
+superseded_note: null
+
+# Saida do bloqueio (v1.92.0+) — a metade que faltava. A ENTRADA exigia
+# `blocked_reason` desde a v1.58.0; a saida nao exigia nada, e a task voltava
+# a `in_progress` com registro identico ao de quem nunca bloqueou.
+unblocked_at: null
+unblocked_by: []                  # [{resolution, evidence, note}] — `evidence` SUSTENTA a
+                                  #   resolucao (ancora/commit/run), nunca so a afirma
+
+# history[] (v1.92.0+) — append-only; preserva o episodio que a limpeza
+# obrigatoria do `blocked_reason` apagava. NUNCA e lido para decidir o estado
+# atual: o estado atual e, e so, o campo `status` (regra 17 — uma fonte, um escritor).
+history: []                       # [{at, from_status, to_status, reason, note, by}]
+
 executor_type: human | ai_agent
+
+# Ambiente da verificacao (v1.92.0+). Um teste que NAO ENCONTRA o ambiente que
+# exige PASSA — o skip por dependencia ausente e a forma mais barata de verde
+# falso que existe, e nao deixa rastro nenhum.
+environment_required: []          # lista VAZIA e uma afirmacao ("nao exige nada"), nao um default
+verification_environment: null    # local | ci | both — `both` exige evidencia DOS DOIS
 
 # Active Track (Princípio 11 — resolucao de path antes da escrita)
 active_track:

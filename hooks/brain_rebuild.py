@@ -1712,6 +1712,12 @@ def check_root_agents_md(repo_root, core_index, plugin_version,
     return out
 
 
+# v1.92.0 — statuses TERMINAIS de task. `done` = entregue; `superseded` = o
+# trabalho deixou de ser necessario e NAO deve ser retomado. Os dois fecham a
+# delivery; nenhum outro fecha. Manter a lista aqui e nao inline e o que impede
+# a metade da regra de existir num lugar so — o defeito que este trem fecha.
+TERMINAL_TASK_STATUS = ("done", "superseded")
+
 SUBSTRATE_CEILING_BYTES = 50_000
 CEILING_WARN_RATIO = 0.80          # substrato comum
 CEILING_WARN_RATIO_APPEND_ONLY = 0.70   # o que so cresce avisa antes
@@ -4767,7 +4773,14 @@ def derive_counters(con, task_status_by_delivery,
 
     deliveries_spec = nodes sdd:slice-spec-*; deliveries_planned = sdd:impl-plan-*
     (ou sdd:plan-*); deliveries_implemented = deliveries cujas tasks estao TODAS
-    `done`. task_status_by_delivery: {delivery_key: [status,...]}.
+    num status TERMINAL. task_status_by_delivery: {delivery_key: [status,...]}.
+
+    v1.92.0 — o terminal deixou de ser so `done`. Uma task pode terminar porque
+    o trabalho dela **deixou de ser necessario** (a fatia mudou, outra task a
+    absorveu, a premissa caiu). Sem um terminal para isso, ela ficava `blocked`
+    para sempre — e `blocked` significa "parou e precisa de acao", exatamente o
+    oposto do que aconteceu. Uma delivery inteira ficava eternamente
+    "nao-implementada" por causa de uma task que ninguem deveria retomar.
 
     Ate v1.57.0 contava nodes/deliveries GLOBALMENTE (trunk + todas as branches
     misturados) e o valor era escrito em todos os blocos sdd_progress. Agora conta
@@ -4802,7 +4815,7 @@ def derive_counters(con, task_status_by_delivery,
     for delivery, statuses in task_status_by_delivery.items():
         if not in_active_track(delivery):
             continue
-        if statuses and all(s == "done" for s in statuses):
+        if statuses and all(s in TERMINAL_TASK_STATUS for s in statuses):
             implemented += 1
     return {
         "deliveries_spec": count_like("sdd:slice-spec-%"),
@@ -5839,6 +5852,74 @@ def _self_test_target_class_and_waves(scenario):
         return True, "y/z ok"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _self_test_terminal_status(branch_scenario):
+    """Grupo (am) — v1.92.0: `superseded` fecha a delivery; `blocked` nao.
+
+    Uma task pode terminar porque o trabalho dela **deixou de ser necessario**
+    — a fatia mudou, outra task a absorveu, a premissa caiu. Sem terminal para
+    isso, ela ficava `blocked` PARA SEMPRE, e `blocked` significa "parou e
+    precisa de acao": exatamente o oposto do que aconteceu. Uma delivery
+    inteira ficava eternamente nao-implementada por causa de uma task que
+    ninguem deveria retomar.
+
+    Tres sub-testes na MESMA fixture, com o mesmo numero de tasks:
+      1. task `superseded` ao lado de `done` -> a delivery CONTA;
+      2. CONTRAPROVA — a mesma task em `blocked` -> a delivery NAO conta
+         (sem isto, o teste passaria com um motor que contasse qualquer status);
+      3. CONTRAPROVA — a mesma task em `pending` -> tambem nao conta
+         (refuta "qualquer status != done virou terminal").
+    """
+    import shutil
+    import tempfile
+
+    def _run(status_da_segunda):
+        tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-am-")
+        try:
+            dst = os.path.join(tmp, "proj")
+            shutil.copytree(branch_scenario, dst)
+            brain_root = resolve_brain_root(dst)
+            if not brain_root:
+                return None
+            _set_active_track(brain_root, "branch", "checkout")
+            base = os.path.join(brain_root, "sdd", "branches", "001-checkout",
+                                "tasks", "delivery-201")
+            os.makedirs(base, exist_ok=True)
+            _write(os.path.join(base, "task-p.md"),
+                   "---\nid: task-p\nstatus: done\n---\n\n"
+                   "# Task P (delivery-201, fixture am)\n")
+            extra = ""
+            if status_da_segunda == "superseded":
+                extra = ("superseded_by: task-p\n"
+                         "superseded_reason: absorbed_by_sibling\n")
+            elif status_da_segunda == "blocked":
+                extra = "blocked_reason: other\n"
+            _write(os.path.join(base, "task-q.md"),
+                   f"---\nid: task-q\nstatus: {status_da_segunda}\n{extra}---\n\n"
+                   "# Task Q (delivery-201, fixture am)\n")
+            _touch_all(brain_root)
+            rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+            return rep["sdd_progress_derived"]["deliveries_implemented"]
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    base = _run("pending")
+    if base is None:
+        return False, "(am) brain root nao encontrado no sub-cenario"
+    sup = _run("superseded")
+    blo = _run("blocked")
+    if sup != base + 1:
+        return False, ("(am) `superseded` nao fechou a delivery: com `pending` "
+                       f"o contador deu {base}, com `superseded` deu {sup} "
+                       "(esperado +1). O terminal existe no schema e nao no "
+                       "motor — as duas metades precisam da MESMA release.")
+    if blo != base:
+        return False, ("(am) CONTRAPROVA falhou: `blocked` fechou a delivery "
+                       f"({blo} vs {base} com `pending`) — o motor passou a "
+                       "aceitar qualquer status como terminal.")
+    return True, ("(am) `superseded` fecha a delivery como `done`, e `blocked` "
+                  "e `pending` continuam nao fechando (duas contraprovas).")
 
 
 def _self_test_substrate_ceiling(scenario):
@@ -7014,6 +7095,12 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
             return 1
 
+        # (am) v1.92.0 — `superseded` e terminal, `blocked` nao
+        ok_am, msg_am = _self_test_terminal_status(branch_scenario)
+        if not ok_am:
+            sys.stderr.write("[self-test] FALHA " + msg_am + "\n")
+            return 1
+
         # (al) v1.91.0 — aviso preventivo do teto de 50 kB
         ok_al, msg_al = _self_test_substrate_ceiling(scenario)
         if not ok_al:
@@ -7304,7 +7391,9 @@ def _self_test():
             "esvaziar o roster, e tema sem capacidade escritora vira `manual`; "
             "(al) o teto de 50 kB avisa ANTES de estourar, em duas faixas "
             "(80% comum / 70% append-only), oferecendo parte irma num caso e "
-            "externalizacao ou rotacao do apendice no outro.\n")
+            "externalizacao ou rotacao do apendice no outro; "
+            "(am) `superseded` fecha a delivery como `done`, e `blocked`/`pending` "
+            "continuam nao fechando.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

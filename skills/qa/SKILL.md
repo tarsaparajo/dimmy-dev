@@ -126,6 +126,24 @@ qa_run:
   next_steps: string[]        # ex.: "Corrigir bug-042 via /fix antes de release"
 ```
 
+### 6.5. Conferir os NUMEROS que o Brain afirma (`brain_staleness`, v1.92.0+)
+
+O QA verifica se **o codigo** cumpre o que a spec diz. Ninguem verificava se **os numeros que a spec diz** ainda sao verdade.
+
+Specs e `covers.closes` carregam afirmacoes quantitativas — *"41 relacoes"*, *"cobertura de 90%"*, *"0 ocorrencias"*, *"12 endpoints"* — e desde a v1.75.0 cada uma delas carrega junto o **instrumento que a produziu** (`measured_claims[].instrument`). Esse instrumento existia para ser re-executado, **e nada o re-executava**: os numeros envelheciam dentro do proprio ciclo, frequentemente por tasks da mesma fatia, e continuavam sendo lidos com autoridade de fato canonico.
+
+O `/qa` **ja tem `Bash`** e ja esta rodando comandos — este passo custa o tempo dos comandos e nada mais:
+
+1. coletar `measured_claims[]` das specs e tasks em escopo (o grafo os entrega; nao varrer);
+2. re-executar cada `instrument`;
+3. comparar com `value`.
+
+Divergencia = finding **`brain_staleness`** no relatorio, com **os dois numeros** (afirmado e medido) e o comando que os separa. Severidade `high` quando o numero afirmado sustenta um `covers.closes` ou um criterio de aceitacao — ali ele nao e informativo, e **premissa de fechamento**.
+
+- `expires_when` ja satisfeito → o achado e **esperado**, e o desfecho e re-carimbar, nao investigar.
+- instrumento **nao executavel** neste ambiente → sai da lista **com causa declarada** (mesma regra do `capability_probe`, v1.83.0). Indisponibilidade nunca entra como verde nem como divergencia.
+- `measured_claims[]` **ausente** num numero afirmado em prosa → isso e `measured_claim_without_instrument` (v1.75.0), do `impl-reviewer`; aqui apenas se registra que o numero **nao pode ser conferido**.
+
 ### 7. Registrar bugs em bug-log.md
 
 Para cada falha com severidade `critical`/`high`, criar entrada em `{brain}/evolution/bug-log.md` com referencia ao QA run, spec ferida, e evidencia.

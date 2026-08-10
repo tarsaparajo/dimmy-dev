@@ -23,6 +23,34 @@ enforced_by: string | null      # v1.80.0+ — o que FORCA esta decisao a valer:
                                 #   verificavel sem `enforced_by` e prosa aspiracional — o ADR
                                 #   promete uma propriedade e nada a converte em checagem.
 
+# --- O ADR que se auto-falsifica (v1.92.0+) --------------------------------
+# `enforced_by` (v1.80.0+) cobre o que FORCA a decisao a valer. Falta a outra
+# metade: o que **derruba** a decisao quando o mundo muda. Um ADR local afirma
+# algo sobre o sistema — "o servico X nao expoe o campo Y", "o limite e N",
+# "esta operacao nao e atomica" — e essas afirmacoes **apodrecem**. Nao e
+# hipotese: o ADR local de maior consequencia observada em campo apodreceu em
+# **oito horas**, e continuou governando decisoes por dias depois disso, porque
+# nada no registro dizia como conferir.
+#
+# `null` EXPLICITO continua sendo resposta legitima quando a afirmacao nao e
+# mecanicamente conferivel (juizo de design, trade-off aceito). Campo AUSENTE
+# nao e — e a diferenca entre "nao ha como falsificar isto" e "ninguem pensou
+# em como".
+verification_command: string | null   # o comando que CONFIRMA ou REFUTA a afirmacao do ADR
+verification_predicate: string | null # a condicao DECIDIVEL sobre a saida ("exit 0", "0 ocorrencias",
+                                      #   "o campo aparece"). Escrever o predicate REVELA comando
+                                      #   indecidivel: sem predicate, o comando nao serve de verificacao.
+verification_last_run:                # null ate a primeira execucao
+  ran_at: string | null               # ISO-8601 (helper canonico)
+  exit_code: integer | null
+  output_tail: string | null          # as ultimas linhas da saida — evidencia, nao resumo
+  verdict: confirmed | refuted | inconclusive | null
+# LEITOR: `impl-reviewer` pela Rota 3 (roda o comando e compara) e `/qa`.
+#   ADR com `verification_command` e `verification_last_run` vazio ou mais velho
+#   que a mudanca que o ADR governa = finding `local_adr_unverified`.
+#   Veredito `refuted` NAO e falha do revisor: e o ADR cumprindo a funcao — a
+#   decisao deve transitar para `superseded` com o novo fato registrado.
+
 # Active Track (Princípio 11 — resolucao de path antes da escrita)
 active_track:
   type: "{trunk | branch}"
@@ -86,6 +114,14 @@ manual_edges: []
 
 ### Negativas (trade-offs aceitos)
 <!-- Consequencias negativas aceitas conscientemente no escopo -->
+
+## Verificacao da afirmacao (v1.92.0+)
+
+{Qual afirmacao sobre o sistema este ADR faz, e como confirma-la ou refuta-la. Se `verification_command` e `null`, dizer POR QUE a afirmacao nao e mecanicamente conferivel — juizo de design e trade-off aceito sao razoes legitimas; "ninguem pensou em como" nao e.}
+
+**Ultima verificacao:** {ran_at} — {verdict} (exit {exit_code}).
+
+> Veredito `refuted` nao e falha da verificacao: e o ADR cumprindo a funcao. A decisao transita para `superseded`, e o fato novo entra no ADR que a substitui.
 
 ## Promocao a Global (se promotable=true)
 

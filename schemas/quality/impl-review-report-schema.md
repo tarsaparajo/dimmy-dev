@@ -57,7 +57,7 @@ delivery_ref: "delivery-{id}"
 # Historico de revisoes (append-log — cada /review da task adiciona uma entrada)
 reviews:
   - run: "<iso-timestamp-utc>-<short-sha>"
-    verdict: aprovado | requer_correcao | requer_atualizacao_spec
+    verdict: aprovado | requer_correcao | requer_atualizacao_spec | premise_refuted
     findings:                         # fidelity gaps + checks (catalogo do impl-reviewer)
       - id: "finding-{seq}"
         category: string              # ex: art_direction_fidelity_gap, harness_fidelity_gap, system_planes_fidelity_gap,
@@ -75,6 +75,36 @@ reviews:
                                       #     red_never_seen_failing (v1.75.0),
                                       #     wireframe_fidelity_gap (v1.70.0+), brand_token_fidelity_gap (v1.70.0+),
                                       #     application_scope_drift, branch_application_scope_drift (v1.65.1 — code toca aplicacao fora de applications_in_scope / branch-manifest.intent)
+                                      #     --- v1.92.0 ---
+                                      #     harness_collateral_gap — a mudanca desta task deixou VERMELHO
+                                      #       um teste de fatia ANTERIOR. Cada regressao e classificada:
+                                      #       `bug` (a task quebrou), `precondition_now_valid` (a fatia
+                                      #       nova tornou verdadeira uma pre-condicao que o teste antigo
+                                      #       assumia falsa) ou `obsolete_test`. Sem a classe, as tres
+                                      #       viram "conserta o teste", e a segunda e a terceira apagam
+                                      #       informacao de modelagem em vez de registra-la.
+                                      #     superseded_without_pointer — `status: superseded` sem
+                                      #       `superseded_by`: a task some da contagem levando junto a
+                                      #       razao de ter existido.
+                                      #     unblocked_without_evidence — transicao para fora de `blocked`
+                                      #       sem `unblocked_by[]`. Retomar e o ato que mais precisa de
+                                      #       justificativa.
+                                      #     injection_never_landed — injecao medida sem prova de que
+                                      #       ATERRISSOU. "0 failed" de patch nao aplicado e
+                                      #       indistinguivel de suite que detecta.
+                                      #     environment_undeclared — verificacao que exige ambiente nao
+                                      #       declarado em `environment_required[]` nem coberto por skip
+                                      #       versionado com razao.
+                                      #     verification_environment_unproven — `both` declarado com
+                                      #       evidencia de um lado so.
+                                      #     verification_command_unrun — comando de verificacao declarado
+                                      #       pela spec/task e NAO executado pelo revisor (ver regra 8).
+                                      #     verification_result_mismatch — o revisor EXECUTOU e o
+                                      #       resultado diverge do declarado.
+                                      #     attestation_obligation_unowned — `human_ack` que SELA
+                                      #       obrigacao (`seals_obligation: true`) sem `obligation.owner`.
+                                      #     local_adr_unverified — ADR local com `verification_command`
+                                      #       cujo `verification_last_run` esta vazio ou obsoleto.
         severity: critical | high | medium | low | info
         blocking: boolean             # default true se severity=critical
         summary: string
@@ -106,7 +136,7 @@ reviews:
         proposed_route: route_4 | evolving_router   # route_4 = atualizar spec dentro da lente; evolving_router = divergencia a nivel de lente (P3)
         rota4_proposal_ref: string | null           # link a proposta de atualizacao quando levantada
 
-verdict: aprovado | requer_correcao | requer_atualizacao_spec   # espelho do veredito da ULTIMA entrada de reviews[]
+verdict: aprovado | requer_correcao | requer_atualizacao_spec | premise_refuted   # espelho do veredito da ULTIMA entrada de reviews[]
 
 consumers: []                         # back-filled pelo /brain-map
 sources:                              # forward — task + spec revisadas
@@ -151,6 +181,29 @@ Apos o YAML, corpo livre com:
     - **`deployment_gate_fidelity_gap` (v1.59.0):** gate de promocao modelado pela Lente 25 (`deployment_gate_policy`) com `blocking: hard` + `applicable: true` sem `check_binding` wired no CD / sem `materialization.materialized: true`, ou dimensao aplicavel do projeto sem gate correspondente no policy (`impl-reviewer` §3.6). Severidade e contrato do gate permanecem governados pelo **proprio `schemas/modeling/deployment-gate-policy-schema.md`** (regras 4 e 6) — este schema apenas registra a categoria; hoje o `impl-reviewer` §3.6 a emite como `high` (nao bloqueia DoD por si so, exige ack do operador: a porta de producao ficaria sem o gate que a modelagem desenhou). O `apply`/deploy real permanece human-gated — o gate cobre a **promocao**, nao o deploy.
     - **`wireframe_fidelity_gap` (v1.70.0+):** secao declarada em `frontend_profile.structural_skeleton.sections[]` (slice-spec §12) que **nao materializa** na pagina implementada **nem** esta declarada em `non_goals` da task (`impl-reviewer` §3.1). Severidade `high` (exige ack). Simetria canonica: a cobertura em **tempo de spec** e do `spec-reviewer` §5.11 (diff mecanico de secoes); este fecha o **tempo de implementacao** — perda silenciosa de secao entre a spec e a pagina.
     - **`brand_token_fidelity_gap` (v1.70.0+):** cor/tipografia **hardcoded** divergindo de `core/brand/03-brand-decisions.md` sem ADR local, no estado em que `core/brand/` esta canonizado e `core/art-direction/` **NAO** (`impl-reviewer` §3.2). Severidade `medium`. Razao: a aderencia a token so era verificada dentro do `art_direction_fidelity_gap` — sem art-direction canonizada a marca ficava inverificavel. Com art-direction presente, o finding canonico volta a ser `art_direction_fidelity_gap` (nao duplicar).
+
+11. **`premise_refuted` — o quarto veredito (v1.92.0+).** Os tres vereditos existentes cobrem *"esta certo"*, *"o codigo esta errado"* e *"a spec esta desatualizada"*. Falta o caso em que **a premissa do DoD e falsa** — o item de DoD pede algo que nao pode ser satisfeito porque o mundo que ele pressupoe nao existe (o servico nao expoe o campo, o formato nao suporta a operacao, o dado nao chega naquele ponto). Isso **nao** e spec desatualizada (a spec descreve corretamente uma intencao que se revelou impossivel) nem codigo errado. Sem o veredito, **a saida facil e o verde vazio**: marca-se o item como atendido de um jeito que tecnicamente passa e nao significa nada — e essa e a saida que o incentivo empurra, porque as outras tres exigem admitir erro de alguem. `premise_refuted` exige **a medicao que refuta**: qual comando, qual saida, qual afirmacao do DoD ela contradiz. Devolve a fatia a fase competente (P3 — lacuna nao se preenche na execucao) em vez de fabricar conformidade.
+
+12. **`harness_collateral_gap` — a regressao que a task nao causou, mas revelou (v1.92.0+).** Uma mudanca pode deixar **vermelho um teste de fatia anterior**, e o reflexo e "conserta o teste". As tres causas possiveis pedem acoes **opostas**, e apaga-las numa so destroi informacao de modelagem:
+    - **`bug`** — a task quebrou algo que funcionava. A acao e no codigo desta task.
+    - **`precondition_now_valid`** — o teste antigo assumia falsa uma pre-condicao que a fatia nova **tornou verdadeira**. O teste esta obsoleto **porque o produto evoluiu**, e isso e um fato de modelagem que precisa subir, nao um teste chato para calar.
+    - **`obsolete_test`** — o teste verificava algo que deixou de existir.
+    Cada regressao entra **classificada**; regressao registrada sem classe e o mesmo que nao registrar.
+
+13. **Re-execucao dos comandos de verificacao — e QUEM a executa (v1.92.0+).** Ate aqui a revisao **lia** `validation_evidence` e os comandos declarados e comparava **documento com documento**. Um comando declarado com resultado esperado `# ZERO` que na execucao devolve `3` atravessava a revisao inteira sem nada toca-lo — e este e **o item de melhor relacao custo/beneficio do catalogo**, porque o comando ja esta escrito, o resultado declarado ja esta escrito, e rodar custa segundos.
+
+    **Quem roda NAO e o `impl-reviewer`.** Ele e read-only por desenho (sem `Bash`), e instruir um agente a fazer o que ele nao pode fazer e a classe de defeito que a v1.88.0 fechou: a instrucao **falha em silencio** e o passo simplesmente nao acontece. A divisao correta e a mesma do contrato de duas invocacoes (`_core/AGENT_INVOCATION_BOUNDARY.md`):
+
+    - **o ORQUESTRADOR (`/review`, passo proprio)** executa os comandos declarados pela task/spec e pelos ADRs locais em escopo, e entrega os resultados **medidos** como entrada da revisao;
+    - **o `impl-reviewer`** compara declarado vs medido e emite o finding.
+
+    Findings:
+    - o orquestrador **nao rodou** um comando declarado: `verification_command_unrun` — o finding acusa a **lacuna de medicao**, nao o codigo;
+    - rodou e o resultado **diverge** do declarado: `verification_result_mismatch` (severidade `high`), com **o numero medido dentro do finding**, nunca a adjetivacao dele;
+    - **nao executavel** no ambiente: sai da lista **com causa declarada**, exatamente como o `capability_probe` (v1.83.0) trata indisponibilidade — indisponibilidade nunca entra como verde.
+
+14. **ADR local que se auto-falsifica (v1.92.0+).** `local-adr` ganha `verification_command` + `verification_last_run`. Uma decisao local afirma algo sobre o sistema (*"o servico X nao suporta Y"*, *"o limite e N"*), e essas afirmacoes **apodrecem** — a de maior consequencia observada apodreceu em **oito horas**. O **orquestrador** roda o comando (mesma divisao da regra 13) e o revisor emite `local_adr_unverified` quando o carimbo esta vazio ou mais velho que a mudanca que o ADR governa. Um ADR que carrega o proprio falsificador e a diferenca entre uma decisao registrada e uma decisao **viva**.
+
 
 ---
 

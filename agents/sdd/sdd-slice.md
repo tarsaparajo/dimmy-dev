@@ -186,6 +186,19 @@ mock_outline:
 
 Quando ambos os flags sao `true`, `impl-orchestrator` sequencia: **TDD primeiro** (via `impl-executor`) -> **EDD depois** (via `impl-eval-executor`). Eval depende de codigo rodando.
 
+### 4.1-bis. Escrever criterio como PROPRIEDADE, nunca como delta numerico (v1.92.0+)
+
+Um criterio na forma *"a suite passa de 508 para 512 testes"* parece preciso e **e o oposto**: ele nao afirma propriedade nenhuma do produto. Afirma um numero **transcrito de uma execucao passada** — e **quatro testes que nao verificam nada o satisfazem tao bem quanto quatro que verificam tudo**.
+
+E ele **quebra por motivo certo**: uma fatia irma que acrescenta um teste o faz falhar sem que nada de errado tenha acontecido. O desfecho e sempre o mesmo — alguem atualiza o numero —, e **o ato de manter o criterio vivo e exatamente o ato de esvazia-lo**.
+
+| Forma | Verificavel? | Sobrevive a fatia irma? | Falha so quando ha erro? |
+|---|---|---|---|
+| *"a suite vai de 508 para 512"* | so contra a propria execucao | nao | nao |
+| *"nenhum endpoint publico sem rate-limit"* | sim | sim | sim |
+
+**A contagem e do runner; a propriedade e do criterio.** Preencher `property_asserted` sempre. Quando o numero for genuinamente informativo, ele vai para `expected_delta` como **derivado** — contexto, nunca a afirmacao.
+
 ### 4.2 Derivar frontend profile (v1.51.0+)
 
 Quando a fatia ancora **lens-05/06/07/31** OU quando ha `core/art-direction/` canonizado cobrindo a superficie tocada, derivar o bloco `frontend_profile` do `slice-spec-schema.md` (§12). O perfil e **derivado, nao decisorio** — nao reabre a direcao de arte nem as decisoes das Lentes 6/7; formaliza a exigencia tecnica que ja esta nelas, para que o `impl-orchestrator` roteie os protocolos certos e o `impl-reviewer` verifique fidelidade.

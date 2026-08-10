@@ -108,6 +108,14 @@ Diferente do `gap-radar` (estrutural — completude, ancoras, refs), voce avalia
      - Pista paralela esparsa: para lentes nao remodeladas na branch, usar trunk como ancora canonica.
      - Gravar relatorio em `{brain}/reviews/branches/{NNN}-{branch_slug}/spec-review/{spec_id}.md`.
 
+## Criterio que so afirma um numero transcrito (v1.92.0+)
+
+`acceptance_criterion_is_transcribed_number` (severidade `high`) — criterio de aceitacao cuja **unica** afirmacao e um delta numerico (*"a suite passa de 508 para 512 testes"*, *"o arquivo cresce 40 linhas"*).
+
+**Por que e `high` e nao cosmetico.** O criterio parece preciso e nao afirma propriedade nenhuma do produto: ele transcreve um numero de uma execucao passada, e **quatro testes que nao verificam nada o satisfazem tao bem quanto quatro que verificam tudo**. Alem disso ele **quebra por motivo certo** — uma fatia irma que acrescenta um teste o derruba sem que nada esteja errado —, e o desfecho e sempre atualizar o numero: **manter o criterio vivo e o mesmo ato que o esvazia**.
+
+**A cura e reescrever, nao remover:** a propriedade invariante que o autor tinha em mente vai para `property_asserted`; o numero, quando informativo, vira `expected_delta` — **contexto derivado, nunca a afirmacao**.
+
 ## Fluxo de Operacao
 
 ### 1. Receber input

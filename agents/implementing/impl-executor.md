@@ -258,6 +258,35 @@ Antes de escrever qualquer coisa, se a task chega com `status: in_progress` (ou 
 3. **Re-derivar o baseline** dos comandos de repo inteiro antes de atribuir culpa — erro pre-existente imputado a esta task e falso positivo caro.
 4. So entao decidir entre continuar de onde parou ou refazer. **Refazer sem medir pode sobrescrever trabalho bom** — relatorio de agente nao e fonte confiavel de progresso; apos falha, o disco e.
 
+### 4.9. Injecao que nao aterrissou mede o nada (v1.92.0+)
+
+Injetar defeito e o **unico** jeito de distinguir *"a verificacao passou"* de *"a verificacao nao olhou"*. Medidas **15 a 20 injecoes por ciclo**, e nenhuma sobrevivia ao turno: nada as registrava.
+
+**A guarda vem antes do registro.** Uma injecao que **nao foi aplicada** produz `0 failed` — **indistinguivel** de uma suite que detectaria o defeito. E o modo de falha e comum e silencioso: patch que nao aplica, arquivo errado, cache de build, artefato nao recompilado. Medir sem provar que a injecao entrou e **medir o nada, e registrar o nada como prova**.
+
+Ordem obrigatoria, por injecao:
+
+1. **aplicar** a mutacao;
+2. **provar que ela entrou** — diff, checksum ou saida que mostre o estado mutado no artefato **que a verificacao de fato consome** (nao o arquivo-fonte, quando ha build no meio). Isso vira `landed_evidence`;
+3. so entao **medir**;
+4. **restaurar** e **conferir a restauracao** (`restored_verified`) — restaurar sem conferir deixa a mutacao viva na proxima medicao.
+
+Sem o passo 2, `landed: false`, e o resultado e **invalido** — nunca `detected`. Registrar tudo em `validation_evidence.injections[]`.
+
+**As assimetrias sao o argumento mais forte da task.** *"A mutacao M1 ficou vermelha e a M2 ficou verde"* prova que a suite discrimina **e** prova exatamente qual parte dela nao discrimina. E era isso que se perdia por completo quando as injecoes nao eram registradas. `red_proven` ganha aqui o instrumento que faltava: o RED deixa de ser afirmacao e passa a ser **saida literal com mutacao provada**.
+
+### 4.9-bis. Desvio e presente; deferral e futuro (v1.92.0+)
+
+Medidos **17 desvios por ciclo**, sem lugar no artefato. Um desvio nao e `deferred_work[]`: aquele e **futuro com gatilho** (*"fica para depois, quando X"*), este e **presente com medicao** (*"foi feito diferente do especificado, eis o numero"*). Sem a distincao, o desvio ou virava deferral — e **sumia do escopo corrente**, porque deferral e promessa de depois — ou virava nada.
+
+Registrar em `validation_evidence.deviations[]` com `measured_at` (o desvio e **fato datado**, nao intencao) e `evidence`. Mesma regua do DEFER: se algum contrato modelado **exigia** o comportamento (`contract_pinned: true`), nao e desvio legitimo — e o `*_fidelity_gap` correspondente.
+
+### 4.9-ter. Declarar o ambiente que a verificacao exige (v1.92.0+)
+
+Um teste que **nao encontra** o ambiente que exige **passa**. O skip por dependencia ausente e a forma mais barata de verde falso que existe, e nao deixa rastro nenhum no artefato — o agregado soma verde e ninguem sabe que um tier inteiro nao rodou por falta de setup.
+
+Preencher `environment_required[]` com os nomes das dependencias (servico, binario, variavel, credencial de sandbox). **Lista vazia e uma afirmacao** (*"nao exige nada"*), nao um default silencioso. E declarar `verification_environment`: `both` **exige evidencia dos dois lados** — verde de laptop que o CI contradiz so e detectavel se o artefato disser onde a medicao foi feita.
+
 ### 5. Verificar localmente e registrar evidencia (v1.58.0+)
 
 Rodar de fato a validacao — nunca declarar "passa" sem executar:

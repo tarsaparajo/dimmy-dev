@@ -311,6 +311,42 @@ O §3.5 verifica `core/architecture-vision/` (a narrativa macro **nao-vinculante
 
 O DEFER é um move sancionado da implementação (`impl-executor §1.9`): adiar conscientemente um hook-up, edge-case ou integração **não-crítico** para um momento mais propício. O contrato é que **nunca é silencioso** — vive em `task.implementation_record.deferred_work[]` e é propagado ao roadmap pelo `impl-orchestrator` no fecho da task. Verificar: um trecho **incompleto vs a slice** (algo que a fatia previa e a task deixou de fora) que **não** está coberto por nenhum `*_fidelity_gap` (não era `contract_pinned`) **NEM** declarado em `deferred_work[]` = adiamento que passou batido = **finding `deferred_without_registration`** (severidade `high`; exige ack — `schemas/quality/impl-review-report-schema.md` regra 9). O desfecho legítimo é (a) virar `deferred_work[]` explícito (o orchestrator leva ao roadmap), ou (b) se um contrato modelado o exigia, virar o `*_fidelity_gap` correspondente. **Fronteira:** distinto de `under_implementation` (completude bruta vs a spec) — aqui o defeito não é "faltou fazer", é "adiou sem registrar". Trabalho `contract_pinned` **não** é DEFER legítimo: a omissão de algo que a slice-spec/ADR/lente exigia sempre dobra no fidelity gap, nunca em `deferred_work[]`.
 
+### 3.20. Comparar o DECLARADO com o MEDIDO (v1.92.0+)
+
+A revisao comparava **documento com documento**: lia `validation_evidence`, lia o comando declarado, lia o resultado declarado. Um comando cujo resultado esperado e `# ZERO` e que na execucao devolve `3` atravessava a revisao inteira.
+
+**Quem mede nao e este agente.** Ele e read-only por desenho — instruir um agente a rodar comando que ele nao pode rodar e a classe de defeito que a v1.88.0 fechou (`_core/AGENT_INVOCATION_BOUNDARY.md`): a instrucao **falha em silencio**, o agente termina com sucesso e o passo nao acontece. **O orquestrador mede (`/review` passo 4.5) e entrega os resultados; este agente julga.**
+
+- resultado medido **ausente** para um comando declarado: `verification_command_unrun` — acusa a **lacuna de medicao**, nao o codigo;
+- medido **diverge** do declarado: `verification_result_mismatch` (`high`), com **o numero medido dentro do finding**, nunca a adjetivacao dele;
+- ADR local com `verification_command` e `verification_last_run` vazio ou mais velho que a mudanca que o ADR governa: `local_adr_unverified`. Veredito `refuted` **nao e falha da verificacao** — e o ADR cumprindo a funcao; a decisao transita para `superseded` com o fato novo registrado.
+
+### 3.21. Classificar a regressao colateral (v1.92.0+)
+
+Uma mudanca pode deixar **vermelho um teste de fatia anterior**, e o reflexo e "conserta o teste". As tres causas pedem acoes **opostas**, e colapsa-las numa so apaga informacao de modelagem:
+
+| Classe | O que aconteceu | Acao |
+|---|---|---|
+| `bug` | a task quebrou o que funcionava | corrigir nesta task |
+| `precondition_now_valid` | o teste antigo assumia **falsa** uma pre-condicao que a fatia nova tornou **verdadeira** | o teste esta obsoleto **porque o produto evoluiu** — e isso e fato de modelagem que **sobe**, nao teste chato que se cala |
+| `obsolete_test` | verificava algo que deixou de existir | remover, com registro |
+
+Finding `harness_collateral_gap`, **sempre com a classe**. Regressao registrada sem classe equivale a nao registrar.
+
+### 3.22. Higiene de estado e de prova da task (v1.92.0+)
+
+Cinco verificacoes sobre o task file, todas comparacoes de campo:
+
+- `status: superseded` sem `superseded_by` → `superseded_without_pointer` (`high`). Sem o ponteiro, o terminal vira lixeira: a task some da contagem **levando junto a razao de ter existido**.
+- transicao para fora de `blocked` no `history[]` sem `unblocked_by[]` → `unblocked_without_evidence` (`high`). A entrada no bloqueio exigia razao desde a v1.58.0; **a saida nao exigia nada** — e retomar e o ato que mais precisa de justificativa, porque alguem julgou que a causa deixou de valer.
+- `injections[]` com `landed: true` sem `landed_evidence`, ou com `verdict` preenchido sob `landed: false` → `injection_never_landed` (`high`). Uma injecao que nao aplicou produz `0 failed`, **indistinguivel** de uma suite que detectaria o defeito — e o modo de falha e comum e silencioso (patch que nao aplica, arquivo errado, cache, build nao refeito).
+- verificacao que depende de ambiente **nao** listado em `environment_required[]` e **nao** coberto por skip versionado com razao → `environment_undeclared` (`high`). Um teste que nao encontra o ambiente que exige **passa**, e o verde fica indistinguivel de merito.
+- `verification_environment: both` com evidencia de um lado so → `verification_environment_unproven`. **Verde de laptop que o CI contradiz** so e detectavel se o artefato disser onde a medicao foi feita.
+
+- `dod_evidence[]` com `attestation_kind: human_ack` e `seals_obligation: true` sem `obligation.owner` -> `attestation_obligation_unowned` (`high`). Um `human_ack` tem dois usos que pareciam um so: o item **inerentemente** de julgamento humano (nada e devido) e o que **seria mecanizavel** e cujo verificador ainda nao existe — este segundo e uma promessa, e **divida atribuida a endereco vazio e divida sem dono com aparencia de divida atribuida** (mesma regua da regra 28).
+
+E ler `deviations[]` como **primeira classe**: desvio e **presente com medicao** (*"foi feito diferente, eis o numero"*), distinto de `deferred_work[]`, que e **futuro com gatilho**. Desvio com `contract_pinned: true` **nao** e desvio legitimo — dobra no `*_fidelity_gap` correspondente, pela mesma regua do DEFER (§3.19).
+
 ### 3. Verificar em multiplos niveis
 
 **Contra Criterios de Aceitacao (v1.57.0+):**
@@ -350,6 +386,7 @@ Se implementacao diverge das specs do Brain:
 - APROVADO: DoD atendido **+ `acceptance_criteria` 100% mapeados e verificados** (cada criterio com `test_mapping` verde ou verificacao manual anotada).
 - REQUER CORRECAO: listar itens com referencia a spec (viram `correction_items[]` no relatorio).
 - REQUER ATUALIZACAO DE SPEC: divergencia legitima, proposta de Rota 4.
+- **PREMISSA REFUTADA (v1.92.0+):** o item de DoD pede algo que **nao pode ser satisfeito**, porque o mundo que ele pressupoe nao existe (o servico nao expoe o campo, o formato nao suporta a operacao, o dado nao chega naquele ponto). **Nao e** spec desatualizada — a spec descreve corretamente uma intencao que se revelou impossivel — **nem** codigo errado. Sem este veredito, **a saida facil e o verde vazio**: marcar o item como atendido de um jeito que tecnicamente passa e nao significa nada. E e a saida que o incentivo empurra, porque as outras tres exigem admitir erro de alguem. Exige registrar **a medicao que refuta** (comando, saida, e qual afirmacao do DoD ela contradiz) e devolve a fatia a fase competente — P3: lacuna de modelagem nao se preenche na execucao.
 
 ### 6. Gravar relatorio de revisao (v1.58.0+)
 

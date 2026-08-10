@@ -296,7 +296,7 @@ A remediacao que o P19 oferece — fragmentacao coesa — seria, aqui, **semanti
 | 03 | `release-narrative/03-v1.58.0-a-v1.69.0.md` | v1.58.0 .. v1.69.0 | 13 |
 | 04 | `release-narrative/04-v1.70.0-a-v1.79.0.md` | v1.70.0 .. v1.79.0 | 10 |
 | 05 | `release-narrative/05-v1.80.0-a-v1.86.0.md` | v1.80.0 .. v1.86.0 | 7 |
-| 06 | `release-narrative/06-v1.87.0-a-v1.91.0.md` | v1.87.0 .. v1.91.0 | 5 |
+| 06 | `release-narrative/06-v1.87.0-a-v1.92.0.md` | v1.87.0 .. v1.92.0 | 6 |
 
 **Onde escrever a narrativa da proxima release (bump-target C12):** na faixa **mais recente**. Quando ela passar de **70%** do teto — a faixa de aviso do `substrate_ceiling_approaching` para substrato `growth: append_only` —, abrir a proxima (`NN+1-v{lo}-a-v{hi}.md`) e acrescentar a linha na tabela acima. **Rotacionar antes de colidir, nunca durante a colisao.**
 

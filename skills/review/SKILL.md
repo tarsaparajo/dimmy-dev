@@ -21,7 +21,18 @@ O usuario quer revisar uma implementacao contra a spec correspondente.
    - **ID da task:** Revisar a implementacao desta task contra sua spec.
    - **Area do codigo:** Revisar o codigo desta area contra specs relevantes.
    - **Sem argumento:** Revisar a ultima task implementada.
-5. Acionar `impl-reviewer`.
+4.5. **RE-EXECUTAR os comandos de verificacao declarados, ANTES de acionar o revisor (v1.92.0+).** Ate aqui a revisao comparava **documento com documento**: ela lia `validation_evidence`, lia os comandos declarados e lia o resultado declarado. Um comando cujo resultado esperado e `# ZERO` e que na execucao devolve `3` atravessava a revisao inteira sem nada toca-lo.
+
+   **Este passo e do ORQUESTRADOR, e nao do agente.** O `impl-reviewer` e read-only por desenho (sem `Bash`); instrui-lo a rodar comando e a classe de defeito que a v1.88.0 fechou — a instrucao **falha em silencio**, o agente termina com sucesso e o passo nao acontece (`_core/AGENT_INVOCATION_BOUNDARY.md`). A divisao e: **o orquestrador mede, o revisor julga.**
+
+   Rodar, e passar os resultados **medidos** como entrada da invocacao:
+   - `task.validation_evidence.command` e os `verification_commands` declarados pela slice-spec;
+   - `dod_evidence[].instrument` dos itens com `attestation_kind: command_result`;
+   - `verification_command` dos **ADRs locais** em escopo (v1.92.0+ — o ADR que se auto-falsifica; a afirmacao local de maior consequencia observada apodreceu em **oito horas**).
+
+   Para cada um, registrar **comando, exit code e as ultimas linhas da saida** — evidencia, nao resumo. Comando **nao executavel** neste ambiente sai da lista **com causa declarada** (mesma regra do `capability_probe`, v1.83.0): indisponibilidade nunca entra como verde. O revisor compara declarado vs medido e emite `verification_command_unrun`, `verification_result_mismatch` (com **o numero medido dentro do finding**) ou `local_adr_unverified`.
+
+5. Acionar `impl-reviewer`, passando os resultados medidos no passo 4.5.
 6. O reviewer verifica:
    - Aderencia ao contrato da spec (cenarios BDD cobertos, invariantes respeitados).
    - Aderencia as decisoes locais.
@@ -36,3 +47,4 @@ O usuario quer revisar uma implementacao contra a spec correspondente.
    - `aprovado` → sugerir `/qa feature <delivery-id>` e `/commit` (a task vira `done` no `impl-orchestrator`).
    - `requer_correcao` → o `impl-orchestrator` devolve a task a `in_progress` com os `correction_items[]` como checklist; re-rodar `/implement`.
    - `requer_atualizacao_spec` → divergencia de spec: seguir a Rota 4 (proposta com human-gate); divergencia de LENTE escala ao `evolving-router`.
+   - `premise_refuted` (v1.92.0+) → **a premissa do item de DoD e falsa**: ele pede algo que nao pode ser satisfeito porque o mundo que pressupoe nao existe. Nao e spec desatualizada (a spec descreve corretamente uma intencao que se revelou impossivel) nem codigo errado. Sem este veredito, **a saida facil e o verde vazio** — marcar o item como atendido de um jeito que tecnicamente passa e nao significa nada —, e e a saida que o incentivo empurra, porque as outras tres exigem admitir erro de alguem. Exige **a medicao que refuta** (comando, saida, qual afirmacao do DoD ela contradiz) e devolve a fatia a fase competente (P3), em vez de fabricar conformidade.

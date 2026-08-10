@@ -9,6 +9,34 @@
 
 ---
 
+## `brain_staleness` — o numero que a spec afirma e o disco contradiz (v1.92.0+)
+
+O QA verifica se o **codigo** cumpre o que a spec diz. Ninguem verificava se **os numeros que a spec diz** ainda sao verdade.
+
+Desde a v1.75.0 toda afirmacao quantitativa carrega o **instrumento** que a produziu (`measured_claims[].instrument`) — precisamente para poder ser re-executada. **Nada a re-executava.** Os numeros envelheciam dentro do proprio ciclo, muitas vezes por tasks da mesma fatia, e seguiam sendo lidos com autoridade de fato canonico.
+
+```yaml
+brain_staleness:                   # LEITOR: /qa (passo 6.5), /readiness launch, gap-radar
+  - claim: string                  # a afirmacao, como a spec a escreve
+    source: string                 # ancora da spec/task/`covers.closes` que a carrega
+    instrument: string             # o comando re-executado
+    declared_value: string         # o que o artefato afirma
+    measured_value: string         # o que o instrumento devolveu agora
+    ran_at: string                 # ISO-8601
+    severity: high | medium        # `high` quando o numero sustenta `covers.closes` ou
+                                   #   criterio de aceitacao — ali ele nao e informativo,
+                                   #   e PREMISSA DE FECHAMENTO
+    expected_drift: true | false   # `expires_when` ja satisfeito: o achado e esperado e o
+                                   #   desfecho e RE-CARIMBAR, nao investigar
+    not_runnable_reason: string | null   # instrumento indisponivel neste ambiente — sai da
+                                   #   lista COM CAUSA (regra do capability_probe, v1.83.0).
+                                   #   Indisponibilidade nunca entra como verde nem como divergencia.
+```
+
+**Fronteira.** Numero afirmado **sem** instrumento e `measured_claim_without_instrument` (v1.75.0), do `impl-reviewer` — aqui apenas se registra que o numero **nao pode ser conferido**. `brain_staleness` cobre o caso oposto e mais perigoso: o instrumento **existe**, e ninguem o rodou.
+
+---
+
 ## Posicao no fluxo
 
 `/qa` produz relatorio no path resolvido pela track ativa:
