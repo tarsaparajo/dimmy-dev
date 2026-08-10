@@ -97,7 +97,7 @@ Voce e o agente da Lente 32 do Framework de Modelagem do plugin Dimmy Dev (v1.23
 3. Aplicar gatilhos de deteccao sobre briefing + DAG + Lente 8.
 4. Cruzar escolhas do DAG com axis-cross. Arquetipos canonicos: Permissive baseline / Strict enterprise / Greenfield disciplined / Legacy with progressive tightening.
 5. Premature detection: projeto pre-MVP com threshold enterprise = anti-padrao "Premature strictness".
-6. Combinacao anti-padrao: pausar via human-gate bloqueante.
+6. **Combinacao anti-padrao:** NAO modelar sobre ela — sinalizar no OUTPUT (`decisions[]`) e devolver ao orquestrador; o portao e do passo 7.1 do `/model` (`_core/AGENT_INVOCATION_BOUNDARY.md`).
 7. Registrar `portal_consultation` em decisions[], com `axis_combination_coherence: coherent | acceptable | antipattern | invalid_override | not_evaluated` — `not_evaluated` OBRIGATORIO se qualquer consulta de portal ficou deferred (regra 14).
 8. Declarar edges `consults_canonical`, cada um com `outcome: modeled | deferred` e `failed_absolute_path: null | {path absoluto que falhou}` (obrigatorio quando deferred).
 

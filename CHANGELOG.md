@@ -4,6 +4,37 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.88.0] - 2026-08-09
+
+**Instrucao Para Quem Executa — um subagente executa e retorna texto, e o plugin pedia tres coisas que ele nao pode fazer.** Ele nao despacha outro subagente, nao resolve slash command, e nao suspende para receber resposta humana. Nada disso e limitacao a contornar: e a forma do harness. E as tres falhavam **em silencio** — o agente termina com sucesso, reporta sucesso, e o passo nao acontece.
+
+**A manifestacao mais cara foi medida em campo: o mapa raiz de um projeto, que se declara "mantido automaticamente, sem o operador precisar editar", foi atualizado A MAO em SETE operacoes estruturais consecutivas**, com seis capacidades diferentes, e o `/brain-map rebuild` fechou limpo em todas elas. O sub-passo de curadoria era instruido **dentro** do agente `brain-map` — que e ele proprio um subagente. Nao havia como acontecer. E o mapa raiz e o **primeiro documento que qualquer agente le para se orientar**.
+
+**A forma mais grave e a que nao tem caminho degradado.** Invocar outro agente ao menos falha de modo detectavel por quem procure o efeito. **Suspender para um humano nao acontece, e o agente SEGUE E GRAVA** — o artefato e materializado sem que o operador tenha visto o que seria gravado, e a gravacao bem-sucedida nao sinaliza nada. Trinta e nove documentos de agente declaravam portao bloqueante no proprio fluxo.
+
+### Added
+
+- **`_core/AGENT_INVOCATION_BOUNDARY.md`** — o protocolo canonico, com a regra em uma frase: *o documento do AGENTE descreve o que o agente faz; portao humano, invocacao de outra capacidade e comando de barra sao do ORQUESTRADOR, e vivem na SKILL.* Mais o **contrato de duas invocacoes**: o agente devolve o preview **sem gravar**; o orquestrador apresenta e colhe a decisao; o orquestrador **re-invoca** o agente com a aprovacao como entrada. Duas invocacoes, nenhuma suspensao — o agente permanece uma funcao. E o corolario que a v1.85.0 ja havia aplicado: **toda promessa de automacao precisa de um detector de descumprimento**, porque automacao declarada e nao executada e pior que a ausencia dela — o operador **confia**.
+- **Categoria AB** no `plugin-coherence-check` + flag `--invocation-boundary-audit`: `agent_declares_human_gate` (`high` — a falha invisivel), `agent_invokes_agent` (`high`), `agent_invokes_slash` (`medium`). **Referencia descritiva continua permitida e desejavel** (*"o portao vive no passo 1 da skill"*); o proibido e o **imperativo endereçado ao agente**. A distincao e a mesma que separa documentar uma fronteira de atravessa-la.
+- **`/model` passo 7.1** — o portao de combinacao anti-padrao passa a ter dono. Os trinta e dois agentes de lente traziam *"PAUSAR e apresentar ao operador"* no proprio fluxo; agora **sinalizam no output** (`decisions[]` com o veredito do axis-cross) e devolvem, e o orquestrador conduz as tres saidas (revisar o DAG, override forte com racional, cancelar).
+
+### Fixed
+
+- **39 documentos de agente** deixam de declarar portao no proprio fluxo — 7 transversais (`enrich`) e 32 lentes. O preview passa a ser **devolvido ao orquestrador sem gravar**.
+- **`agents/transversal/brain-map.md`**: o sub-passo do curator vira **passo do orquestrador**, declarado como tal, com a medicao das sete operacoes no proprio documento — para que quem o leia entenda por que a instrucao mudou de dono.
+- **5 skills** (`canonize`, `brain-map`, `completeness-audit`, `solution-design`, `component-orchestration`, `architecture-tribunal`) passam a instruir o **orquestrador**, apos o retorno do agente, em vez de pedir ao agente que resolva slash command.
+- **`--track` obrigatorio nos 4 sitios de back-link** (`/qa`, `/storybook`, `impl-eval-executor`, `impl-reviewer`). **O mecanismo existia, estava documentado, e o proprio hook do plugin o usava corretamente** — eram as skills que contradiziam o hook. Sem `--track`, o comando resolve o trunk e, em branch, o caminho nao existe: **nao ha erro, nao ha aviso, nao ha saida**. Medido: **14 de 14** specs do trunk com o relatorio em `consumers[]` contra **0 de 5** na branch, com cinco relatorios ja em disco. O passo descreve-se como o que *"fecha o loop bidirecional Brain ↔ App"* — **em branch esse loop nunca fechou, em nenhum projeto, desde que branches existem.**
+- **O hook de back-link passa a nomear o destinatario.** A forma da instrucao era valida; o **destinatario** e que podia estar errado — se quem edita e um subagente, ele nao invoca comando nenhum. E numa operacao de dez arquivos o operador recebia dez lembretes mais os de lote, todos da **mesma** acao, que so precisa acontecer **uma vez, no fim**. Ruido que treina o leitor a ignorar o aviso, que e o mesmo dano que a fadiga de severidade causa por outra via.
+- **O pre-gate de plataforma tinha DOIS donos** — declarado no passo 1 da skill **e** como passo 4 do fluxo do agente. Numa execucao rodava duas vezes; noutra, **nenhuma**. Agora e da skill, e so dela, e a afirmacao de que "D1 bloqueia `enrich` sem resposta" **ganha mecanismo**: `platform_archetype_declared: null` e invalido em `enrich`, com finding `devops_pregate_unresolved` no `/readiness`. Antes, nada distinguia o artefato materializado **sob decisao** do materializado **sem ela**.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 105 migracoes.
+
+**Affects materialized projects: SIM, minimo** — apenas `core/devops/` em `enrich` com `platform_archetype_declared: null` passa a ser artefato invalido (finding, nao bloqueio). Em branch, **esperar back-links novos aparecerem** nas proximas operacoes; o passivo acumulado se resolve com um `/brain-map rebuild`. `migrations/v1.87.0-to-v1.88.0.md`.
+
+---
+
 ## [1.87.0] - 2026-08-09
 
 **Design Para Todo Produto — a cadeia de marca conduzia sete estagios e entregava um PNG.** `/brand` minera, bifurca, projeta o universo conceitual, escreve um brief de logomarca **enumerando favicon, icone de aplicativo, assinatura em video e impressao como criterios de decisao**, captura preferencia num gate dedicado, concretiza. E o ativo que a marca inteira existe para produzir saia **no unico formato em que ele nao pode ser usado**. Uma marca nao e um pixel: e uma curva. O manifesto que existe exatamente para "o que a API nao entrega" **nao nomeava vetorizacao** — apesar de ela ser, disparado, o caso mais comum dessa classe para um ativo de marca.

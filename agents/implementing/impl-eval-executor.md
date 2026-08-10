@@ -369,7 +369,7 @@ eval_execution_result:
 Alem do `summary.json` no App (dado bruto, fora do grafo), gravar um **eval-report ancorado** no Brain — a fonte canonica que o `/readiness launch` (dim Eval) e o `/status` leem (ate v1.57.0 o run vivia so no App, sem schema nem ancora):
 - Path (track-aware): `{brain}/reviews/evals/{run-id}.md` (trunk) ou `{brain}/reviews/branches/{slug}/evals/{run-id}.md` (branch); `run-id` = `<iso-timestamp-utc>-<short-sha>`.
 - Estrutura: `schemas/quality/eval-report-schema.md` — veredito, resultado por dimensao vs `pass_thresholds`, as `metrics` do CI, `run_pointer` ao run completo no App, `reproducibility` (seeds / model_version / judge_models / dataset_ref / framework), `consumers`/`sources`.
-- Reverse-link via `/brain-map reverse-link-only --target reviews/evals/{run-id}.md`.
+- Reverse-link (passo do **orquestrador**, apos o retorno) via `/brain-map reverse-link-only --target reviews/evals/{run-id}.md --track <resolvido>`. **`--track` e OBRIGATORIO (v1.88.0+).** Sem ele o comando resolve o **trunk** e, numa sessao de branch, o caminho nao existe — `--target` inexistente nao tem aresta a percorrer, entao **nao ha erro, nao ha aviso, nao ha saida**: o passo "roda" e nao faz nada. Medido em campo: **14 de 14** specs do trunk listavam o relatorio em `consumers[]` contra **0 de 5** na branch, com cinco relatorios ja em disco. O hook do proprio plugin ja emite a forma correta, resolvendo a track do `metadata.yaml` — eram as skills que contradiziam o hook.
 
 ### 14. Atualizar grafo materializado + metadata
 

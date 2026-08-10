@@ -152,8 +152,10 @@ Resolver estrategia a partir de `sub_design_systems[].storybook_strategy` da Len
 Apos gravar todas as stories desta invocacao, invocar:
 
 ```
-/brain-map reverse-link-only --target modeling/wave-5/lens-07-components.md
+/brain-map reverse-link-only --target modeling/wave-5/lens-07-components.md --track <resolvido do metadata.yaml#active_track>
 ```
+
+**`--track` e OBRIGATORIO (v1.88.0+).** Sem ele o comando resolve o **trunk**, e numa sessao de branch o caminho nao existe — alvo inexistente nao tem aresta a percorrer, entao **nao ha erro, nao ha aviso, nao ha saida**: o passo "roda" e nao faz nada. Medido: **14 de 14** specs do trunk com o relatorio em `consumers[]` contra **0 de 5** na branch, com cinco relatorios ja em disco. O passo descreve-se como o que "fecha o loop bidirecional Brain <-> App" — **em branch esse loop nunca fechou, em nenhum projeto, desde que branches existem**. O hook do proprio plugin ja emitia a forma correta; eram as skills que o contradiziam.
 
 (repetir para cada artefato da Lente 7 referenciado, e tambem para artefatos das Lentes 6 e 31 cujos componentes geraram story).
 

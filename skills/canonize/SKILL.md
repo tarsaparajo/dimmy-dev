@@ -200,7 +200,7 @@ Confirma? (y/n/postpone)
 
 3. **Se houver match**, executar fluxo de renomeacao on-canonization com human-gate em duas etapas.
 
-4. **Apos canonizacao completa**, invocar `project-structure-curator`. Em **trunk**: atualiza `{repo-root}/AGENTS.md` (CLAUDE.md e symlink) + a tabela viva em `briefing/parts/`. Em **branch** (v1.69.0+): atualiza apenas a tabela viva dentro do bloco "Apontamento Canonico" do `branch-briefing.md`; o `AGENTS.md` raiz permanece trunk-only e o briefing do trunk nao e tocado.
+4. **Apos o agente RETORNAR** (passo do orquestrador, nao do agente — `_core/AGENT_INVOCATION_BOUNDARY.md`), invocar `project-structure-curator`. Em **trunk**: atualiza `{repo-root}/AGENTS.md` (CLAUDE.md e symlink) + a tabela viva em `briefing/parts/`. Em **branch** (v1.69.0+): atualiza apenas a tabela viva dentro do bloco "Apontamento Canonico" do `branch-briefing.md`; o `AGENTS.md` raiz permanece trunk-only e o briefing do trunk nao e tocado.
 
 5. **Retornar saida estruturada do fluxo** ao operador, incluindo confirmacao final.
 

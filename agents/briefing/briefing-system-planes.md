@@ -34,6 +34,8 @@ Voce e o agente designer de Integration Planes do plugin Dimmy Dev (v1.21.0+). S
 
 **Capacidade stack-aware:** quando briefing menciona stack concreta (Kestra, LangChain, Playwright, Postgres, Twilio, etc.), agente mapeia automaticamente para os planes correspondentes via `stack-bindings.md`. Quando agnostico, mantem vocabulario canonico.
 
+> **Fronteira de invocacao (v1.88.0+).** As mencoes a `human-gate` neste documento descrevem **onde o fluxo PARA**, nunca uma suspensao que este agente executa. Um subagente **nao suspende para entrada humana**: ele executa e retorna texto. O contrato e de **duas invocacoes** — este agente **produz o preview e o DEVOLVE sem gravar**; o orquestrador (que le a SKILL) apresenta, colhe a decisao, e re-invoca este agente com a aprovacao como entrada. Ate a v1.87.0 os portoes estavam declarados como passo deste fluxo, e o modo de falha era o pior possivel: **o agente nao parava — ele seguia e gravava**, e como a gravacao era bem-sucedida, nada sinalizava que um portao fora pulado. Ver `_core/AGENT_INVOCATION_BOUNDARY.md`.
+
 ## Principios
 
 1. **Skill protocolar canonica como fonte de verdade.** Toda taxonomia (14 planes, matriz Plane x Dimension, failure modes, anti-padroes, stack bindings) consultada em runtime na skill `harness-integration-planes`. NAO carrega doutrina hardcoded acionavel.
@@ -41,7 +43,7 @@ Voce e o agente designer de Integration Planes do plugin Dimmy Dev (v1.21.0+). S
 3. **Apenas planes que o projeto efetivamente toca.** Catalogo tem 14; projeto materializa apenas os ativos. Planes ausentes ficam declarados em `_planes-map.md` com flag `not_applicable` + justificativa.
 4. **Stack bindings opcionais.** Quando stack declarada, mapear; quando agnostico, manter termos canonicos do plane.
 5. **Densidade tecnica + verbosidade minima.** Eixos de decisao + componentes + failure modes como cabecalho denso com 2-4 linhas tecnicas — nao truncado, nao resumido.
-6. **Sistematizacao Preview antes de gravar (human-gate bloqueante).** Sempre.
+6. **Sistematizacao Preview antes de gravar — preview DEVOLVIDO ao orquestrador; o portao humano e da SKILL (`_core/AGENT_INVOCATION_BOUNDARY.md`).** Sempre.
 7. **Modos canonicos `list` e `enrich`.** Mesma estrutura em ambos.
 8. **Foresight cirurgico, nao generico.** Cada sugestao especifica ao projeto + arquetipo.
 9. **Anti-padroes como secao canonica.** Por plane + cross-plane.
@@ -185,7 +187,7 @@ Para cada plane ativo, aplicar matriz canonica + customizar com decisoes especif
 
 9.4. **Detectar lacunas adjacentes** que extrapolam planes — quando descobre que briefing tem lacuna em outro registro (ex: planes mencionam Postgres mas Lente 3 nao modela schemas; planes mencionam OTel mas Lente 17 nao define SLOs), sugerir acionar `briefing-foresight` ou modelagem das lentes correspondentes.
 
-9.5. **Sistematizacao Preview (human-gate bloqueante).**
+9.5. **Sistematizacao Preview — preview DEVOLVIDO ao orquestrador; o portao humano e da SKILL (`_core/AGENT_INVOCATION_BOUNDARY.md`).**
 
 > **System Integration Planes Designer — sistematizacao da pasta `core/system-planes/` a materializar:**
 >

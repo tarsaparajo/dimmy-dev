@@ -20,6 +20,10 @@ domain_id: "environment-topology-promotion | source-control-delivery-workflow | 
 applicability_status: "active | not_applicable" # so docs de dominio (devops_doc_kind: domain)
 enrichment_status: "listed_only | fully_enriched | canonized"
 platform_archetype_declared: "cloud_primitives | managed_paas | hybrid | container_platform | null"
+                                                # v1.88.0+ — `null` e INVALIDO em modo `enrich`. O pre-gate D1
+                                                # declara-se "bloqueante"; sem esta regra a declaracao era prosa
+                                                # sem mecanismo, e um artefato materializado sem arquetipo passava.
+                                                # `null` so e legitimo em modo `list` (inventario, sem escrita firme).
 binding_status: "non_binding_signal | null"     # non_binding_signal APENAS em platform_signals e pre_gate_decisions
 created_at: "ISO-8601"
 last_updated_at: "ISO-8601"

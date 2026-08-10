@@ -30,6 +30,7 @@ Read-only. Nao altera arquivos. Apenas reporta.
 - `--materialized-claude-md` (v1.25.0+): finding novo `materialized_claude_md_drift` — audita CLAUDE.md de projeto materializado (mantido pelo `project-structure-curator`) contra estado real do Brain (`metadata.yaml#plugin_version` vs linha "Plugin: dimmy-dev vX.Y.Z"; `briefing/briefing.md#frontmatter.version` vs linha "Briefing atual: vX.Y.Z (iteracao N)"; estrutura de pastas declarada vs real via Glob). Exige projeto materializado disponivel. **(v1.31.0+)** ganha tambem o guard `substrate_filename_violation` por location (ver Categoria V).
 - `--substrate-filename` (v1.31.0+): findings `substrate_filename_violation` (write-hole de codigo/procedimento: CLAUDE.md arquivo regular onde se espera symlink, ou agente write-enabled com Write/Edit em path CLAUDE.md) + `substrate_filename_doc_drift` (residuo de prosa: doc/skill/schema que nomeia CLAUDE.md como output gerado sem qualificador "symlink"/"AGENTS.md real"). Enforcement do **Principio do Output Unico — AGENTS.md** (`_core/SUBSTRATE_FILENAME_PROTOCOL.md`). Ver Categoria V.
 - `--transversal-family-audit` (v1.48.0+): findings `transversal_family_ordinal` (medium — ordinal/aridade da familia transversal em doc vivo: "triade", "Nth vertice", "N capacidades transversais") + `transversal_family_chain_drift` (high — cadeia `/harness -> ... -> /security` sem `/data-vision` E `/devops` E `/compliance` no meio). Enforcement da **doutrina anti-ordinal** (cadeia canonica ordenada nomeada, nunca ordinal). Incluida em `--structural`/`--full`. Ver Categoria W.
+- `--invocation-boundary-audit` (v1.88.0+): findings `agent_declares_human_gate` (high), `agent_invokes_agent` (high), `agent_invokes_slash` (medium). Audita a fronteira do `_core/AGENT_INVOCATION_BOUNDARY.md` — instrucao que um subagente e estruturalmente incapaz de executar, declarada como passo do proprio fluxo. Referencia descritiva e permitida; o proibido e o imperativo. Incluida em `--structural`/`--full`. Ver Categoria AB.
 - `--transversal-roster-audit` (v1.70.0+): findings `transversal_wiring_gap` (high; **critical** quando a superficie ausente e o SDD binding ou o enum de fidelidade) + `transversal_roster_drift` (high — matriz x realidade nos dois sentidos). **A causa-raiz da classe "capacidade transversal cabeada pela metade"**: a Categoria W audita a *frase* (cadeia nomeada), esta audita o *encanamento* (SDD binding, spec-review, rota de impl, enum de fidelidade, canal claude-md, gate de launch, enum de branch-manifest, finding do wave-reviewer). Incluida em `--structural`/`--full`. Ver Categoria AA.
 - `--orphan-findings` (v1.65.0+): **o guard sistematico da classe "declarado-mas-nao-cabeado"** que o plugin consertava a mao a cada release. Cruza todo identificador de finding pelos 3 papeis (emitido↔definido↔prometido). Findings `finding_promised_not_defined` (high — promessa sem enforcement, arquetipo v1.50.0), `finding_defined_not_emitted` (medium — finding morto), `finding_emitted_not_defined` (medium — nao-documentado), `finding_severity_inconsistent` (high — severidade conflitante entre arquivos). Incluida em `--structural`/`--full`. Ver Categoria X.
 - `--orphan-enums` (v1.65.0+): cruza valores de enum de status pelos papeis writer/reader. Findings `enum_reader_value_undefined` (high — reader gateia num valor fora do enum do schema, ex.: ADR `approved`) + `enum_value_no_writer` (medium — valor do enum que nenhum agente escreve, ex.: `abandoned`). Incluida em `--structural`/`--full`. Ver Categoria Y. A reconciliacao `archived_abandoned_desync` (Categoria Z) roda junto no `--structural`/`--full`.
@@ -563,6 +564,26 @@ Incluida em `--structural` e `--full`. **Auto-mantida**: a release que insere um
 
 > **Nota de escopo (v1.70.0+):** a Categoria W passa a varrer tambem `templates/` — a violacao de cadeia que escapou ate v1.69.0 (`templates/core/architecture-vision-root.md`, cadeia de tres membros) sobreviveu porque `templates/` estava fora do escopo de varredura, nao porque a regra faltava.
 
+### Categoria AB — Fronteira de invocacao (v1.88.0+)
+
+Audita `_core/AGENT_INVOCATION_BOUNDARY.md`: **nenhum documento de `agents/` pode conter, como passo do proprio fluxo, uma instrucao que um subagente e estruturalmente incapaz de executar.**
+
+As tres formas, todas com o mesmo modo de falha — o agente termina com sucesso, reporta sucesso, e o passo nao aconteceu:
+
+| Forma | Deteccao (em `agents/**/*.md`) | Finding |
+|---|---|---|
+| suspender para humano | `human-gate bloqueante` **no imperativo do fluxo** (numerado, "Apresentar ao operador...") | `agent_declares_human_gate` (`high`) |
+| invocar outro subagente | "invocar o agente `X`" / "aciona o agente `X`" | `agent_invokes_agent` (`high`) |
+| resolver slash command | invocacao de `/comando` como passo do fluxo | `agent_invokes_slash` (`medium`) |
+
+**O que NAO e finding.** Referencia **descritiva** e permitida e desejavel: *"a skill apresenta o preview ao operador"*, *"o orquestrador roda `/brain-map rebuild` apos o retorno"*, *"este portao vive no passo 1 da skill"*. O proibido e o **imperativo endereçado ao agente**. A distincao e a mesma que separa documentar uma fronteira de atravessa-la.
+
+**Severidade do primeiro e a mais alta das tres por uma razao de modo de falha:** invocar outro agente falha de modo **detectavel** por quem procure o efeito; suspender para um humano falha de modo **invisivel**, porque o agente **segue e grava** — o artefato e materializado sem que o operador tenha visto o que seria gravado, e a gravacao bem-sucedida nao sinaliza nada.
+
+**Escopo:** `agents/**/*.md`. Skills sao o lugar CERTO dessas instrucoes e nao entram na varredura.
+
+Incluida em `--structural` e `--full`.
+
 ### Estrutura do relatorio estrutural
 
 ```yaml
@@ -636,6 +657,9 @@ plugin_structural_audit:
     compliance_obligation_untagged: []           # NOVO em v1.70.0 (Categoria P.5 — obrigacao sem [declarado|foresight, P0/P1/P2] em core/compliance/, medium)
     compliance_global_missing: []                # NOVO em v1.70.0 (Categoria P.5 — global obrigatorio ausente em enrich, medium)
     compliance_obligation_register_missing: []   # NOVO em v1.70.0 (Categoria P.5 — _obligation-register.md ausente em enrich, high)
+    agent_declares_human_gate: []                # NOVO em v1.88.0 (Categoria AB — portao humano no fluxo de um subagente; high — falha INVISIVEL: o agente segue e grava)
+    agent_invokes_agent: []                      # NOVO em v1.88.0 (Categoria AB — subagente instruido a acionar subagente; high)
+    agent_invokes_slash: []                      # NOVO em v1.88.0 (Categoria AB — subagente instruido a resolver slash command; medium)
   totals:
     by_category: { ... }
     critical: integer

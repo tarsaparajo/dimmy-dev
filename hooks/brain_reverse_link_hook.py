@@ -401,12 +401,21 @@ def build_consolidated_instruction(paths: list[str], reason: str, track: str | N
         if track
         else " (track ativa nao resolvida — assistente deve resolver via `metadata.yaml#active_track` antes de invocar)"
     )
+    # v1.88.0 — o DESTINATARIO importa tanto quanto a forma. Se quem edita e um
+    # subagente, ele nao invoca slash command nenhum: a instrucao chega a quem
+    # nao pode executa-la (`_core/AGENT_INVOCATION_BOUNDARY.md`). E numa operacao
+    # de dez arquivos o operador recebia dez lembretes mais os de lote, todos da
+    # MESMA acao — que so precisa acontecer UMA vez, no fim. Ruido que treina o
+    # leitor a ignorar o aviso, que e o mesmo dano que a fadiga de severidade
+    # causa por outra via. A instrucao passa a dizer QUEM executa e QUANDO.
     if len(paths) == 1:
         return (
             f"[dimmy-dev hook | {reason}] O arquivo `{paths[0]}` foi editado nesta sessao. "
             f"Para manter `consumers[]` reverso consistente com `sources[]`/`anchor_refs[]`, "
-            f"invoque `/brain-map reverse-link-only --target {paths[0]}{track_flag}` ao final do passo "
-            f"corrente.{track_note} Operacao idempotente, sem human-gate."
+            f"o ORQUESTRADOR (o laco principal — nao um subagente, que nao resolve "
+            f"slash command) invoca `/brain-map reverse-link-only --target {paths[0]}{track_flag}` "
+            f"UMA VEZ, ao final do passo corrente — nao a cada arquivo."
+            f"{track_note} Operacao idempotente, sem human-gate."
         )
     listed = "\n".join(f"  - {p}" for p in paths)
     return (
@@ -414,7 +423,8 @@ def build_consolidated_instruction(paths: list[str], reason: str, track: str | N
         f"{listed}\n"
         f"Para manter `consumers[]` reverso consistente com `sources[]`/`anchor_refs[]`, invoque "
         f"`/brain-map reverse-link-only{track_flag}` UMA UNICA VEZ cobrindo os paths acima ao final do passo "
-        f"corrente (ou agora, se ja agrupou trabalho suficiente).{track_note} Operacao idempotente, sem human-gate. "
+        f"corrente (ou agora, se ja agrupou trabalho suficiente) — quem invoca e o ORQUESTRADOR, nao um "
+        f"subagente.{track_note} Operacao idempotente, sem human-gate. "
         f"Se preferir, invoque `/brain-map rebuild{track_flag}` para snapshot completo — back-link e subset do rebuild."
     )
 
