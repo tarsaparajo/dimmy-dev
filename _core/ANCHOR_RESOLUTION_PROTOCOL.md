@@ -474,6 +474,8 @@ Ao executar (graph-first, Secao "Consulta ao Grafo Materializado"):
    | (ausente) | `medium` | snapshot em schema anterior a 1.8 — degrada para o comportamento antigo, **declarando** que a causa nao veio |
 
    Ate a 1.7 **todo** `valid -> stale` chegava aqui como um bloco unico `medium`, e a causa nao existia no motor. Um `touch` nao produz mais transicao alguma.
+
+   **(v1.89.0) O mesmo instrumento pisa a severidade do `core_drift_index`.** A aresta `empirical_anchor_reverse` aponta do artefato `core/` para a secao ancorada do briefing; quando ela NAO esta em `semantic_drift`, o briefing nao mudou **onde aquele artefato aponta**, e a severidade de drift e pisada em `info` por mais minors que a versao tenha andado. A escada de versao permanece como **teto**; o conteudo passa a ser o **piso**.
 4. Evidencia: `evidence.transition` + `detected_at_run_id`.
 
 #### spec-reviewer
@@ -503,6 +505,14 @@ Transicoes desde ultimo run ({previous_run_id}):
 - **Snapshot inicial** (sem `previous_run_id`): nao ha transicao a comparar. Nao emitir `stale_transitions[]` neste run.
 - **Mudanca cosmetica — IMPLEMENTADO em v1.84.0.** De v0.7.0 ate v1.83.0 esta linha dizia "nao implementado; todas as mudancas timestamp-based viram stale", e a supressao era prometida por um campo `cosmetic_change: true` que nenhum agente jamais escreveu. A implementacao real dispensa a declaracao: o motor **compara o sha do conteudo relevante** (a fatia da secao ancorada quando ha `target_section`; o arquivo inteiro quando nao ha) contra a linha de base gravada quando o edge esteve `valid`. **mtime novo com conteudo identico devolve `valid`** — um `touch`, um `chmod`, um checkout que reescreve o arquivo com o mesmo conteudo deixam de produzir drift, **sem ninguem precisar declarar nada**. Uma supressao que depende de declaracao voluntaria e uma supressao que nao acontece.
 - **Edge manual_edges[] sem section anchor:** edges granulares (path-only) tem stale apenas se artefato destino for inteiramente substituido; renomear secoes nao afeta.
+
+### 14.6-bis Reconciliar AUMENTA `stale` — e essa e a assinatura do sucesso (v1.89.0+)
+
+Depois de uma reconciliacao em massa bem-sucedida, o operador ve **dois indicadores se movendo em direcoes opostas**: o indice de drift cai e a contagem de arestas `stale` sobe. Medido numa rodada real: drift de **621 para 22 linhas**, `stale` de **491 para 706**.
+
+**Nao ha contradicao — os dois numeros medem coisas opostas.** Uma aresta reversa fica `stale` quando a origem dela foi reescrita depois da ancora, e **uma reconciliacao, por definicao, reescreve artefatos**. Reconciliar aumenta `stale` **necessariamente**: e o mecanismo funcionando, nao regredindo.
+
+Vale registrar porque a leitura ingenua e desanimadora e leva a acao errada — desfazer a reconciliacao, ou tratar o `stale` novo como divida a "consertar". Ele se resolve sozinho na proxima passada de quem consome as arestas.
 
 ### 14.7 Escalada cronica via `stale_history` (v0.9.0+)
 

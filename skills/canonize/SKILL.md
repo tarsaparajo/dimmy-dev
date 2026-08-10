@@ -1,6 +1,6 @@
 ---
 description: "Canoniza artefato(s) core/{tema}/ no briefing — marca pointed_from_briefing: true, sistematiza preview da narrativa para o briefing, atualiza tabela viva em parts/, materializa edges empirical_anchor via brain-map. Inclui renomeacao on-canonization quando engine canonical foi declarada no briefing. Alias canonico de /ingest --from-core com vocabulario mais intuitivo."
-argument-hint: "<tema> | <tema>/<artefato.md>"
+argument-hint: "[<tema> | core/<tema>/ ... (lista, v1.89.0+)] [--stamp-at <versao>]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
@@ -27,6 +27,21 @@ Este comando substitui semanticamente `/ingest --from-core` com vocabulario mais
 ```
 
 Canoniza todos artefatos sob `core/{tema}/` em uma unica sessao. Util quando operador finalizou validacao do tema completo.
+
+### Forma 1-bis — Canonizar uma CADEIA de temas acoplados (v1.89.0+)
+
+```bash
+/canonize core/brand/ core/wireframes/ core/art-direction/
+/canonize --stamp-at 0.12.0 core/harness/ core/system-planes/
+```
+
+**Um preview, um bump, um carimbo.** Os temas do grupo de Design sao canonicamente uma **cadeia acoplada** — a propria skill os lista juntos num bloco de quatro comandos, e `/art-direction` tem `core/wireframes/` e `core/brand/03-brand-decisions.md` como **pre-condicao dura**. Mesmo assim, ate a v1.88.0 `/canonize` aceitava **um tema por invocacao**, e cada invocacao era uma ingestao com bump proprio.
+
+**A consequencia era medida e inevitavel:** canonizar tres temas acoplados produzia **setenta linhas de drift criadas pela propria canonizacao**, e so o ultimo ato ficava em paridade — porque cada bump deixava os temas ja carimbados um passo atras. **O estado imediatamente posterior a uma canonizacao correta e completa nunca era limpo**, e nao havia como limpa-lo sem recarimbar temas que nao mudaram, que e a definicao de mentir no carimbo. Quanto mais acoplada a cadeia, pior: com quatro temas seriam tres em drift em vez de dois.
+
+Com a lista, a semantica passa a ser a que a decisao de fato tem — **uma so**: um unico preview (a narrativa consolidada dos N temas), um unico bump (PATCH, pela regra do apontamento canonico), e **todos os N temas carimbados na versao final**. O `--stamp-at <versao>` cobre o caso em que a cadeia ja foi canonizada em atos separados e o operador quer reconcilia-la **declarando a intencao**, em vez de deixa-la inferida.
+
+**Invariante:** os temas da lista sao canonizados **atomicamente** — ou todos, ou nenhum. Um preview parcialmente aprovado nao grava metade da cadeia.
 
 ### Forma 2 — Canonizar artefato especifico
 
@@ -66,7 +81,16 @@ Verificar que target existe em `{repo-root}/core/`. Se nao existir, abortar com 
 
 ### Passo 1.5 — Pre-check de maturidade (canonization_premature, v1.65.0)
 
-Ler o header do(s) artefato(s)-alvo. Quando o topico carrega `enrichment_status` / `enrichment_completeness_status` / `harness_completeness_status` (harness, system-planes, security, devops, data-vision, compliance, architecture-vision) e o valor **nao** e `canonized`/`stable` (ainda em `draft`/`enriching`/primeira iteracao), emitir o warning **`canonization_premature`** (severidade `medium`, **nao-bloqueante**): "O substrato ainda nao estabilizou; rode `/{topic} enrich` mais algumas iteracoes antes de canonizar, ou confirme para prosseguir." Prossegue com ack do operador. Topicos sem `enrichment_status` (empirical_proof/freeform/tribunais/council) nao disparam.
+**O sinal MUDOU na v1.89.0 — o anterior acertava 100% da populacao que deveria deixar passar.** O pre-check emitia quando `enrichment_status` **nao** era `canonized`/`stable`. Mas o enum e `listed_only | fully_enriched | canonized`, e **`fully_enriched` e o estado TERMINAL pre-canonizacao**: por construcao, todo tema pronto para ser canonizado carrega exatamente esse valor, e `canonized` so existe *depois* do ato. O alerta disparava, portanto, sobre precisamente a populacao que ele existia para nao incomodar, e **nunca distinguia um tema maduro de um imaturo**. Medido: **oito ocorrencias consecutivas** num unico projeto, seis pela mesma razao estrutural. Um alerta com taxa de acerto de 100% sobre a populacao pretendida nao e controle: e liturgia — e ensina o operador a reconhecer sem ler, que e o custo real, porque na nona vez um aviso verdadeiro passaria despercebido.
+
+**O sinal novo mede ESTABILIDADE, que e o que o check quer saber.** Emitir `canonization_premature` (severidade `medium`, **nao-bloqueante**) quando **ambas** as condicoes valem:
+
+1. `briefing_version_at_creation == briefing_version_at_last_update` — o tema **nunca foi revisitado** desde que nasceu; e
+2. o carimbo e **recente** (`last_updated_at` a menos de 24h) — foi escrito agora, na mesma sessao.
+
+As duas juntas descrevem o que o check procura: um substrato **escrito na hora e canonizado em seguida**, sem nenhuma passada de amadurecimento. Um tema que atravessou dois ou mais bumps do briefing **estabilizou**, qualquer que seja o `enrichment_status` dele. Mensagem: "Este substrato nasceu nesta sessao e nao passou por nenhuma revisao desde entao; rode `/{topic} enrich` mais uma vez, ou confirme para prosseguir." Prossegue com ack do operador.
+
+**A lista de topicos do parentese tambem estava fora de sincronia.** Ela nomeava harness, system-planes, security, devops, data-vision, compliance e architecture-vision, e **omitia `brand_identity`, `wireframes` e `art_direction`** — que tambem carregam `enrichment_status`. O check acertava esses tres por acidente de implementacao, nao por especificacao. Com o sinal novo a lista deixa de importar: `briefing_version_at_creation`/`_at_last_update` e `last_updated_at` sao campos do **header canonico**, presentes em todo artefato `core/`, entao o check vale uniformemente — inclusive para `empirical_proof`/`freeform`/tribunais/council, que antes nao disparavam por nao terem `enrichment_status`.
 
 ### Passo 2 — Reusar fluxo do briefing-ingest --from-core
 
@@ -88,6 +112,17 @@ Fluxo internal do `briefing-ingest --from-core`:
    - Aprovada, a reescrita acontece **junto** da marcacao do header. **Nao existe estado intermediario** em que header e corpo discordam.
    - Nenhum marcador encontrado: seguir em silencio (o caso comum).
 6. Atualiza `pointed_from_anchors[]` com paths das secoes do briefing
+
+### Passo 2.5 — Exibir o CUSTO da magnitude no preview (v1.89.0+)
+
+O preview passa a mostrar, ao lado da magnitude proposta, **quantas linhas do `core_drift_index` cada escolha produz**. O dado e derivavel do indice corrente (numero de temas canonizados x a escada de versao), e e a informacao que torna a escolha obvia em vez de arbitraria:
+
+```
+Bump proposto: PATCH (0.11.1 -> 0.11.2)   -> core_drift_index: +0 linhas
+Alternativa:   MINOR (0.11.1 -> 0.12.0)   -> core_drift_index: +N linhas (M temas escalam para `high`)
+```
+
+**Por que exibir e nao so recomendar.** A escolha certa e contra-intuitiva — PATCH parece pouco para um ato tao cerimonioso quanto uma canonizacao — e ate a v1.88.0 nenhum documento a orientava, apesar de **toda** canonizacao enfrenta-la. Com o piso de conteudo (v1.89.0+) o numero de linhas caiu muito, mas a escolha continua tendo custo, e mostra-lo e mais barato que explica-lo.
 
 ### Passo 3 — Renomeacao on-canonization (se aplicavel)
 

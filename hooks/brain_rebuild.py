@@ -49,7 +49,7 @@ import sys
 # (nao mais carimbados com a track ativa), node_id de artefato de branch
 # sufixado com `@{branch_slug}`, `canonical_divergences_index` EMITIDO e extras
 # do namespace `core:` projetados no `node_index`.
-SCHEMA_VERSION = "1.8"
+SCHEMA_VERSION = "1.9"
 GENERATOR = "brain-map"
 CANON_DESC_MAX = 120            # canonical_description ≤ 120 chars (passo 4.6)
 MAX_PREVIOUS_PATHS = 5          # previous_paths[] FIFO (passo 4.5)
@@ -265,7 +265,8 @@ CREATE TABLE IF NOT EXISTS edge_empirical_meta (
   briefing_version_current TEXT,
   drift_detected INTEGER,
   drift_magnitude TEXT,
-  drift_severity TEXT
+  drift_severity TEXT,
+  drift_floored_by_content INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS edge_consults_meta (
@@ -359,7 +360,7 @@ CREATE VIEW IF NOT EXISTS v_core_drift AS
   SELECT e.id AS edge_id, e.from_path AS "from", e.source_section AS from_section,
          e.to_path AS "to", e.to_node_id, e.track, e.branch_slug,
          m.briefing_version_current, m.core_artifact_briefing_version_at_last_update,
-         m.drift_magnitude, m.drift_severity
+         m.drift_magnitude, m.drift_severity, m.drift_floored_by_content
   FROM edges e JOIN edge_empirical_meta m ON m.edge_id = e.id
   WHERE e.type = 'empirical_anchor' AND m.drift_detected = 1;
 CREATE VIEW IF NOT EXISTS v_totals AS
@@ -3121,11 +3122,12 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None):
         "SELECT edge_id, \"from\", from_section, \"to\", to_node_id, "
         "track, branch_slug, "
         "briefing_version_current, core_artifact_briefing_version_at_last_update, "
-        "drift_magnitude, drift_severity FROM v_core_drift "
-        "ORDER BY edge_id").fetchall()
+        "drift_magnitude, drift_severity, drift_floored_by_content "
+        "FROM v_core_drift ORDER BY edge_id").fetchall()
     if not cd_rows:
         lines[-1] = "core_drift_index: []"
-    for (eid, frm, fsec, to, tnid, tr, bsl, bvc, cablu, mag, sev) in cd_rows:
+    for (eid, frm, fsec, to, tnid, tr, bsl, bvc, cablu, mag, sev,
+         floored) in cd_rows:
         lines.append(f"  - edge_id: {yaml_scalar(eid)}")
         lines.append(f"    from: {yaml_scalar(frm)}")
         lines.append(f"    from_section: {yaml_scalar(fsec)}")
@@ -3138,6 +3140,10 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None):
                      f"{yaml_scalar(cablu)}")
         lines.append(f"    drift_magnitude: {yaml_scalar(mag)}")
         lines.append(f"    drift_severity: {yaml_scalar(sev)}")
+        # v1.89.0 — marca que o piso de CONTEUDO rebaixou a severidade. Sem
+        # ela, `info` num tema muitos minors atras pareceria erro de calculo.
+        if floored:
+            lines.append("    drift_floored_by_content: true")
         action = ("revisar se o briefing absorveu mudancas do core OU se o core "
                   f"precisa atualizar para {bvc}")
         lines.append(f"    suggested_action: {yaml_scalar(action)}")
@@ -3433,12 +3439,14 @@ def upsert_all(con, files, nodes, edges, cohesive_sets, snapshot, meta,
                 "INSERT OR REPLACE INTO edge_empirical_meta(edge_id,"
                 "core_artifact_briefing_version_at_last_update,"
                 "briefing_version_current,drift_detected,drift_magnitude,"
-                "drift_severity) VALUES(?,?,?,?,?,?)",
+                "drift_severity,drift_floored_by_content) "
+                "VALUES(?,?,?,?,?,?,?)",
                 (e["id"],
                  em.get("core_artifact_briefing_version_at_last_update"),
                  em.get("briefing_version_current"),
                  em.get("drift_detected", 0), em.get("drift_magnitude"),
-                 em.get("drift_severity")))
+                 em.get("drift_severity"),
+                 em.get("drift_floored_by_content")))
         sh = stale_history.get(e["id"])
         if sh:
             cur.execute(
@@ -4145,6 +4153,65 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
     deduped = dedup_edges(list(edges_by_id.values()))
     edges_by_id = {e["id"]: e for e in deduped}
     assign_bidirectional_pairs(edges_by_id)
+
+    # --- v1.89.0: piso de CONTEUDO na severidade de drift ---
+    #
+    # Ate a v1.88.0 a severidade do drift era ARITMETICA PURA DE VERSAO: quantos
+    # minors o briefing andou desde o carimbo do artefato. Nenhum bit de
+    # conteudo entrava na conta — nem se a secao ancorada mudou, nem se o tema
+    # sequer foi tocado.
+    #
+    # O efeito foi medido tres vezes, em experimento controlado, e e brutal: um
+    # unico bump MINOR levou o indice de 86 para 546 linhas, movendo 529 delas
+    # de `medium` para `high`, **sem que um byte de nenhum tema divergisse**. Um
+    # bump PATCH, com os mesmos temas e o mesmo grafo, moveu ZERO linhas. A
+    # variavel isolada: o indice responde ao NUMERO, e a nada mais.
+    #
+    # E dois mecanismos do mesmo plugin pediam coisas opostas. A regra `OWNED`
+    # obriga a bumpar MINOR quando ha secao nova — e se justifica assim: "se a
+    # versao nao avanca quando o corpo muda, o unico detector de drift que
+    # funciona fica cego". O indice respondia a cada bump honesto com uma
+    # escalada em massa. **O projeto disciplinado, que bumpa corretamente, vivia
+    # em `high` permanente; o que nunca bumpa vivia com o indice limpo enquanto
+    # divergia em silencio.** O detector recompensava exatamente o
+    # comportamento que a regra de bump existe para impedir.
+    #
+    # O INSTRUMENTO JA EXISTE e nao custa campo novo: a aresta
+    # `empirical_anchor_reverse` aponta do artefato core/ PARA a secao ancorada
+    # do briefing, e desde a v1.84.0 o status dela distingue `semantic_drift`
+    # (a FATIA ancorada mudou) de `content_changed` (o arquivo mudou fora dela)
+    # de `valid` (nada relevante mudou). E exatamente a pergunta certa: **o
+    # briefing mudou ONDE este artefato aponta?**
+    #
+    # A escada de versao permanece como TETO; isto acrescenta o PISO que
+    # faltava. Degradacao declarada: sem a aresta reversa ou sem linha de base
+    # (primeira rodada pos-upgrade), a severidade de versao prevalece intocada.
+    _rev_by_pair = {}
+    for _e in edges_by_id.values():
+        if _e["type"] == "empirical_anchor_reverse":
+            _rev_by_pair[(_e["from"], _e["to"], _e.get("target_section"))] = _e
+    for _e in edges_by_id.values():
+        meta_emp = _e.get("_empirical_meta")
+        if _e["type"] != "empirical_anchor" or not meta_emp:
+            continue
+        if meta_emp.get("drift_severity") in (None, "info"):
+            continue
+        # a reversa e o espelho: from/to invertidos, mesma secao ancorada
+        rev = _rev_by_pair.get((_e["to"], _e["from"], _e.get("source_section")))
+        if rev is None:
+            continue
+        st, reason = rev.get("status"), rev.get("stale_reason")
+        tem_secao = bool(rev.get("target_section"))
+        if st == "valid":
+            relevante = False          # nada mudou no alvo — nem touch conta
+        elif tem_secao:
+            relevante = (reason == "semantic_drift")
+        else:
+            # ancora de arquivo inteiro: `content_changed` E o sinal disponivel
+            relevante = (reason in ("semantic_drift", "content_changed"))
+        if not relevante:
+            meta_emp["drift_severity"] = "info"
+            meta_emp["drift_floored_by_content"] = 1
 
     # v1.71.0 — incoming_anchors_count POS-DEDUP: era `len(pointed_from_anchors)`
     # cru (pre-dedup), entao podia EXCEDER os edges empirical_anchor realmente
@@ -5095,11 +5162,15 @@ def _self_test_branch_track(scenario):
                            "anchors declarados colapsam em 2 edges):\n"
                            + mixed_node)
 
-        # (4) drift do anchor de branch: compara com o BRANCH-briefing (0.5.0)
+        # (4) drift do anchor de branch: compara com o BRANCH-briefing (0.5.0).
+        #     v1.89.0 — a severidade e pisada por conteudo (a secao ancorada do
+        #     branch-briefing nao mudou depois do artefato); o que este assert
+        #     prova e a FONTE da comparacao, e ela continua sendo o
+        #     branch-briefing e nao o trunk.
         cd_a = _extract_block(idx_a, "core_drift_index")
         if not re.search(r"(?m)^\s*to: core/checkout-experiments/_branch-only-"
                          r"decisions\.md\n(?:.*\n)*?\s*briefing_version_current: "
-                         r"0\.5\.0\n(?:.*\n)*?\s*drift_severity: medium$", cd_a):
+                         r"0\.5\.0\n(?:.*\n)*?\s*drift_severity: info$", cd_a):
             return False, ("(4) drift do anchor de branch nao comparou com a "
                            "versao do branch-briefing (0.5.0 -> medium):\n" + cd_a)
 
@@ -5186,7 +5257,7 @@ def _self_test_branch_track(scenario):
         cd_c = _extract_block(idx_c, "core_drift_index")
         if not re.search(r"(?m)^\s*to: core/checkout-experiments/_branch-only-"
                          r"decisions\.md\n(?:.*\n)*?\s*briefing_version_current: "
-                         r"0\.20\.0\n(?:.*\n)*?\s*drift_severity: high$", cd_c):
+                         r"0\.20\.0\n(?:.*\n)*?\s*drift_severity: info$", cd_c):
             return False, ("(4) sem branch-briefing legivel o drift deveria cair "
                            "na versao do trunk (0.20.0 -> high):\n" + cd_c)
 
@@ -5533,6 +5604,86 @@ def _self_test_target_class_and_waves(scenario):
         return True, "y/z ok"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _self_test_drift_content_floor(scenario):
+    """Grupo (aj) — v1.89.0: o piso de conteudo DISCRIMINA.
+
+    Um piso que so abaixa severidade e indistinguivel de desligar o detector.
+    Este grupo prova as duas direcoes na MESMA fixture, com a mesma distancia de
+    versao (o carimbo do artefato nao muda em nenhum dos dois casos):
+
+      (1) secao ancorada INTACTA + briefing mais novo -> `info` (piso ativo);
+      (2) secao ancorada REESCRITA                    -> severidade de versao
+          preservada (piso NAO se aplica);
+      (3) briefing mudou FORA da secao ancorada       -> `info` (o artefato
+          espelha o que nao mudou).
+
+    O (3) e o caso que separa este piso de um simples "ignore o mtime": exige o
+    `semantic_drift` da v1.84.0, que so existe porque a fatia da secao e
+    comparada em separado do arquivo.
+    """
+    import shutil
+    import tempfile
+    ANCHOR_FILE = "briefing/parts/04-monetization.md"
+    CORE_ART = "core/partner-discovery/_engine-decisions-log.md"
+
+    def _run(mutate):
+        tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-df-")
+        try:
+            dst = os.path.join(tmp, "proj")
+            shutil.copytree(scenario, dst)
+            brain_root = resolve_brain_root(dst)
+            _touch_all(brain_root)
+            # rodada 1: estabelece a linha de base do sha da fatia
+            rebuild(brain_root, apply=True, self_check=False)
+            mutate(brain_root)
+            rebuild(brain_root, apply=True, self_check=False)
+            idx = _read_file(os.path.join(brain_root, "_graph", "index.yaml"))
+            bloco = _extract_block(idx, "core_drift_index")
+            m = re.search(r"(?ms)^\s*to: " + re.escape(CORE_ART)
+                          + r"\n.*?drift_severity: (\w+)", bloco)
+            return (m.group(1) if m else None), bloco
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def _nop(brain_root):
+        pass
+
+    def _muda_secao_ancorada(brain_root):
+        p2 = os.path.join(brain_root, ANCHOR_FILE)
+        txt = _read_file(p2)
+        _write(p2, txt.replace("O slug desta secao e",
+                               "REESCRITO pelo grupo (aj). O slug desta secao e"))
+        os.utime(p2, (2_000_000_000, 2_000_000_000))
+
+    def _muda_fora_da_secao(brain_root):
+        p2 = os.path.join(brain_root, ANCHOR_FILE)
+        txt = _read_file(p2)
+        _write(p2, txt.replace(
+            "Parte do briefing que carrega a ancora canonizada pelo artefato core/.",
+            "Parte do briefing que carrega a ancora canonizada pelo artefato "
+            "core/. Paragrafo acrescentado FORA da secao ancorada."))
+        os.utime(p2, (2_000_000_000, 2_000_000_000))
+
+    sev_intacta, bloco1 = _run(_nop)
+    if sev_intacta != "info":
+        return False, ("(aj) secao ancorada INTACTA deveria pisar em `info` — "
+                       f"obtido `{sev_intacta}`. A escada de versao sozinha "
+                       "escala sem que um byte tenha divergido:\n" + bloco1)
+
+    sev_mudou, bloco2 = _run(_muda_secao_ancorada)
+    if sev_mudou == "info":
+        return False, ("(aj) CONTRAPROVA falhou: a secao ancorada FOI reescrita "
+                       "e o piso silenciou mesmo assim — um piso que so abaixa "
+                       "e indistinguivel de desligar o detector:\n" + bloco2)
+
+    sev_fora, bloco3 = _run(_muda_fora_da_secao)
+    if sev_fora != "info":
+        return False, ("(aj) mudanca FORA da secao ancorada nao deveria "
+                       f"escalar — obtido `{sev_fora}`. O artefato espelha a "
+                       "secao, nao o arquivo:\n" + bloco3)
+    return True, "aj ok"
 
 
 def _self_test_root_agents_md(scenario):
@@ -6330,10 +6481,26 @@ def _self_test():
         ci1 = _extract_block(idx1, "core_index")
         lp1 = _extract_block(idx1, "lens_portal_consultation_index")
 
-        # (a) core_drift_index tem a entrada esperada com drift_severity: medium
-        if "drift_severity: medium" not in cd1:
-            sys.stderr.write("[self-test] FALHA (a) — core_drift_index sem "
-                             "drift_severity medium:\n" + cd1 + "\n")
+        # (a) core_drift_index tem a entrada esperada, com a severidade
+        #     PISADA por conteudo (v1.89.0).
+        #
+        #     Ate a v1.88.0 este assert exigia `medium` — a severidade que a
+        #     aritmetica de versao produz para "1 minor behind". Sob a semantica
+        #     nova ele estaria certificando o defeito: na fixture, a secao do
+        #     briefing que o artefato ancora **nao foi tocada depois dele**, e a
+        #     escada de versao sozinha nao sabe disso. `info` e a resposta
+        #     honesta — a distancia de versao continua reportada em
+        #     `drift_magnitude`; o que deixa de mentir e a severidade.
+        if "drift_severity: info" not in cd1:
+            sys.stderr.write("[self-test] FALHA (a) — a severidade nao foi "
+                             "pisada por conteudo: a secao ancorada nao mudou "
+                             "desde o carimbo e o indice ainda escala:\n"
+                             + cd1 + "\n")
+            return 1
+        if "1 minor behind" not in cd1:
+            sys.stderr.write("[self-test] FALHA (a) — o piso apagou a "
+                             "MAGNITUDE junto com a severidade; a distancia de "
+                             "versao tem de continuar reportada:\n" + cd1 + "\n")
             return 1
         if "core/partner-discovery/_engine-decisions-log.md" not in cd1:
             sys.stderr.write("[self-test] FALHA (a) — core_drift_index nao "
@@ -6433,6 +6600,12 @@ def _self_test():
         ok_tr, msg_tr = _self_test_transitions(scenario)
         if not ok_tr:
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
+            return 1
+
+        # (aj) v1.89.0 — o piso de conteudo na severidade de drift
+        ok_df, msg_df = _self_test_drift_content_floor(scenario)
+        if not ok_df:
+            sys.stderr.write("[self-test] FALHA " + msg_df + "\n")
             return 1
 
         # (ag) v1.85.0 — mapa raiz vivo sem executor

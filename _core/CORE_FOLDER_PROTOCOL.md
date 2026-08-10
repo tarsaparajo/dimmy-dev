@@ -184,6 +184,12 @@ Artefatos `core/` **nao referenciados** pelo Brain ficam fora do grafo — apena
 | `high` | 2+ minor atras OU 30+ dias sem update |
 | `critical` | 1 major atras |
 
+**Piso de conteudo (v1.89.0+) — a tabela acima e o TETO, nao o veredito.** A severidade e rebaixada a `info` quando a secao do briefing que o artefato ancora **nao mudou** desde o carimbo, por mais minors que a versao tenha andado. O sinal nao custa campo novo: a aresta `empirical_anchor_reverse` aponta do artefato para a secao ancorada, e desde a v1.84.0 o status dela distingue `semantic_drift` (a fatia ancorada mudou) de `content_changed` (o arquivo mudou fora dela) de `valid`. A pergunta que a severidade passa a responder e a certa: **o briefing mudou ONDE este artefato aponta?**
+
+A `drift_magnitude` **nao** e apagada — a distancia de versao continua reportada, e e ela que diz quanto o carimbo envelheceu. O que deixa de mentir e a severidade.
+
+**Degradacao declarada:** sem a aresta reversa, ou sem linha de base de conteudo (primeira rodada apos um upgrade que recriou o `.db`), a severidade de versao prevalece intocada — o piso exige evidencia, e ausencia de evidencia nao e evidencia de ausencia.
+
 Override por projeto via `{slug}-brain/metadata.yaml#core_drift_thresholds` (opcional — chave inteira ausente = defaults).
 
 **`stamp_desync_hours` (v1.85.0+)** vive no mesmo bloco e **nao e eixo de versao**: e a distancia admitida entre o carimbo do header e o mtime do arquivo antes de suspeitar de escrita fora do hook (default 48). Carimbo ilegivel nao dispara nada — nao-medido nao e dessincronizado.
