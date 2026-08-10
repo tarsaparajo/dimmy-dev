@@ -298,7 +298,13 @@ Comparar a spec contra `sdd/substrate.md` (o contrato-de-transferencia macro->SD
 1. **Substrate defasado.** Via `_graph`, verificar os edges `derived_from` do substrate para as lentes que ele consolida. Se algum esta `stale` (a lente mudou apos o substrate ter sido gerado), a spec corre sobre um mapa potencialmente desatualizado. Severidade: `high` (auditavel); `critical` se a lente stale e uma fronteira de contrato (Lente 12) que a spec ancora.
 2. **Referencia fora do substrate.** Se a spec referencia subsistema/contrato/ownership que nao consta na matriz do substrate, registrar achado — sinal de que o substrate precisa regeneracao ou de que a spec extrapola o recorte consolidado. Severidade: `high`.
 
-#### 5.10 dod_completeness_gap (v1.51.0+)
+#### 5.10 dod_completeness_gap (v1.51.0+; populacao DEFINIDA em v1.93.0+)
+
+> **v1.93.0 — o finding passa a ter populacao real.** Ate aqui o DoD era **prosa**, e este finding media completude contra algo que o schema nao definia. Com `definition_of_done[]` estruturado (`slice-spec-schema` §6.5), tres verificacoes viram comparacao de campo:
+> - item **sem `owner`** — divida atribuida a endereco vazio (mesma regua da regra 28 do task-schema);
+> - item **sem `verifiable_at`** — implicitamente cobrado na implementacao, inclusive quando so e decidivel no merge ou no release;
+> - item `qa_verifiable: true` **sem ancora `#dod-{id}` resolvivel** — o `qa-report` conta `dod_items_covered` sobre ele, e a aresta nao existe no grafo.
+
 Verificar que o DoD (derivado — `schemas/sdd/task-schema.md#definition-of-done-derivado`; a slice-spec **nao tem** secao de DoD, e a §12 dela e Frontend Profile) cobre as ativacoes condicionais aplicaveis a fatia, cruzando contra as lentes ativadas e as flags declaradas:
 - Fatia com `evaluation_required: true` (ancora Lente 21) mas DoD sem criterio de passagem de eval = achado.
 - Fatia com `devops_required: true` mas DoD sem o ladder de verificacao devops = achado.

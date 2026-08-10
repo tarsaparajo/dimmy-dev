@@ -260,6 +260,22 @@ Quando a task materializa **conteudo escrito** que a cadeia on-page NAO cobre �
 - **Sem emoji por padrão (v1.64.0+, net universal, sobreponível pela marca):** conteúdo Nível 3 (product-facing, de qualquer cadeia autora) que contenha emoji = **finding `content_fidelity_gap / emoji_in_product_content`** (severidade `high`; exige ack). Diferente do travessão (proibição absoluta), o emoji é **default-off com override de marca:** quando `core/product-defense/` (voz/léxico) ou o brand book sancionam emoji explicitamente como escolha de voz, o finding **NÃO** dispara no escopo sancionado. Antes de emitir, o reviewer confirma a ausência de sanção no product-defense/brand; sanção presente = não é achado.
 - **Fronteira:** `content_fidelity_gap` cobre a AUTORIA do texto que a cadeia on-page nao alcanca; a copy on-page (element keys "texto final") fica no `art_direction_fidelity_gap` §3; a mecanica de guardrails/limites do agente fica no `harness_fidelity_gap` §3.5; a **estrutura/execucao** de goldens/rubricas/simuladores e do `impl-eval-executor` + `agent-evaluation-protocol` (aqui so a fidelidade do TEXTO F2); a **mecanica** do contrato de API fica no `contract_fidelity_gap` §3.10 (aqui so a redacao F3); ONDE a string vive (externalizada ou hardcoded) fica no §3.14; a IDENTIDADE da stack fica no §3.15. A verificacao usa `skills/content-writing-protocol/SKILL.md` como referencia.
 
+### 3.13-bis. Paridade de locale e a guarda MONOLINGUE (v1.93.0+)
+
+O dado esta declarado em **oito schemas** desde sempre — `metadata.yaml#product_locales.primary` e `supported[]` — e nenhuma verificacao o comparava com o que a implementacao de fato cobre.
+
+**Duas verificacoes, e a segunda e a que engana.**
+
+1. **Paridade simples:** toda chave presente em `primary` existe nos demais `supported[]`? Chave faltando num locale nao e traducao pendente — e **string ausente em runtime** para o usuario daquele locale. Finding `locale_parity_gap` (severidade `high`).
+
+2. **Guarda monolingue com escopo multi-locale** — subtipo de `content_fidelity_gap`. Uma guarda que **itera sobre todos os locales** e aplica dentro do laco um criterio de **uma unica lingua** (um regex de palavras em portugues, uma lista de termos proibidos so em ingles, uma normalizacao com acentuacao especifica). O laco **aparenta** cobertura total; o criterio cobre **um**.
+
+   O numero e o argumento: um laco sobre **13 locales** com um regex numa lingua deixa **12 desguardados vestidos de cobertos** — e o relatorio conta 13 verificacoes executadas. **Este e o caso em que o instrumento reporta cobertura maxima exatamente onde a cobertura e minima**, e nenhuma contagem revela o problema, porque a contagem esta certa.
+
+   Sinais de leitura: literal de lingua unica dentro de laco sobre `supported[]`; regex com acentuacao/diacriticos especificos de um locale aplicado a todos; lista de termos declarada uma vez e reusada por locale.
+
+   Finding `content_fidelity_gap` subtipo **`monolingual_guard_in_multilocale_scope`**, severidade `high`. **A cura nao e sempre traduzir a guarda:** pode ser declarar explicitamente que a guarda vale so para `primary` e **tirar o laco** — o dano esta na afirmacao de cobertura, nao na guarda em si.
+
 ### 3.14. Verificar externalizacao i18n (v1.53.0+)
 
 Quando `metadata.yaml#product_locales` sinaliza multi-locale hoje (`len(supported) > 1`) OU expansao planejada (`expansion_strategy == i18n_via_branches`), verificar que toda string voltada ao usuario esta **referenciada por chave de i18n** (com token no arquivo do locale primario), nunca concatenada/hardcoded no codigo. No-op para projetos single-locale-para-sempre; logs e mensagens tecnicas em ingles (nao voltadas ao usuario) sao isentos.
@@ -346,6 +362,30 @@ Cinco verificacoes sobre o task file, todas comparacoes de campo:
 - `dod_evidence[]` com `attestation_kind: human_ack` e `seals_obligation: true` sem `obligation.owner` -> `attestation_obligation_unowned` (`high`). Um `human_ack` tem dois usos que pareciam um so: o item **inerentemente** de julgamento humano (nada e devido) e o que **seria mecanizavel** e cujo verificador ainda nao existe — este segundo e uma promessa, e **divida atribuida a endereco vazio e divida sem dono com aparencia de divida atribuida** (mesma regua da regra 28).
 
 E ler `deviations[]` como **primeira classe**: desvio e **presente com medicao** (*"foi feito diferente, eis o numero"*), distinto de `deferred_work[]`, que e **futuro com gatilho**. Desvio com `contract_pinned: true` **nao** e desvio legitimo — dobra no `*_fidelity_gap` correspondente, pela mesma regua do DEFER (§3.19).
+
+### 3.23. Fidelidade do TESTE a proposicao que ele afirma (v1.93.0+)
+
+As vinte categorias anteriores assumem, todas, que **"o teste esta verde" significa alguma coisa**. Esta e a que protege as outras vinte.
+
+`test_fidelity_gap` — o teste **passa** e **nao verifica** a proposicao do proprio titulo. Nao e teste quebrado (ele passa) nem cobertura ausente (ele existe): e um teste que afirma uma coisa e mede outra, e o titulo e o unico lugar onde a intencao aparece. **Sete instancias medidas em duas fatias, todas invisiveis sem injecao.**
+
+Tres heuristicas, aplicaveis por leitura:
+
+| # | Sinal | Exemplo da forma |
+|---|---|---|
+| 1 | **asserção mais ESTREITA que o titulo** | titulo diz *"rejeita entrada invalida"*; a asserção confere apenas que **nao lancou excecao** |
+| 2 | **variavel sob teste != objeto da proposicao** | titulo fala do valor **retornado**; a asserção mede o **argumento** que o teste passou |
+| 3 | **asserção sobre valor que o PROPRIO teste construiu** | o teste monta o objeto e depois verifica que o objeto tem os campos que ele mesmo pos |
+
+A terceira e a mais comum e a mais convincente: ela testa o **construtor do teste**, nao o sistema. Reportar com a linha do titulo **e** a linha da asserção, lado a lado — a divergencia entre as duas **e** o achado, e mostrar so uma delas nao demonstra nada.
+
+### 3.24. Asserção que nao pode falhar (v1.93.0+)
+
+`unfalsifiable_assertion` — a asserção e verdadeira **por construcao**: `expect(true)`, `typeof x === 'string'` sobre um literal, `toBeDefined()` sobre valor recem-atribuido, comparacao de um valor consigo mesmo.
+
+**O agravante e o que a torna dificil de ver:** ela costuma vir **sob um comentario que afirma ser a guarda** (*"garante que o payload chega completo"*). O leitor le o comentario, ve uma asserção logo abaixo, e para. A guarda anunciada nunca existiu — e o comentario e o que impede que alguem perceba.
+
+Distincao de `test_fidelity_gap`: ali o teste **poderia** falhar e mede a coisa errada; aqui ele **nao pode** falhar de jeito nenhum. Os dois passam sempre; so o segundo passa **necessariamente**.
 
 ### 3. Verificar em multiplos niveis
 

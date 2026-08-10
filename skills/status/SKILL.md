@@ -97,6 +97,12 @@ O usuario quer ver o estado atual do projeto na pipeline do Dimmy Dev.
 
    Exibir contagem + os **mais antigos** primeiro. Um item que envelhece sem dono e o caso que o agregador existe para tornar visivel.
 
+7.3. **Premissas expiradas — consultivo (v1.93.0+).** Um achado devolvido a uma fase upstream carrega `suggested_actions[].owner_phase`: a fase que deveria absorve-lo. **Ninguem lia esse campo de volta.** Quando a fase-dona **executa** depois da devolucao — a onda foi remodelada, o gate reabriu, o briefing bumpou —, o achado passa a estar num de dois estados, e **nada os distingue**: ou ele foi absorvido em silencio (e continua marcado como aberto, inflando a divida), ou ele **atravessou** a execucao da propria fase que deveria resolve-lo (e a devolucao falhou, sem que nada avisasse).
+
+    Exibir, **consultivo e nunca bloqueante**: *"N achados devolvidos cuja fase-dona ja executou desde a devolucao"*, com o achado, a fase e a data de execucao. **A pergunta que o item faz e ao operador, nao ao mecanismo** — so ele sabe qual dos dois estados e o caso.
+
+    Compoe com `finding_unabsorbed` (v1.81.0), que cobre o lado **estatico** (o achado continua aberto no relatorio); este cobre o lado **temporal** (a janela de absorcao ja passou). Um achado pode estar em ambos, e ai a leitura muda: nao e "ainda nao absorveram", e "ja tiveram a chance".
+
 7.0.5. **Estado v1.9.0+ do projeto (single-repo + committer canonico + AGENTS.md vivo; CLAUDE.md e symlink) — v1.9.1+:**
 
 Coletar e exibir:

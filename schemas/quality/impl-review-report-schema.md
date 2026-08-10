@@ -101,6 +101,29 @@ reviews:
                                       #       pela spec/task e NAO executado pelo revisor (ver regra 8).
                                       #     verification_result_mismatch — o revisor EXECUTOU e o
                                       #       resultado diverge do declarado.
+                                      #     content_fidelity_gap subtipo `monolingual_guard_in_multilocale_scope`
+                                      #       (v1.93.0) — guarda que ITERA sobre todos os locales e
+                                      #       aplica dentro do laco um criterio de UMA lingua. O laco
+                                      #       aparenta cobertura total; o criterio cobre um. Medido:
+                                      #       laco sobre 13 locales com regex numa lingua = 12
+                                      #       desguardados VESTIDOS DE COBERTOS — e a contagem de
+                                      #       verificacoes executadas esta CERTA, o que impede que
+                                      #       qualquer numero revele o problema.
+                                      #     locale_parity_gap (v1.93.0) — chave presente no `primary` e
+                                      #       ausente num `supported[]`: nao e traducao pendente, e
+                                      #       string ausente em runtime para aquele usuario.
+                                      #     --- v1.93.0 ---
+                                      #     test_fidelity_gap — o teste passa e NAO verifica a
+                                      #       proposicao do proprio titulo. Tres heuristicas:
+                                      #       (1) asserção mais ESTREITA que o titulo;
+                                      #       (2) a variavel sob teste != o objeto da proposicao;
+                                      #       (3) asserção sobre valor que o PROPRIO teste construiu.
+                                      #       E a categoria que protege as outras vinte: todas elas
+                                      #       assumem que "o teste esta verde" significa alguma coisa.
+                                      #     unfalsifiable_assertion — asserção que NAO PODE falhar
+                                      #       (`expect(true)`, `typeof x === 'string'` sobre literal,
+                                      #       `toBeDefined()` sobre valor recem-construido). Agravante:
+                                      #       costuma vir sob comentario que AFIRMA ser a guarda.
                                       #     attestation_obligation_unowned — `human_ack` que SELA
                                       #       obrigacao (`seals_obligation: true`) sem `obligation.owner`.
                                       #     local_adr_unverified — ADR local com `verification_command`

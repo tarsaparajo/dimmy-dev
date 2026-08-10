@@ -81,8 +81,16 @@ snapshot:
 
 test_plan:
   derived_from:
-    - kind: scenario | invariant | slo | dod
-      ref: "<path-ancora>"   # ex.: "sdd/deliveries/checkout/slice-spec.md#scenario-bdd-03"; kind=dod -> "...slice-spec.md#dod-{id}"
+    - kind: scenario | invariant | slo | dod | acceptance_criterion
+      ref: "<path-ancora>"   # ex.: "sdd/deliveries/checkout/slice-spec.md#scenario-bdd-03"; kind=dod -> "...slice-spec.md#dod-{id}";
+                             #      kind=acceptance_criterion -> "...slice-spec.md#ac-{id}"
+      # v1.93.0 — `acceptance_criterion` era a origem de test case que o schema
+      # NAO sabia nomear. Medido: **33% dos casos de um ciclo** derivavam de um
+      # criterio de aceitacao, e todos entravam como `scenario` ou `dod` — a
+      # origem mais proxima que o enum admitia. A consequencia nao e de rotulo:
+      # o criterio de aceitacao e a UNICA fonte que a spec declara como condicao
+      # de ENTREGA, e a falha dele era **inexprimivel** — reportada como falha de
+      # cenario, ela some do computo de aceitacao e aparece no de comportamento.
   total_test_cases: integer
   automated: integer
   manual: integer
@@ -103,11 +111,62 @@ coverage:
   slos_total: integer
   dod_items_covered: integer     # (v1.57.0+) itens de DoD qa_verifiable cobertos por test case
   dod_items_total: integer       # (v1.57.0+) itens de DoD qa_verifiable no test_plan
+  acceptance_criteria_covered: integer   # (v1.93.0+) criterios de aceitacao cobertos por test case
+  acceptance_criteria_total: integer     # (v1.93.0+) criterios `qa_verifiable` da(s) spec(s) em escopo
+                                 #   Sem estes dois, o relatorio afirmava cobertura de comportamento
+                                 #   e ficava MUDO sobre a cobertura da condicao de entrega.
+
+# --- Determinismo do lado deterministico (v1.93.0+) ------------------------
+# O plugin cobra determinismo do lado ESTOCASTICO com rigor (goldens, judges,
+# limiares) e assumia o lado deterministico como resolvido. Nao e: a suite
+# deterministica falha de forma nao-deterministica por isolamento incompleto,
+# fixture compartilhado e ordem de execucao — e o resultado agregado nao
+# distingue "passou" de "passou nesta ordem".
+#
+# Medido na MESMA arvore, sem uma linha de codigo diferente: **510/510 verdes**
+# numa execucao e **509 verdes + 1 vermelho** noutra. A variavel era a
+# concorrencia, e nada no relatorio permitia sequer formular a pergunta.
+execution:
+  order_independent: true | false | unknown
+                                 # a suite foi provada independente de ordem? `unknown` e
+                                 #   resposta honesta e informativa; `true` sem prova e a
+                                 #   afirmacao que este campo existe para impedir
+  order_independence_evidence: string | null
+                                 # como foi provado (semente de ordem aleatoria, duas ordens
+                                 #   distintas com o mesmo resultado, flag do runner)
+  exclusive: true | false        # (v1.93.0+) esta rodada exigiu execucao EXCLUSIVA?
+                                 #   Injecao de defeito e concorrencia sao **incompativeis por
+                                 #   construcao**: enquanto uma mutacao esta aplicada, qualquer
+                                 #   outro processo que leia a arvore ve o estado mutado. Uma
+                                 #   rodada com injecao que nao declara exclusividade produz
+                                 #   vermelhos que ninguem consegue reproduzir.
+  concurrency: string | null     # o nivel usado, literal (ex.: "4 workers", "serial")
+  platform: string | null        # (v1.93.0+) a plataforma onde a rodada correu, LITERAL
+                                 #   (ex.: "darwin/BSD userland", "linux/GNU coreutils").
+                                 #   Ferramentas homonimas divergem: `grep -P` existe no GNU e
+                                 #   NAO no BSD; `sed -i` toma argumento diferente. Um comando
+                                 #   que "nao encontrou nada" por incompatibilidade de userland
+                                 #   e indistinguivel de um que nao encontrou nada porque nao ha.
+
+# --- Casos aprovados persistidos (v1.93.0+) --------------------------------
+# `regressions[].previous_run_id` existia desde a v1.58.0 e era **incomputavel**:
+# nada guardava QUAIS casos passaram em cada rodada. Para preenche-lo, o agente
+# tinha de FABRICAR historico — declarar que uma rodada anterior cobria um caso
+# sem nenhum registro que o sustentasse. Um campo cuja unica forma de
+# preenchimento e a invencao e pior que um campo ausente.
+test_cases:                      # TODOS os casos da rodada, nao so as falhas
+  - id: "tc-<seq>"
+    derived_from: "scenario-<id> | invariant-<id> | slo-<id> | dod-<id> | ac-<id>"
+    outcome: passed | failed | blocked | skipped
+    skipped_reason: string | null  # skip sem razao e verde disfarcado (mesma regra da v1.75.0)
 
 failures:
   - test_case_id: "tc-<seq>"
     type: e2e | integration | contract | visual | accessibility | performance | manual
-    derived_from: "scenario-<id> | invariant-<id> | slo-<id> | dod-<id>"
+    derived_from: "scenario-<id> | invariant-<id> | slo-<id> | dod-<id> | ac-<id>"
+                                 # `ac-<id>` (v1.93.0+) — sem ele, a falha de um criterio
+                                 #   de ACEITACAO tinha de ser reportada como falha de
+                                 #   cenario, e sumia do computo que decide a entrega.
     severity: critical | high | medium | low
     summary: <string curto>
     reproduction_steps: <string ou path>
@@ -135,7 +194,7 @@ next_steps:                        # sugeridos pelo skill para o usuario
 
 consumers: []                      # back-link reverso pelo /brain-map (nao escrever a mao)
 sources:                           # back-link forward (specs/cenarios cobertos por este run)
-  - kind: scenario | invariant | slo | dod
+  - kind: scenario | invariant | slo | dod | acceptance_criterion
     path: "<path-ancora>"
 ---
 ```
@@ -161,6 +220,15 @@ Apos o YAML, corpo livre com:
 4. **Sem mutacao de spec:** o relatorio nao altera spec. Bugs viram entrada em `bug-log.md` (consumido por `/fix`).
 5. **EdgeType derivado:** quando `failure.derived_from` aponta `scenario-<id>`, edge gerado e do tipo `tested_by` reverso (a spec passa a ter este `qa-report` como `consumer`).
 6. **Reverse link:** apos gravar, skill `/qa` invoca `/brain-map reverse-link-only --target reviews/qa/<run-id>.md` (e `--target reviews/branches/{slug}/qa/<run-id>.md` em branch).
+
+7. **`acceptance_criterion` e origem de primeira classe (v1.93.0+).** O enum de `derived_from` cobria cenario, invariante, SLO e item de DoD — **e nao cobria o criterio de aceitacao**, que e a **unica** fonte que a spec declara como **condicao de entrega**. Medido: **33% dos casos de um ciclo** derivavam de um criterio de aceitacao, e todos entravam como `scenario` ou `dod` (a origem mais proxima que o enum admitia). O dano nao e de rotulo: **a falha de um criterio de aceitacao era inexprimivel** — reportada como falha de cenario, ela some do computo que decide a entrega e aparece no de comportamento, e o relatorio fica afirmando cobertura de comportamento enquanto silencia sobre a condicao de entrega. Entram `ac-<id>` no `derived_from` de `failures[]` e o par `acceptance_criteria_covered`/`_total` no `coverage`; o `qa-orchestrator` espelha o mesmo vocabulario ao planejar.
+
+8. **`test_cases[]` — o historico que `previous_run_id` exigia e ninguem guardava (v1.93.0+).** `regressions[].previous_run_id` existe desde a v1.58.0 e era **incomputavel**: o relatorio persistia **so as falhas**, entao nada registrava quais casos **passaram** em cada rodada. Para preencher o campo, o agente tinha de **fabricar historico** — afirmar que uma rodada anterior cobria determinado caso sem nenhum registro que o sustentasse. **Um campo cuja unica forma de preenchimento e a invencao e pior que um campo ausente**, porque parece lastro. Persistir **todos** os casos com o desfecho de cada um torna `previous_run_id` derivavel por consulta, e torna a regressao um **fato conferivel** em vez de uma alegacao.
+
+9. **Determinismo do lado DETERMINISTICO (v1.93.0+).** O plugin cobra determinismo do lado estocastico com rigor — goldens, judges, limiares — e assumia o deterministico como resolvido. **Nao e.** Medido na **mesma arvore**, sem uma linha de codigo diferente: **510/510 verdes** numa execucao e **509 verdes + 1 vermelho** noutra; a variavel era a concorrencia, e **nada no relatorio permitia sequer formular a pergunta**. `execution.order_independent` admite `unknown` como resposta **honesta e informativa** — o que o campo existe para impedir e o `true` sem prova. E `execution.exclusive` nomeia uma incompatibilidade **de construcao**: enquanto uma mutacao de injecao esta aplicada, qualquer processo concorrente que leia a arvore ve o estado mutado — uma rodada com injecao que nao declara exclusividade produz **vermelhos que ninguem consegue reproduzir**.
+
+10. **A plataforma entra no relatorio (v1.93.0+).** `execution.platform` e literal (`darwin/BSD userland`, `linux/GNU coreutils`) porque **ferramentas homonimas divergem**: `grep -P` existe no GNU e **nao** no BSD, `sed -i` toma argumento diferente, e um comando que "nao encontrou nada" por incompatibilidade de userland e **indistinguivel** de um que nao encontrou nada porque de fato nao ha. Sem a plataforma declarada, o zero mais tranquilizador do relatorio pode ser o mais vazio.
+
 
 ---
 

@@ -182,6 +182,40 @@ non_goals:
     rationale: string             # por que nao esta nesta fatia
 ```
 
+### 6.5. Definition of Done ESTRUTURADO (v1.93.0+)
+
+O DoD era **prosa derivada das lentes** — e ao mesmo tempo o `qa-report-schema` contava `dod_items_covered`/`dod_items_total` (desde a v1.57.0) e citava ancoras `#dod-{id}`. **Nada produzia nem os ids nem a estrutura que esses contadores pressupunham.** O contador existia sobre uma populacao que o schema nao definia, e a ancora era promessa nao resolvivel — a forma mais silenciosa de rastreabilidade quebrada, porque o autor que a tenta descobre que nao funciona e **desiste de escreve-la**: a aresta nunca chega ao grafo, e nada acusa a ausencia.
+
+```yaml
+definition_of_done:
+  - id: "DOD-{n}"               # id de bloco — indexado pelo motor como ancora `#dod-{id}`
+    statement: string           # o item, literal
+    source_lens: string | null  # a lente que o exige (ex.: "lens-08-tests"); null = universal
+    qa_verifiable: true | false # o `/qa` consegue decidi-lo?
+      # `false` NAO e desculpa: e roteamento. Um item que o QA nao decide precisa
+      # de outro dono, e `verifiable_at` diz qual.
+    verifiable_at: implementation | merge | release | attestation
+      # implementation: decidivel na task (teste/comando)
+      # merge:          decidivel no PR (gate de CI, revisao)
+      # release:        so decidivel no ambiente de release
+      # attestation:    julgamento humano registrado — ver `dod_evidence[].seals_obligation`
+      #                 no task-schema (v1.92.0): se o item SERIA mecanizavel, a
+      #                 atestacao e substituto TEMPORARIO e sela uma obrigacao.
+    owner: string               # quem decide o item — nunca "a equipe" (regra 28 do task-schema:
+                                #   endereco vazio e divida sem dono com aparencia de atribuida)
+```
+
+**Por que `verifiable_at` e o campo que muda o comportamento.** Sem ele, todo item de DoD e implicitamente cobrado **na implementacao**, e os que so podem ser decididos no merge ou no release se tornam **impossiveis de fechar honestamente**. O desfecho previsivel e o item ser marcado como atendido de um jeito que tecnicamente passa e nao significa nada — o mesmo verde vazio que o veredito `premise_refuted` (v1.92.0) existe para evitar. Declarar o momento **move** o item para quem consegue decidi-lo, em vez de forca-lo num portao que nao o alcanca.
+
+**Consumidores (os quatro, na mesma release — item sem leitor nao entra):**
+
+| Consumidor | O que faz com o bloco |
+|---|---|
+| `/implement` (passo 8) | so cobra na task os itens com `verifiable_at: implementation`; os demais viram registro, nao portao |
+| `spec-reviewer` | `dod_completeness_gap` passa a ter **populacao definida**: item sem `owner`, sem `verifiable_at`, ou `qa_verifiable: true` sem ancora resolvivel |
+| `qa-orchestrator` | planeja test case por item `qa_verifiable: true` — a origem `kind: dod` deixa de ser aproximacao |
+| `qa-report` | `dod_items_covered`/`_total` passam a contar **uma populacao real**, e nao uma inferida da prosa |
+
 ### 7. Criterios de Aceitacao
 
 ```yaml
@@ -286,8 +320,16 @@ mock_outline:
 devops_outline:
   target_domains:                       # subset dos 12 DevOps Delivery Domains (domain_id canonicos)
     - string                            # ex: iac-provisioning-drift, ci-quality-gates, cd-gitops-progressive-delivery
-  artifact_kinds:                       # subset de [iac_module, ci_workflow, cd_config, environment_config, container_build, runbook, dev_tooling]
+  artifact_kinds:                       # subset de [iac_module, ci_workflow, cd_config, environment_config, container_build, runbook, dev_tooling, falsification_harness]
     - string
+  # `falsification_harness` (v1.93.0+) — o arnes que PROVA que a verificacao
+  #   detecta: canarios, mutacoes plantadas, casos-sentinela. Ele era citado
+  #   como autoridade — "o canario garante que isto seria pego" — **quatro
+  #   vezes** num unico ciclo, e **nao tinha runner nenhum**: nada o executava,
+  #   nada verificava se ele proprio continuava valido. Um canario que ninguem
+  #   roda e um canario morto na gaiola, e ele e citado exatamente quando se
+  #   quer confianca. Sendo `artifact_kind`, ele passa a exigir do `impl-devops`
+  #   o mesmo que qualquer artefato de entrega: **runner declarado**.
   platform_archetype: cloud_primitives | managed_paas | hybrid | container_platform
   environments_in_scope:                # subset de [dev, staging, prod, ephemeral]
     - string

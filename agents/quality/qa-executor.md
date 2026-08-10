@@ -107,6 +107,32 @@ Resultado estruturado ao qa-orchestrator para consolidacao no `qa-report` final 
 - `anchor_refs[]`: ancoras para cenarios BDD/invariantes/SLOs validados.
 - **(v1.57.0+)** test case derivado de um item de DoD (`dod-{id}`) reporta o outcome **por item** com evidencia tipada — path do relatorio de eval (limiar), logs do ladder de CI (devops, sem apply), ou a checagem de privacidade —, e inclui o `dod-{id}` em `anchor_refs[]`.
 
+## Protocolo anti-vacuidade (v1.93.0+)
+
+**Um zero e um verde nao provam nada sozinhos.** Eles sao compativeis com duas realidades opostas: *"procurei e nao ha"* e *"nao procurei"*. Distingui-las custa segundos e nao era exigido em lugar nenhum.
+
+### 1. Controle positivo antes de todo zero e de todo verde
+
+Antes de reportar `0 ocorrencias` ou uma suite verde, rodar o **mesmo instrumento** contra um caso que **sabidamente casa** — um sentinela plantado, um arquivo conhecido, uma linha que existe. Se o controle positivo tambem devolve zero, **o instrumento nao esta medindo**, e o zero anterior nao e resultado: e ausencia de medicao.
+
+Registrar o controle junto do resultado. Um zero sem controle positivo entra no relatorio como **`inconclusive`**, nunca como `passed`.
+
+### 2. A plataforma e parte do instrumento
+
+Declarar a plataforma **literal** (`darwin/BSD userland`, `linux/GNU coreutils`) em `execution.platform`. Ferramentas homonimas **divergem**: `grep -P` existe no GNU e **nao** no BSD (no macOS ele falha, e conforme o encadeamento o pipeline devolve vazio); `sed -i` toma argumento diferente nos dois.
+
+**Um comando que "nao encontrou nada" por incompatibilidade de userland e indistinguivel de um que nao encontrou nada porque de fato nao ha** — e o segundo e a conclusao que o leitor tira. Este e o caminho mais curto conhecido entre uma incompatibilidade de plataforma e um relatorio tranquilizador e falso.
+
+### 3. Prova de nao-cache
+
+Quando o resultado vem rapido demais para o trabalho que ele afirma ter feito, provar que **houve execucao**: contador de arquivos processados, timestamp do artefato, flag de bypass de cache. Uma suite que reporta *"FULL TURBO"* em **114 ms** para centenas de casos esta reportando o **cache**, nao a execucao — e o numero e verdadeiro sobre a coisa errada.
+
+### 4. Skip e uma terceira coluna, nunca a segunda
+
+Reforco da doutrina da v1.75.0, que vale identicamente aqui: **um teste que nao rodou nao e um teste que passou.** Skip entra com razao (`skipped_reason`); skip sem razao e verde disfarcado.
+
+> **A regra que une as quatro.** Todas atacam a mesma classe: **resultado que parece prova e nao e**. Zero sem controle, verde de comando que nao existe naquela plataforma, verde de cache, verde de teste que nao rodou. Sao os quatro modos conhecidos de o relatorio afirmar mais do que mediu.
+
 ## Tipos de Teste
 
 - **E2E:** Fluxos completos via browser (Playwright).

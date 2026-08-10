@@ -442,7 +442,7 @@ task:
   devops_task_details:            # null quando devops_required: false
     target_domains:               # subset dos 12 DevOps Delivery Domains (domain_id canonicos)
       - string
-    artifact_kinds:               # subset de [iac_module, ci_workflow, cd_config, environment_config, container_build, runbook, dev_tooling]
+    artifact_kinds:               # subset de [iac_module, ci_workflow, cd_config, environment_config, container_build, runbook, dev_tooling, falsification_harness]
       - string
     platform_archetype: cloud_primitives | managed_paas | hybrid | container_platform
     environments_in_scope:        # subset de [dev, staging, prod, ephemeral]

@@ -119,6 +119,16 @@ Avaliar as **9 dimensoes de prontidao de producao** (a 3a e graph-gated, v1.70.0
 
 8. Skill e read-only — nao modifica `metadata.yaml`. Apenas reporta. Decisao de prosseguir e do operador.
 
+## Premissas expiradas (consultivo, v1.93.0+)
+
+Um achado devolvido a uma fase upstream carrega `suggested_actions[].owner_phase`: a fase que deveria absorve-lo. **Ninguem lia esse campo de volta.**
+
+Quando a fase-dona **executa** depois da devolucao — a onda foi remodelada, o gate reabriu, o briefing bumpou —, o achado passa a estar num de dois estados, e **nada os distingue**: ou foi absorvido em silencio (e continua marcado como aberto, inflando a divida), ou **atravessou** a execucao da propria fase que deveria resolve-lo (e a devolucao falhou, sem que nada avisasse).
+
+Exibir, **consultivo e nunca bloqueante**: *"N achados devolvidos cuja fase-dona ja executou desde a devolucao"*, com o achado, a fase e a data de execucao. **A pergunta e ao operador, nao ao mecanismo** — so ele sabe qual dos dois estados e o caso.
+
+Compoe com `finding_unabsorbed` (v1.81.0), que cobre o lado **estatico** (o achado continua aberto no relatorio); este cobre o lado **temporal** (a janela de absorcao ja passou). Um achado pode estar em ambos, e ai a leitura muda: nao e *"ainda nao absorveram"*, e *"ja tiveram a chance"*.
+
 ## Notas
 
 - `/readiness` nao executa transicao — apenas avalia. Bloqueios canonicos (`gate-arch`, `gate-stack`) permanecem nas skills `/model`, `/dag`, `/phase2`.

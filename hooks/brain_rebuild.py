@@ -972,7 +972,8 @@ def zero_extraction_keys(fm_text, fm):
     # Familias aninhadas: anchor_refs.<familia> e spec_anchors.<kind>.
     for parent, children, bucket in (
             ("anchor_refs", ANCHOR_REF_FAMILIES, fm.get("anchor_refs") or {}),
-            ("spec_anchors", ("invariants", "slos", "bdd_scenarios"),
+            ("spec_anchors", ("invariants", "slos", "bdd_scenarios",
+                              "definition_of_done", "acceptance_criteria"),
              fm.get("spec_anchors") or {})):
         parent_lines = _block_lines(fm_text, parent)
         if not any(ln.strip() and not ln.strip().startswith("#")
@@ -1081,7 +1082,12 @@ def parse_frontmatter(fm_text):
         refs = _nested_list_of_maps(fm_text, "anchor_refs", family)
         if refs:
             fm["anchor_refs"][family] = refs
-    for kind in ("invariants", "slos", "bdd_scenarios"):
+    # v1.93.0 — `definition_of_done` e `acceptance_criteria` entram no mesmo
+    # mecanismo de ids-de-bloco dos cenarios/invariantes/SLOs. Sao as duas
+    # familias que o `qa-report` ja contava (`dod_items_covered`,
+    # `acceptance_criteria_covered`) sem que nada as tornasse ancoraveis.
+    for kind in ("invariants", "slos", "bdd_scenarios",
+                 "definition_of_done", "acceptance_criteria"):
         ids = _nested_list(fm_text, "spec_anchors", kind)
         if ids:
             fm["spec_anchors"][kind] = ids
@@ -1150,8 +1156,17 @@ def build_section_index(body, fm_text=None):
         # ids-de-bloco no frontmatter cru: `id: "F4-BDD-9"` / `INV-F4-7` /
         # `SLO-...`. Prefixo: *-BDD-* -> scenario ; INV-* -> invariant ;
         # SLO-* -> slo (espelha o mapping kind->prefix de covers).
-        for aid in re.findall(
-                r'\bid:\s*["\']?([A-Za-z0-9][A-Za-z0-9._-]*)', fm_text):
+        # v1.93.0 — `criterion_id:` entra ao lado de `id:`. O bloco de criterios
+        # de aceitacao usa `criterion_id` desde sempre (contrato existente, que
+        # NAO se quebra aqui), e `\bid:` nunca o casava: a fronteira de palavra
+        # falha depois do `_`. Resultado: a familia que o `qa-report` conta em
+        # `acceptance_criteria_covered` era a unica sem chave ancoravel.
+        for chave, aid in re.findall(
+                r'\b(id|criterion_id):\s*["\']?([A-Za-z0-9][A-Za-z0-9._-]*)',
+                fm_text):
+            if chave == "criterion_id":
+                seen.add(slugify_section(f"ac-{aid}"))
+                continue
             up = aid.upper()
             if "-BDD-" in up or up.startswith("BDD-"):
                 seen.add(slugify_section(f"scenario-{aid}"))
@@ -1159,6 +1174,18 @@ def build_section_index(body, fm_text=None):
                 seen.add(slugify_section(f"invariant-{aid}"))
             elif up.startswith("SLO-") or "-SLO-" in up:
                 seen.add(slugify_section(f"slo-{aid}"))
+            # v1.93.0 — DOD-* e AC-* fecham as duas ancoras que o plugin
+            # PROMETIA e nao resolvia. O `qa-report-schema` cita `#dod-{id}`
+            # desde a v1.57.0 e `#ac-{id}` desde a v1.93.0, e nenhum dos dois
+            # era indexavel: a ancora resolvia para `section_not_found`, ou
+            # (pior) nem chegava a ser escrita, porque o autor descobria que
+            # nao funcionava e desistia. Ancora prometida e nao resolvivel e a
+            # forma mais silenciosa de rastreabilidade quebrada — o grafo
+            # simplesmente NAO TEM a aresta, e nada acusa a ausencia.
+            elif up.startswith("DOD-") or "-DOD-" in up:
+                seen.add(slugify_section(f"dod-{aid}"))
+            elif up.startswith("AC-") or "-AC-" in up:
+                seen.add(slugify_section(f"ac-{aid}"))
     return seen, dups
 
 
@@ -5854,6 +5881,94 @@ def _self_test_target_class_and_waves(scenario):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _self_test_dod_ac_anchors(scenario):
+    """Grupo (an) — v1.93.0: as ancoras `#dod-*` e `#ac-*` RESOLVEM.
+
+    O `qa-report-schema` cita `#dod-{id}` desde a v1.57.0 e conta
+    `dod_items_covered`; nada tornava o id de bloco ancoravel. Uma ancora
+    prometida e nao resolvivel e a forma mais silenciosa de rastreabilidade
+    quebrada: ou ela vira `section_not_found`, ou o autor descobre que nao
+    funciona e desiste de escreve-la — e ai **o grafo simplesmente nao tem a
+    aresta**, e nada acusa a ausencia.
+
+    Fixture: uma spec com ids de bloco `DOD-1`/`AC-1` no frontmatter e uma task
+    que os ancora. Dois asserts + duas contraprovas:
+      1. as duas ancoras resolvem (`valid`, nao `broken`);
+      2. CONTRAPROVA — uma ancora `#dod-NAO-EXISTE` continua `broken`
+         (sem isto, o teste passaria com um motor que aceitasse qualquer secao);
+      3. CONTRAPROVA — o id `SLO-9`, que NAO e DoD, nao vira `#dod-SLO-9`.
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-an-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        if not brain_root:
+            return False, "(an) brain root nao encontrado"
+        spec_rel = os.path.join("sdd", "deliveries", "delivery-an",
+                                "slice-spec.md")
+        spec_abs = os.path.join(brain_root, spec_rel)
+        os.makedirs(os.path.dirname(spec_abs), exist_ok=True)
+        _write(spec_abs,
+               "---\nid: slice-spec-delivery-an\nstatus: specified\n"
+               "definition_of_done:\n"
+               "  - id: \"DOD-1\"\n    statement: \"o gate fecha verde\"\n"
+               "    qa_verifiable: true\n    verifiable_at: implementation\n"
+               "acceptance_criteria:\n"
+               "  - criterion_id: \"C1\"\n    description: \"a propriedade vale\"\n"
+               "slos:\n  - id: \"SLO-9\"\n    target: \"p99 < 300ms\"\n"
+               "operational_limits:\n  - id: \"NOTE-7\"\n    note: \"id neutro\"\n"
+               "---\n\n# Slice Spec AN (fixture)\n")
+        tsk = os.path.join(brain_root, "sdd", "tasks", "task-an.md")
+        os.makedirs(os.path.dirname(tsk), exist_ok=True)
+        _write(tsk,
+               "---\nid: task-an\nstatus: done\n"
+               "spec_ref: slice-spec-delivery-an\n"
+               "manual_edges:\n"
+               f"  - to: {spec_rel}#dod-DOD-1\n    type: covers\n"
+               f"  - to: {spec_rel}#ac-C1\n    type: covers\n"
+               f"  - to: {spec_rel}#dod-NAO-EXISTE\n    type: covers\n"
+               f"  - to: {spec_rel}#dod-SLO-9\n    type: covers\n"
+               f"  - to: {spec_rel}#dod-NOTE-7\n    type: covers\n"
+               "---\n\n# Task AN (fixture)\n")
+        _touch_all(brain_root)
+        rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+        edges = _read_file(os.path.join(brain_root, "_graph", "edges.yaml"))
+        # status POR ARESTA, lido do registro: a secao-alvo e o `status` vivem
+        # no mesmo bloco `- id: edge-...`.
+        estado = {}
+        for bloco in re.split(r"(?m)^  - id: edge-", edges)[1:]:
+            m = re.search(r'target_section: "#([^"]+)"', bloco)
+            s = re.search(r"(?m)^    status: (\w+)", bloco)
+            if m and s:
+                estado[m.group(1)] = s.group(1)
+        for bom in ("dod-dod-1", "ac-c1"):
+            if estado.get(bom) != "valid":
+                return False, (f"(an) a ancora `#{bom}` ficou "
+                               f"`{estado.get(bom)}` em vez de `valid` — o id de "
+                               "bloco nao foi indexado, e a rastreabilidade que o "
+                               "qa-report CONTA nao existe no grafo.")
+        if estado.get("dod-nao-existe") == "valid":
+            return False, ("(an) CONTRAPROVA falhou: `#dod-NAO-EXISTE` resolveu. "
+                           "O motor passou a aceitar qualquer ancora `dod-*`.")
+        if estado.get("dod-slo-9") == "valid":
+            return False, ("(an) CONTRAPROVA falhou: `#dod-SLO-9` resolveu — o id "
+                           "`SLO-9` foi indexado sob o prefixo ERRADO, e os "
+                           "prefixos deixaram de discriminar familia.")
+        if estado.get("dod-note-7") == "valid":
+            return False, ("(an) CONTRAPROVA falhou: `#dod-NOTE-7` resolveu — um id "
+                           "NEUTRO virou item de DoD. O indexador deixou de exigir "
+                           "o prefixo e passou a carimbar qualquer id como DoD.")
+        return True, ("(an) `#dod-*` resolve por prefixo e `#ac-*` resolve pela "
+                      "chave `criterion_id` (que `\\bid:` nunca casava); ancora "
+                      "inexistente, prefixo trocado e id neutro continuam "
+                      "quebrando (tres contraprovas).")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _self_test_terminal_status(branch_scenario):
     """Grupo (am) — v1.92.0: `superseded` fecha a delivery; `blocked` nao.
 
@@ -7095,6 +7210,12 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
             return 1
 
+        # (an) v1.93.0 — ancoras `#dod-*` e `#ac-*` resolvem
+        ok_an, msg_an = _self_test_dod_ac_anchors(scenario)
+        if not ok_an:
+            sys.stderr.write("[self-test] FALHA " + msg_an + "\n")
+            return 1
+
         # (am) v1.92.0 — `superseded` e terminal, `blocked` nao
         ok_am, msg_am = _self_test_terminal_status(branch_scenario)
         if not ok_am:
@@ -7393,7 +7514,10 @@ def _self_test():
             "(80% comum / 70% append-only), oferecendo parte irma num caso e "
             "externalizacao ou rotacao do apendice no outro; "
             "(am) `superseded` fecha a delivery como `done`, e `blocked`/`pending` "
-            "continuam nao fechando.\n")
+            "continuam nao fechando; "
+            "(an) `#dod-*` resolve por prefixo e `#ac-*` pela chave `criterion_id` "
+            "(que `\\bid:` nunca casava); ancora inexistente, prefixo trocado e id "
+            "neutro continuam quebrando.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

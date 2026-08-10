@@ -106,8 +106,15 @@ Montar documento com ancoras tipadas referenciando: subsistema, bounded contexts
 ### 2. Compor Spec de Comportamento
 Amarrar a fatia ao subconjunto especifico de cenarios BDD (Lente 4), invariantes (Lente 1), transicoes de estado (Lente 11), SLOs (Lente 2).
 
-### 3. Definir DoD
-Derivar DoD das lentes ativadas pela fatia (criterios universais + condicionais por lente).
+### 3. Definir DoD — ESTRUTURADO, nao prosa (v1.93.0+)
+
+Derivar DoD das lentes ativadas pela fatia (criterios universais + condicionais por lente) e grava-lo no bloco `definition_of_done[]` do `slice-spec-schema.md` §6.5 — **um item por entrada**, com `id`, `source_lens`, `qa_verifiable`, `verifiable_at` e `owner`.
+
+**Por que estruturado.** O `qa-report` conta `dod_items_covered`/`_total` desde a v1.57.0 e cita ancoras `#dod-{id}` — e **nada produzia nem os ids nem a estrutura que esses contadores pressupunham**. O contador media uma populacao que o schema nao definia, e a ancora era promessa nao resolvivel: quem a tentava descobria que nao funcionava e **desistia de escreve-la**, entao a aresta nunca chegava ao grafo e nada acusava a ausencia. (O motor indexa `#dod-{id}` desde a v1.93.0 — `hooks/brain_rebuild.py`.)
+
+**`verifiable_at` e o campo que muda o comportamento.** Sem ele, todo item e implicitamente cobrado **na implementacao**, e os decidiveis so no merge ou no release ficam **impossiveis de fechar honestamente** — o desfecho previsivel e marca-los como atendidos de um jeito que tecnicamente passa e nao significa nada, o mesmo verde vazio que `premise_refuted` (v1.92.0) existe para evitar. Declarar o momento **move** o item para quem consegue decidi-lo.
+
+**`qa_verifiable: false` nao e desculpa, e roteamento:** o item continua existindo e ganha outro dono via `verifiable_at`. Quando o momento for `attestation` **e** o item seria mecanizavel, a atestacao e substituto **temporario** e sela uma obrigacao (`dod_evidence[].seals_obligation`, task-schema v1.92.0).
 
 ### 4. Detectar fronteira estocastica e delegar
 Se a fatia toca componentes com saida nao-deterministica (LLMs, classificadores, recomendadores, geracao de conteudo, ranking probabilistico), acionar `sdd-stochastic` para anexar o stochastic-spec da fatia (entradas, contratos, oraculos, harness AI, evals, drift). Sem fronteira estocastica detectada, seguir adiante sem stochastic-spec.

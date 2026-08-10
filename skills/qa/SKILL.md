@@ -88,6 +88,18 @@ Apos aprovacao do plano, executar test cases:
 - Manuais quando automatizacao nao e possivel — passos explicitos para o operador.
 - Capturar evidencias (screenshots, logs, outputs) em pasta temporaria do run.
 
+### 5.5. Declarar EXCLUSIVIDADE e independencia de ordem (v1.93.0+)
+
+O plugin cobra determinismo do lado **estocastico** com rigor — goldens, judges, limiares — e assumia o lado **deterministico** como resolvido. Nao e.
+
+**Medido na mesma arvore, sem uma linha de codigo diferente: 510/510 verdes numa execucao e 509 verdes + 1 vermelho noutra.** A variavel era a concorrencia, e **nada no relatorio permitia sequer formular a pergunta**.
+
+Registrar em `execution` do `qa-report`:
+
+- **`order_independent`** — a suite foi provada independente de ordem? **`unknown` e resposta honesta e informativa**; o que o campo existe para impedir e o `true` sem prova. Quando `true`, `order_independence_evidence` diz como (duas ordens distintas com o mesmo resultado, semente aleatoria, flag do runner).
+- **`exclusive`** — esta rodada exige execucao exclusiva? **Injecao de defeito e concorrencia sao incompativeis por construcao:** enquanto uma mutacao esta aplicada, qualquer outro processo que leia a arvore ve o estado mutado. Uma rodada com injecao que **nao** declara exclusividade produz **vermelhos que ninguem consegue reproduzir** — e o tempo gasto perseguindo-os e o custo real.
+- **`concurrency`** e **`platform`**, literais.
+
 ### 6. Consolidar relatorio
 
 Saida estruturada conforme `schemas/quality/qa-report-schema.md` (schema canonico — catalogo completo de findings, severidades, evidencias, edges, regras de validacao). Gravar em:
@@ -122,9 +134,21 @@ qa_run:
       bug_id: <id criado em bug-log.md>
       reproduction_steps: string
       evidence_paths: string[]
+  test_cases:                 # (v1.93.0+) TODOS os casos, nao so as falhas
+    - id: string
+      derived_from: <scenario-id | invariant-id | slo-id | dod-id | ac-id>
+      outcome: passed | failed | blocked | skipped
+      skipped_reason: string | null
+  execution:                  # (v1.93.0+) determinismo do lado deterministico
+    order_independent: true | false | unknown
+    exclusive: boolean
+    concurrency: string | null
+    platform: string | null   # literal: "darwin/BSD userland", "linux/GNU coreutils"
   bugs_registered: string[]   # ids gravados em evolution/bug-log.md
   next_steps: string[]        # ex.: "Corrigir bug-042 via /fix antes de release"
 ```
+
+> **Por que persistir os casos APROVADOS (v1.93.0+).** `regressions[].previous_run_id` existe desde a v1.58.0 e era **incomputavel**: o relatorio guardava **so as falhas**, entao nada registrava quais casos **passaram** em cada rodada. Para preencher o campo, o agente tinha de **fabricar historico** — afirmar que uma rodada anterior cobria determinado caso sem nenhum registro que o sustentasse. **Um campo cuja unica forma de preenchimento e a invencao e pior que um campo ausente**, porque parece lastro. Com `test_cases[]`, `previous_run_id` vira **consulta**, e a regressao vira **fato conferivel** em vez de alegacao.
 
 ### 6.5. Conferir os NUMEROS que o Brain afirma (`brain_staleness`, v1.92.0+)
 
