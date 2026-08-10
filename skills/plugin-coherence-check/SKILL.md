@@ -564,6 +564,27 @@ Incluida em `--structural` e `--full`. **Auto-mantida**: a release que insere um
 
 > **Nota de escopo (v1.70.0+):** a Categoria W passa a varrer tambem `templates/` — a violacao de cadeia que escapou ate v1.69.0 (`templates/core/architecture-vision-root.md`, cadeia de tres membros) sobreviveu porque `templates/` estava fora do escopo de varredura, nao porque a regra faltava.
 
+### Categoria AC — Registro unico de canonical topic (v1.90.0+)
+
+Audita a derivacao dos **tres registros** de topico canonizavel, que ate a v1.89.0 nao se derivavam uns dos outros e divergiam em cinco pontos — com **apenas um dos cinco declarado**:
+
+- **A (schemas):** cada `canonical_topic` declarado em `schemas/core/*-artifact-schema.md`.
+- **B (a FONTE):** a tabela "Canonical topics suportados" de `skills/canonize/SKILL.md`.
+- **C (findings):** as constantes `*_canonical_not_consulted` em `agents/` e `skills/` — o que efetivamente **cobra** uma lente que ignorou o substrato.
+
+| Verificacao | Finding |
+|---|---|
+| todo `canonical_topic` de schema esta em B, **ou** tem exclusao declarada com razao | `canonical_topic_unregistered` (`high`) |
+| todo topico de B tem finding em C, **ou** declara que nao tem (com a razao) | `canonical_topic_without_finding` (`medium`) |
+| todo finding de C corresponde a um topico de B | `orphan_consumption_finding` (`medium`) |
+| o nome do finding deriva de `{topic}_canonical_not_consulted`, **ou** a tabela o declara explicitamente | `finding_name_underivable` (`medium`) |
+
+**O quarto e o que estava mudo.** Tres topicos tem nome de finding que **nao deriva**: `brand_identity` → `brand_*`, `devops_architecture` → `devops_*`, `harness_design` → `harness_*` — porque o finding foi batizado a partir do nome da **capacidade** e o topico, do nome do **conteudo**. Qualquer codigo ou agente que construa o nome pela regra erra nesses tres, e errava **sem sinal**.
+
+**O contraexemplo prova que o problema e de disciplina, nao de dificuldade.** `design_system` esta fora da tabela **de proposito**, com a razao escrita e ate a mensagem de bloqueio redigida. E exatamente o tratamento que os outros quatro pontos de divergencia nao receberam.
+
+Incluida em `--structural` e `--full`.
+
 ### Categoria AB — Fronteira de invocacao (v1.88.0+)
 
 Audita `_core/AGENT_INVOCATION_BOUNDARY.md`: **nenhum documento de `agents/` pode conter, como passo do proprio fluxo, uma instrucao que um subagente e estruturalmente incapaz de executar.**
@@ -660,6 +681,10 @@ plugin_structural_audit:
     agent_declares_human_gate: []                # NOVO em v1.88.0 (Categoria AB — portao humano no fluxo de um subagente; high — falha INVISIVEL: o agente segue e grava)
     agent_invokes_agent: []                      # NOVO em v1.88.0 (Categoria AB — subagente instruido a acionar subagente; high)
     agent_invokes_slash: []                      # NOVO em v1.88.0 (Categoria AB — subagente instruido a resolver slash command; medium)
+    canonical_topic_unregistered: []             # NOVO em v1.90.0 (Categoria AC — topico de schema fora da tabela-fonte; high)
+    canonical_topic_without_finding: []          # NOVO em v1.90.0 (Categoria AC — topico registrado sem finding de consumo; medium)
+    orphan_consumption_finding: []               # NOVO em v1.90.0 (Categoria AC — finding sem topico correspondente; medium)
+    finding_name_underivable: []                 # NOVO em v1.90.0 (Categoria AC — nome que nao deriva e nao e declarado; medium)
   totals:
     by_category: { ... }
     critical: integer

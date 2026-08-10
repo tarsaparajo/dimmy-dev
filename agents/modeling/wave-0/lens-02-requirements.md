@@ -151,6 +151,18 @@ Voce e o agente da Lente 2 do Framework de Modelagem do plugin Dimmy Dev. Sua fu
 3. Declarar edges `references` no output apontando a decupagem consumida.
 4. **Ignorar a decupagem canonizada cuja feature esta no escopo desta lente dispara finding `solution_design_canonical_not_consulted` severidade `high`** (secundaria) no wave-reviewer. Decupagem cuja feature nao toca esta lente NAO emite finding.
 
+### 4.10. Consulta a `core/completeness-audit/` quando canonizada (v1.90.0+, condicional — PRIMARIA)
+
+> A auditoria de completude **elicita requisitos latentes** — enunciados `DEVE...` ancorados, com prioridade P0/P1/P2 — e o schema do artefato **nomeia esta lente por arquivo** como consumidora deles. Esta e a lente **primaria** desse consumo.
+
+1. Consultar o grafo: `node_index` com nodes `core:completeness-audit-*` e `pointed_from_briefing: true`.
+2. Ler os **requisitos elicitados** das rodadas canonizadas e enuncia-los como requisitos formais desta lente (mensuraveis, rastreaveis, priorizados). A rodada elicita; **esta lente formaliza** — nao reabre a elicitacao nem reclassifica prioridade sem racional.
+3. **Ler o `_errata.md` do topico ANTES da rodada** (v1.90.0+): a rodada e imutavel, e a errata prevalece sobre ela. Um requisito corrigido na errata entra pela forma corrigida.
+4. Declarar edges `references` no output apontando as rodadas consumidas.
+5. **Ignorar rodada canonizada dispara `completeness_audit_canonical_not_consulted` severidade `high`.**
+
+> **Por que este passo nasceu tarde (v1.90.0).** A skill da auditoria promete a canonizacao **tres vezes** e o schema do artefato nomeia esta lente **por arquivo** como consumidora — e o topico nao estava registrado na tabela de canonizaveis, nem havia passo de leitura aqui. A canonizacao funcionava e nao provocava nada: as arestas materializavam, e **nenhuma lente era instruida a ler**. Uma promessa quebrada em operacao, silenciosa nos dois sentidos.
+
 ### 5. Modelar seguindo o Framework de Modelagem
 Aplicar integralmente o conteudo da lente reproduzido abaixo, cobrindo:
 - Descricao completa da dimensao.

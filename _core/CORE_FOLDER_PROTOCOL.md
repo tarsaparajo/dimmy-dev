@@ -94,6 +94,67 @@ Esta doutrina **NAO** invalida o briefing — invalida apenas a narrativa quando
 - Se `core/` reflete realidade mais recente do que o briefing: rodar `/ingest --from-core` para absorver o delta no briefing
 - Se briefing reflete decisao mais recente que o `core/` precisa adotar: editar `core/` para conformar (hook atualiza timestamp automaticamente)
 
+## `.coreignore` — o que NAO e artefato do projeto (v1.90.0+)
+
+O roster varria **todo** `core/**/*.md` sem mecanismo de exclusao, e `metadata.yaml` nao tinha campo para isso. Vendorizar dependencia de terceiro dentro de `core/` e pratica legitima e contemplada — o protocolo preve temas `freeform`, e uma biblioteca vendorizada e insumo natural de um tema. Quando isso acontece, o dano tem tres camadas, e a terceira e de outra ordem:
+
+1. **Todo `.md` da dependencia entra no roster** com os campos nulos (nao tem header canonico). Um pacote de porte medio injeta dezenas ou centenas de linhas nulas.
+2. As contagens de *"N artefatos"* que o plugin propaga por toda parte passam a **contar arquivo de terceiro**.
+3. **O hook injeta cabecalho canonico** em qualquer `.md` sob `core/` que passe por `Write`/`Edit`. Se alguem — o operador, um agente, uma correcao de rotina — editar um arquivo da dependencia, o hook **corrompe em silencio** um artefato que pode ter checksum publicado, golden test ou assinatura. O plugin nao tem como saber que aquele arquivo e imutavel.
+
+`{repo-root}/core/.coreignore` (sintaxe de `.gitignore`; template em `templates/core.coreignore`) e lido por **dois** consumidores:
+
+- `glob_all_core_artifacts` — mantem o roster limpo (**cosmetico**);
+- a guarda de caminho de `brain_reverse_link_hook.py` — **o hook nunca escreve dentro de um caminho excluido** (**integridade**).
+
+**A segunda metade e a que importa.** Roster sujo e ruido; artefato de terceiro corrompido e dano.
+
+Opt-in: a ausencia do arquivo e o caso normal e nao muda comportamento nenhum.
+
+## Errata de rodada imutavel (v1.90.0+)
+
+Tres capacidades produzem **rodadas datadas com `immutable_run: true`** — auditoria de completude, decupagem de solucao, mapa de orquestracao —, e as tres sao canonizaveis. A invariante esta correta: uma rodada e registro historico, e reescreve-la destruiria a leitura longitudinal que justifica o formato.
+
+**O que faltava era onde colocar uma correcao.** Nao havia `_errata.md`, nao havia campo de superseção no header, nao havia convencao de anotacao — e o protocolo silenciava sobre o caso.
+
+**A consequencia observada inverte a direcao da verdade que este protocolo inteiro estabelece.** Sem lugar na rodada, a errata acaba indo para o **bloco de apontamento canonico dentro do briefing** — porque e o unico lugar onde ela pode viver e ser lida por quem le a rodada. Mas `core/` e a verdade empirica; o briefing carrega a narrativa; e a politica declarada e que, em divergencia, **`core/` prevalece**. Com a errata no briefing, **o briefing passa a corrigir o `core/`** — o inverso exato.
+
+Pior: a errata fica num documento que a rodada **nao referencia**. Quem abrir a rodada diretamente — o caso natural, ja que ela e o artefato citado pelas arestas — le o item errado e nao tem como saber que existe correcao. Ela so e encontravel por quem ja estava lendo o briefing, que e justamente quem menos precisa dela.
+
+E o problema **cresce com o uso**: rodadas se acumulam por desenho, e cada uma e uma superficie nova onde um erro pode ficar presto.
+
+### A forma canonica
+
+**1. `_errata.md` no NIVEL DO TOPICO** — fora das rodadas e, portanto, mutavel:
+
+```
+core/completeness-audit/
+├── _errata.md                          # mutavel; uma entrada por correcao
+├── completeness-audit-{run-id}/        # imutavel
+└── completeness-audit-{run-id-2}/      # imutavel
+```
+
+Uma entrada por correcao: `run_id` corrigido, identificador do item, **o que dizia**, **o que vale**, e a data. A entrada nunca apaga o registro do erro — ela o **supera**.
+
+**2. `superseded_items[]` no header da rodada** — a **unica** excecao admitida a imutabilidade, porque ela **nao altera o conteudo: aponta para fora dele**. Sem esse campo, quem abre a rodada diretamente nao descobre a errata.
+
+```yaml
+immutable_run: true
+superseded_items:
+  - item_ref: "REQ-014"
+    superseded_by: "_errata.md#req-014"
+```
+
+**3. A errata PREVALECE sobre a rodada.** `/canonize` a le junto com as rodadas, e as capacidades consumidoras tambem. Assim `core/` volta a ser a fonte que **se corrige a si mesma**, em vez de ser corrigida pelo consumidor.
+
+### Verificacao de entidade — a montante da errata (v1.90.0+)
+
+A errata repara; esta regra **evita**. Toda capacidade que **elicita** — que produz enunciados normativos sobre o alvo, em vez de apenas descreve-lo — pode inventar entidades. Um requisito elicitado pode nomear uma tela, um stage ou um componente que **nao existe no alvo**, e passar por todas as regras de forma do schema: tem enunciado imperativo, tem tipo, tem ancora valida. **A ancora estava certa; a entidade era inventada.**
+
+A combinacao **"enunciado normativo + validacao apenas formal + rodada imutavel + canonizavel"** e uma linha reta entre uma alucinacao de nome e uma decisao de modelagem. E o operador nao tem defesa razoavel: conferir cada substantivo de trinta requisitos contra um substrato de quinze partes e exatamente o tipo de conferencia que humanos fazem mal.
+
+**Regra.** Toda entidade nomeada **em negrito** num enunciado — tela, stage, componente, evento, papel — e extraida e conferida por **busca literal** contra o alvo. Nao encontrada, o item e marcado `unverified_entity` e o preview o destaca. **Nao exige NLP**: e grep sobre substantivos que o proprio registro ja obriga a marcar.
+
 ## Arbitragem `core/` x `core/` (v1.81.0+)
 
 A doutrina acima arbitra **briefing x core**. Ela nao dizia nada sobre **dois artefatos de `core/` que se contradizem** — e a contradicao acontece: os temas transversais sao materializados em **momentos diferentes** por capacidades diferentes (`/harness` -> `/system-planes` -> `/data-vision` -> `/devops` -> `/compliance` -> `/security`), e um tema escrito depois pode absorver como **entregue** o que o anterior registrou como **exigido**. Nenhuma regra arbitrava, e nenhuma lente sabia qual dos dois consumir.

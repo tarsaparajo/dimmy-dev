@@ -32,6 +32,8 @@ Visao **complementar** aos demais membros da familia transversal (`/harness`, `/
      - **Foresight cirurgico** — gaps fundamentais nao-cravados no briefing, nunca silenciados.
    - **`enrich --domain=<id>`**: enriquecimento seletivo apenas de um dominio (data-protection-access-control, identity-auth-session, authorization-privilege, secrets-key-management, application-transport-surface, abuse-rate-limit-fraud-dos, payments-financial-integrity, agentic-llm-security, untrusted-input-code-execution, infrastructure-network-resilience, privacy-compliance, observability-audit-incident).
    - **`refresh`**: re-leitura do briefing + core/ + diff com `core/security/` existente. Atualiza apenas o que mudou, com human-gate em duas etapas. Nunca destroi customizacoes humanas.
+> **O `refresh` LISTA os nao-apontados, mesmo sem poder promove-los (v1.90.0+).** Quem escreve `pointed_from_anchors[]` e o `/canonize`; o refresh atualiza conteudo e carimbo e passa ao lado. Um arquivo que entrou na pasta **depois** da canonizacao permanece `pointed_from_briefing: false` — invisivel para o grafo, para o indice de drift e para a cobranca de consumo — e pode atravessar um refresh completo sem que nada o mencione (medido: oito arquivos nessa condicao por tres rodadas). O relatorio final do refresh passa a **listar** esses arquivos e a sugerir `/canonize {tema}`. **Sinalizar o que nao se pode corrigir e melhor que silenciar**, e o detector `partial_canonization` (v1.90.0+) cobre o mesmo caso pelo lado do rebuild.
+
 3. O agente sempre:
    - Faz **Sistematizacao Preview** ao operador antes de gravar (human-gate bloqueante).
    - Aplica **densidade tecnica + verbosidade minima** — cada medida em 1-3 linhas contextualizada ao projeto.

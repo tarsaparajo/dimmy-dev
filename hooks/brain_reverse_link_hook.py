@@ -778,6 +778,43 @@ CANONICAL_TOPIC_REMAP = {
 }
 
 
+def _coreignore_blocks(repo_root: str, rest: str) -> bool:
+    """True se `core/{rest}` casa `{repo_root}/core/.coreignore` (v1.90.0+).
+
+    **Esta e a metade que importa do `.coreignore`.** Manter o roster do grafo
+    limpo e cosmetico; NAO ESCREVER dentro do que foi excluido e integridade: o
+    hook injeta cabecalho canonico em qualquer `.md` sob `core/` que passe por
+    Write/Edit, e um `.md` vendorizado de terceiro pode ter checksum publicado,
+    golden test ou assinatura. Corromper esse arquivo e silencioso — o plugin
+    nao tem como saber que ele e imutavel.
+
+    Espelha `coreignore_matches` de `hooks/brain_rebuild.py`. Falha ABERTA (nao
+    bloqueia) quando o arquivo nao existe ou nao pode ser lido: a exclusao e
+    opt-in, e a ausencia dela e o caso normal.
+    """
+    import fnmatch
+    path = os.path.join(repo_root, "core", ".coreignore")
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            pats = [ln.strip() for ln in f
+                    if ln.strip() and not ln.strip().startswith("#")]
+    except OSError:
+        return False
+    parts = rest.split("/")
+    for pat in pats:
+        p = pat.rstrip("/")
+        if pat.endswith("/"):
+            if parts and (parts[0] == p or fnmatch.fnmatch(parts[0], p)):
+                return True
+            continue
+        if "/" in p:
+            if fnmatch.fnmatch(rest, p) or fnmatch.fnmatch(rest, p + "/*"):
+                return True
+        elif any(fnmatch.fnmatch(seg, p) for seg in parts):
+            return True
+    return False
+
+
 def is_core_artifact(file_path: str) -> tuple[bool, str | None, str | None]:
     """Determina se o path e um artefato `core/{tema}/*.md` (v1.8.0+).
 
@@ -851,6 +888,10 @@ def is_core_artifact(file_path: str) -> tuple[bool, str | None, str | None]:
 
     # Excluir README.md raiz do core/ (sem tema) e arquivos diretamente em core/ sem subpasta
     if not canonical_topic or len(parts) < 2:
+        return False, repo_root, canonical_topic
+
+    # v1.90.0+ — `.coreignore`: o hook NUNCA escreve dentro do que foi excluido.
+    if _coreignore_blocks(repo_root, rest):
         return False, repo_root, canonical_topic
 
     return True, repo_root, canonical_topic

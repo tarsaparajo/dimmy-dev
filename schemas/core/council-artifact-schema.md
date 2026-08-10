@@ -35,6 +35,13 @@ request_target:                                   # a solicitação desta rodada
   request_statement: "..."                        # a solicitação em uma frase
   source_anchor: "briefing/parts/...#secao | core/product-vision/...#secao | null"
 immutable_run: true                               # invariante — rodadas datadas não sofrem refresh in-place
+superseded_items: []                            # v1.90.0+ — a UNICA excecao admitida a imutabilidade,
+                                                #   porque NAO altera o conteudo: aponta para fora dele.
+                                                #   [{item_ref, superseded_by: "_errata.md#{ancora}"}]
+                                                #   Sem ela, quem abre a rodada DIRETAMENTE (o caso natural,
+                                                #   ja que e ela que as arestas citam) le o item errado e nao
+                                                #   tem como saber que existe correcao.
+                                                #   Ver `_core/CORE_FOLDER_PROTOCOL.md#errata-de-rodada-imutavel-v1900`.
 non_binding_upstream: true                        # invariante — não congela decisão; canonização é o único caminho ao briefing
 # --- campos só em council_persona_lens ---
 persona_name: "{nome}"

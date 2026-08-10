@@ -49,7 +49,7 @@ import sys
 # (nao mais carimbados com a track ativa), node_id de artefato de branch
 # sufixado com `@{branch_slug}`, `canonical_divergences_index` EMITIDO e extras
 # do namespace `core:` projetados no `node_index`.
-SCHEMA_VERSION = "1.9"
+SCHEMA_VERSION = "1.10"
 GENERATOR = "brain-map"
 CANON_DESC_MAX = 120            # canonical_description ≤ 120 chars (passo 4.6)
 MAX_PREVIOUS_PATHS = 5          # previous_paths[] FIFO (passo 4.5)
@@ -2264,6 +2264,64 @@ def compute_version_drift(current, at_last_update, thresholds):
     return (1, magnitude, severity)
 
 
+def load_coreignore(repo_root):
+    """Padroes de `{repo-root}/core/.coreignore` (sintaxe de .gitignore, v1.90.0+).
+
+    O roster varria TODO `core/**/*.md` sem mecanismo de exclusao. Vendorizar
+    dependencia de terceiro dentro de `core/` e pratica legitima e contemplada
+    (o protocolo preve temas `freeform`), e quando acontece o dano tem tres
+    camadas: cada `.md` da dependencia entra no roster com todos os campos
+    nulos; as contagens de "N artefatos" que o plugin propaga passam a contar
+    arquivo de terceiro; e — o risco maior — o hook `PostToolUse` injeta
+    cabecalho canonico em qualquer `.md` sob `core/` que passe por Write/Edit,
+    **corrompendo em silencio** um artefato que pode ter checksum publicado,
+    golden test ou assinatura.
+
+    Por isso o arquivo tem DOIS consumidores: este roster e a guarda de caminho
+    do hook. A segunda metade e a mais importante — manter o roster limpo e
+    cosmetico; **nao escrever dentro do que foi excluido** e integridade.
+    """
+    path = os.path.join(os.path.abspath(repo_root), "core", ".coreignore")
+    pats = []
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith("#"):
+                    pats.append(line)
+    except OSError:
+        return []
+    return pats
+
+
+def coreignore_matches(rel, patterns):
+    """True se `rel` (repo-relativo, ex. `core/vendor/x.md`) casa algum padrao.
+
+    Semantica de .gitignore no subconjunto que importa: padrao terminado em `/`
+    casa o diretorio inteiro; `*`/`?` via fnmatch; padrao sem barra casa o nome
+    de qualquer nivel. Sem negacao (`!`) — um `.coreignore` que precisasse dela
+    ja seria complexo demais para o proposito.
+    """
+    import fnmatch
+    if not patterns:
+        return False
+    inside = rel[5:] if rel.startswith("core/") else rel
+    parts = inside.split("/")
+    for pat in patterns:
+        p = pat.rstrip("/")
+        if pat.endswith("/"):
+            if parts and (parts[0] == p or fnmatch.fnmatch(parts[0], p)):
+                return True
+            continue
+        if "/" in p:
+            if fnmatch.fnmatch(inside, p) or fnmatch.fnmatch(inside, p + "/*"):
+                return True
+        else:
+            if any(fnmatch.fnmatch(seg, p) for seg in parts):
+                return True
+    return False
+
+
 def glob_all_core_artifacts(repo_root):
     """Todos os .md sob {repo-root}/core/ (repo-relativos posix, ordenados).
     Sibling do Brain — base da descoberta do conjunto canonizado (A1)."""
@@ -2271,10 +2329,13 @@ def glob_all_core_artifacts(repo_root):
     out = []
     if not os.path.isdir(core_root):
         return out
+    patterns = load_coreignore(repo_root)
     for abspath in glob.glob(os.path.join(core_root, "**", "*.md"),
                              recursive=True):
         rel = os.path.relpath(abspath, os.path.abspath(repo_root)).replace(
             os.sep, "/")
+        if coreignore_matches(rel, patterns):   # v1.90.0+
+            continue
         out.append(rel)
     return sorted(out)
 
@@ -2426,6 +2487,26 @@ def discover_canonized_core(repo_root, brain_slug, run_id,
     return core_nodes, core_files, empirical_candidates, core_meta, core_anchors
 
 
+# Topico -> capacidade que sabe RECONCILIAR o tema (modo refresh/enrich).
+# Um topico fora deste mapa e mantido A MAO: ninguem o atualiza por comando.
+_TOPIC_MAINTAINER = {
+    "harness_design": "/harness", "system_planes": "/system-planes",
+    "security": "/security", "devops_architecture": "/devops",
+    "data_vision": "/data-vision", "compliance": "/compliance",
+    "architecture_vision": "/architecture-vision",
+    "product_vision": "/product-vision", "product_defense": "/product-defense",
+    "brand_identity": "/brand", "wireframes": "/wireframes",
+    "art_direction": "/art-direction",
+}
+
+
+def _maintainer_of_topic(topic):
+    """`/skill` que reconcilia o tema, ou `manual` (v1.90.0+)."""
+    if not topic:
+        return "manual"
+    return _TOPIC_MAINTAINER.get(topic, "manual")
+
+
 def build_core_index(repo_root):
     """v1.64.0 — roster DETERMINISTICO de TODO core/**/*.md (canonizado +
     pre-canonical), projetado dos headers. Funcao pura dos campos stampados:
@@ -2466,6 +2547,16 @@ def build_core_index(repo_root):
             "track": track,
             "branch_slug": branch_slug,
             "archetype": _top_scalar(fm_text, "archetype"),
+            # v1.90.0 — QUEM mantem este tema. O plugin e generoso na ENTRADA
+            # (aceita tema criado a mao, aceita arquivo acrescentado depois,
+            # aceita canonizar qualquer topico) e era omisso na MANUTENCAO:
+            # um tema sem capacidade escritora entra no indice de drift com a
+            # mesma severidade de qualquer outro e escala a cada bump — e
+            # NENHUM comando sabe reconcilia-lo. Medido: 17% do indice
+            # pertencia a temas nessa condicao, e a reconciliacao teve de ser
+            # feita a mao, sem gate nem verificacao. O numero prometia uma
+            # correcao que nao existia.
+            "maintained_by": _maintainer_of_topic(hdr.get("canonical_topic")),
             # nudge de canonizacao (curator, read-time): campos stampados; a
             # COMPARACAO com "agora" e overlay de leitura (nao materializada).
             "silence_canonization_alert": (
@@ -3169,6 +3260,9 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None):
         lines.append(f"    track: {yaml_scalar(ci.get('track'))}")
         lines.append(f"    branch_slug: {yaml_scalar(ci.get('branch_slug'))}")
         lines.append(f"    archetype: {yaml_scalar(ci.get('archetype'))}")
+        # v1.90.0 — quem RECONCILIA este tema. `manual` significa que nenhum
+        # comando o atualiza: o drift dele e real e irremediavel por comando.
+        lines.append(f"    maintained_by: {yaml_scalar(ci.get('maintained_by'))}")
         lines.append("    silence_canonization_alert: "
                      f"{yaml_scalar(ci.get('silence_canonization_alert'))}")
         lines.append("    canonization_alert_extended_until: "
@@ -3899,6 +3993,53 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
         section_index[rel] = slugs
         body_by_path[rel] = info["body"]
         core_scanned.add(rel)
+
+    # roster preliminar (o mesmo de `build_core_index`, computado aqui porque o
+    # detector abaixo precisa dele ANTES da materializacao do indice)
+    core_index_prelim = build_core_index(repo_root)
+
+    # --- v1.90.0: partial_canonization (tema canonizado que CRESCEU) ---
+    #
+    # `/canonize` marca `pointed_from_briefing: true` nos artefatos que existem
+    # NO MOMENTO da canonizacao. Arquivo acrescentado a pasta DEPOIS nasce com
+    # `false` — e tres consequencias se compoem: ele nao gera `empirical_anchor`
+    # (o grafo nao o conhece como lastro), nao entra no `core_drift_index` (nao
+    # ha versao a comparar, logo nao ha drift a reportar), e a lente consumidora
+    # nao e cobrada por consulta-lo (a cobranca e ancorada em edges).
+    #
+    # O tema aparece como **`canonized`** no roster e na tabela do mapa raiz
+    # enquanto uma fracao arbitraria dele e invisivel para a modelagem. E o
+    # operador tem toda a razao em ler `canonized` como "as lentes vao ler
+    # isto".
+    #
+    # **Isso acontece por DEFAULT toda vez que um tema canonizado cresce** — que
+    # e o fluxo que o proprio plugin recomenda (`/{topic} enrich` e reentrante).
+    # O anti-padrao e nomeado pelo protocolo e nao era detectado por capacidade
+    # nenhuma. E o detector que existia olhava para o lado OPOSTO: o `gap-radar`
+    # acusa `unauthorized_canonization` (promocao manual sem ancora). O plugin
+    # vigiava a promocao indevida e ignorava a **nao-promocao** indevida, que e
+    # o caso silencioso e portanto o mais perigoso.
+    _por_tema = {}
+    for _ci in core_index_prelim:
+        _tm = _ci.get("canonical_topic")
+        if _tm:
+            _por_tema.setdefault(_tm, []).append(_ci)
+    for _tm, _itens in sorted(_por_tema.items()):
+        _canon = [i for i in _itens if i.get("state") == "canonized"]
+        _pre = [i for i in _itens if i.get("state") != "canonized"]
+        if _canon and _pre:
+            warnings.append({
+                "path": f"core/{_tm}/",
+                "warning": (
+                    f"partial_canonization: o tema `{_tm}` esta canonizado "
+                    f"({len(_canon)}/{len(_itens)}), e {len(_pre)} artefato(s) "
+                    "seguem `pointed_from_briefing: false` — invisiveis para a "
+                    "modelagem: sem `empirical_anchor`, fora do indice de "
+                    "drift, e sem cobranca de consumo. Acontece por default "
+                    "quando um tema canonizado cresce. Rode `/canonize "
+                    f"{_tm}` de novo. Nao-apontados: "
+                    + ", ".join(sorted(i["path"] for i in _pre)[:6])
+                    + (" ..." if len(_pre) > 6 else ""))})
 
     # --- v1.85.0: stamp_desync (carimbo do header x mtime do arquivo) ---
     # O `core_drift_index` le `briefing_version_at_last_update` como verdade
@@ -5606,6 +5747,97 @@ def _self_test_target_class_and_waves(scenario):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _self_test_canonization_hygiene(scenario):
+    """Grupo (ak) — v1.90.0: canonizacao parcial, `.coreignore` e `maintained_by`.
+
+    Tres contraprovas, uma por item — sem elas o grupo passaria com detectores
+    pegajosos ou desligados:
+      - tema INTEIRAMENTE canonizado nao acusa `partial_canonization`;
+      - artefato FORA do `.coreignore` continua entrando no roster;
+      - tema COM capacidade escritora nao e marcado `manual`.
+    """
+    import shutil
+    import tempfile
+
+    def _run(mutate):
+        tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-ch-")
+        try:
+            dst = os.path.join(tmp, "proj")
+            shutil.copytree(scenario, dst)
+            brain_root = resolve_brain_root(dst)
+            repo_root = os.path.dirname(brain_root)
+            mutate(repo_root)
+            _touch_all(brain_root)
+            rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+            idx = _read_file(os.path.join(brain_root, "_graph", "index.yaml"))
+            warns = [w["warning"] for w in (rep.get("gate") or {}).get(
+                "frontmatter_warnings", [])]
+            return warns, _extract_block(idx, "core_index")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def _nop(repo_root):
+        pass
+
+    def _cresce_tema(repo_root):
+        _write(os.path.join(repo_root, "core", "partner-discovery", "_novo.md"),
+               "---\ncore_artifact_id: cd-partner-discovery-novo\n"
+               "canonical_topic: partner-discovery\ncore_kind: freeform\n"
+               "pointed_from_briefing: false\n---\n\n# Novo (fixture ak)\n")
+
+    def _vendoriza(repo_root):
+        vd = os.path.join(repo_root, "core", "vendor-lib")
+        os.makedirs(vd, exist_ok=True)
+        _write(os.path.join(vd, "README.md"),
+               "# Dependencia vendorizada (fixture ak)\n\nSem header canonico.\n")
+
+    def _vendoriza_e_ignora(repo_root):
+        _vendoriza(repo_root)
+        _write(os.path.join(repo_root, "core", ".coreignore"),
+               "# fixture ak\nvendor-lib/\n")
+
+    # CONTRAPROVA 1 — tema integro nao acusa
+    warns, roster = _run(_nop)
+    if any(w.startswith("partial_canonization") for w in warns):
+        return False, ("(ak) CONTRAPROVA falhou: tema sem artefato pendente "
+                       "acusado de canonizacao parcial")
+
+    # o tema CRESCE depois de canonizado — o caso que acontece por default
+    warns2, _ = _run(_cresce_tema)
+    if not any(w.startswith("partial_canonization") for w in warns2):
+        return False, ("(ak) tema canonizado que ganhou artefato novo nao foi "
+                       "acusado — ele aparece como `canonized` enquanto uma "
+                       "fracao dele e invisivel para a modelagem")
+
+    # CONTRAPROVA 2 — sem `.coreignore`, o vendorizado ENTRA no roster
+    _, roster_sem = _run(_vendoriza)
+    if "core/vendor-lib/README.md" not in roster_sem:
+        return False, ("(ak) CONTRAPROVA falhou: o artefato vendorizado nao "
+                       "entrou no roster nem sem `.coreignore` — o teste do "
+                       "`.coreignore` seria vacuo")
+    # com `.coreignore`, SAI
+    _, roster_com = _run(_vendoriza_e_ignora)
+    if "core/vendor-lib/README.md" in roster_com:
+        return False, ("(ak) `.coreignore` nao excluiu o artefato vendorizado "
+                       "do roster")
+    # ...e SO ele: o que NAO casa o padrao permanece. Sem este assert, um
+    # `.coreignore` que excluisse tudo passaria — e esvaziar o roster e um
+    # defeito pior que nao ter exclusao nenhuma.
+    if "core/partner-discovery/_engine-decisions-log.md" not in roster_com:
+        return False, ("(ak) `.coreignore` esvaziou o roster: artefato que NAO "
+                       "casa o padrao foi excluido junto")
+
+    # CONTRAPROVA 3 — `maintained_by` discrimina
+    if "maintained_by: manual" not in roster_sem:
+        return False, ("(ak) tema sem capacidade escritora nao foi marcado "
+                       "`manual` — o indice prometeria uma reconciliacao que "
+                       "nenhum comando sabe fazer")
+    if _maintainer_of_topic("harness_design") != "/harness":
+        return False, ("(ak) CONTRAPROVA falhou: tema COM capacidade tambem "
+                       "sai `manual` — o campo nao discrimina")
+    return True, "ak ok"
+
+
 def _self_test_drift_content_floor(scenario):
     """Grupo (aj) — v1.89.0: o piso de conteudo DISCRIMINA.
 
@@ -6600,6 +6832,12 @@ def _self_test():
         ok_tr, msg_tr = _self_test_transitions(scenario)
         if not ok_tr:
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
+            return 1
+
+        # (ak) v1.90.0 — canonizacao parcial, .coreignore e maintained_by
+        ok_ch, msg_ch = _self_test_canonization_hygiene(scenario)
+        if not ok_ch:
+            sys.stderr.write("[self-test] FALHA " + msg_ch + "\n")
             return 1
 
         # (aj) v1.89.0 — o piso de conteudo na severidade de drift

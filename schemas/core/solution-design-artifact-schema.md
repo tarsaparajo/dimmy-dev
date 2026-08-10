@@ -34,6 +34,13 @@ design_target:                                    # o FEATURE decupado (nao um s
   source_anchor: "core/product-vision/...#feature | briefing/parts/...#feature"
 non_binding_upstream: true                        # invariante — os gates congelam, nao esta decupagem
 immutable_run: true                               # invariante — rodadas datadas nao sofrem refresh in-place
+superseded_items: []                            # v1.90.0+ — a UNICA excecao admitida a imutabilidade,
+                                                #   porque NAO altera o conteudo: aponta para fora dele.
+                                                #   [{item_ref, superseded_by: "_errata.md#{ancora}"}]
+                                                #   Sem ela, quem abre a rodada DIRETAMENTE (o caso natural,
+                                                #   ja que e ela que as arestas citam) le o item errado e nao
+                                                #   tem como saber que existe correcao.
+                                                #   Ver `_core/CORE_FOLDER_PROTOCOL.md#errata-de-rodada-imutavel-v1900`.
 # --- campos so em solution_design_report ---
 feasibility_verdict: "go | no_go | go_with_conditions"   # o veredito de S1 (o human-gate natural)
 decupage:                                          # S2: os stages nomeados com contrato de fronteira

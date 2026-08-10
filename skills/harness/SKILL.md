@@ -26,6 +26,8 @@ O operador quer materializar, listar ou enriquecer a estrutura de **harness em t
      - Lacunas adjacentes detectadas (sugere acionar `briefing-foresight` quando extrapola harness).
    - **`enrich --agent=<id>`**: enriquecimento seletivo apenas do agente especificado.
    - **`refresh`**: re-leitura do briefing + diff com `core/harness/` existente. Atualiza apenas o que mudou, com human-gate em duas etapas. Nunca destroi customizacoes humanas.
+> **O `refresh` LISTA os nao-apontados, mesmo sem poder promove-los (v1.90.0+).** Quem escreve `pointed_from_anchors[]` e o `/canonize`; o refresh atualiza conteudo e carimbo e passa ao lado. Um arquivo que entrou na pasta **depois** da canonizacao permanece `pointed_from_briefing: false` — invisivel para o grafo, para o indice de drift e para a cobranca de consumo — e pode atravessar um refresh completo sem que nada o mencione (medido: oito arquivos nessa condicao por tres rodadas). O relatorio final do refresh passa a **listar** esses arquivos e a sugerir `/canonize {tema}`. **Sinalizar o que nao se pode corrigir e melhor que silenciar**, e o detector `partial_canonization` (v1.90.0+) cobre o mesmo caso pelo lado do rebuild.
+
 3. O agente sempre:
    - Faz **Sistematizacao Preview** ao operador antes de gravar (human-gate bloqueante).
    - Aplica **densidade tecnica + verbosidade minima** — sub-itens das 9 dimensoes como cabecalho denso com 2-4 linhas tecnicas.

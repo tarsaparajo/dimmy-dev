@@ -36,6 +36,13 @@ process_target:                                    # o PROCESSO mapeado (ponta-a
   source_anchor: "briefing/parts/...#processo | core/product-vision/...#processo"
 non_binding_upstream: true                         # invariante — os gates congelam, não este mapa
 immutable_run: true                                # invariante — rodadas datadas não sofrem refresh in-place
+superseded_items: []                            # v1.90.0+ — a UNICA excecao admitida a imutabilidade,
+                                                #   porque NAO altera o conteudo: aponta para fora dele.
+                                                #   [{item_ref, superseded_by: "_errata.md#{ancora}"}]
+                                                #   Sem ela, quem abre a rodada DIRETAMENTE (o caso natural,
+                                                #   ja que e ela que as arestas citam) le o item errado e nao
+                                                #   tem como saber que existe correcao.
+                                                #   Ver `_core/CORE_FOLDER_PROTOCOL.md#errata-de-rodada-imutavel-v1900`.
 # --- campos só em component_orchestration_map ---
 components:                                         # O1: os componentes que o processo atravessa (1:1 aos bounded contexts)
   - id: "payment"

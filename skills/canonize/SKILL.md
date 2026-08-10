@@ -1,6 +1,6 @@
 ---
 description: "Canoniza artefato(s) core/{tema}/ no briefing — marca pointed_from_briefing: true, sistematiza preview da narrativa para o briefing, atualiza tabela viva em parts/, materializa edges empirical_anchor via brain-map. Inclui renomeacao on-canonization quando engine canonical foi declarada no briefing. Alias canonico de /ingest --from-core com vocabulario mais intuitivo."
-argument-hint: "[<tema> | core/<tema>/ ... (lista, v1.89.0+)] [--stamp-at <versao>]"
+argument-hint: "[<tema> | core/<tema>/ ... (lista, v1.89.0+)] [--stamp-at <versao>] [--pointer-only]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
@@ -112,6 +112,20 @@ Fluxo internal do `briefing-ingest --from-core`:
    - Aprovada, a reescrita acontece **junto** da marcacao do header. **Nao existe estado intermediario** em que header e corpo discordam.
    - Nenhum marcador encontrado: seguir em silencio (o caso comum).
 6. Atualiza `pointed_from_anchors[]` com paths das secoes do briefing
+
+### Passo 2-bis — Modo PONTEIRO e similaridade pre-escrita (v1.90.0+)
+
+O fluxo tinha **um caminho so**: ler os artefatos, sistematizar a narrativa para o briefing, apresentar o preview, gravar narrativa + bloco de apontamento. Duas coisas quebravam nesse caminho unico.
+
+**A primeira: a sequencia que a propria documentacao recomenda produz o caso em que narrar e duplicar.** As capacidades de rodada datada recomendam explicitamente **aplicar as propostas antes de canonizar** (*"sugerir aplicar as propostas (editar o alvo / refresh / ingest), **ou** `/canonize`"*). Seguindo a recomendacao na ordem natural — aplicar, depois canonizar —, o conteudo **ja esta no alvo** quando a canonizacao roda. Narrar de novo e duplicar. **O caminho recomendado pela documentacao levava ao caso que o fluxo nao tratava.**
+
+**A segunda: nao havia motor de diff.** A unica barreira contra duplicacao era o preview — um humano lendo milhares de palavras e reconhecendo o que ja leu. E o dano nao e o tamanho: e que **as duas copias divergem com o tempo**. A proxima edicao toca uma; a proxima ancora aponta para a outra; e o briefing passa a afirmar duas versoes ligeiramente diferentes do mesmo fato, **ambas canonicas**.
+
+**`--pointer-only` — e ele e o DEFAULT para rodada datada.** O delta passa a ser **o bloco de apontamento e nada mais**, que e o que o ato realmente precisa entregar: as arestas. Narrar uma rodada no briefing vira a **excecao**, nao a regra — porque o conteudo dela ou ja foi aplicado, ou foi deliberadamente recusado. Para os demais topicos o default continua sendo narrar.
+
+**Similaridade pre-escrita (sempre, em todos os modos).** Antes de montar o preview, comparar cada paragrafo proposto com o texto da parte de destino — similaridade de sequencia sobre texto normalizado basta; nao e preciso embedding. Paragrafos acima do limiar entram no preview marcados como **"ja presente em `parte.md:NN` — omitir?"**, com **omissao como default**.
+
+Isso muda o preview de *"leia estas quatro mil palavras e confie"* para *"estas tres ja existem; as outras sao novas"* — que e uma decisao que um humano consegue tomar. Composto com o modo ponteiro, fecha a classe: o ponteiro resolve o caso conhecido, e a similaridade pega o nao previsto (uma iteracao manual, um `/deepen`, a canonizacao de um tema vizinho que tocou o mesmo territorio).
 
 ### Passo 2.5 — Exibir o CUSTO da magnitude no preview (v1.89.0+)
 
@@ -258,6 +272,7 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 | canonical_topic | Pasta canonica | Materializado por | Lentes consumidoras primarias |
 |-----------------|----------------|-------------------|-------------------------------|
 | `empirical_proof` / `freeform` | `core/{tema}/` | `/empirical` ou criacao manual | Variavel por tema |
+| **`completeness_audit` (registrado em v1.90.0)** | **`core/completeness-audit/{run-id}/`** | **`/completeness-audit`** | **Lente 02 (Requirements) — primaria; consome os requisitos elicitados.** Finding: `completeness_audit_canonical_not_consulted` |
 | **`council` (v1.32.0+; topic dedicado datado v1.62.0+)** | **`core/council/{assunto-slug}-{run-id}/`** | **`/council`** | **Deliberacao sob medida — entrega em `delivery-{run-id}/`, metodologia em `heuristics/` (estavel). Ancora empirica generica: sem lente consumidora mandatoria, sem finding de consumo.** |
 | **`component_orchestration` (v1.62.0+)** | **`core/component-orchestration/{process}/`** | **`/component-orchestration`** | **Lente 13 (Orchestration) — primaria (whole-substrate); Lente 11 (Events), Lente 4 (Behavior), Lente 1 (Domain), Lente 22 (Systems) — secundarias** |
 | **`product_vision` (v1.50.0+)** | **`core/product-vision/`** | **`/product-vision`** | **Narrativa de visao de produto — destilada no briefing; sem lente consumidora dedicada (o briefing destilado e o veiculo). Sem finding de consumo.** |
@@ -275,6 +290,19 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 | **`art_direction` (v1.41.0+)** | **`core/art-direction/`** | **`/art-direction enrich`** | **Lente 6 (UI Macro) + Lente 7 (Components) — primarias; Lente 5 (Experience), Lente 29 (Content)** |
 
 **Severidade do consumo por papel (v1.50.0+).** Apos a canonizacao, o `wave-reviewer` (secao 5.12) cobra o consumo com severidade proporcional ao papel: **lente primaria** que ignora o substrato = `critical` (ela owna o territorio que o substrato decidiu); **lente secundaria** = `high` (consulta o(s) dominio(s) do seu escopo quando aplicavel; exige ack, nao bloqueia por si so). **Lente cujo territorio o substrato canonizado nao toca nao emite finding.** Ate v1.49.0 toda lente do mapeamento era cobrada como `critical` — o que produzia falso-positivo estrutural contra secundaria sem passo de consumo instruido no agente.
+
+### O REGISTRO E UNICO, e os outros dois derivam dele (v1.90.0+)
+
+Saber se um topico e canonizavel — e o que a canonizacao dele provoca — exigia consultar **tres lugares que nao se derivavam**: os `canonical_topic` declarados nos `schemas/core/*-artifact-schema.md`, esta tabela, e as constantes `*_canonical_not_consulted` espalhadas por agentes e skills (que sao o que efetivamente **cobra** uma lente que ignorou o substrato). Os tres divergiam em cinco pontos, e **apenas um dos cinco era declarado**.
+
+**Esta tabela e a FONTE.** As duas outras derivam:
+
+1. **O nome do finding deriva por regra fixa** — `{canonical_topic}_canonical_not_consulted` — **exceto** onde a coluna de finding o declara explicitamente. Tres topicos precisam da declaracao porque o nome foi batizado a partir do nome da **capacidade** (`/brand`, `/devops`, `/harness`) e o topico, a partir do nome do **conteudo**: `brand_identity` → `brand_*`, `devops_architecture` → `devops_*`, `harness_design` → `harness_*`. Qualquer codigo ou agente que construa o nome pela regra erra nesses tres — e errava em silencio.
+2. **A existencia do schema e conferida contra esta tabela**, nao o contrario.
+
+**A promessa que estava quebrada em operacao.** `completeness_audit` nao figurava aqui, enquanto a skill do proprio topico promete a canonizacao **tres vezes** e o schema do artefato **nomeia o consumidor por arquivo** (`lens-02-requirements`). Verificado: a lente nao continha uma unica ocorrencia do topico. **A canonizacao funcionava** — o rebuild deriva as arestas do bloco de apontamento, independentemente do registro —, e o unico efeito ausente era o que motivava o ato: nenhuma lente instruida a ler, nenhum revisor cobrando. **O dano e proporcional a confianca:** quanto mais o operador aprende que `canonizado` significa "a modelagem vai ler isto", mais caro fica o caso em que nao vai. Registrado nesta versao, com o passo de leitura acrescentado a Lente 02.
+
+**Topico ausente desta tabela nao bloqueia — AVISA.** `/canonize` sobre topico nao registrado emite: *"este topico nao esta registrado; a canonizacao vai materializar as arestas, mas nenhuma lente sera cobrada por consumi-lo."* E o mesmo tratamento que `design_system` ja recebia, com desfecho diferente — e a ausencia deixa de ser silenciosa nos dois sentidos (nem o operador era avisado, nem a lente sabia que havia substrato novo).
 
 **Topic EXCLUIDO — `design_system` (v1.52.0+).** `core/design-system/` **NAO** e canonizavel: e um artefato **DERIVADO** (`binding_status: derived_consolidation`, `pointed_from_briefing: false` permanente) — a consolidacao portavel das fontes de design ja canonizadas (brand + art-direction + wireframes). Canonizar o derivado seria canonizar duas vezes. `/canonize core/design-system/` deve ser **bloqueado** com a mensagem: "core/design-system/ e consolidacao derivada, nao canonizavel — as fontes (brand/art-direction/wireframes) e que se canonizam; regenere via `/design consolidate`." Nao ha finding de consumo (nenhuma lente deve consulta-lo — e destino portavel, nao fonte). Ver `schemas/core/design-system-artifact-schema.md`.
 

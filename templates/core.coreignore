@@ -1,0 +1,24 @@
+# `core/.coreignore` — exclusao de caminho do roster E do hook (v1.90.0+)
+#
+# Sintaxe de .gitignore no subconjunto que importa: padrao terminado em `/` casa o
+# diretorio inteiro; `*`/`?` funcionam; padrao sem barra casa o nome em qualquer
+# nivel. Sem negacao (`!`) — um `.coreignore` que precisasse dela ja seria
+# complexo demais para o proposito.
+#
+# DOIS CONSUMIDORES, e o segundo e o que importa:
+#   1. hooks/brain_rebuild.py         — mantem o roster de core/ limpo (cosmetico)
+#   2. hooks/brain_reverse_link_hook.py — o hook NUNCA escreve dentro do excluido
+#
+# O hook injeta cabecalho canonico em qualquer .md sob core/ que passe por
+# Write/Edit. Um .md vendorizado de terceiro pode ter checksum publicado, golden
+# test ou assinatura — e corrompe-lo e SILENCIOSO: o plugin nao tem como saber
+# que aquele arquivo e imutavel.
+#
+# Opt-in: a ausencia deste arquivo e o caso normal.
+
+# Dependencia vendorizada: fora do roster, e o hook nao escreve nela.
+# vendor/
+# third-party/
+
+# Um arquivo especifico
+# notas-brutas/dump-*.md

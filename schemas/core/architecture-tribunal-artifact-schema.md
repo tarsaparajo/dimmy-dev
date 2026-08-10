@@ -24,6 +24,13 @@ critique_target:                                  # o substrato criticado nesta 
   version: "X.Y.Z"                                # briefing.version no momento da leitura
 non_binding_upstream: true                        # invariante — nao congela decisao (gates congelam)
 immutable_run: true                               # invariante — rodadas datadas nao sofrem refresh in-place
+superseded_items: []                            # v1.90.0+ — a UNICA excecao admitida a imutabilidade,
+                                                #   porque NAO altera o conteudo: aponta para fora dele.
+                                                #   [{item_ref, superseded_by: "_errata.md#{ancora}"}]
+                                                #   Sem ela, quem abre a rodada DIRETAMENTE (o caso natural,
+                                                #   ja que e ela que as arestas citam) le o item errado e nao
+                                                #   tem como saber que existe correcao.
+                                                #   Ver `_core/CORE_FOLDER_PROTOCOL.md#errata-de-rodada-imutavel-v1900`.
 # --- campos so em tribunal_roster e tribunal_verdict ---
 authorities_activated: []                         # authority_id[] convocados
 authorities_dismissed: []                         # authority_id[] dispensados + justificativa (auditavel)
