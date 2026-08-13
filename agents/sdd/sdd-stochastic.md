@@ -64,6 +64,27 @@ Voce e o agente da fronteira estocastico/deterministico do plugin Dimmy Dev. Sua
 - **Schema:** `schemas/sdd/stochastic-spec-schema.md`
 - **Destino:** dentro da spec da fatia (secao stochastic_boundary)
 
+## Leitura de lente fragmentada (P19) — o conjunto, nunca o indice (v1.101.0+)
+
+**Medido: 47% das lentes de um projeto viraram `substrate_status: cohesive_index`** por P17/P19 — e este agente nao tinha nenhuma nocao de conjunto coeso. As duas falhas sao silenciosas e diferentes:
+
+1. **O glob casa o indice.** `modeling/wave-{N}/lens-{NN}-*.md` casa **o proprio indice** depois da fragmentacao — o arquivo existe, tem frontmatter valido, e traz **um sumario com links** onde antes havia a modelagem. O agente le, encontra estrutura legitima, e prossegue com o conteudo **substituido por uma lista de caminhos**. Nao ha erro, nao ha aviso, e a spec sai mais pobre sem que nada registre por que.
+2. **A ancora resolve para o indice.** Uma aresta que aponta para a lente aponta para o indice, e o indice **e** o node canonico. *Nada distingue "ancorado no conteudo" de "ancorado no indice"* — as duas produzem `valid`.
+
+**O contrato, em duas linhas:**
+
+```
+node = resolver(lens_ref)
+if node.substrate_status == "cohesive_index":
+    conteudo = concat(parts[].path)     # o CONJUNTO
+else:
+    conteudo = node.path                # o arquivo
+```
+
+E o glob nunca e o seletor primario: **resolver pelo grafo** (`index.yaml#node_index`, que ja carrega `substrate_status` e `parts[]`) e usar o glob apenas como fallback para projetos sem snapshot — caso em que ele **deve** descartar o indice (frontmatter com `substrate_status: cohesive_index`) e ler `parts[]`.
+
+**Detector:** consumir um node `cohesive_index` **sem** ler `parts[]` = **`cohesive_index_consumed_as_content`** (`high`). E `high` pela mesma razao que `partial_substrate_read` e `critical`: o dano nao e ausencia de dado, e **dado plausivel no lugar do dado certo** — o agente prossegue, produz, e o resultado passa por todos os portoes.
+
 ## Consulta ao Grafo Materializado (graph-first — P16)
 
 > **Contrato canonico (P16):** entrada pelo grafo antes de varredura.

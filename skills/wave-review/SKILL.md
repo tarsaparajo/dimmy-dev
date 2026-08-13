@@ -17,6 +17,21 @@ O usuario quer revisar semanticamente uma onda de modelagem ja completa. Diferen
 - Sem argumento: detectar a ultima onda completa na track ativa e revisar.
 - `<wave-number>` (0..8): forcar onda especifica.
 
+## Modo `phase-2` (v1.101.0+)
+
+`/wave-review phase-2` revisa o **delta de Fase 2** em vez de uma onda.
+
+**O defeito que ele fecha:** toda onda tinha porta de revisao e a Fase 2 **nao tinha nenhuma** — apesar de produzir delta em 15 lentes, no ponto em que a decisao de stack encosta na modelagem. A causa era de forma: `wave: integer` e obrigatorio no schema, e a Fase 2 **nao pertence a onda nenhuma** (ela toca lentes de sete ondas). *O relatorio nao podia ser escrito, entao nao era.*
+
+**O que muda na invocacao:** o relatorio sai com `review_scope: phase_2`, `wave: null` e **`waves_touched[]`** — as ondas cujas lentes receberam delta. Nenhum relatorio de onda existente e afetado (`review_scope: wave` e o default).
+
+**O que esta revisao compara** (diferente da de onda, e a diferenca e o ponto):
+
+1. **delta x ADR de stack** — campo novo sem ADR que o autorize e escolha de stack feita **pela lente**, fora do gate;
+2. **delta x Fase 1 da mesma lente** — contradicao tem duas saidas legitimas (devolucao a Fase 1, ou `reopen` do gate), e as duas sao registraveis; silencio nao e;
+3. **cobertura 12 + 3** com `phase_2_progress` como fonte — declarando o **total** ao lado dos cobertos (`_core/EMPTY_EXTRACTION_INVARIANT.md`);
+4. **achados devolvidos em aberto** cujo alvo esta entre as 15 — a Fase 2 e com frequencia o momento em que eles **podem** fechar, porque a decisao que faltava acabou de ser tomada.
+
 ## Instrucoes
 
 1. Resolver contexto do projeto lendo `metadata.yaml`.

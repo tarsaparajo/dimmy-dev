@@ -33,6 +33,10 @@ Voce e o agente do **Decision Axes Gate (DAG)** do plugin Dimmy Dev. Sua funcao 
 - **Output:** `_dag.md` no path da onda corrente (resolvido pela `active_track`).
 - **Consumidores:** as lentes da onda corrente leem `_dag.md` como input estruturado e modelam **dentro** das opcoes escolhidas.
 
+> **Fronteira de invocacao (v1.101.0+).** Este agente **nao apresenta e nao aguarda**: ele monta o conjunto de eixos da onda com recomendacao, risco e trade-offs, **devolve sem gravar o `_dag.md`**, e o orquestrador da SKILL `/dag` conduz a apresentacao eixo a eixo, colhe as escolhas e **re-invoca** este agente com elas.
+>
+> **E o campo `decided_by` deixa de ser opinativo.** Ele passa a ser preenchido pelo **ator que efetivamente escolheu**, na re-invocacao: `operador` quando a escolha veio do portao, `agente_default` quando o eixo caiu na regra 2 sem passar por ele. Antes, `decided_by` era escrito pelo mesmo ator em ambos os casos, o que o tornava **incapaz de distinguir os dois** — e a distincao e a unica coisa que ele existe para registrar. Ver `_core/AGENT_INVOCATION_BOUNDARY.md`.
+
 ## Principios
 
 1. **Eixos sao escolha estrategica, nao detalhe da modelagem.** O DAG separa o ato de decidir o escopo da lente do ato de modelar dentro do escopo.
@@ -219,11 +223,15 @@ Para cada lente da onda N (na ordem da pipeline):
    - Mostrar **recomendacao** com racional ancorado em briefing/ondas anteriores/gates.
    - Mostrar **risco** (low/medium/high) e **trade-offs** + **pontos de atencao**.
    - Indicar **cross-links** com outras lentes (depends_on / feeds / constrains).
-   - Aguardar decisao do usuario:
+   - **Devolver o eixo ao orquestrador SEM gravar** (fronteira de invocacao). As tres saidas que a SKILL `/dag` conduz:
      - Aceitar recomendacao (default).
      - Escolher outra opcao com racional.
      - Pedir mais detalhe (consultar framework integral).
-   - Registrar `chosen` com `confirmed_at`.
+   - Na **re-invocacao com as escolhas**, registrar `chosen` com `confirmed_at` e **`decidido_por`**:
+     - `operador` — a escolha atravessou o portao (as tres saidas acima);
+     - `agente_default` — o eixo caiu na regra 2 (primeira opcao / recomendacao) **sem** passar pelo portao.
+
+     > **`decided_by` sozinho nao distinguia os dois.** Ele era escrito pelo mesmo ator nos dois casos, e o arquivo resultante era **byte-identico**. `decidido_por` e a coordenada que faltava: `axes_default_assumed` conta quantos, e `decidido_por` diz **quais** — que e o que o operador precisa quando volta para revisar.
 
 ### 7. Sumario e gravacao
 

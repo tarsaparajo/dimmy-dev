@@ -596,6 +596,11 @@ As tres formas, todas com o mesmo modo de falha — o agente termina com sucesso
 | suspender para humano | `human-gate bloqueante` **no imperativo do fluxo** (numerado, "Apresentar ao operador...") | `agent_declares_human_gate` (`high`) |
 | invocar outro subagente | "invocar o agente `X`" / "aciona o agente `X`" | `agent_invokes_agent` (`high`) |
 | resolver slash command | invocacao de `/comando` como passo do fluxo | `agent_invokes_slash` (`medium`) |
+| **mencionar portao sem dono** (v1.101.0+) | `human-gate` / `aprovacao do operador` / `decisao do usuario` no **descritivo**, **sem** o bloco `> **Fronteira de invocacao...**` nem referencia a `_core/AGENT_INVOCATION_BOUNDARY.md` | `agent_human_stop_without_contract` (`medium`) |
+
+> **O simetrico do `agent_declares_human_gate`, e o que sobrou depois da limpeza da v1.88.0.** A mencao descritiva e **permitida e desejavel** — o proibido e o imperativo. Mas *"human-gate obrigatorio"* numa lista de principios, sem uma frase dizendo **de quem** e o portao, e indistinguivel de uma ordem para quem executa. Cura: uma frase.
+>
+> **A medida que o motivou:** a v1.88.0 alcancou **48 de 88** agentes, e os 40 restantes nao eram resto aleatorio — entre eles, **os quatro portoes, o `git-ops`, o `migrate-project` e o `self-improve`**: exatamente os que existem para decidir. *Uma correcao aplicada onde e barata e omitida onde e cara nao e cobertura parcial — e a parte que menos importa.* A v1.101.0 fecha os sete; o lint impede que a lacuna volte.
 
 **O que NAO e finding.** Referencia **descritiva** e permitida e desejavel: *"a skill apresenta o preview ao operador"*, *"o orquestrador roda `/brain-map rebuild` apos o retorno"*, *"este portao vive no passo 1 da skill"*. O proibido e o **imperativo endereçado ao agente**. A distincao e a mesma que separa documentar uma fronteira de atravessa-la.
 
@@ -681,6 +686,7 @@ plugin_structural_audit:
     agent_declares_human_gate: []                # NOVO em v1.88.0 (Categoria AB — portao humano no fluxo de um subagente; high — falha INVISIVEL: o agente segue e grava)
     agent_invokes_agent: []                      # NOVO em v1.88.0 (Categoria AB — subagente instruido a acionar subagente; high)
     agent_invokes_slash: []                      # NOVO em v1.88.0 (Categoria AB — subagente instruido a resolver slash command; medium)
+    agent_human_stop_without_contract: []        # NOVO em v1.101.0 (Categoria AB — portao humano mencionado no descritivo sem declarar de quem ele e; medium)
     canonical_topic_unregistered: []             # NOVO em v1.90.0 (Categoria AC — topico de schema fora da tabela-fonte; high)
     canonical_topic_without_finding: []          # NOVO em v1.90.0 (Categoria AC — topico registrado sem finding de consumo; medium)
     orphan_consumption_finding: []               # NOVO em v1.90.0 (Categoria AC — finding sem topico correspondente; medium)

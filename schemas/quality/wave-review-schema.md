@@ -28,9 +28,13 @@ Produz relatorio com **achados classificados por categoria e severidade**. Opera
 
 ```yaml
 ---
-id: "wave-review-{wave-number}-{ISO-8601-timestamp}"
+id: "wave-review-{wave-number}-{ISO-8601-timestamp}"  # ou "wave-review-phase-2-{ISO-8601-timestamp}"
 type: wave-review
-wave: integer                       # 0..8
+review_scope: wave | phase_2        # v1.101.0+ — default `wave` (retrocompativel)
+wave: integer | null                # 0..8 quando `review_scope: wave`; NULL em `phase_2`
+waves_touched: [integer] | null     # v1.101.0+ — obrigatorio quando `review_scope: phase_2`:
+                                    #   as ondas cujas lentes receberam delta (a Fase 2 e
+                                    #   TRANSVERSAL — nao pertence a onda nenhuma)
 status: completed
 created_at: "{ISO-8601}"
 project_slug: "{project-slug}"
@@ -397,6 +401,24 @@ Medido: **44 `suggested_actions` escritas ao longo de sete ondas**, todas com `o
 **O sintoma e caracteristico: a informacao redundante degrada na direcao do campo em PROSA**, porque e o que o autor preenche naturalmente ao narrar o achado.
 
 **Detector** (`medium`): o relatorio declara `suggested_actions[]` com `ref_lens` apontando artefato **existente** e nao ha entrada correspondente em `findings_returned[]`. Acao: declarar a devolucao, **ou** justificar por que a acao nao e devolvivel. Custo: **uma comparacao de conjuntos sobre dois campos do mesmo frontmatter** — a mesma forma da regra 16 do DAG, que e cross-check aritmetico nao-removivel entre duas identidades que devem bater.
+
+## `review_scope: phase_2` — a unica producao de modelagem sem porta de revisao (v1.101.0+)
+
+Toda onda tem `/wave-review`. **A Fase 2 nao tinha nenhuma** — e ela produz delta em **15 lentes**, o mais consequente do pipeline: e onde a decisao de stack encosta na modelagem. O motivo era de **forma, nao de escopo**: `wave: integer` e obrigatorio, e a Fase 2 **nao pertence a onda nenhuma** — ela toca lentes de sete ondas diferentes. *O relatorio nao podia ser escrito, entao nao era.*
+
+Isso e diferente de uma revisao esquecida. O produto mais caro do pipeline nao tinha **onde** ser revisado; o `wave-reviewer` nao tinha como ser invocado sobre ele sem escrever um id invalido.
+
+**A correcao e um campo, e ela nao move nada de lugar:**
+
+- `review_scope: wave` (default) — tudo como antes; `wave` obrigatorio, `waves_touched` nulo. **Nenhum relatorio existente muda.**
+- `review_scope: phase_2` — `wave: null`, e **`waves_touched[]` obrigatorio** com as ondas cujas lentes receberam delta. A revisao passa a ter a coordenada certa: nao *"a onda 6"*, e sim *"as lentes 21, 17 e 13, que vivem na onda 6, mais as das ondas 2, 3, 5, 7 e 8"*.
+
+**O que a revisao de Fase 2 compara** (e por que a lista e diferente da de onda):
+
+1. **Delta x ADR de stack** — cada campo novo cita o ADR que o autoriza. Fase 2 sem ADR e escolha de stack feita pela lente, fora do gate.
+2. **Delta x Fase 1 da mesma lente** — a Fase 2 **especializa**; onde ela *contradiz* a Fase 1, ou a Fase 1 estava errada (e a correcao e devolucao) ou o gate decidiu contra a modelagem (e isso e `reopen`), e as duas saidas sao registraveis.
+3. **Cobertura das 12 + 3** — quais lentes receberam delta e quais **nao**, com `phase_2_progress` como fonte. A assinatura de vazio-valido (`_core/EMPTY_EXTRACTION_INVARIANT.md`) vale integralmente: sem o total declarado, *"nenhuma lente pendente"* e indistinguivel de *"a varredura nao viu nenhuma lente"*.
+4. **Achados devolvidos em aberto** cujo alvo e uma das 15 — a Fase 2 e frequentemente **o momento em que eles podem ser fechados**, porque a decisao que faltava acabou de ser tomada.
 
 ## Diferencas em relacao ao gap-radar
 

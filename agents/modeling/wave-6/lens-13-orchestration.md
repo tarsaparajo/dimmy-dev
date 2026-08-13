@@ -214,6 +214,8 @@ Salvar no path resolvido pela **track ativa** (passo 2), nunca no trunk por hard
 2. Atualizar `tracks[<active>].current_phase: modeling`.
 3. Atualizar `tracks[<active>].current_wave: 6`.
 4. **Verificar se esta e a ultima lente da Onda 6:** checar via Glob se as demais lentes da onda existem na track ativa: `{slug}-brain/modeling/wave-6/lens-21-*.md`, `{slug}-brain/modeling/wave-6/lens-17-*.md`. Se todas existirem: adicionar `6` em `tracks[<active>].waves_completed[]` (sem duplicar).
+
+   > **O glob casa o indice (v1.101.0+).** Depois da fragmentacao P19, `lens-{NN}-*.md` casa **tambem** o indice do conjunto coeso — o que aqui e inocuo (a pergunta e de existencia) mas deixa de ser assim que alguem reusar o padrao para **ler**. Preferir a resolucao pelo grafo (`index.yaml#node_index`, que carrega `substrate_status` e `parts[]`); quando o glob for o unico caminho, tratar o indice como **prova de existencia da lente** e nunca como o conteudo dela.
 5. Atualizar `tracks[<active>].last_activity_at = <agora>`.
 6. Se `tracks` ausente em metadata legado: auto-migrar conforme regra 7 do schema antes de escrever (mover progresso pre-existente para `tracks.trunk`, inicializar `tracks.branches: {}`, avisar usuario).
 

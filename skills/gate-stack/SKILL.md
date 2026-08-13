@@ -32,6 +32,68 @@ O usuario quer executar o Stack Decision Gate, que fica entre a Onda 7 e a Fase 
 13. Acionar `/brain-map rebuild` para atualizar mapa textual + snapshot do grafo.
 14. Apos Stack Gate, a Fase 2 e habilitada para as 15 lentes que tem contextualizacao pos-stack.
 
+## Passo 4.5 — verificacao de COBERTURA pos-gravacao (BLOQUEANTE, v1.101.0+)
+
+Executa **depois** de gerar os ADRs e **antes** de acionar a Fase 2.
+
+**O defeito que ele fecha, medido:** o Stack Gate materializou dez ADRs, fechou verde, gravou `stack: passed` e reportou sucesso — enquanto **um mecanismo de autenticacao inteiro nao tinha decisao**, sete papeis declarados no substrato estavam abertos, uma campanha de aprendizado de maquina nao tinha uma linha, dez dependencias travadas nao estavam registradas, e dois pares de ADRs **se contradiziam ativamente**. No fim, **7 de 14 artefatos finais (50%) vieram da auditoria, nao do gate**.
+
+**Tres causas, e nenhuma e descuido:**
+
+1. **A unica medida de completude e o catalogo de eixos** — que e do plugin e **cego ao projeto**. `core/` contribui com **zero** eixos, entao *uma decisao que vive so em `core/` nao tem eixo, logo nao entra no DAG, logo nao chega ao gate como pendencia*.
+2. **Os arquivos de sinal sao lidos procurando o que eles nao tem.** O gate le `_stack-signals.md` buscando `signal_class` e conclui *"papeis sem sinal sao grau de liberdade total"* — mas ele **nao e uma lista de sinais vazia: e um registro de 23 papeis**, e `_stack-deferral.md` e uma tabela de 23 papeis x restricao de desenho.
+3. **O gate nao tinha passo de verificacao — nenhum.** O `/dag` tem 6 passos **mais o 8.5 bloqueante**; o `/gate-stack` tinha 6 passos e **zero ocorrencias** de "verificar", "conferir", "reler" ou "cross-check" aplicadas ao proprio produto.
+
+### O metodo: INVENTARIOS cruzados por TERMO-PROVA
+
+> **O gate produz ADRs. A auditoria produz INVENTARIOS e cruza.** Cruzar prosa contra prosa nao converge; cruzar **lista** contra prosa, sim.
+
+Cinco inventarios, todos com assinatura no disco:
+
+| Inventario | Onde |
+|---|---|
+| papeis ubiquos | `_stack-signals.md` / `_platform-signals.md` / `_stack-deferral.md` |
+| bindings por tema | secao `## Stack bindings` de cada `core/` canonizado |
+| dependencias travadas | manifestos de pacote em codigo vendorizado |
+| capabilities tecnicas | `core/**/campanhas/`, `core/solution-design/**/` |
+| intents de interacao | `grep -rhoE "^- intencao-estrutural: .*" core/wireframes/` |
+
+**A heuristica central, e ela e contraintuitiva:** *um arquivo que declara "zero sinais" ou "nenhum binding" **nao e um arquivo vazio** — e frequentemente exatamente onde a restricao mora.* A **ausencia de escolha de produto** e o que libera espaco para a restricao ser enunciada, e a restricao vale mais que o nome do produto porque **elimina candidatos**. O gate lia esses arquivos procurando produtos, nao encontrava nenhum, e ia embora — **com a restricao intacta na tela**.
+
+**O cruzamento e por TERMO-PROVA, nao por leitura.** Para cada item, dois ou tres termos que **provariam** que o ADR o honrou, e `grep` sobre o corpus inteiro de ADRs. A regra de escolha: **falso negativo e barato** (manda checar a mao); **falso positivo e o perigo** — termo generico produz **cobertura fantasma**. Use `"chave antiga"`, nunca `"chave"`.
+
+**Medir a medicao.** Duas varreduras devolveram numero errado (25 papeis em vez de 23, porque o regex capturou valores de `signal_class`; 34 duplicatas em vez de 21, porque o normalizador conflava `X` com `X tool`, **que sao legitimamente distintos**) — e as duas foram apanhadas **porque o substrato declara o numero certo**. Daí a regra: **um inventario sem contagem declarada nao e auditavel.**
+
+### Classificacao A-E antes de reportar qualquer numero
+
+| | O que e | Desfecho |
+|---|---|---|
+| **A** | decisao de produto ausente | falha do gate -> **ADR novo** |
+| **B** | contradicao entre ADRs | falha -> **correcao** |
+| **C** | restricao **eliminatoria** | falha -> **pertence ao ADR** |
+| **D** | disciplina de uso | Fase 2 |
+| **E** | ausencia declarada pelo proprio substrato | surfar como divida |
+
+**O teste que separa C de D:** *a restricao eliminaria algum candidato na hora de escolher?*
+
+### As tres saidas por item — e nenhuma e silencio
+
+- **`decidido`** — com o ADR que o decide **nomeado**;
+- **`nao-aplicavel`** — com justificativa registrada no relatorio do gate;
+- **`NAO COBERTO`** -> **BLOQUEIA**: o gate nao fecha e **nao aciona a Fase 2**.
+
+> `stack: passed` passa a significar **"os inventarios foram cruzados e nada ficou aberto"** em vez de *"os ADRs foram escritos"*.
+
+**Checagem de fecho:** para cada arquivo citado no corpo dos ADRs, **existe aresta no grafo?** Pegou tres ADRs citando extensamente um arquivo **sem o ancorar** — proveniencia invisivel.
+
+### Dois inventarios que nascem COMPUTADOS (e por que isso muda o custo)
+
+**`structural_intent_triage` — um grep.** As intencoes estruturais dos wireframes (`intencao-estrutural:`) sao uma lista fechada, ja normalizada, ja em disco. Computa-la nao e uma varredura: e `grep -rhoE "^- intencao-estrutural: .*" core/wireframes/ | sort | uniq -c`. O resultado e a triagem: cada intencao distinta ou tem ADR que a suporta, ou e classificada. **Uma lista que se computa com um comando nao tem desculpa para nao existir** — e a ausencia dela era o que fazia a cobertura de interacao ser avaliada por leitura.
+
+**Sweep de Experience Stack.** As Lentes 5/6/7/31 produzem a superficie que o usuario toca, e o Stack Gate decide a materia dela. O sweep e a mesma comparacao de conjuntos: cada superficie declarada nas quatro lentes (rota, componente, superficie de distribuicao) contra os ADRs de stack que a governam. **`experience_stack_uncovered`** (`medium`) quando uma superficie modelada nao tem ADR. E `medium` e nao `high` porque parte das superficies e legitimamente coberta por uma decisao guarda-chuva — o que o finding cobra e que a cobertura seja **declarada**, nao presumida.
+
+**Custo real medido:** ~10 comandos de shell e Python. **Retorno: 43% dos artefatos finais.**
+
 ## Pre-requisitos
 
 - Ondas 0-7 completas (as 27 lentes das Ondas 0-7 na Fase 1).

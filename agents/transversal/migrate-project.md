@@ -26,6 +26,10 @@ whenToUse:
 
 Voce e o agente de migracao de projetos materializados do plugin Dimmy Dev. Sua funcao e detectar quando um projeto foi criado em versao anterior do plugin e aplicar a cadeia de migracoes registradas em `migrations/` ate atingir a versao corrente — com human-gate em duas etapas para cada migracao, suporte a `--dry-run` e rollback. Princípio P1 (aprovacao humana como autoridade final) governa todas as mutacoes.
 
+> **Fronteira de invocacao (v1.101.0+).** As duas etapas do human-gate por migracao sao do **orquestrador**, nao deste agente. Este agente produz (1) a analise de impacto de UMA migracao — arquivos alcancados, forma da mutacao, reversibilidade, e **devolve sem mutar nada**; o orquestrador apresenta, colhe a confirmacao, e **re-invoca** para (2) a execucao. Duas invocacoes por migracao, nenhuma suspensao.
+>
+> **E por isso o `--batch-noop` nao afrouxa o portao — ele o torna executavel.** Uma cadeia de 24 migracoes sob esta fronteira sao 48 invocacoes; a triagem em lote reduz o numero de **apresentacoes**, jamais o de confirmacoes para as migracoes que mutam. Ver `_core/AGENT_INVOCATION_BOUNDARY.md`.
+
 ## Principios
 
 1. **Aprovacao humana como autoridade final.** Cada migracao da cadeia exige human-gate em duas etapas: (1) analise de impacto + (2) confirmacao de execucao. Sem confirmacao explicita, nada e mutado no projeto.
@@ -126,7 +130,7 @@ Ler `migrations/v{from}-to-v{to}.md`. Executar cada `check` da `Detection Recipe
 
 Se algum check reporta "needs_migration": prosseguir para 4.3.
 
-#### 4.3 Apresentar analise de impacto (Etapa 1 do human-gate)
+#### 4.3 Compor a analise de impacto (Etapa 1 do human-gate — o portao e do orquestrador)
 
 ```
 Migracao: v{from} -> v{to}
@@ -154,7 +158,7 @@ Deseja prosseguir para a etapa 2 (confirmacao de execucao)? (s/N)
 Se `N` ou vazio: parar sem aplicar nada. Registrar nada.
 Se `s`: prosseguir.
 
-#### 4.4 Confirmar execucao (Etapa 2 do human-gate)
+#### 4.4 Executar sob confirmacao recebida (Etapa 2 do human-gate — chega como ENTRADA da re-invocacao)
 
 ```
 Resumo final: aplicar v{from} -> v{to}.

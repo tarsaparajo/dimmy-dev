@@ -151,6 +151,35 @@ PHASE2_ELIGIBLE_LENSES = frozenset(
     {3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31, 32})
 
 
+# Roster canonico das 32 lentes: numero -> (onda, slug), derivado de
+# `agents/modeling/wave-{N}/lens-{NN}-{slug}.md`, que e a fonte de verdade do
+# plugin (o agente E a lente).
+#
+# v1.101.0 — o NOME do arquivo de lente nunca foi confrontado com nada. Um
+# `lens-21-harness.md` gravado em `wave-5/`, ou um `lens-05-experiencia.md`
+# (slug traduzido), produzem node, produzem aresta e passam por todos os
+# portoes: a unica coisa que o motor extraia do nome era o NUMERO, via
+# `re.search(r"lens-(\d{1,2})-")`, e o numero estava certo nos dois casos.
+#
+# A consequencia e de resolucao, nao de estetica: `is_phase2_target` casa pelo
+# numero e acerta; `anchor_to: [lens-05-experience]` escrito por uma spec **nao
+# casa** `lens-05-experiencia.md`, e o resultado e uma aresta quebrada cuja
+# culpa parece ser de quem ancorou. O detector nomeia o lado certo.
+LENS_ROSTER = {
+    1: (2, "domain"), 2: (0, "requirements"), 3: (3, "data"),
+    4: (2, "behavior"), 5: (5, "experience"), 6: (5, "ui-macro"),
+    7: (5, "components"), 8: (8, "tests"), 9: (4, "variability"),
+    10: (4, "structural"), 11: (2, "events"), 12: (4, "integrations"),
+    13: (6, "orchestration"), 14: (3, "coupling"), 15: (0, "opportunities"),
+    16: (1, "risks"), 17: (6, "observability"), 18: (8, "evolution"),
+    19: (7, "cost"), 20: (1, "governance"), 21: (6, "harness"),
+    22: (3, "systems"), 23: (7, "platform"), 24: (0, "positioning"),
+    25: (7, "release"), 26: (8, "analytics"), 27: (3, "teams"),
+    28: (1, "privacy"), 29: (5, "content"), 30: (8, "support"),
+    31: (5, "surfaces"), 32: (8, "static-code-quality"),
+}
+
+
 # ===========================================================================
 # DDL canonico do brain.db (espelho de schemas/_graph/sqlite-schema.md)
 # ===========================================================================
@@ -3505,12 +3534,14 @@ def emit_edges_yaml(con, header):
         "e.type, e.source_section, e.target_section, e.bidirectional_pair, "
         "e.created_at, e.last_verified_at, e.status, e.stale_reason, "
         "e.target_class, e.discovery_kind, e.discovered_in, e.track, "
-        "e.branch_slug, f.finding_ref, f.finding_state, f.refusal_rationale "
+        "e.branch_slug, f.finding_ref, f.finding_state, f.refusal_rationale, "
+        "c.total_parts "
         "FROM edges e LEFT JOIN edge_finding_meta f ON f.edge_id = e.id "
+        "LEFT JOIN cohesive_sets c ON c.parent = e.to_path "
         "ORDER BY e.id").fetchall()
     for r in rows:
         (eid, frm, to, fn, tn, etype, ss, ts, bp, ca, lv, st, sr, tc, dk, di,
-         tr, bs, f_ref, f_state, f_rat) = r
+         tr, bs, f_ref, f_state, f_rat, tparts) = r
         lines.append(f"  - id: {yaml_scalar(eid)}")
         lines.append(f"    from: {yaml_scalar(frm)}")
         lines.append(f"    to: {yaml_scalar(to)}")
@@ -3578,6 +3609,26 @@ def emit_edges_yaml(con, header):
             lines.append(f"      finding_state: {yaml_scalar(f_state)}")
             if f_rat:
                 lines.append(f"      refusal_rationale: {yaml_scalar(f_rat)}")
+        # v1.101.0 — o ALVO e um indice de conjunto coeso, e o consumidor
+        # precisava saber disso.
+        #
+        # Medido: **47% das lentes de um projeto viraram `cohesive_index`** por
+        # P17/P19. Uma aresta que aponta para a lente aponta para o INDICE — e o
+        # indice **e** o node canonico, entao a aresta e `valid` e ninguem
+        # discorda. O problema e o que vem depois: *nada na projecao distinguia
+        # "ancorado no conteudo" de "ancorado no indice"*, e o consumidor que
+        # resolve a aresta e le o arquivo encontra **um sumario com links** onde
+        # antes havia a modelagem. Nao ha erro, nao ha aviso, e a spec sai mais
+        # pobre sem que nada registre por que.
+        #
+        # `target_is_cohesive_index` + `target_total_parts` custam duas linhas
+        # por aresta AFETADA (nunca projetadas quando o alvo e um arquivo comum)
+        # e devolvem ao consumidor a unica coisa que ele nao tinha como saber:
+        # que ler `to` nao e ler o alvo. Os leitores nomeados sao `sdd-slice`,
+        # `sdd-stochastic`, `impl-orchestrator` e o `spec-reviewer`.
+        if tparts:
+            lines.append("      target_is_cohesive_index: true")
+            lines.append(f"      target_total_parts: {yaml_scalar(tparts)}")
     if not rows:
         lines[-1] = "edges: []"
     return "\n".join(lines) + "\n"
@@ -4668,6 +4719,57 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
                            "lens-*.md` no disco para ela(s). O unico escritor "
                            "documentado da lista ADICIONA; nenhum caminho de "
                            "reabertura a decrementa. Warning-only nesta versao."})
+
+    # --- v1.101.0: lens_filename_off_roster (warning-only) ---
+    # Mesma varredura do `wave_counter_drift` acima, zero IO extra.
+    #
+    # Duas formas, e as duas passavam por tudo:
+    #   (a) SLUG divergente — `lens-05-experiencia.md` no lugar de
+    #       `lens-05-experience.md`. O motor so extraia o NUMERO do nome, entao
+    #       nada notava. Mas `anchor_to: [lens-05-experience]`, que e a forma
+    #       que as specs escrevem, **nao casa** o arquivo — e a aresta quebrada
+    #       aponta a culpa para quem ancorou corretamente.
+    #   (b) ONDA divergente — `wave-5/lens-21-harness.md`. A lente 21 e da Onda
+    #       6; gravada na 5, ela conta para o fecho da onda errada e some do
+    #       fecho da certa.
+    #
+    # Warning-only na estreia (precedente do `wave_counter_drift`): o detector
+    # nao transforma nome legado em bloqueio na primeira rodada pos-upgrade.
+    for rel in sorted(scanned):
+        lm = re.match(r"^modeling/(?:branches/[^/]+/)?wave-(\d+)/"
+                      r"lens-(\d{1,2})-([a-z0-9-]+)\.md$", rel)
+        if not lm:
+            continue
+        onda, num, slug = int(lm.group(1)), int(lm.group(2)), lm.group(3)
+        canon = LENS_ROSTER.get(num)
+        if not canon:
+            warnings.append({
+                "path": rel, "severity": "medium",
+                "warning": f"lens_filename_off_roster: `lens-{num:02d}` nao "
+                           "existe no roster canonico de 32 lentes. O numero e "
+                           "a unica coisa que o motor extraia do nome, e ele "
+                           "resolve `is_phase2_target` e o fecho de onda."})
+            continue
+        onda_c, slug_c = canon
+        # a Fase 2 vive em arquivo proprio (`.phase-2.md`) — o slug base e o mesmo
+        base = slug[:-len(".phase-2")] if slug.endswith(".phase-2") else slug
+        if base != slug_c:
+            warnings.append({
+                "path": rel, "severity": "medium",
+                "warning": f"lens_filename_off_roster: slug `{base}` diverge do "
+                           f"canonico `{slug_c}` para a lente {num:02d}. O "
+                           "arquivo resolve por numero e passa por todos os "
+                           "portoes; o que NAO resolve e "
+                           f"`anchor_to: [lens-{num:02d}-{slug_c}]`, que e a "
+                           "forma que as specs escrevem — e a aresta quebrada "
+                           "aponta a culpa para quem ancorou certo."})
+        if onda != onda_c:
+            warnings.append({
+                "path": rel, "severity": "medium",
+                "warning": f"lens_filename_off_roster: a lente {num:02d} e da "
+                           f"Onda {onda_c} e esta gravada na Onda {onda}. Ela "
+                           "conta para o fecho da onda errada e some do fecho "
+                           "da certa."})
 
     prev_files = load_prev_files_from_prev(prev, db_path)
 
@@ -6600,6 +6702,131 @@ def _self_test_target_class_and_waves(scenario):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _self_test_lens_identity(scenario):
+    """Grupo (ar) — v1.101.0: o ALVO diz que e um indice, e o NOME e conferido.
+
+    Duas propriedades independentes, cada uma com contraprova:
+
+      1. `target_is_cohesive_index` + `target_total_parts` viajam na projecao
+         quando o alvo e um indice de conjunto coeso. Medido em campo: **47% das
+         lentes de um projeto viraram `cohesive_index`**, e nada na projecao
+         distinguia "ancorado no conteudo" de "ancorado no indice" — o
+         consumidor resolvia a aresta, lia o arquivo, e encontrava um sumario
+         com links onde antes havia a modelagem.
+         CONTRAPROVA: aresta para arquivo comum NAO ganha os campos (senao a
+         projecao engorda em todas as arestas e o sinal vira ruido).
+
+      2. `lens_filename_off_roster` pega slug divergente E onda divergente.
+         CONTRAPROVA: o nome canonico e silencioso.
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-ar-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+
+        # --- (1) conjunto coeso: indice + duas partes ---
+        idx_rel = "modeling/wave-6/lens-21-harness.md"
+        for rel, corpo in (
+            (idx_rel,
+             "---\nid: lens-21-harness\nsubstrate_status: cohesive_index\n"
+             "split_axis: por-agente\ntotal_parts: 2\nparts:\n"
+             "  - path: modeling/wave-6/lens-21-harness/parte-01.md\n"
+             "  - path: modeling/wave-6/lens-21-harness/parte-02.md\n"
+             "---\n\n# Lente 21 (indice de fixture)\n"),
+            ("modeling/wave-6/lens-21-harness/parte-01.md",
+             "---\nid: lens-21-harness-p1\nsubstrate_status: cohesive_fragment\n"
+             "parent: " + idx_rel + "\nsplit_axis: por-agente\n"
+             "discriminator: p1\ntotal_parts: 2\n---\n\n# P1\n"),
+            ("modeling/wave-6/lens-21-harness/parte-02.md",
+             "---\nid: lens-21-harness-p2\nsubstrate_status: cohesive_fragment\n"
+             "parent: " + idx_rel + "\nsplit_axis: por-agente\n"
+             "discriminator: p2\ntotal_parts: 2\n---\n\n# P2\n"),
+            ("modeling/wave-0/_comum-ar.md",
+             "---\nid: comum-ar\n---\n\n# Arquivo comum (fixture)\n"),
+            # o consumidor ancora NOS DOIS: um indice e um arquivo comum
+            ("sdd/deliveries/_spec-ar.md",
+             "---\nid: spec-ar\nmanual_edges:\n"
+             "  - to: " + idx_rel + "\n    type: domain_ref\n"
+             "  - to: modeling/wave-0/_comum-ar.md\n    type: domain_ref\n"
+             "---\n\n# Spec AR (fixture)\n"),
+            # (2) nome fora do roster: slug traduzido + onda errada
+            ("modeling/wave-5/lens-05-experiencia.md",
+             "---\nid: lens-05-experiencia\n---\n\n# Slug divergente\n"),
+            ("modeling/wave-5/lens-13-orchestration.md",
+             "---\nid: lens-13-orchestration\n---\n\n# Onda divergente\n"),
+            # CONTRAPROVA do (2): o nome canonico
+            ("modeling/wave-2/lens-01-domain.md",
+             "---\nid: lens-01-domain-ar\n---\n\n# Nome canonico\n"),
+        ):
+            caminho = os.path.join(brain_root, rel)
+            os.makedirs(os.path.dirname(caminho), exist_ok=True)
+            _write(caminho, corpo)
+
+        _touch_all(brain_root)
+        rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+        edges = _read_file(os.path.join(brain_root, "_graph", "edges.yaml"))
+
+        import re as _re
+        blocos = _re.split(r"(?m)^  - id: edge-", edges)[1:]
+        para_indice = [b for b in blocos if idx_rel in b.split("type:")[0]]
+        para_comum = [b for b in blocos if "_comum-ar.md" in b.split("type:")[0]]
+
+        if not para_indice:
+            return False, "(ar) a aresta para o indice do conjunto nao nasceu."
+        if not any("target_is_cohesive_index: true" in b for b in para_indice):
+            return False, ("(ar) a aresta aponta para um INDICE de conjunto "
+                           "coeso e a projecao nao diz isso. O consumidor "
+                           "resolve, le o arquivo, e encontra um sumario com "
+                           "links no lugar da modelagem — sem erro, sem aviso, "
+                           "e a spec sai mais pobre sem nada registrar por que.")
+        if not any("target_total_parts: 2" in b for b in para_indice):
+            return False, ("(ar) `target_total_parts` ausente ou errado — sem "
+                           "ele o consumidor sabe que precisa do conjunto e "
+                           "nao sabe se leu o conjunto INTEIRO.")
+        # CONTRAPROVA: arquivo comum nao ganha os campos
+        if not para_comum:
+            return False, "(ar) a aresta para o arquivo comum nao nasceu."
+        if any("target_is_cohesive_index" in b for b in para_comum):
+            return False, ("(ar) CONTRAPROVA falhou: aresta para arquivo COMUM "
+                           "recebeu `target_is_cohesive_index`. Marcar todas "
+                           "as arestas destroi o sinal — o campo so informa "
+                           "porque e raro.")
+
+        # --- (2) o nome de lente confrontado com o roster ---
+        avisos = "\n".join(
+            w.get("warning", "")
+            for w in ((rep.get("gate") or {}).get("frontmatter_warnings") or []))
+        if "experiencia" not in avisos or "lens_filename_off_roster" not in avisos:
+            return False, ("(ar) slug divergente (`lens-05-experiencia`) passou "
+                           "calado. O motor so extraia o NUMERO do nome, e o "
+                           "numero estava certo — mas `anchor_to: "
+                           "[lens-05-experience]`, que e a forma que as specs "
+                           "escrevem, nao casa o arquivo, e a aresta quebrada "
+                           "aponta a culpa para quem ancorou certo.")
+        if "Onda 6 e esta gravada na Onda 5" not in avisos:
+            return False, ("(ar) lente 13 gravada na Onda 5 passou calada — ela "
+                           "conta para o fecho da onda errada e some do fecho "
+                           "da certa.")
+        # CONTRAPROVA: o nome canonico e silencioso
+        if "lens-01-domain.md" in avisos and "off_roster" in avisos:
+            linhas_01 = [w for w in ((rep.get("gate") or {}).get("frontmatter_warnings") or [])
+                         if "lens-01-domain" in (w.get("path") or "")
+                         and "off_roster" in (w.get("warning") or "")]
+            if linhas_01:
+                return False, ("(ar) CONTRAPROVA falhou: o nome CANONICO "
+                               "`wave-2/lens-01-domain.md` foi acusado. Um "
+                               "detector que acusa o certo e pior que nenhum.")
+        return True, ("(ar) a projecao distingue ancorar no CONTEUDO de ancorar "
+                      "no INDICE (com o arquivo comum calado), e o nome do "
+                      "arquivo de lente e confrontado com o roster nas duas "
+                      "formas — slug e onda —, com o nome canonico silencioso.")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _self_test_finding_channel(scenario):
     """Grupo (aq) — v1.98.0: o canal de achados tem VOLTA, e o estado VIAJA.
 
@@ -8279,6 +8506,12 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
             return 1
 
+        # (ar) v1.101.0 — o alvo se declara indice, e o nome e conferido
+        ok_ar, msg_ar = _self_test_lens_identity(scenario)
+        if not ok_ar:
+            sys.stderr.write("[self-test] FALHA " + msg_ar + "\n")
+            return 1
+
         # (aq) v1.98.0 — o canal de achados tem VOLTA
         ok_aq, msg_aq = _self_test_finding_channel(scenario)
         if not ok_aq:
@@ -8614,7 +8847,10 @@ def _self_test():
             "ordenada — cada um com a sua contraprova; "
             "(aq) o canal de achados tem VOLTA (`closes_findings` -> `finding_closed_by`), "
             "a metadata declarada pelo tipo viaja na projecao, e duas devolucoes "
-            "ao mesmo alvo deixam de colapsar.\n")
+            "ao mesmo alvo deixam de colapsar; "
+            "(ar) a projecao distingue ancorar no CONTEUDO de ancorar no INDICE "
+            "de conjunto coeso, e o nome do arquivo de lente e confrontado com o "
+            "roster canonico (slug e onda) — cada um com a sua contraprova.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

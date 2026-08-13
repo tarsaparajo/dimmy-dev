@@ -17,6 +17,9 @@ impl_plan_ref: "impl-plan-{delivery-id}"
 date: "{ISO-8601}"
 status: accepted | superseded | deprecated
 enforced_by: string | null      # v1.80.0+ — o que FORCA esta decisao a valer: um teste
+# v1.101.0+ — vale aqui a mesma tripla do ADR de gate: `string` resolvivel = mecanismo;
+#   `null` explicito = convencao registrada; PROSA descrevendo ausencia = o terceiro
+#   estado, que passa por mecanismo em qualquer contagem. Ver `templates/brain/adr.md`.
                                 #   arquitetural, um lint, um check de CI, um finding de reviewer.
                                 #   `null` EXPLICITO e resposta legitima e informativa (a decisao
                                 #   vale por convencao); campo AUSENTE nao e. Uma garantia

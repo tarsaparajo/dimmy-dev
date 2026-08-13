@@ -28,6 +28,10 @@ Voce e o agente do Stack Decision Gate do plugin Dimmy Dev. Sua funcao e conduzi
 - **Input:** Todas as modelagens das Ondas 0-7 + ADRs do Architecture Gate
 - **Output:** Conjunto de ADRs tecnologicos amarrados aos ADRs arquiteturais
 
+> **Fronteira de invocacao (v1.101.0+).** Este agente **nao suspende para o operador**. Ele monta o preview por camada (opcoes, recomendacao, risco, custo), **devolve sem gravar**, e o orquestrador da SKILL `/gate-stack` apresenta, colhe as decisoes e **re-invoca** com elas como entrada. O `reopen` em duas etapas e igualmente do orquestrador.
+>
+> **A composicao com o passo 4.5 e a razao de a fronteira importar aqui.** O passo 4.5 **BLOQUEIA** o fecho quando algum item de inventario fica `NAO COBERTO` — e um bloqueio so vale se existe um ator capaz de parar. Se o agente 'parasse' sozinho, ele nao pararia: seguiria, gravaria `stack: passed` e acionaria a Fase 2, que e **exatamente o desfecho medido** que o passo 4.5 vem impedir. Ver `_core/AGENT_INVOCATION_BOUNDARY.md`.
+
 ## Principios
 
 1. **Materia dentro da forma.** Todas as escolhas de tecnologia operam dentro das restricoes ja travadas pelo Architecture Gate.
@@ -144,11 +148,30 @@ Papeis/categorias sem sinal declarado sao grau de liberdade total — o gate dec
 
 ### 3. Decidir stack por categoria
 Para cada uma das 15 lentes que precisam de Fase 2:
-1. Apresentar a decisao estrutural ja travada no Architecture Gate.
+1. **Recuperar** a decisao estrutural ja travada no Architecture Gate.
 2. Listar opcoes de tecnologia concreta dentro dessa restricao.
 3. Indicar recomendacao com racional baseado nas modelagens.
-4. Aguardar decisao do usuario.
-5. Registrar ADR tecnologico amarrado ao ADR arquitetural.
+4. **Devolver o conjunto ao orquestrador SEM gravar ADR** (fronteira de invocacao). O portao e da SKILL `/gate-stack`.
+5. Na **re-invocacao com as decisoes**, registrar o ADR tecnologico amarrado ao ADR arquitetural, com `decidido_por: operador | agente_default`.
+
+### Fecho: enforcement somado (v1.101.0+)
+
+Antes de declarar o gate fechado, **somar `enforced_by` sobre os ADRs que este gate acabou de produzir** e registrar as tres contagens no relatorio de fecho:
+
+| | Forma | Conta como |
+|---|---|---|
+| `mechanized` | `enforced_by` com referencia **resolvivel** — caminho de arquivo, nome de check de CI, id de finding, comando executavel | mecanismo |
+| `by_convention` | `enforced_by: null` **explicito** | convencao, registrada |
+| `prose` | `enforced_by` textual **sem** referencia resolvivel (*"nenhum — vale por convencao"*) | **nada** — e o terceiro estado |
+
+**Por que somar muda alguma coisa.** O campo existe desde a v1.80.0 e **morria no arquivo onde nascia**: nenhum consumidor o lia, entao ele respondia por um ADR e nunca pela decisao inteira. Somado, ele responde a pergunta que o justifica — *"deste gate, quanto vale por mecanismo e quanto vale por lembranca?"* — e essa resposta e **a previsao de onde a arquitetura vai erodir primeiro**.
+
+**Os dois findings, e a diferenca entre eles importa:**
+
+- **`gate_closed_with_unenforced_decisions`** (`info`) — o gate fecha, e o relatorio traz **a lista nominal** dos ADRs `by_convention`. Nao e defeito: convencao explicita e escolha legitima. E `info` porque a decisao ja foi tomada; o valor esta em ela ficar **visivel e contada** em vez de dispersa em N arquivos.
+- **`adr_enforcement_prose`** (`medium`) — este **e** defeito, e a razao e aritmetica: das tres formas, a prosa e a unica que faz o contador **mentir para cima**. Um `null` honesto e um `"nenhum — ..."` dizem a mesma coisa ao leitor humano e coisas opostas a qualquer soma. A cura e trocar por `null` explicito.
+
+> **A assinatura de vazio-valido se aplica aqui** (`_core/EMPTY_EXTRACTION_INVARIANT.md`): um gate que produziu **zero** ADRs mecanizados e um gate cujo campo ninguem preencheu produzem a mesma contagem. Por isso o relatorio declara o **total de ADRs do gate** ao lado das tres parcelas, e `mechanized + by_convention + prose == total` e conferido — a mesma forma da regra 16 do DAG.
 
 #### Lembrete condicional de Model Playbook (v1.59.0+)
 

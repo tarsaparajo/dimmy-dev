@@ -149,6 +149,12 @@ tracks:
       architecture: passed | null # passed quando ADR canonico fechado; null caso contrario
       stack: passed | null        # passed quando ADR canonico fechado; null caso contrario
     phase_2_completed: boolean    # Fase 2 das 15 lentes concluida?
+                                  # v1.101.0+ — o contrato era ESTRUTURALMENTE falso no
+                                  #   ponto em que era avaliado. Ver a nota abaixo.
+    phase_2_progress:             # v1.101.0+ — as duas metades, porque elas nao sao
+                                  #   alcancaveis ao mesmo tempo
+      post_gate_lenses: integer   # das 12 que ja existem quando o Stack Gate fecha
+      wave_8_lenses: integer      # das 3 que so nascem na Onda 8 (8, 18, 32)
     sdd_progress:
       deliveries_spec: integer    # quantos delivery-cuts ja foram spec'd
       deliveries_planned: integer # quantos tem impl-plan
@@ -473,7 +479,7 @@ pending_overrides:                # AGREGADO — escritor unico: /sync (§7.1). 
 | Lente (lens-XX) | Quando ultima lente de uma onda fecha, adiciona onda em `tracks[<active>].waves_completed[]`. |
 | `architecture-gate` | Trunk: `tracks.trunk.gates_completed.architecture: passed`. Branch: `tracks.branches[<slug>].gates_completed.architecture: extend|reopen` conforme `_mode.md`. |
 | `stack-gate` | Trunk: `tracks.trunk.gates_completed.stack: passed`. Branch: `tracks.branches[<slug>].gates_completed.stack: extend|reopen` conforme `_mode.md`. |
-| `phase-2-orchestrator` (via `/phase2`) | Trunk: `tracks.trunk.phase_2_completed: true` ao concluir todas as 15 lentes. Branch: `tracks.branches[<slug>].phase_2_completed: true` (completo) ou `false` (em andamento) — transita de `inherited` para `false` ao primeiro delta, e para `true` ao concluir. Nunca volta para `inherited`. |
+| `phase-2-orchestrator` (via `/phase2`) | Trunk: `tracks.trunk.phase_2_completed: true` ao concluir as **12 pos-gate + as 3 da Onda 8** (v1.101.0+ — nunca antes de a Onda 8 existir). Branch: `tracks.branches[<slug>].phase_2_completed: true` (completo) ou `false` (em andamento) — transita de `inherited` para `false` ao primeiro delta, e para `true` ao concluir. Nunca volta para `inherited`. |
 | `sdd-slice` (via `/spec`) | **NAO incrementa `deliveries_spec` a mao (v1.34.0+):** o contador e DERIVADO pelo `brain-map` (conta nodes `sdd:slice-spec-*` da track ativa). Atualiza apenas `current_phase: sdd` e `last_activity_at`. |
 | `sdd-planner` (via `/plan`) | **NAO incrementa `deliveries_planned` a mao (v1.34.0+):** DERIVADO pelo `brain-map` (nodes `sdd:impl-plan-*` da track ativa). Atualiza apenas `current_phase: sdd` e `last_activity_at`. |
 | `impl-orchestrator` (via `/implement`) | **NAO incrementa `deliveries_implemented` a mao (v1.34.0+):** DERIVADO pelo `brain-map` (deliveries cujas tasks estao todas `done`, escopado a track ativa em v1.58.0+). Marca a task como `done` (task-schema regra 17), atualiza `current_phase: implementing` e `last_activity_at`. |
@@ -509,6 +515,26 @@ pending_overrides:                # AGREGADO — escritor unico: /sync (§7.1). 
 | Demais agentes | Read-only sobre `product_locales`. Nao auto-migram nem reescrevem. Quando ausente: abortam com mensagem instruindo `/migrate-project`. |
 
 ---
+
+## `phase_2_completed`: 12 + 3, e nao 15 de uma vez (v1.101.0+)
+
+O Stack Decision Gate fecha **entre a Onda 7 e a Onda 8**. Das 15 lentes que recebem delta de Fase 2, **tres — 8 (Testes), 18 (Evolucao) e 32 (Static Code Quality) — pertencem a Onda 8** e, no instante em que o gate fecha, **ainda nao existem**. O contrato exigia as 15 para `phase_2_completed: true`, o que o tornava **estruturalmente false no unico ponto do fluxo em que ele e avaliado**.
+
+O desfecho nao e teorico: o campo governa a transicao para o SDD. Um booleano que **nao pode** ser verdadeiro no momento em que e consultado nao bloqueia nada — ele treina o operador a passar por cima, e um portao que se aprende a ignorar deixou de ser portao.
+
+**O contrato passa a ter duas metades, porque a realidade tem duas:**
+
+```
+phase_2_progress.post_gate_lenses  # as 12 alcancaveis logo apos o Stack Gate
+phase_2_progress.wave_8_lenses     # as 3 que dependem de a Onda 8 ter rodado
+phase_2_completed = (post_gate_lenses == 12 and wave_8_lenses == 3)
+```
+
+- **`post_gate_lenses == 12`** e a condicao que libera o trabalho pos-gate. E o que o fluxo realmente queria checar.
+- **`wave_8_lenses == 3`** so e avaliavel depois da Onda 8, e nao ha nada a corrigir nisso: e a ordem correta do pipeline.
+- `phase_2_completed` continua existindo e continua significando *"as 15"* — mas agora e **derivado**, e o consumidor que precisa da metade pos-gate consulta a metade pos-gate.
+
+**A regra transferivel:** *um campo agregado cujas parcelas se tornam verdadeiras em momentos diferentes do pipeline precisa expor as parcelas.* Agregar sem expor produz um campo que e falso durante toda a janela em que alguem precisa dele — que e a definicao de inutil, com o agravante de parecer rigoroso.
 
 ## Exemplo: projeto com duas branches paralelas
 

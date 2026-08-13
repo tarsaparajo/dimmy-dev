@@ -67,6 +67,12 @@ O usuario quer travar as decisoes dos eixos das lentes da onda corrente (ou de u
    >
    > **Conferir os campos OBRIGATORIOS, derivando a lista do proprio template** (para nao envelhecer), e **reportar contagem POR CAMPO**: `axis_id 156/156 · option_label 0/156` e diagnostico; `156/156 OK` nao e.
 
+   > **v1.101.0 — `decidido_por` entra na contagem por campo, e ele traz a QUARTA identidade.**
+   >
+   > Alem de estar presente em todos os blocos, ele e confrontado com o proprio `summary`: `axes_decided == count(decidido_por == "operador")` e `axes_default_assumed == count(decidido_por == "agente_default")`. Os dois lados estao **no mesmo arquivo, em disco** — sao dois greps.
+   >
+   > A conferencia existe porque os dois lados tem **escritores diferentes**: o `summary` e um agregado montado no fecho, e o campo por item e gravado eixo a eixo na re-invocacao. Sempre que dois escritores independentes descrevem o mesmo fato, a unica pergunta util e se eles concordam — e ate aqui ninguem perguntava.
+
    > **v1.99.0 — P19 quebrava este passo, e a saida era parar a onda.**
    >
    > O teto de 50.000 bytes vale para qualquer substrato monolitico do Brain, e e codigo. Um `_dag.md` de onda grande **passa dele por aritmetica**: medido, a Onda 2 com 174 eixos deu **52.459 bytes** (a Onda 1, com 74, deu 37.780). Fragmentado por P19, o `_dag.md` vira **indice** e os blocos vivem nas partes — entao `grep -c '^axis_id:'` no indice devolve **zero**, que este passo classifica como erro de gravacao e manda **parar a onda**.

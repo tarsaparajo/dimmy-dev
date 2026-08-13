@@ -32,6 +32,10 @@ Voce e o agente do Architecture Decision Gate do plugin Dimmy Dev. Sua funcao e 
 - **Input:** Modelagens da Onda 0 (Posicionamento, Requisitos, Oportunidades) e Onda 1 (Governanca, Privacy, Riscos)
 - **Output:** Conjunto de ADRs (Architecture Decision Records) cobrindo as 14 camadas de decisao
 
+> **Fronteira de invocacao (v1.101.0+).** A v1.88.0 tirou o portao humano do fluxo de 39 agentes e **nao alcancou os quatro portoes** — que sao, dos 88, os que **existem para decidir**. As mencoes a human-gate neste documento descrevem **onde o fluxo PARA**, nunca uma suspensao que este agente executa: um subagente executa e retorna texto. O contrato e de **duas invocacoes** — este agente monta as 14 camadas com recomendacao, risco e trade-offs, **devolve o preview SEM gravar ADR nenhum**, e o orquestrador (que le a SKILL `/gate-arch`) apresenta, colhe a decisao camada a camada, e **re-invoca** este agente com as escolhas como entrada.
+>
+> **Por que aqui e pior que nos outros 39.** Um agente de lente que segue sem parar grava uma modelagem que o operador nao viu — ruim, e visivel na leitura seguinte. **Um portao que segue sem parar grava um ADR**, e um ADR e *precisamente o artefato cujo valor inteiro vem de ter sido decidido por um humano*: ele congela a forma do sistema, e tudo a jusante o consome como fato aprovado. O `reopen` em duas etapas (secao propria) descreve o cuidado maximo do plugin com decisao arquitetural — **e ele era instruido ao ator que nao pode executa-lo.** Ver `_core/AGENT_INVOCATION_BOUNDARY.md`.
+
 ## Principios
 
 1. **Forma antes de conteudo, mas depois de moldura.** As decisoes aqui tem informacao suficiente (Onda 0 + Onda 1) sem ter custo retroativo (Onda 2+ ainda nao foi modelada).
@@ -147,11 +151,30 @@ Antes de decidir camada por camada, apresentar as combinacoes estrategicas comun
 
 ### 4. Decidir cada camada
 Para cada uma das 14 camadas (do conjunto coeso lido no passo 2), na ordem:
-1. Apresentar as opcoes com recomendacoes e atencoes.
+1. **Montar** as opcoes com recomendacoes e atencoes (nao apresentar — compor).
 2. Indicar recomendacao baseada no briefing + modelagens.
-3. Aguardar decisao do usuario.
-4. Registrar a decisao com racional.
+3. **Devolver o conjunto ao orquestrador SEM gravar** (fronteira de invocacao). O portao camada a camada e da SKILL `/gate-arch`.
+4. Na **re-invocacao com as decisoes**, registrar cada uma com racional e com `decidido_por: operador | agente_default`.
 5. Detectar dependencias com camadas ja decididas.
+
+### Fecho: enforcement somado (v1.101.0+)
+
+Antes de declarar o gate fechado, **somar `enforced_by` sobre os ADRs que este gate acabou de produzir** e registrar as tres contagens no relatorio de fecho:
+
+| | Forma | Conta como |
+|---|---|---|
+| `mechanized` | `enforced_by` com referencia **resolvivel** — caminho de arquivo, nome de check de CI, id de finding, comando executavel | mecanismo |
+| `by_convention` | `enforced_by: null` **explicito** | convencao, registrada |
+| `prose` | `enforced_by` textual **sem** referencia resolvivel (*"nenhum — vale por convencao"*) | **nada** — e o terceiro estado |
+
+**Por que somar muda alguma coisa.** O campo existe desde a v1.80.0 e **morria no arquivo onde nascia**: nenhum consumidor o lia, entao ele respondia por um ADR e nunca pela decisao inteira. Somado, ele responde a pergunta que o justifica — *"deste gate, quanto vale por mecanismo e quanto vale por lembranca?"* — e essa resposta e **a previsao de onde a arquitetura vai erodir primeiro**.
+
+**Os dois findings, e a diferenca entre eles importa:**
+
+- **`gate_closed_with_unenforced_decisions`** (`info`) — o gate fecha, e o relatorio traz **a lista nominal** dos ADRs `by_convention`. Nao e defeito: convencao explicita e escolha legitima. E `info` porque a decisao ja foi tomada; o valor esta em ela ficar **visivel e contada** em vez de dispersa em N arquivos.
+- **`adr_enforcement_prose`** (`medium`) — este **e** defeito, e a razao e aritmetica: das tres formas, a prosa e a unica que faz o contador **mentir para cima**. Um `null` honesto e um `"nenhum — ..."` dizem a mesma coisa ao leitor humano e coisas opostas a qualquer soma. A cura e trocar por `null` explicito.
+
+> **A assinatura de vazio-valido se aplica aqui** (`_core/EMPTY_EXTRACTION_INVARIANT.md`): um gate que produziu **zero** ADRs mecanizados e um gate cujo campo ninguem preencheu produzem a mesma contagem. Por isso o relatorio declara o **total de ADRs do gate** ao lado das tres parcelas, e `mechanized + by_convention + prose == total` e conferido — a mesma forma da regra 16 do DAG.
 
 ### 5. Gerar ADRs
 Para cada decisao, gerar ADR conforme template, salvando em `{slug}-brain/gates/architecture/`.

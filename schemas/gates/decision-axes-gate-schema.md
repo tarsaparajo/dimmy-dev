@@ -80,6 +80,20 @@ lenses:
                                   #   COLIDEM entre lentes da mesma onda, e uma extracao
                                   #   indexada por id guardaria so o ultimo, perdendo o
                                   #   resto em silencio.
+        decidido_por: operador | agente_default
+        # v1.101.0+ — `decided_by` era escrito pelo MESMO ator nos dois casos
+        #   (o operador escolheu no portao / o eixo caiu no default da regra 2),
+        #   e os arquivos resultantes eram **byte-identicos**. Um campo cujo
+        #   valor nao depende de quem o escreve nao carrega informacao.
+        #
+        #   A fronteira de invocacao (v1.101.0) e o que permite corrigi-lo:
+        #   quem grava na RE-INVOCACAO sabe se a escolha veio de fora, porque
+        #   ela chegou como entrada.
+        #
+        #   `axes_default_assumed` diz QUANTOS; `decidido_por` diz QUAIS — e um
+        #   eixo `agente_default` que atravessa os dois gates e chega a
+        #   implementacao e uma decisao de produto que **ninguem tomou**.
+        #   Ver `_core/AGENT_INVOCATION_BOUNDARY.md`.
         choice_authority: dag | architecture_gate | stack_gate | lens_proposal_pending_ratification | not_applicable
         # v1.99.0+ — `not_applicable` e o terceiro estado que faltava, e a
         # ausencia dele NAO era neutra: a regra 2 ("eixo nao aprofundado recebe
@@ -248,6 +262,8 @@ lenses:
 14. **Evidence graph_snapshot obrigatorio (P16, v1.2.0+).** Todo DAG gravado DEVE declarar `evidence.graph_snapshot.run_id` apontando para o `run_id` de `_graph/index.yaml` consultado pela skill `/dag` antes do write. Sem evidence, bloqueio pelo wave-reviewer (categoria `graph_evidence_missing`, severidade `critical`).
 15. **Chave canonica `(lens_number, axis_id)` (v1.78.0+).** Todo eixo declara `axis_id` no formato `lens-{NN}.{axis-slug}` — slug ASCII em kebab-case, **prefixado pela lente**. Motivo: prefixos curtos (`A1`, `B3`, `D1`) **colidem entre lentes da mesma onda** e ate entre ondas (`D` de Domain na Onda 2, `D` de Data na Onda 3). Uma extracao indexada por `axis_id` sem prefixo guardaria apenas o ultimo homonimo e **perderia o resto em silencio**; e uma referencia cruzada a "D1" seria ambigua sem que nada acusasse. Referencias entre artefatos (incluindo `canonical_relation.canonical_dag_path`) usam `#{axis_id}`, nunca o nome do eixo — ancorar pelo nome torna o ponteiro refem da redacao.
 16. **Cross-check aritmetico obrigatorio e NAO-REMOVIVEL (v1.78.0+).** O bloco `## Sumario` do `_dag.md` carrega, em texto, as duas identidades que o tornam falseavel: `total_axes == numero de blocos axis_id no arquivo` e `total_axes == axes_decided + axes_default_assumed + axes_not_applicable + axes_exceeds_catalog + len(blockers)`. Um agregado escrito **uma vez** e nunca re-verificado envelhece a cada mudanca de parte, enquanto o especifico e tocado sempre — e a autoridade percebida **inverte** a confiabilidade. Herdar o artefato **removendo o cross-check** transforma o numero num numero solto: isso e violacao desta regra, nao simplificacao. O `/dag` verifica a primeira identidade relendo o arquivo gravado (passo 8.5).
+
+    > **v1.101.0 — a QUARTA identidade, e ela cruza um agregado com um campo por item.** `axes_decided == count(decidido_por == "operador")` e `axes_default_assumed == count(decidido_por == "agente_default")`. Os dois lados ja estao em disco no mesmo arquivo, entao a conferencia sao **dois greps** — a mesma forma da regra 16, e o mesmo motivo: *um agregado que ninguem confronta com as parcelas e uma afirmacao, nao uma medida.*
 
     > **v1.99.0 — a identidade ganhou duas parcelas e uma TERCEIRA identidade.** `axes_not_applicable` **sai** de `axes_default_assumed`, onde se escondia somado a um sinal de **natureza oposta** ("aceitei a recomendacao" e "isto nao tem objeto" nao sao a mesma coisa e nao devem somar no mesmo balde). E a terceira identidade cobre a decisao **sem eixo**: `total_decisions == total_axes + len(gate_decisions_without_axis)`.
 

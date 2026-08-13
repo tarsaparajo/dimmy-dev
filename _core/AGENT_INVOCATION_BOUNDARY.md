@@ -74,6 +74,35 @@ Uma automacao declarada e nao executada e pior que ausencia de automacao, porque
 
 ---
 
+## O carimbo `decidido_por` — o rastro que a fronteira torna possivel (v1.101.0+)
+
+A fronteira separa **quem propoe** de **quem decide**. Isso resolve o defeito estrutural (o agente nao para) e abre uma pergunta que antes nao tinha como ser respondida: *desta decisao gravada, quem escolheu?*
+
+O `_dag.md` ja carregava `decided_by`. Ele era escrito **pelo mesmo ator nos dois casos** — quando o operador escolheu no portao e quando o eixo caiu no default da regra 2 —, e os dois arquivos resultantes eram **byte-identicos**. Um campo que nao distingue os dois casos nao registra nada; ele apenas parece registrar.
+
+**`decidido_por` e a coordenada que faltava, com exatamente dois valores:**
+
+| Valor | Quando | O que significa para quem le depois |
+|---|---|---|
+| `operador` | a escolha atravessou o portao humano (o orquestrador colheu e re-invocou com ela) | a decisao foi **tomada** |
+| `agente_default` | o agente aplicou recomendacao, primeira opcao ou heuristica **sem** o portao | a decisao foi **assumida** |
+
+**Onde ele vale:** todo artefato produzido por agente sob portao — eixos do `_dag.md`, ADRs dos dois gates, decisoes do `abstraction-foresight`.
+
+**O que ele destrava.** Contadores agregados (`axes_default_assumed`) dizem **quantos**; `decidido_por` diz **quais** — que e o que o operador precisa quando volta a revisar. E ele fecha um caso que os agregados nao alcancam: um eixo `agente_default` que atravessa dois gates e chega a implementacao e **uma decisao de produto que ninguem tomou**, e ate aqui nada a distinguia de uma decidida.
+
+> **Um campo cujo valor nao depende de quem o escreve nao carrega informacao.** Foi o que aconteceu com `decided_by`, e a fronteira e o que permite corrigi-lo: **quem escreve na re-invocacao sabe se a decisao veio de fora**, porque ela chegou como entrada.
+
+## Lint: parada humana declarada sem o contrato (v1.101.0+)
+
+A Categoria AB do `plugin-coherence-check` (v1.88.0) pega o **imperativo**: *"Apresentar ao operador"*, *"Aguardar decisao"*. Ela nao pega o caso simetrico, que e o que sobrou depois da limpeza: **o agente que menciona um portao humano — corretamente, no descritivo — e nao diz de quem ele e.**
+
+Isso importa porque a mencao descritiva e **permitida e desejavel** (a v1.88.0 diz isso explicitamente). O risco e que ela seja lida como instrucao por quem executa: *"human-gate obrigatorio"* numa lista de principios, sem uma frase dizendo **onde** o portao vive, e indistinguivel de uma ordem.
+
+**`agent_human_stop_without_contract`** (`medium`): o documento do agente menciona portao humano (`human-gate`, `aprovacao do operador`, `decisao do usuario`) e **nao** declara a fronteira de invocacao (bloco `> **Fronteira de invocacao...**` ou referencia explicita a este protocolo). Cura: uma frase. Nao e o mesmo defeito que `agent_declares_human_gate` (`high`, imperativo) — e a lacuna de **quem e o dono**, e ela mede a distancia entre a doutrina e a sua cobertura.
+
+**A medida que motivou o lint:** a v1.88.0 alcancou **48 de 88** agentes, e os 40 restantes nao eram um resto aleatorio — entre eles estavam **os quatro portoes, o git-ops, o migrate-project e o self-improve**, isto e, exatamente os agentes que **existem para decidir**. Uma correcao aplicada onde ela e barata e omitida onde ela e cara nao e cobertura parcial: e a parte que menos importa.
+
 ## Referencias
 
 - `_core/PLUGIN_BRIEFING/release-narrative/` (apendice append-only por faixa de versao, **fora** do conjunto coeso desde a v1.91.0) — a narrativa da release que fechou a classe (faixa `05-v1.80.0-a-v1.86.0.md`).

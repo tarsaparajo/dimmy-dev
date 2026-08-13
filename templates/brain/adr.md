@@ -17,6 +17,26 @@ enforced_by: string | null      # v1.80.0+ — o que FORCA esta decisao a valer:
                                 #   vale por convencao); campo AUSENTE nao e. Uma garantia
                                 #   verificavel sem `enforced_by` e prosa aspiracional — o ADR
                                 #   promete uma propriedade e nada a converte em checagem.
+                                #
+                                # v1.101.0+ — O CAMPO MORRIA NO ARQUIVO ONDE NASCIA. Zero leitores
+                                #   no fecho do gate, zero no `wave-reviewer`, zero nos schemas de
+                                #   gate: o valor era escrito e nunca somado. Um campo que ninguem
+                                #   agrega responde por UM ADR e nao responde a pergunta que o fez
+                                #   existir — *"desta decisao inteira, quanto vale por mecanismo e
+                                #   quanto vale por lembranca?"*
+                                #
+                                # v1.101.0+ — O TERCEIRO ESTADO, e e ele que mente. A doutrina
+                                #   previu dois (`string` = mecanismo; `null` = convencao,
+                                #   registrada). A medicao encontrou um terceiro: **PROSA
+                                #   descrevendo a ausencia** — `enforced_by: "nenhum — a decisao
+                                #   vale por convencao entre os times"`. Sintaticamente e uma
+                                #   `string`, entao todo contador de "ADRs com enforcement" o conta
+                                #   como MECANIZADO. O `null` explicito e honesto e visivel; a prosa
+                                #   e a *unica* das tres formas que produz um numero errado.
+                                #   Detector: `adr_enforcement_prose` (`medium`) — `enforced_by`
+                                #   textual sem referencia resolvivel (caminho de arquivo, nome de
+                                #   check de CI, id de finding, comando). A cura e trocar por `null`
+                                #   explicito, que diz a MESMA coisa sem enganar o contador.
 project_slug: "{project-slug}"
 
 # Active Track (Princípio 11 — resolucao de path antes da escrita)

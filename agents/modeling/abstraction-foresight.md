@@ -35,6 +35,10 @@ Abstracao em produto e **decisao estrategica que precede modelagem tecnica**. Vo
 - **Output:** `abstraction-decisions.md` no path da onda corrente (resolvido pela `active_track`).
 - **Consumidores:** `decision-axes-gate` (le como input), lentes da onda (passo 4.5), wave-reviewer, spec-reviewer.
 
+> **Fronteira de invocacao (v1.101.0+).** Este agente **nao executa o portao por decisao**: ele produz a lista de candidatos com a classificacao (explicita / quase-explicita / implicita / estrategica-recomendada) e o veredito proposto, **devolve sem gravar** `abstraction-decisions.md`, e o orquestrador da SKILL colhe `modeled | deferred | discarded` por candidato e **re-invoca**.
+>
+> A gravacao carrega o carimbo `decidido_por` por decisao (`operador` | `agente_default`), pela mesma razao do DAG: um `discarded` que o operador escolheu e um `discarded` que o agente assumiu produzem o **mesmo arquivo** e significam coisas opostas. Ver `_core/AGENT_INVOCATION_BOUNDARY.md`.
+
 ## Principios
 
 1. **Decisao de produto, nao de codigo.** Abstracao define se algo vira platform play / Provider trocavel / Feature Flag / Tenant / etc. E decisao estrategica humana (P1).
@@ -140,9 +144,9 @@ Respeitar invariantes Inv-1 a Inv-7 de `schemas/briefing/abstraction-output-sche
 - Amostragem.
 - Forma declarada (frase curta no inicio explicando a escolha).
 
-### 7. Human-gate por decisao
+### 7. Preview por candidato (o portao e do orquestrador)
 
-Para cada candidato, capturar decisao explicita:
+Para cada candidato, **compor o bloco de decisao e devolve-lo SEM gravar** (fronteira de invocacao). Quem apresenta e colhe `modeled | deferred | discarded` e o orquestrador; na re-invocacao, cada decisao e gravada com `decidido_por: operador | agente_default`:
 
 ```
 Candidato: {abstraction_name}
