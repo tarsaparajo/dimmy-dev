@@ -1077,6 +1077,9 @@ def parse_frontmatter(fm_text):
         "canonical_adr_invalidated": _top_scalar(
             fm_text, "canonical_adr_invalidated"),
         "branch_mode": _top_scalar(fm_text, "branch_mode"),
+        # v1.97.0 — o campo que o `stack-gate-schema` promete converter em
+        # `depends_on` desde a v1.26.0, e que o motor nunca leu.
+        "architecture_adr_ref": _top_scalar(fm_text, "architecture_adr_ref"),
         # v1.91.0 — eixo de crescimento sob o teto do P19. `growth: append_only`
         # marca o substrato que so acumula (o log de iteracoes e seus pares);
         # `iteration_log_path` diz se o apendice ja foi externalizado. Ambos
@@ -1177,21 +1180,69 @@ def build_section_index(body, fm_text=None):
         # v1.93.0 — `criterion_id:` entra ao lado de `id:`. O bloco de criterios
         # de aceitacao usa `criterion_id` desde sempre (contrato existente, que
         # NAO se quebra aqui), e `\bid:` nunca o casava: a fronteira de palavra
-        # falha depois do `_`. Resultado: a familia que o `qa-report` conta em
-        # `acceptance_criteria_covered` era a unica sem chave ancoravel.
+        # falha depois do `_`.
+        #
+        # v1.97.0 — DUAS correcoes, ambas verificadas por exaustao.
+        #
+        # (a) O PREFIXO era incondicional. `criterion_id: "AC-1"` virava
+        #     `ac-ac-1`; e para DoD nenhuma forma de id produzia o slug
+        #     prometido (`dod-f24-01` -> `dod-dod-f24-01`; `f24-01` -> ancora
+        #     NAO EMITIDA; `F24-DOD-01` -> `dod-f24-dod-01`). O contorno
+        #     aplicado em campo foi reescrever os ids SEM o prefixo que a
+        #     convencao do plugin usa em todo o resto — e ele **parece um
+        #     erro**, entao a proxima manutencao "corrige" e quebra tudo de novo.
+        #
+        # (b) A chave e o CAMPO DE ORIGEM, nao a auto-identificacao do id. O
+        #     escritor de `covers` deriva o prefixo do campo (`spec_anchors.slos[]`
+        #     -> `slo-`), e o indexador exigia que o id se auto-identificasse:
+        #     um SLO de id `LD-6` gerava `#slo-ld-6` no escritor e NADA no
+        #     indexador. Medido: **9 das 24 ancoras quebradas** de um projeto
+        #     eram exatamente isto — os SLOs existiam, estavam declarados, as
+        #     lentes os consumiam; o que nao existia era a aresta. E o plugin
+        #     ja tinha resolvido isso do jeito certo QUINZE LINHAS ACIMA, para
+        #     `criterion_id`, sem estender a forma correta a nenhuma outra
+        #     familia. Pior: ele **punia a convencao mais limpa** — dentro de um
+        #     bloco `slos[]`, escrever `id: "SLO-LD-6"` e redundante.
+        #
+        # (c) O `findall` rodava sobre o frontmatter CRU. Um exemplo escrito num
+        #     COMENTARIO virava ancora indexada — medido: 17 `criterion_id`
+        #     capturados onde havia 14 reais, e os dois extras vieram do
+        #     comentario escrito para EXPLICAR o defeito do prefixo. "A
+        #     documentacao do defeito materializa o defeito."
+        fm_limpo = re.sub(r"(?m)^\s*#.*$", "", fm_text or "")
+
+        def _add(prefixo, aid):
+            seen.add(slugify_section(anchor_id_for(prefixo, aid)))
+
+        # (b) chave pelo CAMPO: cada bloco conhecido do frontmatter define o
+        # prefixo dos ids que vivem dentro dele. "Um `id:` dentro de `slos[]` e
+        # um SLO, tenha o prefixo que tiver."
+        for bloco, prefixo in (("bdd_scenarios", "scenario"),
+                               ("invariants", "invariant"),
+                               ("slos", "slo"),
+                               ("acceptance_criteria", "ac"),
+                               ("definition_of_done", "dod")):
+            for linha in _block_lines(fm_limpo, bloco):
+                m_id = re.search(
+                    r'\b(?:id|criterion_id):\s*["\']?'
+                    r'([A-Za-z0-9][A-Za-z0-9._-]*)', linha)
+                if m_id:
+                    _add(prefixo, m_id.group(1))
+        # heuristica por PADRAO do id, preservada para os ids soltos no
+        # frontmatter (fora de bloco conhecido) — o comportamento historico.
         for chave, aid in re.findall(
                 r'\b(id|criterion_id):\s*["\']?([A-Za-z0-9][A-Za-z0-9._-]*)',
-                fm_text):
+                fm_limpo):
             if chave == "criterion_id":
-                seen.add(slugify_section(f"ac-{aid}"))
+                _add("ac", aid)
                 continue
             up = aid.upper()
             if "-BDD-" in up or up.startswith("BDD-"):
-                seen.add(slugify_section(f"scenario-{aid}"))
+                _add("scenario", aid)
             elif up.startswith("INV-") or "-INV-" in up:
-                seen.add(slugify_section(f"invariant-{aid}"))
+                _add("invariant", aid)
             elif up.startswith("SLO-") or "-SLO-" in up:
-                seen.add(slugify_section(f"slo-{aid}"))
+                _add("slo", aid)
             # v1.93.0 — DOD-* e AC-* fecham as duas ancoras que o plugin
             # PROMETIA e nao resolvia. O `qa-report-schema` cita `#dod-{id}`
             # desde a v1.57.0 e `#ac-{id}` desde a v1.93.0, e nenhum dos dois
@@ -1201,9 +1252,9 @@ def build_section_index(body, fm_text=None):
             # forma mais silenciosa de rastreabilidade quebrada — o grafo
             # simplesmente NAO TEM a aresta, e nada acusa a ausencia.
             elif up.startswith("DOD-") or "-DOD-" in up:
-                seen.add(slugify_section(f"dod-{aid}"))
+                _add("dod", aid)
             elif up.startswith("AC-") or "-AC-" in up:
-                seen.add(slugify_section(f"ac-{aid}"))
+                _add("ac", aid)
     return seen, dups
 
 
@@ -1457,6 +1508,26 @@ def edges_from_anchor_refs(rel_path, fm):
     return out
 
 
+def anchor_id_for(prefixo, aid):
+    """`{prefixo}-{id}` sem duplicar o prefixo ja presente (v1.97.0).
+
+    **UMA regra, DOIS consumidores.** Ate a v1.96.0 o ESCRITOR de `covers`
+    prefixava incondicionalmente (`f"#{prefix}-{anchor_id}"`) e o INDEXADOR
+    exigia que o id se auto-identificasse — duas regras diferentes para o mesmo
+    slug, e elas so coincidiam por acidente. Quando divergiam, a aresta nascia
+    apontando para uma secao que o alvo nunca emitiria, e o operador via
+    `broken` sem causa visivel (o id existe, o bloco existe, o prefixo "esta
+    certo").
+
+    Manter a derivacao aqui e o que impede as duas metades de voltarem a
+    divergir: qualquer mudanca de convencao muda os dois lados de uma vez.
+    """
+    up = str(aid).upper()
+    pre = prefixo.upper()
+    base = aid[len(pre) + 1:] if up.startswith(pre + "-") else aid
+    return f"{prefixo}-{base}"
+
+
 def edges_from_spec_anchors(rel_path, fm):
     """§4.2.1 task.spec_anchors.{invariants,slos,bdd_scenarios}[] ->
     covers (task->spec#{id}) + reverso tested_by, resolvido via spec_ref."""
@@ -1465,11 +1536,24 @@ def edges_from_spec_anchors(rel_path, fm):
     if not spec_ref:
         return out
     spec_path, _ = split_target(spec_ref)
+    # v1.97.0 — `acceptance_criteria` e `definition_of_done` entram no mapping.
+    #
+    # A v1.93.0 ensinou o ALVO a emitir os slugs `#ac-*`/`#dod-*` e o PRODUTOR
+    # de arestas nunca ganhou o ramo: nao havia como uma aresta `covers` nascer
+    # de um criterio de aceitacao ou de um item de DoD. A aresta nao nascia
+    # `valid`, nem `broken`, nem `ambiguous` — ela **sumia**, que e a unica das
+    # quatro possibilidades que nenhum detector alcanca.
+    #
+    # Medido em TRES grafos reais (7.099, 3.952 e 4.138 arestas): `#ac-*` = 0 e
+    # `#dod-*` = 0 nos tres. E o contador `acceptance_criteria_covered` do
+    # `qa-report` (v1.93.0) tinha, portanto, lastro zero — ele media uma
+    # populacao que o grafo nao conseguia representar.
     mapping = {"invariants": "invariant", "slos": "slo",
-               "bdd_scenarios": "scenario"}
+               "bdd_scenarios": "scenario",
+               "acceptance_criteria": "ac", "definition_of_done": "dod"}
     for kind, prefix in mapping.items():
         for anchor_id in fm.get("spec_anchors", {}).get(kind, []):
-            sec = f"#{prefix}-{anchor_id}"
+            sec = "#" + anchor_id_for(prefix, anchor_id)
             # target_section deixado None: o loop principal o deriva do `to`
             # ja normalizado (slugificado), casando com o section_index.
             out.append(_mk_edge(rel_path, spec_path + sec, "covers", None,
@@ -1536,6 +1620,38 @@ def edges_from_manual(rel_path, fm, warnings=None):
                              "manual", rel_path,
                              raw=item.get("rationale")))
     return out
+
+
+def edges_from_architecture_adr_ref(rel_path, fm):
+    """§stack-gate `architecture_adr_ref:` -> depends_on (v1.97.0).
+
+    O `stack-gate-schema` declara desde sempre: *"ADRs de stack tem
+    `architecture_adr_ref` no frontmatter — **convertido pelo `brain-map` em
+    edge `depends_on`**"*. A conversao **nunca existiu**: o campo aparecia UMA
+    vez em todo o plugin, no proprio schema que promete a conversao, e zero
+    vezes no motor.
+
+    Medido: 10 ADRs de stack com o campo preenchido e apontando para ADRs
+    existentes produziram 60 arestas (`source` 36, `derived_from` 14) e **zero
+    `depends_on`**.
+
+    O efeito de segunda ordem e o que fecha o argumento: a **regra 11 do proprio
+    schema** — "decisao de stack em branch que contradiz Architecture Gate
+    canonico sem reabri-lo e bloqueada" — **precisa do vinculo para existir**.
+    A regra estava escrita sobre uma aresta que nao era produzida.
+
+    O padrao ja existia e funcionava para dois irmaos:
+    `canonical_adr_invalidated` -> `invalidates` e `supersedes` -> `supersedes`.
+    """
+    target = fm.get("architecture_adr_ref")
+    if not target:
+        return []
+    tp, sec_to = split_target(target)
+    if not tp:
+        return []
+    return [_mk_edge(rel_path, target, "depends_on", None, sec_to,
+                     "frontmatter", rel_path,
+                     raw="architecture_adr_ref (stack -> architecture)")]
 
 
 def edges_from_revision_adr(rel_path, fm):
@@ -3030,7 +3146,8 @@ def detect_dependency_cycles(con):
 # Edge id + status + bidirectional pair (passo 5, 6, 8)
 # ===========================================================================
 def compute_edge_id(from_node_id, to_node_id, from_path, to_path, etype,
-                    source_section, target_section=None, legacy=False):
+                    source_section, target_section=None, legacy=False,
+                    finding_ref=None):
     """§5 / §6 / edge-schema rule-4. node-id form quando ambos resolviveis;
     senao path fallback.
 
@@ -3053,6 +3170,27 @@ def compute_edge_id(from_node_id, to_node_id, from_path, to_path, etype,
         basis = f"{from_path}|{to_path}|{etype}|{sec}"
     if tsec:
         basis = f"{basis}|{tsec}"
+    # v1.97.0 — `finding_ref` COMPOE a identidade de `finding_returned_to`.
+    #
+    # Duas devolucoes distintas do MESMO relatorio para o MESMO artefato
+    # colapsavam numa aresta so, e `edge_finding_meta` — chaveada por `edge_id`
+    # — guardava UMA das duas. Medido: **14 devolucoes declaradas, 11
+    # materializadas, 3 perdidas**, exatamente as tres em que dois findings
+    # distintos foram devolvidos ao mesmo alvo.
+    #
+    # **A perda nao e o pior; a MISTURA DE ESTADOS e.** Numa onda, `finding-001`
+    # estava `absorvido` e `finding-002` `aberto`; se a sobrevivente for a
+    # primeira, o passo 5.16 le "fechado" para um achado aberto — e o detector
+    # de reincidencia (que escala `medium` -> `high` porque o achado voltou)
+    # **nunca ve a segunda volta**.
+    #
+    # A justificativa e a MESMA que a v1.77.0 escreveu para a secao: "devolver
+    # ao artefato e devolver a uma secao dele sao DUAS devolucoes distintas".
+    # O caso mais frequente — dois findings, um alvo — nao tinha sido resolvido:
+    # um relatorio tipico emite 3-5 findings e a lente competente costuma ser a
+    # mesma. Aconteceu em **3 de 6 revisoes**.
+    if finding_ref and not legacy:
+        basis = f"{basis}|{finding_ref}"
     return "edge-" + hashlib.sha256(basis.encode("utf-8")).hexdigest()[:12]
 
 
@@ -3272,7 +3410,10 @@ def emit_edges_yaml(con, header):
     Campos projetados: id, from, to, from_node_id, to_node_id, type,
     source_section, target_section, bidirectional_pair, created_at,
     last_verified_at, status, stale_reason (v1.84.0), target_class (v1.84.0),
-    evidence.{discovered_in,discovery_kind}, metadata.{track,branch_slug}.
+    evidence.{discovered_in,discovery_kind}, metadata.{track,branch_slug} +
+    (v1.97.0) a metadata DECLARADA pelo tipo — hoje
+    metadata.{finding_ref,finding_state,refusal_rationale} de
+    `finding_returned_to`.
     raw_snippet/notes/stale_history/target_content_sha NAO projetados (vivem so
     no .db — v1.34.0; o sha e insumo de comparacao entre rodadas, nao dado de
     consulta)."""
@@ -3282,14 +3423,16 @@ def emit_edges_yaml(con, header):
     lines.append("")
     lines.append("edges:")
     rows = con.execute(
-        "SELECT id, from_path, to_path, from_node_id, to_node_id, type, "
-        "source_section, target_section, bidirectional_pair, created_at, "
-        "last_verified_at, status, stale_reason, target_class, "
-        "discovery_kind, discovered_in, track, "
-        "branch_slug FROM edges ORDER BY id").fetchall()
+        "SELECT e.id, e.from_path, e.to_path, e.from_node_id, e.to_node_id, "
+        "e.type, e.source_section, e.target_section, e.bidirectional_pair, "
+        "e.created_at, e.last_verified_at, e.status, e.stale_reason, "
+        "e.target_class, e.discovery_kind, e.discovered_in, e.track, "
+        "e.branch_slug, f.finding_ref, f.finding_state, f.refusal_rationale "
+        "FROM edges e LEFT JOIN edge_finding_meta f ON f.edge_id = e.id "
+        "ORDER BY e.id").fetchall()
     for r in rows:
         (eid, frm, to, fn, tn, etype, ss, ts, bp, ca, lv, st, sr, tc, dk, di,
-         tr, bs) = r
+         tr, bs, f_ref, f_state, f_rat) = r
         lines.append(f"  - id: {yaml_scalar(eid)}")
         lines.append(f"    from: {yaml_scalar(frm)}")
         lines.append(f"    to: {yaml_scalar(to)}")
@@ -3300,7 +3443,25 @@ def emit_edges_yaml(con, header):
         lines.append(f"    target_section: {yaml_scalar(ts)}")
         lines.append(f"    bidirectional_pair: {yaml_scalar(bp)}")
         lines.append(f"    created_at: {yaml_scalar(ca)}")
-        lines.append(f"    last_verified_at: {yaml_scalar(lv)}")
+        # v1.97.0 — `last_verified_at` NAO e projetado.
+        #
+        # Ele recebe o MESMO `now` para todas as arestas do run: e uma constante
+        # da rodada, duplicada em cada linha. Medido: um rebuild que tocou TRES
+        # artefatos produziu **15.386 linhas de diff, das quais 12.908 eram
+        # `last_verified_at`** (todas para o mesmo timestamp) e **74 eram a
+        # mudanca real** — sinal de **0,48%**. O `.db` prova a natureza do
+        # campo: `select count(distinct last_verified_at) from edges` devolve
+        # **1** para milhares de linhas, enquanto o vizinho `created_at` tem
+        # dezenas de valores distintos, isto e, proveniencia real.
+        #
+        # O fator de ruido **e** o numero de arestas: pior exatamente nos
+        # projetos grandes, onde revisar o diff mais importa. E a skill mandava
+        # ler esse diff dizendo "diferenca entre runs = sinal de mudanca real".
+        #
+        # O schema ja tinha o precedente com a justificativa escrita:
+        # `target_content_sha` nao e projetado porque "e insumo de comparacao
+        # entre rodadas, nao dado de consulta". `last_verified_at` e a mesma
+        # coisa, e continua no `.db` para quem precisar dele.
         lines.append(f"    status: {yaml_scalar(st)}")
         # v1.84.0 — `stale_reason` e `target_class` sao PROJETADOS (os ~50
         # consumidores graph-first leem os YAMLs, nao o `.db`). O
@@ -3314,6 +3475,31 @@ def emit_edges_yaml(con, header):
         lines.append("    metadata:")
         lines.append(f"      track: {yaml_scalar(tr)}")
         lines.append(f"      branch_slug: {yaml_scalar(bs)}")
+        # v1.97.0 — a metadata DECLARADA no schema do tipo passa a ser projetada.
+        #
+        # `edge-schema.md` declara, para `finding_returned_to`, "Metadata:
+        # `finding_ref` + `finding_state: aberto|absorvido|recusado`". O extrator
+        # gravava os tres campos no `.db` (`edge_finding_meta`), e a projecao
+        # carregava SO `{track, branch_slug}` — uniforme para todos os tipos.
+        #
+        # O consumidor le a PROJECAO (e "graph-first" e o que o plugin manda):
+        # o passo 5.16 do `wave-reviewer` resolve os ids, le `None` em todos, e
+        # conclui — corretamente, dado o que enxerga — que **nenhum achado esta
+        # aberto**. Medido: `11/11` arestas com `finding_state` no `.db`,
+        # **`0/11` na projecao**; e o estado EXISTIA e estava populado, com **47
+        # ocorrencias** de `finding_state: aberto` no frontmatter das revisoes.
+        #
+        # A clausula de degradacao do agente nao dispara porque ela protege
+        # contra a CHAVE ausente, e a chave estava la, com 11 entradas: **a
+        # ausencia estava um nivel abaixo do que ele inspeciona**.
+        #
+        # A lacuna e do MOTOR, nao do tipo: qualquer EdgeType futuro que declare
+        # metadata propria nasceria com o mesmo defeito.
+        if f_ref or f_state or f_rat:
+            lines.append(f"      finding_ref: {yaml_scalar(f_ref)}")
+            lines.append(f"      finding_state: {yaml_scalar(f_state)}")
+            if f_rat:
+                lines.append(f"      refusal_rationale: {yaml_scalar(f_rat)}")
     if not rows:
         lines[-1] = "edges: []"
     return "\n".join(lines) + "\n"
@@ -4684,6 +4870,7 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
         candidates += edges_from_anchor_refs(rel, fm)
         candidates += edges_from_spec_anchors(rel, fm)
         candidates += edges_from_manual(rel, fm, warnings)
+        candidates += edges_from_architecture_adr_ref(rel, fm)
         candidates += edges_from_revision_adr(rel, fm)
         candidates += edges_from_consults_canonical(rel, fm, plugin_root)
         candidates += edges_from_findings_returned(rel, fm)
@@ -4805,9 +4992,10 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
         e["target_section"] = e.get("target_section") or to_sec
         e["from_node_id"] = path_to_node.get(from_p)
         e["to_node_id"] = path_to_node.get(to_p)
-        e["id"] = compute_edge_id(e["from_node_id"], e["to_node_id"],
-                                  from_p, to_p, e["type"], e["source_section"],
-                                  e.get("target_section"))
+        e["id"] = compute_edge_id(
+            e["from_node_id"], e["to_node_id"], from_p, to_p, e["type"],
+            e["source_section"], e.get("target_section"),
+            finding_ref=(e.get("_finding_meta") or {}).get("finding_ref"))
         # v1.77.0 — id no formato ANTERIOR, para a heranca one-shot de
         # `created_at`/`stale_history` na primeira rebuild pos-migracao.
         e["_legacy_id"] = compute_edge_id(
@@ -6598,20 +6786,30 @@ def _self_test_dod_ac_anchors(scenario):
                "    qa_verifiable: true\n    verifiable_at: implementation\n"
                "acceptance_criteria:\n"
                "  - criterion_id: \"C1\"\n    description: \"a propriedade vale\"\n"
-               "slos:\n  - id: \"SLO-9\"\n    target: \"p99 < 300ms\"\n"
+               "slos:\n  - id: \"LD-6\"\n    target: \"p99 < 300ms\"\n"
+               "  # comentario com um exemplo: criterion_id: \"FANTASMA-1\"\n"
                "operational_limits:\n  - id: \"NOTE-7\"\n    note: \"id neutro\"\n"
                "---\n\n# Slice Spec AN (fixture)\n")
         tsk = os.path.join(brain_root, "sdd", "tasks", "task-an.md")
         os.makedirs(os.path.dirname(tsk), exist_ok=True)
+        # v1.97.0 — o fixture usa o FLUXO NORMAL (`spec_anchors`), nao
+        # `manual_edges` escritos a mao. A versao anterior deste grupo provava
+        # que o CONSUMIDOR resolvia um slug num mundo onde o PRODUTOR nao
+        # existia: ele ficava verde para sempre e nao podia ficar vermelho por
+        # nenhuma quantidade de uso real. **Quando o fixture precisa escrever a
+        # mao o artefato cuja producao e a propriedade sob teste, o self-test
+        # mudou de assunto.**
         _write(tsk,
                "---\nid: task-an\nstatus: done\n"
                "spec_ref: slice-spec-delivery-an\n"
+               "spec_anchors:\n"
+               "  definition_of_done:\n    - DOD-1\n"
+               "  acceptance_criteria:\n    - C1\n"
+               "  slos:\n    - LD-6\n"
                "manual_edges:\n"
-               f"  - to: {spec_rel}#dod-DOD-1\n    type: covers\n"
-               f"  - to: {spec_rel}#ac-C1\n    type: covers\n"
                f"  - to: {spec_rel}#dod-NAO-EXISTE\n    type: covers\n"
-               f"  - to: {spec_rel}#dod-SLO-9\n    type: covers\n"
                f"  - to: {spec_rel}#dod-NOTE-7\n    type: covers\n"
+               f"  - to: {spec_rel}#ac-FANTASMA-1\n    type: covers\n"
                "---\n\n# Task AN (fixture)\n")
         _touch_all(brain_root)
         rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
@@ -6624,7 +6822,8 @@ def _self_test_dod_ac_anchors(scenario):
             s = re.search(r"(?m)^    status: (\w+)", bloco)
             if m and s:
                 estado[m.group(1)] = s.group(1)
-        for bom in ("dod-dod-1", "ac-c1"):
+        # as tres familias resolvem — e as tres nasceram do FLUXO NORMAL
+        for bom in ("dod-1", "ac-c1", "slo-ld-6"):
             if estado.get(bom) != "valid":
                 return False, (f"(an) a ancora `#{bom}` ficou "
                                f"`{estado.get(bom)}` em vez de `valid` — o id de "
@@ -6633,18 +6832,20 @@ def _self_test_dod_ac_anchors(scenario):
         if estado.get("dod-nao-existe") == "valid":
             return False, ("(an) CONTRAPROVA falhou: `#dod-NAO-EXISTE` resolveu. "
                            "O motor passou a aceitar qualquer ancora `dod-*`.")
-        if estado.get("dod-slo-9") == "valid":
-            return False, ("(an) CONTRAPROVA falhou: `#dod-SLO-9` resolveu — o id "
-                           "`SLO-9` foi indexado sob o prefixo ERRADO, e os "
-                           "prefixos deixaram de discriminar familia.")
+        if estado.get("ac-fantasma-1") == "valid":
+            return False, ("(an) CONTRAPROVA falhou: um `criterion_id` escrito "
+                           "dentro de COMENTARIO YAML virou ancora indexada — "
+                           "a documentacao do defeito materializaria o defeito.")
         if estado.get("dod-note-7") == "valid":
             return False, ("(an) CONTRAPROVA falhou: `#dod-NOTE-7` resolveu — um id "
                            "NEUTRO virou item de DoD. O indexador deixou de exigir "
                            "o prefixo e passou a carimbar qualquer id como DoD.")
-        return True, ("(an) `#dod-*` resolve por prefixo e `#ac-*` resolve pela "
-                      "chave `criterion_id` (que `\\bid:` nunca casava); ancora "
-                      "inexistente, prefixo trocado e id neutro continuam "
-                      "quebrando (tres contraprovas).")
+        return True, ("(an) as tres familias (`#dod-*`, `#ac-*`, `#slo-*`) "
+                      "nascem do FLUXO NORMAL — `spec_anchors`, nao "
+                      "`manual_edges` a mao — com o prefixo derivado do CAMPO e "
+                      "aplicado uma vez so; ancora inexistente, id neutro e "
+                      "exemplo dentro de comentario continuam quebrando (tres "
+                      "contraprovas).")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

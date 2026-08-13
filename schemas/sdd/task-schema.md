@@ -331,7 +331,7 @@ implementation_record:
 
 > **Nota sobre o grafo.** Entradas de `brain_refs` (Secao "Corpo da Task" abaixo) sao convertidas pelo `brain-map` em edges tipados. `sources` registra spec e plano. `manual_edges` cobre relacoes nao derivaveis. `consumers` e back-filled.
 >
-> **`spec_anchors` -> covers/tested_by (v0.10.0+).** Cada id em `spec_anchors.bdd_scenarios[]`, `spec_anchors.invariants[]` e `spec_anchors.slos[]` e materializado pelo brain-map como edge `covers` (task -> `slice-spec#{kind}-{id}`) com reverso `tested_by` (slice-spec -> task). Isso alimenta `index.yaml#edges_by_type.tested_by` para queries do tipo "qual task cobre esta invariante/SLO/cenario?". Ver `agents/transversal/brain-map.md#421-taskspec_anchorsinvariants-e-spec_anchorsslos-v0100`.
+> **`spec_anchors` -> covers/tested_by (v0.10.0+; +`acceptance_criteria`/`definition_of_done` em v1.97.0+).** Cada id em `spec_anchors.bdd_scenarios[]`, `spec_anchors.invariants[]`, `spec_anchors.slos[]`, `spec_anchors.acceptance_criteria[]` e `spec_anchors.definition_of_done[]` e materializado pelo brain-map como edge `covers` (task -> `slice-spec#{kind}-{id}`) com reverso `tested_by` (slice-spec -> task). Isso alimenta `index.yaml#edges_by_type.tested_by` para queries do tipo "qual task cobre esta invariante/SLO/cenario?". Ver `agents/transversal/brain-map.md#421-taskspec_anchorsinvariants-e-spec_anchorsslos-v0100`.
 
 ## Corpo da Task
 
@@ -360,6 +360,15 @@ task:
     bdd_scenarios: string[]       # scenario_ids da slice-spec
     invariants: string[]          # invariant_ids da slice-spec
     slos: string[]                # slo_ids da slice-spec
+    acceptance_criteria: string[] # v1.97.0+ — criterion_ids da slice-spec
+    definition_of_done: string[]  # v1.97.0+ — ids de `definition_of_done[]` (v1.93.0)
+    # As duas familias novas fecham o laco que a v1.93.0 abriu pela metade: ela
+    # ensinou o ALVO a emitir `#ac-*`/`#dod-*` e nao deu ao PRODUTOR como
+    # declarar que os cobre. Sem elas a aresta nao nascia `valid` nem `broken`:
+    # ela SUMIA — a unica das possibilidades que nenhum detector alcanca — e o
+    # contador `acceptance_criteria_covered` do `qa-report` media uma populacao
+    # que o grafo nao conseguia representar (medido: 0 arestas `#ac-*` e
+    # `#dod-*` em TRES grafos reais, de 7.099, 3.952 e 4.138 arestas).
 
   brain_refs:                     # referencias diretas ao Brain (para leitura aprofundada)
     - path: string                # path ancora para artefato do Brain
@@ -504,6 +513,10 @@ dod:
 
 1. `spec_ref` e obrigatorio — task sem ancora na spec nao existe.
 2. `spec_anchors` deve referenciar ao menos um cenario BDD ou invariante.
+
+   > **`covers[].heading_on_disk` e DERIVADO, nunca transcrito (v1.97.0+).** O campo transcreve o heading do alvo para poupar quem le de reabri-lo — e ele envelhece **sem sinal**: o slug continua batendo (a ancora fica `valid`), entao nada acende, mesmo com a transcricao errada e marcada `verified: true`. Medido: 3 instancias numa unica fatia, a mais clara transcrevendo um titulo que o disco nao tem. **Quem confia nele e exatamente quem nao vai perceber.** Ou se deriva o valor na leitura, ou se compara no `check` — e uma comparacao de string sobre dois dados que o rebuild ja tem em memoria.
+
+   > **O prefixo e derivado do CAMPO, e aplicado uma vez so (v1.97.0+).** Um id dentro de `slos[]` e um SLO, tenha ele o prefixo que tiver: `LD-6` e `SLO-LD-6` produzem a MESMA ancora (`#slo-ld-6`). Ate a v1.96.0 as duas metades discordavam — o escritor prefixava incondicionalmente e o indexador exigia que o id se auto-identificasse —, e a divergencia custou **9 das 24 ancoras quebradas** de um projeto medido: os SLOs existiam, estavam declarados e eram consumidos; o que nao existia era a aresta. Pior, o plugin **punia a convencao mais limpa**, porque escrever `id: "SLO-LD-6"` dentro de um bloco `slos[]` e redundante. A derivacao agora vive num lugar so (`anchor_id_for`), o que impede as duas metades de voltarem a divergir.
 3. Tasks sem `acceptance_criteria` sao condicao de bloqueio.
 4. Tasks do tipo `spike` terminam em ADR, nunca em codigo mergeado.
 5. Quando `executor_type: ai_agent`, campos `ai_agent_contract` sao obrigatorios.

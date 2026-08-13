@@ -99,7 +99,9 @@ Aplicaveis a `rebuild`, `check`, e `reverse-link-only`:
 
 ## Notas
 
-- `rebuild` e idempotente: re-rodar em estado inalterado produz arquivos byte-identicos (modulo `generated_at` e `generator_run_id`). Diferenca entre runs = sinal de mudanca real.
+- `rebuild` e idempotente: re-rodar em estado inalterado produz arquivos byte-identicos (modulo `generated_at` e `generator_run_id`). **Diferenca entre runs = sinal de mudanca real.**
+
+  > **v1.97.0 — a frase acima passou a ser verdadeira.** Ate a v1.96.0 ela omitia um terceiro item que o motor sempre declarou (`generated_at` / `run_id` / **`last_verified_at`**), e extraia dele a conclusao oposta: `last_verified_at` recebia o mesmo instante em TODAS as arestas, entao o diff tinha uma linha por aresta a cada rodada. Medido: um rebuild que tocou **tres** artefatos produziu **15.386 linhas de diff**, das quais **12.908 eram esse carimbo** e **74 eram a mudanca real** — sinal de **0,48%**, e o fator de ruido **e** o numero de arestas (pior nos projetos grandes, onde revisar o diff mais importa). O campo saiu da projecao e vive no `.db`, pelo mesmo criterio ja escrito para `target_content_sha`: *insumo de comparacao entre rodadas, nao dado de consulta*.
 - `check` e o modo recomendado em CI ou hooks pre-commit — verifica drift sem mutar disco.
 - `reverse-link-only` evita custo de varredura completa quando se sabe que so houve adicao incremental.
 - `auto-fix` (v1.5.0+) opera apenas no frontmatter dos artefatos-alvo — nunca toca conteudo body, nunca cria artefatos novos, nunca resolve divergencias canonicas em modo `reopen` (essas exigem revisao humana via `/wave-review` ou `/spec-review`). Sempre executa `check` interno antes — recusa operar sobre snapshot defasado. Apos `auto-fix`, rodar `/brain-map rebuild` para consolidar snapshot com correcoes aplicadas.

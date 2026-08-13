@@ -79,7 +79,11 @@ evidence:
 ---
 ```
 
-> **Nota sobre o grafo.** ADRs de stack tem `architecture_adr_ref` no frontmatter — convertido pelo `brain-map` em edge `depends_on`. `lenses_requiring_phase_2[]` (corpo) gera edges `constrains` para as lentes que precisam de remodelagem. `pertinent_lenses[]` na apresentacao alimenta `sources`.
+> **Nota sobre o grafo.** ADRs de stack tem `architecture_adr_ref` no frontmatter — **convertido pelo `brain-map` em edge `depends_on` desde a v1.97.0** (ate a v1.96.0 a conversao era prometida aqui e **nao existia**: o campo aparecia UMA vez em todo o plugin, neste paragrafo, e zero vezes no motor; medido, 10 ADRs com o campo preenchido produziram 60 arestas e **zero `depends_on`**). `pertinent_lenses[]` na apresentacao alimenta `sources`.
+>
+> **`constrains` foi RETIRADO desta nota (v1.97.0).** Ele nao consta do catalogo canonico de EdgeTypes (`schemas/_graph/edge-schema.md`) — entao, ainda que o extrator existisse, o `CHECK` da tabela recusaria a aresta. Prometer uma conversao para um tipo inexistente e pior que nao prometer nada: quem depende dela nao encontra a aresta e conclui que o substrato esta incompleto, quando o incompleto e o catalogo. A necessidade real que `lenses_requiring_phase_2[]` expressa — "estas lentes precisam de remodelagem por causa desta decisao" — ja e coberta pelo bloco no corpo do gate, que o `phase-2-orchestrator` le diretamente; se um dia ela precisar de aresta, o caminho e **entrar no catalogo primeiro**.
+>
+> **A regra 11 deste schema depende do vinculo.** "Decisao de stack em branch que contradiz Architecture Gate canonico sem reabri-lo e bloqueada" **precisa** da aresta para existir: ela estava escrita sobre algo que o motor nao produzia.
 
 ```yaml
 stack_adr:

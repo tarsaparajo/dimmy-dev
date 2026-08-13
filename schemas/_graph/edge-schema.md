@@ -323,6 +323,26 @@ Brain-map prioriza nesta ordem (de maior para menor precedencia: `frontmatter` >
 
 ---
 
+## Metadata declarada por tipo E PROJETADA (v1.97.0+)
+
+Quando um EdgeType declara metadata propria — hoje `finding_returned_to`, com `finding_ref` + `finding_state` + `refusal_rationale` —, ela passa a viajar **na projecao** (`edges.yaml`), e nao apenas na tabela do `.db`.
+
+**Por que isso era um defeito, e nao uma omissao cosmetica.** O consumidor le a projecao: "graph-first" e o que o plugin manda, e o passo 5.16 do `wave-reviewer` filtra por `metadata.finding_state`. Com o campo ausente, ele resolvia os ids, lia `None` em todos, e concluia — **corretamente, dado o que enxergava** — que nenhum achado estava aberto. Medido: **11/11 arestas com o estado no `.db` e 0/11 na projecao**, enquanto o frontmatter das revisoes carregava **47 ocorrencias** de `finding_state: aberto`.
+
+**A clausula de degradacao do agente nao protegia:** ela cobre a **chave ausente** no indice, e a chave estava la, com 11 entradas. A ausencia estava um nivel **abaixo** do que ela inspeciona.
+
+**A lacuna era do MOTOR, nao do tipo.** A projecao era uniforme (`{track, branch_slug}`) para todos os EdgeTypes, entao **qualquer tipo futuro que declarasse metadata propria nasceria com o mesmo defeito**.
+
+> **Regra derivada, que vale para todo consumidor:** quando um filtro por `metadata.X` encontra as entradas presentes e **nenhuma** com `X`, isso e **erro de projecao** e deve ser reportado — nunca um filtro que devolve zero. Zero e o sinal do sucesso, e e por isso que essa confusao e cara.
+
+## `finding_ref` COMPOE a identidade (v1.97.0+)
+
+A identidade da aresta era `(from, to, type[, target_section])`. Duas devolucoes distintas do **mesmo relatorio** para o **mesmo artefato** colapsavam numa aresta so, e a metadata — chaveada por `edge_id` — guardava **uma** das duas.
+
+Medido: **14 devolucoes declaradas, 11 materializadas, 3 perdidas** — exatamente as tres em que dois findings distintos foram devolvidos ao mesmo alvo. E **a perda nao e o pior: a mistura de estados e.** Numa onda, um finding estava `absorvido` e o outro `aberto`; se a sobrevivente for a primeira, o revisor le "fechado" para um achado aberto, e o **detector de reincidencia** — que escala `medium` para `high` porque o achado voltou — **nunca ve a segunda volta**.
+
+A justificativa e a mesma que a v1.77.0 escreveu para a secao: *"devolver ao artefato e devolver a uma secao dele sao DUAS devolucoes distintas"*. O caso mais frequente — **dois findings, um alvo** — nao tinha sido resolvido, e um relatorio tipico emite 3-5 findings com a lente competente sendo frequentemente a mesma. Aconteceu em **3 de 6 revisoes**.
+
 ## Compatibilidade com Schemas Existentes
 
 Este schema **nao substitui** os blocos `sources[]`/`consumers[]` em lens-output-schema.md nem `anchor_refs[]` em slice-spec-schema.md/delivery-cut-schema.md. Eles continuam sendo a fonte primaria.

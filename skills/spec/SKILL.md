@@ -12,6 +12,16 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 
 O usuario quer gerar a spec de uma fatia no pipeline SDD.
 
+## Fecho: os slugs que a spec PROMETE existem? (v1.97.0+)
+
+As ancoras `covers` resolvem por **slug de heading** quando a spec nao declara ids de bloco. Existe convencao canonica (`scenario-{id}`, `invariant-{id}`, `slo-{id}`, `ac-{id}`, `dod-{id}`), o escritor de `covers` a sintetiza incondicionalmente, e **nada a declarava ao autor da spec nem a verificava no momento em que a spec e escrita**.
+
+**O erro nasce aqui e so e observavel duas fases adiante.** Medido: o `/task` gerou 8 tasks e o `check` acusou **16 arestas broken** — as tasks estavam certas, o **alvo** e que nao emitia os slugs. Uma spec com headings bare produz 12 slugs; a irma, com heading narrativo em crase e dez invariantes numa **tabela**, produz **zero**. E o `/spec` roda `brain-map check`, que **passa** — porque as tasks que referenciarao os slugs ainda nao existem. O defeito atravessa um `/spec-review` completo e um `/plan` inteiro sem poder ser visto.
+
+**O custo cresce com a qualidade da escrita:** e o autor que capricha no titulo que se afasta da forma bare.
+
+**Antes de encerrar**, para cada `id` que a spec declara (BDD, invariante, SLO, criterio de aceitacao, item de DoD), verificar que o slug canonico **existe** — como heading emitido **ou** como id de bloco no frontmatter, que o motor indexa desde a v1.93.0/v1.97.0. Faltando, **nomear a forma exata que falta** (`### Scenario F23-BDD-3` produz `#scenario-f23-bdd-3`), nunca so "a ancora nao resolve".
+
 ## Instrucoes
 
 1. Resolver o contexto do projeto lendo `metadata.yaml`.
