@@ -238,7 +238,29 @@ def _parse_sdd_progress(metadata_path, track_type="trunk", branch_slug=None):
     return out
 
 
-def _derive_from_db(db_path, track_type="trunk", branch_slug=None):
+def _stale_high_threshold(metadata_path):
+    """`quality_thresholds.consecutive_stale_runs.high` do metadata (v1.95.0).
+
+    Canonico 3 (`_core/ANCHOR_RESOLUTION_PROTOCOL.md` §14.7). O bloco e opcional
+    e cada subcampo declarado sobrescreve o canonico; ausencia mantem o default.
+    """
+    try:
+        with open(metadata_path, encoding="utf-8") as fh:
+            txt = fh.read()
+    except OSError:
+        return 3
+    m = re.search(r"(?ms)^\s*consecutive_stale_runs\s*:\s*\n"
+                  r"(?:[ \t]+.*\n)*?[ \t]+high\s*:\s*(\d+)", txt)
+    if m:
+        try:
+            return max(1, int(m.group(1)))
+        except ValueError:
+            pass
+    return 3
+
+
+def _derive_from_db(db_path, track_type="trunk", branch_slug=None,
+                    stale_high_threshold=3):
     """Deriva os contadores + conta broken/stale + core_drift do brain.db (read-only).
 
     v1.71.0+: os contadores sao ESCOPADOS A TRACK ATIVA, espelhando o filtro de
@@ -251,6 +273,7 @@ def _derive_from_db(db_path, track_type="trunk", branch_slug=None):
     """
     res = {"deliveries_spec": None, "deliveries_planned": None,
            "deliveries_implemented": None, "broken": 0, "stale": 0,
+           "stale_persistent": 0,
            "section_drift": 0, "core_drift": 0}
     try:
         # read-only: abre com URI mode=ro para nao criar/mutar nada
@@ -293,6 +316,23 @@ def _derive_from_db(db_path, track_type="trunk", branch_slug=None):
         res["deliveries_implemented"] = None
         res["broken"] = count("SELECT count(*) FROM edges WHERE status='broken'") or 0
         res["stale"] = count("SELECT count(*) FROM edges WHERE status='stale'") or 0
+        # v1.95.0 — `stale` INSTANTANEO nao e sinal: e o produto normal do
+        # rebuild. A doutrina de ancoras (v1.89.0) registra que "reconciliar
+        # AUMENTA `stale` — e a assinatura esperada do sucesso" (medido: drift
+        # de 621 para 22 enquanto `stale` ia de 491 para 706). Alarmar sobre o
+        # total instantaneo, e recomendar o comando que o CALCULA, e um laco
+        # estavel de ruido: seguir a sugestao devolve o mesmo numero.
+        #
+        # O sinal e a PERSISTENCIA, e o instrumento ja existia e nao era
+        # consultado: `edge_stale_history.consecutive_stale_runs`, parametrizado
+        # em `metadata.yaml#quality_thresholds.consecutive_stale_runs`
+        # (canonico: high 3, critical 6). Um `.db` pre-migracao sem a tabela faz
+        # `count()` devolver None, e o `or 0` degrada gracioso — nunca alerta.
+        res["stale_persistent"] = count(
+            "SELECT count(*) FROM edge_stale_history h "
+            "JOIN edges e ON e.id = h.edge_id "
+            "WHERE e.status='stale' AND h.consecutive_stale_runs >= ?",
+            (stale_high_threshold,)) or 0
         # SECTION-ANCHOR DRIFT (v1.67.0): subconjunto de broken cuja causa e o
         # #slug que nao resolve. count() devolve None num .db pre-migracao (sem
         # a coluna broken_cause) e o `or 0` degrada gracioso.
@@ -380,7 +420,10 @@ def main():
     metadata_path = os.path.join(brain, "metadata.yaml")
     track_type, branch_slug = _parse_active_track(metadata_path)
 
-    derived = _derive_from_db(db_path, track_type, branch_slug)
+    stale_high = _stale_high_threshold(metadata_path)
+    derived = _derive_from_db(
+        db_path, track_type, branch_slug,
+        stale_high_threshold=stale_high)
     if derived is None:
         return  # .db ilegivel -> no-op
 
@@ -396,10 +439,26 @@ def main():
 
     broken = derived.get("broken", 0)
     stale = derived.get("stale", 0)
+    stale_persistent = derived.get("stale_persistent", 0) or 0
     section_drift = derived.get("section_drift", 0) or 0
     core_drift = derived.get("core_drift", 0) or 0
 
-    if not drift_lines and broken == 0 and stale == 0 and core_drift == 0:
+    # v1.95.0 — `stale` INSTANTANEO deixa de ser gatilho.
+    #
+    # Ele nao se acumula fora do grafo: e CALCULADO pelo rebuild, e a doutrina
+    # de ancoras (v1.89.0) registra que reconciliar o AUMENTA — "a assinatura
+    # esperada do sucesso". Medido em campo: 709 stale (633 deles
+    # `empirical_anchor`) com `broken: 0`, emitidos MINUTOS DEPOIS de um rebuild
+    # bem-sucedido; e noutro projeto 1.049, dos quais 73% de uma classe que o
+    # rebuild nunca resolve. Seguir a sugestao devolvia o mesmo numero e o mesmo
+    # alarme: um laco estavel de ruido que treina o operador a ignorar o hook —
+    # e o custo real e a atencao que o alarme VERDADEIRO vai precisar.
+    #
+    # O gatilho passa a ser a PERSISTENCIA (`consecutive_stale_runs >= high`),
+    # que e o que o `edge_stale_history` rastreia desde a v0.13.0 e que o hook
+    # lia zero vezes.
+    if (not drift_lines and broken == 0 and stale_persistent == 0
+            and core_drift == 0):
         return  # tudo consistente -> silencioso
 
     track_label = (f"branch `{branch_slug}`" if track_type == "branch" and branch_slug
@@ -415,8 +474,12 @@ def main():
             f"SECTION-ANCHOR DRIFT: {section_drift} edge(s) apontam para "
             f"headings renomeados/removidos (o arquivo existe, o #slug nao). "
             f"Rode `/brain-map auto-fix` para curar com human-gate por correcao.")
-    if stale:
-        parts.append(f"{stale} edge(s) stale no grafo.")
+    if stale_persistent:
+        parts.append(
+            f"{stale_persistent} edge(s) stale PERSISTENTE (stale ha "
+            f"{stale_high} rebuild(s) consecutivo(s) ou mais; total stale "
+            f"agora: {stale}). Stale isolado e o produto normal do rebuild — "
+            f"o que exige acao e o que NAO se resolve rodando de novo.")
     if core_drift:
         parts.append(
             f"core_drift: {core_drift} apontamento(s) empirical_anchor com "
@@ -432,22 +495,56 @@ def main():
         ("counter_drift", bool(drift_lines)),
         ("broken", broken > 0),
         ("section_drift", section_drift > 0),
-        ("stale", stale > 0),
+        ("stale_persistent", stale_persistent > 0),
         ("core_drift", core_drift > 0),
     ) if active]
 
     if _debounced(session_id, classes):
         return  # mesmas classes dentro do TTL -> silencio
 
+    # v1.95.0 — prescricao POR CATEGORIA.
+    #
+    # Ate a v1.94.0 a saida acionavel era uma so: "rodar `/brain-map rebuild`".
+    # A informacao correta ja estava no proprio texto, entre parenteses e depois
+    # da sugestao — e a sugestao e o que o operador executa. Para a classe
+    # dominante (`empirical_anchor` e sua reversa: 73% do total medido) o
+    # rebuild RECOMPUTA o status e nao altera o fato que o produziu.
+    #
+    # "Um aviso que sugere acao comprovadamente inocua para a maioria dos casos
+    # que reporta treina o operador a ignora-lo. Um detector correto com
+    # prescricao errada e pior que nenhum detector, porque gasta a atencao que
+    # o detector certo vai precisar."
+    curas = []
+    if drift_lines:
+        curas.append("  - counter_drift -> `/brain-map rebuild` (deriva os "
+                     "contadores do grafo; e a unica classe que o rebuild "
+                     "resolve por si).")
+    if broken:
+        curas.append("  - broken -> revisar as ancoras. `/brain-map auto-fix` "
+                     "cura as quebras mecanicas com human-gate por correcao; "
+                     "as demais exigem decidir o alvo.")
+    if section_drift:
+        curas.append("  - SECTION-ANCHOR DRIFT -> `/brain-map auto-fix` "
+                     "(heading renomeado/removido: o arquivo existe, o #slug "
+                     "nao).")
+    if stale_persistent:
+        curas.append("  - stale PERSISTENTE -> reconciliar a FONTE, nunca "
+                     "re-rodar o rebuild: `empirical_anchor` reconcilia por "
+                     "`/canonize {tema}` (ou `--restamp` quando o delta nao "
+                     "toca a ancora); `sibling_of` de conjunto coeso e estado "
+                     "normal; as demais exigem reler a ancora.")
+    if core_drift:
+        curas.append("  - core_drift -> `/radar` para o detalhe. NAO e "
+                     "resolvido por rebuild: exige decidir entre atualizar o "
+                     "`core/` ou absorver a mudanca no briefing.")
+    if not curas:
+        curas.append("  - nenhuma acao necessaria.")
+
     msg = (
         "[dimmy-dev hook | drift-check] Estado do grafo do Brain com divergencia detectada:\n"
         + payload
-        + "\n\nSugestao: rodar `/brain-map rebuild` para reconciliar (deriva os contadores "
-          "e recomputa status). Este check e read-only e nao alterou nada. "
-          "(counter_drift e resolvido derivando os contadores no rebuild; "
-          "broken/stale exigem revisao das ancoras; core_drift NAO e resolvido por "
-          "rebuild — exige decidir entre atualizar o `core/` ou absorver a mudanca "
-          "no briefing, via `/radar`.)"
+        + "\n\nCura por categoria (este check e read-only e nao alterou nada):\n"
+        + "\n".join(curas)
     )
 
     # `hookEventName` e OBRIGATORIO — o host discrimina o union por ele e
@@ -539,7 +636,8 @@ def _self_test():
         con = sqlite3.connect(db)
         con.executescript(
             "CREATE TABLE nodes (node_id TEXT, track TEXT, branch_slug TEXT);"
-            "CREATE TABLE edges (edge_id TEXT, status TEXT, broken_cause TEXT);"
+            "CREATE TABLE edges (id TEXT PRIMARY KEY, status TEXT, broken_cause TEXT);"
+            "CREATE TABLE edge_stale_history (edge_id TEXT PRIMARY KEY, consecutive_stale_runs INTEGER DEFAULT 0);"
             "INSERT INTO edges VALUES ('e1','broken','artifact_not_found');")
         con.commit()
         con.close()
@@ -585,17 +683,45 @@ def _self_test():
                 "(d) esperava silencio por debounce, veio alerta"
         check("(d) mesmas classes dentro do TTL sao suprimidas", d)
 
-        # (e) classe NOVA (stale) na mesma sessao -> re-alerta na hora
-        def e():
+        # (e) v1.95.0 — stale ISOLADO nao e classe: CONTRAPROVA primeiro.
+        #
+        # Ate a v1.94.0 este sub-teste inseria um `stale` qualquer e exigia
+        # re-alerta — isto e, ele ENCODIFICAVA o defeito: alarmar sobre o
+        # produto normal do rebuild. Agora a mesma insercao tem de ficar
+        # SILENCIOSA, e o re-alerta so vem com stale PERSISTENTE.
+        def e_contraprova():
             con2 = sqlite3.connect(db)
             con2.execute("INSERT INTO edges VALUES ('e2','stale',NULL);")
             con2.commit()
             con2.close()
             out = run(proj, {"session_id": sid + "-a",
                              "hook_event_name": "Stop", "cwd": proj})
-            assert out.strip(), "(e) classe nova deveria re-alertar"
-            _assert_envelope(out, "Stop", "(e)")
-        check("(e) classe de drift nova re-alerta imediatamente", e)
+            assert not out.strip(), (
+                "(e) CONTRAPROVA: stale ISOLADO re-alertou. Ele e o produto "
+                "normal do rebuild (a doutrina v1.89.0 registra que "
+                "reconciliar o AUMENTA) e alarmar sobre ele devolve o mesmo "
+                "numero a cada execucao — o laco de ruido que a v1.95.0 fecha.")
+        check("(e) CONTRAPROVA: stale isolado NAO alarma", e_contraprova)
+
+        # (e-bis) stale PERSISTENTE (>= high rebuilds consecutivos) -> classe
+        # nova, re-alerta na hora. O instrumento (`edge_stale_history`) existia
+        # desde a v0.13.0 e o hook o lia zero vezes.
+        def e_bis():
+            con2 = sqlite3.connect(db)
+            con2.execute("INSERT INTO edge_stale_history VALUES ('e2', 4);")
+            con2.commit()
+            con2.close()
+            out = run(proj, {"session_id": sid + "-a",
+                             "hook_event_name": "Stop", "cwd": proj})
+            assert out.strip(), "(e-bis) stale PERSISTENTE deveria re-alertar"
+            assert "PERSISTENTE" in out, \
+                "(e-bis) a mensagem nao nomeia a persistencia: " + out[:200]
+            assert "rebuild` para reconciliar" not in out, (
+                "(e-bis) a mensagem ainda prescreve rebuild como cura unica — "
+                "a prescricao passou a ser POR CATEGORIA.")
+            _assert_envelope(out, "Stop", "(e-bis)")
+        check("(e-bis) stale PERSISTENTE re-alerta, com cura por categoria",
+              e_bis)
 
         # (f) TTL vencido -> re-alerta como lembrete
         def f_():

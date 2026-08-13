@@ -554,6 +554,16 @@ O hook PostToolUse (v0.12.0 G3) aciona `/brain-map reverse-link-only` apos `Edit
 
 ---
 
+## `stale` instantaneo nao e sinal; a PERSISTENCIA e (v1.95.0+)
+
+Este protocolo ja registra que **reconciliar AUMENTA `stale`** — e a assinatura esperada do sucesso (medido: drift de 621 para 22 enquanto `stale` ia de 491 para 706). Segue uma consequencia que o hook de saida nao honrava: **alarmar sobre o total instantaneo e recomendar o comando que o CALCULA e um laco estavel de ruido** — seguir a sugestao devolve o mesmo numero.
+
+Medido em campo, duas vezes: 709 `stale` (633 deles `empirical_anchor`) com `broken: 0`, emitidos **minutos depois** de um rebuild bem-sucedido; e noutro projeto 1.049, dos quais **73%** sao de uma classe que o rebuild **nunca** resolve — ela reconcilia por `/canonize` do tema.
+
+**A regra:** `stale` isolado nao alarma. O gatilho e `consecutive_stale_runs >= quality_thresholds.consecutive_stale_runs.high` (canonico 3) — o que **nao se resolve rodando de novo**. O instrumento existe desde a v0.13.0 (`edge_stale_history`) e o hook o lia zero vezes.
+
+**E a prescricao e POR CATEGORIA:** `counter_drift` resolve com rebuild (a unica que resolve); `broken` exige revisar a ancora (`auto-fix` cura as quebras mecanicas); `stale` persistente exige reconciliar a FONTE; `core_drift` exige decidir entre atualizar o `core/` ou absorver no briefing. *Um detector correto com prescricao errada e pior que nenhum detector, porque gasta a atencao que o detector certo vai precisar.*
+
 ## 16. Limites do PostToolUse Hook (v0.15.0+ — documentacao explicita)
 
 O hook `hooks/brain_reverse_link_hook.py` automatiza reverse-link do grafo apos edicoes feitas via Edit/Write/MultiEdit dentro de Claude Code. Ele tem limites operacionais que o usuario deve conhecer para nao confiar no hook como fonte unica de freshness:

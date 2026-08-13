@@ -36,3 +36,18 @@
 # Sem o diretorio declarado, uma verificacao rodada do lugar errado pode achar
 # um homonimo e reportar digest divergente — que se le como ADULTERACAO.
 # Ver `_core/CORE_FOLDER_PROTOCOL.md#verificacao-de-manifesto-de-integridade`.
+
+# --- Padroes com barra (v1.95.0) -------------------------------------------
+# Um padrao terminado em `/` casa o segmento em QUALQUER nivel sob `core/`:
+#
+#   vendor/          ->  core/{tema}/vendor/...   E   core/vendor/...
+#
+# Ate a v1.94.0 ele era comparado apenas contra o PRIMEIRO nivel, entao
+# `vendor/` nao excluia `core/{tema}/vendor/` — e o `.coreignore` nao valida
+# padroes contra o disco: a tentativa de conserto pela intuicao nao consertava
+# e nao era avisada.
+#
+# `.refresh-backup/` NAO precisa ser declarado aqui: o snapshot que a v1.94.0
+# manda criar antes de todo refresh e excluido pelo proprio motor e pela guarda
+# de escrita do hook. Escrever nele corromperia a copia cuja integridade byte a
+# byte e o unico proposito.

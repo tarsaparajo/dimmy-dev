@@ -800,11 +800,32 @@ def _coreignore_blocks(repo_root: str, rest: str) -> bool:
                     if ln.strip() and not ln.strip().startswith("#")]
     except OSError:
         return False
+    # v1.95.0 — DUAS correcoes no matcher, ambas verificadas por leitura.
+    #
+    # (a) SNAPSHOT DE REFRESH. A v1.94.0 mandou toda a familia transversal
+    #     copiar o estado atual para `core/{tema}/.refresh-backup/{run-id}/`
+    #     antes de reescrever. O snapshot existe para ser restaurado VERBATIM —
+    #     e o hook injeta cabecalho canonico em qualquer `.md` sob `core/` que
+    #     passe por Write/Edit. Escrever nele CORROMPE a copia de seguranca,
+    #     que e o unico artefato cuja integridade byte a byte e o proposito.
+    #     A exclusao vive aqui, e nao no `.coreignore` do projeto, porque o
+    #     diretorio e criado por instrucao do PLUGIN — nao e escolha do projeto,
+    #     e o `.coreignore` e opt-in.
+    #
+    # (b) PADRAO COM BARRA em nivel profundo. Um padrao terminado em `/` era
+    #     comparado APENAS contra `parts[0]` — o primeiro nivel sob `core/`.
+    #     Quem escrevesse `vendor/` esperando excluir `core/{tema}/vendor/` nao
+    #     excluia nada, e nada avisava: o `.coreignore` nao valida padroes
+    #     contra o que existe, entao a tentativa de conserto pela intuicao nao
+    #     conserta e nao e denunciada. Agora o padrao com barra casa o segmento
+    #     em QUALQUER nivel (o `*/vendor/` continua valendo e fica redundante).
     parts = rest.split("/")
+    if ".refresh-backup" in parts:
+        return True
     for pat in pats:
         p = pat.rstrip("/")
         if pat.endswith("/"):
-            if parts and (parts[0] == p or fnmatch.fnmatch(parts[0], p)):
+            if any(seg == p or fnmatch.fnmatch(seg, p) for seg in parts):
                 return True
             continue
         if "/" in p:

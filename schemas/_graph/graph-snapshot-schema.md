@@ -610,6 +610,24 @@ Em modo `active_track.type=branch`, brain-map ainda escreve em `_graph/` global 
 
 ---
 
+## Novidades da projecao (v1.95.0+)
+
+### `core_drift_index[].drift_class: drift_by_design`
+
+`immutable_run: true` era **obrigatorio em seis schemas** de rodada datada e tinha **zero leitores** no motor. O indice tratava a rodada como qualquer artefato e imprimia *"revisar se o briefing absorveu mudancas do core OU se o core precisa atualizar"* — **duas saidas que nao existem**: o artefato nao pode ser reescrito (a imutabilidade e o que o formato existe para preservar) e o briefing ja absorveu o conteudo quando a rodada aconteceu. `refresh` numa rodada datada cria rodada NOVA; nao carimba a antiga.
+
+Medido: das 692 linhas que o piso de conteudo (v1.89.0) reduziu a 22, **as 22 eram exatamente as que nenhuma rodada futura poderia reduzir** — `7 minor behind`, `4 minor behind`, monotonicas para sempre. E o agravante: 16 delas cobravam uma rodada **ja superada** pelo mecanismo que o proprio protocolo prescreve (rodada nova, materializada horas antes). *"Cobranca impossivel" se reconhece como ruido; "cobranca de trabalho ja feito" convida a refaze-lo.*
+
+A linha permanece no indice — a distancia de versao e um fato — e a `suggested_action` passa a dizer a verdade: reconferir e o ato de **abrir uma rodada nova**, nunca de recarimbar esta.
+
+### `frontmatter_warnings[].severity`
+
+A lista era plana, com o tipo concatenado dentro da string e **nenhum campo de gravidade**: defeito estrutural e aviso informativo chegavam com o mesmo peso, sem ordenacao e sem filtro. Medido numa rodada real: 20 avisos de tres classes radicalmente diferentes — `cohesive_set_malformed` (leitura parcial **silenciosa** de conjunto coeso) misturado a 15 avisos de teto.
+
+O relato de campo e a prova do custo: *"o detector de banner malformado disparou em 21 arquivos, ao longo de sete ondas, e eu nunca agi — porque ele chegava misturado a 13 avisos informativos, todos com o mesmo peso visual."* **Um aviso que nao se distingue de ruido e um aviso que nao existe.**
+
+`severity` e `high | medium | low | info`, sai da tabela canonica `WARNING_SEVERITY` (`hooks/brain_rebuild.py`) e a lista vem **ordenada por gravidade**. Classe desconhecida degrada para `medium` — nunca some, e nunca e promovida sem declaracao.
+
 ## Ordem de Geracao (algoritmo do brain-map)
 
 1. Resolver `active_track`.

@@ -49,7 +49,7 @@ import sys
 # (nao mais carimbados com a track ativa), node_id de artefato de branch
 # sufixado com `@{branch_slug}`, `canonical_divergences_index` EMITIDO e extras
 # do namespace `core:` projetados no `node_index`.
-SCHEMA_VERSION = "1.10"
+SCHEMA_VERSION = "1.11"
 GENERATOR = "brain-map"
 CANON_DESC_MAX = 120            # canonical_description ≤ 120 chars (passo 4.6)
 MAX_PREVIOUS_PATHS = 5          # previous_paths[] FIFO (passo 4.5)
@@ -237,7 +237,7 @@ CREATE TABLE IF NOT EXISTS edges (
     'empirical_anchor_reverse','consults_canonical','finding_returned_to'
   )),
   CHECK (status IN ('valid','broken','stale')),
-  CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found')),
+  CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found','target_is_directory')),
   CHECK (stale_reason IS NULL OR stale_reason IN ('content_changed','semantic_drift','phase2_reprocessing')),
   CHECK (target_class IS NULL OR target_class IN ('exists_unindexed','external','unverifiable'))
 );
@@ -579,7 +579,25 @@ def normalize_path_anchor(raw, brain_slug):
     # So o prefixo (nao 'a/../b' no meio, que nao ocorre nos anchors do Brain).
     while s.startswith("../"):
         s = s[3:]
+    # v1.95.0 — caminho ABSOLUTO preserva a barra inicial.
+    #
+    # Ate a v1.94.0 o `strip("/")` final comia a raiz. Arestas
+    # `consults_canonical` apontam para FORA do Brain (o `_core/` do plugin
+    # instalado) e sao `target_class: external`, cuja regra e "edge com classe
+    # e sempre valid" — entao a aresta era gravada `valid` com um caminho que
+    # **nao resolve de lugar nenhum**: nao e absoluto (perdeu a raiz) e nao e
+    # relativo ao Brain.
+    #
+    # A consequencia atravessa o mecanismo que a regra 15 do `lens-output-schema`
+    # construiu justamente sobre caminho absoluto: `failed_absolute_path` existe
+    # "para tornar a afirmacao falseavel — o revisor testa a existencia com
+    # `Glob` e, existindo, emite `deferred_with_extant_portal` (critical)". O
+    # revisor que lesse o caminho PELA PROJECAO, que e o que graph-first manda,
+    # testava um caminho que nao existe.
+    absoluto = s.startswith("/")
     s = re.sub(r"/{2,}", "/", s).strip("/")
+    if absoluto:
+        s = "/" + s
     return s, section
 
 
@@ -1220,7 +1238,31 @@ def build_section_slices(body):
             cur_lines.append(line)
     if cur_slug is not None:
         chunks.setdefault(cur_slug, []).append("\n".join(cur_lines))
-    return {slug: hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
+    # v1.95.0 — a fatia e normalizada pelo CORPO, nao pela fronteira.
+    #
+    # A fatia vai do heading ate o proximo. Remover uma secao POSTERIOR move a
+    # fronteira FINAL da anterior — e o texto extraido muda sem que um
+    # caractere DELA mude. `empirical_anchor_reverse` marcava `semantic_drift`,
+    # o piso de conteudo (v1.89.0) deixava de valer, e a severidade escalava.
+    #
+    # O laco e o que torna o defeito grave: a fragmentacao e EXATAMENTE o que
+    # `substrate_ceiling_approaching` (v1.91.0) recomenda ("prefira parte irma
+    # — preserva todos os caminhos existentes"). Seguir a remediacao correta
+    # produzia o falso alarme que o piso existe para impedir. Medido: 692
+    # linhas no indice, 682 rebaixadas a `info`, **10 permanecendo `high` — 8
+    # saindo de uma parte fragmentada e 5 em arquivos com zero linhas alteradas
+    # em `git diff`**; e um par decisivo, duas arestas para o mesmo tema com a
+    # mesma distancia de versao e desfechos opostos, separadas so pela
+    # fragmentacao da origem.
+    #
+    # Descascar o branco de fronteira (o rstrip por bloco) e o suficiente: o
+    # que a remocao de uma secao vizinha altera e a cauda, nunca o corpo. Duas
+    # secoes que diferem SO por espaco em branco final ja eram semanticamente
+    # identicas — normalizar aqui nao perde sinal, e devolve o piso ao caso em
+    # que ele foi desenhado para valer.
+    return {slug: hashlib.sha256(
+                "\n".join(p.rstrip() for p in parts).encode("utf-8")
+            ).hexdigest()
             for slug, parts in chunks.items()}
 
 
@@ -1435,13 +1477,59 @@ def edges_from_spec_anchors(rel_path, fm):
     return out
 
 
-def edges_from_manual(rel_path, fm):
-    """§4.3 manual_edges[] -> type declarado."""
+def _closest_edge_type(etype):
+    """O EdgeType canonico mais proximo de um `type` desconhecido (v1.95.0)."""
+    import difflib
+    cand = difflib.get_close_matches(str(etype or "").strip().lower(),
+                                     sorted(EDGE_TYPES), n=1, cutoff=0.6)
+    return cand[0] if cand else None
+
+
+def edges_from_manual(rel_path, fm, warnings=None):
+    """§4.3 manual_edges[] -> type declarado.
+
+    v1.95.0 — `type` fora do catalogo passa a AVISAR em vez de sumir.
+
+    O rebuild valida com rigor o ALVO de uma aresta e nao validava o TIPO — e o
+    tipo e o que define a semantica (`derived_from`, `depends_on`, `invalidates`
+    e `supersedes` produzem grafos com significados completamente diferentes).
+    Medido: **47 `manual_edges` declaradas, 9 materializadas, 38 perdidas em
+    silencio** (81%), todas com um `type` plausivel e inexistente, distribuidas
+    por 5 lentes e 14 ADRs, atravessando **tres ondas, dois `wave-review`
+    aprovados e uma duzia de rebuilds com `broken: 0`**.
+
+    A assimetria media na mesma sessao e o argumento: apontar para um DIRETORIO
+    produzia `new_broken: 1` na hora; usar um tipo inexistente nao produzia
+    nada. E o efeito colateral era invisivel — o back-fill de `consumers[]` e
+    derivado das arestas, entao 38 alvos nunca receberam o back-link e a
+    pergunta "quem consome X?" devolvia resposta errada **e completa**.
+
+    A v1.85.0 entregou `source_type_discarded` — exatamente esta classe, para
+    `sources[]` — e nao a estendeu aqui. Pior: a mensagem daquele aviso MANDA o
+    operador usar esta rota ("para uma aresta tipada use `manual_edges[]`, onde
+    `type` e honrado").
+    """
     out = []
     for item in fm.get("manual_edges") or []:
         target = item.get("to") or item.get("path")
         etype = item.get("type")
-        if not target or etype not in EDGE_TYPES:
+        if not target:
+            continue
+        if etype not in EDGE_TYPES:
+            if warnings is not None:
+                sug = _closest_edge_type(etype)
+                warnings.append({
+                    "path": rel_path,
+                    "severity": "high",
+                    "warning": (
+                        "manual_edge_type_unknown: `type: "
+                        + str(etype) + "` nao esta no catalogo de EdgeTypes, e "
+                        "a aresta para `" + str(target) + "` NAO foi "
+                        "materializada — nem valida, nem quebrada: ausente. O "
+                        "back-fill de `consumers[]` do alvo tambem nao "
+                        "acontece."
+                        + (" Voce quis dizer `" + sug + "`?" if sug else
+                           " Catalogo: schemas/_graph/edge-schema.md."))})
             continue
         _, sec_to = split_target(target)
         out.append(_mk_edge(rel_path, target, etype, None, sec_to,
@@ -1725,17 +1813,49 @@ def check_root_agents_md(repo_root, core_index, plugin_version,
                 "warning": (f"root_agents_md_stale: a linha `**Briefing "
                             f"atual:**` diz `{got}` e o briefing corrente e "
                             f"`{briefing_version}`.")})
-    temas = sorted({e["canonical_topic"] for e in core_index
-                    if e.get("canonical_topic")
-                    and (e.get("track") or "trunk") == "trunk"})
-    ausentes = [tm for tm in temas if f"core/{tm}/" not in txt]
+    # v1.95.0 — comparar o DIRETORIO, nunca o slug do topico.
+    #
+    # Ate a v1.94.0 esta comparacao montava `core/{canonical_topic}/` e
+    # procurava a string literal no mapa. `canonical_topic` e snake_case
+    # (`solution_design`, `architecture_vision`); o disco e o curator escrevem
+    # kebab (`core/solution-design/`). A string procurada **nunca podia
+    # existir**, e o detector acusava tema presente: medido, 14 de 19 (74% de
+    # falso positivo permanente), cada um com 2 a 10 ocorrencias reais no mapa.
+    #
+    # Trocar `_` por `-` conserta 11 de 14 e deixa tres, porque em tres casos o
+    # topico e batizado do NOME DA CAPACIDADE e a pasta, do nome do CONTEUDO
+    # (`brand_identity` -> `core/brand/`, `devops_architecture` ->
+    # `core/devops/`, `harness_design` -> `core/harness/`) — a mesma assimetria
+    # que a Categoria AC (v1.90.0) ja documenta para o nome dos findings.
+    #
+    # A correcao que dispensa os tres casos especiais e nao envelhece: o
+    # diretorio real ja esta em `e["path"]` (`core/{dir}/{arquivo}.md`), no
+    # MESMO registro que o laco itera. Derivar dali e ler o disco em vez de
+    # adivinhar a partir de um slug.
+    #
+    # A ironia registrada porque ela e o argumento: este detector nasceu na
+    # v1.85.0 para dar a promessa de automacao um finding **quando ela NAO se
+    # cumpre** — e emitia o finding inclusive quando ela se cumpria. Um
+    # detector que sempre acusa treina o operador a ignora-lo, e o sinal
+    # verdadeiro fica indetectavel dentro do ruido que o proprio detector faz.
+    dirs = {}
+    for e in core_index:
+        if (e.get("track") or "trunk") != "trunk":
+            continue
+        partes = (e.get("path") or "").split("/")
+        if len(partes) >= 2 and partes[0] == "core" and partes[1]:
+            dirs.setdefault(partes[1], e.get("canonical_topic"))
+    ausentes = [d for d in sorted(dirs) if f"core/{d}/" not in txt]
     if ausentes:
         out.append({
             "path": "AGENTS.md",
+            "severity": "medium",
             "warning": ("root_agents_md_stale: tema(s) de `core/` ausente(s) "
                         "do mapa raiz: " + ", ".join(ausentes)
                         + ". O curator os acrescentaria; o sub-passo dele nao "
-                          "roda (subagente nao aciona subagente).")})
+                          "roda (subagente nao aciona subagente) — a skill "
+                          "`/brain-map` faz do curator um passo do "
+                          "ORQUESTRADOR (v1.95.0).")})
     return out
 
 
@@ -1748,6 +1868,63 @@ TERMINAL_TASK_STATUS = ("done", "superseded")
 SUBSTRATE_CEILING_BYTES = 50_000
 CEILING_WARN_RATIO = 0.80          # substrato comum
 CEILING_WARN_RATIO_APPEND_ONLY = 0.70   # o que so cresce avisa antes
+
+
+# v1.95.0 — severidade canonica por classe de aviso.
+#
+# `frontmatter_warnings` era lista plana com o TIPO concatenado dentro da
+# string e nenhum campo de gravidade: defeito estrutural e aviso informativo
+# chegavam na mesma lista, sem ordenacao e sem filtro. Medido numa rodada real:
+# 20 avisos de tres classes radicalmente diferentes —
+# `cohesive_set_malformed` 4 (leitura parcial SILENCIOSA de conjunto coeso),
+# `substrate_ceiling_approaching` 15 (informativo) e um falso positivo. O
+# relato de campo e a prova: "o detector de banner malformado disparou em 21
+# arquivos, ao longo de sete ondas, e eu nunca agi — porque ele chegava
+# misturado a 13 avisos informativos de teto, todos com o mesmo peso visual."
+#
+# Um aviso que nao se distingue de ruido e um aviso que nao existe.
+WARNING_SEVERITY = {
+    "cohesive_set_malformed": "high",
+    "cohesive_fragment_without_artifact_header": "high",
+    "manual_edge_type_unknown": "high",
+    "silenced_with_open_p0": "high",
+    "schema_version_downgrade": "high",
+    "partial_canonization": "medium",
+    "root_agents_md_stale": "medium",
+    "root_agents_md_missing": "medium",
+    "stamp_desync": "medium",
+    "source_type_discarded": "medium",
+    "wave_counter_drift": "medium",
+    "frontmatter_zero_extraction": "medium",
+    "duplicate_frontmatter_key": "medium",
+    "leaked_toolcall_markup": "medium",
+    "leaked_prompt_fragment": "medium",
+    "flat_task_without_spec_ref": "low",
+    "anchor_target_is_directory": "low",
+    "substrate_ceiling_approaching": "info",
+    "schema_version_upgrade_pending": "info",
+}
+_SEV_ORDER = {"high": 0, "medium": 1, "low": 2, "info": 3}
+
+
+def sort_warnings(warnings):
+    """Anota a severidade que faltar e ordena por gravidade (v1.95.0).
+
+    O tipo ja vivia como prefixo da string (`"{tipo}: {mensagem}"`); a
+    severidade sai da tabela canonica acima. Aviso de classe desconhecida
+    degrada para `medium` — nunca some, e nunca e promovido sem declaracao.
+    """
+    out = []
+    for w in warnings or []:
+        w = dict(w)
+        if not w.get("severity"):
+            tipo = str(w.get("warning", "")).split(":", 1)[0].strip()
+            w["severity"] = WARNING_SEVERITY.get(tipo, "medium")
+        out.append(w)
+    out.sort(key=lambda x: (_SEV_ORDER.get(x.get("severity"), 1),
+                            str(x.get("path") or ""),
+                            str(x.get("warning") or "")))
+    return out
 
 
 def substrate_ceiling_report(sizes_by_path, fm_by_path, brain_root):
@@ -1849,7 +2026,8 @@ def cohesive_set_assertions(cohesive_sets, fragments, fm_by_path,
     out = []
 
     def _w(path, msg):
-        return {"path": path, "warning": "cohesive_set_malformed: " + msg}
+        return {"path": path, "severity": "high",
+                "warning": "cohesive_set_malformed: " + msg}
 
     by_part, parents = {}, {}
     for cs in cohesive_sets:
@@ -1865,9 +2043,31 @@ def cohesive_set_assertions(cohesive_sets, fragments, fm_by_path,
                               f"`parts[]` aponta `{p}`, que nao existe"))
         parent = cs["parent"]
         split_dir = (parent[:-3] if parent.endswith(".md") else parent) + "/"
+        # v1.95.0 — o APENDICE EXTERNALIZADO nao e um fragmento omitido.
+        #
+        # A regra acima esta certa para fragmentos. Mas a v1.91.0 reconheceu
+        # `iteration_log_path` como padrao legitimo — o apendice append-only
+        # externalizado, que por convencao mora dentro do diretorio do conjunto
+        # e que a propria release declara FORA dele ("`total_parts` segue N e
+        # `parts[]` nao o inclui"). O motor ja LIA o campo (o detector de teto o
+        # usa para escolher a faixa de 70%) e este detector nao o consultava.
+        #
+        # Medido: quatro avisos por rodada — o log e seus arquivos frios —
+        # sobre uma exclusao declarada em TRES lugares (o campo, o comentario
+        # do frontmatter do indice e a prosa do proprio apendice). E as duas
+        # saidas disponiveis eram ambas erradas: incluir em `parts[]` afirmaria
+        # que ler o changelog e pre-condicao para entender o produto; mover
+        # para fora quebraria o ponteiro que a v1.91.0 acabou de reconhecer.
+        _apendice = str((fm_by_path.get(parent) or {}).get(
+            "iteration_log_path") or "").strip().strip('"').strip("'")
+        _apendice = normalize_path_anchor(_apendice, brain_slug)[0] if (
+            _apendice and _apendice.lower() != "null") else None
         for rel in files_index:
             if (rel.startswith(split_dir) and rel.endswith(".md")
                     and rel not in norm_parts):
+                if _apendice and (rel == _apendice
+                                  or rel.startswith(_apendice.rstrip("/") + "/")):
+                    continue      # apendice DECLARADO — exclusao, nao omissao
                 out.append(_w(parent,
                               f"`{rel}` vive no diretorio do split e esta FORA "
                               "de `parts[]` — leitura parcial silenciosa"))
@@ -2426,14 +2626,38 @@ def coreignore_matches(rel, patterns):
     ja seria complexo demais para o proposito.
     """
     import fnmatch
-    if not patterns:
-        return False
     inside = rel[5:] if rel.startswith("core/") else rel
     parts = inside.split("/")
+    # v1.95.0 — exclusao EMBUTIDA do snapshot de refresh.
+    #
+    # A v1.94.0 mandou toda a familia transversal copiar o estado atual para
+    # `core/{tema}/.refresh-backup/{run-id}/` antes de reescrever. O roster
+    # varre `core/**/*.md`: uma copia COMPLETA do tema, dentro de `core/`, entra
+    # no `core_index` como artefatos reais — e o efeito e cumulativo por rodada,
+    # porque o diretorio e `{run-id}`. Um tema de 56 artefatos injeta 56
+    # entradas fantasma por refresh.
+    #
+    # A exclusao vive AQUI, e nao no `.coreignore` do projeto, por tres razoes:
+    # o diretorio e criado por instrucao do PLUGIN (nao e escolha do projeto);
+    # o `.coreignore` e opt-in e a maioria dos projetos nao o tera; e o padrao
+    # intuitivo NAO FUNCIONA — um padrao terminado em `/` e comparado apenas
+    # contra `parts[0]`, o primeiro nivel sob `core/`, entao `.refresh-backup/`
+    # nao casa nada (o diretorio esta em `core/{tema}/.refresh-backup/`). A
+    # forma correta exige a barra: `*/.refresh-backup/`. O template a documenta
+    # como reforco; o motor a garante.
+    if ".refresh-backup" in parts:
+        return True
+    if not patterns:
+        return False
     for pat in patterns:
         p = pat.rstrip("/")
         if pat.endswith("/"):
-            if parts and (parts[0] == p or fnmatch.fnmatch(parts[0], p)):
+            # v1.95.0 — o padrao com barra casa o segmento em QUALQUER nivel.
+            # Ate a v1.94.0 so `parts[0]` era comparado: `vendor/` nao excluia
+            # `core/{tema}/vendor/`, e o `.coreignore` nao valida padroes contra
+            # o disco — a tentativa de conserto pela intuicao nao consertava e
+            # nao era avisada.
+            if any(seg == p or fnmatch.fnmatch(seg, p) for seg in parts):
                 return True
             continue
         if "/" in p:
@@ -2484,6 +2708,16 @@ def parse_core_header(fm_text):
     return {
         "core_artifact_id": _b("core_artifact_id"),
         "core_kind": _b("core_kind"),
+        # v1.95.0 — `immutable_run` era OBRIGATORIO em 6 schemas de rodada
+        # datada e tinha ZERO leitores no motor. O indice de drift tratava a
+        # rodada como qualquer artefato e imprimia "revisar se o briefing
+        # absorveu mudancas do core OU se o core precisa atualizar" — duas
+        # saidas que NAO EXISTEM: o artefato nao pode ser reescrito (a
+        # invariante e o que o formato existe para preservar), e o briefing ja
+        # absorveu quando a rodada aconteceu. `refresh` numa rodada datada cria
+        # rodada NOVA; nao carimba a antiga.
+        "immutable_run": (str(_b("immutable_run") or "").strip().lower()
+                          == "true"),
         "canonical_topic": _b("canonical_topic"),
         "created_at": _b("created_at"),
         "last_updated_at": _b("last_updated_at"),
@@ -2685,6 +2919,7 @@ def build_core_index(repo_root):
             "silence_canonization_alert": (
                 str(silence).strip().lower() == "true"
                 if silence is not None else False),
+            "immutable_run": bool(hdr.get("immutable_run")),
             "canonization_alert_extended_until": _top_scalar(
                 fm_text, "canonization_alert_extended_until"),
             # v1.94.0 — quantas medidas de foresight P0 seguem em `open`. O par
@@ -2899,6 +3134,10 @@ def compute_status(edge, files_index, section_index, is_phase2_lens,
         return ("valid", None, None)
 
     if to_path not in files_index:
+        # v1.95.0 — o diretorio AMBIGUO (mais de um `.md`, sem README unico)
+        # quebra com a causa certa: o caminho EXISTE, e nao e um artefato.
+        if edge.get("_dir_candidates"):
+            return ("broken", None, "target_is_directory")
         return ("broken", None, "artifact_not_found")
     if target_section:
         slug = target_section.lstrip("#")
@@ -3223,7 +3462,8 @@ def compute_shadowed_in_branch(con, track_type, branch_slug):
     return sorted(out, key=lambda e: (e["artifact"], e["branch_artifact"]))
 
 
-def emit_index_yaml(con, header, dependency_cycles=None, core_index=None):
+def emit_index_yaml(con, header, dependency_cycles=None, core_index=None,
+                    immutable_paths=None):
     """Projeta index.yaml enxuto das VIEWs/tabelas do .db.
     dependency_cycles (A8): lista de ciclos (cada = lista de paths); se None,
     computa via detect_dependency_cycles(con).
@@ -3418,9 +3658,31 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None):
         # ela, `info` num tema muitos minors atras pareceria erro de calculo.
         if floored:
             lines.append("    drift_floored_by_content: true")
-        action = ("revisar se o briefing absorveu mudancas do core OU se o core "
-                  f"precisa atualizar para {bvc}")
-        lines.append(f"    suggested_action: {yaml_scalar(action)}")
+        # v1.95.0 — rodada datada IMUTAVEL nao recebe acao sugerida.
+        #
+        # As duas saidas que a acao generica oferece nao existem para ela: o
+        # artefato nao pode ser reescrito (a imutabilidade e o que o formato
+        # existe para preservar) e o briefing ja absorveu o conteudo quando a
+        # rodada aconteceu. Medido: das 692 linhas que o piso de conteudo
+        # reduziu a 22, **as 22 eram exatamente as que nenhuma rodada futura
+        # poderia reduzir** — `7 minor behind`, `4 minor behind`, monotonicas
+        # para sempre. E o agravante: 16 delas cobravam uma rodada JA SUPERADA
+        # pelo mecanismo que o proprio protocolo prescreve (rodada nova,
+        # materializada horas antes). "Cobranca impossivel" se reconhece como
+        # ruido; "cobranca de trabalho ja feito" convida a refaze-lo.
+        if (immutable_paths or set()) and to in (immutable_paths or set()):
+            lines.append("    drift_class: drift_by_design")
+            lines.append(
+                "    suggested_action: "
+                + yaml_scalar("nenhuma — rodada datada IMUTAVEL: o artefato "
+                              "nao e reescrito e o briefing ja absorveu o "
+                              "conteudo no ato da rodada. Reconferir e o ato "
+                              "de abrir uma rodada NOVA, nao de recarimbar "
+                              "esta."))
+        else:
+            action = ("revisar se o briefing absorveu mudancas do core OU se o core "
+                      f"precisa atualizar para {bvc}")
+            lines.append(f"    suggested_action: {yaml_scalar(action)}")
 
     # core_index (v1.64.0) — roster DETERMINISTICO de todo core/ (canonizado +
     # pre-canonical), passado pelo rebuild (build_core_index). A idade em dias e
@@ -4144,7 +4406,6 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
                            "reabertura a decrementa. Warning-only nesta versao."})
 
     prev_files = load_prev_files_from_prev(prev, db_path)
-    changes = classify_changes(scanned, prev_files)
 
     # --- files_index (mtime) para status: todos os arquivos varridos ---
     files_index = {p: scanned[p][0] for p in scanned}
@@ -4177,7 +4438,31 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
         slugs, _dups = build_section_index(info["body"])
         section_index[rel] = slugs
         body_by_path[rel] = info["body"]
+        sha_index[rel] = sha
         core_scanned.add(rel)
+
+    # v1.95.0 — a classificacao incremental roda AQUI, depois do merge.
+    #
+    # Ate a v1.94.0 ela rodava antes: `scanned` continha so o Brain, e os `.md`
+    # de `core/` entravam no dict adiante — mas os dois conjuntos sao gravados
+    # JUNTOS na tabela `files`. No run seguinte, `prev_files` trazia o total e
+    # `scanned` trazia so o Brain, e a diferenca era carimbada `missing`.
+    #
+    # Medido: `{"unchanged": 558, "changed": 0, "new": 0, "missing": 415}` —
+    # um grafo que nao mudou nenhum arquivo nao perde 415. Conferidos 973
+    # paths contra o disco: **973 de 973 existiam**, e `missing` era
+    # EXATAMENTE o tamanho do `core/`.
+    #
+    # O dano nao e destrutivo (o valor e lido num lugar so, no report) e e de
+    # sinal: **o contador que existe para detectar desaparecimento era o unico
+    # que nao conseguia detecta-lo** — um arquivo que sumisse de verdade
+    # entraria num numero que ja estava saturado. O pior caso e o projeto com
+    # `core/` pequeno, cujo offset e plausivel e nao chama atencao.
+    #
+    # O proprio comentario do merge, acima, declara a intencao que a ordem
+    # quebrava: "para nao virarem falso-broken". O merge existia e chegava
+    # tarde.
+    changes = classify_changes(scanned, prev_files)
 
     # roster preliminar (o mesmo de `build_core_index`, computado aqui porque o
     # detector abaixo precisa dele ANTES da materializacao do indice)
@@ -4209,12 +4494,65 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
         _tm = _ci.get("canonical_topic")
         if _tm:
             _por_tema.setdefault(_tm, []).append(_ci)
+    # v1.95.0 — DUAS cegueiras do detector, ambas medidas em campo.
+    #
+    # (i) RODADA DATADA. Toda capacidade de rodada datada materializa
+    #     `pointed_from_briefing: false` **por contrato** ("para na
+    #     materializacao; o operador decide"). Logo TODA segunda invocacao num
+    #     topico ja canonizado disparava — por FUNCIONAR CORRETAMENTE. E a
+    #     magnitude crescia com o uso: numerador congelado, denominador subindo
+    #     (medido `(6/12)` -> `(6/27)`, isto e, 21 artefatos falsamente
+    #     acusados). A cura que a mensagem sugeria proporia adotar rodadas que
+    #     o operador nunca aprovou — inclusive uma rodada que SUPERA outra,
+    #     publicando dois desenhos incompativeis como se ambos valessem.
+    #     Agrupar por `run_id`: rodada com artefatos TODOS `false` e rodada
+    #     NOVA (silencio); rodada MISTA e a canonizacao parcial de verdade.
+    #
+    # (ii) SILENCIADOR. O detector lia apenas `state` e ignorava o mecanismo de
+    #     exclusao deliberada que o proprio schema oferece
+    #     (`silence_canonization_alert` + `silence_canonization_reason`).
+    #     Medido: dos 37 artefatos acusados em tres temas, **27 eram decisao
+    #     declarada por escrito** ("permanecem NAO CANONIZADOS POR DESENHO") —
+    #     73% de falso positivo sobre decisao fundamentada e mais antiga que o
+    #     detector. E nao havia escape: canonizar reverte a decisao escrita, e
+    #     `.coreignore` remove do roster INTEIRO (apagando o denominador). A
+    #     assimetria fecha o argumento: a v1.94.0 introduziu
+    #     `silenced_with_open_p0`, que COBRA o silenciador — o plugin sabe ler
+    #     o campo; so nao o honrava quando ele estava legitimamente ligado.
+    def _da_rodada(item):
+        """Discriminador de rodada datada dentro do tema (v1.95.0).
+
+        A rodada e o diretorio imediatamente sob `core/{tema}/` quando ele
+        existe — a mesma convencao que os 6 schemas de rodada datada usam
+        (`core/{topico}/{capability}/{run-id}/` ou `core/{topico}/{run-id}/`).
+        Artefato direto sob o tema (README do topico, `_errata.md`) devolve
+        None: ele nao pertence a rodada nenhuma.
+        """
+        partes = (item.get("path") or "").split("/")
+        return "/".join(partes[2:-1]) if len(partes) > 3 else None
+
     for _tm, _itens in sorted(_por_tema.items()):
         _canon = [i for i in _itens if i.get("state") == "canonized"]
-        _pre = [i for i in _itens if i.get("state") != "canonized"]
+        # (ii) exclusao declarada sai do numerador do achado
+        _pre = [i for i in _itens
+                if i.get("state") != "canonized"
+                and not i.get("silence_canonization_alert")]
+        # (i) rodada cujos artefatos sao TODOS nao-canonizados e rodada NOVA
+        _por_rodada = {}
+        for i in _pre:
+            _por_rodada.setdefault(_da_rodada(i), []).append(i)
+        _novas = set()
+        for _rid, _da in _por_rodada.items():
+            if _rid is None:
+                continue
+            _irmaos = [i for i in _itens if _da_rodada(i) == _rid]
+            if all(i.get("state") != "canonized" for i in _irmaos):
+                _novas.add(_rid)
+        _pre = [i for i in _pre if _da_rodada(i) not in _novas]
         if _canon and _pre:
             warnings.append({
                 "path": f"core/{_tm}/",
+                "severity": "medium",
                 "warning": (
                     f"partial_canonization: o tema `{_tm}` esta canonizado "
                     f"({len(_canon)}/{len(_itens)}), e {len(_pre)} artefato(s) "
@@ -4333,16 +4671,19 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
                     and _declared != "source"):
                 warnings.append({
                     "path": rel,
+                    "severity": "medium",
                     "warning": "source_type_discarded: `sources[]` declara "
                                f"`type: {_declared}` (um EdgeType), mas esta "
                                "chave SEMPRE materializa `source` — o tipo e "
                                "descartado. Para uma aresta tipada use "
-                               "`manual_edges[]` (onde `type` e honrado) ou a "
-                               "familia correspondente de `anchor_refs`."})
+                               "`manual_edges[]` (onde `type` e honrado — e, "
+                               "desde a v1.95.0, um `type` fora do catalogo "
+                               "AVISA em vez de sumir) ou a familia "
+                               "correspondente de `anchor_refs`."})
         candidates += edges_from_sources_consumers(rel, fm)
         candidates += edges_from_anchor_refs(rel, fm)
         candidates += edges_from_spec_anchors(rel, fm)
-        candidates += edges_from_manual(rel, fm)
+        candidates += edges_from_manual(rel, fm, warnings)
         candidates += edges_from_revision_adr(rel, fm)
         candidates += edges_from_consults_canonical(rel, fm, plugin_root)
         candidates += edges_from_findings_returned(rel, fm)
@@ -4413,6 +4754,50 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
             resolved = node_to_path.get(to_p) or bareid_to_path.get(to_p)
             if resolved:
                 to_p = resolved
+        # v1.95.0 — ALVO QUE E DIRETORIO.
+        #
+        # `broken_cause` so tinha `artifact_not_found` e `section_not_found`, e
+        # um diretorio existente nao e nenhum dos dois: o operador recebia
+        # "artefato nao encontrado" para um caminho que o `ls` encontra.
+        #
+        # E o erro e INDUZIDO PELO PROPRIO SUBSTRATO: os temas de `core/` sao
+        # apresentados como pastas em toda a documentacao
+        # (`core/solution-design/{capability}/`,
+        # `core/system-planes/planes/{id}/`), entao apontar para a pasta e a
+        # leitura natural de quem seguiu o schema. Medido: quatro ocorrencias
+        # numa unica sessao, todas a mesma confusao.
+        #
+        # Quando o diretorio contem UM unico `.md` — ou um `README.md` — nao ha
+        # adivinhacao a fazer: resolve-se para ele e AVISA-SE. Quando ha
+        # ambiguidade, a aresta quebra com a causa certa
+        # (`target_is_directory`), que e o que permite ao operador corrigir
+        # com copiar-e-colar em vez de investigar.
+        if to_p not in files_index:
+            _cands = sorted(x for x in files_index
+                            if x.startswith(to_p.rstrip("/") + "/")
+                            and "/" not in x[len(to_p.rstrip("/")) + 1:])
+            if _cands:
+                _pick = None
+                if len(_cands) == 1:
+                    _pick = _cands[0]
+                else:
+                    _rd = [x for x in _cands
+                           if os.path.basename(x).lower() == "readme.md"]
+                    if len(_rd) == 1:
+                        _pick = _rd[0]
+                if _pick:
+                    warnings.append({
+                        "path": e.get("from") or from_p,
+                        "severity": "low",
+                        "warning": (
+                            "anchor_target_is_directory: a ancora aponta para "
+                            "o DIRETORIO `" + to_p + "`, e ele resolve sem "
+                            "ambiguidade para `" + _pick + "`. Resolvida "
+                            "nesta rodada; corrija a ancora para que ela pare "
+                            "de depender da resolucao.")})
+                    to_p = _pick
+                else:
+                    e["_dir_candidates"] = _cands[:6]
         if from_p == to_p:     # §6 sem auto-edge
             continue
         e["from"], e["to"] = from_p, to_p
@@ -4651,7 +5036,12 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
               "active_track_branch_slug": meta["active_track_branch_slug"],
               "totals": totals}
     edges_yaml = emit_edges_yaml(con, header)
-    index_yaml = emit_index_yaml(con, header, dependency_cycles, core_index)
+    # v1.95.0 — o conjunto de rodadas datadas IMUTAVEIS, derivado do roster
+    # que o rebuild acabou de montar. Alimenta a classe `drift_by_design`.
+    immutable_paths = {e["path"] for e in (core_index or [])
+                       if e.get("immutable_run")}
+    index_yaml = emit_index_yaml(con, header, dependency_cycles, core_index,
+                                 immutable_paths=immutable_paths)
     agents_md = generate_agents_md(con, header, node_desc)
 
     # --- contadores SDD derivados (passo 11.8) ---
@@ -4769,7 +5159,7 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
         "transitions": transitions,
         "counter_drift": counter_drift,
         "dependency_cycles": dependency_cycles,   # A8 — ciclo = erro de plano
-        "frontmatter_warnings": warnings,
+        "frontmatter_warnings": sort_warnings(warnings),
         "edge_identity_migrated": edge_identity_migrated,
     }
     # A8: ciclo depends_on bloqueia independentemente do diff (erro de plano).
@@ -5939,6 +6329,167 @@ def _self_test_target_class_and_waves(scenario):
                            "ocorrencias — editar a segunda deu "
                            f"{ey and ey.get('stale_reason')!r}: {ey}")
         return True, "y/z ok"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _self_test_false_positive_killers(scenario):
+    """Grupo (ap) — v1.95.0: os quatro matadores de falso positivo permanente.
+
+    Todos os quatro tinham a mesma assinatura: o detector rodava, passava, e
+    media outra coisa. Cada sub-teste vem com a contraprova que impede a
+    correcao de virar "detector desligado".
+
+      1. `root_agents_md_stale` compara o DIRETORIO, nao o slug do topico.
+         CONTRAPROVA: tema de fato ausente do mapa continua sendo acusado.
+      2. `incremental.missing` nao conta o `core/` como desaparecido.
+         CONTRAPROVA: arquivo que some DE VERDADE ainda e contado.
+      3. `manual_edges` com `type` fora do catalogo AVISA (com sugestao).
+         CONTRAPROVA: `type` valido nao gera aviso nenhum.
+      4. `.refresh-backup/` fica fora do roster, sem depender do `.coreignore`.
+         CONTRAPROVA: um `.md` irmao, fora do backup, continua no roster.
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-ap-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        repo_root = os.path.dirname(brain_root)
+
+        # --- fixture: mapa raiz citando os temas por DIRETORIO (kebab) ---
+        temas_dir = sorted({d for d in os.listdir(os.path.join(repo_root, "core"))
+                            if os.path.isdir(os.path.join(repo_root, "core", d))})
+        linhas = "\n".join(f"- `core/{d}/`" for d in temas_dir)
+        _write(os.path.join(repo_root, "AGENTS.md"),
+               "# Mapa raiz (fixture ap)\n\n" + linhas + "\n")
+
+        # --- fixture: snapshot de refresh DENTRO de core/ (v1.94.0 manda criar)
+        tema0 = temas_dir[0]
+        bkp = os.path.join(repo_root, "core", tema0, ".refresh-backup",
+                           "run-fixture-ap")
+        os.makedirs(bkp, exist_ok=True)
+        _write(os.path.join(bkp, "copia.md"),
+               "---\ncore_artifact_id: cd-copia\n"
+               f"canonical_topic: {tema0}\ncore_kind: freeform\n"
+               "pointed_from_briefing: false\n---\n\n# Copia (fixture ap)\n")
+        # irmao FORA do backup — a contraprova de escopo
+        _write(os.path.join(repo_root, "core", tema0, "_irmao-ap.md"),
+               "---\ncore_artifact_id: cd-irmao-ap\n"
+               f"canonical_topic: {tema0}\ncore_kind: freeform\n"
+               "pointed_from_briefing: false\n---\n\n# Irmao (fixture ap)\n")
+
+        # --- fixture: manual_edges com type invalido e type valido ---
+        alvo = os.path.join(brain_root, "modeling", "wave-0")
+        os.makedirs(alvo, exist_ok=True)
+        _write(os.path.join(alvo, "_alvo-ap.md"),
+               "---\nid: alvo-ap\n---\n\n# Alvo (fixture ap)\n")
+        _write(os.path.join(alvo, "_origem-ap.md"),
+               "---\nid: origem-ap\nmanual_edges:\n"
+               "  - to: modeling/wave-0/_alvo-ap.md\n"
+               "    type: references\n    rationale: fixture\n"
+               "  - to: modeling/wave-0/_alvo-ap.md\n"
+               "    type: depends_on\n    rationale: fixture valida\n"
+               "---\n\n# Origem (fixture ap)\n")
+
+        _touch_all(brain_root)
+        rep1, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+        warns = (rep1.get("gate") or {}).get("frontmatter_warnings", [])
+        textos = [w["warning"] for w in warns]
+        idx = _read_file(os.path.join(brain_root, "_graph", "index.yaml"))
+        roster = _extract_block(idx, "core_index")
+
+        # 1. o mapa raiz cita TODOS os temas por diretorio -> silencio
+        if any("root_agents_md_stale: tema" in w for w in textos):
+            return False, ("(ap) `root_agents_md_stale` acusou tema presente: "
+                           "a comparacao continua sendo slug-vs-diretorio "
+                           + next(w for w in textos
+                                  if "root_agents_md_stale: tema" in w)[:160])
+
+        # 3. type fora do catalogo AVISA; type valido nao
+        if not any("manual_edge_type_unknown" in w for w in textos):
+            return False, ("(ap) `manual_edges` com `type: references` sumiu em "
+                           "silencio — o descarte que custou 81% das arestas "
+                           "declaradas num projeto real.")
+        if sum("manual_edge_type_unknown" in w for w in textos) != 1:
+            return False, ("(ap) CONTRAPROVA falhou: o `type` VALIDO tambem "
+                           "gerou aviso — o detector deixou de discriminar.")
+
+        # 4. a EXCLUSAO, testada onde ela de fato atua.
+        #
+        # Nota de escopo honesta: o roster nunca esteve exposto por este
+        # caminho — `glob(**)` do Python nao entra em diretorio oculto, entao
+        # `.refresh-backup/` ja ficava de fora dele. A exposicao real e a
+        # GUARDA DE ESCRITA (a "metade que importa" do `.coreignore`, v1.90.0):
+        # o hook injeta cabecalho canonico em `.md` sob `core/`, e escrever no
+        # snapshot CORROMPE a copia cuja integridade byte a byte e o proposito.
+        # Junto vai o defeito do matcher: padrao com barra so era comparado
+        # contra `parts[0]`, entao `vendor/` nao excluia `core/{tema}/vendor/`.
+        if not coreignore_matches(
+                "core/tema/.refresh-backup/run-1/copia.md", []):
+            return False, ("(ap) `.refresh-backup/` nao e excluido sem "
+                           "`.coreignore` — o snapshot fica exposto a injecao "
+                           "de cabecalho, que corrompe a copia de seguranca.")
+        if coreignore_matches("core/tema/_irmao.md", []):
+            return False, ("(ap) CONTRAPROVA falhou: um `.md` FORA do backup "
+                           "foi excluido — a exclusao vazou de escopo.")
+        if not coreignore_matches("core/tema/vendor/lib.md", ["vendor/"]):
+            return False, ("(ap) padrao `vendor/` nao casa "
+                           "`core/tema/vendor/` — o matcher segue comparando "
+                           "so o primeiro nivel, e a tentativa de conserto "
+                           "pela intuicao continua sem efeito e sem aviso.")
+        if coreignore_matches("core/tema/vendorizado.md", ["vendor/"]):
+            return False, ("(ap) CONTRAPROVA falhou: `vendor/` casou "
+                           "`vendorizado.md` — o padrao virou prefixo solto.")
+        if "_irmao-ap.md" not in roster:
+            return False, ("(ap) CONTRAPROVA falhou: um `.md` irmao sumiu do "
+                           "roster.")
+
+        # 2. `missing` nao conta o core/ (rodada 2, sem mudar nada)
+        _touch_all(brain_root)
+        rep2, _g2, _a2 = rebuild(brain_root, apply=True, self_check=False)
+        faltando = (rep2.get("incremental") or {}).get("missing")
+        if faltando:
+            return False, ("(ap) `incremental.missing` = " + str(faltando)
+                           + " numa rodada que nao removeu nada — o contador "
+                             "que existe para detectar desaparecimento segue "
+                             "saturado no tamanho do `core/`.")
+
+        # 1-CONTRAPROVA: tema de fato ausente do mapa VOLTA a ser acusado
+        _write(os.path.join(repo_root, "AGENTS.md"),
+               "# Mapa raiz (fixture ap, mutilado)\n\n"
+               + "\n".join(f"- `core/{d}/`" for d in temas_dir[1:]) + "\n")
+        # 2-CONTRAPROVA: um arquivo do Brain some DE VERDADE
+        os.remove(os.path.join(alvo, "_alvo-ap.md"))
+        _touch_all(brain_root)
+        rep3, _g3, _a3 = rebuild(brain_root, apply=True, self_check=False)
+        textos3 = [w["warning"] for w in
+                   (rep3.get("gate") or {}).get("frontmatter_warnings", [])]
+        if not any("root_agents_md_stale: tema" in w for w in textos3):
+            return False, ("(ap) CONTRAPROVA falhou: tema REALMENTE ausente do "
+                           "mapa raiz nao foi acusado — o detector virou "
+                           "silencio em vez de virar correto.")
+        if not (rep3.get("incremental") or {}).get("missing"):
+            return False, ("(ap) CONTRAPROVA falhou: arquivo REMOVIDO nao "
+                           "entrou em `missing` — o contador parou de contar.")
+
+        # severidade: todo aviso sai anotado e ordenado por gravidade
+        w3 = (rep3.get("gate") or {}).get("frontmatter_warnings", [])
+        if any(not w.get("severity") for w in w3):
+            return False, ("(ap) aviso sem `severity` no retorno — defeito "
+                           "estrutural e informativo continuam com o mesmo "
+                           "peso visual.")
+        ordem = [_SEV_ORDER.get(w.get("severity"), 1) for w in w3]
+        if ordem != sorted(ordem):
+            return False, "(ap) `frontmatter_warnings` nao veio ordenado por severidade."
+
+        return True, ("(ap) mapa raiz compara DIRETORIO (e acusa o tema de fato "
+                      "ausente); `missing` deixa de contar o `core/` (e conta o "
+                      "arquivo removido); `manual_edges` com type invalido "
+                      "avisa e o valido nao; `.refresh-backup/` sai do roster "
+                      "sem levar o irmao; avisos saem com severidade e "
+                      "ordenados.")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -7339,6 +7890,12 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
             return 1
 
+        # (ap) v1.95.0 — os quatro matadores de falso positivo
+        ok_ap, msg_ap = _self_test_false_positive_killers(scenario)
+        if not ok_ap:
+            sys.stderr.write("[self-test] FALHA " + msg_ap + "\n")
+            return 1
+
         # (ao) v1.94.0 — silenciador com P0 aberta
         ok_ao, msg_ao = _self_test_silenced_open_p0(scenario)
         if not ok_ao:
@@ -7654,7 +8211,12 @@ def _self_test():
             "(que `\\bid:` nunca casava); ancora inexistente, prefixo trocado e id "
             "neutro continuam quebrando; "
             "(ao) o silenciador de canonizacao com medida P0 em `open` e acusado, "
-            "e estado/prioridade/ausencia-do-silenciador discriminam.\n")
+            "e estado/prioridade/ausencia-do-silenciador discriminam; "
+            "(ap) mapa raiz compara DIRETORIO, `missing` deixa de contar o `core/`, "
+            "`manual_edges` com type invalido avisa em vez de sumir, "
+            "`.refresh-backup/` e bloqueado para escrita, o padrao com barra casa em "
+            "qualquer nivel, e os avisos saem com severidade "
+            "ordenada — cada um com a sua contraprova.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
