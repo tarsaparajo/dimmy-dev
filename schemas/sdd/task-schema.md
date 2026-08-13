@@ -120,7 +120,27 @@ evidence:
 validation_evidence:              # null ate a task ser executada
   command: string | null          # comando efetivamente rodado (ai_agent_contract.validation_command ou fallback da stack via ADR)
   ran_at: string | null           # ISO-8601 da execucao
-  result: passed | failed | null  # resultado da ultima tentativa
+  result: passed | failed | inconclusive | null  # resultado da ultima tentativa
+  # v1.104.0+ — `result_attribution`: o enum nao dizia DE QUEM e o vermelho.
+  #
+  # Uma task cujas proprias assercoes passam, num comando que tambem executa um
+  # vermelho **pre-existente e alheio**, nao tinha saida honesta: `passed`
+  # ignora que o comando saiu com exit != 0, e `failed` atribui a esta task um
+  # defeito que ela nao introduziu — e e essa a leitura que chega ao revisor, ao
+  # `/status` e a qualquer rollup.
+  #
+  # Medido: o executor inventou `passed_with_blocking_precondition`, que nao
+  # existe no enum, e a acomodacao seguinte foi `failed`. Uma task correta
+  # entrou no registro como falha.
+  result_attribution:
+    own: passed | failed | inconclusive | null   # o veredito das assercoes DESTA task
+    inherited: [string]           # os vermelhos pre-existentes que o mesmo
+                                  #   comando executa e que esta task NAO tocou
+    baseline_ran_at: string | null  # quando o baseline foi medido
+  # A regra que resolve o caso sem campo novo, quando o baseline existe:
+  # **`passed` e correto quando o delta contra o baseline e zero.** O comando
+  # continua vermelho, e a task nao piorou nada — que e exatamente o que
+  # `validation_evidence` existe para registrar.
   attempts: integer | null        # tentativas ate passar (limite: ai_agent_contract.max_attempts)
   summary: string | null          # resumo curto (ex: "42 testes, 0 falhas"; "lint 3 erros")
   # v1.75.0+ — TRES colunas, nunca duas. `skipped` existe porque skip e pass
@@ -280,12 +300,52 @@ precommitment:                    # LEITOR: impl-executor (passo 5.0), impl-revi
   expected_result_meaning: string | null    # o que o resultado esperado significaria
   early_green_means: string | null          # o que um verde PRECOCE significaria — e que isso e resultado INVALIDO,
                                             #   nunca sucesso: a acao correta e PARAR, jamais ajustar a assercao
+  # v1.104.0+ — `proposition_kind`: o gate que afirma "o defeito existe" vira
+  # FALSO pela cura.
+  #
+  # Medido: **tres fases de gate** dependiam de o defeito continuar existindo, e
+  # uma delas assertava que um arquivo estava **INALTERADO** — ela ficou
+  # vermelha no commit que aplicou a correcao, isto e, **no exato momento em que
+  # o trabalho deu certo**. Um gate que o sucesso derruba nao mede qualidade:
+  # ele mede que ninguem consertou nada ainda.
+  #
+  # A doutrina que sai disso vale mais que o campo: **prefira afirmar que o
+  # MECANISMO DETECTA, nao que o defeito existe.** "O detector acusa a condicao
+  # X quando ela ocorre" continua verdadeiro depois da cura; "a condicao X
+  # ocorre no arquivo Y" e uma foto do estado, e fotos envelhecem.
+  proposition_kind: product_property | phase_state | null
+  invalidated_by: string | null   # obrigatorio quando `phase_state` — o que
+                                  #   torna esta proposicao legitimamente falsa
+                                  #   (tipicamente: a task que a cura)
+  # Finding: `gate_asserts_phase_state_without_invalidation` (`medium`) — gate
+  # com `proposition_kind: phase_state` e `invalidated_by: null`. Sem o segundo
+  # campo, o primeiro so documenta a fragilidade em vez de resolve-la.
   anticipated_workaround: string | null     # a saida que alguem razoavel vai propor para nao parar
   why_workaround_is_the_defect: string | null  # por que essa saida e o defeito, e nao a solucao
 
 # Registro de implementacao (v1.61.0+) — IRMAO de validation_evidence; null ate a task executar.
 # Homes duraveis de: DIFF (o que a task materializou), WIRING (o que o impl-devops materializou), DEFER (o que foi conscientemente adiado, v1.64.0+) e RUN/OVERRIDE (log auditavel).
 # Cada sub-campo tem escritor proprio (nenhum conflito); leitura no-op quando ausente. Resumo ancorado no Brain (P15); dado bruto do devops fica no App.
+# v1.104.0+ — `target_files[].governed_by`: a task prescrevia edicao que o
+# CHECKER do arquivo proibia.
+#
+# Medido: uma task instruia alterar um arquivo cujo proprio guardiao — um lint,
+# um teste de arquitetura, um hook — recusa aquela forma de mudanca. O executor
+# se recusou **por julgamento**, nao por mecanismo: ele leu os dois documentos e
+# concluiu corretamente. Um executor menos atento teria (a) feito a edicao e
+# quebrado o gate, ou (b) **ajustado o governo** para deixar a edicao passar —
+# que e a saida pior, porque afrouxa a regra para caber a excecao.
+#
+# `governed_by` e preenchido por DESCOBERTA no tempo de spec: para cada arquivo
+# alvo, qual mecanismo o governa (path do checker, nome da regra de lint, id do
+# teste). Nao e uma lista a manter: e uma pergunta a fazer.
+#
+# Doutrina: **PARE E REPORTE, nunca ajuste o governo.** Quando a edicao
+# prescrita contradiz o governo declarado, a saida e devolver ao spec — porque
+# uma das duas coisas esta errada, e decidir qual **nao e da implementacao**.
+#
+# Finding: `target_file_edit_contradicts_its_governor` (`high`).
+
 implementation_record:
   files_touched:                  # DIFF — escrito por impl-executor (passo 5); manifesto do que a task produziu/tocou
     - path: string                # relativo ao app

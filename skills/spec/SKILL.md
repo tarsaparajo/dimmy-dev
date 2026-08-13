@@ -44,6 +44,22 @@ Ao terminar, para **cada acao** de cada achado apresentado na abertura, declarar
 
 **O estado e da ACAO, nao do achado.** Um achado com tres acoes tem tres donos, e `finding_state` e **derivado**: `absorvido` quando todas fecham, `parcial` quando algumas, `aberto` quando nenhuma.
 
+## Fecho: cada id declarado existe como SLUG emitido (v1.104.0+)
+
+**O defeito, e a distancia entre onde ele nasce e onde aparece:** o escritor de `covers` no `/task` **sintetiza** o slug da ancora a partir do id declarado na spec (`AC-3` -> `#ac-ac-3`, `INV-2` -> `#inv-2`). Nada obriga a spec a **emitir** aquele slug como heading real. Medido: **16 ancoras quebradas** cuja culpa era do **alvo**, nao de quem ancorou — e o erro nasce no `/spec` e so e observavel no `/task`, tipicamente dias depois, quando ele ja se multiplicou por todas as tasks da fatia.
+
+**O fecho e uma comparacao de conjuntos, sobre um arquivo que acabou de ser escrito:**
+
+```
+declarados = ids de acceptance_criteria[], definition_of_done[], invariants[], slos[], bdd_scenarios[]
+emitidos   = slugs de heading efetivamente presentes no corpo
+declarados - emitidos  ->  BLOQUEIA o fecho da spec
+```
+
+**Por que bloqueia e nao avisa.** Um id declarado sem slug emitido **nao e uma spec incompleta — e uma spec que produz ancoras quebradas em todas as tasks que a consumirem**. O custo de corrigir agora e uma linha de heading; o custo de corrigir depois e reabrir N tasks e o grafo.
+
+E a regra composta com o `anchor_id_for()` do motor (v1.97.0): **uma regra, dois consumidores** — quem emite e quem indexa derivam o slug pela mesma funcao, entao o fecho confere exatamente o que o indexador vai procurar.
+
 ## Instrucoes
 
 1. Resolver o contexto do projeto lendo `metadata.yaml`.

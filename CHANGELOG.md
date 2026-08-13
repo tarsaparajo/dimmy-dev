@@ -4,6 +4,50 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.104.0] - 2026-08-13
+
+**Spec Executavel — o plugin escrevia comandos de verificacao que ninguem rodava, e um comando de verificacao quebrado nao e neutro: e uma prova FALSA a favor.**
+
+Medido: de **oito** comandos escritos por uma execucao, **cinco estavam quebrados**; noutra, **sete de quatorze**. As tres causas nao sao exoticas — `2>/dev/null` engolindo o erro, consulta estruturada sobre o shape errado (vazio indistinguivel de "nao ha ocorrencias"), e busca cega a diretorios ocultos. **Nos tres casos o comando devolve o resultado da conformidade.**
+
+E `\b` dentro de aspas duplas em YAML vira o byte **0x08**, sem erro e sem aviso: a busca nao casa nada, e a varredura negativa devolve *"0 ocorrencias"* — que e, exatamente, o sinal da conformidade que ela deveria provar.
+
+### Added
+
+- **O `/task` EXECUTA cada comando que escreve** e registra `exit_code` + as primeiras linhas. **Comando que nao roda nao e entregue.**
+- **O EIXO da varredura e a FORMA, nunca a palavra.** Uma varredura que deveria devolver vazio devolveu **72 arquivos**, porque `-i 'cover'` casa `disCOVERy` — sintaticamente perfeita, semanticamente sem relacao com a pergunta. Mais: **todo comando negativo exige um controle POSITIVO com a forma vizinha**, senao *"zero ocorrencias"* e indistinguivel de *"o padrao nao casa nada, nem o que deveria"*.
+- **Serializacao de comando em aspas simples ou bloco literal**, com validacao que recusa byte de controle `0x00-0x1F` — uma checagem por byte que pega **toda** a familia (`\b`, `\f`, `\v`, `\a`), nao so o caso que doeu.
+- **`result_attribution: {own, inherited[]}`** — o enum nao dizia **de quem** era o vermelho. Uma task cujas assercoes passam, num comando que tambem executa um vermelho **pre-existente e alheio**, nao tinha saida honesta: o executor inventou `passed_with_blocking_precondition` (que nao existe) e a acomodacao seguinte foi `failed`. **Uma task correta entrou no registro como falha.** Com baseline, a regra dispensa o campo: **`passed` e correto quando o delta e zero**.
+- **`proposition_kind: product_property | phase_state` + `invalidated_by`** — **tres fases de gate** dependiam de o defeito continuar existindo, e uma assertava um arquivo **INALTERADO**: ela ficou vermelha **no commit que aplicou a correcao**, isto e, no exato momento em que o trabalho deu certo. A doutrina vale mais que o campo: **prefira afirmar que o MECANISMO DETECTA, nao que o defeito existe** — *"o detector acusa X quando X ocorre"* sobrevive a cura; *"X ocorre no arquivo Y"* e uma foto, e fotos envelhecem.
+- **`target_files[].governed_by`** (por DESCOBERTA) + doutrina **PARE E REPORTE, nunca ajuste o governo**. Uma task prescreveu edicao que o **checker do proprio arquivo** proibia; o executor recusou **por julgamento**, nao por mecanismo. A saida pior nao e quebrar o gate — e **afrouxar a regra para caber a excecao**. Finding `target_file_edit_contradicts_its_governor` (`high`).
+- **`dod_item_status: unsatisfiable_as_written`** com evidencia obrigatoria — faltava o valor *"este item estava errado quando foi escrito"* no nivel do ITEM. As tres alternativas eram falsas: `nao atendido` culpa a implementacao, `atendido` mente, omitir tira do inventario.
+- **`derived_from_tree_at`** — um limiar re-derivado **duas vezes na mesma fatia** (20 -> 53 -> 56), com a re-derivacao "no fecho" acontecendo **antes** da ultima mudanca: a injecao de controle **parou de acender**. *"No fecho" nao e um momento do calendario da sessao — e a posicao DEPOIS da ultima mudanca de conteudo.*
+- **Instrucao de criar `roadmap.md` a partir do template.** *Correcao de escopo em relacao ao relatorio:* o template `templates/brain/roadmap.md` **ja existia** — o que faltava era o passo dizer o que fazer quando o arquivo ainda nao foi materializado no projeto. Medido: **tres agentes improvisaram o MESMO destino errado** (um arquivo de credenciais de 107 kB). Que os tres convergissem nao e coincidencia: diante de um destino ausente, procura-se o arquivo mais parecido, e semelhanca por nome nao tem relacao com semelhanca por proposito. **Um destino que nao existe nao produz erro — produz um destino inventado, e ele e plausivel.**
+- **`--batch-noop` no `/migrate`** — **24 migracoes = 48 paradas, e 19 nao mutam um byte**. O gate duplo protege de uma **mutacao** que o operador nao viu; aplicado ao no-op ele nao protege de nada e **treina o dedo a confirmar** — e a 39a confirmacao, que era a que importava, chega com o dedo ja treinado. Detection Recipes primeiro, gate unico para o conjunto de no-ops, gate duplo preservado para tudo que muta.
+- **Via de ACK no hook de back-link** — o aviso tinha destinatario certo (v1.88.0) e **nenhuma via de saida**: **6 de 6 agentes** terminaram a sessao com o item pendente, cada um explicando por escrito por que nao o executou, e todos tinham razao. *Um aviso que so pode ser IGNORADO treina o leitor a ignorar avisos* — e o descredito nao fica contido nele: a proxima mensagem do mesmo canal herda.
+
+### Fixed
+
+- **A regra 17 prendia `done` a um veredito que o fluxo NUNCA produzia.** **0 de 73 tasks** tinham relatorio em `reviews/impl/` — o passo de acionar o revisor **nao existia em lugar nenhum**. E o orquestrador passa a carimbar `verification_last_run` ao rodar os comandos: o schema do revisor declarava *"o orquestrador roda"* e o prompt do orquestrador tinha **zero mencoes** ao carimbo.
+- **`/brain-map rebuild` no fecho da fatia.** Medido: **duas fatias consecutivas com ZERO nodes no grafo** no momento do QA. *No QA o grafo e o INSTRUMENTO, e um instrumento que nao ve o objeto reporta ausencia como conformidade.* O gatilho e do **produtor** e e mecanicamente detectavel (a ultima task entrou em `done`).
+- **O carteiro do `deferred_work[]`.** Uma previsao correta, com dono e gatilho, morreu porque **o gatilho disparou na task seguinte e ela nao leu**. O `/implement` passa a ler o `deferred_work[]` das tasks das quais depende — a mesma travessia de `depends_on` que ele ja faz.
+- **O `/plan` NAO decompoe em tasks, e escreve incremental.** Plano + ADRs + tasks numa invocacao: **64 mil tokens de saida e ZERO artefatos em disco** — perda **total**, nao parcial. *Um artefato que so existe quando o ultimo byte e escrito e um artefato que nao existe durante todo o tempo em que ele esta sendo feito.*
+- **Fecho do `/spec` verifica que cada id declarado existe como SLUG emitido** — **16 ancoras quebradas** cuja culpa era do **alvo**; o erro nasce no `/spec` e so e observavel no `/task`, ja multiplicado por todas as tasks da fatia. Bloqueia, porque corrigir agora e uma linha de heading e corrigir depois e reabrir N tasks e o grafo.
+- **Coordenadas literais entre tasks irmas sao recusadas** — `arquivo:linha` entre tasks do mesmo DAG morre **por construcao**, e dentro da mesma sessao. Derivar, ou declarar `territory_overlap`.
+- **Colisao de predicados irmaos** — um predicado negativo que exige vazio **o que o gate da irma exige preenchido**. As duas passam isoladamente e **nao podem passar juntas**; cada uma foi escrita corretamente contra a propria fatia.
+- **`verification_command` obrigatorio sob literal numerico** — **quatro** literais errados em ADR (uma banda de 28-40 onde a fixture media 17; um piso de 4 contradizendo a prosa duas linhas acima), e o campo da v1.92.0 estava **`null` em todos**. O comando **deriva o numero do disco**; um que confere `28 == 28` contra o proprio texto passa sempre.
+- **Ancora UNICA em ledger + aritmetica verificavel** — *"primeira ocorrencia de X"* num append-only substituiu uma entrada de **oito fatias atras**, com numero final plausivel e arquivo bem formado. Localizar por conteudo num append-only e localizar por algo que **se repete por construcao**.
+- **O caminho de FALHA e o que precisa da saida** — `>/dev/null 2>&1` no helper de gate reduz a falha a `FAIL (1)`. O silenciamento faz sentido no verde, onde nao custa nada; no vermelho custa tudo.
+- **P17: `task` e `qa-report` isentos do aviso de teto.** O P19 exige um EIXO de fragmentacao e estes dois **nao tem nenhum** — a identidade de uma task **e o path**, e fragmenta-la quebra toda aresta `covers`/`tested_by`: para a task, **o conselho do aviso e destrutivo**. Medido nas duas direcoes: uma task de **45.769 bytes (91%)** como autorada pelo `/task`, e **~15 edicoes comprimindo PROSA** de um `qa-report` para passar do gatilho — *o hook otimizou contra a qualidade do relatorio*.
+
+### Self-test
+
+Grupo **(au)**: `task` e `qa-report` a 85% do teto ficam calados e **o artefato comum do mesmo tamanho continua avisado** — a isencao e por TIPO, nao um afrouxamento. Quatro mutantes (M91-M94) mortos, incluindo o que isenta tudo e o que isenta so metade.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 121 migracoes.
+
 ## [1.103.0] - 2026-08-13
 
 **Rodada Com Linhagem — uma rodada datada e imutavel, e o que faltava nao era poder reescrever: era vocabulario para a relacao ENTRE duas rodadas.**

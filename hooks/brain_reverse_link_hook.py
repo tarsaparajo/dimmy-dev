@@ -133,6 +133,30 @@ ACTIVE_TRACK_SLUG_PATTERN = re.compile(
 DEBOUNCE_WINDOW_SECONDS = 30
 BATCH_THRESHOLD = 8
 
+# v1.104.0 — o aviso tinha destinatario certo (v1.88.0) e NENHUMA via de saida.
+#
+# Medido: **6 de 6 agentes** terminaram a sessao com o item pendente, cada um
+# explicando por escrito por que nao o executou — e todos tinham razao (a maioria
+# era subagente, e subagente nao resolve slash command). O aviso reaparecia a
+# cada edicao seguinte, correto e inutil, ate o fim da sessao.
+#
+# Um aviso que so pode ser IGNORADO treina o leitor a ignorar avisos — e o dano
+# nao fica contido nele: a proxima mensagem do mesmo canal, que pode ser
+# critica, herda o descredito. E o mesmo mecanismo da fadiga de severidade, por
+# outra via.
+#
+# Duas saidas, e as duas sao baratas:
+#   * ACK — "vou fazer no fecho": silencia ate o proximo MARCO (nao ate a
+#     proxima edicao), porque a acao correta acontece uma vez, no fim;
+#   * DEFER com destinatario — "quem edita aqui e subagente": silencia para
+#     ESTE destinatario e mantem o aviso para o orquestrador, que e quem pode
+#     executa-lo.
+#
+# O estado do ack vive no mesmo arquivo de sessao do debounce — nao ha
+# persistencia nova, e o ack morre com a sessao, que e o escopo certo.
+ACK_MARKER = "reverse_link_ack"
+ACK_SILENCE_UNTIL_MARK = "next_milestone"
+
 STATE_PREFIX = "dimmy-dev-hook-"
 
 HEARTBEAT_FILENAME = ".session-heartbeat.yaml"
@@ -415,7 +439,11 @@ def build_consolidated_instruction(paths: list[str], reason: str, track: str | N
             f"o ORQUESTRADOR (o laco principal — nao um subagente, que nao resolve "
             f"slash command) invoca `/brain-map reverse-link-only --target {paths[0]}{track_flag}` "
             f"UMA VEZ, ao final do passo corrente — nao a cada arquivo."
-            f"{track_note} Operacao idempotente, sem human-gate."
+            f"{track_note} Operacao idempotente, sem human-gate. "
+            f"**Para silenciar ate o proximo marco** (quando a acao correta e "
+            f"faze-la no fecho, nao agora), registre `{ACK_MARKER}` no estado "
+            f"da sessao — um aviso que so pode ser IGNORADO treina o leitor a "
+            f"ignorar avisos, e o descredito nao fica contido nele."
         )
     listed = "\n".join(f"  - {p}" for p in paths)
     return (

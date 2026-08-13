@@ -12,6 +12,63 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 
 O usuario quer decompor uma fatia em tasks de implementacao ou visualizar/avancar tasks existentes.
 
+## Comando de verificacao: escrever, RODAR, e so entao entregar (v1.104.0+)
+
+**Medido: de oito comandos de verificacao escritos por uma execucao, cinco estavam quebrados; noutra, sete de quatorze.** As causas nao sao exoticas — sao as tres que qualquer um comete e nenhuma revisao de leitura pega:
+
+1. **`2>/dev/null` engolindo o erro** — o comando falha, a saida some, e o exit code se perde na cadeia de pipes. **Ele "passa".**
+2. **Consulta estruturada sobre o shape errado** — o extrator devolve vazio porque o caminho de chave nao existe, e vazio e indistinguivel de *"nao ha ocorrencias"*, que e exatamente o resultado que a verificacao esperava.
+3. **Busca cega a diretorios ocultos** — a ferramenta ignora `.`-dirs por padrao, e parte do corpus **nunca foi visitada**.
+
+Nos tres casos o comando **devolve o resultado da conformidade**. Um comando de verificacao quebrado nao e neutro: ele e uma **prova falsa a favor**.
+
+**A regra:** o `/task` **executa** cada comando que escreve, e registra `exit_code` + as primeiras linhas da saida. **Comando que nao roda nao e entregue.** O custo e uma execucao por comando; o retorno e nao entregar prova falsa.
+
+## O EIXO da varredura e a FORMA, nunca a palavra (v1.104.0+)
+
+**Medido:** uma varredura que deveria devolver **vazio** devolveu **72 arquivos**, porque o padrao `-i 'cover'` casa `disCOVERy`. O comando estava sintaticamente perfeito e semanticamente sem relacao com a pergunta.
+
+**A escolha do padrao e pela forma do que se procura, e as formas sao poucas:**
+
+| A pergunta e sobre | O padrao ancora em |
+|---|---|
+| um simbolo | delimitador de palavra + o simbolo **exato** |
+| uma invocacao | o nome **mais** o parentese/argumento que a caracteriza |
+| um caminho | a barra e a extensao, nunca o nome solto |
+| um numero | o literal **com** a unidade ou o campo que o carrega |
+
+**E todo comando negativo precisa de um controle POSITIVO com a forma vizinha.** Se a varredura deve devolver zero, ela precisa ser acompanhada de uma que devolva **algo conhecido** — senao *"zero ocorrencias"* e indistinguivel de *"o padrao nao casa nada, nem o que deveria"*. O controle e uma linha, e e a unica coisa que separa uma prova de uma tautologia.
+
+## O caminho de FALHA e o que precisa da saida (v1.104.0+)
+
+Um helper de gate que envolve o comando em `>/dev/null 2>&1` produz, na falha, **exatamente uma linha**: `FAIL (1)`. Toda a informacao que explicaria o que quebrou — a assercao, o arquivo, a linha, a diferenca esperada/obtida — foi descartada **pelo proprio mecanismo que existe para reportar**.
+
+A inversao e o ponto: o silenciamento faz sentido no caminho de **sucesso** (dezenas de gates verdes nao precisam encher a tela) e e exatamente onde ele **nao** custa nada. No caminho de falha ele custa tudo, e o resultado e que o operador roda o comando de novo, a mao, para ver o que o gate ja tinha visto.
+
+**Capturar sempre; imprimir no caminho de falha.** Em silencio so o verde.
+
+## Serializacao de comando: aspas simples ou bloco literal (v1.104.0+)
+
+**`\b` dentro de aspas duplas em YAML vira o byte de backspace (0x08), sem erro e sem aviso.** O comando gravado fica com um caractere de controle no lugar do delimitador de palavra; a busca nao casa nada; e a varredura negativa devolve **"0 ocorrencias"** — que e, exatamente, o sinal da conformidade que ela deveria provar.
+
+- Campo que carrega comando usa **aspas simples** ou **bloco literal** (`|`), nunca aspas duplas.
+- **Validacao mecanica:** recusar qualquer byte de controle `0x00-0x1F` (exceto `\n` e `\t`) em campo de comando. E uma checagem de um caractere por byte, e ela pega **toda** a familia (`\b`, `\f`, `\v`, `\a`), nao so o caso que doeu.
+
+## Coordenadas literais apodrecem por construcao (v1.104.0+)
+
+`arquivo:linha` entre tasks **irmas do mesmo DAG** morre por construcao: a task A edita o arquivo, e a coordenada que a task B carrega passa a apontar para outra linha. Nao e um risco — e uma certeza, e ela se realiza dentro da mesma sessao.
+
+- **Derivar** a coordenada (ancora de secao, nome de simbolo, marcador estavel), **ou**
+- declarar **`territory_overlap`** entre as tasks que compartilham arquivo, para que a segunda releia antes de editar.
+
+O `/task` **recusa** coordenada literal em arquivo que outra task da mesma decomposicao tambem toca.
+
+## Predicados irmaos contraditorios (v1.104.0+)
+
+Uma task pode ter um predicado **negativo** — *"a varredura X deve voltar vazia"* — que exige vazio **exatamente o que o gate de uma task irma exige preenchido**. As duas passam isoladamente e **nao podem passar juntas**, e a decomposicao que as criou nao tinha como notar: cada task foi escrita corretamente contra a sua propria fatia.
+
+Na decomposicao, o `/task` confere **colisao negativo x positivo** sobre o mesmo alvo. Quando existe, ha duas saidas legitimas — ordenar (a negativa antes da que preenche) ou reescrever a negativa com o escopo certo — e **nenhuma delas e descobrir isso na execucao**.
+
 ## Instrucoes
 
 1. Resolver o contexto do projeto lendo `metadata.yaml`.

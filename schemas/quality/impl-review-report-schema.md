@@ -230,6 +230,40 @@ Apos o YAML, corpo livre com:
 
 ---
 
+## `dod_item_status: unsatisfiable_as_written` (v1.104.0+)
+
+Falta um valor no nivel do **ITEM**: *"este item do DoD estava errado quando foi escrito"*.
+
+`premise_refuted` (v1.92.0) existe como **veredito de relatorio** — e o revisor que o emitiria **nunca rodava** (regra 17; corrigido nesta mesma versao). No nivel do item, as alternativas eram todas falsas: marcar `nao atendido` culpa a implementacao por nao satisfazer algo insatisfazivel; marcar `atendido` mente; omitir tira o item do inventario.
+
+```yaml
+dod_item_status: satisfied | unsatisfied | unsatisfiable_as_written
+unsatisfiable_evidence: string   # obrigatorio no terceiro valor
+```
+
+**A evidencia e obrigatoria pela mesma razao de sempre:** sem ela, o terceiro valor vira o escape de quem nao quer fechar o item — e um escape sem lastro e pior que a ausencia do valor, porque parece rigor.
+
+## `verification_command` obrigatorio sob literal numerico (v1.104.0+)
+
+**Medido: quatro casos de literal numerico errado em ADR.** Um declarava uma banda de **28-40** onde a fixture media **17**; outro fixava um piso de **4** que **contradizia a prosa do proprio ADR**, duas linhas acima.
+
+A v1.92.0 deu `verification_command` ao ADR local — e ele ficou **`null` em todos**. Um campo opcional que sustenta a unica propriedade auto-falsificavel do artefato e, na pratica, um campo que nao existe.
+
+**A regra:** um ADR que carrega **literal numerico** (limiar, banda, piso, teto, contagem) **exige** `verification_command`, e o comando **deriva o numero do disco** em vez de reafirma-lo. A distincao e a coisa toda: um comando que confere `28 == 28` contra o proprio texto passa sempre; um que **conta** e compara e o que pega o erro.
+
+Finding: `adr_numeric_literal_unverified` (`medium`).
+
+## Ancora UNICA em ledger, e aritmetica verificavel (v1.104.0+)
+
+**Medido:** uma edicao de *"primeira ocorrencia de X"* num ledger append-only substituiu uma entrada de **oito fatias atras**. O resultado nao acusa: o numero final e **plausivel**, o arquivo continua bem formado, e nada no fluxo compara o antes com o depois.
+
+Duas exigencias, e as duas sao baratas:
+
+1. **Ancora unica obrigatoria por entrada** (id explicito, nunca "a primeira ocorrencia de"). Localizar por conteudo num arquivo append-only e localizar por algo que **se repete por construcao**.
+2. **Aritmetica verificavel no proprio ledger** — o total declarado, conferido contra a soma das entradas. Sem ela, uma substituicao cega e indetectavel; com ela, ela e **uma subtracao**.
+
+> A forma e a mesma da regra 16 do DAG e do invariante de extracao vazia: **um agregado que ninguem confronta com as parcelas e uma afirmacao, nao uma medida.**
+
 ## Exemplo minimo
 
 ```yaml

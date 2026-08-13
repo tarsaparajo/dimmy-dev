@@ -1135,6 +1135,14 @@ def parse_frontmatter(fm_text):
         # sao lidos por `substrate_ceiling_report`, que decide a FAIXA do
         # aviso (70% vs 80%) e QUAL cura oferecer.
         "growth": _top_scalar(fm_text, "growth"),
+        # v1.104.0 — `type`/`kind` entram no vocabulario FECHADO porque o teto
+        # de substrato passa a isentar `task` e `qa-report`: sem eles, o
+        # `substrate_ceiling_report` nao tem como saber o que esta medindo.
+        # (O vocabulario e fechado por design — chave nao registrada aqui NAO
+        # existe para o motor, e todo campo novo de que um detector depende
+        # precisa entrar na MESMA release que o cria.)
+        "type": _top_scalar(fm_text, "type"),
+        "kind": _top_scalar(fm_text, "kind"),
         "iteration_log_path": _top_scalar(fm_text, "iteration_log_path"),
         "sources": _list_of_maps(fm_text, "sources"),
         "consumers": _list_of_maps(fm_text, "consumers"),
@@ -2186,6 +2194,30 @@ def substrate_ceiling_report(sizes_by_path, fm_by_path, brain_root):
     out = []
     for rel, nbytes in sorted(sizes_by_path.items()):
         fm = fm_by_path.get(rel) or {}
+        # v1.104.0 — `task` e `qa-report` sao ISENTOS do aviso de teto.
+        #
+        # O P19 exige um EIXO de fragmentacao, e estes dois tipos **nao
+        # declaram nenhum** — nao por omissao: eles nao tem eixo. Uma task e
+        # uma unidade atomica de trabalho, e a identidade dela **e o path**:
+        # fragmenta-la quebra toda aresta `covers`/`tested_by` que aponta para
+        # ela. Para a task, o conselho do aviso e **destrutivo**.
+        #
+        # Medido nas duas direcoes:
+        #   * uma task de **45.769 bytes (91% do teto)** COMO AUTORADA pelo
+        #     `/task` — o gerador produz naturalmente artefatos desse tamanho,
+        #     entao o aviso dispara no fluxo normal, sem que nada esteja errado;
+        #   * **~15 edicoes comprimindo PROSA** de um `qa-report` para passar
+        #     abaixo do gatilho. *O hook otimizou contra a qualidade do
+        #     relatorio* — o texto que explicava por que um teste era
+        #     inconclusivo foi o primeiro a sair, porque e o mais facil de
+        #     encurtar.
+        #
+        # A isencao e do AVISO, nao do teto: se um destes tipos estourar 50 kB
+        # de fato, o problema e de decomposicao (a task e grande demais, ou o
+        # relatorio cobre ciclos demais) e aparece por outra via.
+        _kind = str(fm.get("type") or fm.get("kind") or "").strip()
+        if _kind in ("task", "qa-report", "qa_report"):
+            continue
         append_only = str(fm.get("growth", "")).strip() == "append_only"
         ratio = (CEILING_WARN_RATIO_APPEND_ONLY if append_only
                  else CEILING_WARN_RATIO)
@@ -7235,6 +7267,72 @@ def _self_test_target_class_and_waves(scenario):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _self_test_ceiling_exemption(scenario):
+    """Grupo (au) — v1.104.0: o teto deixa de empurrar contra a qualidade.
+
+    O P19 exige um EIXO de fragmentacao, e `task`/`qa-report` **nao tem
+    nenhum** — nao por omissao: uma task e uma unidade atomica cuja identidade
+    **e o path**, e fragmenta-la quebra toda aresta `covers`/`tested_by` que
+    aponta para ela. Para a task, o conselho do aviso e **destrutivo**.
+
+    Medido nas duas direcoes: uma task de **45.769 bytes (91% do teto)** COMO
+    AUTORADA pelo `/task`; e **~15 edicoes comprimindo PROSA** de um `qa-report`
+    para passar abaixo do gatilho — *o hook otimizou contra a qualidade do
+    relatorio*, porque o texto que explica por que um teste foi inconclusivo e o
+    mais facil de encurtar.
+
+    CONTRAPROVA: um artefato COMUM do mesmo tamanho continua avisado — a
+    isencao e por TIPO, e nao um afrouxamento do teto.
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-au-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+
+        # 85% do teto: acima da faixa comum (80%), abaixo do teto duro
+        enchimento = "x" * int(SUBSTRATE_CEILING_BYTES * 0.85)
+        for rel, tipo in (("sdd/tasks/_task-au.md", "task"),
+                          ("reviews/qa/_qa-au.md", "qa-report"),
+                          ("modeling/wave-0/_comum-au.md", "modelagem")):
+            caminho = os.path.join(brain_root, rel)
+            os.makedirs(os.path.dirname(caminho), exist_ok=True)
+            _write(caminho, f"---\nid: {os.path.basename(rel)[:-3]}\n"
+                            f"type: {tipo}\n---\n\n# AU\n\n" + enchimento
+                   + "\n")
+
+        _touch_all(brain_root)
+        rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+        avisos = [(w.get("path") or "") for w in
+                  ((rep.get("gate") or {}).get("frontmatter_warnings") or [])
+                  if "substrate_ceiling" in (w.get("warning") or "")]
+
+        if "sdd/tasks/_task-au.md" in avisos:
+            return False, ("(au) uma task a 85% do teto foi avisada. O P19 pede "
+                           "um EIXO de fragmentacao e a task nao tem nenhum — a "
+                           "identidade dela E o path, e fragmenta-la quebra "
+                           "toda aresta `covers`/`tested_by` que aponta para "
+                           "ela. Para a task, o conselho do aviso e DESTRUTIVO.")
+        if "reviews/qa/_qa-au.md" in avisos:
+            return False, ("(au) um `qa-report` a 85% do teto foi avisado — e "
+                           "foi assim que ~15 edicoes comprimiram PROSA para "
+                           "passar abaixo do gatilho. O hook otimizou contra a "
+                           "qualidade do relatorio.")
+        # CONTRAPROVA: artefato COMUM do MESMO tamanho continua avisado
+        if "modeling/wave-0/_comum-au.md" not in avisos:
+            return False, ("(au) CONTRAPROVA falhou: um artefato comum a 85% do "
+                           "teto deixou de ser avisado. A isencao e por TIPO — "
+                           "ela nao afrouxa o teto para ninguem mais.")
+        return True, ("(au) `task` e `qa-report` deixam de ser empurrados contra "
+                      "a propria qualidade por um teto cujo remedio nao se "
+                      "aplica a eles, e o artefato comum do mesmo tamanho "
+                      "continua avisado (contraprova).")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _self_test_lineage(scenario):
     """Grupo (at) — v1.103.0: a rodada tem linhagem, e a prosa e conferida.
 
@@ -9411,6 +9509,12 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
             return 1
 
+        # (au) v1.104.0 — o teto deixa de empurrar contra a qualidade
+        ok_au, msg_au = _self_test_ceiling_exemption(scenario)
+        if not ok_au:
+            sys.stderr.write("[self-test] FALHA " + msg_au + "\n")
+            return 1
+
         # (at) v1.103.0 — a rodada tem linhagem, e a prosa e conferida
         ok_at, msg_at = _self_test_lineage(scenario)
         if not ok_at:
@@ -9774,7 +9878,10 @@ def _self_test():
             "(at) `written_by`/`reconciled_by` separam quem ESCREVE de quem "
             "RECONCILIA, a prosa e conferida contra o core_index, o fragmento "
             "P19 sem header de artefato deixa de ser invisivel, e o drift ganha "
-            "rollup por TEMA com severidade canonica.\n")
+            "rollup por TEMA com severidade canonica; "
+            "(au) o teto de substrato deixa de empurrar `task` e `qa-report` "
+            "contra a propria qualidade, com o artefato comum do mesmo tamanho "
+            "ainda avisado.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

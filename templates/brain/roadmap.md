@@ -33,6 +33,8 @@ manual_edges: []
 
 <!-- Ref: Lente 15 (Opportunities) -->
 
+> **Criacao a partir deste template e a acao correta quando o arquivo nao existe (v1.104.0+).** O template sempre existiu; o que faltava era **a instrucao de usa-lo**. Medido: o passo de propagacao manda escrever em `roadmap.md`, o arquivo ainda nao tinha sido materializado no projeto, e **tres agentes improvisaram o MESMO destino errado** — um arquivo de credenciais de 107 kB. Que os tres convergissem nao e coincidencia: diante de um destino ausente, o comportamento razoavel e procurar o arquivo mais parecido, e **semelhanca por nome nao tem relacao com semelhanca por proposito**. *Um destino que nao existe nao produz erro: produz um destino inventado, e ele e plausivel.* O `impl-orchestrator` cria daqui e prossegue; nunca escreve num arquivo "parecido".
+
 ## Decisoes Pendentes
 
 <!-- Decisoes que precisam ser tomadas antes de avancar. -->

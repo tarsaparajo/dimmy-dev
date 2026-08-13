@@ -53,6 +53,47 @@ O usuario quer implementar uma task especifica ou avancar para a proxima task pe
       Pular nao bloqueia, mas o ciclo Brain ↔ App fica sem evidencia auditavel (QA) e sem checkpoint (git) ate rodarem.
       ```
 
+## Fecho da fatia: os quatro passos que faltavam (v1.104.0+)
+
+### 1. Acionar o `impl-reviewer` — a regra 17 prendia `done` a um veredito que o fluxo nunca produzia
+
+A regra 17 do `task-schema` condiciona `done` ao veredito do revisor de implementacao. Medido: **0 de 73 tasks** tinham relatorio em `reviews/impl/`. **O fluxo nunca acionava o revisor**, e nao havia como: o passo simplesmente nao existia em lugar nenhum.
+
+Uma regra que prende um estado a um artefato que nada produz tem duas saidas honestas, e o silencio nao e uma delas: **acionar o revisor**, ou **tirar a regra do contrato**. O plugin escolhe a primeira, porque o revisor mede coisas que nenhum outro passo mede (fidelidade a spec, adiamento nao registrado, `enforced_by` em prosa).
+
+**E o orquestrador carimba `verification_last_run` ao rodar os comandos que o revisor le.** O schema do revisor declara *"o orquestrador roda"* — e o prompt do orquestrador tinha **zero mencoes** ao carimbo. Quem ja escreve no Brain e quem carimba; sem isso, `local_adr_unverified` acusa uma lacuna que nao e do ADR, e sim do fluxo.
+
+### 2. `/brain-map rebuild` no fecho — o QA precisa do grafo que o QA vai usar
+
+Medido: **duas fatias consecutivas com ZERO nodes no grafo** no momento do QA (8 tasks / 21 ancoras numa; 9 / 31 na outra). *No QA o grafo e o INSTRUMENTO — e um instrumento que nao ve o objeto reporta ausencia como conformidade.*
+
+O gatilho pertence ao **produtor**, nao ao consumidor, e ele e mecanicamente detectavel: **a ultima task da fatia entrou em `done`**. Deixar o rebuild para o QA e pedir que quem mede providencie o proprio instrumento — e quando ele nao providencia, o resultado nao e erro: e um relatorio limpo sobre um grafo vazio.
+
+### 3. O carteiro do `deferred_work[]`
+
+Medido: uma previsao **correta**, com dono e gatilho declarados, morreu — **o gatilho disparou na task seguinte, e ela nao leu** (zero mencoes ao campo no fluxo do executor).
+
+O `/implement` le o `deferred_work[]` das tasks **das quais esta depende** — a mesma travessia de `depends_on` que ele ja faz para ordenar — e o apresenta como **checklist de entrada**. Nao e uma varredura nova: e uma leitura a mais sobre um conjunto que o passo ja resolve.
+
+> **A classe do defeito e "o registro estava certo e faltava o carteiro"**, e ela ja apareceu tres vezes no plugin em superficies diferentes. A cura e sempre a mesma forma: **quem tem o gatilho na mao le o registro de quem o deixou.**
+
+### 4. `derived_from_tree_at` — "no fecho" significa DEPOIS da ultima mudanca
+
+Medido: um limiar foi re-derivado **duas vezes na mesma fatia** (20 -> 53 -> 56) e a re-derivacao "no fecho" aconteceu **antes** da ultima mudanca de conteudo. O efeito: a injecao de controle **parou de acender** — o numero declarado nao correspondia mais ao corpus, e o teste que deveria falhar sob mutacao passou a nao falhar.
+
+`measured_claims[].derived_from_tree_at` grava o **SHA da arvore** no momento da derivacao. O finding compara com o SHA do fecho: diferentes = a medida precede uma mudanca de conteudo, e precisa ser refeita.
+
+**A doutrina, que vale alem do campo:** *"no fecho" nao e um momento do calendario da sessao — e a posicao **depois da ultima mudanca de conteudo**.* Sem um carimbo que amarre a medida a arvore, "no fecho" e uma intencao, e intencoes nao sao verificaveis.
+
+## Roadmap: destino que existe, ou destino criado (v1.104.0+)
+
+O passo de propagacao manda escrever em `roadmap.md`, e o arquivo **ainda nao foi materializado no projeto**. O template **existe** (`templates/brain/roadmap.md`) desde muito antes — o que faltava era **a instrucao de usa-lo**, e a diferenca importa: o problema nunca foi a ausencia do molde, e sim o passo nao dizer o que fazer quando o destino nao esta la. Medido: **tres agentes improvisaram o MESMO destino errado**, e o destino escolhido era um arquivo de credenciais de 107 kB.
+
+Que os tres tenham convergido nao e coincidencia: diante de um destino ausente, o comportamento razoavel e procurar o arquivo mais parecido, e a semelhanca por nome nao tem relacao com a semelhanca por proposito. **Um destino que nao existe nao produz erro — produz um destino inventado, e ele e plausivel.**
+
+- **Se `roadmap.md` nao existe, criar de `templates/brain/roadmap.md` e prosseguir.** Criar e a acao certa: o passo ja decidiu que a informacao pertence ao roadmap.
+- **Nunca escrever num arquivo "parecido".**
+
 ## Rotas de Navegacao (SDD_PIPELINE.md)
 
 - **Rota 1:** Task → Spec → Schemas → Modelagens.

@@ -12,6 +12,16 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 
 O usuario quer gerar o plano de implementacao de uma fatia do pipeline SDD.
 
+## O `/plan` NAO decompoe em tasks, e a escrita e incremental (v1.104.0+)
+
+**Medido: plano + ADRs + tasks numa unica invocacao produziu 64 mil tokens de saida e ZERO artefatos em disco.** Nao foi uma perda parcial — foi **total**: o orcamento de saida se esgotou antes da primeira gravacao, e o trabalho inteiro se perdeu. E o tamanho nao e excepcional: planos reais medem **136 kB** e **96 kB**.
+
+**A fronteira, declarada:** o `/plan` produz o **plano** (fatias, ADRs locais, ordem, riscos). A decomposicao em tasks e do `/task`, e essa separacao **nao e organizacional — e de orcamento**.
+
+**E a escrita e incremental, secao a secao, ao disco.** Um plano escrito inteiro em memoria e depois gravado tem o mesmo modo de falha: qualquer interrupcao antes da gravacao final custa **tudo**. Escrevendo por secao, a interrupcao custa **a secao corrente**, e o que ja esta em disco continua util — inclusive para retomar.
+
+> *Um artefato que so existe quando o ultimo byte e escrito e um artefato que nao existe durante todo o tempo em que ele esta sendo feito.*
+
 ## Instrucoes
 
 1. Resolver o contexto do projeto lendo `metadata.yaml`.

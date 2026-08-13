@@ -330,6 +330,20 @@ Quando uma migracao adiciona campo novo em estrutura ja materializada (ex.: `ind
 2. **Atomicidade do file write:** todas as insercoes em um arquivo (`metadata.yaml`) acontecem em um unico write — nao multiplos Edits incrementais que podem deixar arquivo em estado parcial.
 3. **Verification:** apos write, re-ler o arquivo e validar contra schema (`schemas/project/metadata-schema.md`). Falha de validacao aborta com restauracao do estado pre-write via `.archive/`.
 
+## `--batch-noop` — a triagem em lote para as migracoes que nao mutam nada (v1.104.0+)
+
+**Medido: uma cadeia de 24 migracoes = 48 paradas (duas etapas cada), e 19 delas nao mutam um byte** — sao regenerativas (`/brain-map rebuild` refaz a projecao) ou informativas.
+
+O contrato de duas etapas existe para proteger o operador de uma **mutacao** que ele nao viu. Aplicado a uma migracao que nao muta nada, ele nao protege de nada — e produz o desfecho oposto ao pretendido: **38 confirmacoes por habito treinam o dedo a confirmar**, e a 39a, que era a que importava, chega com o dedo ja treinado.
+
+**Como funciona, e por que a ordem importa:**
+
+1. **Detection Recipes primeiro.** Cada migracao ja traz os comandos que dizem se ela **se aplica** a este projeto. Rodar os de todas as migracoes pendentes custa segundos e responde, mecanicamente, quais sao no-op **aqui** — nao "em geral".
+2. **Gate unico para o conjunto de no-ops**, listando cada uma com o resultado da deteccao que a classificou. A decisao e uma: *"aceito que estas N nao tocam este projeto"*.
+3. **Gate duplo preservado, migracao a migracao, para tudo que muta** — e obrigatoriamente para `auto_applicable: false`.
+
+> **O modo nao afrouxa o portao; ele o torna executavel.** As confirmacoes que ele elimina sao exatamente as que nao carregavam decisao — e uma decisao repetida 38 vezes nao e 38 decisoes.
+
 ## Cuidados
 
 - **Migracoes complexas exigem atencao.** Apresentar bloco de riscos com clareza.
