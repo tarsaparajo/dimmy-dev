@@ -723,14 +723,64 @@ def split_frontmatter(content):
     return "", content
 
 
+# v1.107.0 — os literais nulos do YAML, na grafia que a especificacao admite.
+#
+# `~` e a forma canonica curta; `null` e a longa; as variantes de caixa sao
+# validas. `none`/`None` NAO sao YAML, mas sao o que um escritor humano ou um
+# agente escreve por habito de Python — e o custo de aceita-las e zero, porque
+# nenhum campo do plugin tem `none` como valor legitimo.
+_YAML_NULL_LITERALS = frozenset({"null", "~", "none"})
+
+
 def _scalar(v):
-    """Limpa um valor escalar YAML (aspas, comentario inline)."""
+    """Limpa um valor escalar YAML (aspas, comentario inline) e NORMALIZA nulo.
+
+    v1.107.0 — o literal nulo NAO era convertido, e a string `'null'` e truthy.
+
+    O efeito medido: `supersedes_run: null` — **o valor que o schema documenta
+    para "nao supera nada", e o estado de toda primeira rodada** — produzia uma
+    aresta apontando para um no literalmente chamado `"null"`. De 8 arestas
+    `supersedes` de um projeto, **8 nasceram quebradas**.
+
+    O alcance nunca foi deste campo: os schemas declaram **375 campos** como
+    `| null`, dos quais ~28 sao lidos pelo motor e **21 alimentam derivacao de
+    aresta**. Sao **15 sitios** que criam aresta sob teste de verdade e **12**
+    que mudam o veredito de um detector. Os tres mais caros desligam correcoes
+    recentes: `refusal_rationale: null` anula a normalizacao
+    `recusado`->`aberto` (a regra existe para impedir "recusa sem racional");
+    `type: null` desliga a isencao de teto de `task`/`qa-report`; e
+    `created_at: null` zera o `round_scope_uncovered`, porque `'null'` e
+    lexicograficamente MAIOR que qualquer data ISO.
+
+    **Ja havia dez guardas ad-hoc** contra esta string, espalhadas por tres
+    hooks — nenhuma cobrindo `none`, tres sensiveis a caixa. Dez guardas para
+    o mesmo defeito sao dez guardas que hoje coincidem: a normalizacao passa a
+    ser UMA, aqui, e as dez viram defesa em profundidade.
+
+    **A citacao e preservada, e isso e semantica de YAML, nao conveniencia.**
+    `campo: null` e o valor nulo; `campo: "null"` e a *string* "null". A
+    normalizacao roda ANTES de tirar as aspas justamente para nao apagar o
+    escape de quem precisa do literal textual.
+    """
     if v is None:
         return None
     v = v.strip()
     # remove comentario inline so quando nao dentro de aspas
-    if v and v[0] not in ("'", '"'):
+    citado = bool(v) and v[0] in ("'", '"')
+    if not citado:
         v = re.sub(r"\s+#.*$", "", v).strip()
+        # v1.107.0 — nulo NU vira None. Citado nao: e a string.
+        #
+        # NOTA DE ESCOPO (honesta): o guard `not citado` e redundancia
+        # defensiva neste ponto, nao a protecao load-bearing. Um valor citado
+        # chega aqui AINDA COM AS ASPAS (`'"null"'`), que nao casa nenhum
+        # literal — as aspas ja protegem sozinhas. O guard existe para que a
+        # protecao continue valendo se alguem mover o desaspamento para cima,
+        # e por isso o mutante que o remove e EQUIVALENTE: nenhum insumo o
+        # distingue. A semantica citado-vs-nu e verificada diretamente no
+        # parser pelo grupo (ax).
+        if v.lower() in _YAML_NULL_LITERALS:
+            return None
     if len(v) >= 2 and v[0] == v[-1] and v[0] in ("'", '"'):
         v = v[1:-1]
     return v if v else None
@@ -1129,6 +1179,21 @@ def parse_frontmatter(fm_text):
         "architecture_adr_ref": _top_scalar(fm_text, "architecture_adr_ref"),
         # v1.98.0 — o caminho de VOLTA do canal de achados.
         "closes_findings": _list_of_maps(fm_text, "closes_findings"),
+        # v1.107.0 — a linhagem entre rodadas entra no vocabulario FECHADO.
+        #
+        # `edges_from_supersedes_run(rel, fm)` e chamada no laco do Brain desde
+        # a v1.103.0 e era **no-op permanente**: as duas chaves nunca estiveram
+        # aqui, entao `fm.get(...)` devolvia None em todo artefato do Brain, e
+        # so o laco de `core/` produzia aresta. Uma chamada que nao pode fazer
+        # nada e pior que uma chamada ausente — ela declara uma capacidade que
+        # o codigo nao tem, e quem le o fluxo conta com ela.
+        #
+        # Registrar aqui e o que o proprio contrato do vocabulario exige: campo
+        # novo precisa entrar na MESMA release que o cria, ou ele nao existe
+        # para o motor.
+        "supersedes_run": _top_scalar(fm_text, "supersedes_run"),
+        "supersedes_scope": _top_scalar(fm_text, "supersedes_scope"),
+        "previous_run": _top_scalar(fm_text, "previous_run"),
         # v1.91.0 — eixo de crescimento sob o teto do P19. `growth: append_only`
         # marca o substrato que so acumula (o log de iteracoes e seus pares);
         # `iteration_log_path` diz se o apendice ja foi externalizado. Ambos
@@ -7393,6 +7458,286 @@ def _self_test_target_class_and_waves(scenario):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _self_test_documented_null(scenario):
+    """Grupo (ax) — v1.107.0: o valor que o SCHEMA documenta nao quebra o grafo.
+
+    O defeito era do parser, e por isso alcancava tudo: `_scalar` devolvia a
+    string crua, e `'null'` e truthy. `supersedes_run: null` — **o valor
+    documentado para "nao supera nada", e o estado de toda primeira rodada** —
+    produzia aresta para um no literalmente chamado `"null"`. De 8 arestas
+    `supersedes` de um projeto, 8 nasceram quebradas.
+
+    Este grupo e escrito a partir do SCHEMA, nao do codigo: ele exercita o
+    valor que a documentacao promete, nas quatro familias que o motor le.
+
+      1. campo de ARESTA (`supersedes_run`, `previous_run`,
+         `architecture_adr_ref`, `canonical_adr_invalidated`) com `null` NAO
+         produz aresta;
+      2. campo de DETECTOR (`refusal_rationale`) com `null` conta como AUSENTE
+         — a regra "recusa sem racional e omissao com aparencia de decisao"
+         volta a valer;
+      3. campo de ISENCAO (`type`) com `null` nao desliga a isencao de teto;
+      4. a CITACAO e preservada: `"null"` entre aspas continua sendo a string
+         (semantica de YAML, e o escape de quem precisa do literal textual).
+
+    CONTRAPROVA em cada uma: o valor REAL continua produzindo o efeito.
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-ax-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        repo_root = os.path.dirname(brain_root.rstrip("/"))
+
+        def cab(cid, top, extra=""):
+            return ("---\n"
+                    f"core_artifact_id: {cid}\ncore_kind: catalog\n"
+                    f"canonical_topic: {top}\n"
+                    "created_at: '2026-08-13T00:00:00+00:00'\n"
+                    "last_updated_at: '2026-08-13T00:00:00+00:00'\n"
+                    "briefing_version_at_creation: '0.1.0'\n"
+                    "briefing_version_at_last_update: '0.1.0'\n"
+                    "pointed_from_briefing: true\n" + extra)
+
+        arquivos = {
+            # (1) o valor DOCUMENTADO: `null` em todo campo de linhagem
+            "core/ax-nulo/_rodada.md": cab(
+                "ax-nulo", "ax-nulo",
+                "immutable_run: true\n"
+                "supersedes_run: null\n"
+                "supersedes_scope: NULL\n"
+                "previous_run: ~\n"
+                )
+                + "---\n\n# Rodada com os nulos documentados\n",
+            # CONTRAPROVA: o valor REAL continua produzindo as arestas
+            "core/ax-real/_rodada.md": cab(
+                "ax-real", "ax-real",
+                "immutable_run: true\n"
+                "supersedes_run: core/ax-real/_anterior.md\n"
+                "supersedes_scope: partial\n")
+                + "---\n\n# Rodada que de fato supera\n",
+            "core/ax-real/_anterior.md": cab("ax-real-0", "ax-real",
+                                             "immutable_run: true\n")
+                + "---\n\n# A rodada anterior\n",
+        }
+        for rel, corpo in arquivos.items():
+            caminho = os.path.join(repo_root, rel)
+            os.makedirs(os.path.dirname(caminho), exist_ok=True)
+            _write(caminho, corpo)
+
+        bpath = os.path.join(brain_root, "briefing", "_ancoras-ax.md")
+        os.makedirs(os.path.dirname(bpath), exist_ok=True)
+        _write(bpath, "---\nid: ancoras-ax\nmanual_edges:\n"
+               + "".join(f"  - to: {r}\n    type: empirical_anchor\n"
+                        for r in arquivos)
+               + "---\n\n# Ancoras AX (fixture)\n")
+
+        # (5) o vocabulario FECHADO: linhagem declarada num artefato do BRAIN.
+        # Ate a v1.106.0 `edges_from_supersedes_run(rel, fm)` era chamada no
+        # laco do Brain e era NO-OP permanente — as chaves nao estavam no
+        # vocabulario, entao `fm.get(...)` devolvia None em todo artefato. Uma
+        # chamada que nao pode fazer nada declara uma capacidade que o codigo
+        # nao tem.
+        lin_a = os.path.join(brain_root, "modeling", "wave-0", "_lin-nova.md")
+        lin_b = os.path.join(brain_root, "modeling", "wave-0", "_lin-velha.md")
+        os.makedirs(os.path.dirname(lin_a), exist_ok=True)
+        _write(lin_a, "---\nid: lin-nova\n"
+               "supersedes_run: modeling/wave-0/_lin-velha.md\n"
+               "supersedes_scope: total\n---\n\n# Linhagem nova\n")
+        _write(lin_b, "---\nid: lin-velha\n---\n\n# Linhagem velha\n")
+
+        # (6) os campos descobertos que CARREGAM PESO (auditoria da Categoria
+        # AF). Os quatro decidem: `path` e sub-chave de toda familia de ancora
+        # e cria aresta; `spec_ref` cria `covers`/`tested_by` E decide o
+        # `flat_task_without_spec_ref`; `split_axis` entra no HASH do
+        # `cohesive_set_id` (dois conjuntos identicos ganhariam ids distintos);
+        # `description` passa o guard `isinstance(v, str)` e corrompe o
+        # `canonical_description` que todo agente le.
+        # os dois campos de gate sao lidos no laco do BRAIN (o de `core/` so
+        # extrai linhagem) — o fixture precisa mora-los onde eles sao lidos.
+        gt = os.path.join(brain_root, "gates", "stack", "_adr-ax.md")
+        os.makedirs(os.path.dirname(gt), exist_ok=True)
+        _write(gt, "---\nid: adr-ax\narchitecture_adr_ref: none\n"
+               "canonical_adr_invalidated: None\nbranch_mode: reopen\n"
+               "---\n\n# ADR AX\n")
+
+        peso = os.path.join(brain_root, "sdd", "tasks", "_peso-ax.md")
+        os.makedirs(os.path.dirname(peso), exist_ok=True)
+        _write(peso, "---\nid: peso-ax\nstatus: done\n"
+               "spec_ref: null\ndescription: ~\nsummary: none\n"
+               "sources:\n  - path: null\n"
+               "  - path: modeling/wave-0/_alvo-ax.md\n"
+               "---\n\n# Task de peso AX\n")
+        pidx = os.path.join(brain_root, "modeling", "wave-0", "_split-ax.md")
+        _write(pidx, "---\nid: split-ax\nsubstrate_status: cohesive_index\n"
+               "split_axis: null\ntotal_parts: 1\nparts:\n"
+               "  - path: modeling/wave-0/_split-ax/p1.md\n"
+               "---\n\n# Indice com split_axis nulo\n")
+        pp = os.path.join(brain_root, "modeling", "wave-0", "_split-ax", "p1.md")
+        os.makedirs(os.path.dirname(pp), exist_ok=True)
+        _write(pp, "---\nid: split-ax-p1\nsubstrate_status: cohesive_fragment\n"
+               "parent: modeling/wave-0/_split-ax.md\nsplit_axis: null\n"
+               "discriminator: p1\ntotal_parts: 1\n---\n\n# P1\n")
+
+        # (2) campo de DETECTOR: `refusal_rationale: null` numa devolucao
+        rev = os.path.join(brain_root, "reviews", "wave-0", "_review-ax.md")
+        os.makedirs(os.path.dirname(rev), exist_ok=True)
+        _write(rev, "---\nid: review-ax\nfindings_returned:\n"
+               "  - to: modeling/wave-0/_alvo-ax.md\n"
+               "    finding_ref: ax-001\n"
+               "    finding_state: recusado\n"
+               "    refusal_rationale: null\n"
+               "  - to: modeling/wave-0/_alvo-ax.md\n"
+               "    finding_ref: ax-002\n"
+               "    finding_state: recusado\n"
+               "    refusal_rationale: a decisao foi tomada na onda anterior\n"
+               "---\n\n# Review AX (fixture)\n")
+        alvo = os.path.join(brain_root, "modeling", "wave-0", "_alvo-ax.md")
+        os.makedirs(os.path.dirname(alvo), exist_ok=True)
+        _write(alvo, "---\nid: alvo-ax\n---\n\n# Alvo AX\n")
+
+        # (3) campo de ISENCAO: `type: null` num artefato grande
+        enchimento = "x" * int(SUBSTRATE_CEILING_BYTES * 0.85)
+        tsk = os.path.join(brain_root, "sdd", "tasks", "_task-ax.md")
+        os.makedirs(os.path.dirname(tsk), exist_ok=True)
+        _write(tsk, "---\nid: task-ax\ntype: null\nkind: task\n"
+               "---\n\n# Task AX\n\n" + enchimento + "\n")
+
+        # (4) a CITACAO: `"null"` entre aspas e a STRING
+        cit = os.path.join(brain_root, "modeling", "wave-0", "_citado-ax.md")
+        _write(cit, '---\nid: citado-ax\ndiscriminator: "null"\n'
+               "---\n\n# Citado AX\n")
+
+        _touch_all(brain_root)
+        rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+        edges = _read_file(os.path.join(brain_root, "_graph", "edges.yaml"))
+        idx = _read_file(os.path.join(brain_root, "_graph", "index.yaml"))
+        ws = [(w.get("path") or "", w.get("warning") or "")
+              for w in ((rep.get("gate") or {}).get("frontmatter_warnings") or [])]
+
+        # 1. o valor DOCUMENTADO nao vira no
+        if "to: null" in edges or "'null'" in edges or '"null"' in edges.split(
+                "discriminator")[0]:
+            return False, ("(ax) o literal nulo do YAML virou um NO chamado "
+                           "'null'. `supersedes_run: null` e o valor que o "
+                           "schema documenta para 'nao supera nada' e o estado "
+                           "de toda primeira rodada — ele nao pode produzir "
+                           "aresta.")
+        import re as _re
+        _sup = [b for b in _re.split(r"(?m)^  - id: edge-", edges)[1:]
+                if "type: supersedes" in b]
+        _do_nulo = [b for b in _sup if "ax-nulo" in b]
+        if _do_nulo:
+            return False, ("(ax) a rodada que declarou `supersedes_run: null` "
+                           "produziu aresta `supersedes`. O valor documentado "
+                           "tem de ser caminho de SUCESSO, nao caso nao "
+                           "previsto.")
+        # CONTRAPROVA 1: o valor REAL continua produzindo a aresta
+        if not any("ax-real" in b for b in _sup):
+            return False, ("(ax) CONTRAPROVA falhou: a rodada com "
+                           "`supersedes_run` REAL deixou de produzir aresta. A "
+                           "normalizacao do nulo nao pode desligar o campo.")
+
+        # 2. `refusal_rationale: null` conta como AUSENTE
+        _dev = [b for b in _re.split(r"(?m)^  - id: edge-", edges)[1:]
+                if "finding_returned_to" in b]
+        _ax001 = [b for b in _dev if "ax-001" in b]
+        _ax002 = [b for b in _dev if "ax-002" in b]
+        if not _ax001 or "finding_state: aberto" not in _ax001[0]:
+            return False, ("(ax) `refusal_rationale: null` deixou o achado como "
+                           "`recusado`. A regra existe para impedir exatamente "
+                           "isso — recusa sem racional e omissao com aparencia "
+                           "de decisao —, e o schema declara o campo `| null` "
+                           "TRES vezes, sempre com o comentario 'OBRIGATORIO "
+                           "quando recusado'.")
+        # CONTRAPROVA 2: com racional REAL, a recusa permanece
+        if not _ax002 or "finding_state: recusado" not in _ax002[0]:
+            return False, ("(ax) CONTRAPROVA falhou: a recusa COM racional foi "
+                           "normalizada para `aberto`.")
+
+        # 3. `type: null` nao desliga a isencao de teto (v1.104.0)
+        if any("substrate_ceiling" in w and "_task-ax.md" in pth
+               for pth, w in ws):
+            return False, ("(ax) `type: null` desligou a isencao de teto de "
+                           "`task` — a string 'null' era truthy, entao `kind` "
+                           "nunca era consultado. O valor documentado "
+                           "desativava a correcao da v1.104.0.")
+
+        # 3-bis. as SEIS grafias, no ponto onde elas viram aresta.
+        # `~` e `none`/`None` sao tao documentados quanto `null`; um detector
+        # que so conhece uma grafia deixa as outras cinco passarem.
+        _dvd = [b for b in _re.split(r"(?m)^  - id: edge-", edges)[1:]
+                if "type: derived_from" in b and "ax-nulo" in b]
+        if _dvd:
+            return False, ("(ax) `previous_run: ~` produziu `derived_from`. O "
+                           "`~` e a forma CURTA canonica do nulo em YAML — "
+                           "normalizar so `null` deixa passar as outras cinco "
+                           "grafias.")
+        for _campo, _tipo in (("architecture_adr_ref", "depends_on"),
+                              ("canonical_adr_invalidated", "invalidates")):
+            if any(_tipo in b and "_adr-ax.md" in b
+                   for b in _re.split(r"(?m)^  - id: edge-", edges)[1:]):
+                return False, (f"(ax) `{_campo}` com literal nulo produziu "
+                               f"aresta `{_tipo}`. As grafias `none`/`None` sao "
+                               "o que um escritor humano ou um agente produz "
+                               "por habito, e custam o mesmo que `null`.")
+
+        # 4. a CITACAO e preservada — semantica de YAML, verificada no PARSER
+        # (a propriedade e do parser; testa-la ali e testa-la onde ela vive).
+        if _scalar('"null"') != "null" or _scalar("'~'") != "~":
+            return False, ("(ax) CONTRAPROVA falhou: o literal CITADO foi "
+                           "normalizado para nulo. Em YAML `campo: null` e o "
+                           "valor nulo e `campo: \"null\"` e a STRING — e a "
+                           "forma citada e o escape de quem precisa do literal "
+                           "textual.")
+        if _scalar("null") is not None or _scalar("~") is not None:
+            return False, "(ax) o literal NU deixou de ser normalizado."
+
+        # 6. os quatro campos de peso: nenhum vira no nem corrompe descricao
+        if any("_peso-ax.md" in b and "to: null" in b
+               for b in _re.split(r"(?m)^  - id: edge-", edges)[1:]):
+            return False, ("(ax) `- path: null` numa familia de ancora virou "
+                           "aresta. `path` e sub-chave de TODA familia — "
+                           "sources, consumers, anchor_refs —, entao um nulo "
+                           "ali multiplica por todas elas.")
+        # CONTRAPROVA: o `path` REAL da mesma lista continua produzindo aresta
+        if not any("_peso-ax.md" in b and "_alvo-ax.md" in b
+                   for b in _re.split(r"(?m)^  - id: edge-", edges)[1:]):
+            return False, ("(ax) CONTRAPROVA falhou: o `path` REAL da mesma "
+                           "lista deixou de produzir aresta — a normalizacao "
+                           "do nulo comeu o item bom junto.")
+        if any(f"canonical_description: {v}" in idx
+               for v in ("null", "'~'", "~", "none", "None", "'null'")):
+            return False, ("(ax) `description: ~` virou a descricao canonica "
+                           "literal. O guard `isinstance(v, str)` deixa a "
+                           "string passar, e essa descricao e o que todo "
+                           "agente le para se orientar.")
+        # `split_axis: null` nao pode entrar no hash do conjunto coeso
+        if "split_axis: null" in idx or "split_axis: '~'" in idx:
+            return False, ("(ax) `split_axis: null` chegou a projecao — e ele "
+                           "entra no HASH do `cohesive_set_id`: dois conjuntos "
+                           "identicos ganhariam ids distintos.")
+
+        # 5. o vocabulario fechado: a chamada do Brain deixou de ser no-op
+        _lin = [b for b in _re.split(r"(?m)^  - id: edge-", edges)[1:]
+                if "type: supersedes" in b and "lin-velha" in b]
+        if not _lin:
+            return False, ("(ax) linhagem declarada num artefato do BRAIN nao "
+                           "produziu aresta. `edges_from_supersedes_run` era "
+                           "chamada no laco do Brain desde a v1.103.0 e as "
+                           "chaves nunca estiveram no vocabulario fechado — uma "
+                           "chamada que nao pode fazer nada declara uma "
+                           "capacidade que o codigo nao tem.")
+        return True, ("(ax) o valor que o SCHEMA documenta deixa de quebrar o "
+                      "grafo: `null` nu nao vira no nem desliga detector, o "
+                      "valor real continua produzindo o efeito, e a forma "
+                      "citada continua sendo a string.")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _self_test_readiness_reexecution(scenario):
     """Grupo (aw) — v1.106.0: o que EXISTE e envelheceu passa a ter detector.
 
@@ -9842,6 +10187,12 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
             return 1
 
+        # (ax) v1.107.0 — o valor documentado nao quebra o grafo
+        ok_ax, msg_ax = _self_test_documented_null(scenario)
+        if not ok_ax:
+            sys.stderr.write("[self-test] FALHA " + msg_ax + "\n")
+            return 1
+
         # (aw) v1.106.0 — o que EXISTE e envelheceu ganha detector
         ok_aw, msg_aw = _self_test_readiness_reexecution(scenario)
         if not ok_aw:
@@ -10231,7 +10582,10 @@ def _self_test():
             "com o valor certo calado e o campo ausente nao cobrado; "
             "(aw) a afirmacao de ausencia e RECONFERIDA contra o corpus corrente "
             "e o escopo da rodada datada e confrontado com o que nasceu depois "
-            "dela — cada um com a sua contraprova.\n")
+            "dela — cada um com a sua contraprova; "
+            "(ax) o valor que o SCHEMA documenta (`null` nu) deixa de virar no "
+            "do grafo e de desligar detector, com o valor real ainda produzindo "
+            "o efeito e a forma CITADA ainda sendo a string.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

@@ -298,7 +298,7 @@ A remediacao que o P19 oferece — fragmentacao coesa — seria, aqui, **semanti
 | 05 | `release-narrative/05-v1.80.0-a-v1.86.0.md` | v1.80.0 .. v1.86.0 | 7 |
 | 06 | `release-narrative/06-v1.87.0-a-v1.95.0.md` | v1.87.0 .. v1.95.0 | 9 |
 | 07 | `release-narrative/07-v1.96.0-a-v1.101.0.md` | v1.96.0 .. v1.101.0 | 6 |
-| 08 | `release-narrative/08-v1.102.0-a-atual.md` | v1.102.0 .. — | 5 |
+| 08 | `release-narrative/08-v1.102.0-a-atual.md` | v1.102.0 .. — | 6 |
 
 > **Rotacao executada na v1.102.0.** A faixa 07 alcancou **37,2 kB (74% do teto)** com a entrada da v1.101.0 — acima da faixa de aviso de **70%** para substrato `growth: append_only` — e a entrada seguinte a levaria a ~92%. Abrir a faixa 08 aqui custou mover **zero** entradas.
 

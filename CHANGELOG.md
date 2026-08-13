@@ -4,6 +4,39 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.107.0] - 2026-08-13
+
+**Valor Documentado Nao Quebra — o `null` que o schema promete produzia uma aresta para um no chamado `"null"`.**
+
+Medido em campo, ao executar a cadeia de doze migracoes da v1.94.0 a v1.106.0: `supersedes_run: null` — **o valor documentado para "nao supera nada", e o estado de toda primeira rodada** — materializou sete arestas apontando para um no literalmente chamado `"null"`. Das **8 arestas `supersedes` do projeto, 8 nasceram quebradas**: o EdgeType estreou com 100% de falha.
+
+E a causa nunca foi deste campo. `_scalar` devolvia a string crua, e `'null'` e truthy.
+
+### Added
+
+- **`_scalar` normaliza os literais nulos do YAML** — `null`, `~`, `none` em qualquer caixa. **Uma regra, N consumidores**: e a terceira instancia da mesma doutrina, depois de `anchor_id_for()` (v1.97.0) e do `APPLICABILITY_VOCABULARY` (v1.100.0).
+  - **A citacao e preservada, e isso e semantica de YAML, nao conveniencia.** `campo: null` e o valor nulo; `campo: "null"` e a **string**. A normalizacao roda **antes** do desaspamento justamente para nao apagar o escape de quem precisa do literal textual.
+  - **Ja havia dez guardas ad-hoc** contra esta string, espalhadas por tres hooks — **nenhuma cobrindo `none`, tres sensiveis a caixa**. Elas ficam (defesa em profundidade); o que muda e que a normalizacao passou a ser **uma**. *Dez guardas para o mesmo defeito sao dez guardas que hoje coincidem.*
+- **`_core/SCHEMA_FIXTURE_INVARIANT.md`** — a causa de fundo, canonizada: **o fixture deriva do SCHEMA, nao do codigo**. Um fixture escrito a partir do codigo **testa o codigo contra si mesmo**: ele passa sempre, e a conformidade ao contrato publicado nunca e medida. Cinco defeitos da mesma passada tem essa assinatura — o `null` de 375 declaracoes, o ponteiro do apendice, o run-id, a ordenacao que o self-test afirma e o codigo nao faz, e as nove formas do corpus de migracoes.
+- **Categoria AF no `/plugin-coherence-check`** — `schema_null_without_fixture` (**bloqueia o bump**) e `schema_form_without_fixture` (`high`). O recorte *"que o motor le"* e o que torna o lint executavel: o corpus declara **274 nomes distintos** como `| null`, e apenas **21** cruzam com o vocabulario do motor. Cobrar dos 274 seria ruido; cobrar dos 21 e uma lista finita.
+- **A auditoria dos 21, executada** (nao so prescrita): **7 estavam cobertos, 14 descobertos**. Os **quatro que carregam peso** entraram no fixture — `path` (sub-chave de toda familia de ancora), `spec_ref` (cria `covers`/`tested_by` **e** decide `flat_task_without_spec_ref`), `split_axis` (entra no **hash** do `cohesive_set_id` — dois conjuntos identicos ganhariam ids distintos) e `description`/`summary` (passam o guard `isinstance(v, str)` e corrompem o `canonical_description` que todo agente le para se orientar).
+
+### Fixed
+
+- **Os tres piores casos desligavam correcoes recentes**, e nenhum deles era exotico: `refusal_rationale: null` anulava a normalizacao `recusado` -> `aberto` — **a regra existe para impedir "recusa sem racional, que e omissao com aparencia de decisao"**, e o campo e declarado `| null` **tres vezes, sempre com o comentario "OBRIGATORIO quando `recusado`"**; `type: null` desligava a isencao de teto de `task`/`qa-report` (v1.104.0); e `created_at: null` **zerava** o `round_scope_uncovered` (v1.106.0), porque `'null'` e lexicograficamente **maior** que qualquer data ISO.
+- **`edges_from_supersedes_run(rel, fm)` era no-op permanente no laco do Brain.** As chaves nunca entraram no vocabulario fechado de `parse_frontmatter`, entao `fm.get(...)` devolvia `None` em todo artefato — so o laco de `core/` produzia aresta. **Uma chamada que nao pode fazer nada e pior que uma chamada ausente:** ela declara uma capacidade que o codigo nao tem, e quem le o fluxo conta com ela.
+- **Quatro protocolos canonicos entram no mapa de referencia cruzada** — `EMPTY_EXTRACTION_INVARIANT` (v1.98.0), `APPLICABILITY_VOCABULARY` (v1.100.0), `NEGATIVE_SCOPE_PROTOCOL` (v1.102.0) e o novo. Os tres primeiros legislavam ha varias versoes **sem constar do mapa que os agentes leem para se orientar** — que e exatamente o defeito que a Categoria AE nomeia.
+
+### Self-test
+
+Grupo **(ax)**, escrito a partir do **schema**: as seis grafias do literal nulo nas quatro familias que o motor le (aresta, detector, isencao, projecao), **cada uma com contraprova** — o valor real continua produzindo o efeito, e a forma **citada** continua sendo a string. Cinco mutantes (M104, M106, M107, M109, M110) mortos.
+
+**Nota de escopo, honesta:** os mutantes que removem o guard `not citado` da verificacao de nulo **sao equivalentes** — um valor citado chega ali **ainda com as aspas**, que nao casam nenhum literal, entao as aspas ja protegem sozinhas. O guard e redundancia defensiva para o caso de alguem mover o desaspamento para cima, e esta anotado como tal no codigo. A semantica citado-vs-nu e verificada **diretamente no parser** pelo grupo.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 124 migracoes.
+
 ## [1.106.0] - 2026-08-13
 
 **Readiness Em Ondas — o `/readiness` respondia "o que falta existir?" e devolvia uma LISTA. Uma lista nao diz o que fazer primeiro.**

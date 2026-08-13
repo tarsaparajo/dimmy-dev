@@ -26,6 +26,7 @@ Read-only. Nao altera arquivos. Apenas reporta.
 - `--full`: roda ambas (documental + estrutural). Recomendado antes de release.
 - `--version-marker-audit` (v1.25.0+): audita drift entre marcadores de versao em `plugin.json#version`, `.claude-plugin/marketplace.json#plugins[0].version` (v1.51.0+), `CLAUDE.md#Versao`, `_core/ARCHITECTURAL_PLAYBOOK.md#Plugin atual`, `README.md` linhas de contagem com label de versao, `GUIDE.md#Versao do plugin`. Finding novo `plugin_version_marker_drift` quando qualquer um diverge. Suporta `--auto-fix` (v1.26.0+ — nao implementado em v1.25.0).
 - `--orphan-skills` (v1.25.0+): detecta skills publicas (`non_user_invocable: false`) sem consumidor em agentes, sem mencao em CLAUDE.md/PLAYBOOK, sem ser invocada por outras skills. Finding novo `orphan_skill_marker`. Exceto skills protocolares (`non_user_invocable: true` + `protocol_skill_role: internal_canonical_reference`) que sao consumo agente-side por construcao.
+- `--schema-fixture-audit` (v1.107.0+): varre os campos `| null` dos `schemas/` que o motor le e confronta com os fixtures do self-test. Findings `schema_null_without_fixture` (bloqueia bump) e `schema_form_without_fixture` (high). Incluida em `--structural`/`--full`. Ver Categoria AF.
 - `--migration-index-audit` (v1.25.0+): detecta drift entre `migrations/README.md` indice e arquivos fisicos. Findings novos `migration_file_orphan` (arquivo `v{X}-to-v{Y}.md` sem entry no README) e `migration_index_orphan` (entry no README sem arquivo fisico). Estende Categoria G existente.
 - `--materialized-claude-md` (v1.25.0+): finding novo `materialized_claude_md_drift` — audita CLAUDE.md de projeto materializado (mantido pelo `project-structure-curator`) contra estado real do Brain (`metadata.yaml#plugin_version` vs linha "Plugin: dimmy-dev vX.Y.Z"; `briefing/briefing.md#frontmatter.version` vs linha "Briefing atual: vX.Y.Z (iteracao N)"; estrutura de pastas declarada vs real via Glob). Exige projeto materializado disponivel. **(v1.31.0+)** ganha tambem o guard `substrate_filename_violation` por location (ver Categoria V).
 - `--substrate-filename` (v1.31.0+): findings `substrate_filename_violation` (write-hole de codigo/procedimento: CLAUDE.md arquivo regular onde se espera symlink, ou agente write-enabled com Write/Edit em path CLAUDE.md) + `substrate_filename_doc_drift` (residuo de prosa: doc/skill/schema que nomeia CLAUDE.md como output gerado sem qualificador "symlink"/"AGENTS.md real"). Enforcement do **Principio do Output Unico — AGENTS.md** (`_core/SUBSTRATE_FILENAME_PROTOCOL.md`). Ver Categoria V.
@@ -687,6 +688,8 @@ plugin_structural_audit:
     agent_invokes_agent: []                      # NOVO em v1.88.0 (Categoria AB — subagente instruido a acionar subagente; high)
     agent_invokes_slash: []                      # NOVO em v1.88.0 (Categoria AB — subagente instruido a resolver slash command; medium)
     agent_human_stop_without_contract: []        # NOVO em v1.101.0 (Categoria AB — portao humano mencionado no descritivo sem declarar de quem ele e; medium)
+    schema_null_without_fixture: []              # NOVO em v1.107.0 (Categoria AF — campo `| null` lido pelo motor sem fixture com literal nulo; BLOQUEIA o bump)
+    schema_form_without_fixture: []              # NOVO em v1.107.0 (Categoria AF — o schema descreve uma forma e o motor resolve outra, sem fixture das duas; high)
     canonical_topic_unregistered: []             # NOVO em v1.90.0 (Categoria AC — topico de schema fora da tabela-fonte; high)
     canonical_topic_without_finding: []          # NOVO em v1.90.0 (Categoria AC — topico registrado sem finding de consumo; medium)
     orphan_consumption_finding: []               # NOVO em v1.90.0 (Categoria AC — finding sem topico correspondente; medium)
@@ -713,6 +716,18 @@ Cada catalogo applicability-gated (`security-domains`, `data-vision-domains`, `c
 **Contraprova obrigatoria da categoria:** um doc cujo `related_lenses[]` **cobre** a linha inteira nao acusa nada. Sem ela, a verificacao passaria com um detector que acusasse todo doc.
 
 
+
+### Categoria AF — o fixture deriva do CODIGO, nao do SCHEMA (v1.107.0+)
+
+Audita `_core/SCHEMA_FIXTURE_INVARIANT.md`. Finding **`schema_null_without_fixture`** (**bloqueia o bump**).
+
+**A regra:** para todo campo declarado `| null` nos `schemas/` **que o motor le** — isto e, presente no vocabulario fechado de `parse_frontmatter`, de `parse_core_header`, ou nas sub-chaves conhecidas de `_list_of_maps` —, existe ao menos um fixture de self-test que lhe atribui um literal nulo (`null`, `~`, `none`, em qualquer caixa).
+
+**O recorte "que o motor le" e o que torna o lint executavel em vez de aspiracional.** O corpus declara **274 nomes de campo distintos** como `| null` (375 declaracoes em 51 arquivos); apenas **~28** cruzam com o vocabulario do motor. Cobrar fixture dos 274 seria ruido; cobrar dos ~28 e uma lista finita e verificavel.
+
+**Por que bloqueia.** Medido: o valor documentado quebrando o grafo produziu **8 de 8 arestas quebradas** num EdgeType recem-criado, e o defeito atravessou o self-test inteiro sem um unico vermelho — porque nenhum fixture usava o valor que o schema promete. Um campo cujo `null` quebra o motor **nao tem tipo `string | null`**: tem tipo `string`, e o schema esta mentindo. Deixar isso passar como aviso e deixar o schema mentir ate alguem medir em campo.
+
+**Sub-finding `schema_form_without_fixture`** (`high`, nao bloqueante): campo cujo schema descreve uma forma (*"a rodada"*, *"o identificador"*) que o motor resolve como outra (caminho de arquivo), sem fixture para as duas. Nao bloqueia porque a resolucao pode ser legitimamente de uma forma so — mas exige que o **nome do campo** concorde com o que o motor faz. *O nome do campo e a documentacao que o operador le primeiro.*
 
 ### Categoria AE — `_core/` legisla e `schemas/` nao sabe (v1.99.0+)
 
