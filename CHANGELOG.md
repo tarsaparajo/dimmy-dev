@@ -4,6 +4,35 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.109.0] - 2026-08-13
+
+**Cadeia Que Se Le — a capacidade lia uma forma, e o corpus tinha nove. E o gate de rollback falhava ABERTO.**
+
+Medido: **9 formas distintas** de rubrica de passos em 123 arquivos, e **nenhuma cobre um terco**. A unica que a capacidade lia por nome — `## Migration Steps` — existe em **29 de 123 (23,5%)**. A forma **oscilou 26 vezes** ao longo do corpus, inclusive com dois retornos completos ao ingles depois de blocos em portugues: **nao e "antigo contra novo"**, e deriva acumulada.
+
+E um leitor que procura rubrica e nao a encontra le **zero passos** — que e **indistinguivel de "esta migracao nao requer acao"**. E a assinatura exata do `EMPTY_EXTRACTION_INVARIANT`, aplicada ao proprio corpus de migracoes do plugin.
+
+### Added
+
+- **Leitor tolerante das 9 formas**, com ordem de reconhecimento declarada, que **declara qual encontrou** — e, quando nenhuma casa, emite **erro explicito** (`migration_steps_unreadable`, `high`) em vez de seguir em silencio.
+- **`migration_type: regenerative | transformational`** no schema, **obrigatorio**. Hoje **110 dos 123** arquivos nao declaram natureza alguma, e os 13 que declaram usam **tres grafias diferentes** dentro de parenteses num campo de texto livre — nenhuma maquina deriva dai a classificacao que o colapso de cadeia precisa fazer.
+- **Cadeias contiguas de migracoes regenerativas colapsam em UM gate e UM rebuild**, listando nominalmente as colapsadas. Medido: **11 de 12** migracoes de uma cadeia real prescrevem `/brain-map rebuild` e **nenhuma muta um `.md`** — e como o cache do plugin contem apenas a versao **alvo**, rodar "o rebuild da v1.95.0" executa **o rebuild da versao corrente**: os onze intermediarios sao, provadamente, **a mesma operacao**. Com 24 confirmacoes para uma cadeia inteiramente regenerativa, *o operador comeca a pular gates por habito — e o habito nao distingue a cadeia segura da perigosa*.
+  - **Fronteira com `--batch-noop` (v1.104.0):** aquele modo pergunta *"esta migracao se aplica a ESTE projeto?"* e depende de Detection Recipes, **ausentes em 76 dos 123** — o que o torna inutilizavel em qualquer cadeia que atravesse essa maioria. Este colapso pergunta outra coisa — *"o efeito e recomputado pelo alvo?"* —, que e propriedade **da migracao** e nao depende do projeto. Os dois compoem.
+- **Categoria G estendida** com quatro findings de severidade deliberadamente diferente: `migration_form_uncanonical` (**bloqueia**, so para migracao NOVA), `migration_form_legacy` (`info`), `migration_steps_unreadable` (`high`) e `migration_type_undeclared` (`medium`).
+
+### Fixed
+
+- **O gate de rollback falhava ABERTO.** O passo 3 manda *"ler frontmatter — verificar `rollback_supported: true`; se `false`, bloquear"*. Verificado por chave, nao so por delimitador: os **36 arquivos de v1.71.0 a v1.105.0 perderam o frontmatter**, e **zero** deles contem `rollback_supported` em lugar nenhum — os campos migraram para **negrito no corpo**, que e prosa. O gate nao falhava ruidosamente: ele **nao encontrava `false` e portanto nao bloqueava**. Agora o leitor aceita as duas grafias, **declara qual encontrou**, e **BLOQUEIA quando nenhuma responde** — um campo de seguranca ausente nao e "sim".
+- **A faixa ativa (v1.90.0+, 18 arquivos) foi normalizada**: frontmatter YAML restaurado com gramatica unica derivada do schema, e rubrica canonica `## Passos`. **18/18** em ambos. Os ~106 historicos **nao foram tocados** — bloquear retroativamente exigiria reescrever documentos que ninguem vai reler, trocando risco real por conformidade cosmetica. O corpus com frontmatter sobe de **70 para 88**.
+- **A working tree passa a ser verificada no passo 1**, antes de a cadeia ser apresentada — nao no gate 2 de cada migracao, que acontece **depois** de o operador ja ter aprovado tudo no gate 0. Medido: **553 arquivos nao commitados** descobertos **ja dentro da execucao**.
+- **O comando passa a ser `git status --porcelain -uall`.** `--porcelain` sozinho **colapsa diretorio novo numa linha**: a contagem ingenua devolvia **366** contra **553** reais — **subestimando em 34%**, e subestimando exatamente onde mais importa, que e a pasta inteira recem-criada. Antes desta versao, `--porcelain` e `-uall` tinham **zero ocorrencias no repositorio inteiro**.
+- **A violacao de fronteira no proprio `migrate-project`.** As linhas 298 e 323 instruiam *"**Post-action obrigatorio:** disparar `/brain-map rebuild`"* — imperativo de slash command endereçado ao subagente, dentro do fluxo dele. **O arquivo cita `AGENT_INVOCATION_BOUNDARY` na linha 31 e a contraria 270 linhas abaixo.** A pendencia e real; o que muda e o **destinatario**: o agente a devolve, o orquestrador a resolve. Passou batido na varredura dos 7 agentes que decidem (v1.101.0), que tratou o portao humano e nao o slash command.
+- **Skill e agente estavam em desacordo sobre onde a arvore e checada** (skill no passo 5.5 pos-gate; agente no 4.1 pre-deteccao). Reconciliados no passo 1.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 126 migracoes.
+
 ## [1.108.0] - 2026-08-13
 
 **Detector Que Compara Estrutura — o plugin provou os DOIS lados da mesma regra em versoes vizinhas, e a diferenca nao e sofisticacao.**

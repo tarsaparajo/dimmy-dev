@@ -105,11 +105,19 @@ Se `chain` esta vazia:
 > "Nenhuma migracao registrada entre {current_version} e {target_version}. Pode ser uma cadeia 'pulavel' (versoes patch sem afetar projetos materializados) — atualize `metadata.yaml#plugin_version` manualmente para {target_version} se desejar registrar a transicao sem mutar artefatos."
 e parar.
 
+### 2.5 Working tree ANTES de apresentar a cadeia (v1.109.0+)
+
+Rodar **`git status --porcelain -uall`** em `{repo-root}` **antes** de montar o plano da cadeia — nao no gate 2 de cada migracao, que acontece **depois** de o operador ja ter aprovado tudo no gate 0.
+
+**Medido:** **553 arquivos nao commitados** (322 modificados + 231 novos) descobertos **ja dentro da execucao**. E o numero ingenuo estava errado: `git status --porcelain` **colapsa diretorio novo numa linha** — a contagem sem `-uall` devolvia **366**, subestimando em **34%**, e subestimando exatamente onde mais importa: a pasta inteira recem-criada.
+
+Havendo mudancas nao commitadas, **bloquear antes de apresentar a cadeia**, com a contagem real e a lista dos diretorios novos.
+
 ### 3. Modo `--rollback`
 
 Se argumento e `--rollback v{X}-to-v{Y}`:
 1. Validar que `migrations/v{X}-to-v{Y}.md` existe. Se nao, bloquear.
-2. Ler frontmatter — verificar `rollback_supported: true`. Se `false`, bloquear:
+2. Ler `rollback_supported` **nas duas grafias**, nesta ordem (v1.109.0+): (a) frontmatter YAML; (b) a linha em negrito do corpo (`**Rollback supported:** ...`). **Declarar qual foi encontrada.** Se **nenhuma** responder, **BLOQUEAR** — um campo de seguranca ausente nao e "sim". Medido: **36 dos 123** arquivos perderam o frontmatter, e o gate nao falhava ruidosamente: ele nao encontrava `rollback_supported: false` e **portanto nao bloqueava**. Falha ABERTA. Se `false`, bloquear:
    > "Migracao v{X}-to-v{Y} nao suporta rollback automatizado. Para reverter, restaure de backup git: `git checkout <commit-anterior> -- {slug}-brain/`."
 3. Verificar que `metadata.yaml#last_successful_migration.to_version == {Y}`. Se diferente, avisar:
    > "AVISO: ultima migracao registrada e {ultima_to}, nao {Y}. Rollback de migracao nao-mais-recente pode deixar projeto em estado inconsistente. Prosseguir mesmo assim? (s/N)"

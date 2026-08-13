@@ -86,6 +86,27 @@ to_version: "1.3.0"
 created_at: "{ISO-8601}"
 created_by: self-improve
 semver_bump: minor
+migration_type: regenerative | transformational   # v1.109.0+ — OBRIGATORIO
+                                         #   regenerative:    o efeito e RECOMPUTADO pelo alvo
+                                         #                    (a projecao do grafo e 100% derivada
+                                         #                    dos `.md`), entao rodar a migracao
+                                         #                    "na versao N" executa, de fato, o
+                                         #                    codigo da versao ALVO — sao a mesma
+                                         #                    operacao.
+                                         #   transformational: o efeito PRECISA daquela versao
+                                         #                    (transformacao de dados versionada).
+#
+# Por que o campo, e nao a prosa: hoje **110 dos 123** arquivos nao declaram
+# natureza alguma, e os 13 que declaram usam **tres grafias diferentes** dentro
+# de parenteses num campo de texto livre (`**Tipo:** minor (REGENERATIVA — ...)`).
+# Nenhuma maquina deriva dai a classificacao que o colapso de cadeia precisa.
+#
+# LEITOR: `/migrate-project` — cadeias CONTIGUAS de `regenerative` colapsam em
+#   UM gate e UM rebuild, listando nominalmente as colapsadas. Medido: 11 de 12
+#   migracoes de uma cadeia real prescreviam rebuild e nenhuma mutava um `.md`;
+#   24 confirmacoes para uma cadeia inteiramente regenerativa treinam o operador
+#   a pular gates por habito — e o habito nao distingue a cadeia segura da
+#   perigosa. Toda `transformational` mantem o gate duplo.
 auto_applicable: false                   # se true, /migrate-project executa sem human-gate (raro)
 rollback_supported: true
 estimated_complexity: moderate           # trivial | moderate | complex
@@ -112,7 +133,7 @@ backup_strategy: git_commit              # git_commit | snapshot | none
        if_absent: needs_migration
    ```
    Detection recipe deve ser idempotente (rodar duas vezes nao quebra) e read-only.
-3. **`## Migration Steps`** — passos ordenados, cada um com:
+3. **`## Passos`** (forma CANONICA a partir da v1.109.0; `## Migration Steps` e as demais 8 formas historicas continuam LEGIVEIS pelo leitor tolerante) — passos ordenados, cada um com:
    - `step: N`
    - `action: <descricao curta>`
    - `target: <path ou padrao>`

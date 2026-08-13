@@ -122,7 +122,7 @@ Se `--dry-run`: pular para o ciclo de etapa 4 mas sem aplicar mutacoes (so repor
 
 - Validar `prerequisites.plugin_version` (versao minima).
 - Validar `prerequisites.active_track_required` se declarado.
-- Se backup_strategy == `git_commit`: rodar `git status` em `{slug}-brain/`. Se uncommitted changes: abortar com mensagem "Commite ou stash as mudancas em `{slug}-brain/` antes de prosseguir."
+- **A working tree JA foi verificada pelo orquestrador no passo 1** (v1.109.0+), antes de a cadeia ser apresentada. Aqui o agente apenas **reporta** se o estado mudou desde entao — a verificacao que BLOQUEIA acontece antes da aprovacao, nao depois dela.
 
 #### 4.2 Rodar Detection Recipe (read-only)
 
@@ -174,7 +174,7 @@ Se `s`: prosseguir.
 
 #### 4.5 Executar steps em ordem
 
-Para cada `step` na ordem declarada em `Migration Steps`:
+Para cada `step` na ordem declarada na **rubrica de passos** (ver o leitor tolerante abaixo):
 
 5.1. Aplicar `action` no `target` (Edit cirurgico em `metadata.yaml`, Write/Edit em `_graph/`, etc).
 5.2. Se step.idempotent: false e step ja aparenta estar aplicado: abortar com mensagem para evitar duplicacao.
@@ -295,7 +295,7 @@ Quando uma migracao tem Step com `action: deletar arquivo ou sub-pasta`:
 1. **Validar Step 1 (backup) concluido** antes de prosseguir. Se `.archive/v{from}-pre-v{to}/` ausente, abortar com mensagem orientando rodar Step 1 primeiro.
 2. **Listar conteudo a ser deletado** (arquivo + sub-pasta fragmentada se existir) e apresentar ao operador como **human-gate enfatico** — diferente de bump simples. Operador deve confirmar que entendeu o impacto semantico (nao apenas mecanico).
 3. **Executar deletion via `rm` (arquivo) ou `rm -r` (pasta)** com confirmacao final. **Nao usar Edit/Write** — operacao destrutiva exige Bash explicito.
-4. **Post-action obrigatorio:** disparar `/brain-map rebuild` para limpar edges/nodes do grafo materializado que referenciavam o artefato deletado. Sem rebuild, o grafo fica com edges quebrados.
+4. **Post-action do ORQUESTRADOR** (v1.109.0+): este agente **devolve** a pendencia `/brain-map rebuild` no resultado; quem a resolve e o laco principal. Sem o rebuild, o grafo fica com edges apontando para o artefato deletado — a pendencia e real, e o que muda e o **destinatario**. Ver `_core/AGENT_INVOCATION_BOUNDARY.md`.
 5. **Idempotencia:** se o arquivo ja foi deletado em execucao anterior, pular Step com aviso `already_deleted` — nao falhar.
 
 ### Steps de rename multi-fase (ex.: Step 3 da v1.7.0 — branches numeradas)
@@ -320,7 +320,7 @@ Quando uma migracao tem trigger `branch_folder_numbering` (ou equivalente que re
 
 3. **Persistencia do `index` em metadata** acontece **antes** dos renames de filesystem. Se rename falhar, o `index` em metadata e revertido junto.
 
-4. **Post-action obrigatorio:** `/brain-map rebuild --auto-fix` para atualizar `_graph/edges.yaml` e `_graph/index.yaml` com novos paths. Auto-fix deteta renames mecanicos e converge.
+4. **Post-action do ORQUESTRADOR** (v1.109.0+): este agente **devolve** a pendencia `/brain-map rebuild --auto-fix`; quem a resolve e o laco principal. Auto-fix detecta renames mecanicos e converge. Ver `_core/AGENT_INVOCATION_BOUNDARY.md`.
 
 ### Steps de inserir campo em registros existentes
 
@@ -343,6 +343,63 @@ O contrato de duas etapas existe para proteger o operador de uma **mutacao** que
 3. **Gate duplo preservado, migracao a migracao, para tudo que muta** — e obrigatoriamente para `auto_applicable: false`.
 
 > **O modo nao afrouxa o portao; ele o torna executavel.** As confirmacoes que ele elimina sao exatamente as que nao carregavam decisao — e uma decisao repetida 38 vezes nao e 38 decisoes.
+
+## Leitor tolerante da rubrica de passos (v1.109.0+)
+
+**Medido no corpus:** **9 formas distintas** de rubrica em 123 arquivos, e **nenhuma cobre um terco**. A forma que este agente lia por nome — `## Migration Steps` — existe em **29 de 123 (23,5%)**. A forma **oscilou 26 vezes** ao longo do corpus, inclusive com dois retornos completos ao ingles depois de blocos em portugues: **nao e "antigo contra novo"**.
+
+E o modo de falha e o pior possivel: um leitor que procura uma rubrica e nao a encontra le **zero passos** — que e **indistinguivel de "esta migracao nao requer acao"**. E a assinatura exata do `_core/EMPTY_EXTRACTION_INVARIANT.md`, aplicada ao proprio corpus de migracoes do plugin.
+
+**A ordem de reconhecimento** (a primeira que casar vence):
+
+| # | Rubrica | Passos em |
+|---|---|---|
+| 1 | `## Passos` (forma **canonica** a partir da v1.109.0) | lista numerada |
+| 2 | `## Migration Steps` / `## Steps da Migration` / `## Steps da migration` | `### Step N` |
+| 3 | `## Passos da migracao` / `## Passos da migração` / `## Passos de migracao` | lista numerada |
+| 4 | `## Etapas da migracao` | `### Etapa N` |
+| 5 | `## Acoes da migration` | `### Passo N` |
+| 6 | `## Steps` | lista numerada |
+| 7 | qualquer `## ` cujo texto comece por `Passos` | lista numerada |
+
+**Declare qual forma foi encontrada** no relatorio da migracao — e **nunca** siga em silencio. Quando **nenhuma** casa, isto e **erro explicito**, nao "sem passos":
+
+> `migration_steps_unreadable: a migracao v{X}-to-v{Y} nao expoe passos em nenhuma das formas reconhecidas. Isto NAO significa "nao requer acao" — significa que o documento nao pode ser executado por leitor mecanico. Abra-o e execute a mao, ou normalize a rubrica.`
+
+## Frontmatter: o gate de rollback falhava ABERTO (v1.109.0+)
+
+**Medido:** dos 123 arquivos, **70 tem frontmatter YAML** — e os **36 da faixa v1.71.0 a v1.105.0 o PERDERAM**. Verificado por chave, nao so por delimitador: **zero** desses 36 contem `auto_applicable`, `rollback_supported` ou `affects_materialized_projects` em lugar nenhum. Os campos migraram para **negrito no corpo**, que e prosa.
+
+O passo 3 do `--rollback` manda *"ler frontmatter — verificar `rollback_supported: true`. Se `false`, bloquear."* Um parser de frontmatter devolve **vazio** nesses 36. E o gate **nao falha ruidosamente**: ele nao encontra `rollback_supported: false` e portanto **nao bloqueia**. **Falha aberta** — a pior direcao para um gate de seguranca.
+
+**O leitor passa a aceitar as duas grafias**, nesta ordem: (1) frontmatter YAML; (2) as linhas em negrito do corpo (`**Rollback supported:** ...`). E, como acima, **declara qual encontrou**. Quando **nenhuma** das duas responde, o gate **BLOQUEIA** — porque um campo de seguranca ausente nao e "sim".
+
+## Cadeias regenerativas colapsam (v1.109.0+)
+
+**Medido:** onze das doze migracoes de uma cadeia real prescrevem `/brain-map rebuild` como passo obrigatorio, e **nenhuma delas muta um `.md`**. Como o cache do plugin contem apenas a versao **alvo**, rodar "o rebuild da v1.95.0" executa **o rebuild da versao corrente** — os onze rebuilds intermediarios operam sobre **entrada identica com o mesmo codigo**. Sao, provadamente, **a mesma operacao**.
+
+Com 12 migracoes x 2 human-gates = **24 confirmacoes** para uma cadeia inteiramente regenerativa, o custo de cerimonia e alto o bastante para o operador **comecar a pular gates por habito** — e o habito nao distingue a cadeia segura da perigosa.
+
+**O protocolo passa a distinguir duas coisas que nao sao a mesma:**
+
+- **regenerativa** — o efeito e **recomputado pelo alvo** (a projecao do grafo e derivada 100% dos `.md`);
+- **transformacional** — o efeito **precisa daquela versao** (transformacao de dados versionada).
+
+**A regra:** cadeias **contiguas** de migracoes `migration_type: regenerative` colapsam em **um gate e um rebuild**, e o gate **lista nominalmente** quais foram colapsadas. Toda `transformational` mantem o gate duplo, migracao a migracao.
+
+> **Isto nao afrouxa o portao — ele o torna executavel.** As confirmacoes eliminadas sao exatamente as que **nao carregavam decisao**: uma decisao repetida onze vezes nao e onze decisoes.
+
+**Fronteira com `--batch-noop` (v1.104.0):** aquele modo pergunta *"esta migracao se aplica a ESTE projeto?"* e depende de **Detection Recipes**, ausentes em **76 dos 123** arquivos — o que o torna inutilizavel em qualquer cadeia que atravesse essa maioria. Este colapso pergunta outra coisa: *"o efeito desta migracao e recomputado pelo alvo?"* — que e uma propriedade **da migracao**, declarada nela, e nao depende do projeto. Os dois compoem: primeiro colapsa-se o regenerativo, depois tria-se o restante por deteccao.
+
+## Working tree: verificar no passo 1, com `-uall` (v1.109.0+)
+
+A verificacao acontecia no **human-gate 2 de cada migracao** — ou seja, **depois** de o operador ja ter aprovado a cadeia inteira no gate 0. Medido em campo: **553 arquivos nao commitados** (322 modificados + 231 novos), cobrindo uma pipeline inteira de modelagem. A descoberta chegava **ja dentro da execucao**.
+
+**E o numero inicial estava errado por uma razao que vale registrar:** `git status --porcelain` **colapsa diretorio novo numa linha**. A contagem ingenua devolvia **366**; com `-uall`, **553**. Um gate que reporta o tamanho do backup usando a forma colapsada **subestima em 34%** — e subestima exatamente onde mais importa, que e a pasta inteira recem-criada.
+
+- A verificacao roda no **passo 1**, **antes** de a cadeia ser apresentada.
+- O comando e `git status --porcelain -uall`.
+- O relatorio traz a contagem real e a lista dos diretorios novos, que sao o que a forma colapsada esconde.
 
 ## Cuidados
 

@@ -689,6 +689,10 @@ plugin_structural_audit:
     agent_invokes_slash: []                      # NOVO em v1.88.0 (Categoria AB — subagente instruido a resolver slash command; medium)
     agent_human_stop_without_contract: []        # NOVO em v1.101.0 (Categoria AB — portao humano mencionado no descritivo sem declarar de quem ele e; medium)
     schema_null_without_fixture: []              # NOVO em v1.107.0 (Categoria AF — campo `| null` lido pelo motor sem fixture com literal nulo; BLOQUEIA o bump)
+    migration_form_uncanonical: []               # NOVO em v1.109.0 (Categoria G — migracao NOVA fora da forma canonica; BLOQUEIA o bump)
+    migration_form_legacy: []                    # NOVO em v1.109.0 (Categoria G — migracao historica fora da forma; info, com contagem por forma)
+    migration_steps_unreadable: []               # NOVO em v1.109.0 (Categoria G — nenhuma das 9 rubricas casa; high — zero passos e indistinguivel de 'nao requer acao')
+    migration_type_undeclared: []                # NOVO em v1.109.0 (Categoria G — sem `migration_type`; medium)
     schema_form_without_fixture: []              # NOVO em v1.107.0 (Categoria AF — o schema descreve uma forma e o motor resolve outra, sem fixture das duas; high)
     canonical_topic_unregistered: []             # NOVO em v1.90.0 (Categoria AC — topico de schema fora da tabela-fonte; high)
     canonical_topic_without_finding: []          # NOVO em v1.90.0 (Categoria AC — topico registrado sem finding de consumo; medium)
@@ -716,6 +720,24 @@ Cada catalogo applicability-gated (`security-domains`, `data-vision-domains`, `c
 **Contraprova obrigatoria da categoria:** um doc cujo `related_lenses[]` **cobre** a linha inteira nao acusa nada. Sem ela, a verificacao passaria com um detector que acusasse todo doc.
 
 
+
+### Categoria G estendida — a forma do documento de migracao (v1.109.0+)
+
+Tres findings novos, com severidades deliberadamente diferentes:
+
+| Finding | Severidade | Regra |
+|---|---|---|
+| `migration_form_uncanonical` | **BLOQUEIA o bump** | migracao **NOVA** (a que esta sendo criada nesta release) sem `## Passos` e sem frontmatter YAML |
+| `migration_form_legacy` | `info` | migracao **historica** fora da forma canonica — reportada com a contagem por forma, nunca bloqueante |
+| `migration_steps_unreadable` | `high` | migracao cuja rubrica de passos **nenhuma** das 9 formas reconhecidas casa |
+
+**Por que so a NOVA bloqueia.** O corpus tem **9 formas distintas em 123 arquivos**, e a forma **oscilou 26 vezes** ao longo da historia — inclusive com dois retornos completos ao ingles depois de blocos em portugues. **Nao e "antigo contra novo"**: e deriva acumulada. Bloquear retroativamente exigiria reescrever ~106 documentos historicos que ninguem vai reler, trocando risco real por conformidade cosmetica. Bloquear a **proxima** custa uma linha e impede que a deriva volte a crescer.
+
+**Por que `migration_steps_unreadable` e `high` e nao `info`.** Um leitor mecanico que nao encontra rubrica le **zero passos** — que e **indistinguivel de "esta migracao nao requer acao"**. E a assinatura exata do `_core/EMPTY_EXTRACTION_INVARIANT.md`, aplicada ao proprio corpus de migracoes do plugin: a forma mais perigosa de vazio e a que se parece com conformidade.
+
+**Medido antes da correcao:** `## Migration Steps` — a unica rubrica que a capacidade lia por nome — existia em **29 de 123 (23,5%)**; e **36 arquivos** (v1.71.0 a v1.105.0) haviam **perdido o frontmatter**, com **zero** deles contendo `rollback_supported` em lugar nenhum. O gate de rollback nao falhava ruidosamente: ele **nao encontrava `false` e portanto nao bloqueava**. Falha **aberta**.
+
+**Sub-finding `migration_type_undeclared`** (`medium`): migracao sem `migration_type: regenerative | transformational`. Sem ele, o colapso de cadeias contiguas regenerativas nao pode ser derivado por maquina — hoje **110 dos 123** nao declaram natureza alguma, e os 13 que declaram usam **tres grafias diferentes** dentro de parenteses num campo de texto livre.
 
 ### Categoria AF — o fixture deriva do CODIGO, nao do SCHEMA (v1.107.0+)
 
