@@ -102,6 +102,36 @@ manual_edges: []
 ### Riscos Residuais
 <!-- Riscos que permanecem -->
 
+<!-- v1.98.0+ — ESTRUTURADO. A tabela em prosa tinha coluna para "se falhar" e
+     NENHUMA para "eu medi". O ADR fecha `status: accepted`, a medicao chega
+     depois, e nao tinha casa: medido, QUATRO pre-condicoes declaradas como
+     risco residual atravessaram DOIS MESES com ZERO medicoes ate alguem pedir —
+     e as quatro eram consulta a documentacao de fornecedor, nenhuma exigindo
+     uma linha de codigo. Uma delas governava diferenca de custo de quase 10x no
+     item mais caro da operacao. A alternativa foi INVENTAR uma secao ad-hoc,
+     que cada projeto reinventaria de um jeito diferente — tornando a
+     informacao nao consultavel por nenhum mecanismo. -->
+
+```yaml
+residual_risks:
+  - id: "RR-1"
+    premise: string                # a afirmacao sobre o mundo que a decisao pressupoe
+    load_bearing_for: string       # O QUE cai junto se ela for falsa
+    if_fails: string               # o que fazer entao (o ADR ja escrevia isto)
+    verification_state: unverified # verified | refuted | partial | unverified
+                                   #   default `unverified` — e o estado honesto
+                                   #   de uma premissa que ninguem leu de volta
+    verified_at: null              # ISO-8601 (helper canonico)
+    verified_by: null              # comando, documento ou pessoa
+    finding: null                  # o achado aberto quando `refuted`
+```
+
+> **`verification_state: refuted` NAO e falha da verificacao — e o ADR cumprindo a funcao.** Uma das quatro medicoes de campo **refutou** a premissa, e o ADR **ja dizia o que fazer**; nao havia passo que lesse um risco refutado, nem detector, nem aresta. A refutacao derrubava a premissa de um achado `high` a jusante — que continuaria vivo, apoiado num pressuposto **sabidamente falso**, se ninguem tivesse escrito a conexao a mao.
+>
+> **`residual_risk_refuted` (`high`)** cobre exatamente isso: risco com `verification_state: refuted` e sem finding aberto que carregue a consequencia. A assimetria que ele fecha: *o plugin tem detector para achado nao absorvido, para consumo canonico ausente, para drift de DAG, para canonizacao parcial e para conjunto coeso malformado — e nenhum para a premissa que o proprio ADR declarou que precisaria ser conferida.*
+>
+> **Consumidor natural:** `/readiness launch` lista os `unverified` como **dimensao propria** — *um risco que ninguem leu de volta e uma premissa disfarcada de ressalva, e o gate de go-live e o ultimo lugar onde ainda da para le-la.*
+
 ## Dependencias
 
 <!-- ADRs que esta decisao depende ou afeta -->

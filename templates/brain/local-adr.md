@@ -115,6 +115,12 @@ manual_edges: []
 ### Negativas (trade-offs aceitos)
 <!-- Consequencias negativas aceitas conscientemente no escopo -->
 
+## Riscos Residuais (v1.98.0+)
+
+Mesma estrutura do ADR global (`templates/brain/adr.md`): `residual_risks[]` com `premise`, `load_bearing_for`, `if_fails` e **`verification_state`** (`verified | refuted | partial | unverified`, default `unverified`).
+
+A tabela em prosa tinha coluna para *"se falhar"* e nenhuma para *"eu medi"* — e o ADR congela enquanto a medicao chega depois. Medido: quatro pre-condicoes load-bearing, **dois meses, zero medicoes**, uma delas governando diferenca de custo de quase **10x**.
+
 ## Verificacao da afirmacao (v1.92.0+)
 
 {Qual afirmacao sobre o sistema este ADR faz, e como confirma-la ou refuta-la. Se `verification_command` e `null`, dizer POR QUE a afirmacao nao e mecanicamente conferivel — juizo de design e trade-off aceito sao razoes legitimas; "ninguem pensou em como" nao e.}

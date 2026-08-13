@@ -343,6 +343,33 @@ Medido: **14 devolucoes declaradas, 11 materializadas, 3 perdidas** — exatamen
 
 A justificativa e a mesma que a v1.77.0 escreveu para a secao: *"devolver ao artefato e devolver a uma secao dele sao DUAS devolucoes distintas"*. O caso mais frequente — **dois findings, um alvo** — nao tinha sido resolvido, e um relatorio tipico emite 3-5 findings com a lente competente sendo frequentemente a mesma. Aconteceu em **3 de 6 revisoes**.
 
+
+## `closes_findings[]` — o artefato declara o que ele fechou (v1.98.0+)
+
+**Nenhum artefato do plugin podia dizer "eu fechei aquilo".** A relacao existia numa direcao so: `revisao --finding_returned_to--> artefato competente` (v1.76.0). O caminho de volta — *quem resolveu isto?* — nao tinha campo, nao tinha aresta, e nao tinha como ser respondido sem ler prosa.
+
+Medido: as **tres unicas provas de fechamento** de um projeto inteiro eram **linhas em prosa escritas a mao**, por habito, no meio do texto de tres ADRs. *Essas tres linhas eram o mecanismo inteiro — nada no plugin as exigia, validava ou sabia ler.* O custo de nao ter: **19% de falso-aberto** no inventario e uma sessao de auditoria manual para seis itens.
+
+```yaml
+closes_findings:                 # em QUALQUER artefato produtor (ADR, lente, spec)
+  - review: "reviews/wave-5/_review.md"   # o relatorio que emitiu o achado
+    finding_ref: "finding-001"            # qual achado
+    action_ref: "action-2 | null"         # qual ACAO daquele achado (v1.98.0 — o
+                                          #   estado vive na acao; um achado com
+                                          #   tres acoes pode fechar em tres atos)
+    rationale: string                     # POR QUE este artefato o fecha
+```
+
+**Tres coisas passam a ser mecanicas, e as tres eram impossiveis:**
+
+1. **A reconciliacao vira uma JUNCAO** em vez de uma busca textual. Isso importa porque a busca textual **nao funciona**: um gap **reafirmado** usa as mesmas palavras de um gap **fechado** — os dois falam da mesma coisa. Medido, a heuristica por vocabulario devolveu **6 fechamentos** e a verificacao nominal devolveu **3**: **33% de falso positivo, na direcao OTIMISTA**. O caso limpo: a busca acertou uma linha que era **a tabela de gaps da propria lente reafirmando o problema**, e o classificador leu como resolucao. *Um detector que sub-reporta divida e pior que nenhum, porque produz confianca.*
+2. **`finding_unabsorbed` ganha a evidencia** que hoje nao tem.
+3. **O grafo ganha a aresta reversa `finding_closed_by`**, tornando *"o que fechou isto?"* respondivel sem ler prosa.
+
+> **Enquanto o campo nao for universal, um detector construido antes dele DEVE exigir a citacao NOMINAL** (`finding-001`) e **nunca** a coincidencia de vocabulario — e reportar *"candidato, verificar a mao"* em vez de *"fechado"*.
+
+**E a assimetria que isto corrige e a mesma que a v1.76.0 corrigiu um nivel antes**, reaparecendo um degrau adiante: la, o achado nao tinha como chegar ao artefato competente; aqui, o artefato competente nao tinha como responder.
+
 ## Compatibilidade com Schemas Existentes
 
 Este schema **nao substitui** os blocos `sources[]`/`consumers[]` em lens-output-schema.md nem `anchor_refs[]` em slice-spec-schema.md/delivery-cut-schema.md. Eles continuam sendo a fonte primaria.

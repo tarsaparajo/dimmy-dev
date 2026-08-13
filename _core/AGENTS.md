@@ -26,6 +26,7 @@ Projetos materializados consomem `_core/` em runtime via leitura direta pelos ag
 |---|---|---|
 | `ACTIVE_TRACK_RESOLUTION.md` | `canonical_protocol` | Todos os agentes write-enabled |
 | `ANCHOR_RESOLUTION_PROTOCOL.md` | `canonical_protocol` | `brain-map`, spec-reviewer, wave-reviewer |
+| `EMPTY_EXTRACTION_INVARIANT.md` | `canonical_protocol` | **(v1.98.0+)** todo detector, filtro, varredura e contagem — do motor, dos agentes e das skills. "Toda extracao cujo resultado vazio e semanticamente valido DEVE ter um total declarado INDEPENDENTEMENTE contra o qual conferir": sem o segundo numero, o detector nao distingue "nada a reportar" de "eu quebrei", e a segunda hipotese e sempre a mais provavel. Promove a instrucao local do passo 8.5 do `/dag` (v1.78.0) a regra do plugin. |
 | `AGENT_INVOCATION_BOUNDARY.md` | `canonical_protocol` | **(v1.88.0+)** toda skill que aciona agente; todo agente com fluxo declarado; `self-improve`; `plugin-coherence-check` — o que um SUBAGENTE nao pode fazer (suspender para humano, invocar outro subagente, resolver slash command) e onde cada instrucao vive. Contrato de duas invocacoes para portao humano. |
 | `BRAIN_ROOT_RESOLUTION.md` | `canonical_protocol` | Todos os agentes |
 | `BRANCH_FOLDER_NAMING.md` | `canonical_protocol` | `evolving-router`, agentes write-enabled em branch |

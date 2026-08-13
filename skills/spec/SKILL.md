@@ -22,6 +22,28 @@ As ancoras `covers` resolvem por **slug de heading** quando a spec nao declara i
 
 **Antes de encerrar**, para cada `id` que a spec declara (BDD, invariante, SLO, criterio de aceitacao, item de DoD), verificar que o slug canonico **existe** — como heading emitido **ou** como id de bloco no frontmatter, que o motor indexa desde a v1.93.0/v1.97.0. Faltando, **nomear a forma exata que falta** (`### Scenario F23-BDD-3` produz `#scenario-f23-bdd-3`), nunca so "a ancora nao resolve".
 
+## Achados devolvidos: entrada e fechamento (v1.98.0+)
+
+O canal de devolucao (v1.76.0) foi desenhado **com o remetente e o vigia, e sem o destinatario**. Quem escreve `finding_state` e o revisor que **acabou de descobrir** o achado — e ele, por definicao, so pode escrever `aberto`. Quem **resolve** e uma onda posterior, um gate ou o SDD: invocacao diferente, agente diferente, **sem instrucao de voltar**. O enum tinha tres valores e **um unico alcancavel**.
+
+Medido: **6 de 32** achados marcados `aberto` ja haviam sido fechados por trabalho posterior — **4 deles `high`**. E isso nao e acaso: *o trabalho posterior prioriza `high`, entao a classe com maior probabilidade de estar falsamente aberta e exatamente a que mais pesa em qualquer gate*. **O vies do erro e sempre na direcao que TRAVA a entrega.**
+
+### Passo de ABERTURA (entrada obrigatoria)
+
+Antes de comecar, consultar as arestas `finding_returned_to` cujos alvos estao no escopo desta execucao e **apresenta-las como entrada**. O snapshot as entrega — nao varrer.
+
+O cross-check e obrigatorio (`_core/EMPTY_EXTRACTION_INVARIANT.md`): reportar **quantas devolucoes existem no escopo** ao lado de **quantas casaram o filtro**. Zero casadas com N existentes e **erro de leitura**, nunca ausencia de divida.
+
+### Passo de FECHAMENTO (tres saidas, obrigatorio escolher uma)
+
+Ao terminar, para **cada acao** de cada achado apresentado na abertura, declarar:
+
+- **`absorvido`** — com o artefato/secao que a absorveu (`closes_findings[]` no proprio artefato produtor);
+- **`recusado`** — com racional registrado (sem ele o motor **normaliza para `aberto`**: recusa sem racional e omissao com aparencia de decisao);
+- **`aberto`** — **com a razao de nao ter dado**. Esta terceira saida e a que impede o passo de virar teatro: nao dar conta e legitimo; **nao dizer nada nao e**.
+
+**O estado e da ACAO, nao do achado.** Um achado com tres acoes tem tres donos, e `finding_state` e **derivado**: `absorvido` quando todas fecham, `parcial` quando algumas, `aberto` quando nenhuma.
+
 ## Instrucoes
 
 1. Resolver o contexto do projeto lendo `metadata.yaml`.

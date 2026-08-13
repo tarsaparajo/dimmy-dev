@@ -55,7 +55,7 @@ manual_edges: []
 findings_returned:
   - to: string                  # artefato-alvo; `path.md#secao` e devolucao DISTINTA de `path.md`
     finding_ref: string
-    finding_state: aberto | absorvido | recusado
+    finding_state: aberto | parcial | absorvido | recusado  # v1.98.0+ — DERIVADO das action_state[]
     refusal_rationale: string | null   # OBRIGATORIO quando `recusado` — sem ele o motor
                                 #   NORMALIZA para `aberto` (recusa sem racional e omissao
                                 #   com aparencia de decisao)

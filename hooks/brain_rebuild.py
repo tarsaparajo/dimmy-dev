@@ -49,7 +49,7 @@ import sys
 # (nao mais carimbados com a track ativa), node_id de artefato de branch
 # sufixado com `@{branch_slug}`, `canonical_divergences_index` EMITIDO e extras
 # do namespace `core:` projetados no `node_index`.
-SCHEMA_VERSION = "1.11"
+SCHEMA_VERSION = "1.12"
 GENERATOR = "brain-map"
 CANON_DESC_MAX = 120            # canonical_description ≤ 120 chars (passo 4.6)
 MAX_PREVIOUS_PATHS = 5          # previous_paths[] FIFO (passo 4.5)
@@ -93,6 +93,11 @@ EDGE_TYPES = frozenset({
     # recusado) — sem reverso natural (o alvo nao guarda back-link do
     # achado; quem cobra e o reviewer da onda seguinte).
     "finding_returned_to",
+    # v1.98.0 — o caminho de VOLTA. O artefato produtor (ADR, lente, spec)
+    # declara QUAL achado ele fechou. Sem ele, a unica prova de fechamento e
+    # prosa escrita a mao — medido, TRES linhas em tres ADRs eram o mecanismo
+    # inteiro de um projeto, e nada no plugin as exigia, validava ou sabia ler.
+    "finding_closed_by",
 })
 
 # anchor_refs.{family} -> EdgeType (ANCHOR_RESOLUTION_PROTOCOL §1.3)
@@ -234,7 +239,8 @@ CREATE TABLE IF NOT EXISTS edges (
     'adr_ref','component_ref','event_ref','nfr_ref','privacy_ref','threat_ref',
     'invariant_ref','slo_ref','depends_on','invalidates','supersedes','covers',
     'tested_by','derived_from','sibling_of','empirical_anchor',
-    'empirical_anchor_reverse','consults_canonical','finding_returned_to'
+    'empirical_anchor_reverse','consults_canonical','finding_returned_to',
+    'finding_closed_by'
   )),
   CHECK (status IN ('valid','broken','stale')),
   CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found','target_is_directory')),
@@ -821,7 +827,12 @@ def _list_of_maps(fm_text, key):
              # sub-chave ausente daqui e descartada em silencio. Todo campo novo
              # de item de lista precisa ser registrado aqui na MESMA release que
              # o cria, ou ele nao existe para o motor.
-             "finding_ref", "finding_state", "refusal_rationale", "emitted_at")
+             "finding_ref", "finding_state", "refusal_rationale", "emitted_at",
+             # v1.98.0 — o caminho de VOLTA (`closes_findings[]`) e o estado
+             # POR ACAO. `review` e o alvo (o relatorio que emitiu o achado);
+             # `action_ref` diz QUAL acao daquele achado fechou, porque um
+             # achado com tres acoes pode fechar em tres atos diferentes.
+             "review", "action_ref", "action_state", "closed_by")
     for line in block:
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
@@ -1080,6 +1091,8 @@ def parse_frontmatter(fm_text):
         # v1.97.0 — o campo que o `stack-gate-schema` promete converter em
         # `depends_on` desde a v1.26.0, e que o motor nunca leu.
         "architecture_adr_ref": _top_scalar(fm_text, "architecture_adr_ref"),
+        # v1.98.0 — o caminho de VOLTA do canal de achados.
+        "closes_findings": _list_of_maps(fm_text, "closes_findings"),
         # v1.91.0 — eixo de crescimento sob o teto do P19. `growth: append_only`
         # marca o substrato que so acumula (o log de iteracoes e seus pares);
         # `iteration_log_path` diz se o apendice ja foi externalizado. Ambos
@@ -1619,6 +1632,42 @@ def edges_from_manual(rel_path, fm, warnings=None):
         out.append(_mk_edge(rel_path, target, etype, None, sec_to,
                              "manual", rel_path,
                              raw=item.get("rationale")))
+    return out
+
+
+def edges_from_closes_findings(rel_path, fm):
+    """`closes_findings[]` -> `finding_closed_by` (v1.98.0).
+
+    O caminho de volta do canal de achados. Ate a v1.97.0 a relacao existia numa
+    direcao so — a revisao apontava para o artefato competente — e **nenhum
+    artefato podia declarar que fechou alguma coisa**.
+
+    Medido: as tres unicas provas de fechamento de um projeto inteiro eram
+    linhas em PROSA, escritas a mao por habito, no meio do texto de tres ADRs.
+    Essas tres linhas eram o mecanismo inteiro: nada no plugin as exigia,
+    validava ou sabia ler.
+
+    Com a aresta, a reconciliacao vira uma juncao. Sem ela, sobra busca textual
+    — e busca textual **nao funciona aqui**, porque um gap REAFIRMADO usa as
+    mesmas palavras de um gap FECHADO: medido, a heuristica por vocabulario deu
+    6 fechamentos contra 3 reais (**33% de falso positivo, na direcao
+    OTIMISTA**), e o caso limpo foi ler a tabela de gaps da propria lente
+    REAFIRMANDO o problema como se fosse a resolucao.
+    """
+    out = []
+    for item in fm.get("closes_findings") or []:
+        alvo = item.get("review") or item.get("to")
+        if not alvo:
+            continue
+        edge = _mk_edge(rel_path, alvo, "finding_closed_by", None, None,
+                        "frontmatter", rel_path,
+                        raw=item.get("rationale"))
+        edge["_finding_meta"] = {
+            "finding_ref": item.get("finding_ref"),
+            "finding_state": "absorvido",
+            "refusal_rationale": None,
+        }
+        out.append(edge)
     return out
 
 
@@ -3359,13 +3408,25 @@ def dedup_edges(candidates):
     v1.77.0 — `target_section` entra na chave, espelhando `compute_edge_id`.
     Sem ele, duas ancoras da mesma origem para SECOES DIFERENTES do mesmo
     destino colidiam e uma era descartada em silencio (§6 do
-    ANCHOR_RESOLUTION_PROTOCOL exige dois edges)."""
+    ANCHOR_RESOLUTION_PROTOCOL exige dois edges).
+
+    v1.98.0 — `finding_ref` entra pela MESMA razao, um degrau adiante: duas
+    devolucoes distintas ao mesmo alvo sao duas devolucoes, e colapsa-las
+    misturava os estados delas."""
     best = {}
     for e in candidates:
         key = (e.get("from_node_id") or e["from"],
                e.get("to_node_id") or e["to"],
                e["type"], e.get("source_section") or "",
-               e.get("target_section") or "")
+               e.get("target_section") or "",
+               # v1.98.0 — `finding_ref` entra na chave, espelhando
+               # `compute_edge_id` (v1.97.0). Sem ele, duas devolucoes DISTINTAS
+               # do mesmo relatorio para o mesmo alvo colidiam e uma era
+               # descartada em silencio — e a que sobrevivia levava o estado
+               # dela: o revisor lia `absorvido` para um achado `aberto`, e o
+               # detector de reincidencia nunca via a segunda volta. Medido: 14
+               # declaradas, 11 materializadas, em 3 de 6 revisoes.
+               (e.get("_finding_meta") or {}).get("finding_ref") or "")
         cur = best.get(key)
         if cur is None or (DISCOVERY_PRECEDENCE.get(e["discovery_kind"], 9)
                            < DISCOVERY_PRECEDENCE.get(cur["discovery_kind"], 9)):
@@ -4871,6 +4932,7 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
         candidates += edges_from_spec_anchors(rel, fm)
         candidates += edges_from_manual(rel, fm, warnings)
         candidates += edges_from_architecture_adr_ref(rel, fm)
+        candidates += edges_from_closes_findings(rel, fm)
         candidates += edges_from_revision_adr(rel, fm)
         candidates += edges_from_consults_canonical(rel, fm, plugin_root)
         candidates += edges_from_findings_returned(rel, fm)
@@ -6521,6 +6583,115 @@ def _self_test_target_class_and_waves(scenario):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _self_test_finding_channel(scenario):
+    """Grupo (aq) — v1.98.0: o canal de achados tem VOLTA, e o estado VIAJA.
+
+    Tres defeitos compostos, e a ordem em que eles se resolvem importa: sem o
+    ESCRITOR (`closes_findings`), corrigir so o TRANSPORTE faria todo achado ja
+    resolvido — **19% do inventario medido** — disparar `finding_unabsorbed` e
+    escalar para `high` na revisao seguinte.
+
+      1. `closes_findings[]` materializa `finding_closed_by` (o caminho de
+         volta que nao existia — as tres unicas provas de fechamento de um
+         projeto eram PROSA escrita a mao).
+      2. A metadata DECLARADA pelo tipo viaja na projecao (`finding_state` no
+         `edges.yaml`) — o consumidor le a projecao, e ela carregava so
+         `{track, branch_slug}`.
+      3. `finding_ref` COMPOE a identidade: duas devolucoes ao mesmo alvo nao
+         colapsam mais numa aresta so.
+
+    CONTRAPROVAS: um artefato SEM `closes_findings` nao produz aresta de volta;
+    e duas devolucoes ao mesmo alvo com o MESMO `finding_ref` continuam
+    colapsando (a identidade nao virou "tudo distinto").
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-aq-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+
+        alvo_rel = "modeling/wave-0/_alvo-aq.md"
+        rev_rel = "reviews/wave-0/_review-aq.md"
+        for rel, corpo in (
+            (alvo_rel, "---\nid: alvo-aq\n"
+                       "closes_findings:\n"
+                       f"  - review: {rev_rel}\n"
+                       "    finding_ref: finding-001\n"
+                       "    rationale: fechado por este artefato\n"
+                       "---\n\n# Alvo AQ (fixture)\n"),
+            ("modeling/wave-0/_mudo-aq.md",
+             "---\nid: mudo-aq\n---\n\n# Mudo AQ (fixture)\n"),
+            (rev_rel, "---\nid: review-aq\n"
+                      "findings_returned:\n"
+                      f"  - to: {alvo_rel}\n    finding_ref: finding-001\n"
+                      "    finding_state: absorvido\n"
+                      f"  - to: {alvo_rel}\n    finding_ref: finding-002\n"
+                      "    finding_state: aberto\n"
+                      f"  - to: {alvo_rel}\n    finding_ref: finding-002\n"
+                      "    finding_state: aberto\n"
+                      "---\n\n# Review AQ (fixture)\n"),
+        ):
+            caminho = os.path.join(brain_root, rel)
+            os.makedirs(os.path.dirname(caminho), exist_ok=True)
+            _write(caminho, corpo)
+
+        _touch_all(brain_root)
+        rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+        edges = _read_file(os.path.join(brain_root, "_graph", "edges.yaml"))
+
+        # 1. o caminho de VOLTA existe
+        if "finding_closed_by" not in edges:
+            return False, ("(aq) `closes_findings[]` nao materializou "
+                           "`finding_closed_by` — o artefato produtor continua "
+                           "sem poder declarar o que fechou, e a unica prova de "
+                           "fechamento segue sendo prosa escrita a mao.")
+
+        # 2. a metadata DECLARADA pelo tipo viaja na PROJECAO
+        if "finding_state:" not in edges:
+            return False, ("(aq) `finding_state` nao viajou na projecao — o "
+                           "consumidor le o `edges.yaml`, e ele carregava so "
+                           "`{track, branch_slug}`: o revisor lia None em todos "
+                           "e concluia que nenhum achado estava aberto.")
+        if "finding_ref:" not in edges:
+            return False, "(aq) `finding_ref` nao viajou na projecao."
+
+        # 3. `finding_ref` COMPOE a identidade: 001 e 002 nao colapsam
+        import re as _re
+        devolucoes = [b for b in _re.split(r"(?m)^  - id: edge-", edges)[1:]
+                      if "finding_returned_to" in b and "_review-aq.md" in b]
+        refs = set()
+        for b in devolucoes:
+            m = _re.search(r"finding_ref: (\S+)", b)
+            if m:
+                refs.add(m.group(1))
+        if len(devolucoes) < 2 or refs != {"finding-001", "finding-002"}:
+            return False, ("(aq) as duas devolucoes ao MESMO alvo colapsaram: "
+                           f"{len(devolucoes)} aresta(s), refs={sorted(refs)}. "
+                           "A mistura de estados que isso produz e pior que a "
+                           "perda — o revisor le `absorvido` para um achado "
+                           "`aberto` e o detector de reincidencia nunca ve a "
+                           "segunda volta.")
+        # CONTRAPROVA: o par IDENTICO (mesmo alvo, mesmo finding_ref) colapsa
+        if len(devolucoes) != 2:
+            return False, ("(aq) CONTRAPROVA falhou: as duas entradas "
+                           "IDENTICAS (mesmo alvo, mesmo `finding-002`) "
+                           f"produziram {len(devolucoes)} arestas — a "
+                           "identidade virou 'tudo distinto' e o dedup morreu.")
+        # CONTRAPROVA: artefato SEM closes_findings nao produz aresta de volta
+        if "_mudo-aq.md" in edges.split("finding_closed_by")[0][-400:]:
+            return False, ("(aq) CONTRAPROVA falhou: um artefato sem "
+                           "`closes_findings` apareceu como origem de "
+                           "`finding_closed_by`.")
+        return True, ("(aq) `closes_findings[]` materializa o caminho de volta, "
+                      "a metadata DECLARADA pelo tipo viaja na projecao, e duas "
+                      "devolucoes ao mesmo alvo deixam de colapsar — com o par "
+                      "identico ainda dedupando (contraprova).")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _self_test_false_positive_killers(scenario):
     """Grupo (ap) — v1.95.0: os quatro matadores de falso positivo permanente.
 
@@ -8091,6 +8262,12 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
             return 1
 
+        # (aq) v1.98.0 — o canal de achados tem VOLTA
+        ok_aq, msg_aq = _self_test_finding_channel(scenario)
+        if not ok_aq:
+            sys.stderr.write("[self-test] FALHA " + msg_aq + "\n")
+            return 1
+
         # (ap) v1.95.0 — os quatro matadores de falso positivo
         ok_ap, msg_ap = _self_test_false_positive_killers(scenario)
         if not ok_ap:
@@ -8417,7 +8594,10 @@ def _self_test():
             "`manual_edges` com type invalido avisa em vez de sumir, "
             "`.refresh-backup/` e bloqueado para escrita, o padrao com barra casa em "
             "qualquer nivel, e os avisos saem com severidade "
-            "ordenada — cada um com a sua contraprova.\n")
+            "ordenada — cada um com a sua contraprova; "
+            "(aq) o canal de achados tem VOLTA (`closes_findings` -> `finding_closed_by`), "
+            "a metadata declarada pelo tipo viaja na projecao, e duas devolucoes "
+            "ao mesmo alvo deixam de colapsar.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

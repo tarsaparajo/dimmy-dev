@@ -225,6 +225,20 @@ Coletar e exibir:
 12. Se onda completa nao foi revisada, sugerir `/wave-review N`.
 13. **(v1.47.0+) Sugestao de go-live.** Quando a implementacao se aproxima do fim — `sdd_progress.deliveries_implemented >= sdd_progress.deliveries_planned` e `deliveries_planned > 0` (todas as deliveries planejadas implementadas), OU `current_phase: implementing` com nenhuma task pendente nas deliveries em escopo — sugerir `/readiness launch` como next-step canonico: o gate consultivo de go-live que agrega DoD, seguranca P0, DevOps ladder, eval thresholds, QA smoke, reviews e bug-log antes de colocar em producao. Recomendado, nao bloqueante.
 
+## Achados abertos: DUAS contagens, nunca uma (v1.98.0+)
+
+O inventario de achados abertos e **sistematicamente inflado**, e o vies e sempre na direcao que **trava a entrega**.
+
+Medido: **6 de 32** achados marcados `aberto` ja haviam sido fechados por trabalho posterior — e **4 deles eram `high`**. Isso nao e acaso: *o trabalho posterior prioriza `high`, entao a classe com maior probabilidade de estar falsamente aberta e exatamente a que mais pesa em qualquer gate.* Num projeto de nove ondas, **19%**; num de vinte, mais.
+
+**O ponto onde deixa de ser cosmetico:** o `/readiness launch` bloqueia go-live por achado `critical` aberto. Um gate de producao medindo divida que **ja nao existe** ensina o operador a fazer override **por habito** — e o override por habito desativa o gate inteiro, inclusive para os achados reais.
+
+**Reportar sempre dois numeros:**
+
+> *"N achados marcados abertos, dos quais M nunca foram reconferidos desde que a fase-dona executou."*
+
+**Nomear a incerteza e melhor que reportar um numero que se sabe errado.** Enquanto o passo de fechamento (v1.98.0) nao tiver rodado em todas as capacidades, o segundo numero e a leitura honesta do primeiro.
+
 ## Notas
 
 - **Read-only sobre `tracks`.** Esta skill NAO atualiza `tracks` — apenas le. A unica excecao e a auto-migracao de metadata legado no passo 3 (write defensivo, com aviso).

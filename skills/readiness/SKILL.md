@@ -129,6 +129,32 @@ Exibir, **consultivo e nunca bloqueante**: *"N achados devolvidos cuja fase-dona
 
 Compoe com `finding_unabsorbed` (v1.81.0), que cobre o lado **estatico** (o achado continua aberto no relatorio); este cobre o lado **temporal** (a janela de absorcao ja passou). Um achado pode estar em ambos, e ai a leitura muda: nao e *"ainda nao absorveram"*, e *"ja tiveram a chance"*.
 
+## Riscos residuais nao verificados (dimensao do escopo `launch`, v1.98.0+)
+
+Toda decisao congelada declara **riscos residuais**: premissas sobre o mundo que a decisao pressupoe, com o que cai junto se elas forem falsas. Elas sao escritas no momento em que o ADR fecha — e **ninguem as le de volta**.
+
+Medido: **quatro pre-condicoes load-bearing, dois meses, zero medicoes** ate alguem pedir. As quatro eram consulta a documentacao de fornecedor; **nenhuma exigia uma linha de codigo**. Uma delas governava diferenca de custo de quase **10x** no item mais caro da operacao.
+
+**Listar, como dimensao propria, todo `residual_risks[]` com `verification_state: unverified`** — com a premissa, o que ela sustenta, e ha quanto tempo esta assim.
+
+*Um risco que ninguem leu de volta e uma premissa disfarcada de ressalva, e o gate de go-live e o ultimo lugar onde ainda da para le-la.*
+
+**`refuted` e mais grave que `unverified`**, e tem detector proprio (`residual_risk_refuted`, `high`): uma decisao congelada esta de pe sobre uma premissa **medida como falsa**, e o proprio ADR ja escreveu o que fazer.
+
+## Achados abertos: DUAS contagens, nunca uma (v1.98.0+)
+
+O inventario de achados abertos e **sistematicamente inflado**, e o vies e sempre na direcao que **trava a entrega**.
+
+Medido: **6 de 32** achados marcados `aberto` ja haviam sido fechados por trabalho posterior — e **4 deles eram `high`**. Isso nao e acaso: *o trabalho posterior prioriza `high`, entao a classe com maior probabilidade de estar falsamente aberta e exatamente a que mais pesa em qualquer gate.* Num projeto de nove ondas, **19%**; num de vinte, mais.
+
+**O ponto onde deixa de ser cosmetico:** o `/readiness launch` bloqueia go-live por achado `critical` aberto. Um gate de producao medindo divida que **ja nao existe** ensina o operador a fazer override **por habito** — e o override por habito desativa o gate inteiro, inclusive para os achados reais.
+
+**Reportar sempre dois numeros:**
+
+> *"N achados marcados abertos, dos quais M nunca foram reconferidos desde que a fase-dona executou."*
+
+**Nomear a incerteza e melhor que reportar um numero que se sabe errado.** Enquanto o passo de fechamento (v1.98.0) nao tiver rodado em todas as capacidades, o segundo numero e a leitura honesta do primeiro.
+
 ## Notas
 
 - `/readiness` nao executa transicao — apenas avalia. Bloqueios canonicos (`gate-arch`, `gate-stack`) permanecem nas skills `/model`, `/dag`, `/phase2`.

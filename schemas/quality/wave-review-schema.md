@@ -56,7 +56,12 @@ findings_returned:
                                 #   DISTINTA de `path.md` (a secao compoe a
                                 #   identidade do edge desde a v1.77.0)
     finding_ref: string         # o finding deste relatorio que esta sendo devolvido
-    finding_state: aberto | absorvido | recusado
+    finding_state: aberto | parcial | absorvido | recusado
+                                #   v1.98.0+ — DERIVADO das `action_state[]` do
+                                #   finding correspondente, nao escrito a mao.
+                                #   `parcial` e o quarto valor que faltava: sem
+                                #   ele, um achado com 2 de 3 acoes feitas so
+                                #   tinha saidas que mentem em direcoes opostas.
     refusal_rationale: string | null   # OBRIGATORIO quando `recusado` — sem ele o
                                 #   motor NORMALIZA para `aberto` (recusa sem
                                 #   racional e omissao com aparencia de decisao)
@@ -150,7 +155,35 @@ findings:
     suggested_actions:
       - action: string                        # acao sugerida
         owner_phase: briefing | modeling | gate | dag | impl
+                                              # v1.98.0+ — DERIVADO de `ref_lens`/do
+                                              #   alvo da devolucao, nao campo
+                                              #   independente. Ver a nota abaixo.
         ref_lens: integer | null
+        # --- v1.98.0: o estado vive na ACAO, nao no achado -------------------
+        action_state: aberto | absorvido | recusado
+        closed_by: string | null              # a ANCORA do artefato que fechou ESTA acao
+                                              #   (obrigatorio quando `absorvido`)
+        refusal_rationale: string | null      # obrigatorio quando `recusado`
+
+> **Uma FASE nao e um endereco (v1.98.0+).**
+>
+> `owner_phase` carrega valores como `wave-8`, `sdd`, `gate-stack`. **Uma fase nao tem frontmatter, nao recebe aresta, e nao pode registrar que absorveu nada.** A aresta `finding_returned_to` acertou ao apontar para um **artefato**, e as duas coordenadas conviviam sem se falarem: `owner_phase` diz **quando**, a aresta diz **onde**, e nenhuma dizia **onde registrar que fechou**.
+>
+> A taxa nao e coincidencia: dos tres rerroteamentos de um achado medido, os **dois** que apontavam para LENTES aconteceram, e o **unico** que apontava para um EVENTO ("a revisao de Fase 2") **nao** — quando o momento passou, o item nao tinha onde chegar, e **nao havia o que detectasse a ausencia**. *Um endereco que nao e um arquivo nao recebe nada.*
+>
+> `owner_phase` passa a ser **derivado** ("a fase que produz o artefato-alvo") em vez de campo independente. Isso elimina a possibilidade de os dois discordarem, que nada impedia.
+>
+> **E o alvo precisa ser REPROCESSAVEL, nao so existente.** Um achado pode ser roteado corretamente para uma lente que **ja rodou**, ficou `status: completed` e **nao tem veiculo canonico para reprocessar nada** — o endereco certo, e fechado. Medido: um achado de fronteira arquitetural foi para a lente que possui a fronteira de pacote (a 14), e a 14 **nao esta** na lista de lentes com Fase 2. Duas regras mecanicamente verificaveis: **(a)** o alvo resolve para um **caminho de arquivo** (nomear um evento e erro de roteamento, detectavel na forma); **(b)** se a lente-dona ja rodou e nao tem Fase 2, isso e dito **no momento do roteamento** — `finding_returned_to_terminal_target` (`medium`) —, e nao seis ondas depois.
+
+> **O estado e da ACAO, e `finding_state` passa a ser DERIVADO (v1.98.0+).**
+>
+> Um achado com tres acoes tem **tres donos** e tinha **um so estado**. Nada no registro dizia **qual metade falta**, entao quem pegasse o achado teria de refazer a investigacao inteira.
+>
+> Medido: um achado real com a acao 1 (`owner_phase: dag`) **feita e verificavel** — o DAG da onda seguinte declara a absorcao — e a acao 2 (`owner_phase: modeling`) **sem evidencia nenhuma**. E um caso mais agudo: um achado cujas **duas** acoes fecharam em fases diferentes (a lente modelou o caminho, o ADR o materializou em mecanismo). *Nenhuma das duas sozinha o fecharia, e e por isso que ele atravessou tres ondas: o roteamento aponta para UMA fase, e o fechamento precisava de DUAS.*
+>
+> As duas saidas disponiveis mentiam em direcoes opostas: `absorvido` apaga o terco que ninguem fez; `aberto` faz parecer que nada aconteceu, esconde que dois tercos do trabalho ja existem, e **convida alguem a refaze-los**. O projeto medido escolheu `aberto` nos dois casos — a escolha conservadora e correta — e e exatamente ela que **infla a divida medida**. *A conservadoria da ferramenta produzia o vies.*
+>
+> **Derivacao:** `absorvido` quando **todas** as acoes fecham; `parcial` quando **algumas**; `aberto` quando **nenhuma**. `finding_state` deixa de ser um campo que alguem escreve e vira um campo que o motor **computa** — o mesmo principio `no reverse writes` que o plugin ja aplica ao grafo e ao DAG.
     user_override: null | object              # preenchido se usuario aceitar bloqueio com justificativa
       # at: ISO-8601
       # rationale: string
@@ -336,6 +369,34 @@ Reviewer grava o relatorio em path resolvido pela `active_track`:
 Quando ha re-revisoes, o arquivo recebe append-log com timestamp; nunca sobrescreve historico.
 
 ---
+
+## `findings_forwarded[]` — devolver para quem ainda nao existe (v1.98.0+)
+
+`finding_state: aberto | parcial | absorvido | recusado` pressupoe **alvo existente**. Declarar devolucao para uma lente que **ainda nao rodou** produziria aresta quebrada — entao nao se declara, e o canal cobre apenas o caso **minoritario**.
+
+Medido: **15 das 44 acoes roteadas** apontavam para lentes das Ondas 7 e 8, que ainda nao tinham rodado; so 14 das 29 com `ref_lens` eram declaraveis. E esse **e o padrao normal de uma pipeline com ordem de dependencia**: *a Onda 2 descobre que quatro gaps sao da Lente 13, que roda na Onda 6 — quatro ondas adiante. Quem descobre nao e quem resolve, e quem resolve ainda nao existe.*
+
+```yaml
+findings_forwarded:              # devolucao para alvo FUTURO — sem aresta, por ora
+  - finding_ref: string
+    target_lens: integer         # a lente-dona (o roster diz em que onda ela roda)
+    target_wave: integer
+    reason: string
+```
+
+**Sem aresta, por escolha.** O bloco e lido como **entrada obrigatoria pelo `/dag` da onda-alvo** — fechando o laco pelo lado do DAG em vez do grafo. Quando o alvo nasce, a devolucao vira `findings_returned[]` normal.
+
+## `finding_route_undeclared` — a metade estruturada fica vazia (v1.98.0+)
+
+`suggested_actions[].owner_phase`/`ref_lens` nomeia o destinatario competente; `findings_returned[]` e o que **vira aresta** e volta para a modelagem. Os dois vivem **no mesmo frontmatter**, e o schema nao declarava relacao entre eles.
+
+Medido: **44 `suggested_actions` escritas ao longo de sete ondas**, todas com `owner_phase` e `ref_lens` preenchidos, e `findings_returned[]` **vazio ou ausente nos mesmos sete relatorios** — **zero arestas durante seis ondas consecutivas**, com o passo 5.16 rodando em cada revisao sobre conjunto vazio.
+
+**Nenhum mecanismo notou**, e cada um por uma razao correta: o `wave-reviewer` cobra `finding_state: aberto` em arestas **que existem**; o motor valida o **declarado**, e um bloco vazio e valido. *Um relatorio com 44 acoes roteadas e zero devolucoes passa por todos os portoes parecendo completo.*
+
+**O sintoma e caracteristico: a informacao redundante degrada na direcao do campo em PROSA**, porque e o que o autor preenche naturalmente ao narrar o achado.
+
+**Detector** (`medium`): o relatorio declara `suggested_actions[]` com `ref_lens` apontando artefato **existente** e nao ha entrada correspondente em `findings_returned[]`. Acao: declarar a devolucao, **ou** justificar por que a acao nao e devolvivel. Custo: **uma comparacao de conjuntos sobre dois campos do mesmo frontmatter** — a mesma forma da regra 16 do DAG, que e cross-check aritmetico nao-removivel entre duas identidades que devem bater.
 
 ## Diferencas em relacao ao gap-radar
 
