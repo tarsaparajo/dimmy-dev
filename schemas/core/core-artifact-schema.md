@@ -31,7 +31,7 @@ briefing_version_at_creation: string           # versao do briefing no momento d
 briefing_version_at_last_update: string        # versao do briefing no ultimo update (ex: "0.12.0")
 pointed_from_briefing: bool                    # true apos /ingest --from-core registrar a ancora bidirecional
 pointed_from_anchors: array[string]            # paths das secoes do briefing que apontam para este artefato; preenchido por /canonize (alias historico /ingest --from-core). v1.69.0+: as entradas PODEM carregar paths de BRANCH — `briefing/branches/{NNN}-{slug}/branch-briefing.md#secao` (ou suas `parts/`). Lista PLANA: a dimensao de track e DERIVADA do path, nunca armazenada. Anchors de trunk e de branch COEXISTEM no mesmo artefato. Ver secao "Canonizacao track-aware" abaixo.
-canonical_topic: string                        # tema da subpasta (auto-derivado de core/{tema}/); ex: "partner-discovery". Valores ESPECIALIZADOS (v1.21.0+, ver secao abaixo): harness_design, system_planes, strategic_mapping, security (v1.27.0+), architecture_vision (v1.43.0+), solution_design (v1.60.0+), component_orchestration (v1.62.0+), council (v1.62.0+)
+canonical_topic: string                        # tema da subpasta (auto-derivado de core/{tema}/); ex: "partner-discovery". Valores ESPECIALIZADOS (v1.21.0+, ver secao abaixo): harness_design, system_planes, strategic_mapping, security (v1.27.0+), architecture_vision (v1.43.0+), solution_design (v1.60.0+), component_orchestration (v1.62.0+), council (v1.62.0+), **foresight (v1.102.0+ — rodada DATADA e IMUTAVEL; ver `_core/NEGATIVE_SCOPE_PROTOCOL.md`)**
 ---
 ```
 
@@ -72,6 +72,28 @@ foresight_measures:              # so quando o artefato carrega medidas de fores
 # LEITOR: `/status`, `gap-radar` (P0 `open` entra no `outstanding_obligations`),
 #   `briefing-ingest` (ao canonizar, so as `open` viram trabalho novo),
 #   `hooks/brain_rebuild.py` (a combinacao proibida abaixo).
+#
+# v1.102.0 — O CAMPO TINHA DETECTOR E NAO TINHA PRODUTOR.
+#
+# A v1.94.0 criou `foresight_measures[]` e o finding `silenced_with_open_p0`.
+# Medido depois: **zero produtores**. Os quatro schemas especializados
+# (`security`, `devops`, `compliance`, `data-vision`) nao herdavam o bloco;
+# nenhum agente o escrevia. A consequencia e aritmetica e total:
+# `open_p0_count` e **sempre 0**, entao `silenced_with_open_p0` e
+# **inalcancavel para sempre** — um detector que nao pode disparar nao e um
+# detector fraco, e uma linha morta que **parece** cobertura.
+#
+# E o modo de falha e o pior tipo: quem audita o plugin encontra o finding
+# declarado, encontra o campo declarado, e conclui que o caso esta coberto.
+#
+# Correcao em tres partes, e nenhuma sozinha resolve:
+#   (1) os 4 schemas especializados HERDAM o bloco (declarado neste arquivo);
+#   (2) os 4 agentes escritores o preenchem ao materializar (o espelho — uma
+#       mudanca de schema so esta completa quando entra no agente que escreve);
+#   (3) `foresight_measures_missing` (`medium`): artefato cujo corpo carrega o
+#       par `[foresight, P0/P1/P2]` e cujo frontmatter nao tem o bloco. E o
+#       detector RECIPROCO — sem ele, a ausencia do bloco continua sendo
+#       indistinguivel de "este artefato nao tem medidas de foresight".
 
 # > **Combinacao PROIBIDA (v1.94.0+): P0 em `open` + `silence_canonization_alert: true`.**
 # >

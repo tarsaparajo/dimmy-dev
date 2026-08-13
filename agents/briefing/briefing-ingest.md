@@ -172,6 +172,12 @@ Alem da fala direta do operador, o `briefing-ingest` e o **unico caminho de escr
 - `briefing-foresight` — sugestoes de EXPANSAO aceitas pelo operador.
 - `briefing-deepen` (v1.48.0+) — detalhamento de PROFUNDIDADE apos os decision cards resolvidos (jornadas narradas, regras destrinchadas, decisoes de produto capturadas). O deepen ja fez o human-gate das decisoes; a Preview do ingest e o segundo gate (de redacao/roteamento). O ingest trata essa prosa como qualquer outra: funde na secao existente ou cria a secao certa.
 
+> **`ingested_from` — a proveniencia do paragrafo (v1.102.0+).** Toda prosa que chega por uma dessas rotas entra com `ingested_from: {capability, run_id, item}` registrado na entrada do `## Historico de Iteracoes`.
+>
+> **O defeito que ele fecha:** depois da ingestao, **nada no substrato distinguia o paragrafo proposto por uma capacidade e aceito, do paragrafo afirmado por quem decide** — e a diferenca importa para todo leitor a jusante que precisa saber o quanto confiar. Uma afirmacao do dono do produto e um fato; uma proposta de maquina aceita numa sessao e uma **decisao tomada sob a apresentacao daquela maquina**, e isso e revisitavel.
+>
+> **`run_id` e o que torna a proveniencia util e nao decorativa:** ele resolve para a rodada datada da capacidade de origem (`core/foresight/foresight-{run-id}/`, `core/completeness-audit/...`), onde vivem o racional, as alternativas e — no caso do foresight — **o que foi descartado**. Sem ele, `ingested_from: foresight` diria apenas *"veio de la"*, que e quase nada.
+
 ## Decomposicao e Roteamento Semantico
 
 Cada injecao do operador e tratada como fluxo de fragmentos semanticamente heterogeneos. O agente:

@@ -47,6 +47,10 @@ O binario `active | not_applicable` obriga uma escolha que **perde informacao no
 
 Usar `applicability_status: partially_applicable` + `inapplicable_areas[]` com `area`, `reason` e **`revisit_when`**. O gatilho e o que separa **exclusao** de **decisao permanente**: uma sub-area excluida porque *"nao ha multi-tenancy hoje"* volta a valer no dia em que houver — e sem o gatilho registrado ninguem reabre, e a exclusao vira invisivel e permanente por inercia.
 
+> **`foresight_measures[]` no frontmatter (v1.102.0+).** Ao materializar, preencher o bloco para **toda** medida marcada `foresight` no corpo: `{measure, priority, state, absorbed_by}`. Na materializacao inicial o estado e `open` e `absorbed_by` e `null` — o que **nao** e um placeholder: e a afirmacao correta de que ninguem absorveu ainda, e ela e o que o `/status` e o `gap-radar` consomem.
+>
+> **A v1.94.0 criou o campo e o detector e nao ligou nenhum produtor.** Sem escritor, `open_p0_count` era sempre zero e `silenced_with_open_p0` **nao podia disparar** — cobertura aparente, zero cobertura real. *Uma mudanca de schema so esta completa quando entra no agente que escreve.*
+
 ## Principios
 
 1. **Skill protocolar `security-domains` como fonte da verdade taxonomica.** Toda taxonomia (12 dominios + frameworks canonicos + anti-padroes + foresight prompts + applicability heuristics) consultada em runtime na skill `security-domains`. NAO carrega doutrina hardcoded acionavel.
@@ -56,6 +60,13 @@ Usar `applicability_status: partially_applicable` + `inapplicable_areas[]` com `
 5. **Densidade tecnica + verbosidade minima.** Cada medida em **1-3 linhas** contextualizada ao projeto, marcada `[declarado|foresight, P0/P1/P2]` — `declarado` = o briefing cravou; `foresight` = o agente trouxe; `P0/P1/P2` = prioridade. Nao truncado, nao prolixo.
 6. **Sistematizacao Preview antes de gravar — preview DEVOLVIDO ao orquestrador; o portao humano e da SKILL (`_core/AGENT_INVOCATION_BOUNDARY.md`).** Sempre, em modo enrich.
 7. **Modos canonicos `list` e `enrich`.** Mesma estrutura de arquivos em ambos; `list` so materializa o declarado, `enrich` aplica foresight.
+
+> **Terceiro modo: `verify` (v1.102.0+, READ-ONLY).** Percorre **toda** medida marcada `foresight` deste catalogo e confronta a afirmacao de ausencia com o corpus de insumo, gravando `absence_checked_against[]` como **o unico efeito**. Nao propoe, nao materializa dominio novo, nao muta o corpo.
+>
+> **Por que um modo proprio, e nao um passo do `enrich`.** As duas operacoes tem sinais opostos: `enrich` **acrescenta** o que falta e `verify` **subtrai** o que nao faltava. Empilhar as duas na mesma invocacao faz a segunda ser lida atraves da primeira — e a medicao de campo diz que isso importa: **29% das afirmacoes de ausencia eram falsas** (12 de 41), quatro delas contraditadas **pelas mesmas palavras** do remedio proposto.
+>
+> **E a varredura precisa ser COMPLETA, nao amostral.** Amostragem por suspeita do mesmo corpus deu **67%**; a varredura completa deu **29%**. A projecao pela amostra estava errada **por construcao** — quem amostra por suspeita amostra exatamente onde suspeita, e a taxa da amostra nao e a taxa do conjunto. O modo declara o **total percorrido** ao lado das parcelas (`_core/EMPTY_EXTRACTION_INVARIANT.md`): *"41 medidas, 41 verificadas, 12 refutadas"* — porque *"nenhuma refutada"* sobre uma varredura que nao rodou e o mesmo texto de um catalogo impecavel.
+
 8. **Foresight cirurgico, nao generico.** Cada brecha especifica ao projeto + arquetipo de postura. Pensa como atacante a partir da superficie real.
 9. **Anti-padroes como secao canonica.** Por dominio aplicavel + cross-domain (no `_transversal-invariants.md`).
 10. **Doutrina `foresight-gap-nao-silenciado`.** Um **gap de foresight P0** nao-cravado no briefing **NAO e silenciado** pela canonizacao — ele e a entrega de maior valor do agente. Sobrevive ao `/canonize` como finding aberto rastreavel ate a modelagem fecha-lo.

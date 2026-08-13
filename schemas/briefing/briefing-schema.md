@@ -33,6 +33,34 @@ iteration_log_path: null       # v1.91.0+ — null = o log vive DENTRO deste arq
                                #   `total_parts` nem `must_read_together_with[]`).
 cohesive_set_id: null          # preenchido pelo brain-map quando substrate_status = cohesive_index
 
+# --- Escopo NEGATIVO (v1.102.0+) ------------------------------------------
+# O que o produto DECIDIU NAO SER nao tinha lugar canonico. Escopo positivo
+# tem: o corpo do briefing inteiro. Escopo negativo virava frase solta numa
+# secao qualquer — legivel por um humano atento, invisivel para todo mecanismo.
+#
+# O simetrico existe desde a v1.94.0 um nivel abaixo: `inapplicable_areas` diz
+# "este DOMINIO nao se aplica a este produto". `declared_exclusions` e a mesma
+# ideia no nivel do PRODUTO, e a diferenca importa: um dominio inaplicavel e
+# uma constatacao; uma exclusao declarada e uma **decisao**, e decisoes tem
+# autor, prazo e gatilho de revisita.
+declared_exclusions:
+  - item: string               # o que esta fora, enunciado como o briefing enunciaria
+    reason: string             # POR QUE — obrigatorio: exclusao sem razao e
+                               #   indistinguivel de esquecimento, e um leitor a
+                               #   jusante nao tem como decidir se a respeita
+    until: string | null       # quando a exclusao expira (marco, versao, data)
+    revisit_when: string | null  # o gatilho que a reabre
+    decided_at: string         # ISO-8601 — a exclusao e datada porque o produto muda
+# LEITOR: `briefing-foresight` (filtra propostas que colidem), `completeness-audit`
+#   (nao fabrica gap P0 sobre item excluido), `briefing-deepen` (nao aprofunda o
+#   que esta fora), os tribunais (criticam a exclusao, nao a ausencia dela).
+#
+# > **`until`/`revisit_when` sao o que separa exclusao de decisao PERMANENTE.**
+# > "Isto esta fora" e uma afirmacao sobre o produto **hoje**. Sem gatilho, ela
+# > vira sobre o produto **para sempre** — e a forma mais cara de erro de escopo
+# > nao e incluir o que devia ficar fora: e manter fora, por inercia, o que a
+# > razao original ja nao sustenta.
+
 # Frontmatter Padrao do Grafo (referenciar schemas/_graph/edge-schema.md + schemas/_graph/graph-snapshot-schema.md)
 sources: []                    # briefing e raiz — geralmente vazio (origem da arvore)
 consumers: []                  # back-filled pelo brain-map — lentes, ADRs, deliveries que derivam do briefing

@@ -226,6 +226,14 @@ Convergencias / tensoes / risco mais afiado / maior ponto cego coletivo / ledger
 - **NAO cria `AGENTS.md` nas pastas.** `_roster.md` e o indice.
 - **Ortogonal ao Council e as posturas transversais.** Consome vocabulario delas quando a critica toca (harness, security), sem duplica-las.
 
+## Escopo NEGATIVO: criticar a decisao, nunca a ausencia (v1.102.0+)
+
+`declared_exclusions[]` (`_core/NEGATIVE_SCOPE_PROTOCOL.md`) entra como **insumo obrigatorio**, e ele muda o objeto da critica em vez de suprimi-la.
+
+Um assunto **excluido por decisao** nao e uma lacuna do substrato — mas ele **e uma decisao**, e decisoes sao exatamente o que este tribunal existe para contestar. A critica correta nao e *"o substrato nao cobre X"* (falso: o substrato decidiu nao cobrir); e *"a razao registrada para excluir X nao se sustenta, e aqui esta o argumento"*.
+
+A diferenca nao e retorica. A primeira forma faz o operador reexplicar uma decisao que ele ja tomou e registrou — e treina o leitor a descartar o tribunal. A segunda ataca **o unico ponto atacavel**: a razao. E quando a razao e aritmetica ou datada e a condicao mudou, o achado mais forte que este tribunal pode produzir e mostrar **que ela mudou**.
+
 ## Referencias canonicas
 
 - **Motor compartilhado:** `skills/tribunal-protocol/SKILL.md`.

@@ -124,3 +124,17 @@ Posicao **soft** (recomendado, **nao-bloqueante**). `/readiness` emite o finding
 - Lente consumidora primaria: Lente 20 (Governance, Onda 1) — o lar de modelagem da conformidade. Tambem consumida por Lentes 28 (Privacy), 16 (Risks), 3 (Data), 26 (Analytics), 29 (Content).
 
 ARGUMENTS: $ARGUMENTS
+
+## Modo `verify` (v1.102.0+) — READ-ONLY
+
+`/compliance verify` percorre **toda** medida marcada `foresight` do catalogo materializado e confronta a afirmacao de ausencia com o corpus de insumo. Efeito unico: gravar `absence_checked_against[]` por medida. **Nao propoe, nao materializa, nao muta o corpo.**
+
+**O defeito que ele fecha:** toda medida `foresight` afirma um fato sobre o corpus — *"isto nao esta la"* — e era **a unica classe de afirmacao do plugin sem verificacao**. Um `foresight` falso nao produz apenas uma proposta redundante: ele vira **gap canonico**, e priorizado, e a modelagem trabalha para fechar o que ja estava fechado — produzindo um segundo artefato sobre o mesmo assunto, que e pior que nenhum.
+
+**Por que modo proprio e nao passo do `enrich`:** `enrich` **acrescenta** o que falta; `verify` **subtrai** o que nao faltava. Empilhadas na mesma invocacao, a segunda e lida atraves da primeira.
+
+**Varredura completa, nunca amostral.** Medido no mesmo corpus: amostragem por suspeita deu **67%** de falsos, varredura completa deu **29%**. Quem amostra por suspeita amostra exatamente onde suspeita — a taxa da amostra **nao e** a taxa do conjunto, e a projecao esta errada por construcao.
+
+**Termo-prova especifico, nunca generico** — a mesma disciplina do passo 4.5 do `/gate-stack`, pelo mesmo motivo aritmetico: falso negativo manda conferir a mao e custa pouco; falso positivo produz **cobertura fantasma** (a busca acende, ninguem confere, e a ausencia e declarada sobre uma verificacao que nao verificou nada).
+
+**Saida:** o total percorrido ao lado das parcelas — *"N medidas, N verificadas, M refutadas"*. Sem o total, *"nenhuma refutada"* sobre uma varredura que nao rodou e **o mesmo texto** de um catalogo impecavel (`_core/EMPTY_EXTRACTION_INVARIANT.md`).

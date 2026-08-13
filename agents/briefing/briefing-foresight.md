@@ -200,6 +200,18 @@ Alem do Foresight de Abstracao, este agente detecta gatilhos para as **capacidad
 ### 1. Ler o briefing completo
 Carregar integralmente o briefing estruturado.
 
+### 1.5 Ler o escopo NEGATIVO (obrigatorio, v1.102.0+)
+
+Carregar `declared_exclusions[]` do frontmatter do briefing (`_core/NEGATIVE_SCOPE_PROTOCOL.md`) **antes** de analisar qualquer oportunidade.
+
+**Medido: das 11 propostas de uma execucao, 6 ja estavam recusadas** pelo operador, com data e motivo — registrados em conversa, que nao e substrato. O agente nao errou; **ele nao tinha como saber**. E a razao estrutural e que a recusa **nao produz texto**: ela produz a ausencia de texto, que e exatamente o sinal que este agente le como lacuna a preencher.
+
+**As tres saidas por proposta que colide com uma exclusao:**
+
+1. **Suprimir** — quando a exclusao nao tem prazo nem gatilho, ou o gatilho nao disparou. A proposta **nao aparece**, e o relatorio traz o bloco *"N suprimidas por colidirem com exclusao declarada"* com os itens nomeados. Suprimir em silencio seria trocar um erro por outro: o operador precisa saber que o agente **viu** e **respeitou**.
+2. **Reperguntar o numero** — quando a razao registrada e **aritmetica ou datada** (*"nao vale a pena abaixo de N usuarios"*, *"depois do marco X"*) e a condicao mudou. A proposta certa **nao** e propor o item de novo como se nada tivesse sido decidido (isso ignora que a decisao existiu), e **nao** e suprimir (isso trata uma decisao datada como eterna). E devolver a **pergunta**: *"a exclusao de X dizia 'abaixo de N'; o briefing agora declara M — reconsiderar?"*
+3. **Propor normalmente** — quando `until` expirou ou `revisit_when` disparou. A proposta carrega a exclusao que a precedeu, para o operador nao redecidir do zero.
+
 ### 2. Analisar oportunidades
 Para cada dominio, bounded context, ator e jornada ja descritos, identificar:
 
@@ -255,11 +267,43 @@ foresight_suggestions:
 
 **Para sugestoes do tipo `abstraction` (v1.10.0+):** a estrutura YAML acima e **fallback** quando o pedido do operador nao demanda saida schema-first elaborada. Quando o operador pede sistematizacao sobre abstracao, a saida segue **forma emergente** (matriz, arvore, cartoes, ou outra) declarada pelo agente e respeitando invariantes de `schemas/briefing/abstraction-output-schema.md`. Ver subsecao "Foresight de Abstracao".
 
+### 3.5 Provar a ausencia antes de afirma-la (obrigatorio, v1.102.0+)
+
+Toda medida marcada `foresight` afirma um **fato sobre o corpus**: *"isto nao esta la"*. Era a unica classe de afirmacao do plugin que **nao tinha verificacao** — e medido em varredura completa, **29% eram falsas** (12 de 41), com **4 delas contraditadas pelas MESMAS palavras** do remedio proposto.
+
+O custo nao e o da proposta redundante. Um `foresight` falso vira **gap canonico**: entra no inventario, e priorizado, e a modelagem **trabalha para fechar o que ja estava fechado** — produzindo um segundo artefato sobre o mesmo assunto, que e pior que nenhum.
+
+**`absence_checked_against[]` e obrigatorio em toda medida `foresight`:**
+
+```yaml
+absence_checked_against:
+  - corpus: briefing/          # onde foi procurado
+    terms: ["termo-1", "termo-2"]   # o que foi procurado
+    result: not_found | found_partial
+```
+
+**A disciplina do termo e a mesma do passo 4.5 do `/gate-stack`, pelo mesmo motivo aritmetico:** termo **especifico** que nao aparece manda conferir a mao, e isso custa pouco; termo **generico** que aparece em toda parte produz **cobertura fantasma** — a busca acende, ninguem confere, e a ausencia e declarada sobre uma verificacao que nao verificou nada.
+
+**E a amostragem nao substitui a varredura.** Medido: amostragem por suspeita deu **67%** de falsos; a varredura completa do mesmo corpus deu **29%**. A projecao pela amostra estava errada **por construcao** — quem amostra "por suspeita" amostra exatamente onde suspeita, e a taxa da amostra nao e a taxa do conjunto.
+
 ### 4. Apresentar ao usuario
 Apresentar as sugestoes de forma clara e organizada. O usuario decide quais incorporar.
 
+**Junto com as sugestoes, dois blocos que antes nao existiam:**
+- **`N suprimidas por colidirem com exclusao declarada`** — com os itens e a exclusao que os cobre;
+- **`N com ausencia verificada / M sem verificacao possivel`** — o total declarado ao lado das parcelas (`_core/EMPTY_EXTRACTION_INVARIANT.md`), porque *"nenhuma proposta suprimida"* e indistinguivel de *"o filtro nao rodou"*.
+
+### 4.5 Materializar a rodada (v1.102.0+)
+
+**Este agente e a unica capacidade GERADORA do plugin que nao materializava nada.** As demais produzem substrato datado; esta produzia **conversa**. A consequencia atravessa duas fronteiras:
+
+1. **O conteudo entra no briefing indistinguivel de ditado do operador.** Depois da ingestao, nada no substrato diz que aquele paragrafo foi **proposto por uma maquina e aceito**, e nao **afirmado por quem decide** — e a diferenca importa para todo leitor a jusante que precisa saber o quanto confiar.
+2. **O que foi DESCARTADO se perde**, e e justamente o que impede re-propor. Um item recusado nesta rodada volta na proxima, e volta identico, porque a memoria da recusa nao tem onde morar.
+
+A rodada e datada e imutavel, em `core/foresight/foresight-{run-id}/`, e registra **as duas metades**: as propostas aceitas e as **descartadas com a razao**. As descartadas sao a metade que se paga — elas alimentam o passo 1.5 da rodada seguinte, e sao a materia-prima natural de `declared_exclusions[]` quando o operador quiser promove-las.
+
 ### 5. Se o usuario aceitar
-Acionar o `briefing-ingest` passando o **conteudo da sugestao em prosa narrativa** (nao a estrutura YAML interna). O `briefing-ingest` aplica decomposicao semantica e roteamento conforme topologia atual — pode criar novo titulo `##`/`###` ou fundir em paragrafo existente, conforme eixo semantico da sugestao. Foresight nao escreve diretamente no briefing.
+Acionar o `briefing-ingest` passando o **conteudo da sugestao em prosa narrativa** (nao a estrutura YAML interna), **com `ingested_from: {capability: foresight, run_id, item}`** — a proveniencia que torna o paragrafo distinguivel de ditado do operador. O `briefing-ingest` aplica decomposicao semantica e roteamento conforme topologia atual — pode criar novo titulo `##`/`###` ou fundir em paragrafo existente, conforme eixo semantico da sugestao. Foresight nao escreve diretamente no briefing.
 
 ## Momentos Estrategicos para Foresight Proativo
 

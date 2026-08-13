@@ -208,3 +208,11 @@ Este schema **especializa** `schemas/core/core-artifact-schema.md`:
 - **Templates:** `templates/core/devops-readme.md` + `templates/core/devops-domain.md` + `templates/core/devops-platform-signals.md` + `templates/core/devops-pre-gate.md`.
 - **Empirical Protocol:** `_core/EMPIRICAL_PROTOCOL.md`.
 - **Canonization:** `skills/canonize/SKILL.md`.
+
+## `foresight_measures[]` — herdado do `core-artifact-schema` (v1.102.0+)
+
+Este catalogo produz medidas marcadas `[declarado | foresight]`, entao ele **herda o bloco `foresight_measures[]`** definido em `schemas/core/core-artifact-schema.md`, com os mesmos tres estados (`open` / `modeled` / `propagated`) e a mesma regra de que **estado sem ancora e afirmacao sem lastro**.
+
+**Por que a heranca precisou ser escrita.** A v1.94.0 criou o campo e o detector `silenced_with_open_p0` e **nao os ligou a nenhum produtor**: os quatro schemas especializados nao herdavam o bloco e nenhum agente o preenchia. Com `open_p0_count` sempre em zero, o detector era **inalcancavel** — e o modo de falha e o pior tipo, porque quem audita encontra o campo e o finding declarados e conclui que o caso esta coberto.
+
+**O reciproco tambem passa a existir:** `foresight_measures_missing` (`medium`) quando o corpo carrega o par `[foresight, P0/P1/P2]` e o frontmatter nao tem o bloco. Sem ele, a ausencia do bloco continua indistinguivel de *"este artefato nao tem medidas de foresight"* — que e a assinatura de vazio-valido descrita em `_core/EMPTY_EXTRACTION_INVARIANT.md`.

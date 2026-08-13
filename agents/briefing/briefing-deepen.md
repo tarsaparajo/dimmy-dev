@@ -147,6 +147,14 @@ Reutilizado via `/feature` ou `/evolve-briefing` quando uma evolucao adiciona co
 - **NAO inventa opacidade sem lastro.** Todo finding cita o trecho do briefing.
 - **NAO materializa `core/`.** E capacidade de qualidade do briefing, nao posture designer.
 
+## Escopo NEGATIVO como limite de profundidade (v1.102.0+)
+
+`declared_exclusions[]` (`_core/NEGATIVE_SCOPE_PROTOCOL.md`) e lido **antes** de propor qualquer aprofundamento.
+
+**Aprofundar o que esta fora produz detalhe que ninguem vai usar** — e o custo nao e so o desperdicio: um assunto excluido, uma vez destrinchado com jornadas narradas e regras formalizadas, **parece parte do produto** para todo leitor a jusante que nao conhece a decisao. O aprofundamento e a operacao que mais rapidamente transforma um item fora de escopo em item dentro dele, porque ele **fabrica a substancia** que o escopo positivo normalmente tem.
+
+Item que colide com exclusao: **nao gera decision card**; entra no bloco de escopo negativo do relatorio de scan, nomeado. Quando o gatilho de revisita ja disparou, o card **e** gerado — com a exclusao anterior citada, para o operador nao redecidir do zero.
+
 ## Referencias canonicas
 
 - **Skill protocolar canonica:** `skills/deepen-opacity-classes/SKILL.md`.

@@ -4,6 +4,42 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.102.0] - 2026-08-12
+
+**Escopo Negativo e Proveniencia — o plugin inteiro e uma maquina de preencher ausencias, e nao tinha onde registrar uma ausencia DELIBERADA.**
+
+Escopo positivo tem o briefing inteiro para se declarar. Escopo negativo — o que o produto **decidiu nao ser** — nao tinha uma linha. E a assimetria e estrutural: **uma recusa nao produz texto; ela produz a ausencia de texto**, que e exatamente o sinal que toda capacidade de expansao le como lacuna a preencher. Medido: o `/foresight` propos **11 itens, dos quais 6 ja estavam recusados** com data e motivo; o `/completeness-audit` fabricou um **gap P0 sobre um item deliberadamente excluido** — e um gap P0 fabricado entra no inventario, e priorizado por ser P0, e a modelagem trabalha para fecha-lo.
+
+E toda medida marcada `foresight` afirma um fato sobre o corpus — *"isto nao esta la"* — sendo **a unica classe de afirmacao do plugin sem verificacao**. Varredura completa: **29% eram falsas** (12 de 41), **quatro contraditadas pelas MESMAS palavras** do remedio proposto.
+
+### Added
+
+- **`_core/NEGATIVE_SCOPE_PROTOCOL.md` + `declared_exclusions[]`** no frontmatter do briefing, com **`reason` obrigatorio** (exclusao sem razao e indistinguivel de esquecimento, e quem le a jusante nao tem como decidir se a respeita) e **gatilho de revisita** (`until` / `revisit_when`) — *"isto esta fora" e uma afirmacao sobre o produto HOJE, e sem gatilho ela vira sobre o produto para sempre*. A forma mais cara de erro de escopo nao e incluir o que devia ficar fora: e **manter fora, por inercia, o que a razao original ja nao sustenta**.
+- **Quatro leitores nomeados, e cada um faz algo diferente.** `/foresight` filtra **e declara o que filtrou** (suprimir em silencio troca um erro por outro — o operador precisa saber que a maquina viu e respeitou); `/completeness-audit` transforma o item em **linha de escopo negativo**, nunca em gap; `/deepen` **nao entra** — e este e o mais importante, porque aprofundar um item excluido **fabrica a substancia que o escopo positivo normalmente tem**, e um assunto fora de escopo destrinchado com jornadas e regras **parece parte do produto**; os tribunais mudam o **objeto** da critica: nao *"o substrato nao cobre X"* (falso — ele decidiu nao cobrir), e sim *"a razao registrada nao se sustenta"*.
+- **A terceira saida: reperguntar o numero.** Quando a razao e aritmetica ou datada e a condicao mudou, propor de novo ignoraria que a decisao existiu e suprimir trataria uma decisao datada como eterna. A resposta correta e devolver a **pergunta**.
+- **`absence_checked_against[]`** — a ausencia declarada passa a dizer contra o que foi conferida (`corpus`, `terms`, `result`). A disciplina do termo e a mesma do passo 4.5 do `/gate-stack`, pelo mesmo motivo aritmetico: **termo especifico que nao aparece manda conferir a mao e custa pouco; termo generico produz cobertura fantasma** — a busca acende, ninguem confere, e a ausencia e declarada sobre uma verificacao que nao verificou nada.
+- **Modo `verify` (READ-ONLY) nas 4 capacidades applicability-gated.** Modo **proprio**, e nao passo do `enrich`, porque as duas operacoes tem sinais opostos: `enrich` **acrescenta** o que falta, `verify` **subtrai** o que nao faltava — empilhadas, a segunda e lida atraves da primeira. **Varredura completa, nunca amostral:** no mesmo corpus, amostragem por suspeita deu **67%** e varredura completa deu **29%** — a projecao pela amostra estava errada **por construcao**, porque quem amostra por suspeita amostra exatamente onde suspeita.
+- **Rodada datada do `/foresight`** (`canonical_topic: foresight`) com as **duas metades**: o aceito e o **descartado com a razao**. Era **a unica capacidade GERADORA do plugin que nao materializava nada** — as outras produzem substrato datado, esta produzia conversa. O descarte e a metade que se paga: e o que impede repropor.
+- **`ingested_from: {capability, run_id, item}`** — depois da ingestao, **nada distinguia o paragrafo proposto por uma capacidade e aceito, do afirmado por quem decide**. `run_id` e o que torna a proveniencia util e nao decorativa: ele resolve para a rodada onde vivem o racional, as alternativas e o descarte.
+
+### Fixed
+
+- **`foresight_measures[]` tinha DETECTOR e nao tinha PRODUTOR.** A v1.94.0 criou o campo e o finding `silenced_with_open_p0`; os 4 schemas especializados **nao herdavam o bloco** e nenhum agente o escrevia. Com `open_p0_count` sempre em zero, o detector era **inalcancavel para sempre** — e o modo de falha e o pior tipo: quem audita encontra o campo e o finding declarados e conclui que o caso esta coberto. Correcao em tres partes, e nenhuma sozinha resolve: **(1)** os 4 schemas herdam o bloco, **(2)** os 4 agentes o escrevem (*uma mudanca de schema so esta completa quando entra no agente que escreve*), **(3)** `foresight_measures_missing` (`medium`) e o **reciproco** — sem ele, a ausencia do bloco continua indistinguivel de *"este artefato nao tem medidas de foresight"*.
+- **`foresight_without_provenance`** (`medium`) — medida que afirma ausencia sem declarar contra o que foi conferida.
+- **`core_files` passa a carregar o `fm_text`** — ate aqui a unica coisa que atravessava o merge de `core/` era o corpo, e os detectores de frontmatter sobre `core/` nao tinham insumo.
+
+### Substrato do plugin
+
+**Rotacao preventiva da narrativa de releases (faixa 07 -> 08).** A faixa 07 chegou a **37,2 kB (74% do teto)** com a entrada da v1.101.0 — acima da faixa de aviso de **70%** que a v1.91.0 fixou para substrato `growth: append_only` — e a entrada seguinte a levaria a ~92%. Abrir aqui custou mover **zero** entradas; abrir durante a colisao teria acontecido no meio de uma release.
+
+### Self-test
+
+Grupo **(as)**: o par reciproco pega o bloco ausente e a medida sem proveniencia, com **duas contraprovas** — o artefato que declarou tudo e silencioso, e o que so tem `[declarado, PN]` no corpo nao e cobrado pelo bloco que nao precisa ter. Seis mutantes (M72-M77) mortos, incluindo os dois que fazem o detector acusar quem fez certo.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 119 migracoes.
+
 ## [1.101.0] - 2026-08-12
 
 **Portao Que Verifica — o gate que produz ADRs nunca perguntou o que ficou de fora, e os agentes que decidem eram os unicos sem a fronteira que os deixa decidir.**

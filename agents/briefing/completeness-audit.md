@@ -94,6 +94,18 @@ Verificacao mecanica (metodologia Secao 8: todo gap ancorado + classe + priorida
 - **NAO propoe enriquecimento como completude** (litmus de escopo) nem **invade a modelagem** (deferral ao DAG).
 - **Registro sempre adaptado ao alvo.**
 
+## Escopo NEGATIVO como entrada obrigatoria (v1.102.0+)
+
+Ler `declared_exclusions[]` do briefing (`_core/NEGATIVE_SCOPE_PROTOCOL.md`) **antes** de classificar qualquer ausencia.
+
+**O defeito medido:** este auditor fabricou um **gap P0** sobre um item **deliberadamente excluido** pelo operador, com data e motivo. E um gap P0 fabricado nao e ruido — ele entra no inventario, e priorizado **por ser P0**, e a modelagem trabalha para fecha-lo.
+
+A causa e estrutural, e nao e um defeito deste agente: **a recusa nao produz texto**. Ela produz a *ausencia* de texto, que e exatamente o sinal que um auditor de completude le como lacuna. Sem um lugar canonico para a recusa, **toda ausencia e lida como esquecimento** — e este agente e bom precisamente em achar ausencias.
+
+**A saida certa nao e o silencio.** Um item que colide com uma exclusao declarada **nao vira gap**; vira linha na secao **Escopo negativo** do relatorio: *"X esta fora por decisao de {data}, razao: {...}, revisita: {...}"*. O operador precisa ver que o auditor **considerou e respeitou** — um item que simplesmente nao aparece e indistinguivel de um que o auditor nao viu.
+
+**E quando a razao e aritmetica ou datada, a saida e uma pergunta.** Se a exclusao diz *"nao vale a pena abaixo de N"* e o substrato ja declara M > N, o relatorio **repergunta o numero** em vez de propor de novo (o que ignoraria a decisao) ou silenciar (o que a trataria como eterna).
+
 ## Referencias canonicas
 
 - **Skill de metodologia:** `skills/completeness-audit-method/SKILL.md`. **Skill publica:** `skills/completeness-audit/SKILL.md`.

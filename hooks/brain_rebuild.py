@@ -861,7 +861,14 @@ def _list_of_maps(fm_text, key):
              # POR ACAO. `review` e o alvo (o relatorio que emitiu o achado);
              # `action_ref` diz QUAL acao daquele achado fechou, porque um
              # achado com tres acoes pode fechar em tres atos diferentes.
-             "review", "action_ref", "action_state", "closed_by")
+             "review", "action_ref", "action_state", "closed_by",
+             # v1.102.0 — `foresight_measures[]` (v1.94.0) tinha DETECTOR e nao
+             # tinha PRODUTOR: os 4 schemas especializados nao herdavam o bloco
+             # e nenhum agente o escrevia, entao `open_p0_count` era sempre 0 e
+             # `silenced_with_open_p0` era INALCANCAVEL. Aqui entram as
+             # sub-chaves para que o bloco, agora escrito, exista para o motor.
+             "measure", "priority", "state", "absorbed_by",
+             "absence_checked_against", "corpus", "terms", "result")
     for line in block:
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
@@ -2999,7 +3006,11 @@ def discover_canonized_core(repo_root, brain_slug, run_id,
             "last_seen_run_id": run_id,
             "canonical_description": desc, "previous_paths": [],
         }
-        core_files[rel] = {"abspath": abspath, "body": body}
+        # v1.102.0 — o `fm_text` viaja junto: os detectores de
+        # `foresight_measures[]` rodam sobre `core/`, e ate aqui a unica
+        # coisa que atravessava o merge era o corpo.
+        core_files[rel] = {"abspath": abspath, "body": body,
+                           "fm_text": fm_text}
         core_meta[node_id] = {
             "core_artifact_id": cid, "core_kind": kind, "canonical_topic": topic,
             "created_at": hdr.get("created_at"),
@@ -4791,6 +4802,7 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
      core_anchors) = discover_canonized_core(
         repo_root, brain_slug, run_id, briefing_version_current,
         drift_thresholds, brain_root=brain_root, warnings=warnings)
+    core_fm_text = {}
     for rel, info in core_files.items():
         if rel in scanned:      # nunca sobrescreve um .md do Brain
             continue
@@ -4806,6 +4818,53 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
         body_by_path[rel] = info["body"]
         sha_index[rel] = sha
         core_scanned.add(rel)
+        core_fm_text[rel] = info.get("fm_text") or ""
+
+    # --- v1.102.0: a ausencia declarada precisa ter sido VERIFICADA ---
+    #
+    # Toda medida marcada `foresight` afirma um fato sobre o corpus — "isto nao
+    # esta la" — e era a unica classe de afirmacao do plugin **sem verificacao**.
+    # Medido em varredura completa: **29% eram falsas (12 de 41)**, quatro delas
+    # contraditadas pelas MESMAS palavras do remedio proposto.
+    #
+    # O custo nao e a proposta redundante: um `foresight` falso vira **gap
+    # canonico**, e priorizado, e a modelagem trabalha para fechar o que ja
+    # estava fechado — produzindo um segundo artefato sobre o mesmo assunto.
+    #
+    # Dois detectores, e eles sao RECIPROCOS (um sozinho nao cobre nada):
+    #   `foresight_measures_missing`   — o corpo carrega o par `[foresight, PN]`
+    #                                    e o frontmatter nao tem o bloco;
+    #   `foresight_without_provenance` — o bloco existe e a medida nao declara
+    #                                    contra o que a ausencia foi conferida.
+    for rel in sorted(scanned):
+        if not rel.startswith("core/"):
+            continue
+        fm_txt = core_fm_text.get(rel) or ""
+        corpo = body_by_path.get(rel) or ""
+        medidas = _list_of_maps(fm_txt, "foresight_measures") or []
+        corpo_tem_foresight = bool(
+            re.search(r"\[\s*foresight\s*,\s*P[012]\s*\]", corpo))
+        if corpo_tem_foresight and not medidas:
+            warnings.append({
+                "path": rel, "severity": "medium",
+                "warning": "foresight_measures_missing: o corpo carrega o par "
+                           "`[foresight, PN]` e o frontmatter nao tem "
+                           "`foresight_measures[]`. Sem o bloco, a ausencia e "
+                           "indistinguivel de 'este artefato nao tem medidas de "
+                           "foresight' — e `open_p0_count` continua zero, o que "
+                           "torna `silenced_with_open_p0` inalcancavel."})
+        for m in medidas:
+            if not m.get("absence_checked_against"):
+                warnings.append({
+                    "path": rel, "severity": "medium",
+                    "warning": "foresight_without_provenance: a medida "
+                               + repr((m.get("measure") or "")[:60])
+                               + " afirma uma ausencia e nao declara "
+                                 "`absence_checked_against`. Medido em campo: "
+                                 "29% das afirmacoes de ausencia eram FALSAS, e "
+                                 "uma delas falsa vira gap P0 canonico que a "
+                                 "modelagem trabalha para fechar."})
+
 
     # v1.95.0 — a classificacao incremental roda AQUI, depois do merge.
     #
@@ -6702,6 +6761,120 @@ def _self_test_target_class_and_waves(scenario):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _self_test_absence_provenance(scenario):
+    """Grupo (as) — v1.102.0: a ausencia declarada precisa ter sido VERIFICADA.
+
+    A v1.94.0 criou `foresight_measures[]` e o finding `silenced_with_open_p0`,
+    e **nao ligou nenhum produtor**: os 4 schemas especializados nao herdavam o
+    bloco e nenhum agente o escrevia. Com `open_p0_count` sempre em zero, o
+    detector era **inalcancavel** — e quem auditasse o plugin encontraria o
+    campo e o finding declarados e concluiria que o caso estava coberto.
+
+    Dois detectores RECIPROCOS (um sozinho nao cobre nada):
+      `foresight_measures_missing`   — o corpo carrega `[foresight, PN]` e o
+                                       frontmatter nao tem o bloco;
+      `foresight_without_provenance` — o bloco existe e a medida nao diz contra
+                                       o que a ausencia foi conferida.
+
+    CONTRAPROVAS: artefato com o bloco COMPLETO (com `absence_checked_against`)
+    e silencioso, e artefato sem `[foresight, PN]` no corpo nao e cobrado pelo
+    bloco que ele nao precisa ter.
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-as-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        repo_root = os.path.dirname(brain_root.rstrip("/"))
+
+        cab = ("---\ncore_artifact_id: {cid}\ncore_kind: catalog\n"
+               "canonical_topic: {top}\ncreated_at: '2026-08-12T00:00:00+00:00'\n"
+               "last_updated_at: '2026-08-12T00:00:00+00:00'\n"
+               "briefing_version_at_creation: '0.1.0'\n"
+               "briefing_version_at_last_update: '0.1.0'\n"
+               "pointed_from_briefing: true\n")
+
+        arquivos = {
+            # (1) corpo com `[foresight, P0]` e SEM o bloco -> _missing
+            "core/tema-as-a/_cat.md":
+                cab.format(cid="as-a", top="tema-as-a") + "---\n\n"
+                "# Cat A\n\n- Medida um `[foresight, P0]` — sem bloco.\n",
+            # (2) bloco presente, medida SEM absence_checked_against -> _without_provenance
+            "core/tema-as-b/_cat.md":
+                cab.format(cid="as-b", top="tema-as-b")
+                + "foresight_measures:\n"
+                  "  - measure: medida sem proveniencia\n"
+                  "    priority: P1\n    state: open\n    absorbed_by: null\n"
+                  "---\n\n# Cat B\n\n- Medida `[foresight, P1]`.\n",
+            # (3) CONTRAPROVA: bloco COMPLETO -> silencioso
+            "core/tema-as-c/_cat.md":
+                cab.format(cid="as-c", top="tema-as-c")
+                + "foresight_measures:\n"
+                  "  - measure: medida verificada\n"
+                  "    priority: P2\n    state: open\n    absorbed_by: null\n"
+                  "    absence_checked_against: briefing/ termos:2 not_found\n"
+                  "---\n\n# Cat C\n\n- Medida `[foresight, P2]`.\n",
+            # (4) CONTRAPROVA: sem `[foresight, PN]` no corpo -> nao cobrado
+            "core/tema-as-d/_cat.md":
+                cab.format(cid="as-d", top="tema-as-d") + "---\n\n"
+                "# Cat D\n\n- Medida `[declarado, P0]` — nada a verificar.\n",
+        }
+        for rel, corpo in arquivos.items():
+            caminho = os.path.join(repo_root, rel)
+            os.makedirs(os.path.dirname(caminho), exist_ok=True)
+            _write(caminho, corpo)
+
+        # ancoras no briefing para que os temas sejam DESCOBERTOS como canonizados
+        bpath = os.path.join(brain_root, "briefing", "_ancoras-as.md")
+        os.makedirs(os.path.dirname(bpath), exist_ok=True)
+        _write(bpath, "---\nid: ancoras-as\nmanual_edges:\n"
+               + "".join(f"  - to: {r}\n    type: empirical_anchor\n"
+                        for r in arquivos)
+               + "---\n\n# Ancoras AS (fixture)\n")
+
+        _touch_all(brain_root)
+        rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+        ws = (rep.get("gate") or {}).get("frontmatter_warnings") or []
+        por_path = {}
+        for w in ws:
+            por_path.setdefault(w.get("path") or "", []).append(
+                w.get("warning") or "")
+
+        def tem(rel, marca):
+            return any(marca in x for x in por_path.get(rel, []))
+
+        if not tem("core/tema-as-a/_cat.md", "foresight_measures_missing"):
+            return False, ("(as) corpo com `[foresight, P0]` e frontmatter sem "
+                           "`foresight_measures[]` passou calado — e e assim "
+                           "que `open_p0_count` fica em zero para sempre, "
+                           "tornando `silenced_with_open_p0` inalcancavel.")
+        if not tem("core/tema-as-b/_cat.md", "foresight_without_provenance"):
+            return False, ("(as) medida que afirma uma ausencia SEM "
+                           "`absence_checked_against` passou calada. Medido em "
+                           "campo: 29% das afirmacoes de ausencia eram falsas, "
+                           "e uma falsa vira gap P0 canonico que a modelagem "
+                           "trabalha para fechar.")
+        # CONTRAPROVA 1: o bloco completo e silencioso
+        if (tem("core/tema-as-c/_cat.md", "foresight_without_provenance")
+                or tem("core/tema-as-c/_cat.md", "foresight_measures_missing")):
+            return False, ("(as) CONTRAPROVA falhou: artefato com o bloco "
+                           "COMPLETO foi acusado. Um detector que acusa quem "
+                           "fez certo treina o leitor a ignora-lo.")
+        # CONTRAPROVA 2: sem `[foresight, PN]` no corpo, nada e cobrado
+        if tem("core/tema-as-d/_cat.md", "foresight_measures_missing"):
+            return False, ("(as) CONTRAPROVA falhou: artefato cujo corpo so tem "
+                           "`[declarado, P0]` foi cobrado pelo bloco. A "
+                           "cobranca e sobre AFIRMACAO DE AUSENCIA, nao sobre "
+                           "toda medida.")
+        return True, ("(as) o par reciproco pega o bloco ausente e a medida sem "
+                      "proveniencia, e nao cobra nem quem declarou tudo nem "
+                      "quem nao afirma ausencia nenhuma.")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _self_test_lens_identity(scenario):
     """Grupo (ar) — v1.101.0: o ALVO diz que e um indice, e o NOME e conferido.
 
@@ -8506,6 +8679,12 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
             return 1
 
+        # (as) v1.102.0 — a ausencia declarada foi verificada?
+        ok_as, msg_as = _self_test_absence_provenance(scenario)
+        if not ok_as:
+            sys.stderr.write("[self-test] FALHA " + msg_as + "\n")
+            return 1
+
         # (ar) v1.101.0 — o alvo se declara indice, e o nome e conferido
         ok_ar, msg_ar = _self_test_lens_identity(scenario)
         if not ok_ar:
@@ -8850,7 +9029,10 @@ def _self_test():
             "ao mesmo alvo deixam de colapsar; "
             "(ar) a projecao distingue ancorar no CONTEUDO de ancorar no INDICE "
             "de conjunto coeso, e o nome do arquivo de lente e confrontado com o "
-            "roster canonico (slug e onda) — cada um com a sua contraprova.\n")
+            "roster canonico (slug e onda) — cada um com a sua contraprova; "
+            "(as) a afirmacao de ausencia passa a exigir proveniencia, com o par "
+            "reciproco `foresight_measures_missing`/`foresight_without_provenance` "
+            "e as duas contraprovas.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
