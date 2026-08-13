@@ -277,6 +277,25 @@ Override por projeto via `{slug}-brain/metadata.yaml#core_drift_thresholds` (opc
 
 **`stamp_desync_hours` (v1.85.0+)** vive no mesmo bloco e **nao e eixo de versao**: e a distancia admitida entre o carimbo do header e o mtime do arquivo antes de suspeitar de escrita fora do hook (default 48). Carimbo ilegivel nao dispara nada — nao-medido nao e dessincronizado.
 
+## `deferred_descent[]` — o refresh rele o que a rodada anterior deixou em aberto (v1.103.0+)
+
+O `refresh` compara o substrato com o briefing corrente. Ele **nunca reliaa o que a reconciliacao ANTERIOR declarou em aberto** — e uma reconciliacao honesta produz exatamente isso: itens que ela decidiu **nao** resolver agora, com o motivo e a condicao de destravamento.
+
+```yaml
+deferred_descent:
+  - item: string
+    reason: string          # por que NAO foi resolvido nesta rodada
+    unlocks_when: string    # a condicao que o destrava
+    deferred_at: string     # ISO-8601
+```
+
+**Passo pre-diff (antes de comparar qualquer coisa com o briefing):** para cada item, reavaliar `unlocks_when` contra o estado atual.
+
+- **destravado** -> o item vira **proposta desta rodada**, no topo, com a nota de que ele estava esperando por isto;
+- **reafirmado** -> permanece, e o `deferred_at` **nao** e atualizado — a idade do adiamento e informacao, e zera-la a cada rodada apagaria o unico sinal de que algo esta parado ha muito tempo.
+
+**Por que isto nao e conveniencia.** Um item adiado com condicao registrada e **uma previsao correta que ninguem vai ler**: quando a condicao dispara, quem a registrou nao esta necessariamente presente, e nada no fluxo rele a rodada anterior. O padrao ja foi medido em outra superficie do plugin — trabalho adiado com dono e gatilho, cujo gatilho disparou na task seguinte, e a task seguinte **nao leu**. E a mesma classe de defeito: *o registro estava certo, e faltava o carteiro.*
+
 ## Referencias
 
 - `schemas/core/core-artifact-schema.md` — schema do header canonico (com 4 campos novos v1.13.0+ do EMPIRICAL_PROTOCOL)

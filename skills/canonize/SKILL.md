@@ -538,6 +538,24 @@ Saber se um topico e canonizavel — e o que a canonizacao dele provoca — exig
 4. **Cadeia de consumo downstream:** os substratos canonizados de Design sao surfaced aos implementadores via a Secao 6.1 do `AGENTS.md` de cada subpasta do app (gerada por `claude-md-generator`) e resolvidos por `impl-frontend` — o `art_direction` carrega o contrato de fidelidade (element keys + tokens por secao + resultado inegociavel).
 5. **Lentes consumidoras consomem obrigatoriamente apos canonizacao (v1.49.0+):** `core/wireframes/` -> Lentes 6 + 7 (primarias) + 5/29/31 — finding `wireframes_canonical_not_consulted` severidade `critical` se ignorar. `core/art-direction/` -> Lentes 6 + 7 (primarias) + 5/29 — finding `art_direction_canonical_not_consulted` severidade `critical` se ignorar. Ambas consomem via o passo 4.5 da lente (`references` edges declarados no output).
 6. **Intencao estrutural nao-vinculante (v1.49.0+):** a canonizacao dos wireframes NAO transfere autoridade estrutural — os slots `intencao-estrutural` e `componentizacao` permanecem **hints**. O wireframe declara intencao estrutural; a lente formaliza, valida ou substitui com justificativa. As **Lentes 6 (padroes de estrutura) e 7 (primitivo vs composto)** registram a triagem em `decisions[].structural_intent_triage` (`validated` | `substituted`) — finding `wireframe_structural_intent_untriaged` severidade `high` quando consomem wireframes com intencao declarada sem registrar a triagem. Substituir sem justificativa e drift.
+## `--restamp` — re-carimbo em lote sob UM gate (v1.103.0+)
+
+**O problema, medido:** toda canonizacao bumpa o briefing, e o bump defasa **N−1 temas de uma vez**. O indice de drift passa a listar cada um deles, e a unica cura disponivel era o `refresh` — que rele o tema inteiro contra o briefing, com gate proprio. Num projeto com **298 artefatos** distribuidos em dezenas de temas, isso e trabalho manual proporcional ao **tamanho do projeto**, disparado por uma acao que nao tocou nenhum daqueles temas.
+
+**A distincao que o modo faz, e ela e a coisa toda:** ha duas razoes diferentes para um tema aparecer atrasado.
+
+1. **O briefing mudou onde o tema ancora.** Aqui o `refresh` e a resposta certa, e nao ha atalho: alguem precisa reler.
+2. **O briefing mudou em outro lugar.** O tema esta atrasado **por aritmetica de versao**, e a resposta certa e um carimbo — porque nao ha nada a reconciliar.
+
+O plugin ja tem o mecanismo para separar as duas: **`empirical_anchor_reverse`** diz exatamente quais secoes do briefing cada tema ancora. `--restamp` computa o diff do briefing entre a versao carimbada e a corrente, cruza com as ancoras reversas do tema, e:
+
+- **toca alguma ancora** -> o tema **nao** e re-carimbado; ele entra na lista de *"precisa de `refresh`"*, nomeado;
+- **nao toca nenhuma** -> re-carimbo, em lote, sob **um** gate que lista todos os temas e o diff que os deixou de fora.
+
+**Por que um gate so, e nao um por tema.** O gate existe para o operador **decidir**, e aqui a decisao e uma: *"aceito que estes N temas nao foram afetados por este diff"*. N gates identicos nao produzem N decisoes — produzem **uma decisao e N−1 confirmacoes por habito**, que e como um portao deixa de ser portao.
+
+**A raiz, e ela vale mais que o modo.** Se a distancia entre o carimbo do tema e a versao corrente e **inteiramente** composta de bumps que o tema nao podia absorver, o indice de drift nao deveria emitir a linha — ele estaria reportando um fato aritmetico como se fosse divida. `--restamp` e a ferramenta; a linha nao emitida e a cura.
+
 ## Referencias
 
 - `_core/EMPIRICAL_PROTOCOL.md` — protocolo formal
