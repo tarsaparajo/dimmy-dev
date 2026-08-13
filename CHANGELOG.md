@@ -4,6 +4,35 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.105.0] - 2026-08-13
+
+**QA Que Mede o Que Diz — a instrucao mais rigorosa do plugin era INEXEQUIVEL, e a acomodacao escolhida foi `passed`.**
+
+A v1.93.0 manda registrar como **inconclusivo** o teste que rodou e **nao decidiu**. O enum tinha quatro valores e nenhum era esse: `blocked` diz que o teste **nao rodou**; `skipped`, que **nao foi tentado**; `failed` afirma um defeito **que ninguem observou**. Diante de uma instrucao que nao cabia no vocabulario, a saida escolhida foi a que **nao gera trabalho** — e o resultado e um relatorio que **conta como coberto o que ninguem decidiu**.
+
+E a categoria **dominante** do instrumento nao tinha nome: medido num ciclo real, **38 gates com 751 assercoes** contra **45 casos de cenario**, com **13 de 26 injecoes de controle sem campo onde morar**.
+
+### Added
+
+- **`outcome: inconclusive`**, contando como **NAO-COBERTO** no `coverage` — e essa e a metade que importa: um valor novo que somasse como aprovado apenas renomearia o problema.
+- **`kind: gate_test | sweep`** — **terceira** extensao deste enum pela mesma razao: *o instrumento evolui mais rapido que o vocabulario que o descreve, e quando a categoria dominante da execucao nao tem nome, o relatorio descreve outra coisa.*
+- **`not_measured[]` e `claims_refuted[]`** — **dois ciclos de QA independentes inventaram as mesmas duas secoes**, sem combinar. Quando dois autores criam a mesma estrutura por iniciativa propria, ela nao e preferencia: e uma exigencia do trabalho que o formato nao acomodava. Um relatorio sem `not_measured[]` diz implicitamente *"medimos o que havia para medir"*, e essa afirmacao e quase sempre falsa; declarar o nao-medido transforma **omissao invisivel** em **lacuna nomeada**. `claims_refuted[]` e o caminho de volta que o QA nao tinha — ele e a superficie que mais **encontra afirmacoes falsas upstream**, e sem campo a refutacao virava uma frase que ninguem a jusante le. **Podem ser vazios; o que nao podem e nao existir.**
+- **`attestation_kind: differential` + `differential_evidence`** — os tres tipos anteriores sao **tiro unico sobre estado**; a prova de que **a mudanca teve efeito** nao e um estado, e a **DIFERENCA entre duas execucoes** (vermelha antes, verde depois, procedimento restaurado identico). Sem o tipo, o gate que governa esse registro **nasce verde por vacuidade** — uma execucao verde sozinha e compativel com *"o defeito nunca existiu"*, com *"a correcao funcionou"* e com *"o teste nao exercita nada"*. `closes_on: difference` com **menos de 2 execucoes e ERRO**, nao aviso: uma diferenca sobre um ponto nao e uma diferenca. E o `qa-report` cita **as duas** — so a verde e `test_fidelity_gap`. **A execucao vermelha e a metade PORTADORA da prova, nunca a divida.** Generalizacao do `red_proven` (v1.92.0): aquele prova por injecao num arquivo; este, por substrato no tempo.
+- **`constitutive_property` + `falsifier`** no `slice-spec` — todo o aparato de qualidade e **aditivo**: mede o que a spec declarou. Faltava a propriedade **constitutiva**: *o que este entregavel tem de fazer para pertencer a categoria que diz ser?* Medido: um renderizador entregou **o codigo-fonte do documento** em vez do documento, **com dezesseis testes verdes** — cada um media uma propriedade declarada, e todas estavam corretas. O `falsifier` e o que separa isto de uma frase de efeito: *"o sistema deve funcionar"* nao decide nada; *"se a saida contiver marcacao nao processada, nao e um documento renderizado"* decide. Finding `constitutive_property_untested` (`high`) — o modo de falha e **entregar a coisa errada com o painel inteiro verde**.
+
+### Fixed
+
+- **`schema_version` deixa de ser o literal `"1.0"`** em tres schemas de quality, e isso **ja tinha produzido um achado falso**: um agente leu `"1.0"`, concluiu que o schema era antigo, e reportou como **ausente** um campo que estava na linha 84. *Um numero de versao que nao acompanha o conteudo nao e neutro — ele e uma afirmacao errada sobre o proprio documento.*
+- **`total_entries` do bug-log deixa de ser manual e ganha LEITOR.** Medido: **31 declarado contra 59 no disco**, congelado por tres dias — e o numero e a primeira coisa que alguem le para decidir se o log esta sendo mantido; ele dizia que estava, **com metade das entradas**. Como o `.md` e do operador (P15), o leitor e um **confronto** (`bug_log_total_mismatch`, `medium`), com a mesma forma do `theme_count_mismatch`: *um agregado que ninguem confronta com as parcelas e uma afirmacao, nao uma medida.*
+
+### Self-test
+
+Grupo **(av)**: o contador declarado e confrontado com o disco, com **duas contraprovas** — o valor certo fica calado, e um bug-log **sem** o campo nao e cobrado (ele e opcional; o que nao pode e mentir). Quatro mutantes (M95-M98) mortos.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 122 migracoes.
+
 ## [1.104.0] - 2026-08-13
 
 **Spec Executavel — o plugin escrevia comandos de verificacao que ninguem rodava, e um comando de verificacao quebrado nao e neutro: e uma prova FALSA a favor.**

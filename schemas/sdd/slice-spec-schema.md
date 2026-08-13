@@ -494,6 +494,25 @@ ci_posture:                       # null quando a fatia nao declara postura prop
                                   # promete detectar. Comando nomeado e nunca falseado e prosa.
 ```
 
+## `constitutive_property` — a pergunta obrigatoria por fatia que produz artefato (v1.105.0+)
+
+**Todo o aparato de qualidade do plugin e ADITIVO: ele mede o que a spec DECLAROU.** Criterios de aceite, invariantes, SLOs, DoD — cada um verifica uma propriedade que alguem se lembrou de escrever. Nao havia campo para a propriedade **constitutiva**: *o que este entregavel tem de fazer para pertencer a categoria que ele diz ser?*
+
+**A medicao e o exemplo perfeito, e ele e desconfortavel:** um renderizador entregou **o codigo-fonte do documento** em vez do documento renderizado, **com dezesseis testes verdes**. Cada teste media uma propriedade declarada, e todas estavam corretas. Nenhum media a unica coisa que faz um renderizador ser um renderizador.
+
+```yaml
+constitutive_property:            # obrigatorio quando a fatia produz artefato
+  statement: string               # "um renderizador produz o documento, nao o fonte"
+  falsifier: string               # o que, se observado, prova que o entregavel NAO pertence a categoria
+  verified_by: string             # o teste/comando que exerce o falsificador
+```
+
+**A pergunta e feita UMA vez por fatia, e ela e barata.** O custo e uma frase; o retorno e cobrir a classe de falha que todo o resto do aparato **estruturalmente nao alcanca** — porque o resto verifica o declarado, e a propriedade constitutiva e exatamente a que **ninguem declara, por ser obvia demais para ser dita**.
+
+**O `falsifier` e o que separa isto de uma frase de efeito.** *"O sistema deve funcionar"* nao e propriedade constitutiva; *"se a saida contiver marcacao nao processada, nao e um documento renderizado"* e — porque ela nomeia **uma observacao que decide**.
+
+**Finding correspondente no `impl-reviewer`:** `constitutive_property_untested` (`high`) — a fatia declara a propriedade e nenhum teste exerce o falsificador. E `high` porque o modo de falha e o pior possivel: **entregar a coisa errada com o painel inteiro verde**.
+
 ## Regras de Validacao
 
 1. **As 4 propriedades obrigatorias canon** (`_core/SDD_PIPELINE.md` secao 3) devem estar `true` no frontmatter `mandatory_properties`:

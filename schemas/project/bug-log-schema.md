@@ -16,7 +16,13 @@ id: bug-log
 schema_version: "1.0"
 project_slug: "{project-slug}"
 last_updated: "{ISO-8601}"
-total_entries: integer
+total_entries: derivado   # v1.105.0+ — era MANUAL, e defasou: 31 declarado
+                          #   contra 59 no disco, congelado por tres dias. O
+                          #   numero e a primeira coisa que alguem le para
+                          #   decidir se o log esta sendo mantido — e ele
+                          #   dizia que estava, com metade das entradas.
+                          #   Derivado por `len()` no rebuild, como a v1.34.0
+                          #   ja fez com os contadores do SDD.
 
 # Lastro de track ativa no momento do registro (Princípio 11 — Active Track Gating).
 # Apenas para o cabecalho do bug-log; cada `entries[].active_track` registra a track

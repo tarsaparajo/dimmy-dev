@@ -439,6 +439,20 @@ Persistir o veredito no path resolvido pela `active_track` (conforme `_core/ACTI
 - Apos gravar, o **orquestrador** invoca `/brain-map reverse-link-only --target reviews/impl/{task-id}.md --track <resolvido>` (subagente nao resolve slash command — `_core/AGENT_INVOCATION_BOUNDARY.md`). **`--track` e OBRIGATORIO (v1.88.0+).** Sem ele o comando resolve o **trunk** e, numa sessao de branch, o caminho nao existe — `--target` inexistente nao tem aresta a percorrer, entao **nao ha erro, nao ha aviso, nao ha saida**: o passo "roda" e nao faz nada. Medido em campo: **14 de 14** specs do trunk listavam o relatorio em `consumers[]` contra **0 de 5** na branch, com cinco relatorios ja em disco. O hook do proprio plugin ja emite a forma correta, resolvendo a track do `metadata.yaml` — eram as skills que contradiziam o hook.
 - **Fronteira de escrita (P2/P3):** o `impl-reviewer` escreve APENAS este relatorio (e propoe a transicao de `status` da task, que o `impl-orchestrator` grava). NUNCA muta codigo do app nem spec — divergencia de spec segue a Rota 4; divergencia de lente escala ao `evolving-router`. Permanece read-only sobre o codigo, como os reviewers irmaos.
 
+## `constitutive_property` e a prova DIFERENCIAL (v1.105.0+)
+
+**`constitutive_property_untested` (`high`).** A fatia declara a propriedade constitutiva e **nenhum teste exerce o `falsifier`**. E `high` porque o modo de falha e o pior possivel — **entregar a coisa errada com o painel inteiro verde**. Medido: um renderizador entregou o **codigo-fonte** do documento em vez do documento, com **dezesseis testes verdes**; cada teste media uma propriedade declarada, e todas estavam corretas.
+
+Todo o resto do aparato e **aditivo** — mede o que a spec declarou. A propriedade constitutiva e justamente a que **ninguem declara, por ser obvia demais para ser dita**, e por isso ela e a unica que precisa de campo proprio.
+
+**`differential_evidence` — verificar a prova, nao a conclusao.** Quando `attestation_kind: differential`, conferir tres coisas, e a terceira e a que costuma faltar:
+
+1. **`executions[]` tem pelo menos duas** — `closes_on: difference` com uma execucao e erro, nao aviso: uma diferenca sobre um ponto nao e uma diferenca.
+2. **Ha uma vermelha e uma verde**, nessa ordem temporal, com `procedure` restaurado identicamente entre elas. Duas verdes nao provam efeito; provam repeticao.
+3. **O `qa-report` cita AS DUAS.** So a verde = **`test_fidelity_gap`**.
+
+> **A execucao vermelha e a metade PORTADORA da prova, nunca a divida.** O impulso natural, depois que ela cumpriu o papel, e apaga-la — e apaga-la destroi exatamente o que tornava o verde informativo.
+
 ## Simplicity Sensor
 
 Detectar e reportar:

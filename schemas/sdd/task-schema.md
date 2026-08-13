@@ -254,7 +254,40 @@ dod_evidence:                     # LEITOR: impl-orchestrator (bloqueia `done`),
     exit_code: integer | null
     output_tail: string | null    # as ultimas linhas da saida (evidencia, nao resumo)
     ran_at: string | null
-    attestation_kind: mechanical_existence | command_result | human_ack
+    attestation_kind: mechanical_existence | command_result | human_ack | differential
+    # v1.105.0+ — `differential`: os tres primeiros sao **tiro unico sobre
+    # estado** ("o arquivo existe", "o comando saiu zero", "um humano viu").
+    #
+    # Uma classe inteira de afirmacao nao cabe em nenhum deles: **"a mudanca
+    # teve efeito"**. Essa prova NAO e um estado — ela e a **DIFERENCA entre
+    # duas execucoes**: uma vermelha ANTES, uma verde DEPOIS, com o
+    # procedimento restaurado identicamente entre elas.
+    #
+    # Sem o tipo, o gate que governa esse registro **nasce verde por vacuidade**:
+    # ele confere que existe uma execucao verde, e uma execucao verde sozinha
+    # e compativel com "o defeito nunca existiu", com "a correcao funcionou" e
+    # com "o teste nao exercita nada".
+    differential_evidence:            # obrigatorio quando `attestation_kind: differential`
+      procedure: string               # o procedimento, restaurado IDENTICO entre execucoes
+      executions:                     # >= 2, APPEND-ONLY, datadas
+        - ran_at: string              # ISO-8601
+          verdict: red | green
+          witness: string             # o que foi observado (saida, contagem, erro)
+          not_measured: [string]      # o que esta execucao NAO decidiu
+      closes_on: difference           # o gate fecha na DIFERENCA, nunca numa execucao
+      difference_statement: string    # a frase que a diferenca sustenta
+    # Validacao: `closes_on: difference` com **menos de 2 execucoes** e ERRO —
+    # nao aviso. Uma diferenca sobre um ponto nao e uma diferenca.
+    #
+    # E o `qa-report` cita **AS DUAS**: so a verde e `test_fidelity_gap`.
+    # Doutrina, junto do `red_proven` (v1.92.0): **a execucao vermelha e a
+    # metade PORTADORA da prova, nunca a divida.** O impulso de apagar o
+    # vermelho depois que ele cumpriu o papel destroi exatamente o que tornava
+    # o verde informativo.
+    #
+    # Generalizacao do `red_proven`: aquele prova por INJECAO num arquivo
+    # (mutar, ver falhar, restaurar); este prova por SUBSTRATO NO TEMPO — o
+    # mesmo argumento, quando o objeto nao e um arquivo que se possa mutar.
                                   #   mechanical_existence: `test -e`/`ls` sobre artefato que a task declara entregar
                                   #   command_result: predicate avaliado sobre a saida de um comando
                                   #   human_ack: julgamento humano registrado (o unico que nao e falseavel por maquina)

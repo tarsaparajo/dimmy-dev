@@ -64,7 +64,14 @@ Cabecalho YAML obrigatorio:
 ---
 id: "qa-run-{run_id}"
 type: qa-report
-schema_version: "1.0"
+schema_version: derivado   # v1.105.0+ — era o LITERAL "1.0" com conteudo de
+                           #   v1.93.0, e isso ja PRODUZIU um achado falso: um
+                           #   agente leu "1.0", concluiu que o schema era
+                           #   antigo, e reportou como ausente um campo que
+                           #   estava na linha 84. Um numero de versao que nao
+                           #   acompanha o conteudo nao e neutro — ele e uma
+                           #   afirmacao errada sobre o proprio documento.
+                           #   Deriva da versao do plugin no ato da escrita.
 generated_at: "<iso-timestamp-utc>"
 generated_by: "/qa"
 
@@ -81,7 +88,24 @@ snapshot:
 
 test_plan:
   derived_from:
-    - kind: scenario | invariant | slo | dod | acceptance_criterion
+    - kind: scenario | invariant | slo | dod | acceptance_criterion | gate_test | sweep
+      # v1.105.0+ — `gate_test` e `sweep` sao a categoria DOMINANTE do
+      # instrumento, e ela nao tinha nome.
+      #
+      # Medido num ciclo real: **38 gates com 751 assercoes** contra **45 casos
+      # de cenario**. A forma majoritaria do que o QA de fato executa — um gate
+      # que roda um conjunto de assercoes, e uma varredura que percorre o corpus
+      # inteiro — entrava no relatorio disfarcada de `scenario`, que e a
+      # categoria que menos a descreve.
+      #
+      # E a consequencia nao e taxonomica: **13 de 26 injecoes de controle
+      # ficaram sem campo onde morar**, porque uma injecao pertence ao gate que
+      # ela testa, nao a um cenario.
+      #
+      # Esta e a **terceira** extensao deste enum pela mesma razao — o
+      # instrumento evolui mais rapido que o vocabulario que o descreve. Quando
+      # a categoria dominante da execucao nao tem nome, o relatorio descreve
+      # outra coisa.
       ref: "<path-ancora>"   # ex.: "sdd/deliveries/checkout/slice-spec.md#scenario-bdd-03"; kind=dod -> "...slice-spec.md#dod-{id}";
                              #      kind=acceptance_criterion -> "...slice-spec.md#ac-{id}"
       # v1.93.0 — `acceptance_criterion` era a origem de test case que o schema
@@ -157,7 +181,24 @@ execution:
 test_cases:                      # TODOS os casos da rodada, nao so as falhas
   - id: "tc-<seq>"
     derived_from: "scenario-<id> | invariant-<id> | slo-<id> | dod-<id> | ac-<id>"
-    outcome: passed | failed | blocked | skipped
+    outcome: passed | failed | blocked | skipped | inconclusive
+    # v1.105.0+ — `inconclusive` faltava, e a instrucao mais rigorosa do plugin
+    # era INEXEQUIVEL por causa disso.
+    #
+    # A v1.93.0 manda registrar como inconclusivo o caso em que o teste rodou e
+    # NAO decidiu (o ambiente nao permitiu concluir, o oraculo nao respondeu, a
+    # medicao ficou dentro da margem). O enum tinha quatro valores e nenhum era
+    # esse: `blocked` diz que o teste **nao rodou**; `skipped`, que ele **nao
+    # foi tentado**; `failed` afirma um defeito **que ninguem observou**.
+    #
+    # E a acomodacao medida foi a pior das quatro: **`passed`**. Diante de uma
+    # instrucao que nao cabia no vocabulario, a saida escolhida foi a que nao
+    # gera trabalho — e o resultado e um relatorio que **conta como coberto o
+    # que ninguem decidiu**.
+    #
+    # `inconclusive` conta como NAO-COBERTO no `coverage`, e essa e a metade
+    # que importa: um valor novo que somasse como aprovado apenas renomearia o
+    # problema.
     skipped_reason: string | null  # skip sem razao e verde disfarcado (mesma regra da v1.75.0)
 
 failures:
@@ -194,7 +235,7 @@ next_steps:                        # sugeridos pelo skill para o usuario
 
 consumers: []                      # back-link reverso pelo /brain-map (nao escrever a mao)
 sources:                           # back-link forward (specs/cenarios cobertos por este run)
-  - kind: scenario | invariant | slo | dod | acceptance_criterion
+  - kind: scenario | invariant | slo | dod | acceptance_criterion | gate_test | sweep
     path: "<path-ancora>"
 ---
 ```
@@ -231,6 +272,28 @@ Apos o YAML, corpo livre com:
 
 
 ---
+
+## `not_measured[]` e `claims_refuted[]` — as duas secoes que DOIS QAs inventaram (v1.105.0+)
+
+**A evidencia mais forte de que faltavam:** dois ciclos de QA independentes, sem combinar, **inventaram as mesmas duas secoes** no fim do relatorio. Quando dois autores criam a mesma estrutura por iniciativa propria, a estrutura nao e preferencia — e uma exigencia do trabalho que o formato nao acomodava.
+
+```yaml
+not_measured:                    # o que este ciclo NAO mediu, e por que
+  - item: string
+    reason: string               # ambiente, dependencia, escopo, custo
+    would_require: string | null # o que tornaria a medicao possivel
+
+claims_refuted:                  # afirmacoes de OUTRO artefato que este ciclo derrubou
+  - claim: string
+    source: string               # onde a afirmacao vive (spec, ADR, lente)
+    evidence: string             # o que a mediu como falsa
+```
+
+**Por que `not_measured[]` importa mais do que parece.** Um relatorio de QA sem ele diz, implicitamente, *"medimos o que havia para medir"* — e essa afirmacao e quase sempre falsa. Declarar o nao-medido transforma uma **omissao invisivel** numa **lacuna nomeada**, que e a diferenca entre uma divida que alguem pode pagar e uma que ninguem sabe que existe.
+
+**`claims_refuted[]` e o caminho de volta que o QA nao tinha.** O QA e a superficie que mais **encontra afirmacoes falsas** em artefatos upstream — um SLO que a medicao contradiz, um limite de ADR que a realidade nao respeita. Sem lugar para registrar, a refutacao vira uma frase no corpo do relatorio, que ninguem a jusante le. Com o campo, ela e **um achado com endereco**, e o canal de devolucao (v1.98.0) o transporta.
+
+> **Podem ser vazios; o que nao podem e nao existir.** Uma secao vazia declarada afirma *"olhamos e nao havia"*; uma secao ausente nao afirma nada — e o leitor preenche a lacuna com a leitura mais otimista. Vale aqui, integralmente, o `_core/EMPTY_EXTRACTION_INVARIANT.md`.
 
 ## Exemplo minimo
 

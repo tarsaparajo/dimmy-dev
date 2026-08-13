@@ -38,7 +38,13 @@ Cabecalho YAML obrigatorio:
 ---
 id: "impl-review-{task-id}"
 type: impl-review-report
-schema_version: "1.0"
+schema_version: derivado   # v1.105.0+ — era o LITERAL "1.0" com conteudo muito
+                           #   posterior. Um numero de versao que nao acompanha
+                           #   o conteudo e uma afirmacao ERRADA sobre o proprio
+                           #   documento, e ela ja produziu um achado falso: um
+                           #   agente leu "1.0", concluiu que o schema era
+                           #   antigo, e reportou como ausente um campo
+                           #   presente. Deriva da versao do plugin na escrita.
 generated_at: "<iso-timestamp-utc>"
 generated_by: "/review"
 
@@ -270,7 +276,7 @@ Duas exigencias, e as duas sao baratas:
 ---
 id: "impl-review-task-042"
 type: impl-review-report
-schema_version: "1.0"
+schema_version: derivado
 generated_at: "2026-07-18T10:14:00Z"
 generated_by: "/review"
 active_track: { type: trunk, branch_slug: null }

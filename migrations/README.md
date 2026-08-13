@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
 last_updated: "2026-08-09"
-total_migrations: 121
+total_migrations: 122
 ---
 
 # Migrations Index
@@ -140,6 +140,7 @@ total_migrations: 121
 | 1.101.0 | 1.102.0 | declared_exclusions, NEGATIVE_SCOPE_PROTOCOL, absence_checked_against, modo verify, rodada datada do foresight, ingested_from, foresight_measures com produtor | moderate | true |
 | 1.102.0 | 1.103.0 | linhagem entre rodadas (supersedes_scope), written_by/reconciled_by, core_drift_summary, content_touched, --restamp, deferred_descent, theme_count_mismatch, iteration_log_behind_version, fragmento P19 sem header, *_untagged no motor | moderate | true |
 | 1.103.0 | 1.104.0 | /task executa o que escreve, EIXO pela forma, result_attribution, proposition_kind, governed_by, reviews-impl acionado, rebuild no fecho, carteiro do deferred_work, template roadmap, --batch-noop, ACK no hook, P17 isenta task/qa-report | moderate | true |
+| 1.104.0 | 1.105.0 | inconclusive no enum, kind gate_test/sweep, not_measured[]/claims_refuted[], attestation_kind differential, constitutive_property, schema_version derivado, total_entries com leitor | moderate | true |
 
 > **Nota (v1.39.0):** a migracao `v1.38.0-to-v1.39.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — a release corrige a descoberta de comandos no Codex (novo handler `skillsAsSkillsAndPrompts` em `engine/providers/codex-home.js`, que emite `.codex/prompts/<name>.md` para as skills invocaveis — superficie do menu `/`) e no Antigravity (`engine/frontmatter.js` injeta `name:` nas skills que nao carregam, corrigindo 51 skills escondidas como `<plugin>:SKILL`), espelhando global-plugins v2.3.1+v2.3.2. Adiciona guard `projection-drift` (name Antigravity) ao `compliance.js` e pre-wipe de `prompts` no driver. Mudanca 100% plugin-side de projecao (`scope: provider_install`); Claude/OpenCode byte-identicos; nenhum substrato materializado muda. Instalacoes existentes devem reprojetar/reinstalar para ganhar `.codex/prompts/` + `name:` no Antigravity. A migracao so preserva a continuidade da cadeia.
 

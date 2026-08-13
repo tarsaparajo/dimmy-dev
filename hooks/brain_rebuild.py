@@ -5210,6 +5210,47 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
                            "agregavel — e `foresight_measures[]` nao tem de "
                            "onde nascer."})
 
+    # --- v1.105.0: bug_log_total_mismatch ---
+    #
+    # `total_entries` era MANUAL, e defasou: **31 declarado contra 59 no
+    # disco**, congelado por tres dias. E o numero e a primeira coisa que
+    # alguem le para decidir se o log esta sendo mantido — ele dizia que
+    # estava, com **metade** das entradas.
+    #
+    # A v1.34.0 ja tinha resolvido exatamente isso para os contadores do SDD,
+    # derivando-os. Aqui o contador nao pode ser reescrito pelo motor (P15: o
+    # `.md` e do operador), entao o leitor e um CONFRONTO — a mesma forma do
+    # `theme_count_mismatch`: um agregado que ninguem confronta com as parcelas
+    # e uma afirmacao, nao uma medida.
+    for _rel in sorted(scanned):
+        if not re.search(r"(?:^|/)bug-log\.md$", _rel):
+            continue
+        _fmraw = (fm_by_path.get(_rel) or {}).get("_raw") or ""
+        _declarado = _top_scalar(_fmraw, "total_entries")
+        _corpo = body_by_path.get(_rel) or ""
+        # entradas sao itens de `entries:` no frontmatter OU cabecalhos de
+        # entrada no corpo; contamos a forma que o schema prescreve.
+        # `_list_of_maps` tem vocabulario FECHADO de sub-chaves e devolve
+        # zero para `entries[]`, cujas chaves sao do bug-log e nao do grafo.
+        # Aqui a pergunta e de CARDINALIDADE, nao de conteudo: contamos os
+        # itens de lista do bloco.
+        _real = sum(1 for _ln in (_block_lines(_fmraw, "entries") or [])
+                    if re.match(r"^\s*-\s+\S", _ln))
+        if _real == 0:
+            _real = len(re.findall(r"(?m)^###\s+BUG-", _corpo))
+        try:
+            _dec_n = int(str(_declarado).strip())
+        except (TypeError, ValueError):
+            continue
+        if _real and _dec_n != _real:
+            warnings.append({
+                "path": _rel, "severity": "medium",
+                "warning": f"bug_log_total_mismatch: `total_entries` declara "
+                           f"{_dec_n} e ha {_real} entrada(s) no disco. O numero "
+                           "e a primeira coisa que alguem le para decidir se o "
+                           "log esta sendo mantido — um contador manual que "
+                           "defasa afirma que esta, com parte das entradas."})
+
     # --- v1.103.0: iteration_log_behind_version ---
     #
     # O `## Historico de Iteracoes` e append-only POR REGRA: uma entrada por
@@ -7263,6 +7304,78 @@ def _self_test_target_class_and_waves(scenario):
                            "ocorrencias — editar a segunda deu "
                            f"{ey and ey.get('stale_reason')!r}: {ey}")
         return True, "y/z ok"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _self_test_declared_count(scenario):
+    """Grupo (av) — v1.105.0: o contador manual e confrontado com o disco.
+
+    `total_entries` era MANUAL, e defasou: **31 declarado contra 59 no disco**,
+    congelado por tres dias. O numero e a primeira coisa que alguem le para
+    decidir se o log esta sendo mantido — e ele dizia que estava, com **metade**
+    das entradas.
+
+    O motor NAO reescreve o `.md` (P15: o arquivo e do operador). O leitor e um
+    CONFRONTO — a mesma forma do `theme_count_mismatch`: *um agregado que
+    ninguem confronta com as parcelas e uma afirmacao, nao uma medida.*
+
+    CONTRAPROVAS: o contador CERTO fica calado, e um bug-log **sem**
+    `total_entries` nao e cobrado (o campo e opcional; o que nao pode e mentir).
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-av-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+
+        entradas = ("entries:\n"
+                    "  - id: BUG-001\n    summary: um\n"
+                    "  - id: BUG-002\n    summary: dois\n"
+                    "  - id: BUG-003\n    summary: tres\n")
+        for rel, cab in (
+            # declara 5, tem 3 -> acusa
+            ("evolution/bug-log.md",
+             "---\nid: bug-log-av\ntotal_entries: 5\n" + entradas + "---\n\n# Bug log AV\n"),
+            # CONTRAPROVA: declara 3, tem 3 -> calado
+            ("evolution/branches/001-x/bug-log.md",
+             "---\nid: bug-log-av-ok\ntotal_entries: 3\n" + entradas + "---\n\n# Bug log AV ok\n"),
+            # CONTRAPROVA: sem o campo -> nao cobrado
+            ("evolution/branches/002-y/bug-log.md",
+             "---\nid: bug-log-av-sem\n" + entradas + "---\n\n# Bug log AV sem\n"),
+        ):
+            caminho = os.path.join(brain_root, rel)
+            os.makedirs(os.path.dirname(caminho), exist_ok=True)
+            _write(caminho, cab)
+
+        _touch_all(brain_root)
+        rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+        por_path = {}
+        for w in ((rep.get("gate") or {}).get("frontmatter_warnings") or []):
+            por_path.setdefault(w.get("path") or "", []).append(
+                w.get("warning") or "")
+
+        def tem(rel):
+            return any("bug_log_total_mismatch" in x
+                       for x in por_path.get(rel, []))
+
+        if not tem("evolution/bug-log.md"):
+            return False, ("(av) `total_entries: 5` sobre 3 entradas passou "
+                           "calado. O numero e a primeira coisa que alguem le "
+                           "para decidir se o log esta sendo mantido, e um "
+                           "contador manual que defasa afirma que esta — com "
+                           "parte das entradas.")
+        if tem("evolution/branches/001-x/bug-log.md"):
+            return False, ("(av) CONTRAPROVA falhou: o contador CERTO foi "
+                           "acusado.")
+        if tem("evolution/branches/002-y/bug-log.md"):
+            return False, ("(av) CONTRAPROVA falhou: um bug-log SEM "
+                           "`total_entries` foi cobrado. O campo e opcional — "
+                           "o que ele nao pode e mentir.")
+        return True, ("(av) o contador declarado e confrontado com o disco, com "
+                      "o valor certo calado e o campo ausente nao cobrado.")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -9509,6 +9622,12 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
             return 1
 
+        # (av) v1.105.0 — o contador declarado e confrontado com o disco
+        ok_av, msg_av = _self_test_declared_count(scenario)
+        if not ok_av:
+            sys.stderr.write("[self-test] FALHA " + msg_av + "\n")
+            return 1
+
         # (au) v1.104.0 — o teto deixa de empurrar contra a qualidade
         ok_au, msg_au = _self_test_ceiling_exemption(scenario)
         if not ok_au:
@@ -9881,7 +10000,9 @@ def _self_test():
             "rollup por TEMA com severidade canonica; "
             "(au) o teto de substrato deixa de empurrar `task` e `qa-report` "
             "contra a propria qualidade, com o artefato comum do mesmo tamanho "
-            "ainda avisado.\n")
+            "ainda avisado; "
+            "(av) o contador declarado do bug-log e confrontado com o disco, "
+            "com o valor certo calado e o campo ausente nao cobrado.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

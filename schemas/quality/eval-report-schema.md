@@ -34,7 +34,13 @@ Cabecalho YAML obrigatorio:
 ---
 id: "eval-run-{run-id}"
 type: eval-report
-schema_version: "1.0"
+schema_version: derivado   # v1.105.0+ — era o LITERAL "1.0" com conteudo muito
+                           #   posterior. Um numero de versao que nao acompanha
+                           #   o conteudo e uma afirmacao ERRADA sobre o proprio
+                           #   documento, e ela ja produziu um achado falso: um
+                           #   agente leu "1.0", concluiu que o schema era
+                           #   antigo, e reportou como ausente um campo
+                           #   presente. Deriva da versao do plugin na escrita.
 generated_at: "<iso-timestamp-utc>"
 generated_by: "impl-eval-executor"
 
@@ -111,7 +117,7 @@ Apos o YAML, corpo livre com:
 ---
 id: "eval-run-2026-07-18T11-02-00Z-d7e2f10"
 type: eval-report
-schema_version: "1.0"
+schema_version: derivado
 generated_at: "2026-07-18T11:02:00Z"
 generated_by: "impl-eval-executor"
 active_track: { type: trunk, branch_slug: null }
