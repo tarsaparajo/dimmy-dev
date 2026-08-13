@@ -3085,6 +3085,23 @@ def build_core_index(repo_root):
                 str(silence).strip().lower() == "true"
                 if silence is not None else False),
             "immutable_run": bool(hdr.get("immutable_run")),
+            # v1.100.0 — a aplicabilidade entra no INDICE. Ela vivia so no
+            # frontmatter, e os leitores que o schema promete (`/status`,
+            # `gap-radar`, `impl-reviewer`) teriam de abrir TODOS os artefatos
+            # de dominio de todos os temas — contra a doutrina
+            # `read-from-snapshot-only` que o proprio plugin impoe; nenhum dos
+            # tres referenciava o campo.
+            #
+            # E a consequencia maior: a estrutura canonica manda um arquivo por
+            # dominio APLICAVEL, entao os `not_applicable` viram "linha
+            # justificada no README" — prosa, sem entrada no indice, sem campo,
+            # sem detector. **Um dominio deliberadamente avaliado e excluido
+            # fica indistinguivel de um que o agente nunca considerou.** Medido:
+            # 4 de 12 dominios nessa condicao numa rodada, com a unica prova de
+            # avaliacao sendo uma tabela em prosa.
+            "applicability_status": _top_scalar(fm_text, "applicability_status"),
+            "inapplicable_areas_count": len(
+                _list_of_maps(fm_text, "inapplicable_areas") or []),
             "canonization_alert_extended_until": _top_scalar(
                 fm_text, "canonization_alert_extended_until"),
             # v1.94.0 — quantas medidas de foresight P0 seguem em `open`. O par

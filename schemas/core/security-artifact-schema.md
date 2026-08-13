@@ -22,6 +22,16 @@ inapplicable_areas: []                          # v1.94.0+ — obrigatorio quand
                                                 #   [{area, reason, revisit_when}]
 enrichment_status: "listed_only | fully_enriched | canonized"
 archetype_identified: "Conversational AI assistant B2C | Agentic workflow automation B2B | Payments-bearing SaaS | Content-delivery product | null"
+archetype_rationale: string | null   # v1.100.0+ — obrigatorio quando o valor e `null`
+
+> **`null` com razao vale mais que um enum forcado (v1.100.0+).** Os valores do enum pressupoem, sem excecao, **produto comercial servindo terceiros**. Nao havia valor para software que serve o **proprio operador** — ferramenta interna, sistema de operacao pessoal, automacao de infraestrutura, produto de pesquisa, agente domestico —, e essa familia **nao e exotica: e uma fatia inteira do que se constroi com agentes**.
+>
+> E o campo nao e decorativo: o passo 4.1 do agente declara que o arquetipo *"informa quais dominios sao tipicamente aplicaveis e a intensidade recomendada"*. Medido: `null` foi escolhido nos **17** artefatos, **apagando o sinal que o proprio agente declara consumir**, e a razao teve de ser registrada em prosa no README porque o schema nao tinha onde.
+>
+> Preencher o valor mais proximo e **pior**: importa a heuristica errada e o resultado **parece fundamentado**.
+>
+> Entram `Owner-operated autonomous system` e `Internal tooling / platform` no enum — e, simetricamente ao que a v1.94.0 fez com `inapplicable_areas`, **`null` acompanhado de `archetype_rationale` passa a ser resposta de primeira classe**: enum fechado sobre taxonomia de produtos **envelhece a cada categoria nova**, e a razao e o que o leitor a jusante realmente precisa.
+
 created_at: "ISO-8601"
 last_updated_at: "ISO-8601"
 briefing_version_at_creation: "X.Y.Z"
@@ -36,6 +46,8 @@ canonical_description: "{1-2 linhas densas: superficie de seguranca coberta por 
 ```
 
 > **NOTE:** este header **especializa** `schemas/core/core-artifact-schema.md`. `canonical_topic` e fixo em `security` (nao auto-derivado por subpasta, pois a estrutura e flat). `domain_id` e `null` para os 5 docs globais (readme, posture_decisions, threat_model, transversal_invariants, owasp_coverage); preenchido para docs tematicos (`security_doc_kind: domain`). `posture_decisions` (v1.45.0+) so materializa em modo enrich.
+
+> **Vocabulario de aplicabilidade: `_core/APPLICABILITY_VOCABULARY.md` (v1.100.0+).** Os tres estados (`active | partially_applicable | not_applicable`), o bloco `inapplicable_areas[]` e a obrigatoriedade de `revisit_when` sao definidos **uma vez**, la. Ate a v1.99.0 a doutrina vivia **replicada por copia literal** em quatro arquivos — e dois catalogos (`system-planes`, `harness`) ficaram para tras, exatamente o modo de falha que a copia produz. *Um vocabulario compartilhado replicado em N arquivos nao e um vocabulario compartilhado: e N vocabularios que hoje coincidem.*
 
 > **`partially_applicable` — a aplicabilidade parcial e a REGRA, nao a excecao (v1.94.0+).**
 >

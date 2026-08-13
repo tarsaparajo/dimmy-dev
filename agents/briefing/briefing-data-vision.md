@@ -214,6 +214,16 @@ Reutilizado via `/feature` ou `/evolve-briefing` quando: feature toca dominio de
 - **NAO silencia gap de foresight P0.**
 - **NAO inventa medida sem lastro.** `declarado` (ancorado) ou `foresight` justificado.
 
+## Aplicabilidade nos PASSOS, nao so no schema (v1.100.0+)
+
+**O campo `partially_applicable` chegou ao schema deste catalogo na v1.94.0 e NAO chegou aos passos deste agente.** E o schema **nao e o que o agente executa** — o agente executa a propria lista de passos. Um campo que existe no schema e nao existe nos passos **e um campo que nunca e preenchido**, e a divergencia e silenciosa nos dois sentidos: o agente produz artefato binario sem violar nada que o rebuild verifique, e o schema segue prometendo tres estados. Medido: o campo chegou ao schema de **quatro** catalogos e ao agente de **tres**.
+
+**O vocabulario de tres estados vale em TODOS os passos que decidem aplicabilidade** — sistematizacao, apresentacao do preview, materializacao e refresh. Onde o passo dizia *"aplicaveis (N/11) com evidencia, nao-aplicaveis com justificativa"*, ele passa a dizer **aplicaveis · parcialmente aplicaveis (com as sub-areas excluidas e o gatilho de cada uma) · nao-aplicaveis**.
+
+**A aplicabilidade parcial e a REGRA**, e o binario perde informacao nos dois lados: `active` apaga o que **nao** se aplica (e a lente a jusante cobra o que nunca fez sentido cobrar); `not_applicable` **nega** as sub-areas que valiam. Definicao unica em `_core/APPLICABILITY_VOCABULARY.md`.
+
+> **A regra que fecha a classe:** *quando um campo entra num schema, a mudanca nao esta completa ate entrar no agente que o escreve.*
+
 ## Referencias canonicas
 
 - **Skill protocolar canonica:** `skills/data-vision-domains/SKILL.md` (11 Data Domains + frameworks + boundary map + foresight prompts).

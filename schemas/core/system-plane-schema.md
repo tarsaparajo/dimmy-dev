@@ -7,6 +7,18 @@
 
 ---
 
+## Aplicabilidade (v1.100.0+)
+
+```yaml
+applicability_status: "active | partially_applicable | not_applicable"
+inapplicable_areas:               # obrigatorio quando partially_applicable
+  - area: string
+    reason: string
+    revisit_when: string | null
+```
+
+> **Vocabulario de aplicabilidade: `_core/APPLICABILITY_VOCABULARY.md` (v1.100.0+).** Os tres estados (`active | partially_applicable | not_applicable`), o bloco `inapplicable_areas[]` e a obrigatoriedade de `revisit_when` sao definidos **uma vez**, la. Ate a v1.99.0 a doutrina vivia **replicada por copia literal** em quatro arquivos — e dois catalogos (`system-planes`, `harness`) ficaram para tras, exatamente o modo de falha que a copia produz. *Um vocabulario compartilhado replicado em N arquivos nao e um vocabulario compartilhado: e N vocabularios que hoje coincidem.*
+
 ## Header canonico (frontmatter obrigatorio)
 
 Todo arquivo em `core/system-planes/planes/{plane-id}/*.md` declara header canonico:

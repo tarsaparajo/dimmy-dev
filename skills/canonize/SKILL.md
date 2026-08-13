@@ -132,7 +132,20 @@ Isso muda o preview de *"leia estas quatro mil palavras e confie"* para *"estas 
 O preview passa a mostrar, ao lado da magnitude proposta, **quantas linhas do `core_drift_index` cada escolha produz**. O dado e derivavel do indice corrente (numero de temas canonizados x a escada de versao), e e a informacao que torna a escolha obvia em vez de arbitraria:
 
 ```
-Bump proposto: PATCH (0.11.1 -> 0.11.2)   -> core_drift_index: +0 linhas
+Bump proposto: PATCH (...) -> core_drift_index: +{N} linhas `info` · {M} escalam de severidade
+Bump proposto: MINOR (...) -> core_drift_index: +{N} linhas `medium` · {K} escalam para `high`
+
+> **v1.100.0 — o display declarava a grandeza ERRADA.** Ele exibia `-> core_drift_index: +0 linhas` para o PATCH, e o medido foi **+666**.
+>
+> A frase da regra (*"PATCH moveu ZERO linhas do indice"*) e **verdadeira sobre movimento ENTRE SEVERIDADES** — e nada escalou de fato. Mas `+0 linhas` e uma afirmacao sobre **o tamanho do indice**, e essa e **falsa por construcao**: todo bump PATCH num projeto com temas canonizados em paridade cria **uma linha `info` por ancora**, porque o piso da escada e `info_min_patch: 1`.
+>
+> Medido num PATCH (`0.15.1 -> 0.15.2`): indice **antes 21 linhas** (7 high, 14 info), **depois 687** (0 high, 687 info) — **+666**, vindas de treze **outros** temas, todos em paridade exata antes. **Nao e caso de borda: e o caso normal, e quanto mais madura a canonizacao do projeto, maior o numero.**
+>
+> O operador que le `+0` e ve `+666` conclui que errou **ou que o display nao e confiavel** — e a segunda e a correta e a mais cara, porque **desativa o unico instrumento construido para tornar a escolha de magnitude nao-arbitraria**.
+>
+> As duas grandezas sao derivaveis do mesmo indice; exibir **ambas** diz a coisa verdadeira **e** preserva o argumento. E a frase da regra ganha as tres palavras que lhe faltam: *"PATCH moveu zero linhas **entre severidades**"*.
+
+
 Alternativa:   MINOR (0.11.1 -> 0.12.0)   -> core_drift_index: +N linhas (M temas escalam para `high`)
 ```
 

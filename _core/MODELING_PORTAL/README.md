@@ -348,6 +348,56 @@ Duas linhas nao bastavam: "semver proprio" nao diz **o que conta como MINOR**, e
 
 ---
 
+## Escala: `guard_scale` promovido a propriedade do Portal (v1.100.0+)
+
+O plugin **inventou o conceito, nomeou, versionou — e o aplicou em UMA lente**. A Lente 14 declara `guard_scale`: uma regra `proportional` avaliada **abaixo do piso de cardinalidade** devolve `not_evaluable(causa: cardinalidade)`, **nunca `no_violation`**. O diagnostico esta escrito pelo proprio plugin: *"um guard cujo antecedente pressupoe frota de servicos, aplicado a um operador solo com um servico, nao mede nada e mesmo assim sai verde."*
+
+Medido: `guard_scale` aparece em **1 de 32** lentes como veredito aplicado; campo "Escala assumida" em arquetipo, **1 de 32**; arquetipo de cardinalidade pequena, **1 de 32**. **Tres mecanismos que resolvem o mesmo problema, em duas lentes, sem se conhecerem.** E em 12 de 12 lentes conferidas, o primeiro arquetipo e sempre *"Early Stage / Startup / CRUD Simples"* — que mede **maturidade**, nao **cardinalidade**.
+
+**Tres aplicacoes, uma propriedade:**
+
+1. **Em ARQUETIPO** — o campo `Escala assumida`, generalizado. Um arquetipo que pressupoe frota, time ou multi-tenant declara isso.
+2. **Em EIXO** — `axis_scale: absolute | proportional(piso)`. Eixo `proportional` **abaixo do piso devolve `not_evaluable`** em vez de forcar escolha.
+3. **No VEREDITO da lente** — terceiro estado, e `archetype_identified: null` deixa de ser a unica pista de que o catalogo nao alcancou o produto.
+
+> **Urgencia:** a regra 2 do schema do DAG manda preencher eixo nao aprofundado com *"a primeira opcao listada"* — e aplicada a um eixo **cujo antecedente nao existe**, ela **materializa uma decisao falsa**. `axis_scale` e o que impede isso na origem, do mesmo modo que `choice_authority: not_applicable` (v1.99.0) impede no destino.
+
+## Inaplicabilidade SOMADA — telemetria de cobertura do catalogo (v1.100.0+)
+
+Cada lente grava `pertinent: false` eixo a eixo, e **nenhum consumidor soma**: o `wave-reviewer` nao conta por onda, o `/status` nao reporta o acumulado, e nao ha finding em limiar nenhum. *O operador que quiser saber quanto da modelagem foi obrigacao em vez de decisao precisa escrever um script.*
+
+Medido: **1.000 eixos em 6 ondas, 435 `not_applicable` (44%)** — e a distribuicao e **bimodal e limpa**:
+
+| Natureza da lente | Faixa | Exemplos |
+|---|---|---|
+| mede **o que o sistema faz** | 0-18% | Requisitos 0%, Riscos 0%, Governanca 0%, Comportamento 10%, Dominio 14%, Eventos 18% |
+| mede **contexto/escala/mercado** | 34-85% | Sistemas 34%, Dados 39%, Acoplamento 46%, Times 74%, Posicionamento 83%, Privacy 85% |
+
+Por onda: w0 37%, w1 54%, **w2 14%** (a unica puramente "o que o sistema faz"), w3 46%, w4 60%, w5 48%.
+
+**Agregar `not_applicable_count / total_axes`** por lente, por onda (no wave-review) e acumulado (`/status`, `/readiness`), com `lens_applicability_low` (**`info`**, acima de ~60% por lente) e `roster_applicability_gap` (**`info`**, acima de ~30% por projeto).
+
+**Ambos `info` de proposito: o valor esta no numero, nao na severidade.** Isto e **telemetria de cobertura do catalogo** — o insumo que a auto-melhoria do plugin precisa —, e nao um defeito do projeto que o recebe.
+
+## `requires_surface` — eixo de INSTANCIA nao entra na conta (v1.100.0+)
+
+As outras lentes com muito `not_applicable` medem **contexto**; a Lente 31 **enumera INSTANCIAS** — ha eixos de mobile, de extensao, de plugin de CMS, de webhook — e um projeto responde os 84 **independentemente de quantas superficies tem**.
+
+Medido: **57 de 84 nao se aplicam (68%)**, a maior concentracao da pipeline: mobile de loja 14, webhook publicado 11, plugin de CMS 8, extensao 7, APIs de dispositivo 6, sync offline/CRDT 5, compra dentro do app 4, assinatura desktop 2. Contraste interno: Lente 4 (Comportamento) **10%** e Lente 1 (Dominio) **14%** — ambas enumeram **decisoes**.
+
+`requires_surface: {mobile|extension|desktop|...}` declara o **antecedente**. Projeto sem a superficie **nao ve o eixo**: ele nao e respondido, **nao e `not_applicable`, e nao entra na contagem**. O template de "como adicionar uma nova superficie" da camada 11 **ja pressupoe essa estrutura** (pede *"eixos de decisao internos"* por superficie); faltava declarar a dependencia no sentido inverso.
+
+## `decision_phase` — o eixo que pertence ao Stack Gate (v1.100.0+)
+
+O plugin declara: *"o Architecture Gate decide a categoria estrutural; o Stack Gate decide o produto especifico"* — e **o roster mistura as duas naturezas**. Quando uma lente da Fase 1, **explicitamente agnostica a stack**, encontra `Charting library` ou `Storybook version`, a unica resposta honesta e deferir ao Stack Gate. **E o Stack Gate nao os le.**
+
+Medido: **62 eixos com `source: stack_gate`** nos DAGs (wave-2: 8, wave-3: 8, wave-4: 4, **wave-5: 42** — a lens-07 sozinha com 23 de 56), e o `stack-gate` com **zero mencoes** a `_dag` ou `DECISION_AXES`.
+
+Causa raiz, medida sobre o roster inteiro: **186 de 1.546 eixos (12%) sao selecao de produto** (o rotulo contem library/tool/product/platform/version/alternative/provider/vendor/stack), concentrados em L26 (33%), L7 (32%), L8 (31%), L23 (25%) — **contradizendo a doutrina que o proprio plugin escreve na camada 11**: *"catalogo por eixos, nao por produtos"*.
+
+1. **`decision_phase: architecture | modeling | stack`** por eixo no `axis-cross.md`. Eixo `stack` **nao e apresentado no DAG da Fase 1** e entra no inventario do Stack Gate.
+2. **Canal de entrada no Stack Gate**, espelhando o que a v1.94.0 fez para o DAG: ler os `_dag.md` das ondas e apresentar os eixos com `source: stack_gate` **junto das decisoes de stack**, com a lente que os levantou e a razao do deferimento.
+
 ## Referencias cruzadas
 
 - Edge type: `schemas/_graph/edge-schema.md#consults_canonical`

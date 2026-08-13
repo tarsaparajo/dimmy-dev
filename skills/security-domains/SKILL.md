@@ -557,6 +557,18 @@ A consequencia e a que o campo existia para evitar: `briefing-ingest` le `relate
 
 **A regra:** `related_lenses[]` de um doc de dominio e a **linha daquele dominio na matriz** — todas as lentes com marca de consumo (`●` primaria ou `◐` parcial). O minimo do schema continua sendo minimo: **piso, nunca alvo**.
 
+### O executor: derivar no ATO da materializacao (v1.100.0+)
+
+A regra da v1.94.0 e normativa e o verificador existe — **e nada no caminho automatico o executa**. A Categoria AD vive no `plugin-coherence-check`, que e **skill**, nao hook: ela roda quando um humano a invoca, e **nenhuma capacidade transversal a invoca ao encerrar**.
+
+Medido: **12 artefatos escritos sob a v1.94.0 sairam TODOS com o minimo do schema** (3 lentes), enquanto as linhas corretas da matriz vao de **4 a 8** — um dominio manda 8, outro 7, outro 5, outro 4. **Nada avisou**: rebuild limpo, `broken: 0`, gate de frontmatter mudo, agente escritor sem passo que conferisse. **Teriam sido canonizados assim.**
+
+**Duas metades, e as duas usam dado que ja esta no repositorio:**
+
+1. **No agente escritor** — passo de materializacao que deriva `related_lenses[]` da **linha da matriz**, que esta **no mesmo documento que o agente ja le integralmente**.
+2. **No motor** — para artefato com `domain_id`, comparar com a linha da matriz e emitir **`related_lenses_below_matrix`** quando divergir sem `related_lenses_exceptions`.
+
+
 **Excecao declarada, nunca silenciosa.** Quando o autor conscientemente omite uma lente que a matriz marca, a omissao entra no proprio artefato:
 
 ```yaml
@@ -570,7 +582,7 @@ Sem a excecao explicita, a divergencia entre `related_lenses[]` e a matriz e **e
 
 **Lente 16 (Risks)** e a consumidora **PRIMARIA** — consome **todos os 12 dominios** + os 3 frameworks. As demais consomem subconjuntos.
 
-| Domain | 16 Risks | 28 Privacy | 20 Gov | 17 Obs | 12 Integ | 14 Coupling | 23 Platform | 21 Harness | 05b Anti-fraud |
+| Domain | 16 Risks | 28 Privacy | 20 Gov | 17 Obs | 12 Integ | 14 Coupling | 23 Platform | 21 Harness |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | (1) Data Protection & Access Control | ● | ● | ◐ | | | ◐ | | | |
 | (2) Identity, AuthN & Session | ● | ◐ | ◐ | | ◐ | | | | |
@@ -587,7 +599,15 @@ Sem a excecao explicita, a divergencia entre `related_lenses[]` e a matriz e **e
 
 Notacao: `●` consumidor forte, `◐` consumidor parcial/contextual.
 
-**Leitura:** Lente 16 e a unica que toca todos os 12 dominios (e o destino canonico desta skill na modelagem). Lente 28 especializa-se em (1)(11) com toques em (2)(12). Lente 20 (Governance) consome os dominios de accountability ((3)(11)(12)). Lente 05b (anti-fraud da monetization) consome (6)(7).
+> **A coluna `05b` foi REMOVIDA (v1.100.0).** Ela marcava uma **sub-lente que nao existe**: o roster tem 32 lentes numeradas 01-32, **sem sub-lentes**, e `lens-05b` nao aparece em `agents/modeling/`, nem no DAG canonico, nem em lugar nenhum.
+>
+> **Era erro de documentacao ate a v1.94.0 e virou defeito com ela.** A regra nova declara que `related_lenses[]` **e** a linha da matriz — transformando a matriz de documentacao em **fonte normativa**. Depois disso, quem derivasse fielmente escreveria um slug **sem consumidor** em dois artefatos, e omitir e o que a regra classifica como erro: **as duas saidas passaram a estar erradas**, e a unica correta era declarar uma `related_lenses_exceptions` explicando que a matriz aponta para lente inexistente — que e remendo.
+>
+> Os dominios que a coluna marcava sao cobertos pela **Lente 16 (Risks)**, ja consumidora primaria de todos os 12 dominios, e pela **Lente 05 (Experience)** no que toca a superficie.
+>
+> **E a licao transversal:** **as colunas de toda matriz Domain x Lente passam a ser validadas contra o roster de lentes** — uma comparacao de dois conjuntos que o plugin ja tem em disco.
+
+**Leitura:** Lente 16 e a unica que toca todos os 12 dominios (e o destino canonico desta skill na modelagem). Lente 28 especializa-se em (1)(11) com toques em (2)(12). Lente 20 (Governance) consome os dominios de accountability ((3)(11)(12)).
 
 ---
 

@@ -35,6 +35,8 @@ canonical_description: "{1-2 linhas densas: superficie de dados coberta por este
 
 > **NOTE:** especializa `schemas/core/core-artifact-schema.md`. `canonical_topic` fixo em `data_vision` (hook `brain_reverse_link_hook.py` remapeia `data-vision` -> `data_vision` via `CANONICAL_TOPIC_REMAP`). `domain_id` e `null` para os 4 docs globais (readme, posture_decisions, boundary_map, data_flow_map); preenchido para docs tematicos (`data_vision_doc_kind: domain`). `posture_decisions` so materializa em enrich.
 
+> **Vocabulario de aplicabilidade: `_core/APPLICABILITY_VOCABULARY.md` (v1.100.0+).** Os tres estados (`active | partially_applicable | not_applicable`), o bloco `inapplicable_areas[]` e a obrigatoriedade de `revisit_when` sao definidos **uma vez**, la. Ate a v1.99.0 a doutrina vivia **replicada por copia literal** em quatro arquivos — e dois catalogos (`system-planes`, `harness`) ficaram para tras, exatamente o modo de falha que a copia produz. *Um vocabulario compartilhado replicado em N arquivos nao e um vocabulario compartilhado: e N vocabularios que hoje coincidem.*
+
 > **`partially_applicable` — a aplicabilidade parcial e a REGRA, nao a excecao (v1.94.0+).**
 >
 > O binario `active | not_applicable` obriga uma escolha que **perde informacao nos dois lados**. Um dominio raramente e inteiramente aplicavel ou inteiramente inaplicavel: o tipico e que **algumas sub-areas valham e outras nao**, e cada uma pelo seu proprio motivo.

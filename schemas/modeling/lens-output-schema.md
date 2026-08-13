@@ -239,6 +239,58 @@ n_lente != n_dag          -> divergencia: reportar e parar
 por eixo: chosen_option deve casar a `decision` do _dag.md
 ```
 
+## Arquetipo: `portal_archetype`, `archetype_fit` e `null_reason` (v1.100.0+)
+
+### O nome era HOMONIMO, com vocabularios disjuntos
+
+`archetype_identified` existia em **duas familias** cujos espacos de valor **nao se sobrepoem em nenhum valor**:
+
+| Onde | O que e | Forma |
+|---|---|---|
+| `schemas/core/*` | arquetipo de **produto** | enum fechado (`B2B SaaS early`, `Internal tool`, ...) |
+| `lens-output-schema` | a **letra do axis-cross** daquela lente | string livre (`"S"`, `"C+D"`, `"A+H"`) |
+
+Valores gravados no mesmo projeto: `"S"`, `"C+D"`, `"A+H"`, `"Internal tool"`. **O formato hibrido `"B+C"` esta declarado em exatamente 1 dos 32 `axis-cross.md`**, e nada valida a sintaxe nem confere que as letras existem naquela lente.
+
+> **A evidencia mais forte do defeito e que ele enganou quem o media:** tres relatorios de uma serie contaram *"cinco `archetype_identified: null`"* como um unico sinal. *"Isso estava errado [...] sao dois sinais, nao um. E a facilidade com que eu os conflatei, tres vezes, medindo com atencao, e a melhor evidencia do defeito."*
+
+**Renomeacao:** `portal_archetype` nas lentes, `product_archetype` em `core/`. O `portal_archetype` e **validado contra o `axis-cross.md` da propria lente**, e o formato hibrido e especificado **no protocolo do Portal** — nao num arquivo de 32. **So entao** os nulos podem ser agregados, com **dois contadores separados**.
+
+### `archetype_fit` — o veredito colapsava tres causas
+
+`axis_combination_coherence` (`coherent | acceptable | antipattern | invalid_override | not_evaluated`) recebia, no valor `acceptable`, tres situacoes que pedem **acoes opostas**: **lacuna do plugin** (nenhum arquetipo cobre este produto), **decisao do projeto** (um arquetipo cobre, com divergencias declaradas) e **caso que a heuristica nao sabe ler**.
+
+O terceiro e universal e vale ser enunciado: a heuristica da Lente 20 diz *"Framework escala = controles + RACI + CCM + audit trail proporcionais. Sem isso, compliance theater"*, e o anti-padrao instancia **aparato-sem-substancia**. **A heuristica e enunciada numa direcao so** — um produto com **substancia sem aparato** (log imutavel encadeado, evidencia por construcao, monitoramento real, e nenhum framework/DPO/GRC declarado) e o **inverso item a item** do anti-padrao, e **o catalogo nao tem nome para ele**. Que e a forma exata de toda equipe pequena com disciplina forte.
+
+```yaml
+archetype_fit: matched | matched_with_deviations | no_archetype_applies | inverse_of_antipattern
+```
+
+**E as heuristicas de proporcionalidade passam a ser enunciadas nas DUAS direcoes.**
+
+### `null_reason` estruturado — a falha do catalogo vira dado
+
+Medido sobre as **32 lentes** de uma pipeline completa: `archetype_identified: null` em **10 (31%)**; encaixe direto 11; hibrido 11. E o erro e **sistematico, nao aleatorio**:
+
+| Acertam (11) | Falham (10) |
+|---|---|
+| medem **o que o sistema faz ou e** — 3, 6, 7, 9, 10, 11, 12, 14, 16, 27, 32 | medem **relacao com populacao externa** — usuarios (5, 26, 30, 31), mercado (15, 24), terceiros (20, 28), elasticidade (23), enquadramento (2) |
+
+**A instancia mais aguda:** a Lente 27 tem `Arquetipo S — Operador Solo` e encaixou **exatamente**, porque mede **cardinalidade** — *quantas pessoas ha, que e um fato simples e verificavel*. **A Lente 30 mede exatamente o mesmo fato e nao tem o equivalente**: os sete arquetipos dela pressupoem, sem excecao, alguem do outro lado. *O plugin escreveu o arquetipo certo uma vez, em dez oportunidades.*
+
+**Duas saidas, e a segunda e a mais barata e a mais valiosa:**
+
+1. acrescentar **arquetipo de cardinalidade 1** aos catalogos que medem populacao (30, 26, 5, 31) — o da 27 e o molde e ja provou que funciona;
+2. tornar `archetype_identified: null` **resultado de primeira classe** com `null_reason` **estruturado**, em vez de prosa livre — *dez nulos com dez explicacoes em texto livre nao sao agregaveis; foi preciso um script para descobrir que sao 31%*.
+
+**A segunda transforma a falha do catalogo em DADO**, que e o insumo da auto-melhoria.
+
+```yaml
+portal_archetype: string | null
+null_reason: no_archetype_for_cardinality_1 | no_archetype_for_this_population
+           | product_exceeds_catalog | inverse_of_antipattern | not_evaluated | null
+```
+
 ## Regras de Validacao
 
 1. Todo campo `sources[]` deve referenciar artefatos existentes no Brain. Referencia a artefato inexistente e condicao de bloqueio.

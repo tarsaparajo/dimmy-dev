@@ -386,7 +386,7 @@ Reentrada usa modo `refresh` por default. Gaps de foresight P0 previos sobrevive
 - **Skill irma:** `skills/harness-integration-planes/SKILL.md` (planes Edge/Identity/Action/HITL/Cross-Cutting que viram insumo).
 - **Skill irma:** `skills/foresight-presentation/SKILL.md` (postura schema-first multi-lente).
 - **Skill irma (v1.68.0+, a obrigacao que o Dominio 11 consome):** `skills/compliance-domains/SKILL.md` (12 Compliance Domains — o QUE cada regime exige) + `skills/compliance-production-protocol/SKILL.md` (consent e bases legais, DSR/RTBF, evidencia auditavel, residency, terceiros/DPA).
-- **Lentes consumidoras:** **Lente 16 (Risks, Onda 1) — primaria**. Tambem Lente 28 (Privacy), 20 (Governance — que consome `core/compliance/` como primaria e o Dominio 11 daqui como secundaria, v1.68.0+), 17 (Observability), 12 (Integrations), 14 (Coupling), 23 (Platform), 21 (Harness), 05b.
+- **Lentes consumidoras:** **Lente 16 (Risks, Onda 1) — primaria**. Tambem Lente 28 (Privacy), 20 (Governance — que consome `core/compliance/` como primaria e o Dominio 11 daqui como secundaria, v1.68.0+), 17 (Observability), 12 (Integrations), 14 (Coupling), 23 (Platform), 21 (Harness), 05.
 - **Agente irmao:** `briefing-harness` — Cognitive Harness Designer (insumo Permission/Control).
 - **Agente irmao:** `briefing-system-planes` — System Integration Planes Designer (insumo planes).
 - **Agente irmao (v1.68.0+, o elo anterior da cadeia):** `briefing-compliance` — Regulatory & Compliance Posture Designer (insumo das obrigacoes: jurisdicoes, regimes, deveres, exigencia de evidencia; fonte primaria do pre-gate S1).
