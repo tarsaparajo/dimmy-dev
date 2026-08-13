@@ -4,6 +4,35 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.106.0] - 2026-08-13
+
+**Readiness Em Ondas — o `/readiness` respondia "o que falta existir?" e devolvia uma LISTA. Uma lista nao diz o que fazer primeiro.**
+
+O operador que recebe uma lista descobre a ordem por tentativa — tipicamente na ordem errada, porque **os itens mais visiveis raramente sao os que destravam os outros**. E metade da pergunta nunca era feita: o escopo media **o que falta existir** e nunca **o que existe e envelheceu**.
+
+Fecha o trem de doze releases, consumindo quase tudo que as anteriores materializaram.
+
+### Added
+
+- **Plano EM ONDAS (0-5)**, e as ondas nao sao categorias — sao **camadas de dependencia**. A **Onda 0 (Integridade)** vem primeiro porque **todo o resto e medido sobre o substrato**, e medir sobre substrato quebrado produz numeros que parecem informativos e nao sao. A **Onda 5 (Reconciliacao) e a ultima de proposito**: reconciliar antes de estabilizar o conteudo e refazer o mesmo trabalho duas vezes. **Ondas vazias colapsam** — um plano com seis cabecalhos e itens em dois deles treina o leitor a rolar a pagina. E o **paralelismo e declarado, nao inferido**: quem le uma lista sequencial assume sequencia, e a suposicao custa tempo real.
+- **A metade de RE-EXECUCAO**, com as **tres formas distintas de envelhecer** — por **versao** (a capacidade mudou), por **escopo** (o objeto cresceu depois da rodada), por **insumo** (a fonte que a rodada leu mudou). E as duas semanticas nao se misturam: substrato **reconciliavel** envelhecido pede **reconciliacao**; **rodada datada** envelhecida **nao pode ser reconciliada** — a operacao correta e **rodar de novo**, ligada a anterior por `supersedes_run` (v1.103.0). Tratar as duas com o mesmo verbo produz, num caso, uma instrucao impossivel; no outro, a perda do historico.
+- **Dezoito detectores, dos quais dezesseis leem o que JA esta no disco** — nenhuma varredura nova, nenhum campo novo. E a razao de caberem numa versao so.
+- **`absence_claim_contradicted`** (`high`) — a v1.102.0 fez a afirmacao de ausencia declarar **contra o que** foi conferida; faltava **conferir de novo, agora**. Uma afirmacao de ausencia envelhece **sem sinal nenhum**: ela estava certa no dia em que foi escrita, e o corpus cresceu. E `high` por assimetria — as demais dividas produzem trabalho a mais; **esta produz o artefato ERRADO**, porque um `foresight` falso vira gap canonico e a modelagem trabalha para fechar o que ja estava fechado.
+- **`round_scope_uncovered`** (`medium`) — a rodada datada cobre **o que existia na data dela**, e nada acusa o que nasceu depois: **nao ha ancora quebrada, nao ha drift de versao, e a rodada continua valida** (ela esta certa sobre o que viu). E o caso e comum, nao de borda: rodadas nascem de um recorte urgente, e o substrato continua crescendo.
+- **Formula por escopo.** Havia **quatro limiares de score** e formula declarada em **1 de 7 escopos** — e um score sem formula nao e comparavel entre execucoes nem entre escopos; pior, **quem calcula escolhe o divisor**, o que faz do numero uma opiniao com aparencia de medida. O escopo `launch` ja era o modelo, **no mesmo arquivo**, o que torna a omissao nos outros seis um caso de **doutrina que existia e nao foi propagada**.
+
+### Fixed
+
+- **Dividas abertas entram no escopo `sdd`.** Medido: **prontidao ALTA com 32 achados abertos, dos quais 11 `high`** — por duas causas somadas: o escopo lia **so a ultima onda** (e a divida se acumula ao longo de todas), e **a consulta pronta nunca era feita** (`edges_by_type.finding_returned_to` + `finding_state`, projetado desde a v1.98.0, respondia a pergunta inteira e nenhum escopo a consultava). A dimensao usa as **duas contagens** (v1.98.0), porque bloquear por divida que nao existe mais treina o operador a usar o override **por habito** — e um override por habito **desativa o portao para os casos em que ele estaria certo**.
+
+### Self-test
+
+Grupo **(aw)**: a afirmacao de ausencia e **reconferida contra o corpus corrente** e o escopo da rodada datada e confrontado com o que nasceu depois dela — cada um com contraprova. A contraprova da ausencia carrega um token **depois** de `result:` na declaracao, de modo que ela testa **o limite da lista de termos**, e nao so o caso feliz. Cinco mutantes (M99-M103) mortos, incluindo o que remove a fronteira do extrator.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 123 migracoes.
+
 ## [1.105.0] - 2026-08-13
 
 **QA Que Mede o Que Diz — a instrucao mais rigorosa do plugin era INEXEQUIVEL, e a acomodacao escolhida foi `passed`.**

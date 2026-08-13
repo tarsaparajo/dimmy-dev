@@ -155,6 +155,69 @@ Medido: **6 de 32** achados marcados `aberto` ja haviam sido fechados por trabal
 
 **Nomear a incerteza e melhor que reportar um numero que se sabe errado.** Enquanto o passo de fechamento (v1.98.0) nao tiver rodado em todas as capacidades, o segundo numero e a leitura honesta do primeiro.
 
+## Plano EM ONDAS — a saida deixa de ser uma lista (v1.106.0+)
+
+**O que mudou de pergunta.** Ate aqui o `/readiness` respondia *"o que falta existir?"* e devolvia uma lista. Uma lista nao diz **o que fazer primeiro**, e o operador que a recebe descobre a ordem por tentativa — tipicamente na ordem errada, porque **os itens mais visiveis raramente sao os que destravam os outros**.
+
+O relatorio passa a sair como **plano em ondas**, e as ondas nao sao categorias: sao **camadas de dependencia**.
+
+| Onda | O que fecha | Por que vem antes da seguinte |
+|---|---|---|
+| **0 — Integridade** | ancoras quebradas, contagens que nao batem, substrato ilegivel | **todo o resto e medido sobre o substrato**; medir sobre substrato quebrado produz numeros que parecem informativos e nao sao |
+| **1 — Completude** | o que deveria existir e nao existe | so faz sentido depois que se pode confiar no que ja existe |
+| **2 — Profundidade** | o que existe e esta raso | aprofundar o incompleto e aprofundar a coisa errada |
+| **3 — Processos** | passos do fluxo que nunca rodaram | processos operam **sobre** conteudo; sem conteudo, nao ha o que processar |
+| **4 — Algoritmos** | decisoes tecnicas nao decupadas | dependem do que as ondas 1-2 estabeleceram |
+| **5 — Reconciliacao** | carimbos, versoes, indices defasados | e a **ultima** de proposito: reconciliar antes de estabilizar o conteudo e refazer o mesmo trabalho duas vezes |
+
+**Ondas vazias colapsam.** Um plano com seis cabecalhos e itens em dois deles treina o leitor a rolar a pagina; um plano com dois cabecalhos e o plano.
+
+**O paralelismo e declarado, nao inferido.** Dentro de uma onda, os itens que nao dependem entre si saem marcados como paralelizaveis — porque o operador que le uma lista sequencial assume sequencia, e a suposicao custa tempo real.
+
+## A metade que faltava: RE-EXECUCAO (v1.106.0+)
+
+O `/readiness` media **o que falta existir** e nunca **o que existe e envelheceu**. E envelhecer nao e uma coisa so — sao **tres formas distintas**, com curas distintas:
+
+| Forma | O que aconteceu | Como se detecta |
+|---|---|---|
+| **por versao** | o artefato foi produzido sob uma versao anterior do plugin, e a capacidade mudou | `plugin_version` no carimbo vs a corrente |
+| **por escopo** | o objeto cresceu; a rodada cobriu o que existia entao | objetos no substrato **sem** rodada que os alcance |
+| **por insumo** | a fonte que a rodada leu mudou depois dela | `briefing_version_at_last_update` vs a corrente + as ancoras |
+
+**As duas semanticas nao se misturam, e isso e a coisa toda.** Um substrato **reconciliavel** (`refresh` in-place) envelhecido pede **reconciliacao**. Uma **rodada datada** envelhecida **nao pode ser reconciliada** — ela e imutavel; a operacao correta e **rodar de novo**, e a rodada nova e outro artefato, ligado a anterior por `supersedes_run` (v1.103.0). Tratar as duas com o mesmo verbo produz, num caso, uma instrucao impossivel; no outro, a perda do historico.
+
+## Os detectores (v1.106.0+)
+
+**Dezesseis dos dezoito leem o que JA esta no disco** — nenhuma varredura nova, nenhum campo novo. Essa e a razao de eles caberem numa versao so.
+
+| Detector | Severidade | O que ele pega |
+|---|---|---|
+| `completeness_audit_not_run` | `medium` | o substrato cresceu e nenhuma auditoria de completude jamais rodou sobre ele |
+| `round_scope_uncovered` | `medium` | **objeto novo sem rodada** — a rodada cobriu o que existia **naquela data**, e o que nasceu depois nao esta em lugar nenhum |
+| `absence_claim_contradicted` | `high` | uma afirmacao de ausencia **contraditada pelo corpus atual** (o corpo de `absence_checked_against`, v1.102.0) |
+| `substrate_count_mismatch` | `medium` | qualquer contagem declarada que nao bate com o disco — **absorve** o caso de contagem em prosa |
+| `stale_by_version` / `stale_by_scope` / `stale_by_input` | `medium` | as tres formas de envelhecer, nomeadas separadamente porque as curas diferem |
+| `dated_run_needs_rerun` | `medium` | rodada datada envelhecida — **`rodar de novo`, nunca `reconciliar`** |
+| `finding_debt_open` | `high` | dividas do canal de achados que o escopo consulta e nunca consultava (ver abaixo) |
+| + 9 detectores de integridade | varia | ancoras quebradas por classe, fragmento invisivel, indice defasado, carimbo ausente |
+
+**`absence_claim_contradicted` e `high` e os outros nao, e a razao e assimetrica:** uma afirmacao de ausencia falsa **vira gap canonico** e a modelagem trabalha para fechar o que ja estava fechado. As demais produzem trabalho a mais; esta produz **o artefato errado**.
+
+## Formula por escopo — quem calcula escolhia o divisor (v1.106.0+)
+
+Havia **quatro limiares de score** e **formula declarada em 1 de 7 escopos**. Um score sem formula nao e comparavel entre execucoes nem entre escopos — e, pior, **quem calcula escolhe o divisor**, o que faz do numero uma opiniao com aparencia de medida.
+
+Cada escopo declara suas **dimensoes com peso**, e o escopo `launch` e o modelo (ele ja o fazia, no mesmo arquivo, o que torna a omissao nos outros seis um caso de **doutrina que existia e nao foi propagada**).
+
+## Dividas abertas entram no escopo `sdd` (v1.106.0+)
+
+**Medido: prontidao ALTA com 32 achados abertos, dos quais 11 `high`.** Duas causas somadas:
+
+1. O escopo lia **so a ultima onda** — e a divida se acumula ao longo de todas;
+2. **A consulta pronta nunca era feita.** `edges_by_type.finding_returned_to` + `finding_state` (projetado desde a v1.98.0) responde a pergunta inteira, e nenhum escopo a consultava.
+
+O escopo `sdd` ganha a **dimensao de divida**, lendo **todas** as revisoes. E ela usa as **duas contagens** (v1.98.0): *"N abertos, dos quais M nunca reconferidos desde que a fase-dona executou"* — porque bloquear por divida que nao existe mais treina o operador a usar o override **por habito**, e um override por habito desativa o portao para os casos em que ele estaria certo.
+
 ## Notas
 
 - `/readiness` nao executa transicao — apenas avalia. Bloqueios canonicos (`gate-arch`, `gate-stack`) permanecem nas skills `/model`, `/dag`, `/phase2`.

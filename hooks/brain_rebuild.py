@@ -5210,6 +5210,91 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
                            "agregavel — e `foresight_measures[]` nao tem de "
                            "onde nascer."})
 
+    # --- v1.106.0: absence_claim_contradicted (high) ---
+    #
+    # A v1.102.0 fez a afirmacao de ausencia declarar CONTRA O QUE foi
+    # conferida. Faltava o passo seguinte: **conferir de novo**, agora, contra
+    # o corpus corrente.
+    #
+    # Uma afirmacao de ausencia envelhece **sem sinal nenhum**: ela estava certa
+    # no dia em que foi escrita, e o corpus cresceu. E ela e `high` por uma
+    # assimetria: as demais dividas produzem trabalho a mais; esta produz **o
+    # artefato ERRADO** — um `foresight` falso vira gap canonico, e a modelagem
+    # trabalha para fechar o que ja estava fechado.
+    #
+    # O detector e uma re-execucao barata: os termos ja estao declarados, e o
+    # corpus ja esta em memoria.
+    _corpus_txt = "\n".join(
+        (body_by_path.get(_r) or "") for _r in sorted(body_by_path))
+    for _rel in sorted(core_scanned):
+        for _m in (_list_of_maps(core_fm_text.get(_rel) or "",
+                                 "foresight_measures") or []):
+            _prov = str(_m.get("absence_checked_against") or "")
+            if "not_found" not in _prov:
+                continue
+            # os termos vem da propria declaracao; sem termos nao ha o que
+            # reconferir (e isso ja e `foresight_without_provenance`).
+            # a lista de termos vai ate o proximo `chave:` — sem esse
+            # limite, o proprio `result: not_found` entraria como termo, e a
+            # busca por ele nunca casaria: o detector ficaria calado por
+            # construcao, que e o pior modo de falha possivel para um detector.
+            _termos = []
+            for _g in re.findall(r"termos?\s*[:=]\s*(.+?)(?=\s+\w+\s*[:=]|$)",
+                                 _prov):
+                for _x in re.split(r"[,\s]+", _g):
+                    _x = _x.strip(" '\"[]")
+                    if len(_x) >= 4:
+                        _termos.append(_x)
+            _corpus_lower = _corpus_txt.lower()
+            _achados = [x for x in _termos if x.lower() in _corpus_lower]
+            if _achados:
+                warnings.append({
+                    "path": _rel, "severity": "high",
+                    "warning": "absence_claim_contradicted: a medida "
+                               + repr((_m.get("measure") or "")[:50])
+                               + " afirma ausencia conferida como `not_found`, "
+                                 "e o termo " + repr(_achados[0])
+                               + " esta no corpus AGORA. Uma afirmacao de "
+                                 "ausencia envelhece sem sinal nenhum — e um "
+                                 "`foresight` falso vira gap canonico que a "
+                                 "modelagem trabalha para fechar."})
+
+    # --- v1.106.0: round_scope_uncovered (medium) ---
+    #
+    # Uma rodada datada cobre **o que existia na data dela**. O objeto que
+    # nasceu depois nao esta em lugar nenhum — e nada acusa, porque nao ha
+    # ancora quebrada, nao ha drift de versao, e a rodada continua valida (ela
+    # esta certa sobre o que viu).
+    #
+    # E o caso e comum: rodadas nascem de um recorte que ficou urgente, e o
+    # substrato continua crescendo depois delas.
+    _ultima_rodada = {}
+    _artefatos_tema = {}
+    for _rel in sorted(core_scanned):
+        _fmx = core_fm_text.get(_rel) or ""
+        _tema = _rel.split("/")[1] if _rel.startswith("core/") else None
+        if not _tema:
+            continue
+        _criado = _top_scalar(_fmx, "created_at") or ""
+        _artefatos_tema.setdefault(_tema, []).append((_criado, _rel))
+        if str(_top_scalar(_fmx, "immutable_run") or "").lower() == "true":
+            if _criado > _ultima_rodada.get(_tema, ""):
+                _ultima_rodada[_tema] = _criado
+    for _tema, _corte in sorted(_ultima_rodada.items()):
+        if not _corte:
+            continue
+        _novos = [r for (c, r) in _artefatos_tema.get(_tema, [])
+                  if c and c > _corte]
+        if _novos:
+            warnings.append({
+                "path": f"core/{_tema}/", "severity": "medium",
+                "warning": f"round_scope_uncovered: {len(_novos)} artefato(s) "
+                           f"do tema `{_tema}` nasceram DEPOIS da ultima rodada "
+                           f"datada ({_corte}) — primeiro: {_novos[0]}. A rodada "
+                           "esta certa sobre o que viu, e o que nasceu depois "
+                           "nao esta em lugar nenhum: nao ha ancora quebrada, "
+                           "nao ha drift de versao, e nada acusa."})
+
     # --- v1.105.0: bug_log_total_mismatch ---
     #
     # `total_entries` era MANUAL, e defasou: **31 declarado contra 59 no
@@ -7304,6 +7389,141 @@ def _self_test_target_class_and_waves(scenario):
                            "ocorrencias — editar a segunda deu "
                            f"{ey and ey.get('stale_reason')!r}: {ey}")
         return True, "y/z ok"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _self_test_readiness_reexecution(scenario):
+    """Grupo (aw) — v1.106.0: o que EXISTE e envelheceu passa a ter detector.
+
+    O `/readiness` media o que falta EXISTIR e nunca o que existe e
+    **envelheceu**. Duas das tres formas ganham detector mecanico aqui:
+
+      `absence_claim_contradicted` (`high`) — a afirmacao de ausencia estava
+      certa no dia em que foi escrita, e o corpus cresceu. E `high` por
+      assimetria: as demais dividas produzem trabalho a mais; esta produz **o
+      artefato ERRADO** — um `foresight` falso vira gap canonico e a modelagem
+      trabalha para fechar o que ja estava fechado.
+
+      `round_scope_uncovered` (`medium`) — a rodada datada cobre o que existia
+      NA DATA dela, e nada acusa o que nasceu depois: nao ha ancora quebrada,
+      nao ha drift de versao, e a rodada continua valida (ela esta certa sobre
+      o que viu).
+
+    CONTRAPROVAS: um termo que continua ausente NAO e acusado, e um tema cujo
+    artefato mais novo e ANTERIOR a rodada fica calado.
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-aw-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        repo_root = os.path.dirname(brain_root.rstrip("/"))
+
+        def cab(cid, top, criado, extra=""):
+            return ("---\n"
+                    f"core_artifact_id: {cid}\ncore_kind: catalog\n"
+                    f"canonical_topic: {top}\n"
+                    f"created_at: '{criado}'\n"
+                    f"last_updated_at: '{criado}'\n"
+                    "briefing_version_at_creation: '0.1.0'\n"
+                    "briefing_version_at_last_update: '0.1.0'\n"
+                    "pointed_from_briefing: true\n" + extra)
+
+        arquivos = {
+            # (1) afirmacao de ausencia contraditada: o termo ESTA no corpus
+            "core/aw-a/_cat.md": cab("aw-a", "aw-a", "2026-01-01T00:00:00+00:00")
+                + "foresight_measures:\n"
+                  "  - measure: falta rotacao de credencial\n"
+                  "    priority: P0\n    state: open\n    absorbed_by: null\n"
+                  "    absence_checked_against: 'corpus: core/ termos: "
+                  "rotacao-de-credencial-aw result: not_found'\n"
+                  "---\n\n# Cat A\n",
+            # o corpus CONTEM o termo (foi acrescentado depois da afirmacao)
+            "core/aw-a/_novo.md": cab("aw-a-n", "aw-a", "2026-02-01T00:00:00+00:00")
+                + "---\n\n# Novo\n\nEste tema ja trata de rotacao-de-credencial-aw.\n",
+            # (2) CONTRAPROVA: termo que continua AUSENTE
+            # o corpo carrega `varredura-aw` DE PROPOSITO: ele vem DEPOIS de
+            # `result:` na declaracao, entao so vaza como "termo" se o extrator
+            # nao respeitar a fronteira da lista. A contraprova vira, assim, o
+            # teste do LIMITE — e nao so do caso feliz.
+            "core/aw-b/_ruido.md": cab("aw-b-r", "aw-b",
+                                       "2026-01-02T00:00:00+00:00")
+                + "---\n\n# Ruido\n\nEsta e uma varredura-aw qualquer.\n",
+            "core/aw-b/_cat.md": cab("aw-b", "aw-b", "2026-01-01T00:00:00+00:00")
+                + "foresight_measures:\n"
+                  "  - measure: falta assinatura de artefato\n"
+                  "    priority: P1\n    state: open\n    absorbed_by: null\n"
+                  "    absence_checked_against: 'corpus: core/ termos: "
+                  "termo-que-nunca-aparece-aw result: not_found "
+                  "kind: varredura-aw'\n"
+                  "---\n\n# Cat B\n",
+            # (3) rodada datada + artefato NASCIDO DEPOIS
+            "core/aw-c/rodada.md": cab("aw-c-r", "aw-c",
+                                       "2026-03-01T00:00:00+00:00",
+                                       "immutable_run: true\n")
+                + "---\n\n# Rodada AW\n",
+            "core/aw-c/_posterior.md": cab("aw-c-p", "aw-c",
+                                           "2026-04-01T00:00:00+00:00")
+                + "---\n\n# Nasceu depois\n",
+            # (4) CONTRAPROVA: rodada mais NOVA que tudo do tema
+            "core/aw-d/rodada.md": cab("aw-d-r", "aw-d",
+                                       "2026-05-01T00:00:00+00:00",
+                                       "immutable_run: true\n")
+                + "---\n\n# Rodada AW-D\n",
+            "core/aw-d/_anterior.md": cab("aw-d-a", "aw-d",
+                                          "2026-01-01T00:00:00+00:00")
+                + "---\n\n# Anterior\n",
+        }
+        for rel, corpo in arquivos.items():
+            caminho = os.path.join(repo_root, rel)
+            os.makedirs(os.path.dirname(caminho), exist_ok=True)
+            _write(caminho, corpo)
+
+        bpath = os.path.join(brain_root, "briefing", "_ancoras-aw.md")
+        os.makedirs(os.path.dirname(bpath), exist_ok=True)
+        _write(bpath, "---\nid: ancoras-aw\nmanual_edges:\n"
+               + "".join(f"  - to: {r}\n    type: empirical_anchor\n"
+                        for r in arquivos)
+               + "---\n\n# Ancoras AW (fixture)\n")
+
+        _touch_all(brain_root)
+        rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+        por_path = {}
+        for w in ((rep.get("gate") or {}).get("frontmatter_warnings") or []):
+            por_path.setdefault(w.get("path") or "", []).append(
+                w.get("warning") or "")
+
+        def tem(rel, marca):
+            return any(marca in x for x in por_path.get(rel, []))
+
+        if not tem("core/aw-a/_cat.md", "absence_claim_contradicted"):
+            return False, ("(aw) a afirmacao de ausencia cujo termo ESTA no "
+                           "corpus passou calada. Ela estava certa no dia em "
+                           "que foi escrita, e o corpus cresceu — e um "
+                           "`foresight` falso vira gap canonico que a "
+                           "modelagem trabalha para fechar.")
+        if tem("core/aw-b/_cat.md", "absence_claim_contradicted"):
+            return False, ("(aw) CONTRAPROVA falhou: um termo que continua "
+                           "AUSENTE foi acusado de contradicao. Um detector "
+                           "que acusa a ausencia real inverte o proprio "
+                           "proposito.")
+        if not tem("core/aw-c/", "round_scope_uncovered"):
+            return False, ("(aw) artefato nascido DEPOIS da rodada datada nao "
+                           "foi acusado. A rodada esta certa sobre o que viu, e "
+                           "o que nasceu depois nao esta em lugar nenhum: nao "
+                           "ha ancora quebrada, nao ha drift de versao, e nada "
+                           "acusa.")
+        if tem("core/aw-d/", "round_scope_uncovered"):
+            return False, ("(aw) CONTRAPROVA falhou: um tema cujo artefato mais "
+                           "novo e ANTERIOR a rodada foi acusado de escopo "
+                           "descoberto.")
+        return True, ("(aw) a afirmacao de ausencia e reconferida contra o "
+                      "corpus corrente e o escopo da rodada datada e "
+                      "confrontado com o que nasceu depois — cada um com a sua "
+                      "contraprova.")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -9622,6 +9842,12 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
             return 1
 
+        # (aw) v1.106.0 — o que EXISTE e envelheceu ganha detector
+        ok_aw, msg_aw = _self_test_readiness_reexecution(scenario)
+        if not ok_aw:
+            sys.stderr.write("[self-test] FALHA " + msg_aw + "\n")
+            return 1
+
         # (av) v1.105.0 — o contador declarado e confrontado com o disco
         ok_av, msg_av = _self_test_declared_count(scenario)
         if not ok_av:
@@ -10002,7 +10228,10 @@ def _self_test():
             "contra a propria qualidade, com o artefato comum do mesmo tamanho "
             "ainda avisado; "
             "(av) o contador declarado do bug-log e confrontado com o disco, "
-            "com o valor certo calado e o campo ausente nao cobrado.\n")
+            "com o valor certo calado e o campo ausente nao cobrado; "
+            "(aw) a afirmacao de ausencia e RECONFERIDA contra o corpus corrente "
+            "e o escopo da rodada datada e confrontado com o que nasceu depois "
+            "dela — cada um com a sua contraprova.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
