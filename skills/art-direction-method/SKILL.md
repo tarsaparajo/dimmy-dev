@@ -134,6 +134,30 @@ Toda decisao de motion declara sua **degradacao**: o que vira estatico sob prefe
 
 Alem do motion por secao/regiao, escreva `_motion-language.md` — a camada transversal: para marketing, o spine de scroll do site, as transicoes de pagina, o preloader, os shaders/canvas; para interface, a linguagem de feedback e de transicao de painel do app; e a politica global de degradacao. Um produto com as duas superficies declara ambas, coerentes com a mesma marca mas com ritmos distintos.
 
+### A fronteira entre MOTION (L3) e VIDEO-ASSET (v1.96.0+)
+
+As duas descrevem coisas que se movem, e sao naturezas diferentes. Confundi-las custa nos dois sentidos: um `.mp4` onde caberia CSS carrega peso, prejudica acessibilidade e nao responde a `prefers-reduced-motion`; uma promessa de codigo onde so filme entrega vira uma task impossivel na implementacao.
+
+| | **Motion (L3)** | **Video-asset** |
+|---|---|---|
+| O que e | comportamento que o **codigo** produz | conteudo **cinematico** que codigo nao reproduz |
+| Exemplos | reveals, stagger, parallax, pinned/scrubbed scenes, transicoes de rota | cena fotografica em movimento, atmosfera filmada, materia viva |
+| Onde vive | esta camada (L3), como prosa de comportamento | `asset_spec.video_intent: still_to_video` no **L2** |
+| Quem entrega | `impl-frontend` + protocolo de animacao | `brand-asset-producer` (still -> video) |
+| Degradacao | declarada aqui (reduced-motion, toque) | **poster** (a still aprovada) + o mesmo reduced-motion |
+
+**O teste que separa:** *um desenvolvedor com a still e as regras desta camada consegue produzir este movimento?* Se sim, e L3. Se o movimento **e a propria materia** — o liquido que escorre, a luz que atravessa, a camera que orbita um objeto real —, e video-asset.
+
+**A decisao vive no L2** (`asset_spec`), informada por esta camada. O L3 descreve o que o codigo faz **por cima** do ativo, inclusive quando o ativo e um video: um hero em video ainda tem reveal de texto, ainda tem scroll behavior, e ainda declara sua degradacao.
+
+### Demanda de video: as tres origens (v1.96.0+)
+
+Nenhuma delas decide sozinha — as tres **propoem**, e a escolha e do operador (P1).
+
+1. **Pedido explicito.** O operador diz que aquela secao pede video. Vira `video_intent: still_to_video` no `asset_spec` e linha `media: video` no `_image-demand.md`.
+2. **Referencia de inspiracao que usa video.** A destilacao de referencias — que ja acontece no L1/L2 e no B2 do brand — passa a **registrar** quando a referencia resolve aquele slot com movimento filmado, e a propor o `video_intent` com human-gate. Sem o registro, a informacao morre na leitura da referencia.
+3. **Espontanea, da propria direcao.** Pagina com `expression_level: authorial`, hero cinematografico, secao cuja tese e sensorial. **O art-director PROPOE; nunca decide** — video custa producao, peso e um segundo ciclo de aprovacao, e essas sao consequencias de produto.
+
 **Gate L3.**
 
 ---

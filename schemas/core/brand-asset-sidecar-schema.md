@@ -49,9 +49,42 @@ asset_spec_ref: "{page doc}#{element_key} | null"  # v1.49.0+ — o asset_spec d
                                                 #   (null quando asset_role e editorial|product — eles nao vem de slot)
 treatment_ref: "_asset-treatments.md#{asset_name} | null"  # v1.49.0+ — a entrada no manifesto de tratamento humano,
                                                 #   quando o gerador nao cumpriu o asset_spec integralmente
+
+# --- Ativo de VIDEO (v1.96.0+) ---------------------------------------------
+# Preenchidos SO quando o ativo de registro e um `.mp4`. O video e sempre
+# DERIVADO de uma still aprovada: a cadeia de Design produz e aprova o pixel, e
+# o video o ANIMA. Gerar do prompt sozinho descartaria a aprovacao humana
+# daquele pixel e produziria outra cena — parecida, e outra.
+media: "image | video"                          # default `image`; `video` quando o ativo e .mp4
+source_still: "{path da still aprovada} | null" # OBRIGATORIO quando media: video.
+                                                #   Ela nao e descartada: vira PROVENIENCIA e vira o
+                                                #   POSTER que o front-end entrega em reduced-motion,
+                                                #   conexao lenta e como primeiro quadro. Mesmo
+                                                #   precedente da vetorizacao (v1.87.0): o ativo de
+                                                #   registro troca, o anterior muda de PAPEL.
+motion_prompt: |                                # o prompt de MOVIMENTO verbatim (camera, ritmo, fisica
+  {descricao de MOVIMENTO — nunca da cena, que ja esta no pixel aprovado}
+motion_prompt_history: []                       # tentativas anteriores de motion (quando houve iteracao)
+video_model: "{slug} | null"                    # default canonico `kwaivgi/kling-v3.0-pro`
+video_params:                                   # o que o CATALOGO do modelo aceitou de fato
+  duration: "{segundos} | null"
+  resolution: "{720p|1080p|...} | null"
+  aspect_ratio: "{16:9|9:16|1:1|...} | null"
+  generate_audio: true | false | null
+job_id: "{id do job} | null"                    # a geracao de video e ASSINCRONA. O id e o unico jeito
+                                                #   de consultar um job que estourou o teto de espera —
+                                                #   ele NAO falhou, continua no servidor, e ja foi cobrado.
+video_qa_verdict: "approved | rejected | pending | n/a"
+                                                # v1.96.0+ — o veredito e HUMANO (P1). Vision nao avalia
+                                                #   video; o agente pode extrair 2-3 frames para
+                                                #   spot-check de coerencia com a still, e isso e
+                                                #   verificacao mecanica de continuidade, nunca juizo
+                                                #   estetico. Quem aprova o movimento e o operador.
 prompt: |
   {o prompt de direcao de arte VERBATIM usado na tentativa aprovada — multi-paragrafo,
    nivel de direcao de arte, nunca prompt-frase}
+
+> **Reprodutibilidade honesta, tambem no video (v1.96.0+).** O sidecar torna reproduzivel o **prompt** e a **proveniencia** — nunca o pixel, e nunca o frame. Com `seed` declarado pelo modelo, a reproducao se aproxima; sem ele, regerar produz outro resultado. O que o sidecar garante e a **cadeia**: qual still foi aprovada, que movimento foi pedido, que parametros o catalogo aceitou, e qual job produziu o arquivo.
 prompt_history: []                              # prompts das tentativas anteriores (quando n_iterations > 1)
 brand_anchor_refs:                              # quais docs de marca/art-direction este ativo serve
   - "core/brand/01-brand-universe.md#{secao}"

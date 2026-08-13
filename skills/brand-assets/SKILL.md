@@ -64,11 +64,26 @@ Sub-capacidade: invocada standalone, ou como sub-passo por `/brand` (B6 brand bo
 - NUNCA e escrita em disco, log, flag de linha de comando ou sidecar; nunca ecoada.
 - Em erro de autenticacao, a mensagem e generica (nao repassa fragmento de chave).
 
+## Video: quando o slot pede movimento (v1.96.0+)
+
+Roda **so** com `asset_spec.video_intent: still_to_video` (ou `media: video` no `_image-demand.md`), e **sempre depois** da still aprovada — nunca no lugar dela.
+
+**Duas fases, duas aprovacoes.** A still passa pelo ciclo de sempre (prompt de 9 eixos -> QA com vision -> tratamento -> aprovacao). So entao o video: motion prompt (`image-prompt-craft` §Motion — camera, ritmo, fisica, atmosfera, loop, degradacao) -> `generate_video.py --image {still}` -> **aprovacao HUMANA**.
+
+**Vision nao avalia video.** O agente pode extrair 2-3 frames e conferir continuidade com a still (mundo de cor, geografia, materia) — verificacao mecanica de coerencia, nunca juizo estetico. **Quem aprova o movimento e o operador** (P1).
+
+**Aprovado, o ativo de registro troca:** o `.mp4` vira o ativo do slot e a still vira **proveniencia** — e o **poster** que o front-end entrega em `prefers-reduced-motion`, conexao lenta e primeiro quadro. Mesmo precedente da vetorizacao (v1.87.0).
+
+**Chave:** a mesma do irmao — do operador, **em conversa**, rotativa, nunca persistida (`OPENROUTER_API_KEY` ou `--key-file` 0600).
+
+**Fallback:** modelo fora do catalogo, recusa dupla do operador, ou spec que o catalogo nao entrega caem no tratamento humano (`treatment_kind: video_conversion`), que continua valido — o mecanizado e o default, o humano e a saida quando a maquina nao alcanca.
+
 ## Referencias
 
 - Agente acionado: `agents/briefing/brand-asset-producer.md`.
 - Skill de metodo: `skills/image-prompt-craft/SKILL.md`.
-- Script gerador: `hooks/generate_image.py` (gera via OpenRouter).
+- Script gerador de imagem: `hooks/generate_image.py` (via OpenRouter; default `openai/gpt-image-2`).
+- Script gerador de **video**: `hooks/generate_video.py` (v1.96.0+; via OpenRouter; default `kwaivgi/kling-v3.0-pro`). **Image-to-video**: a still APROVADA entra como primeiro frame e o prompt descreve o MOVIMENTO. A geracao e **assincrona** — o script faz o poll e, se o teto de espera estourar, sai com **exit 8** imprimindo o **id do job**, que **nao falhou**: continua no servidor e ja foi cobrado.
 - Portal: `_core/DESIGN_PORTAL/imagery-archetypes/`.
 - Skills que a invocam como sub-passo: `/brand` (B6), `/art-direction` (slots de imagem + `asset_spec`).
 - Schema do sidecar: `schemas/core/brand-asset-sidecar-schema.md`.

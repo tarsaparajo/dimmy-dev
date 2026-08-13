@@ -297,6 +297,9 @@ A remediacao que o P19 oferece — fragmentacao coesa — seria, aqui, **semanti
 | 04 | `release-narrative/04-v1.70.0-a-v1.79.0.md` | v1.70.0 .. v1.79.0 | 10 |
 | 05 | `release-narrative/05-v1.80.0-a-v1.86.0.md` | v1.80.0 .. v1.86.0 | 7 |
 | 06 | `release-narrative/06-v1.87.0-a-v1.95.0.md` | v1.87.0 .. v1.95.0 | 9 |
+| 07 | `release-narrative/07-v1.96.0-a-v1.96.0.md` | v1.96.0 .. — | 1 |
+
+> **Rotacao executada na v1.96.0.** A faixa 06 alcancou **46 kB (92% do teto)** com a entrada da v1.95.0 e teria estourado com a seguinte. A proxima faixa foi aberta **antes** da colisao, que e exatamente o que a v1.91.0 prescreve para substrato `growth: append_only` — e o custo de rotacionar aqui foi mover uma entrada, enquanto rotacionar durante a colisao teria acontecido **no meio da release**, que e o pior momento possivel.
 
 **Onde escrever a narrativa da proxima release (bump-target C12):** na faixa **mais recente**. Quando ela passar de **70%** do teto — a faixa de aviso do `substrate_ceiling_approaching` para substrato `growth: append_only` —, abrir a proxima (`NN+1-v{lo}-a-v{hi}.md`) e acrescentar a linha na tabela acima. **Rotacionar antes de colidir, nunca durante a colisao.**
 

@@ -112,6 +112,23 @@ Para cada `foo.webp` gerado e aprovado, escreva `foo.md` ao lado, conforme `sche
 
 ---
 
+## Motion prompt — os eixos do MOVIMENTO (v1.96.0+)
+
+Quando o slot declara `video_intent: still_to_video`, a still aprovada ganha um segundo prompt. Ele tem **outra gramatica**: os nove eixos de imagem descrevem **a cena**, e a cena ja esta resolvida no pixel aprovado. O motion prompt descreve **o que acontece com ela**.
+
+**O erro mais caro e o mais comum: re-descrever a cena.** O modelo recebe a still como primeiro frame **e** uma descricao da cena, tenta reconciliar as duas, e devolve uma terceira imagem em movimento — que nao e a que foi aprovada. Se voce esta escrevendo substantivos do que aparece, esta escrevendo o prompt errado.
+
+Seis eixos:
+
+1. **Camera.** Estatica, deriva lenta, orbita, push-in, pull-back, handheld sutil. Amplitude declarada — "deriva de poucos graus", nao "movimento de camera".
+2. **Ritmo.** A velocidade do que se move e se ela e constante. Video de hero costuma pedir **lento e continuo**; corte e aceleracao pertencem a outra classe de peca.
+3. **Fisica da materia.** O que na cena se move **por natureza**: liquido, tecido, fumaca, luz atravessando, particula suspensa. E aqui que o video ganha do CSS — e o teste de se ele era necessario.
+4. **Atmosfera.** Variacao de luz, profundidade, gradiente que respira. Sutil por default: atmosfera que chama atencao para si compete com o conteudo que o hero existe para apresentar.
+5. **Loop.** Fecha em si (o ultimo frame reencontra o primeiro) ou termina? Loop mal fechado produz um salto visivel a cada repeticao, e ninguem revisa isso depois.
+6. **Degradacao.** O que o front-end entrega quando o video nao roda: a **still aprovada como poster**, sob `prefers-reduced-motion`, conexao lenta e primeiro quadro. Declarar aqui e o que impede a implementacao de inventar.
+
+**O que NAO entra:** composicao, enquadramento, paleta, tratamento fotografico, sujeito. Tudo isso ja foi decidido, aprovado e esta no arquivo que voce esta passando como primeiro frame.
+
 ## Entrega
 
 Os ativos + sidecars ficam em `core/brand/assets/` ou `core/art-direction/assets/`, versionados no git (o `.gitattributes` do projeto marca `core/**/assets/*.{png,webp,jpg,jpeg}` como binario). Os sidecars `.md` ganham header canonico do hook (topic herdado da pasta pai). Ao fim, o agente atualiza o `README.md` do tema pai e roda `/brain-map rebuild`.

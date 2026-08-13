@@ -107,6 +107,32 @@ OPENROUTER_API_KEY=<chave> python3 hooks/generate_image.py \
 
 Ler a imagem gerada com vision. Avaliar textura/composicao/geografia/sentimento/mundo-de-cor. Se insatisfatorio, refinar o prompt (registrando o porque) e regerar. Max 3 tentativas; persistindo, human-gate.
 
+### 4.4-bis. Fase de VIDEO — a still aprovada ganha movimento (v1.96.0+)
+
+Roda **so** quando o `asset_spec` do slot declara `video_intent: still_to_video` (ou a linha do `_image-demand.md` declara `media: video`). Ela **nunca substitui** a fase de still: ela vem depois, sobre a still **ja aprovada**.
+
+**Por que duas fases, e nao uma.** A cadeia inteira de Design existe para produzir e aprovar um pixel — nove eixos de prompt, QA com vision, tratamento, aprovacao. Gerar o video do prompt sozinho descartaria tudo isso e produziria **outra cena**: parecida, e outra. O video **anima** a verdade aprovada; nao a refaz.
+
+**1. Escrever o MOTION prompt.** Ele descreve **movimento**, nunca a cena — a cena ja esta no pixel. Os eixos vivem em `skills/image-prompt-craft` §Motion: camera, ritmo, fisica da materia, atmosfera, loop/nao-loop, degradacao. Re-descrever a cena e o erro mais comum e o mais caro: o modelo tenta reconciliar duas descricoes e devolve uma terceira imagem em movimento.
+
+**2. Gerar.**
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/hooks/generate_video.py" \
+  --image {still-aprovada} --prompt-file {motion.md} \
+  --out {assets-dir} --basename {slug} [--duration 5] [--aspect-ratio 16:9]
+```
+
+O modelo default e **`kwaivgi/kling-v3.0-pro`**; o **catalogo** (`GET /api/v1/videos/models`) continua governando quais parametros viajam. A chave vem do operador **em conversa** (rotativa, nunca persistida) por `OPENROUTER_API_KEY` ou `--key-file` 0600.
+
+**3. A geracao e ASSINCRONA — e o job id importa.** O script faz o poll sozinho, mas se o teto de espera estourar ele sai com **exit 8** e imprime o **id do job**. Isso **nao e falha**: o job continua no servidor e **ja foi cobrado**. A acao certa e consultar o id; reexecutar paga duas vezes pelo mesmo video.
+
+**4. Aprovacao HUMANA (P1).** Vision nao avalia video. O agente pode extrair 2-3 frames e conferir **continuidade com a still** — mundo de cor, geografia da cena, materia —, e isso e verificacao mecanica de coerencia, **nunca juizo estetico**. Quem aprova o movimento e o operador, em conversa. Recusa registra `video_qa_verdict: rejected` e volta ao passo 1 com o motion prompt refinado.
+
+**5. Aprovado: o ativo de registro TROCA.** O `.mp4` passa a ser o ativo do slot e a **still vira proveniencia** — e vira tambem o **poster** entregue em `prefers-reduced-motion`, em conexao lenta e como primeiro quadro. Mesmo precedente da vetorizacao (v1.87.0): *o ativo de registro troca, o anterior muda de papel*. Gravar no sidecar `media: video`, `source_still`, `motion_prompt`, `video_model`, `video_params`, `job_id`, `video_qa_verdict`; e atualizar a linha do `_image-demand.md` para `approved` com `fixado em`.
+
+**Fallback declarado.** Modelo ausente do catalogo, resultado recusado **duas vezes**, ou spec que o catalogo nao entrega -> cai no tratamento humano do §4.5 (`treatment_kind: video_conversion`), que continua valido. O caminho mecanizado e o default; o humano e a saida quando a maquina nao alcanca — nunca o contrario, e nunca em silencio.
+
 ### 4.5. Tratamento humano (manifest, human-in-the-loop)
 
 Quando o `asset_spec` exige o que a API nao entrega — `video_intent: still_to_video`, compositing de multiplas pecas, ou transparencia insatisfatoria mesmo com `--background transparent` (o modelo ignorou o pedido e devolveu fundo opaco) — o caminho NAO e afrouxar o spec nem prometer em conversa:

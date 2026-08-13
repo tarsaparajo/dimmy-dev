@@ -111,6 +111,12 @@ asset_spec:
   transparency_required: {true | false}
   target_dimensions: "{ex: 1536x1024 | aspect 16:9}"
   video_intent: {none | still_to_video}
+                                     # v1.96.0+ — quando `still_to_video`, o slot exige o
+                                     #   ciclo de DUAS fases: still aprovada primeiro, video
+                                     #   depois (`hooks/generate_video.py`). Ver a fronteira
+                                     #   L3-x-video-asset abaixo — confundi-las produz mp4
+                                     #   onde caberia CSS, ou promessa de codigo onde so
+                                     #   filme entrega.
   vector_required: {true | false}          # v1.87.0+ — o ativo precisa de CURVA, nao de pixel
 ```
 
@@ -143,11 +149,12 @@ art_doc_kind: "image_demand"
 
 Corpo: uma tabela unica.
 
-| id | origem | tipo | conjunto | element_key / referencia | estado | fixado em |
-|----|--------|------|----------|--------------------------|--------|-----------|
-| `hero.backdrop` | `wireframe:home#hero` | `page_slot` | — | `hero.backdrop` | `approved` | 2026-08-09 |
-| `editorial-lancamento-01` | `briefing:parte-04` | `editorial` | `hero-editorial` | `secao: lancamentos` | `generated` | — |
-| `avatar-arquetipo-01` | `briefing:parte-07` | `product` | `catalogo-avatares` | `item: arquetipo-01` | `pending` | — |
+| id | origem | tipo | **media** | conjunto | element_key / referencia | estado | fixado em |
+|----|--------|------|-----------|----------|--------------------------|--------|-----------|
+| `hero.backdrop` | `wireframe:home#hero` | `page_slot` | `image` | — | `hero.backdrop` | `approved` | 2026-08-09 |
+| `hero.cinematic` | `art-direction:home#hero` | `page_slot` | **`video`** | — | `hero.cinematic` | `generated` | — |
+| `editorial-lancamento-01` | `briefing:parte-04` | `editorial` | `image` | `hero-editorial` | `secao: lancamentos` | `generated` | — |
+| `avatar-arquetipo-01` | `briefing:parte-07` | `product` | `image` | `catalogo-avatares` | `item: arquetipo-01` | `pending` | — |
 ```
 
 **`origem`** e obrigatoria e diz **quem pediu**: `wireframe:{page}#{secao}` (slot que o wireframe declarou), `art-direction:{page}#{element_key}` (slot que a direcao criou no L2), ou `briefing:{parte}` (demanda de conteudo que o agente identificou lendo o produto). Demanda sem origem e demanda inventada.
@@ -160,6 +167,10 @@ Corpo: uma tabela unica.
 | `editorial` | imagem de conteudo (cabecalho de artigo, arte de secao, ilustracao de tema) | `assets/collections/{set}/` | **N superficies** |
 | `product` | imagem que representa um item do produto (card de catalogo, avatar gerado, arte de item) | `assets/collections/{set}/` | **N superficies** |
 | `brand` | imagem do brand book | `core/brand/assets/` | transversal |
+
+**`media`** e `image | video`, e a demanda de video entra **no mesmo inventario** — mesmo ciclo de estado, mesma origem obrigatoria, mesmo registro de "aprovado e fixado". Um inventario paralelo so para video produziria duas listas do mesmo produto que divergem no primeiro mes.
+
+**Video e SEMPRE derivado de uma still aprovada** (`still_ref` na linha, ou a linha irma de `media: image` com o mesmo `element_key`). A cadeia inteira de Design produz e aprova o pixel; o video **anima** esse pixel, nao recomeca dele. Uma linha `media: video` sem still aprovada correspondente e demanda mal formada — nao ha o que animar, e gerar do prompt sozinho descarta a aprovacao humana e produz **outra cena**.
 
 **`estado`** e o ciclo de vida, e ele existe para que "aprovada" seja um **fato registrado** e nao uma lembranca:
 

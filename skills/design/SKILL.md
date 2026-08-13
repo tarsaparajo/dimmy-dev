@@ -66,6 +66,14 @@ Regras:
 
 Cada capability grava seu progresso no `README.md` do seu tema (`stage_progress` para brand, `layer_progress` para art-direction) — e o que `/design status` le. A reentrada de cada capability e por suas proprias flags (`--stage=`, `--page=`, `--layer=`).
 
+## Video no `status` (v1.96.0+)
+
+O estado `assets` passa a distinguir as duas midias, lendo a coluna `media` do `_image-demand.md`: quantas demandas de **imagem** e de **video**, e em que estado cada grupo esta.
+
+A distincao importa porque os ciclos tem **custos diferentes**: uma demanda de video pendente carrega **duas** aprovacoes (a still e o movimento) e uma geracao assincrona que pode levar minutos. Somar as duas num numero so faz um plano de assets parecer mais curto do que e.
+
+Uma linha `media: video` cuja still correspondente ainda nao esta `approved` e reportada como **bloqueada pela fase 1**, nao como pendente — o video nao pode comecar antes de existir o que animar.
+
 ## Referencias
 
 - Skills roteadas: `/product-defense`, `/brand`, `/wireframes`, `/art-direction`, `/brand-assets`.

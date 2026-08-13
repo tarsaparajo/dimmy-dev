@@ -64,11 +64,19 @@ canonical_description: "{1 linha: o manifesto de tratamento humano dos ativos de
 | Valor | Semantica | Origem tipica no `asset_spec` |
 |-------|-----------|-------------------------------|
 | `background_removal` | O fundo precisa sair; o ativo final carrega canal alpha | `transparency_required: true` que o modelo recusou |
-| `video_conversion` | A still gerada vira MP4 (loop, parallax, animacao) | `video_intent: still_to_video` |
+| `video_conversion` | A still aprovada vira MP4 | `video_intent: still_to_video` |
 | `compositing` | Varias pecas geradas se combinam numa unica imagem final | slot que a API nao compoe numa passada |
 | `vectorization` | O ativo precisa de **curva**, nao de pixel: o raster aprovado e tracado para SVG (v1.87.0+) | `vector_required: true` |
 | `rename_only` | O pixel esta certo; so o nome de arquivo diverge do contrato | `target_filename` != nome gerado |
 | `other` | Qualquer tratamento fora dos cinco (fallback, com `instruction` densa) | — |
+
+> **`video_conversion` ganhou caminho MECANIZADO (v1.96.0+), e o tratamento humano continua valendo.**
+>
+> Ate a v1.95.0 este `treatment_kind` era **so** tratamento externo: o agente gerava a melhor still, gravava `pending` no manifesto, e o operador convertia fora do plugin. O caminho existia porque a ferramenta nao existia — e agora existe (`hooks/generate_video.py`, image-to-video a partir da still aprovada).
+>
+> **O default passa a ser o mecanizado**, e o humano permanece como **fallback declarado**, nao como resto: modelo indisponivel no catalogo, resultado recusado duas vezes pelo operador, ou spec que o catalogo nao entrega (uma duracao, uma proporcao, um tipo de movimento). Nada e truncado — o fluxo antigo continua valido e continua sendo a saida quando a maquina nao alcanca.
+>
+> **A troca de ativo de registro segue o precedente da vetorizacao (v1.87.0):** aprovado o video, o **`.mp4` vira o ativo de registro** do slot e a **still vira proveniencia** — e tambem o **poster** que o front-end entrega em `prefers-reduced-motion`, em conexao lenta e como primeiro quadro. A still nao e descartada: ela muda de papel.
 
 > **Por que `vectorization` e classe de primeira, e nao `other` (v1.87.0+).** A cadeia inteira de Design produz e versiona **raster**, e o sidecar declara que *"o pixel aprovado e verdade de produto"* — o que esta certo para uma imagem de campanha. **Para uma logomarca, nao.** Uma marca nao e um pixel: e uma curva. Favicon, icone de aplicativo, assinatura em video, impressao e o proprio front-end consomem vetor, e o `02-logo-brief.md` que a propria cadeia manda escrever enumera esses contextos como criterios de decisao. O resultado ate a v1.86.0 era que `/brand` conduzia sete estagios, capturava preferencia do operador num gate dedicado, escrevia um brief de logomarca com contextos de uso e escala minima — **e entregava um PNG**: o ativo que a marca inteira existe para produzir saia no unico formato em que ele nao pode ser usado. Era tambem, disparado, o caso mais comum da classe "o que a API nao entrega", e o manifesto que existe exatamente para essa classe **nao o nomeava**.
 

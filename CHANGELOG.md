@@ -4,6 +4,36 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.96.0] - 2026-08-12
+
+**Still Que Ganha Movimento — o substrato de video existia inteiro, e faltava o gerador.** `asset_spec.video_intent: still_to_video` e canonico desde a v1.49.0, `mp4` esta nos formatos aceitos, `treatment_kind: video_conversion` esta no manifesto, e `*.mp4 binary` esta no `.gitattributes` desde a v1.86.0. O que nao havia era como **produzir** — e por isso a unica saida era o tratamento humano fora do plugin.
+
+### Added
+
+- **`hooks/generate_video.py`** — irmao estrutural do `generate_image.py`, deliberadamente com o mesmo desenho: catalogo (`GET /api/v1/videos/models`) como fonte da verdade dos parametros, chave nunca persistida (`OPENROUTER_API_KEY` ou `--key-file` 0600), bundle de CA resolvido explicitamente, exit codes nomeados, `--self-test` offline. Default canonico **`kwaivgi/kling-v3.0-pro`**.
+- **O fluxo canonico e image-to-video, e o script o EXIGE.** A still aprovada entra como `frame_images[0]` (data URI, mesma forma do `--input-references` do irmao) e o prompt descreve o **movimento**. Rodar sem `--image` **falha com exit 2**: a cadeia inteira de Design existe para produzir e aprovar um pixel — nove eixos de prompt, QA com vision, tratamento, aprovacao —, e gerar o video do prompt sozinho **descartaria tudo isso e produziria outra cena**, parecida e outra. `--no-image` existe como escape **declarado**, com aviso de que sai do fluxo canonico.
+- **Assincronia tratada como assincronia, com exit code proprio (8).** `POST /api/v1/videos` devolve um **job**, nao um arquivo; o script submete, faz poll ate `completed` e baixa de `unsigned_urls[0]`. Quando o teto de espera estoura, o job **nao falhou**: ele continua no servidor e **ja foi cobrado**. Confundi-lo com erro de rede (6) mandaria o operador reexecutar e **pagar duas vezes pelo mesmo video** — entao o codigo e proprio e o **id do job e impresso** para consulta.
+- **A fase de video no `brand-asset-producer` (§4.4-bis), com aprovacao HUMANA.** **Vision nao avalia video.** O agente pode extrair 2-3 frames e conferir **continuidade com a still** (mundo de cor, geografia, materia) — verificacao mecanica de coerencia, **nunca juizo estetico**. Quem aprova o movimento e o operador (P1). Aprovado, **o ativo de registro troca**: o `.mp4` vira o ativo do slot e a still vira **proveniencia** — e vira o **poster**. Mesmo precedente da vetorizacao (v1.87.0): *o ativo de registro troca, o anterior muda de papel*.
+- **Motion prompt como gramatica propria** (`image-prompt-craft` §Motion): camera, ritmo, **fisica da materia**, atmosfera, loop, degradacao. **O erro mais caro e o mais comum e re-descrever a cena** — o modelo recebe a still como primeiro frame **e** uma descricao da cena, tenta reconciliar as duas, e devolve uma terceira imagem em movimento, que nao e a que foi aprovada. *Se voce esta escrevendo substantivos do que aparece, esta escrevendo o prompt errado.*
+- **A fronteira L3 x video-asset, declarada** no `art-direction-method`. As duas descrevem coisas que se movem e sao naturezas diferentes, e confundi-las custa nos dois sentidos: um `.mp4` onde caberia CSS carrega peso, prejudica acessibilidade e nao responde a `prefers-reduced-motion`; uma promessa de codigo onde so filme entrega vira uma task impossivel na implementacao. **O teste que separa:** *um desenvolvedor com a still e as regras do L3 consegue produzir este movimento?* Se o movimento **e a propria materia** — o liquido que escorre, a luz que atravessa —, e video-asset.
+- **As tres origens da demanda, todas propondo e nenhuma decidindo:** pedido explicito do operador; **referencia de inspiracao que usa video** (a destilacao passa a registrar isso, que antes morria na leitura da referencia); e **espontanea da propria direcao** (pagina `authorial`, hero cinematografico) — onde o art-director **propoe** e nunca decide, porque video custa producao, peso e um segundo ciclo de aprovacao, e essas sao consequencias de produto (P1).
+- **`_image-demand.md` ganha a coluna `media`** (`image | video`): a demanda de video entra **no mesmo inventario**, com o mesmo ciclo de estado e o mesmo registro de "aprovado e fixado". Um inventario paralelo so para video produziria duas listas do mesmo produto que divergem no primeiro mes. Linha `media: video` sem still aprovada correspondente e **demanda mal formada** — nao ha o que animar.
+- **Campos de video no sidecar** (`media`, `source_still`, `motion_prompt` + historico, `video_model`, `video_params`, `job_id`, `video_qa_verdict`). Reprodutibilidade honesta: o sidecar torna reproduzivel o **prompt** e a **proveniencia**, nunca o frame — o que ele garante e a **cadeia**.
+- **O contrato de consumo:** o `impl-frontend` entrega **sempre o par** `.mp4` + `source_still` como **poster**. A still nao e sobra do processo — e o que o front-end mostra em `prefers-reduced-motion`, em conexao lenta e como primeiro quadro. **Um video entregue sem poster obriga a implementacao a inventar o fallback**, e o inventado costuma ser um frame extraido que nao passou por aprovacao nenhuma. Sidecar `media: video` sem `source_still` = WARN e nao entregar, mesma regra do `pending`.
+
+### Changed
+
+- **`treatment_kind: video_conversion` ganha caminho mecanizado — e o humano permanece.** Ate a v1.95.0 ele era **so** tratamento externo, porque a ferramenta nao existia. O default passa a ser o mecanizado, e o humano vira **fallback declarado** (modelo fora do catalogo, recusa dupla do operador, spec que o catalogo nao entrega). **Nada e truncado:** o fluxo antigo continua valido e continua sendo a saida quando a maquina nao alcanca — nunca o contrario, e nunca em silencio.
+- **`/design status` distingue as duas midias.** Os ciclos tem **custos diferentes**: uma demanda de video pendente carrega **duas** aprovacoes e uma geracao assincrona de minutos. Somar as duas num numero so faz o plano de assets parecer mais curto do que e.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 113 migracoes. **8 scripts em `hooks/`** (era 7 — entra o `generate_video.py`).
+
+**Affects materialized projects: NAO — capacidade nova, opt-in.** Nenhum artefato muda, nenhum detector novo dispara. A capacidade so entra em cena quando um slot declara `video_intent: still_to_video`. `migrations/v1.95.0-to-v1.96.0.md` preserva a continuidade da cadeia.
+
+---
+
 ## [1.95.0] - 2026-08-12
 
 **Motor Sem Falso Positivo — os detectores rodavam, passavam, e mediam outra coisa.** Um deles acusava **74% de temas presentes** porque comparava `snake_case` contra um documento escrito em `kebab-case`; outro reportava o `core/` inteiro como desaparecido em toda execucao; o hook de saida alarmava sobre o numero que o proprio comando sugerido **produz**; e um `type` fora do catalogo apagava **81% das arestas declaradas** sem uma linha de aviso. Nenhum deles falhava — todos passavam, e e por isso que sobreviveram.
