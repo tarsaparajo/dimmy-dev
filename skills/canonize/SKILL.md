@@ -556,6 +556,16 @@ O plugin ja tem o mecanismo para separar as duas: **`empirical_anchor_reverse`**
 
 **A raiz, e ela vale mais que o modo.** Se a distancia entre o carimbo do tema e a versao corrente e **inteiramente** composta de bumps que o tema nao podia absorver, o indice de drift nao deveria emitir a linha — ele estaria reportando um fato aritmetico como se fosse divida. `--restamp` e a ferramenta; a linha nao emitida e a cura.
 
+## `declared_artifact_count` — a contagem do tema, quando ela for uma afirmacao (v1.108.0+)
+
+Ao canonizar (ou re-canonizar) um tema, **oferecer** o campo `declared_artifact_count` no header do `README.md`: quantos artefatos o tema declara ter.
+
+**E opcional, e o silencio e resposta valida.** Sem o campo, o detector `theme_count_mismatch` **nao emite nada** — porque um numero que nao esta num campo nao e uma afirmacao de inventario, e sim uma frase.
+
+**Por que ele nao e derivado automaticamente.** O motor sabe contar os arquivos; o que ele nao sabe e se o operador **afirma** aquele numero. O campo existe para transformar uma intencao em algo confrontavel — e a diferenca entre os dois so o operador conhece.
+
+**O que ele substituiu.** A versao anterior comparava a **prosa** do README com o inventario e mediu **87% de falso positivo**: frases como *"expand-then-contract em quatro artefatos"* (contratos de schema) e *"um arquivo de fonte"* (tipografia) sao gramaticalmente identicas a uma afirmacao de inventario. Ver `_core/DETECTOR_COMPARISON_INVARIANT.md`.
+
 ## Referencias
 
 - `_core/EMPIRICAL_PROTOCOL.md` — protocolo formal

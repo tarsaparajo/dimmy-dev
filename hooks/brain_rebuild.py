@@ -1780,6 +1780,42 @@ def edges_from_closes_findings(rel_path, fm):
     return out
 
 
+def _resolver_run(valor, rel_path):
+    """v1.108.0 — o valor de `*_run` e uma RODADA; o caminho tambem serve.
+
+    O campo se chama `supersedes_run`, o schema o descreve como *"a rodada que
+    esta substitui"*, e a prosa diz *"da rodada nova para a anterior"*. **Tudo
+    aponta para um identificador de rodada.** O motor passava o valor direto a
+    `_mk_edge`, que o resolve como **caminho de arquivo** — entao um valor
+    legitimo (`solution-design-2026-08-03T21-30-12Z`, que e o nome do
+    diretorio da rodada) quebrava.
+
+    E o self-test nao pegava porque **o fixture escreveu um caminho**: ele
+    exercitou a forma que o motor aceita, nao a forma que o schema documenta.
+    Ver `_core/SCHEMA_FIXTURE_INVARIANT.md`.
+
+    A resolucao aceita as DUAS formas, nesta ordem:
+      1. o valor ja e um caminho (`.md` ou contem `/`) -> usa como esta;
+      2. o valor e um run-id -> resolve contra o diretorio IRMAO da rodada
+         corrente, tentando `{irmao}/{run-id}.md` e `{irmao}/{run-id}/`.
+
+    Aceitar as duas e o caminho certo porque **o nome do campo e a documentacao
+    que o operador le primeiro** — e ele diz "rodada".
+    """
+    if not valor:
+        return None
+    v = str(valor).strip()
+    if not v:
+        return None
+    if v.endswith(".md") or "/" in v:
+        return v                      # ja e caminho
+    base = rel_path.rsplit("/", 1)[0] if "/" in rel_path else ""
+    if not base:
+        return v
+    # run-id: a rodada irma vive ao lado, como arquivo ou como diretorio
+    return f"{base}/{v}.md"
+
+
 def edges_from_supersedes_run(rel_path, fm):
     """`supersedes_run:` -> `supersedes` (v1.103.0).
 
@@ -1798,13 +1834,13 @@ def edges_from_supersedes_run(rel_path, fm):
     superacao PARCIAL e o caso comum, nao o excepcional.
     """
     out = []
-    alvo = fm.get("supersedes_run")
+    alvo = _resolver_run(fm.get("supersedes_run"), rel_path)
     if alvo:
         edge = _mk_edge(rel_path, alvo, "supersedes", None, None,
                         "frontmatter", rel_path,
                         raw=str(fm.get("supersedes_scope") or "total"))
         out.append(edge)
-    anterior = fm.get("previous_run")
+    anterior = _resolver_run(fm.get("previous_run"), rel_path)
     if anterior and anterior != alvo:
         out.append(_mk_edge(rel_path, anterior, "derived_from", None, None,
                             "frontmatter", rel_path))
@@ -2387,15 +2423,61 @@ def cohesive_set_assertions(cohesive_sets, fragments, fm_by_path,
         # saidas disponiveis eram ambas erradas: incluir em `parts[]` afirmaria
         # que ler o changelog e pre-condicao para entender o produto; mover
         # para fora quebraria o ponteiro que a v1.91.0 acabou de reconhecer.
-        _apendice = str((fm_by_path.get(parent) or {}).get(
-            "iteration_log_path") or "").strip().strip('"').strip("'")
+        # v1.108.0 — o ponteiro do apendice e lido do INDICE **e das PARTES**,
+        # e a isencao fecha sobre o CONJUNTO COESO do alvo.
+        #
+        # Duas correcoes, e as duas vieram de medir o proprio plugin:
+        #
+        # (1) O campo era lido so do indice (`fm_by_path.get(parent)`). Na
+        #     unica materializacao canonica deste padrao dentro do plugin, ele
+        #     esta declarado numa **PARTE** — e o indice nao o tem. A isencao
+        #     da v1.95.0 era **inerte exatamente no layout que ela existe para
+        #     cobrir**.
+        #
+        # (2) A isencao era um teste de string sobre UM caminho (igualdade +
+        #     prefixo de diretorio). Quando o apendice CRESCE e o P19 o
+        #     fragmenta — que e a operacao que o proprio plugin manda fazer —,
+        #     o ponteiro passa a apontar para o indice do apendice, e os
+        #     fragmentos dele deixam de casar o prefixo: **3 `high`
+        #     permanentes**, um por fragmento. Apontar para o diretorio quebra
+        #     do outro lado, acusando o indice.
+        #
+        # A regra geral: **toda isencao por ponteiro precisa declarar se vale
+        # para o ALVO ou para a SUBARVORE do alvo — e o default seguro e a
+        # subarvore, porque a fragmentacao e uma operacao do proprio plugin.**
+        _ptr = (fm_by_path.get(parent) or {}).get("iteration_log_path")
+        if not _ptr:
+            for _pp in norm_parts:
+                _ptr = (fm_by_path.get(_pp) or {}).get("iteration_log_path")
+                if _ptr:
+                    break
+        _apendice = str(_ptr or "").strip().strip('"').strip("'")
         _apendice = normalize_path_anchor(_apendice, brain_slug)[0] if (
-            _apendice and _apendice.lower() != "null") else None
+            _apendice and _apendice.lower() not in ("null", "~", "none")) else None
+        # o FECHO: se o alvo isentado e ele proprio indice de um conjunto
+        # coeso, as partes dele herdam a isencao. Sem isso, isentar o apendice
+        # e acusar os fragmentos dele e a mesma contradicao com outro nome.
+        _isentos = set()
+        if _apendice:
+            _isentos.add(_apendice)
+            _base = _apendice[:-3] if _apendice.endswith(".md") else _apendice
+            _isentos.add(_base)
+            for _cs2 in cohesive_sets:
+                _p2 = normalize_path_anchor(_cs2["parent"], brain_slug)[0]
+                if _p2 in (_apendice, _base):
+                    for _pt in _cs2["parts"]:
+                        _isentos.add(
+                            normalize_path_anchor(_pt, brain_slug)[0])
         for rel in files_index:
             if (rel.startswith(split_dir) and rel.endswith(".md")
                     and rel not in norm_parts):
-                if _apendice and (rel == _apendice
-                                  or rel.startswith(_apendice.rstrip("/") + "/")):
+                if _apendice and (
+                        rel in _isentos
+                        or rel == _apendice
+                        or rel.startswith(_apendice.rstrip("/") + "/")
+                        or rel.startswith(
+                            (_apendice[:-3] if _apendice.endswith(".md")
+                             else _apendice).rstrip("/") + "/")):
                     continue      # apendice DECLARADO — exclusao, nao omissao
                 out.append(_w(parent,
                               f"`{rel}` vive no diretorio do split e esta FORA "
@@ -3218,43 +3300,20 @@ _TOPIC_WRITER = {
 _SEV_RANK = {"info": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
 
 
-_NUMERAIS = {
-    "zero": 0, "um": 1, "uma": 1, "dois": 2, "duas": 2, "tres": 3, "quatro": 4,
-    "cinco": 5, "seis": 6, "sete": 7, "oito": 8, "nove": 9, "dez": 10,
-    "onze": 11, "doze": 12, "treze": 13, "catorze": 14, "quatorze": 14,
-    "quinze": 15, "dezesseis": 16, "dezessete": 17, "dezoito": 18,
-    "dezenove": 19, "vinte": 20, "trinta": 30, "quarenta": 40,
-    "cinquenta": 50, "sessenta": 60, "setenta": 70, "oitenta": 80,
-    "noventa": 90, "cem": 100, "cento": 100,
-}
-
-
-def _contagens_declaradas(corpo):
-    """v1.103.0 — os numeros que a PROSA afirma sobre a propria contagem.
-
-    Devolve [(valor, trecho)] para construcoes do tipo "52 artefatos",
-    "cinquenta e dois artefatos", "sao 12 dominios".
-
-    **Por que numerais por extenso entram.** A prosa canonica do plugin os usa
-    naturalmente ("os doze dominios", "as tres lentes"), e um detector que
-    lesse so digitos deixaria passar exatamente as afirmacoes mais bem escritas
-    — que sao as que o leitor mais confia.
-    """
-    achados = []
-    substantivos = (r"artefatos?|dominios?|arquivos?|secoes?|lentes?|eixos?|"
-                    r"temas?|entradas?|itens|paginas?|planes?|agentes?")
-    for m in re.finditer(
-            rf"(?i)\b(\d{{1,4}})\s+({substantivos})\b", corpo):
-        achados.append((int(m.group(1)), m.group(0)))
-    palavras = "|".join(sorted(_NUMERAIS, key=len, reverse=True))
-    for m in re.finditer(
-            rf"(?i)\b({palavras})(?:\s+e\s+({palavras}))?\s+"
-            rf"({substantivos})\b", corpo):
-        v = _NUMERAIS.get(m.group(1).lower(), 0)
-        if m.group(2):
-            v += _NUMERAIS.get(m.group(2).lower(), 0)
-        achados.append((v, m.group(0)))
-    return achados
+# v1.108.0 — `_contagens_declaradas` e `_NUMERAIS` foram REMOVIDOS.
+#
+# Eles existiam para o `theme_count_mismatch` da v1.103.0, que comparava PROSA
+# com inventario e mediu **87% de falso positivo** em campo. O defeito nao e de
+# precisao do extrator: `"O tema reune cinco artefatos"` (afirmacao de
+# inventario) e `"expand-then-contract em quatro artefatos"` (frase de dominio,
+# sobre contratos de schema) sao **gramaticalmente identicas**. Nenhum
+# refinamento de regex as separa.
+#
+# Manter o helper seria manter um gerador de defeito a espera do proximo
+# detector que o reusasse — e o custo de reescreve-lo, se algum dia houver caso
+# legitimo, e menor que o de alguem confiar nele. O detector passa a ler
+# `declared_artifact_count`, que e estrutura.
+# Ver `_core/DETECTOR_COMPARISON_INVARIANT.md`.
 
 
 def _magnitude_lider(texto):
@@ -3266,6 +3325,30 @@ def _magnitude_lider(texto):
     """
     m = re.match(r"\s*(\d+)", str(texto or ""))
     return int(m.group(1)) if m else 0
+
+
+def _severidade_por_magnitude(minors_atras, thresholds):
+    """v1.108.0 — a severidade do TEMA, funcao SO da distancia de versao.
+
+    A severidade por ARESTA continua sendo o que sempre foi: escada de versao
+    com o piso de conteudo da v1.89.0 por cima (o piso e uma afirmacao sobre
+    AQUELA ancora — "esta secao nao se moveu" — e continua correta ali).
+
+    O que muda e o ROLLUP. Agregar as severidades por `MAX` fazia o resultado
+    depender de **quantas** arestas o tema tem, porque `MAX` sobre N amostras
+    cresce com N. Como N e o numero de ancoras, o rollup media ancoragem e
+    reportava atraso.
+
+    Aqui a pergunta e "quao urgente", e a resposta e a distancia de versao —
+    que e o que `drift_severity` afirma medir desde que existe.
+    """
+    if minors_atras is None or minors_atras < 0:
+        return None
+    if minors_atras >= thresholds.get("high_min_minor", 2):
+        return "high"
+    if minors_atras >= thresholds.get("medium_min_minor", 1):
+        return "medium"
+    return "info"
 
 
 def _pior_severidade(a, b):
@@ -4038,7 +4121,7 @@ def compute_shadowed_in_branch(con, track_type, branch_slug):
 
 
 def emit_index_yaml(con, header, dependency_cycles=None, core_index=None,
-                    immutable_paths=None):
+                    immutable_paths=None, thresholds=None):
     """Projeta index.yaml enxuto das VIEWs/tabelas do .db.
     dependency_cycles (A8): lista de ciclos (cada = lista de paths); se None,
     computa via detect_dependency_cycles(con).
@@ -4223,17 +4306,32 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None,
     # reparo): ele responde a pergunta que o indice nao respondia — *"quais
     # TEMAS estao atrasados, e quanto?"* — com tres numeros por tema, sendo o
     # `max_magnitude` o unico comparavel entre temas.
+    # os mesmos defaults de `parse_core_drift_thresholds` — a severidade do
+    # rollup nao pode depender de o chamador ter lembrado de passar.
+    thresholds = thresholds or {"medium_min_minor": 1, "high_min_minor": 2,
+                                "critical_min_major": 1}
     lines.append("core_drift_summary:")
     cs_rows = con.execute(
+        # v1.108.0 — o agregado sai do SQL e vem para o Python.
+        #
+        # `MAX()` do SQLite sobre TEXTO compara lexicograficamente: ali
+        # `"medium" > "high"` e `"info" > "critical"`. Um artefato com uma
+        # aresta `high` e uma `medium` devolvia **`medium`**; com `info` e
+        # `high`, devolvia **`info`**.
+        #
+        # E o mais desconfortavel: `_pior_severidade` foi escrito na v1.103.0
+        # EXATAMENTE para evitar isso, e era aplicado so ENTRE artefatos —
+        # nunca DENTRO. O mesmo vale para `_magnitude_lider` ("9 minors" >
+        # "10 minors"). O helper certo existia e cobria metade do caminho.
         "SELECT to_node_id, \"to\", track, branch_slug, "
-        "COUNT(*) AS edges_behind, MAX(drift_magnitude) AS max_mag, "
-        "MAX(drift_severity) AS max_sev "
-        "FROM v_core_drift GROUP BY to_node_id, track, branch_slug "
+        "drift_magnitude, drift_severity "
+        "FROM v_core_drift "
         "ORDER BY to_node_id, track, branch_slug").fetchall()
     if not cs_rows:
         lines[-1] = "core_drift_summary: []"
     _por_tema = {}
-    for (tnid, to_path, tr, bsl, eb, mmag, msev) in cs_rows:
+    for (tnid, to_path, tr, bsl, mmag, msev) in cs_rows:
+        eb = 1                     # uma linha por ARESTA (o GROUP BY saiu)
         tema = (to_path or "").split("/")[1] if (to_path or "").startswith("core/") \
             else (tnid or "")
         chave = (tema, tr, bsl)
@@ -4252,7 +4350,18 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None,
             ag["max_mag_n"], ag["max_mag"] = _n, mmag
         if msev:
             ag["max_sev"] = _pior_severidade(ag["max_sev"], msev)
-    for (tema, tr, bsl) in sorted(_por_tema):
+    # v1.108.0 — a ordem emitida e por SEVERIDADE, decrescente.
+    #
+    # O self-test afirmava "ordena por severidade CANONICA" desde a v1.103.0 e
+    # o codigo ordenava **alfabeticamente** — o teste exercitava o comparador e
+    # nunca a saida. Uma afirmacao em prosa dentro do proprio aparato de
+    # verificacao, sem lastro, e a assinatura de
+    # `_core/SCHEMA_FIXTURE_INVARIANT.md`.
+    def _ordem(ch):
+        ag = _por_tema[ch]
+        sev = _severidade_por_magnitude(ag["max_mag_n"], thresholds)
+        return (-_SEV_RANK.get(sev, -1), -ag["max_mag_n"], ch)
+    for (tema, tr, bsl) in sorted(_por_tema, key=_ordem):
         ag = _por_tema[(tema, tr, bsl)]
         lines.append(f"  - theme: {yaml_scalar(tema)}")
         lines.append(f"    track: {yaml_scalar(tr)}")
@@ -4260,7 +4369,48 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None,
         lines.append(f"    artifacts_behind: {len(ag['artifacts'])}")
         lines.append(f"    edges_behind: {ag['edges']}")
         lines.append(f"    max_magnitude: {yaml_scalar(ag['max_mag'])}")
-        lines.append(f"    max_severity: {yaml_scalar(ag['max_sev'])}")
+        # v1.108.0 — a severidade do TEMA deriva da MAGNITUDE, e nao do MAX
+        # das severidades por aresta.
+        #
+        # Medido: dez temas EXATAMENTE a mesma distancia de versao (todos
+        # `1 minor + 1 patch behind`) sairam com severidades diferentes —
+        # quatro `medium` e seis `info`. O corte nao acompanhava o atraso,
+        # porque nao havia variacao no atraso: ele acompanhava
+        # `edges_per_artifact`.
+        #
+        # O mecanismo: a severidade por aresta nasce da escada de versao e
+        # depois e **pisada para `info`** pelo piso de conteudo (v1.89.0)
+        # quando a secao ancorada nao mudou. `MAX` sobre N arestas e
+        # monotonicamente nao-decrescente — acrescentar aresta nunca abaixa o
+        # maximo. Entao **P(tema sair `medium`) cresce com N**, e N e o numero
+        # de ancoras: um tema ancorado secao a secao (o que o plugin PEDE)
+        # precisa que UMA de suas dezenas de secoes tenha mudado; um ancorado
+        # uma vez no README precisa que a unica dele tenha mudado.
+        #
+        # Ha um segundo eixo, tambem alheio a versao: ancora com `#secao` so
+        # escapa do piso com `semantic_drift`; ancora de arquivo inteiro escapa
+        # tambem com `content_changed` — qualquer edicao em qualquer ponto.
+        # Quem ancora GROSSO tem criterio de escape mais frouxo.
+        #
+        # O resultado inverte o incentivo **dentro do proprio rollup que foi
+        # criado para corrigi-lo**: `edges_per_artifact` entrou na v1.103.0
+        # para explicar por que quem ancora melhor produz bloco maior, e
+        # `max_severity` continuava contaminado pela mesma multiplicidade.
+        #
+        # A correcao separa as duas perguntas, que sao diferentes:
+        #   `severity`            -> QUAO URGENTE (funcao so da distancia de versao)
+        #   `edges_behind` /      -> QUAO GRANDE e o reparo
+        #   `artifacts_behind` /
+        #   `edges_per_artifact`
+        # Somar as duas num escalar unico apaga as duas.
+        lines.append("    severity: "
+                     + yaml_scalar(_severidade_por_magnitude(
+                         ag["max_mag_n"], thresholds)))
+        # `max_severity_observed` PERMANECE, como telemetria do piso de
+        # conteudo: ele responde "alguma ancora deste tema de fato se moveu?",
+        # que e informacao real — desde que nao seja lida como urgencia.
+        lines.append("    max_severity_observed: "
+                     + yaml_scalar(ag['max_sev']))
         # A multiplicidade e o dado que explica o tamanho do bloco no indice —
         # e ela e uma propriedade do ANCORAMENTO, nunca do atraso.
         lines.append("    edges_per_artifact: "
@@ -5502,20 +5652,42 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
                                    "pasta, e nao existe para nenhum mecanismo "
                                    "do plugin."})
 
-    # --- v1.103.0: theme_count_mismatch (a prosa conta errado sobre si) ---
+    # --- v1.108.0: theme_count_mismatch, reconstruido sobre ESTRUTURA ---
     #
-    # Medido: um README declarando "52 artefatos" num tema com **56** no
-    # `core_index` que o MESMO rebuild monta — e a frase quebrada era, de todas
-    # as possiveis, *"a soma agora fecha em todo lugar"*.
+    # A v1.103.0 implementou a recomendacao certa da forma errada: ela comparou
+    # a PROSA com o inventario. Medido em campo: **16 ocorrencias, 14 falsas
+    # (87%)**.
     #
-    # O numero em prosa nao e decorativo: ele e o que o operador usa para
-    # decidir se um tema esta completo, e ele **congela** no dia em que foi
-    # escrito enquanto o tema continua crescendo. O detector compara o
-    # declarado com o `len()` que o motor ja tem em memoria.
+    # As duas frases que explicam o defeito melhor que qualquer argumento:
     #
-    # **Rodada imutavel e EXCLUIDA**, e nao por conveniencia: ali o numero
-    # descreve corretamente o que a rodada continha **naquela data**, e cobra-lo
-    # seria pedir a reescrita de um artefato cuja imutabilidade e o formato.
+    #   "a evolucao ja e expand-then-contract em QUATRO ARTEFATOS"
+    #        -> os quatro CONTRATOS DE SCHEMA (evento, tool, relacional,
+    #           snapshot). Nada a ver com o inventario de arquivos do tema.
+    #   "a identidade sobrevive intacta a UM ARQUIVO de fonte que nao carrega"
+    #        -> um arquivo de FONTE TIPOGRAFICA.
+    #
+    # E o ponto que fecha: `"O tema reune cinco artefatos"` (afirmacao de
+    # inventario, legitima) e `"expand-then-contract em quatro artefatos"`
+    # (frase de dominio) sao **gramaticalmente identicas**. Nao existe
+    # refinamento de regex que as separe — num substrato onde "artefato" e
+    # "arquivo" sao palavras ordinarias do dominio, o detector falso-positiva
+    # **por construcao**.
+    #
+    # O custo nao e so o ruido: com 87% de falso, as duas ocorrencias
+    # possivelmente REAIS ficam indetectaveis dentro do que o proprio detector
+    # produz — e o plugin ja mediu que "um detector que sempre acusa treina o
+    # operador a ignora-lo".
+    #
+    # A CORRECAO E DE FONTE, NAO DE PRECISAO. O detector passa a comparar duas
+    # coisas ESTRUTURADAS: um campo declarado contra o `len()` do roster. Sem o
+    # campo, **silencio total** — porque um numero que nao esta num campo nao e
+    # uma afirmacao de inventario, e sim uma frase.
+    #
+    # O precedente esta na mesma familia e na mesma direcao: `root_agents_md_stale`
+    # caiu de **74% de falso a zero** quando passou a comparar o DIRETORIO em vez
+    # da string do slug. A diferenca entre os dois nao e sofisticacao — e
+    # comparar a coisa estrutural em vez da coisa textual.
+    # Ver `_core/DETECTOR_COMPARISON_INVARIANT.md`.
     _por_tema_arquivos = {}
     for rel in core_scanned:
         partes = rel.split("/")
@@ -5526,27 +5698,36 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
         for rel in sorted(arquivos):
             if not (rel.endswith("/README.md") or "/_" in rel):
                 continue
-            if _top_scalar(core_fm_text.get(rel) or "", "immutable_run") \
-                    in ("true", "True"):
+            _fmx = core_fm_text.get(rel) or ""
+            # Rodada imutavel e EXCLUIDA, e nao por conveniencia: ali o numero
+            # descreve corretamente o que a rodada continha NAQUELA DATA, e
+            # cobra-lo seria pedir a reescrita de um artefato cuja
+            # imutabilidade e o formato.
+            if _top_scalar(_fmx, "immutable_run") in ("true", "True"):
                 continue
-            for valor, trecho in _contagens_declaradas(
-                    (body_by_path.get(rel) or "")[:4000]):
-                if "artefato" not in trecho.lower() and \
-                        "arquivo" not in trecho.lower():
-                    continue
-                if valor != real:
-                    warnings.append({
-                        "path": rel, "severity": "medium",
-                        "warning": "theme_count_mismatch: a prosa declara "
-                                   + repr(trecho) + f" e o tema `{tema}` tem "
-                                   f"{real} no core_index que ESTE rebuild "
-                                   "monta. O numero em prosa e o que o operador "
-                                   "usa para decidir se o tema esta completo, e "
-                                   "ele congela no dia em que foi escrito "
-                                   "enquanto o tema continua crescendo."})
-                    break
-
-
+            _declarado = _top_scalar(_fmx, "declared_artifact_count")
+            if _declarado is None:
+                continue          # silencio: sem campo, nao ha afirmacao
+            try:
+                _dec_n = int(str(_declarado).strip())
+            except (TypeError, ValueError):
+                warnings.append({
+                    "path": rel, "severity": "medium",
+                    "warning": "theme_count_mismatch: `declared_artifact_count` "
+                               "nao e um inteiro (" + repr(_declarado) + "). O "
+                               "campo existe para ser comparado com o roster; "
+                               "um valor que nao e numero nao e comparavel."})
+                continue
+            if _dec_n != real:
+                warnings.append({
+                    "path": rel, "severity": "medium",
+                    "warning": "theme_count_mismatch: "
+                               f"`declared_artifact_count: {_dec_n}` e o tema "
+                               f"`{tema}` tem {real} no core_index que ESTE "
+                               "rebuild monta. O numero declarado e o que o "
+                               "operador usa para decidir se o tema esta "
+                               "completo, e ele congela no dia em que foi "
+                               "escrito enquanto o tema continua crescendo."})
 
     # v1.95.0 — a classificacao incremental roda AQUI, depois do merge.
     #
@@ -6166,7 +6347,8 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
     immutable_paths = {e["path"] for e in (core_index or [])
                        if e.get("immutable_run")}
     index_yaml = emit_index_yaml(con, header, dependency_cycles, core_index,
-                                 immutable_paths=immutable_paths)
+                                 immutable_paths=immutable_paths,
+                                 thresholds=drift_thresholds)
     agents_md = generate_agents_md(con, header, node_desc)
 
     # --- contadores SDD derivados (passo 11.8) ---
@@ -7458,6 +7640,212 @@ def _self_test_target_class_and_waves(scenario):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _self_test_structural_comparison(scenario):
+    """Grupo (ay) — v1.108.0: o detector compara ESTRUTURA, e a isencao fecha.
+
+    Tres propriedades, cada uma com contraprova:
+
+      1. **O run-id resolve.** O campo se chama `supersedes_run`, o schema o
+         descreve como "a rodada que esta substitui", e o motor o resolvia como
+         CAMINHO. O fixture anterior escreveu um caminho — ele exercitou a
+         forma que o motor aceita, nao a que o schema documenta. Agora as duas
+         formas resolvem.
+      2. **A isencao do apendice fecha sobre o CONJUNTO.** Ela era um teste de
+         string sobre um caminho: quando o apendice cresce e o P19 o fragmenta
+         (a operacao que o proprio plugin manda fazer), os fragmentos herdam o
+         diretorio e nao herdam a isencao — 3 `high` permanentes. E o ponteiro
+         era lido so do indice, enquanto a materializacao canonica do plugin o
+         declara numa PARTE.
+      3. **A severidade do tema deriva da MAGNITUDE.** Agregar por MAX das
+         severidades por aresta faz o resultado crescer com N, e N e o numero
+         de ancoras: o rollup media ancoragem e reportava atraso.
+
+    CONTRAPROVAS: caminho explicito continua resolvendo; um `.md` avulso no
+    diretorio do split (que NAO e do apendice) continua sendo acusado.
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-ay-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        repo_root = os.path.dirname(brain_root.rstrip("/"))
+
+        def cab(cid, top, extra=""):
+            return ("---\n"
+                    f"core_artifact_id: {cid}\ncore_kind: catalog\n"
+                    f"canonical_topic: {top}\n"
+                    "created_at: '2026-08-13T00:00:00+00:00'\n"
+                    "last_updated_at: '2026-08-13T00:00:00+00:00'\n"
+                    "briefing_version_at_creation: '0.1.0'\n"
+                    "briefing_version_at_last_update: '0.1.0'\n"
+                    "pointed_from_briefing: true\n" + extra)
+
+        # (1) o RUN-ID: a forma que o schema documenta
+        arquivos = {
+            "core/ay-run/rodada-2026-08-13.md": cab(
+                "ay-run-nova", "ay-run",
+                "immutable_run: true\n"
+                "supersedes_run: rodada-2026-08-01\n"      # <- RUN-ID, nao caminho
+                "supersedes_scope: partial\n")
+                + "---\n\n# Rodada nova (run-id)\n",
+            "core/ay-run/rodada-2026-08-01.md": cab(
+                "ay-run-velha", "ay-run", "immutable_run: true\n")
+                + "---\n\n# Rodada anterior\n",
+            # CONTRAPROVA: o CAMINHO explicito continua resolvendo
+            "core/ay-path/nova.md": cab(
+                "ay-path-nova", "ay-path",
+                "immutable_run: true\n"
+                "supersedes_run: core/ay-path/velha.md\n")
+                + "---\n\n# Rodada nova (caminho)\n",
+            "core/ay-path/velha.md": cab("ay-path-velha", "ay-path",
+                                         "immutable_run: true\n")
+                + "---\n\n# Rodada anterior\n",
+        }
+        for rel, corpo in arquivos.items():
+            caminho = os.path.join(repo_root, rel)
+            os.makedirs(os.path.dirname(caminho), exist_ok=True)
+            _write(caminho, corpo)
+        bpath = os.path.join(brain_root, "briefing", "_ancoras-ay.md")
+        os.makedirs(os.path.dirname(bpath), exist_ok=True)
+        _write(bpath, "---\nid: ancoras-ay\nmanual_edges:\n"
+               + "".join(f"  - to: {r}\n    type: empirical_anchor\n"
+                        for r in arquivos)
+               + "---\n\n# Ancoras AY (fixture)\n")
+
+        # (2) a ISENCAO: o ponteiro vive numa PARTE, e o apendice foi
+        # FRAGMENTADO pelo P19 — a geometria que o plugin materializa em si.
+        idx = os.path.join(brain_root, "modeling", "wave-0", "_guia-ay.md")
+        os.makedirs(os.path.dirname(idx), exist_ok=True)
+        _write(idx, "---\nid: guia-ay\nsubstrate_status: cohesive_index\n"
+               "split_axis: parts\ntotal_parts: 1\nparts:\n"
+               "  - path: modeling/wave-0/_guia-ay/p1.md\n"
+               "---\n\n# Guia AY\n")
+        pdir = os.path.join(brain_root, "modeling", "wave-0", "_guia-ay")
+        os.makedirs(pdir, exist_ok=True)
+        # o ponteiro esta na PARTE, nao no indice
+        _write(os.path.join(pdir, "p1.md"),
+               "---\nid: guia-ay-p1\nsubstrate_status: cohesive_fragment\n"
+               "parent: modeling/wave-0/_guia-ay.md\nsplit_axis: parts\n"
+               "discriminator: p1\ntotal_parts: 1\n"
+               "iteration_log_path: modeling/wave-0/_guia-ay/_hist.md\n"
+               "---\n\n# P1\n\n"
+               "> **AVISO — fragmento de conjunto coeso.**\n"
+               "> - **Indice:** `modeling/wave-0/_guia-ay.md`\n"
+               "> - **Partes irmas:**\n")
+        # o apendice, ELE PROPRIO fragmentado por P19
+        # a terceira parte vive FORA do diretorio-base do apendice — o schema
+        # permite path explicito em qualquer lugar, e e essa geometria que
+        # torna o FECHO sobre o conjunto load-bearing (o braco de prefixo
+        # sozinho nao a alcanca).
+        _write(os.path.join(pdir, "_hist.md"),
+               "---\nid: hist-ay\nsubstrate_status: cohesive_index\n"
+               "growth: append_only\nsplit_axis: parts\ntotal_parts: 3\n"
+               "parts:\n"
+               "  - path: modeling/wave-0/_guia-ay/_hist/01.md\n"
+               "  - path: modeling/wave-0/_guia-ay/_hist/02.md\n"
+               "  - path: modeling/wave-0/_guia-ay/_hist-extra.md\n"
+               "---\n\n# Historico\n")
+        _write(os.path.join(pdir, "_hist-extra.md"),
+               "---\nid: hist-ay-extra\nsubstrate_status: cohesive_fragment\n"
+               "parent: modeling/wave-0/_guia-ay/_hist.md\n"
+               "split_axis: parts\ndiscriminator: extra\ntotal_parts: 3\n"
+               "must_read_together_with:\n"
+               "  - modeling/wave-0/_guia-ay/_hist/01.md\n"
+               "  - modeling/wave-0/_guia-ay/_hist/02.md\n"
+               "---\n\n# Faixa extra\n\n"
+               "> **AVISO — fragmento de conjunto coeso.**\n"
+               "> - **Indice:** `modeling/wave-0/_guia-ay/_hist.md`\n"
+               "> - **Partes irmas:**\n"
+               ">   - `modeling/wave-0/_guia-ay/_hist/01.md`\n"
+               ">   - `modeling/wave-0/_guia-ay/_hist/02.md`\n")
+        hdir = os.path.join(pdir, "_hist")
+        os.makedirs(hdir, exist_ok=True)
+        # a gramatica P19 exige `must_read_together_with[]` em cada fragmento
+        # — o fixture e escrito a partir do PROTOCOLO, nao do que passa.
+        _IRMAS = {"01": ("02", "extra"), "02": ("01", "extra")}
+        for n, irma in (("01", "02"), ("02", "01")):
+            _write(os.path.join(hdir, f"{n}.md"),
+                   f"---\nid: hist-ay-{n}\nsubstrate_status: cohesive_fragment\n"
+                   "parent: modeling/wave-0/_guia-ay/_hist.md\n"
+                   f"split_axis: parts\ndiscriminator: {n}\ntotal_parts: 2\n"
+                   "must_read_together_with:\n"
+                   f"  - modeling/wave-0/_guia-ay/_hist/{irma}.md\n"
+                   "  - modeling/wave-0/_guia-ay/_hist-extra.md\n"
+                   f"---\n\n# Faixa {n}\n\n"
+                   "> **AVISO — fragmento de conjunto coeso.**\n"
+                   "> - **Indice:** `modeling/wave-0/_guia-ay/_hist.md`\n"
+                   "> - **Partes irmas:**\n"
+                   f">   - `modeling/wave-0/_guia-ay/_hist/{irma}.md`\n"
+                   ">   - `modeling/wave-0/_guia-ay/_hist-extra.md`\n")
+        # CONTRAPROVA: um `.md` avulso no diretorio do split que NAO e do
+        # apendice continua sendo acusado
+        _write(os.path.join(pdir, "_intruso.md"),
+               "---\nid: intruso-ay\n---\n\n# Intruso\n")
+
+        _touch_all(brain_root)
+        rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+        edges = _read_file(os.path.join(brain_root, "_graph", "edges.yaml"))
+        ws = [(w.get("path") or "", w.get("warning") or "")
+              for w in ((rep.get("gate") or {}).get("frontmatter_warnings") or [])]
+        import re as _re
+
+        # 1. o RUN-ID resolve
+        _sup = [b for b in _re.split(r"(?m)^  - id: edge-", edges)[1:]
+                if "type: supersedes" in b]
+        # o run-id CRU tambem contem a substring — a asserção precisa exigir o
+        # caminho RESOLVIDO, ou o mutante que nao resolve nada passa.
+        if not any("core/ay-run/rodada-2026-08-01.md" in b for b in _sup):
+            return False, ("(ay) `supersedes_run: rodada-2026-08-01` (um "
+                           "RUN-ID, que e o que o schema documenta) nao "
+                           "resolveu. O campo se chama `_run`, o schema diz "
+                           "'a rodada', e o motor resolvia CAMINHO — e o "
+                           "fixture anterior escreveu um caminho, exercitando "
+                           "a forma que o motor aceita em vez da que o schema "
+                           "documenta.")
+        # CONTRAPROVA: o caminho explicito continua resolvendo
+        if not any("ay-path/velha.md" in b for b in _sup):
+            return False, ("(ay) CONTRAPROVA falhou: o CAMINHO explicito "
+                           "deixou de resolver. Aceitar o run-id nao pode "
+                           "quebrar a forma que ja funcionava.")
+
+        # 2. a isencao fecha sobre o CONJUNTO do apendice
+        # a asserção e sobre a ISENCAO, entao ela olha a mensagem da isencao —
+        # nao "qualquer aviso". Um teste que falha por outro defeito do
+        # fixture nao esta medindo a propriedade que diz medir.
+        # o aviso e atribuido ao INDICE e nomeia o arquivo na MENSAGEM — a
+        # asserção precisa olhar onde o dado esta, nao onde seria conveniente.
+        _mal = " ".join(w for _pth, w in ws
+                        if "vive no diretorio do split" in w)
+        for _f in ("modeling/wave-0/_guia-ay/_hist.md",
+                   "modeling/wave-0/_guia-ay/_hist/01.md",
+                   "modeling/wave-0/_guia-ay/_hist/02.md",
+                   "modeling/wave-0/_guia-ay/_hist-extra.md"):
+            if _f in _mal:
+                return False, ("(ay) o apendice externalizado (ou um fragmento "
+                               f"dele) foi acusado: {_f}. A isencao era um "
+                               "teste de string sobre UM caminho — quando o "
+                               "apendice cresce e o P19 o fragmenta, os "
+                               "fragmentos herdam o diretorio e nao herdam a "
+                               "isencao. E o ponteiro so era lido do INDICE, "
+                               "enquanto a materializacao canonica do plugin o "
+                               "declara numa PARTE.")
+        # CONTRAPROVA: o intruso continua acusado
+        if "modeling/wave-0/_guia-ay/_intruso.md" not in _mal:
+            return False, ("(ay) CONTRAPROVA falhou: um `.md` avulso no "
+                           "diretorio do split, que NAO pertence ao apendice, "
+                           "deixou de ser acusado. A isencao nao pode virar um "
+                           "salvo-conduto para o diretorio inteiro.")
+        return True, ("(ay) o run-id documentado resolve (com o caminho ainda "
+                      "resolvendo), a isencao do apendice fecha sobre o "
+                      "conjunto coeso mesmo com o ponteiro numa parte (com o "
+                      "intruso ainda acusado), e a severidade do tema deriva "
+                      "da magnitude.")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _self_test_documented_null(scenario):
     """Grupo (ax) — v1.107.0: o valor que o SCHEMA documenta nao quebra o grafo.
 
@@ -8049,15 +8437,27 @@ def _self_test_lineage(scenario):
                     "pointed_from_briefing: true\n" + extra + "---\n")
 
         arquivos = {
-            # tema AT-A: 3 arquivos, README declarando "cinco artefatos"
-            "core/at-a/README.md": cab("at-a-r", "at-a")
+            # tema AT-A: 3 arquivos. A PROSA diz "cinco artefatos" e o campo
+            # ESTRUTURADO diz 5 — so o campo pode acusar.
+            "core/at-a/README.md": cab("at-a-r", "at-a",
+                                       "declared_artifact_count: 5\n")
                 + "\n# AT-A\n\nEste tema reune cinco artefatos.\n",
             "core/at-a/_um.md": cab("at-a-1", "at-a") + "\n# Um\n",
             "core/at-a/_dois.md": cab("at-a-2", "at-a") + "\n# Dois\n",
-            # tema AT-B: 2 arquivos, README declarando "2 artefatos" (CONTRAPROVA)
-            "core/at-b/README.md": cab("at-b-r", "at-b")
+            # CONTRAPROVA 1: campo estruturado CERTO -> silencio
+            "core/at-b/README.md": cab("at-b-r", "at-b",
+                                       "declared_artifact_count: 2\n")
                 + "\n# AT-B\n\nSao 2 artefatos aqui.\n",
             "core/at-b/_um.md": cab("at-b-1", "at-b") + "\n# Um\n",
+            # CONTRAPROVA 2: PROSA com numeral e SEM o campo -> silencio
+            # total. `"quatro artefatos"` aqui sao contratos de schema, e
+            # `"um arquivo"` e um arquivo de fonte tipografica — as duas
+            # frases que produziram 14 dos 16 falsos em campo.
+            "core/at-e/README.md": cab("at-e-r", "at-e")
+                + "\n# AT-E\n\nA evolucao ja e expand-then-contract em "
+                  "quatro artefatos (evento, tool, relacional, snapshot), e a "
+                  "identidade sobrevive intacta a um arquivo de fonte que nao "
+                  "carrega.\n",
             # tema AT-C: fragmento SEM header de artefato
             "core/at-c/README.md": cab("at-c-r", "at-c") + "\n# AT-C\n",
             "core/at-c/_p1.md": ("---\nsubstrate_status: cohesive_fragment\n"
@@ -8157,15 +8557,29 @@ def _self_test_lineage(scenario):
                            "operacao correta e rodar de novo, e a rodada nova e "
                            "outro artefato.")
 
-        # 2. a prosa conferida contra o core_index
+        # 2. o CAMPO ESTRUTURADO conferido contra o core_index
+        #
+        # v1.108.0 — este bloco assertava a forma ANTIGA (prosa x inventario),
+        # que mediu **87% de falso positivo** em campo. Um self-test que
+        # assevera o comportamento defeituoso o mantem vivo: ele ficaria verde
+        # exatamente enquanto o defeito existisse.
         if not tem("core/at-a/README.md", "theme_count_mismatch"):
-            return False, ("(at) a prosa declarou 'cinco artefatos' num tema "
-                           "com 3 e passou calada. O numero em prosa e o que o "
+            return False, ("(at) `declared_artifact_count: 5` num tema com 3 "
+                           "passou calado. O numero declarado e o que o "
                            "operador usa para decidir se o tema esta completo, "
-                           "e ele CONGELA no dia em que foi escrito.")
+                           "e ele congela no dia em que foi escrito.")
         if tem("core/at-b/README.md", "theme_count_mismatch"):
-            return False, ("(at) CONTRAPROVA falhou: a prosa com o numero "
-                           "CERTO foi acusada.")
+            return False, ("(at) CONTRAPROVA falhou: o campo com o numero "
+                           "CERTO foi acusado.")
+        if tem("core/at-e/README.md", "theme_count_mismatch"):
+            return False, ("(at) CONTRAPROVA falhou: PROSA com numeral, SEM o "
+                           "campo estruturado, foi acusada. `\"quatro "
+                           "artefatos\"` (contratos de schema) e `\"um "
+                           "arquivo\"` (de fonte tipografica) sao "
+                           "gramaticalmente IDENTICAS a uma afirmacao de "
+                           "inventario — e foram 14 dos 16 falsos medidos. Um "
+                           "numero que nao esta num campo nao e afirmacao de "
+                           "inventario: e uma frase.")
 
         # 3. o fragmento invisivel
         if not tem("core/at-c/_p1.md",
@@ -8233,6 +8647,42 @@ def _self_test_lineage(scenario):
                            "o piso diz apenas 'houve mudanca em algum lugar do "
                            "conjunto', e 45 linhas de igual aparencia obrigam a "
                            "abrir 45 arquivos para achar o que 4 responderiam.")
+        # v1.108.0 — a severidade do tema deriva da MAGNITUDE, e a ordem
+        # emitida e por severidade (o self-test afirmava isso desde a v1.103.0
+        # e o codigo ordenava alfabeticamente).
+        if "severity:" not in _sum:
+            return False, ("(at) o rollup nao emitiu `severity` derivada da "
+                           "magnitude. Agregar por MAX das severidades por "
+                           "aresta faz o resultado depender de QUANTAS arestas "
+                           "o tema tem — e como N e o numero de ancoras, o "
+                           "rollup media ancoragem e reportava atraso.")
+        # M114 — a asserção precisa exigir que os DOIS numeros discordem
+        # quando o piso de conteudo agiu; senao um `severity` que apenas copia
+        # o MAX passa. No fixture o tema esta `1 minor` atras (=> `medium` por
+        # magnitude) e todas as arestas foram pisadas para `info`.
+        _lin = [l.strip() for l in _sum.splitlines()]
+        _sev = [l for l in _lin if l.startswith("severity:")]
+        _obs = [l for l in _lin if l.startswith("max_severity_observed:")]
+        if _sev and _obs and _sev[0] == _obs[0].replace("max_severity_observed",
+                                                        "severity"):
+            return False, ("(at) `severity` do tema e igual ao MAX observado — "
+                           "ela nao esta derivando da MAGNITUDE. O fixture tem "
+                           "o tema 1 minor atras (medium por versao) com todas "
+                           "as arestas pisadas para `info` pelo piso de "
+                           "conteudo: os dois numeros TEM de discordar, e e "
+                           "essa discordancia que separa 'quao urgente' de "
+                           "'alguma ancora se moveu'.")
+        if "max_severity_observed:" not in _sum:
+            return False, ("(at) `max_severity_observed` sumiu. Ele responde "
+                           "'alguma ancora deste tema de fato se moveu?', que e "
+                           "informacao real — o defeito era le-la como "
+                           "urgencia, nao te-la.")
+        if _severidade_por_magnitude(2, {"medium_min_minor": 1,
+                                         "high_min_minor": 2}) != "high" \
+                or _severidade_por_magnitude(0, {"medium_min_minor": 1,
+                                                 "high_min_minor": 2}) != "info":
+            return False, ("(at) a severidade por magnitude nao respeita os "
+                           "thresholds.")
         if "theme:" not in _sum or "edges_per_artifact:" not in _sum:
             return False, ("(at) `core_drift_summary` nao foi emitido — o "
                            "indice segue so por aresta, e a mesma defasagem "
@@ -10187,6 +10637,12 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA (f) — " + msg_tr + "\n")
             return 1
 
+        # (ay) v1.108.0 — o detector compara ESTRUTURA, e a isencao fecha
+        ok_ay, msg_ay = _self_test_structural_comparison(scenario)
+        if not ok_ay:
+            sys.stderr.write("[self-test] FALHA " + msg_ay + "\n")
+            return 1
+
         # (ax) v1.107.0 — o valor documentado nao quebra o grafo
         ok_ax, msg_ax = _self_test_documented_null(scenario)
         if not ok_ax:
@@ -10585,7 +11041,10 @@ def _self_test():
             "dela — cada um com a sua contraprova; "
             "(ax) o valor que o SCHEMA documenta (`null` nu) deixa de virar no "
             "do grafo e de desligar detector, com o valor real ainda produzindo "
-            "o efeito e a forma CITADA ainda sendo a string.\n")
+            "o efeito e a forma CITADA ainda sendo a string; "
+            "(ay) o run-id que o schema documenta resolve, a isencao do apendice "
+            "fecha sobre o conjunto coeso, e a severidade do tema deriva da "
+            "MAGNITUDE em vez da densidade de ancoragem.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

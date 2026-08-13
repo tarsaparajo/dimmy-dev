@@ -4,6 +4,35 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.108.0] - 2026-08-13
+
+**Detector Que Compara Estrutura — o plugin provou os DOIS lados da mesma regra em versoes vizinhas, e a diferenca nao e sofisticacao.**
+
+`root_agents_md_stale` caiu de **74% de falso positivo a zero** quando passou a comparar o **diretorio** em vez da string do slug. Dias depois, `theme_count_mismatch` nasceu com **87%** fazendo exatamente o contrario: comparando **prosa** com inventario.
+
+### Added
+
+- **`_core/DETECTOR_COMPARISON_INVARIANT.md`** — *um detector compara duas coisas ESTRUTURADAS*. Prosa contra numero, string contra caminho, atraso contra densidade produzem o mesmo resultado: um detector que acusa demais e e desligado, ou que aceita de menos e passa. Com o teste que decide **antes** de escrever o detector: *existe um insumo em que os dois lados sao igualmente estruturados?* Se nao, **o trabalho que falta e criar o campo, nao afinar o padrao**.
+- **`declared_artifact_count`** no schema de artefato de `core/`, **opcional**, com leitor nomeado. `/canonize` o oferece ao canonizar.
+
+### Fixed
+
+- **`theme_count_mismatch` reconstruido sobre ESTRUTURA (87% -> 0 por construcao).** As tres frases que explicam o defeito melhor que qualquer argumento sao **gramaticalmente identicas**: *"O tema reune cinco artefatos"* (afirmacao de inventario, legitima), *"expand-then-contract em quatro artefatos"* (os quatro **contratos de schema**) e *"um arquivo de fonte que nao carrega"* (um arquivo de **fonte tipografica**). Num substrato onde "artefato" e "arquivo" sao palavras ordinarias do dominio, **nenhum refinamento de regex as separa**. Agora o detector compara campo com `len()`, e **sem o campo fica em silencio total** — um numero que nao esta num campo nao e afirmacao de inventario, e sim uma frase. E o custo do ruido nao era so ruido: com 87% de falso, as **duas** ocorrencias possivelmente reais ficavam indetectaveis dentro do que o proprio detector produzia.
+  - `_contagens_declaradas` e `_NUMERAIS` foram **removidos**. Manter o helper seria manter um gerador de defeito a espera do proximo detector que o reusasse.
+- **A isencao do apendice deixou de ser um teste de string sobre UM caminho.** Duas correcoes, ambas medidas no proprio plugin: **(a)** o ponteiro era lido **so do indice**, e a unica materializacao canonica deste padrao dentro do plugin o declara **numa PARTE** — a isencao da v1.95.0 era **inerte exatamente no layout que ela existe para cobrir**; **(b)** quando o apendice cresce e o P19 o fragmenta (a operacao que o proprio plugin manda fazer), os fragmentos herdavam o diretorio e **nao** a isencao: **3 `high` permanentes**. A regra geral: *toda isencao por ponteiro precisa declarar se vale para o ALVO ou para a SUBARVORE — e o default seguro e a subarvore, porque a fragmentacao e uma operacao do proprio plugin.*
+- **O run-id resolve.** O campo se chama `supersedes_run`, o schema o descreve como *"a rodada que esta substitui"*, e o motor o resolvia **exclusivamente como caminho** — um valor legitimo como o nome do diretorio da rodada quebrava. As duas formas passam a resolver, e os 6 schemas de rodada datada documentam ambas. *O nome do campo e a documentacao que o operador le primeiro.*
+- **A severidade do drift por tema deriva da MAGNITUDE, nao do MAX das severidades por aresta.** Medido: dez temas **exatamente** a mesma distancia de versao sairam com severidades diferentes — quatro `medium`, seis `info` —, e o corte acompanhava `edges_per_artifact`. O mecanismo: `MAX` sobre N amostras e monotonicamente nao-decrescente, e **N e o numero de ancoras**. Um tema ancorado secao a secao (o que o plugin **pede**) precisa que **uma** de suas dezenas de secoes tenha mudado; um ancorado uma vez no README precisa que a unica dele tenha mudado. O rollup **media ancoragem e reportava atraso** — dentro do proprio rollup que a v1.103.0 criou para corrigir esse incentivo. `max_severity_observed` permanece como telemetria do piso de conteudo; o que muda e nao le-la como urgencia.
+- **O `MAX()` lexicografico do SQLite saiu do agregado.** Dentro do artefato, `"medium" > "high"` e `"info" > "critical"`: um artefato com uma aresta `high` e uma `medium` reportava **`medium`**. `_pior_severidade` foi escrito na v1.103.0 **exatamente para evitar isso** e era aplicado so **entre** artefatos, nunca **dentro**. Idem `_magnitude_lider` ("9 minors" > "10 minors").
+- **A ordem emitida passa a ser por severidade.** O self-test **afirmava** "ordena por severidade canonica" desde a v1.103.0 e o codigo ordenava **alfabeticamente** — o teste exercitava o comparador e nunca a saida.
+
+### Self-test
+
+Grupo **(ay)**: o run-id documentado resolve (com o caminho ainda resolvendo), a isencao fecha sobre o conjunto coeso **mesmo com o ponteiro numa parte e com uma parte fora do diretorio-base**, e o intruso continua acusado. O grupo **(at)** foi **reescrito**: ele assertava a forma antiga (prosa x inventario) e ficaria verde exatamente enquanto o defeito existisse — agora ele exige que prosa com numeral, **sem** o campo, fique calada. Seis mutantes (M111-M116) mortos.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 125 migracoes.
+
 ## [1.107.0] - 2026-08-13
 
 **Valor Documentado Nao Quebra — o `null` que o schema promete produzia uma aresta para um no chamado `"null"`.**

@@ -47,6 +47,19 @@ empirical_rounds: integer | null               # quantas rodadas de validacao em
 external_references: array[string] | null      # URLs ou paths externos referenciados
 
 # Campos novos v1.13.0+ (introduzidos por EMPIRICAL_PROTOCOL — anteriormente EMPIRICO_PROTOCOL em v1.13.0–v1.14.0):
+declared_artifact_count: integer | null         # v1.108.0+ — quantos artefatos o tema
+                                               #   DECLARA ter. OPCIONAL, e o silencio e
+                                               #   resposta valida: sem o campo, o detector
+                                               #   nao emite nada.
+# LEITOR: `hooks/brain_rebuild.py` -> `theme_count_mismatch` (medium), que compara
+#   este campo com o `len()` do roster do tema no `core_index`.
+#
+# Ele existe porque a v1.103.0 implementou a recomendacao certa da forma errada:
+# comparou a PROSA do README com o inventario, e mediu **87% de falso positivo**.
+# `"O tema reune cinco artefatos"` (afirmacao de inventario) e
+# `"expand-then-contract em quatro artefatos"` (contratos de schema) sao
+# **gramaticalmente identicas** — nenhum refinamento de regex as separa.
+# Ver `_core/DETECTOR_COMPARISON_INVARIANT.md`.
 archetype: enum | null                         # A | B | C | D | E | F | G | H | I | J | K | L | M (auto-detectado por /empirical). Catalogo canonico em _core/EMPIRICAL_PROTOCOL.md#catalogo-de-arquetipos-canonicos-a-m
 silence_canonization_alert: bool | null        # default false; true silencia aviso de pre-canonical
                                               # v1.94.0+ — DERIVAVEL, e a combinacao com P0 aberta e PROIBIDA
