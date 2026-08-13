@@ -80,7 +80,36 @@ lenses:
                                   #   COLIDEM entre lentes da mesma onda, e uma extracao
                                   #   indexada por id guardaria so o ultimo, perdendo o
                                   #   resto em silencio.
-        choice_authority: dag | architecture_gate | stack_gate | lens_proposal_pending_ratification
+        choice_authority: dag | architecture_gate | stack_gate | lens_proposal_pending_ratification | not_applicable
+        # v1.99.0+ — `not_applicable` e o terceiro estado que faltava, e a
+        # ausencia dele NAO era neutra: a regra 2 ("eixo nao aprofundado recebe
+        # a primeira opcao listada") era o UNICO escape do schema, entao ela
+        # governava tambem "este eixo pressupoe um produto que este nao e" — e
+        # ali ela nao produz um default: produz **uma afirmacao falsa sobre o
+        # produto, carimbada como decisao**, que a lente vai consumir.
+        #
+        # Medido em duas ondas: Lente 24 com 10 de 12 eixos sem objeto; Lente 28
+        # com 40 de 47. **59 eixos, 50 sem objeto.** Exemplo do que se
+        # materializava: um eixo de algoritmo de aprendizado federado recebendo
+        # uma escolha de arquitetura num produto que nao treina modelo nenhum.
+        #
+        # O alcance e universal, nao de nicho: toda ferramenta interna, todo
+        # sistema single-tenant, todo produto nao-comercial e todo projeto de
+        # uso proprio atravessa o mesmo funil.
+        inapplicable_reason_class: string | null   # obrigatorio quando not_applicable
+        revisit_when: string | null               # obrigatorio quando not_applicable
+        # `revisit_when` e o que separa exclusao de decisao PERMANENTE. "Nao se
+        # aplica" e uma afirmacao sobre o produto **hoje**, e sem gatilho ela
+        # vira sobre o produto **para sempre**. No DAG isso e mais consequente
+        # que nos catalogos transversais: a decisao **vincula todas as lentes**
+        # que consomem o eixo, atravessa os dois gates e chega a implementacao.
+        # Medido: 50 eixos de um projeto dependiam de QUATRO fatos de arquetipo
+        # — uma so identidade humana, nenhum titular terceiro, nenhum treino de
+        # modelo, nenhuma superficie comercial. Se qualquer um mudar, **50
+        # respostas passam a estar erradas em silencio**, e nenhum detector
+        # acorda: nao e drift de versao (o carimbo esta certo), nao e aresta
+        # quebrada (nada aponta para lugar nenhum), nao e cobertura (a lente foi
+        # modelada).
                                   # v1.78.0+ — QUEM decidiu. `dag` = aqui. `*_gate` = herdado
                                   #   de ADR congelado (o DAG nao reabre o que o gate fechou).
                                   #   `lens_proposal_pending_ratification` NAO e decisao: e
@@ -112,9 +141,21 @@ summary:
   total_axes: integer
   axes_decided: integer
   axes_default_assumed: integer     # eixos cujo usuario aceitou recomendacao sem aprofundar
+  axes_not_applicable: integer      # v1.99.0+ — SAI de `axes_default_assumed`, onde se
+                                    #   escondia somado a um sinal de natureza OPOSTA
+  axes_exceeds_catalog: integer     # v1.99.0+ — o produto faz algo que o enum nao contem
   deviations_count: integer         # quantos deviaram da recomendacao
   blockers: string[]                # eixos com decisao pendente bloqueante
   notes: string                     # notas livres do gate
+
+gate_decisions_without_axis:        # v1.99.0+ — decisao do gate que o roster NAO tem
+  - decision_id: string
+    label: string
+    decision: string
+    decided_by: string
+    rationale: string
+    materialized_by: string | null   # onde a decisao foi gravada, ja que nao ha bloco de eixo
+    proposed_axis: string | null     # o eixo que o catalogo DEVERIA ter
 
 next_steps:
   - "Iniciar lente {N} desta onda usando este DAG como input."
@@ -127,6 +168,10 @@ next_steps:
 
 1. Toda lente da onda corrente deve aparecer em `lenses[]`. Se a onda nao tem lente em `_core/DECISION_AXES_BY_LENS.md`, o gate falha e bloqueia.
 2. Todo eixo deve ter `chosen` preenchido antes de `status=completed`. Se eixo nao foi aprofundado, `chosen.option_label` recebe a primeira opcao listada (ou a recomendacao do gate) e `axes_default_assumed` incrementa.
+
+   > **A regra 2 NAO se aplica quando `choice_authority: not_applicable` (v1.99.0+), e `chosen` fica `null`.** Ela foi escrita para *"o operador nao quis aprofundar"* — e era **o unico escape do schema**, entao governava tambem *"este eixo pressupoe um produto que este nao e"*. Ali ela nao produz um default: produz **uma afirmacao falsa sobre o produto, carimbada como decisao**, que a lente vai consumir e propagar. Medido em duas ondas: **59 eixos, 50 sem objeto** — um eixo de algoritmo de aprendizado federado receberia uma escolha de arquitetura num produto que nao treina modelo nenhum.
+
+   > **`exceeds_catalog` — o produto que e MAIS que o catalogo (v1.99.0+).** Cada eixo oferece lista fechada e a lente escolhe uma; nao havia como declarar que o produto faz algo **que a lista nao contem**. O unico escape parecido (`mistura per dominio`) significa *"uso varios do enum"*, nao *"uso algo que nao esta aqui"* — **as duas situacoes colapsavam no mesmo valor**. Medido: tres ocorrencias numa **unica onda**, a primeira do projeto, num catalogo de 1.546 eixos. O contraste que fecha o argumento: **o plugin ja resolveu o problema simetrico** — quando o enum nao alcanca o produto existe `not_applicable` com justificativa obrigatoria — e *previu o produto que e MENOS que o catalogo sem prever o que e MAIS*. Forma: `chosen.option_label: "exceeds_catalog"` + `exceeds_catalog_description` (obrigatorio) + `nearest_catalog_option` (preserva o rollup a jusante). E ele vira **fonte de evolucao**: eixo com muitos `exceeds_catalog` na mesma direcao e um valor de enum faltando.
 3. `active_track` no DAG deve ser identico ao `active_track` em `metadata.yaml` no momento da gravacao.
 4. `inputs_consulted.prior_waves` deve listar todas as ondas anteriores **modeladas na track ativa**. Ondas pendentes nao bloqueiam mas viram nota em `summary.notes`.
 5. DAG e gravado em path resolvido por `active_track`:
@@ -202,4 +247,12 @@ lenses:
 13. Wave-reviewer detecta `canonical_relation` ausente ou inconsistente como `dag_drift_from_canonical` severidade `critical`.
 14. **Evidence graph_snapshot obrigatorio (P16, v1.2.0+).** Todo DAG gravado DEVE declarar `evidence.graph_snapshot.run_id` apontando para o `run_id` de `_graph/index.yaml` consultado pela skill `/dag` antes do write. Sem evidence, bloqueio pelo wave-reviewer (categoria `graph_evidence_missing`, severidade `critical`).
 15. **Chave canonica `(lens_number, axis_id)` (v1.78.0+).** Todo eixo declara `axis_id` no formato `lens-{NN}.{axis-slug}` — slug ASCII em kebab-case, **prefixado pela lente**. Motivo: prefixos curtos (`A1`, `B3`, `D1`) **colidem entre lentes da mesma onda** e ate entre ondas (`D` de Domain na Onda 2, `D` de Data na Onda 3). Uma extracao indexada por `axis_id` sem prefixo guardaria apenas o ultimo homonimo e **perderia o resto em silencio**; e uma referencia cruzada a "D1" seria ambigua sem que nada acusasse. Referencias entre artefatos (incluindo `canonical_relation.canonical_dag_path`) usam `#{axis_id}`, nunca o nome do eixo — ancorar pelo nome torna o ponteiro refem da redacao.
-16. **Cross-check aritmetico obrigatorio e NAO-REMOVIVEL (v1.78.0+).** O bloco `## Sumario` do `_dag.md` carrega, em texto, as duas identidades que o tornam falseavel: `total_axes == numero de blocos axis_id no arquivo` e `total_axes == axes_decided + axes_default_assumed + len(blockers)`. Um agregado escrito **uma vez** e nunca re-verificado envelhece a cada mudanca de parte, enquanto o especifico e tocado sempre — e a autoridade percebida **inverte** a confiabilidade. Herdar o artefato **removendo o cross-check** transforma o numero num numero solto: isso e violacao desta regra, nao simplificacao. O `/dag` verifica a primeira identidade relendo o arquivo gravado (passo 8.5).
+16. **Cross-check aritmetico obrigatorio e NAO-REMOVIVEL (v1.78.0+).** O bloco `## Sumario` do `_dag.md` carrega, em texto, as duas identidades que o tornam falseavel: `total_axes == numero de blocos axis_id no arquivo` e `total_axes == axes_decided + axes_default_assumed + axes_not_applicable + axes_exceeds_catalog + len(blockers)`. Um agregado escrito **uma vez** e nunca re-verificado envelhece a cada mudanca de parte, enquanto o especifico e tocado sempre — e a autoridade percebida **inverte** a confiabilidade. Herdar o artefato **removendo o cross-check** transforma o numero num numero solto: isso e violacao desta regra, nao simplificacao. O `/dag` verifica a primeira identidade relendo o arquivo gravado (passo 8.5).
+
+    > **v1.99.0 — a identidade ganhou duas parcelas e uma TERCEIRA identidade.** `axes_not_applicable` **sai** de `axes_default_assumed`, onde se escondia somado a um sinal de **natureza oposta** ("aceitei a recomendacao" e "isto nao tem objeto" nao sao a mesma coisa e nao devem somar no mesmo balde). E a terceira identidade cobre a decisao **sem eixo**: `total_decisions == total_axes + len(gate_decisions_without_axis)`.
+
+17. **Decisao de gate que o roster nao tem (v1.99.0+).** O `_dag.md` e um bloco por `axis_id`, e a regra 16 institui `total_axes == numero de blocos`. Uma decisao que **nao corresponde a um eixo canonico nao tem onde ser gravada** — cai na prosa do indice, onde e invisivel ao cross-check, invisivel ao `dag_drift` (nao tem `chosen_option`) e invisivel a qualquer rollup.
+
+    E isso **nao e caso de borda**: *o gate existe justamente para o operador decidir o que a modelagem precisa, e o roster e derivado dos `axis-cross.md`, que sao escritos antes de qualquer projeto existir.* Caso medido: uma politica de snapshot por fronteira de janela contabil, com divergencia tratada como incidente, decidida no gate da Onda 3 — e **nao existe `axis_id` para isso** no roster das quatro lentes da onda.
+
+    `gate_decisions_without_axis[]` e o bloco irmao. **`proposed_axis` e a parte que se paga:** decisoes sem eixo, acumuladas entre projetos, sao **a lista de eixos que o catalogo deveria ter**.

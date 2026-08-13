@@ -58,6 +58,40 @@ O usuario quer travar as decisoes dos eixos das lentes da onda corrente (ou de u
    - `grep -c '^axis_id:' {path}` — contar os blocos de eixo efetivamente materializados.
    - Comparar com `summary.total_axes` declarado no proprio arquivo.
    - **`0` extraidos sobre `total_axes > 0` e ERRO de gravacao. NAO prosseguir para as lentes** — reportar e parar.
+
+   > **v1.99.0 — o passo conferia UM campo de nove, e passava sempre.**
+   >
+   > O template define o bloco de eixo com **nove campos** (`axis_id`, `axis_name`, `axis_description`, `options[].label`, `options[].description`, `recommendation.option_label`, `.rationale`, `.risk_level`, `.trade_offs`), mais `choice_authority`, `decided_by` e `chosen.option_label` verbatim. O passo fazia **uma** contagem.
+   >
+   > Medido: DAGs escritos com **quatro** campos — um deles canonico — e o passo devolvendo **156/156 verde em oito execucoes consecutivas**. E a regra 9 do `lens-output-schema` exige que cada `chosen_option` seja rastreavel a uma **`option_label`** registrada no `_dag.md`: **`option_label` nao existia em nenhum DAG que passou pela unica verificacao disponivel**. Um `wave-reviewer` literal encontraria zero ocorrencias e teria de escolher entre reportar 100% de `dag_drift` ou re-derivar o formato — que e exatamente o que o template diz ter vindo curar.
+   >
+   > **Conferir os campos OBRIGATORIOS, derivando a lista do proprio template** (para nao envelhecer), e **reportar contagem POR CAMPO**: `axis_id 156/156 · option_label 0/156` e diagnostico; `156/156 OK` nao e.
+
+   > **v1.99.0 — P19 quebrava este passo, e a saida era parar a onda.**
+   >
+   > O teto de 50.000 bytes vale para qualquer substrato monolitico do Brain, e e codigo. Um `_dag.md` de onda grande **passa dele por aritmetica**: medido, a Onda 2 com 174 eixos deu **52.459 bytes** (a Onda 1, com 74, deu 37.780). Fragmentado por P19, o `_dag.md` vira **indice** e os blocos vivem nas partes — entao `grep -c '^axis_id:'` no indice devolve **zero**, que este passo classifica como erro de gravacao e manda **parar a onda**.
+   >
+   > As tres saidas eram todas ruins: nao fragmentar viola o codigo; fragmentar para a onda; enxugar troca conteudo por conformidade. A correcao cabe em quatro linhas:
+   >
+   > ```
+   > se substrate_status == cohesive_index:
+   >     extraidos = soma(grep -c '^axis_id:' em cada parts[].path)
+   > senao:
+   >     extraidos = grep -c '^axis_id:' no proprio arquivo
+   > ```
+   >
+   > A regra 16 passa a valer sobre o **conjunto** em vez de sobre um arquivo — *que e o que ela sempre quis dizer*.
+
+   > **v1.99.0 — os `axis_id` ESCRITOS sao confrontados com o roster.**
+   >
+   > As duas identidades da regra 16 sao **aritmeticas**; nenhuma e de **pertinencia**. E o `_core/DECISION_AXES_INDEX.md` (v1.94.0) existe **precisamente** para tornar o `axis_id` resolvivel — e o unico passo que rele o `_dag.md` gravado **nunca o confrontava**.
+   >
+   > Medido: um hifen a mais num id (`lens-20.dpo--ciso-presence` vs `lens-20.dpo-ciso-presence`) produz `grep -c` = 74, `total_axes` = 74, **passo 8.5 PASSA** — e a diferenca de conjunto contra o INDEX mostra **1 fora do roster e 1 faltando**. O gate aprovaria a onda inteira. A consequencia e **pior que aresta quebrada**: a lente procura o id canonico, **nao encontra decisao**, e cai no default da regra 2; o `_dag.md` continua declarando 74/74; e o eixo orfao fica como decisao de um eixo que nao existe. **Tres artefatos concordam entre si e todos estao errados.**
+   >
+   > Agravante: o `decision-axes-gate` **ja resolve `axis_id` contra o INDEX** — mas so para os `deferred_axes[]`. *A resolucao cobre os ids que o DAG LE e nao cobre os que o DAG ESCREVE — e os que ele escreve sao a decisao.*
+   >
+   > - `escritos - canonicos` -> **`dag_axis_id_unresolvable` (BLOQUEANTE**, pelo mesmo argumento que ja bloqueia a extracao vazia);
+   > - `canonicos - escritos` -> `dag_axis_missing` (**informativo** — pode ser onda parcial legitima; hoje o plugin nao tem como dizer ao operador que a onda deixou eixo de fora).
    - Divergencia diferente de zero (ex.: 12 extraidos, 15 declarados) tambem para: o agregado esta mentindo sobre as partes.
 
    > **Por que este passo existe.** Um extrator escrito contra a forma A, aplicado a forma B, devolve **zero linhas** — e zero e exatamente o que uma onda legitimamente sem eixos devolveria. **Sucesso e fracasso tem a mesma assinatura**, e um relatorio que diga "0/0 OK" e verde, vazio e formalmente correto sobre o conjunto vazio. A unica defesa e o cross-check contra um total **declarado independentemente**. Mesma disciplina que o `derive_dag.py` aplica ao catalogo desde a v1.74.0 (`axis_extraction_zero`).

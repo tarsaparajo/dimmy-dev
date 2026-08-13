@@ -264,6 +264,59 @@ Proximos passos:
 
 ---
 
+## Arquetipo lido ANTES da decisao (v1.99.0+)
+
+A consulta ao Portal era **obrigatoria depois** do portao e **opcional no** portao. Quem **escolhe** as opcoes nao era obrigado a ler os arquetipos; quem as **consome** era — e a leitura obrigatoria acontecia estritamente **depois** das decisoes que ela informaria.
+
+**O custo e estrutural, nao de conveniencia.** Um arquetipo canonico prescreve posicao em **catorze eixos simultaneamente**, com racional e "quando desviar"; um gate que nao o conhece decide os catorze **independentemente**. E o portal declara que *"arquetipo manda em opcoes individuais"* — a autoridade estava escrita e chegava tarde.
+
+**A inversao:**
+
+1. **Ler o `axis-cross.md` de cada lente da onda ANTES de apresentar os eixos.** Mesmo arquivo, mesmo custo — num momento em que ele **muda a decisao** em vez de contesta-la.
+2. **Identificar o arquetipo e um passo do gate**, com human-gate quando a identificacao for ambigua.
+3. **Gravar o arquetipo no `_dag.md`**; a lente o **herda** em vez de recomputa-lo. Divergencia entre os dois vira finding.
+4. **A pre-validacao de combinacao invalida deixa de ser opcional** (as regras `R1..R25` da Lente 28, as tres da 16).
+
+## Eixo deferido que nao resolve: DUAS causas, acoes OPOSTAS (v1.99.0+)
+
+A v1.94.0 fechou o laco dos `deferred_axes[]` e **funcionou** — o mecanismo pesou os eixos corretamente pela primeira vez. O residuo e a **leitura** do que ele traz.
+
+`axis_id` que nao resolve no `_core/DECISION_AXES_INDEX.md` era reportado como `deferred_axis_unresolvable`, e **nao ignorar esta certo**; o nome e o tratamento e que estao do lado errado. *O plugin e tolerante com a decisao ausente — a regra 2 preenche com a primeira opcao — e severo com a **pergunta** ausente, que e a informacao mais valiosa das duas.*
+
+Medido: **8 de 13 nao resolvem (62%)**, deferidos por **tres capacidades independentes**. E **nenhum dos oito e erro de digitacao** — cada um nomeia uma pergunta real: *como se valida uma mudanca de configuracao? a configuracao recarrega a quente? como versionam os prompts? qual o contrato da projecao materializada local?* **Tres capacidades, escritas por autores diferentes, chegaram independentemente a eixos que o roster nao tem. Isso nao e ruido — e sinal.**
+
+E nao havia canal para a lacuna virar proposta: *um finding e algo a corrigir, e a correcao implicita e "conserte o `axis_id` no artefato upstream" — que apagaria exatamente o sinal.*
+
+| Causa | Finding | Acao |
+|---|---|---|
+| sintaticamente invalido | **`deferred_axis_malformed`** (`high`) | conserte o artefato |
+| bem-formado, e o slug descreve uma **pergunta** | **`axis_proposed_by_upstream`** (`info`) | registre com **quem deferiu**; destino: a fila de proposta de eixo do `axis-cross.md` |
+
+**O contador de proposicoes por eixo da a ordenacao:** um eixo proposto por **tres** capacidades e candidato mais forte que um proposto por uma. E a maquinaria ja existe — `/derive-dag` com o contrato *"editar o `axis-cross.md` e rodar `/derive-dag rebuild`"* —, so faltava conecta-la.
+
+## `append_log[]` — a emenda que o DAG nao tinha (v1.99.0+)
+
+Cinco `axis-cross.md` fecham com a mesma clausula: *"output da lente declarar opcao de eixo diferente da decidida no `_dag.md` **SEM `append_log[]` correspondente = invalido"*. **O campo nao existia em lugar nenhum** — cinco ocorrencias em prosa, zero como campo, zero em `schemas/`, zero em `agents/`.
+
+E o unico mecanismo de reabertura existente (`canonical_relation.type: reopened`) e **exclusivamente branch-versus-trunk**, exigindo registro em `branch-manifest.md#canonical_divergences.dag_axis_reopened[]` — que **so existe em branch**. Em trunk, **uma lente nao tinha nenhum caminho valido para divergir do DAG**.
+
+Caso medido: o passo 4.6 — **obrigatorio** — mandou ler o `axis-cross.md`, que devolveu que o arquetipo canonico declara um framework adversarial essencial, **contra decisao tomada no gate tres horas antes**. *O passo obrigatorio do plugin produziu exatamente a informacao que invalida uma decisao do portao, e o plugin nao oferecia canal valido para agir sobre ela.*
+
+```yaml
+append_log:                      # no `_dag.md`, NAO na lente
+  - amended_at: string           # ISO-8601 (helper canonico)
+    axis_id: string
+    previous_choice: string
+    new_choice: string
+    trigger: portal_consultation | lens_modeling | operator | downstream_finding
+    rationale: string
+    approved_by: string          # P1 — emendar decisao de gate e ato do operador
+```
+
+**Por que no `_dag.md` e nao na lente**, tres razoes: o `_dag.md` **ja e a autoridade** e a lente **ja e obrigada a le-lo**; emendar a fonte mantem `dag_drift: 0` em vez de fabricar divergencia; e o cross-check da regra 16 continua fechando, porque a emenda **nao cria bloco novo**.
+
+A regra universal dos 32 `axis-cross.md` ganha a frase que faltava: ela nomeava **a proibicao** e nunca **a permissao**.
+
 ## Modo branch — DAG da branch e deteccao de eixo reaberto
 
 Quando `active_track.type = branch`, o DAG opera em **modo branch**.

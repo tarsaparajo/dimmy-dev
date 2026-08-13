@@ -218,6 +218,27 @@ phase_2_delta:                    # corpo do arquivo phase-2.md (NAO secao do ar
 
 ---
 
+## Passo 9.6 — `decision_axes[]` conferido ANTES de gravar (v1.99.0+)
+
+`decision_axes[]` e o coracao do contrato DAG-lente (`axis_id`, `pertinent`, `chosen_option`, `rationale`), e a regra de validacao dos **31 schemas per-lens** diz o mesmo. **Nao havia gate pre-write que o conferisse.**
+
+Medido: tres lentes de uma onda gravadas **sem ele** — `grep -c '^decision_axes:'` = 0, 0, 0 — enquanto `executive_summary.activated_axes` (uma lista de strings) estava **preenchido nas tres**. *A assinatura e ainda mais enganosa por causa disso: `activated_axes` preenchido faz o artefato **parecer** completo.*
+
+E o mesmo fluxo ja tem **tres** gates pre-write mecanicos: P16 (`/brain-map check` antes do write), P17/P19 (`wc -c`, *"nunca estimar por leitura"*) e o **8.5 do `/dag`** (conta e cruza com um total declarado independentemente). **O terceiro e exatamente o remedio que falta, aplicado ao artefato errado.**
+
+Sem ele, a consequencia chega tarde e cara: o `wave-reviewer` emitiria `dag_drift` **critical** nas tres, bloqueando a onda **depois** de o substrato existir e ja estar indexado no grafo.
+
+**O passo, que custa dois `grep`** — e o dado dos dois lados **ja esta em disco**:
+
+```
+n_lente = entradas em decision_axes[] do output
+n_dag   = axis_id do _dag.md da onda, filtrados por esta lente
+
+n_lente == 0 e n_dag > 0  -> ERRO de gravacao: NAO gravar
+n_lente != n_dag          -> divergencia: reportar e parar
+por eixo: chosen_option deve casar a `decision` do _dag.md
+```
+
 ## Regras de Validacao
 
 1. Todo campo `sources[]` deve referenciar artefatos existentes no Brain. Referencia a artefato inexistente e condicao de bloqueio.
@@ -228,7 +249,12 @@ phase_2_delta:                    # corpo do arquivo phase-2.md (NAO secao do ar
 6. Na fase 2, `phase_2_delta` e obrigatorio e deve referenciar ao menos um ADR do Stack Gate.
 7. O `data_flow_at_this_level` respeita o nivel de granularidade da lente — nao duplica o de outra lente.
 8. Hash de integridade conceitual: todas as referencias em `sources[]` e `consumers[]` devem apontar para artefatos com IDs estaveis.
-9. **DAG obrigatorio em `sources[]` para ondas 1-8 e Phase 2 (v0.8.2+).** Quando `wave >= 1` (e portanto a onda passou por DAG), o `sources[]` da lente DEVE conter uma entrada com `type: dag` apontando para `modeling/wave-{N}/_dag.md` (ou para o caminho equivalente da pista paralela quando `active_track.type=branch`). Lente sem essa entrada e bloqueada pelo wave-reviewer (categoria `dag_drift`, severidade `critical`). Excecao: Onda 0 (Enquadramento) nao passa por DAG e fica isenta. Cada `chosen_option` em `decision_axes[]` deve ser rastreavel a uma `option_label` registrada no `_dag.md` daquela onda — descasamento e reportado pelo wave-reviewer como `dag_drift`. Em Phase 2, a entrada DAG aponta para o `_dag.md` da onda de Fase 1 da mesma lente (heranca, Princípio 12).
+DAG obrigatorio em `sources[]` para **as ondas 0-8** (v1.99.0+).
+
+> **A excecao da Onda 0 foi REMOVIDA, e ela nao era isencao de campo — era afirmacao sobre o pipeline.** O `/model` declara `Onda 0: DAG -> lens-24 -> lens-02 -> lens-15 -> /wave-review 0` e o `/dag` aceita `0..8`; esta regra dizia o contrario. Tres leituras incompativeis, **todas defensaveis**: rodar `/dag 0` e declarar (produz artefato correto); rodar e nao declarar (o `_dag.md` fica **orfao no grafo**); ou **nao rodar** — e ai as tres lentes da Onda 0 modelam **sem eixos travados**, que e o que o DAG existe para impedir. **A terceira e a mais cara, e era a que esta regra autorizava.**
+>
+> Medido: o `/dag 0` fechou **dois eixos deferidos** por rodadas anteriores e registrou **dez eixos `not_applicable` com justificativa** — sem o gate, teriam virado silencio.
+
 10. **Fragmentacao coesa (P17 + P19, v1.2.0+).** Quando `substrate_status: cohesive_index`, os campos `split_axis`, `parts[]` e `total_parts` sao obrigatorios; `parent`, `discriminator`, `must_read_together_with[]` ficam null. Quando `substrate_status: cohesive_fragment`, os campos `parent`, `split_axis`, `discriminator`, `must_read_together_with[]` e `reading_contract` sao obrigatorios; `parts[]` e `total_parts` ficam null. Quando `substrate_status: full`, todos os campos de fragmentacao ficam null. Toda parte (cohesive_fragment) abre com banner visivel P19 antes de qualquer outro conteudo — formato canonico em `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`.
 11. **Phase 2 em arquivo separado (P17 + P19, v1.2.0+).** Quando uma lente recebe Fase 2, ela vira conjunto coeso por eixo `phases`. O arquivo `lens-NN-{nome}.md` torna-se `cohesive_index`; o conteudo de Fase 1 migra para `lens-NN-{nome}/phases/phase-1.md`; o delta de Fase 2 vai para `lens-NN-{nome}/phases/phase-2.md`. Nunca gravar `phase_2_delta` como secao do mesmo arquivo de Fase 1 — capacidades que produzem este formato sao bloqueadas como bug operacional.
 12. **Limite de tamanho operacional (P17, v1.2.0+).** Nenhuma parte de modelagem (arquivo individual, seja `cohesive_fragment` ou `full`) ultrapassa 20k tokens. Quando aproxima do limite, a parte e fragmentada por eixo canonico declarado no schema correspondente. Substrato monolitico que estoura limite e bug — bloqueia revisores via finding `partial_substrate_read`.

@@ -225,6 +225,71 @@ def lens_bullets():
                 f"passa a apontar para uma ambiguidade.")
     return out, findings
 
+_LINT_SUFIXOS = ("strategy", "posture", "adoption", "usage", "detailed",
+                 "primaria", "explicita", "canonical", "policy")
+# Pares POSTURA/FERRAMENTA sao legitimamente distintos: o primeiro e agnostico
+# (Fase 1), o segundo e selecao de produto (Stack Gate). A whitelist existe
+# para nao transformar uma distincao correta em achado.
+_LINT_WHITELIST = {"iac", "ci", "cd", "observability", "orm", "cache"}
+
+
+def _lint_norm(rotulo):
+    """Forma normalizada de um rotulo de eixo, para deteccao de quase-duplicata."""
+    import unicodedata
+    s = unicodedata.normalize("NFKD", rotulo or "")
+    s = "".join(c for c in s if not unicodedata.combining(c)).lower()
+    s = re.sub(r"\(v\d+\.\d+\.\d+\+?\)", " ", s)      # sufixo de versao
+    s = re.sub(r"[^a-z0-9]+", " ", s).strip()
+    palavras = [w for w in s.split() if w not in _LINT_SUFIXOS]
+    return " ".join(sorted(palavras))
+
+
+def lint_duplicated_axes():
+    """Eixos quase-duplicados dentro da mesma lente (v1.99.0).
+
+    O roster e 100% derivado e o contrato proibe edita-lo a mao — e **a
+    derivacao e deterministica e nao detecta duplicata semantica**.
+
+    Medido DUAS vezes, em rodadas independentes, com o mesmo numero: **21 eixos
+    redundantes em 13 das 32 lentes**. O padrao dominante e `X` + `X (v1.13.0+)`
+    — uma expansao de catalogo que anexou eixos **sem conferir contra o roster
+    existente**. E **tres pares sao a mesma decisao em portugues e em ingles**:
+    duas passadas de autoria, uma em cada idioma, nunca reconciliadas.
+
+    O custo tem tres partes: **infla `total_axes`** (uma onda de 156 declarou 5
+    repetidos, e a cobertura parece 3% maior); **cria risco de decisao
+    contraditoria** (nada impede que `Postura lock-in` e `Lock-in posture`
+    recebam decisoes DIFERENTES na mesma onda, e **nenhum detector compara
+    eixos entre si**); e **consome atencao humana tres vezes** para produzir uma
+    decisao.
+
+    NAO funde automaticamente: reporta para quem escreveu o `axis-cross.md`
+    decidir. Fusao automatica destruiria a distincao legitima postura/ferramenta.
+    """
+    achados = []
+    por_lente = {}
+    for e in AXIS_INDEX:
+        por_lente.setdefault(e["lens"], []).append(e)
+    for lens, itens in sorted(por_lente.items()):
+        grupos = {}
+        for e in itens:
+            grupos.setdefault(_lint_norm(e["label"]), []).append(e)
+        for norm, g in sorted(grupos.items()):
+            if len(g) < 2:
+                continue
+            if norm in _LINT_WHITELIST:
+                continue
+            rot = " | ".join(sorted({x["label"] for x in g}))
+            achados.append(
+                f"axis_near_duplicate: lente {lens} tem {len(g)} eixos que "
+                f"normalizam para `{norm}` ({rot}). Eles inflam `total_axes`, "
+                f"podem receber decisoes CONTRADITORIAS na mesma onda (nenhum "
+                f"detector compara eixos entre si) e consomem a atencao do "
+                f"operador N vezes para produzir uma decisao. Decida no "
+                f"`axis-cross.md` e rode `/derive-dag rebuild`.")
+    return achados
+
+
 def render_axis_index():
     """O indice plano de eixos — DERIVADO, como o proprio DAG.
 
@@ -421,6 +486,15 @@ if __name__=="__main__":
         with open(idx_path, "w", encoding="utf-8") as f:
             f.write(render_axis_index())
         print(f"[derive-dag rebuild] wrote {idx_path} ({len(AXIS_INDEX)} eixos)")
+    elif mode=="lint":
+        # v1.99.0 — o lint de quase-duplicata. Roda sobre o INDICE derivado, que
+        # ja foi montado pela chamada a `lens_bullets()` acima.
+        achados = lint_duplicated_axes()
+        for a_ in achados:
+            print("  " + a_)
+        print(f"[derive-dag lint] {len(achados)} achado(s) de quase-duplicata "
+              f"sobre {len(AXIS_INDEX)} eixos")
+        sys.exit(0 if not achados else 2)
     elif mode=="selftest":
         frame={w:set(WAVE_ORDER[w]) for w in WAVE_ORDER}
         # (a) membership REAL do Portal deve bater com o frame hoje
@@ -452,4 +526,4 @@ if __name__=="__main__":
             sys.stderr.write("  axis_extraction_zero NOT detected: parse_axes devolveu o mesmo resultado com o header R1 mutado — extracao vazia seria indistinguivel de sucesso\n")
         sys.exit(1)
     else:
-        sys.stderr.write("usage: derive_dag.py [rebuild|check|selftest] [--apply]\n"); sys.exit(1)
+        sys.stderr.write("usage: derive_dag.py [rebuild|check|lint|selftest] [--apply]\n"); sys.exit(1)

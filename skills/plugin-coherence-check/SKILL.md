@@ -706,6 +706,26 @@ Cada catalogo applicability-gated (`security-domains`, `data-vision-domains`, `c
 
 **Contraprova obrigatoria da categoria:** um doc cujo `related_lenses[]` **cobre** a linha inteira nao acusa nada. Sem ela, a verificacao passaria com um detector que acusasse todo doc.
 
+
+
+### Categoria AE — `_core/` legisla e `schemas/` nao sabe (v1.99.0+)
+
+`_core/` carrega doutrina, e a doutrina **exige campos**: *"deve declarar X"*, *"sem Y = invalido"*, *"e finding Z"*. Nada conferia que **o nome citado existe em algum schema**.
+
+Tres instancias medidas, todas com a mesma forma e nenhuma detectavel antes:
+
+| Exigencia em prosa | Ocorrencias como CAMPO |
+|---|---|
+| `evidence.cohesive_set_consumed` no ADR de gate | **1** — a propria frase que o exige |
+| `append_log[]` em cinco `axis-cross.md` | **0** (5 ocorrencias, todas a mesma frase) |
+| "as 14 camadas" | **duas listas**, com 13 das 14 linhas divergentes |
+
+**A terceira e a mais instrutiva: a colisao era invisivel porque as duas listas tem exatamente 14 itens** — qualquer verificacao de *"cobriu as 14?"* confirma por qualquer dos dois caminhos.
+
+**A varredura:** para cada exigencia em prosa em `_core/**` (`deve declarar`, `= invalido`, `e finding`, `sob pena de`), extrair o nome citado e confirmar que ele existe em `schemas/**` como campo. Finding `doctrine_field_without_schema` (`medium`).
+
+**Contraprova obrigatoria:** um campo que existe nos dois lados **nao** acusa. Sem ela, a categoria passaria com um detector que acusasse toda exigencia.
+
 ## Validacoes canonicas v1.9.0+ (cravado v1.9.1+)
 
 Apos v1.9.0 introduzir mudancas estruturais (single-repo + committer canonico + curator), a skill ganhou validacoes adicionais especificas para contratos novos. Quando rodada em modo `--full`, valida tambem:

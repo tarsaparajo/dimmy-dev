@@ -77,6 +77,14 @@ manual_edges: []                    # edges declaradas explicitamente — supers
 # Materializa o run_id do snapshot do grafo consultado durante a producao deste ADR.
 # Permite ao wave-reviewer auditar leitura parcial (P19) e detectar producao sobre snapshot stale.
 evidence:
+  cohesive_set_consumed: string[]   # v1.99.0+ — quais CONJUNTOS COESOS foram lidos na
+                                    #   integra. Plural por construcao: um artefato pode
+                                    #   consumir mais de um, e o singular forcaria escolher.
+                                    #   O indice do `cs-strategic-architectural-choices`
+                                    #   EXIGE este campo em prosa desde sempre, sob pena de
+                                    #   `partial_substrate_read` critical — e ate a v1.98.0
+                                    #   ele tinha UMA ocorrencia no plugin: a propria frase
+                                    #   que o exige. O detector existia; o campo, nao.
   graph_snapshot:
     run_id: string                  # run_id de _graph/index.yaml consultado (ULID|UUID)
     consulted_at: string            # ISO-8601 do momento da consulta
@@ -119,6 +127,19 @@ adr:
 
 ## As 14 Camadas de Decisao
 
+> **v1.99.0 — esta enumeracao e DERIVADA de `_core/STRATEGIC_ARCHITECTURAL_CHOICES.md`, nao uma segunda lista.**
+>
+> Existiam **duas** enumeracoes canonicas de "as 14 camadas", e **13 das 14 linhas divergiam** — so a camada 1 coincidia. A skill `/gate-arch` manda aplicar *"as 14 camadas de `STRATEGIC_ARCHITECTURAL_CHOICES.md` na integra"*, e este schema enumerava **outras catorze** sob o mesmo titulo.
+>
+> **A colisao era invisivel porque as duas listas tem exatamente 14 itens:** qualquer verificacao de *"cobriu as 14?"* confirma por qualquer dos dois caminhos.
+>
+> **Tres camadas do substrato nao tinham contrapartida nenhuma** — Composicao de Produto (2), **Organizacao de Dominio (3)**, onde se decide se o produto tem Bounded Contexts (*a decisao que ordena a Onda 2 inteira*), e Decisoes Transversais (14).
+>
+> E o ADR gravava `layer: integer  # camada de decisao (1-14)` com `layer_name: string` **sem enum**: **dois projetos gravavam `layer: 3` significando coisas diferentes**, e nada os distinguia.
+>
+> `layer` passa a ser **enum derivado** de `STRATEGIC_ARCHITECTURAL_CHOICES.md#parts[]` — o mesmo padrao que `_core/DAG_DERIVATION_CONTRACT.md` ja usa para o DAG —, e `layer_name` deixa de ser string livre. Enquanto a derivacao mecanica nao existir, o `plugin-coherence-check` compara as duas listas e falha na divergencia.
+
+
 | # | Camada | Exemplos de opcoes |
 |---|--------|--------------------|
 | 1 | Estilo Macro de Arquitetura | Monolito, Modular Monolith, Microservicos, Serverless, Event-Driven |
@@ -148,6 +169,16 @@ adr:
 6. Regras praticas obrigatorias: produto multi-superficie torna Headless + BFF quase compulsorio; produto agentic torna evals + idempotencia + cost monitoring + audit-first compulsorios.
 
 ---
+
+## `evidence.cohesive_set_consumed[]` — a promessa que nao tinha campo (v1.99.0+)
+
+O indice do conjunto coeso `cs-strategic-architectural-choices` institui, em prosa: *"o `architecture-gate` deve declarar `evidence.cohesive_set_consumed` [...] produzir ADR de gate sem ter lido as 14 camadas e finding `partial_substrate_read` severidade **critical**"*.
+
+O detector `partial_substrate_read` **existe e esta implantado em ~50 arquivos**. O campo que ele checaria **nao estava no contrato do ADR**: uma ocorrencia de `cohesive_set_consumed` em todo o plugin — **a frase que o exige** —, e zero no schema, zero no template, zero no agente. O bloco `evidence` tinha tres chaves (`run_id`, `consulted_at`, `stale_at_read`) e nenhuma dizia nada sobre ter lido as 113 kB / 15 fragmentos.
+
+**E plural por construcao:** um artefato pode consumir mais de um conjunto coeso, e um campo singular forcaria a escolher qual declarar.
+
+> **A classe, generalizada:** `_core/` **legisla** e `schemas/` **nao sabe**. Uma varredura de `_core/**` procurando exigencias em prosa (`deve declarar`, `= invalido`, `e finding`) que confira que **cada nome citado existe em algum schema** pega esta familia inteira — e ela tem pelo menos tres instancias medidas: este campo, o `append_log[]` (cinco exigencias em prosa, zero schemas) e as duas listas de 14 camadas (13 de 14 linhas divergentes).
 
 ## Modo de Operacao em Branch (NOVO em v0.4.0)
 
