@@ -278,6 +278,30 @@ dod_evidence:                     # LEITOR: impl-orchestrator (bloqueia `done`),
     # codigo-fonte com `source_text` sai como `candidate`, nunca `finding`
     # (3 falsos positivos medidos por prosa em comentario).
     proof_kind: dependency_edge | source_text | runtime_surface | substrate | null
+    # v1.112.0 — A MAQUINA em que isto rodou, carimbada junto com o resultado.
+    #
+    # Medido: um QA reportou `exit 1` com `SIGSEGV` e censo **138/136**.
+    # Reexecutado minutos depois, **no mesmo disco**: `exit 0`, **217/215**. A
+    # causa foi uma **variavel de caminho herdada do shell** — nada no artefato
+    # registrava em que maquina cada numero tinha sido produzido, entao a
+    # divergencia entre as duas execucoes so podia ser lida como
+    # "instabilidade", que e o diagnostico que nao leva a lugar nenhum.
+    #
+    # Duas execucoes com fingerprints diferentes NAO sao um teste instavel:
+    # sao **dois experimentos distintos**, e compara-los e erro de leitura.
+    environment_fingerprint:
+      interpreter: string | null  # ex: "python 3.13.2", "node 22.11.0", "go 1.23.4"
+      path_vars: [string]         # so as variaveis de caminho que o comando DE FATO consulta
+      os_release: string | null
+      captured_at: string | null
+    # v1.112.0 — o estado que OUTRO pacote popula.
+    #
+    # Um teste que le estado preparado por outro pacote **nao e um teste — e
+    # uma observacao sobre a maquina de quem o rodou**. Ele passa na suite
+    # completa, falha isolado, e a diferenca nao esta no codigo que ele cobre.
+    # Declarar a preparacao e o que torna o resultado reproduzivel; sem ela,
+    # `test_depends_on_foreign_state` (`high`).
+    state_preparation: string | null   # o que precisa existir ANTES, e quem o cria
     ran_at: string | null
     attestation_kind: mechanical_existence | command_result | human_ack | differential
     # v1.105.0+ — `differential`: os tres primeiros sao **tiro unico sobre

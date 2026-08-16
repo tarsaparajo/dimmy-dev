@@ -4,6 +4,26 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.112.0] - 2026-08-16
+
+**A Maquina Que Nao Era A Que Se Pensou — cinco itens, uma forma so: a verificacao rodou, e a maquina nao era a que o registro presume.**
+
+Nenhum destes e defeito de codigo. Os cinco sao defeitos de **registro sobre a execucao** — e por isso nenhum deles reprova nada: eles produzem verde.
+
+### Added
+
+- **`toolchain_capabilities[]` no `impl-plan-schema`** + `capability_absent_silently` (`critical`). **O achado de maior alcance do conjunto.** Medido: uma fatia inteira — **43 testes, 7 portoes, 1 QA, 1 revisao** — entregue com o detector de corrida **DESLIGADO por falta de compilador C**. Tudo verde. Ligado na fatia seguinte, a **primeira** coisa que ele achou foi uma **corrida real no nucleo**. *Um detector que nao roda nao reprova, e a ausencia nao deixa rastro.*
+  - **Fronteira com `capability_probe` (v1.75.0):** aquele pergunta *"o instrumento existe?"* item a item, na hora de rodar. Este pergunta **antes e no plural** — *"a maquina onde isto vai rodar sabe fazer o que este plano PRESSUPOE?"*. Os dois compoem; a diferenca e **quando** a pergunta e feita, e ela decide se a fatia inteira sai com um furo invisivel.
+  - `absent_impact: degraded` nao bloqueia — mas os `required_by[]` daquela capacidade ficam **`inconclusive`, nunca `passed`**. E `none` e proibido quando `required_by` e nao-vazio: *se nada depende dela, a capacidade nao devia estar declarada.*
+- **`environment_fingerprint` em `dod_evidence`** + `environment_drift` (`high`). Medido: QA reportou `exit 1` com `SIGSEGV` e censo **138/136**; reexecutado minutos depois **no mesmo disco**, `exit 0` e **217/215**. Causa: **variavel de caminho herdada do shell**. Nada no artefato registrava em que maquina cada numero nasceu, entao a divergencia so podia ser lida como *"instabilidade"* — o diagnostico que nao leva a lugar nenhum. **Duas execucoes com fingerprints diferentes nao sao um teste instavel: sao dois experimentos distintos, e compara-los e erro de leitura.**
+- **`verification_roster_unreconciled`** (`high`) — o roteiro de verificacao passa a ser reconciliado com **o disco**, e nao consigo mesmo. Medido: **1 pacote com teste proprio fora do roteiro**. *O sintoma desta classe e a AUSENCIA de uma linha*, e por isso nenhuma leitura a encontra — a arvore ja tinha a disciplina certa noutro lugar, e ninguem a aplicou ao script.
+- **`state_preparation`** + `test_depends_on_foreign_state` (`high`) — teste que le estado que **outro pacote** popula. Ele passa na suite completa, falha isolado, e a diferenca **nao esta no codigo que ele cobre**: *nao e um teste, e uma observacao sobre a maquina de quem o rodou.*
+- **`expected_new_paths`** + `gate_hostile_to_addition` (`medium`) — portao que aprova por `git status --porcelain` vazio **reprova toda fatia que acrescenta arquivo**, que e exatamente a operacao que a maioria das fatias existe para fazer. Medido: **2 portoes** assim, com a fatia vermelha **ate commitar**. Quando arvore limpa E o predicado certo (gerador deterministico), o portao passa a declarar o conjunto esperado de novos — o que esta na lista nao e residuo.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 129 migracoes.
+
 ## [1.111.0] - 2026-08-16
 
 **Contrato de Verificacao — e a causa que nao tinha nome. Schema do grafo 1.12 -> 1.13.**

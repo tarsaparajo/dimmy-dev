@@ -8,6 +8,20 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 
 # /task — Decomposicao em Tasks
 
+## Capacidades da toolchain — confrontadas ANTES do despacho (v1.112.0+)
+
+Canon: `_core/VERIFICATION_CONTRACT.md` + `schemas/sdd/impl-plan-schema.md#toolchain_capabilities`.
+
+Antes de despachar, **rodar o `probe` de cada `toolchain_capabilities[]` do plano** e gravar `status`. O `capability_probe` (v1.75.0) pergunta *"o instrumento existe?"* item a item, na hora de rodar; este passo pergunta antes e no plural: **"a maquina onde isto vai rodar sabe fazer o que este plano PRESSUPOE?"**
+
+- `status: absent` + `absent_impact: blocking` -> **nao despachar**; gravar `blocked_reason: capability_absent`.
+- `status: absent` + `absent_impact: degraded` -> despachar, e os `required_by[]` daquela capacidade **NAO contam como verificados**. Eles ficam `inconclusive`, nunca `passed`.
+- Silencio nao e uma opcao: um item dado como coberto por instrumento ausente e `capability_absent_silently` (`critical`).
+
+**Medicao que originou o passo:** uma fatia inteira — **43 testes, 7 portoes, 1 QA, 1 revisao** — foi entregue com o detector de corrida **desligado por falta de compilador C**. Tudo verde. Ligado na fatia seguinte, **a primeira coisa que ele achou foi uma corrida real no nucleo**. *Um detector que nao roda nao reprova, e a ausencia nao deixa rastro.*
+
+**E o roteiro de verificacao e reconciliado com o DISCO, nao consigo mesmo.** Todo pacote que tem teste proprio no disco e conferido contra o roteiro; o que estiver fora vira `verification_roster_unreconciled` (`high`). O sintoma desta classe e **a ausencia de uma linha**, e por isso nenhuma leitura a encontra — no caso medido, a arvore ja tinha a disciplina certa noutro lugar e ninguem a aplicou ao script.
+
 ## Contexto
 
 O usuario quer decompor uma fatia em tasks de implementacao ou visualizar/avancar tasks existentes.

@@ -55,6 +55,22 @@ deployment_gate_policy:            # null quando o projeto nao tem superficie de
                                    #   conferida ANTES de gravar. Medido: **23 itens**
                                    #   declaravam comandos inexistentes — cada um teria sido
                                    #   apanhado na origem por uma leitura.
+      # v1.112.0 — o portao que usa ARVORE LIMPA como aprovacao.
+      #
+      # `git status --porcelain` vazio e um predicado comum e uma armadilha:
+      # ele reprova **toda fatia que acrescenta arquivo**, que e exatamente a
+      # operacao que a maioria das fatias existe para fazer. Medido: **2
+      # portoes** aprovando por arvore limpa, e a fatia ficava vermelha **ate
+      # commitar** — o portao punia o trabalho em vez do defeito.
+      #
+      # Quando arvore limpa E o predicado correto (ex: "o gerador e
+      # deterministico e nao deve produzir diff"), o portao declara o conjunto
+      # ESPERADO de novos: o que esta na lista nao e residuo. Sem isso ->
+      # `gate_hostile_to_addition`.
+      expected_new_paths: [string] | null
+                                   # globs dos arquivos que a fatia PODE acrescentar sem
+                                   #   que o portao os leia como residuo. `null` = o portao
+                                   #   nao usa arvore limpa como predicado.
       env_scope: [staging, prod]   # onde este gate especifico enforça
       advisory_rationale: string | null  # obrigatorio quando blocking: advisory (por que nao e hard)
   materialization:                 # preenchido pelo impl-devops

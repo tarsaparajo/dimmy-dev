@@ -91,6 +91,34 @@ reviews:
                                       #       de fonte INDEPENDENTE. Contar os itens de um diretorio e
                                       #       declarar cobertura sobre eles e contar o proprio conjunto.
                                       #       Medido: 120 varreduras no plugin, ZERO com total declarado.
+                                      #     --- v1.112.0 (a maquina, nao o codigo) ---
+                                      #     capability_absent_silently (critical) — item dado como
+                                      #       coberto por instrumento que NAO estava disponivel.
+                                      #       Medido: 1 fatia inteira (43 testes, 7 portoes, 1 QA,
+                                      #       1 revisao) entregue com o detector de corrida desligado
+                                      #       por falta de compilador C; ligado na fatia seguinte, a
+                                      #       PRIMEIRA coisa achada foi uma corrida real no nucleo.
+                                      #       Um detector que nao roda nao reprova, e a ausencia nao
+                                      #       deixa rastro.
+                                      #     environment_drift (high) — duas execucoes do MESMO item com
+                                      #       `environment_fingerprint` diferentes. Nao e instabilidade:
+                                      #       sao dois experimentos distintos, e compara-los e erro de
+                                      #       leitura. Medido: exit 1 + SIGSEGV + censo 138/136 virou
+                                      #       exit 0 + 217/215 no mesmo disco, por variavel de caminho
+                                      #       herdada do shell.
+                                      #     verification_roster_unreconciled (high) — pacote com teste
+                                      #       proprio no disco FORA do roteiro de verificacao. O sintoma
+                                      #       e a AUSENCIA de uma linha, e por isso nenhuma leitura o
+                                      #       encontra: a arvore ja tinha a disciplina certa noutro
+                                      #       lugar e ninguem a aplicou ao script.
+                                      #     test_depends_on_foreign_state (high) — teste que le estado
+                                      #       que outro pacote popula, sem `state_preparation`. Passa na
+                                      #       suite, falha isolado, e a diferenca nao esta no codigo que
+                                      #       ele cobre.
+                                      #     gate_hostile_to_addition (medium) — portao que aprova por
+                                      #       arvore limpa sem declarar `expected_new_paths`: reprova
+                                      #       toda fatia que acrescenta arquivo, que e a operacao que a
+                                      #       maioria das fatias existe para fazer.
                                       #     test_mapping_dangling (medium) — nas DUAS direcoes: teste
                                       #       declarado que nao existe, E teste que cobre criterio sem
                                       #       estar declarado (cobertura invisivel: existe, protege, e

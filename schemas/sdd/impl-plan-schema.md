@@ -40,6 +40,37 @@ manual_edges: []                  # edges declaradas explicitamente fora de sour
 #     rationale: string
 #     target_section: string | null
 
+# v1.112.0 — o que a TOOLCHAIN precisa saber fazer para que este plano seja
+# verificavel. Canon: `_core/VERIFICATION_CONTRACT.md`.
+#
+# O `capability_probe` (v1.75.0) pergunta *"o instrumento existe?"* item a item,
+# na hora de rodar. Este campo pergunta antes e no plural: **"a maquina onde
+# isto vai rodar sabe fazer as coisas que este plano PRESSUPOE?"** — e a
+# diferenca entre as duas perguntas e o achado de maior alcance do conjunto.
+#
+# Medido: uma fatia inteira — **43 testes, 7 portoes, 1 QA, 1 revisao** —
+# entregue com o detector de corrida **DESLIGADO por falta de compilador C**.
+# Tudo verde. Ligado na fatia seguinte, a **primeira** coisa que ele achou foi
+# uma **corrida real no nucleo**. Nenhum artefato registrava a ausencia: um
+# detector que nao roda nao reprova, e **a ausencia nao deixa rastro**.
+#
+# LEITORES: `/task` e `/implement` confrontam cada capacidade com o que a
+# maquina tem ANTES de despachar; `impl-reviewer` emite
+# `capability_absent_silently` (`critical`) quando um item foi dado como
+# coberto por um instrumento que nao estava disponivel.
+toolchain_capabilities:
+  - capability: string            # ex: "race detector", "compilador C (cgo)", "mutation runner",
+                                  #     "fuzzer", "sanitizer de memoria", "parser de AST da linguagem X"
+    required_by: [string]         # os criterios/testes/portoes que DEPENDEM dela
+    probe: string                 # o comando que responde se ela existe (nao a suposicao)
+    probe_predicate: string       # a condicao decidivel sobre a saida do probe
+    status: available | absent | unknown   # `unknown` so antes da primeira execucao
+    absent_impact: degraded | blocking | none
+                                  # `degraded` = a fatia entrega, e os `required_by` NAO contam
+                                  #   como verificados; `blocking` = a fatia nao deve ser despachada.
+                                  # NUNCA `none` quando `required_by` e nao-vazio: se nada depende
+                                  #   dela, a capacidade nao devia estar declarada.
+
 # Evidence (P16 — graph-first universal, v1.2.0+)
 # Materializa o run_id do snapshot do grafo consultado durante a producao deste plano.
 # Permite ao impl-reviewer auditar leitura parcial (P19) e detectar producao sobre snapshot stale.
