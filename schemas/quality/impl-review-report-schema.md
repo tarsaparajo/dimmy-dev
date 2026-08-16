@@ -91,6 +91,38 @@ reviews:
                                       #       de fonte INDEPENDENTE. Contar os itens de um diretorio e
                                       #       declarar cobertura sobre eles e contar o proprio conjunto.
                                       #       Medido: 120 varreduras no plugin, ZERO com total declarado.
+                                      #     --- v1.116.0 (a direcao lateral) ---
+                                      #     frozen_contract_insufficient (critical) — a fatia
+                                      #       precisa de um contrato ja CONGELADO numa irma, numa
+                                      #       forma que nao comporta a demanda. Medido dois ciclos
+                                      #       seguidos: specs integras em toda checagem e
+                                      #       MATERIALMENTE IMPOSSIVEIS. A razao e geometrica, nao
+                                      #       descuido — e a resposta negativa e informacao de
+                                      #       planejamento, nao defeito.
+                                      #     contract_produced_never_consumed (high) — 4 fatias
+                                      #       produziram, 0 consumiram. Verificar o produtor nao
+                                      #       verifica que alguem o usa.
+                                      #     contract_not_on_hot_path (high) — o contrato existe e o
+                                      #       caminho quente nao passa por ele. Medido: 5 mecanismos
+                                      #       verdes com 2 de 3 instrumentos de tempo morrendo em
+                                      #       memoria — perda IRREVERSIVEL. Estar implementado e
+                                      #       estar no caminho sao fatos diferentes.
+                                      #     junction_unverified (high) — entrega com mais de uma
+                                      #       fatia sem `junction_verification[]`. A junta nao e a
+                                      #       assinatura entre duas fatias: e o ARTEFATO que a
+                                      #       travessia produz.
+                                      #     destructive_op_unauthorized (critical) — operacao
+                                      #       destrutiva sobre `external_resources[]` por quem nao
+                                      #       esta em `destructive_ops_allowed_by[]`. Medido: dois
+                                      #       adapters que nao se conhecem no mesmo schema, um com
+                                      #       DROP SCHEMA CASCADE — nenhum errado sozinho.
+                                      #     task_depends_on_refuted_decision (high) — task planejada
+                                      #       sobre ADR que outra task ja refutou. A dependencia real
+                                      #       nao e de sequencia nem de arquivo: e de PREMISSA.
+                                      #     upstream_correction_pending (medium) — `canonical_tensions`
+                                      #       resolvida na fatia com a fonte canonica ainda dizendo a
+                                      #       coisa incompleta. Resolver so na fatia e pagar o mesmo
+                                      #       custo em todas as seguintes, uma por uma.
                                       #     --- v1.114.0 (o terceiro estado) ---
                                       #     refusal_without_rationale (medium) — achado `aberto`
                                       #       ha mais de um ciclo sem `open_rationale`. Aberto por

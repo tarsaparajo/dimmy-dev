@@ -611,6 +611,19 @@ task:
     upstream_tasks: string[]      # task-{id} que devem estar prontas antes
     contracts_needed: string[]    # contratos que devem existir antes
     external: string[]            # dependencias externas
+    # v1.116.0+ — a DECISAO de que esta task depende.
+    #
+    # `dependencies` conhecia task e artefato, e nao conhecia **decisao**.
+    # Medido: uma task foi planejada sobre um ADR local que **outra task ja
+    # havia refutado** — e nada avisou, porque as duas eram independentes na
+    # ordem e nao compartilhavam territorio. A dependencia real nao era de
+    # sequencia nem de arquivo: era de **premissa**.
+    #
+    # LEITOR: `impl-orchestrator` (antes do despacho) e `impl-reviewer`
+    # (`task_depends_on_refuted_decision`, `high`). Um ADR com
+    # `status: refuted` aqui listado **bloqueia**, e o desbloqueio e humano:
+    # ou a task muda de premissa, ou a refutacao e revista.
+    decisions: string[]           # ancoras de ADR (global ou local) que esta task PRESSUPOE
 
   ai_agent_contract:              # preenchido quando executor_type: ai_agent
     environment: string | null    # ambiente reproduzivel

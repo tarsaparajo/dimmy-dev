@@ -87,6 +87,101 @@ delivery_cut:
     external_dependencies: string[]  # dependencias externas
 ```
 
+### A Direcao Lateral — a fatia IRMA (v1.116.0+)
+
+> **Todas as checagens do plugin olham para tras e para cima** — a spec contra a modelagem, a task contra a spec, o codigo contra a task. **A fatia irma esta para o LADO**, e e la que mora o artefato executavel que a proxima fatia vai precisar consumir.
+
+```yaml
+# O que esta entrega faz com os contratos das irmas.
+#
+# Medido DOIS ciclos seguidos: specs integras em toda checagem e
+# **materialmente impossiveis** — o contrato de que dependiam ja estava
+# congelado numa fatia anterior, numa forma que nao comporta o que esta
+# fatia precisa. A razao e GEOMETRICA, nao descuido: a verificacao correta
+# e *"cabe no que ja foi materializado?"*, e a resposta negativa e
+# **informacao de planejamento, nao defeito**.
+contract_impact:
+  - contract_ref: string
+    relation: consumes | produces | expands | breaks
+    frozen_by: string | null      # a entrega que congelou o contrato (quando ja congelado)
+    invisible_to_origin: boolean  # true quando a fatia que CONGELOU nao tem como
+                                  #   saber desta demanda. E o caso comum, e o que
+                                  #   torna `frozen_contract_insufficient` (`critical`)
+                                  #   um achado de PLANEJAMENTO e nao de qualidade.
+
+# Quem CONSOME o que esta entrega produz, e quando.
+#
+# Medido: **4 fatias produziram um contrato, 0 o consumiram.** Um contrato
+# produzido e nunca consumido nao falha em lugar nenhum — ele passa em toda
+# verificacao, porque verificar o produtor nao verifica que alguem o usa.
+first_consumer_delivery: string | null   # `null` = ninguem consome ainda, e isso
+                                         #   e o achado `contract_produced_never_consumed`
+                                         #   (`high`), nao um estado neutro.
+
+# O contrato entrou no CAMINHO QUENTE, ou so existe?
+#
+# Medido: **5 mecanismos verdes** com o contrato **nunca no caminho de
+# gravacao**, e 2 de 3 instrumentos de tempo morrendo em memoria — perda
+# **irreversivel**. *Estar implementado e estar no caminho sao fatos
+# diferentes, e ate aqui so o primeiro tinha verificador.*
+hot_path_probe:
+  - contract_ref: string
+    probe: string                 # o comando/observacao que prova que o caminho quente passa por ele
+    probe_predicate: string       # a condicao decidivel sobre a saida
+    verified_at: string | null
+
+# A JUNTA entre fatias — obrigatorio quando a entrega tem mais de uma fatia.
+#
+# *A junta nao e a assinatura entre duas fatias: e o ARTEFATO que a travessia
+# produz.* Verificar as duas pontas separadamente e verificar dois lados de
+# uma ponte sem nunca atravessa-la.
+junction_verification:            # obrigatorio quando slices > 1
+  - between: [string, string]     # as duas fatias
+    artifact_produced: string     # o que a travessia PRODUZ (nao o que ela chama)
+    verification: string          # como se prova que o artefato saiu correto
+
+# O que esta entrega AMARRA nas irmas.
+#
+# O projeto medido **inventou este campo** por conta propria — e nada o lia.
+# O `/plan` passa a ler os `binds_siblings` das irmas como ENTRADA obrigatoria.
+binds_siblings:
+  - sibling_ref: string
+    binding_statement: string     # a obrigacao concreta que esta entrega impoe a irma
+
+# Recursos EXTERNOS ao repositorio, com dono e permissao de destruicao.
+#
+# Medido: **dois adapters que nao se conhecem** escrevendo no mesmo schema, um
+# deles com `DROP SCHEMA ... CASCADE`. Nenhum dos dois estava errado sozinho.
+external_resources:
+  - resource: string              # o recurso (schema, bucket, fila, indice)
+    owner: string                 # quem responde por ele
+    writers: [string]             # TODAS as entregas/servicos que escrevem nele
+    destructive_ops_allowed_by: [string]
+                                  # quem pode destruir. Vazio = NINGUEM pode, e uma
+                                  #   operacao destrutiva declarada por quem nao esta
+                                  #   aqui e `destructive_op_unauthorized` (`critical`).
+
+# A tensao entre fontes canonicas, quando ela existe.
+#
+# Medido: briefing e recorte **se contradizem** sobre estado, e sem estado **2
+# das 5 etapas nao existem**. A contradicao foi resolvida em prosa, na fatia —
+# e **a fonte canonica continua dizendo a coisa incompleta**, entao a proxima
+# fatia a le de novo e o custo se repete.
+canonical_tensions:
+  - between: [string, string]     # as duas fontes canonicas em conflito
+    tension: string               # o que exatamente diverge
+    resolved_as: string           # como esta fatia decidiu operar
+    upstream_correction_needed: boolean
+                                  # true = a fonte canonica PRECISA ser corrigida.
+                                  #   Resolver so na fatia e pagar o mesmo custo em
+                                  #   todas as fatias seguintes, uma por uma.
+    upstream_correction_ref: string | null
+
+slice_kind: feature | composition | migration | hardening | null
+                                  # `composition` = a fatia existe para ATRAVESSAR outras.
+                                  #   Ela exige `junction_verification[]` nao-vazio.
+```
+
 ### Anchor Refs Tipados
 
 > **`anchor_refs` e chave de PRIMEIRO NIVEL, nunca aninhada sob `delivery_cut:`.** Identica, na forma e na indentacao, a `schemas/sdd/slice-spec-schema.md` (Secao 2) — os dois schemas irmaos escrevem a mesma estrutura no mesmo lugar. Todas as 10 familias canonicas mapeiam 1:1 a um EdgeType do catalogo (`schemas/_graph/edge-schema.md` — Secao "Catalogo de Tipos"). Familias nao usadas ficam vazias, nao omitidas. Paths sao **relativos ao Brain root** (sem prefixo `{slug}-brain/`).

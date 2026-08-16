@@ -8,6 +8,21 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 
 # /plan — Plano de Implementacao
 
+## A fatia IRMA — leitura obrigatoria antes de planejar (v1.116.0+)
+
+Canon: `schemas/sdd/delivery-cut-schema.md` (secao "A Direcao Lateral").
+
+**Todas as checagens do plugin olham para tras e para cima.** A spec contra a modelagem, a task contra a spec, o codigo contra a task. **A fatia irma esta para o LADO**, e e la que mora o artefato executavel que esta fatia vai precisar consumir.
+
+Antes de planejar, ler das entregas IRMAS (mesma `delivery`, e as ja entregues do mesmo subsistema):
+
+1. **`binds_siblings[]`** — as obrigacoes que as irmas impoem a esta fatia. *O projeto medido inventou este campo por conta propria, e nada o lia.*
+2. **`contract_impact[]` com `frozen_by`** — os contratos ja **congelados**. A pergunta e *"cabe no que ja foi materializado?"*, e a resposta negativa e **informacao de planejamento, nao defeito**: `frozen_contract_insufficient` (`critical`) medido **dois ciclos seguidos**, com specs integras em toda checagem e **materialmente impossiveis**.
+3. **`external_resources[]`** — quem mais escreve nos recursos que esta fatia toca, e quem pode destrui-los. Medido: **dois adapters que nao se conhecem** no mesmo schema, um deles com `DROP SCHEMA ... CASCADE`. **Nenhum dos dois estava errado sozinho.**
+4. **`dependencies.decisions[]`** — os ADRs que esta fatia PRESSUPOE. Um ADR `refuted` por outra task **bloqueia**: a dependencia real nao e de sequencia nem de territorio, e de **premissa**.
+
+**Com `slices > 1`, `junction_verification[]` e obrigatorio.** *A junta nao e a assinatura entre duas fatias: e o **artefato** que a travessia produz* — verificar as duas pontas separadamente e verificar dois lados de uma ponte sem nunca atravessa-la.
+
 ## Contexto
 
 O usuario quer gerar o plano de implementacao de uma fatia do pipeline SDD.

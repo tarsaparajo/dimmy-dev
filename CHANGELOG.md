@@ -4,6 +4,28 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.116.0] - 2026-08-16
+
+**A Direcao Lateral — a fatia IRMA. Nove itens convergem aqui.**
+
+**Todas as checagens do plugin olham para tras e para cima:** a spec contra a modelagem, a task contra a spec, o codigo contra a task. **A fatia irma esta para o LADO** — e e la que mora o artefato executavel que a proxima fatia vai precisar consumir.
+
+### Added
+
+- **`contract_impact[]`** (`consumes`/`produces`/`expands`/`breaks`, `frozen_by`, **`invisible_to_origin`**) + `frozen_contract_insufficient` (`critical`). Medido **dois ciclos seguidos**: specs **integras em toda checagem** e **materialmente impossiveis** — o contrato de que dependiam ja estava congelado numa fatia anterior, numa forma que nao comporta a demanda. *A razao e **geometrica**, nao descuido: a verificacao correta e "cabe no que ja foi materializado?", e a resposta negativa e **informacao de planejamento, nao defeito**.*
+- **`first_consumer_delivery`** + `contract_produced_never_consumed` (`high`) — **4 fatias produziram, 0 consumiram**. *Verificar o produtor nao verifica que alguem o usa*, e por isso o caso passa em toda verificacao existente.
+- **`hot_path_probe[]`** + `contract_not_on_hot_path` (`high`). Medido: **5 mecanismos verdes** com o contrato **nunca no caminho de gravacao**, e 2 de 3 instrumentos de tempo morrendo em memoria — **perda irreversivel**. ***Estar implementado e estar no caminho sao fatos diferentes, e ate aqui so o primeiro tinha verificador.***
+- **`junction_verification[]`** (obrigatorio com `slices > 1`) + `slice_kind: composition`. ***A junta nao e a assinatura entre duas fatias: e o ARTEFATO que a travessia produz*** — verificar as duas pontas separadamente e verificar dois lados de uma ponte sem nunca atravessa-la.
+- **`binds_siblings[]` + `binding_statement`**, com o **`/plan` lendo os das irmas como entrada obrigatoria**. *O projeto medido inventou o campo por conta propria, e nada o lia.*
+- **`external_resources[]`** (`owner`, `writers[]`, `destructive_ops_allowed_by[]`) + `destructive_op_unauthorized` (`critical`). Medido: **dois adapters que nao se conhecem** escrevendo no mesmo schema, um com `DROP SCHEMA ... CASCADE`. **Nenhum dos dois estava errado sozinho.**
+- **`canonical_tensions[]` + `upstream_correction_needed`** — briefing e recorte **se contradizem** sobre estado, e sem estado **2 das 5 etapas nao existem**. A contradicao foi resolvida em prosa, na fatia, e **a fonte canonica continua dizendo a coisa incompleta**: *resolver so na fatia e pagar o mesmo custo em todas as seguintes, uma por uma.*
+- **`dependencies.decisions[]`** + `task_depends_on_refuted_decision` (`high`) — task planejada sobre um ADR que **outra task ja refutou**, sem que nada avisasse. As duas eram independentes na ordem e nao compartilhavam territorio: ***a dependencia real nao era de sequencia nem de arquivo — era de PREMISSA.***
+- **`routed_to_slice` + `closed_by.{severity_at_closure, severity_changed_because}`** — a severidade no fecho nao e a da abertura, e a diferenca e informacao: sem os dois numeros, **a calibragem de quem abre nunca melhora**.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 133 migracoes.
+
 ## [1.115.0] - 2026-08-16
 
 **Campo Sem Consumidor — a regra que o plugin escreveu para si e viola em cinco pontas. Schema do grafo 1.13 -> 1.14.**

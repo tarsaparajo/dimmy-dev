@@ -144,6 +144,20 @@ findings:
     status: open | corrected_in_spec | accepted_risk | superseded
     status_evidence: string | null           # obrigatorio quando status != open —
                                              #   a ancora da correcao ou o racional do aceite
+    # v1.116.0+ — para ONDE o achado foi, quando ele nao e desta fatia.
+    routed_to_slice: string | null           # a fatia IRMA que o absorve
+    closed_by:
+      severity_at_closure: critical | high | medium | low | info | null
+      severity_changed_because: string | null
+      # A severidade no FECHO nao e a mesma da abertura, e a diferenca e
+      # informacao. Um achado que abre `medium` e fecha `critical` diz que a
+      # investigacao encontrou mais do que o relato inicial; o inverso diz que
+      # o relato inicial superestimou. Sem os dois numeros, o historico so
+      # guarda o segundo, e **a calibragem de quem abre nunca melhora**.
+      #
+      # Caso pratico: `scope_larger_than_read` e acionavel justamente aqui —
+      # quem o ve com frequencia **esta revisando por lista quando deveria
+      # estar varrendo**, e so a serie de severidades revela isso.
     summary: string                          # uma frase
     detail: string                           # explicacao
     affected_elements:                       # elementos da spec afetados
