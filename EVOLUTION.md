@@ -8,6 +8,18 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.115.0] - 2026-08-16
+
+**Schema do grafo 1.13 -> 1.14 — dois EdgeTypes novos: `harness_ref` e `implements`.** Zero agente/skill/schema/template novo. O delta canonico e `hooks/brain_rebuild.py` — provider-agnostico, materializado identicamente nos quatro providers.
+
+**Segunda entrada consecutiva escrita porque o `evolution_ledger_gap` a cobrou.** O contador do detector vai a **2 de 2**; sem ele, nas duas ocasioes anteriores em que C9 se aplicava, foi **0 de 2**.
+
+Os dois valores novos no `CHECK` da tabela `edges` fecham duas ausencias de natureza diferente. `harness_ref` da familia propria a Lente 21, que e **primaria de toda fatia estocastica** e era ancorada em `nfr_refs` por aproximacao — o efeito nao e cosmetico: a consulta reversa (*"o que consome a modelagem de harness?"*) devolvia arestas de requisito nao-funcional misturadas, e a pergunta inversa nao tinha resposta nenhuma. `implements` materializa a relacao **spec -> codigo**, que era a unica de primeira ordem do SDD invisivel ao grafo.
+
+Junto com eles, o motor ganha o leitor de `transversal_bindings[].anchor_to[]` — um campo que existia no schema desde a v1.52.0, era cobrado pelo revisor com severidade `high`, e **nunca produziu uma aresta em nenhum provider**.
+
+O caminho de upgrade da v1.77.0 atende o caso sem intervencao: `prev_schema < SCHEMA_VERSION` recria o banco, e recriar e seguro **por doutrina**, ja que o grafo e 100% derivado dos `.md`. **E15 (reprojecao) nao executado nesta rodada.**
+
 ## [1.111.0] - 2026-08-16
 
 **Schema do grafo 1.12 -> 1.13 — `no_baseline` no CHECK de `stale_reason`.** Zero agente/skill/schema/template novo. O delta canonico e `hooks/brain_rebuild.py` — provider-agnostico, materializado identicamente nos quatro providers.

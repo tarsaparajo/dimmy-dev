@@ -4,6 +4,31 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.115.0] - 2026-08-16
+
+**Campo Sem Consumidor — a regra que o plugin escreveu para si e viola em cinco pontas. Schema do grafo 1.13 -> 1.14.**
+
+A regra 29 do `task-schema` diz que **campo sem leitor nao entra no schema**. A face inversa — **campo sem ESCRITOR** — nunca teve verificador, e e a que mais dói: *um campo que o motor LE e que ninguem PREENCHE produz um caminho de codigo que roda sobre `null` para sempre, e nenhum teste o distingue de um caminho correto.*
+
+### Fixed
+
+- **R1 — `transversal_bindings[].anchor_to[]` ganha LEITOR no motor.** O achado reincidiu por **tres rodadas consecutivas**: o campo existe no schema desde a v1.52.0, o `spec-reviewer` o cobra (`transversal_binding_gap`, `high`), e o motor tinha **zero ocorrencias** dele. Medido em duas rodadas: **5 -> 0** e **12 -> 0** arestas.
+  - **O agravante fecha o circulo:** o §5.12 do `spec-reviewer` manda *"nunca varrer `core/` a mao — use o grafo"*. Sem estas arestas, **o grafo nao tem a informacao, e a instrucao fica inexecutavel** — o revisor e mandado usar uma rota que nao existe, e a alternativa que sobra e a que foi proibida.
+  - Grupo de self-test **(ba)**, tres mutantes, tres mortes. O terceiro (leitor guloso pegando o sub-bloco inteiro) **sobreviveu na primeira tentativa** — a prosa da fixture estava em YAML de fluxo, fora do alcance do parser guloso: a contraprova existia e **nao era alcancavel**.
+- **A rota de lift empirico estava ESTRUTURALMENTE VAZIA.** O predicado escrito era `canonical_topic in {empirical_proof, freeform}`, e `canonical_topic` e **auto-derivado do nome da pasta**. Os dois literais sao **categorias, nao valores de topico**: o filtro casava **0 de 17** topics de um corpus real, e a rota **nunca disparou desde que foi escrita**. *Uma rota que nunca dispara e indistinguivel de uma que nunca precisou disparar.* Corrigido pela **complementar**, que nao envelhece quando um topico novo nasce.
+
+### Added
+
+- **EdgeType `harness_ref` + familia `harness_refs`.** A Lente 21 e **primaria de toda fatia estocastica** e nao tinha familia: as fatias a ancoravam em `nfr_refs` **por aproximacao**. Uma consulta por *"o que consome a modelagem de harness?"* devolvia arestas de requisito nao-funcional misturadas, e **a pergunta inversa nao tinha resposta**.
+- **EdgeType `implements` + `sources[].kind: code`** — a relacao spec -> **codigo** era a **unica de primeira ordem do SDD que o grafo nao via**. Pergunte *"o que consome esta lente?"* e o grafo responde; pergunte *"que codigo materializa esta fatia?"* e **nao ha rota** — a resposta so existia na memoria de quem implementou.
+- **Os 6 produtores de rodada datada passam a ESCREVER a linhagem** (`previous_run`, `supersedes_run`, `supersedes_scope`, `superseded_areas[]`, `reconfirmed_findings`). Medido: **0 de 6**. *A linhagem inteira da v1.103.0 nao tinha produtor, e a v1.108.0 ainda refinou a resolucao de run-id para um campo que ninguem escrevia.*
+- **`golden_policy[].policy_carrier`** — medido: **77 de 156 casos (49,4%)** carregavam decisao de politica, e **o numero mais estrito do repositorio vivia numa constante de codigo**, invisivel para toda revisao de spec. *Mudar o golden mudava a POLITICA DO PRODUTO sem passar por decisao nenhuma.*
+- **Categoria R2 do `/plugin-coherence-check`: `conditional_field_without_writer`** (`high`) + a sub-classe **`conditional_field_reader_only`**, que e a mais grave e a menos visivel: o campo tem consumidor, tem codigo dedicado, tem teste que passa — **e o valor nunca chega**. *Um campo sem leitor nem escritor e uma linha morta; um campo com leitor e sem escritor e uma linha morta que PARECE cobertura.*
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 132 migracoes.
+
 ## [1.114.0] - 2026-08-16
 
 **O Terceiro Estado — 15 pontas onde o binario obriga quem executa a escolher uma caixa que nao serve.**

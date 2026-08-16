@@ -88,6 +88,23 @@ traceability_map:
 > Todas as 10 familias canonicas de `*_refs[]` sao declaraveis. Cada familia mapeia 1:1 a um EdgeType do catalogo (`schemas/_graph/edge-schema.md` — Secao "Catalogo de Tipos"). Familias nao usadas pela fatia ficam vazias, nao omitidas. Paths sao **relativos ao Brain root** (sem prefixo `{slug}-brain/`).
 
 ```yaml
+# v1.115.0 — `sources[].kind: code` e o EdgeType `implements`.
+#
+# A relacao spec -> CODIGO e a unica de primeira ordem do SDD que o grafo NAO
+# via. Todo o resto — lente, ADR, contrato, substrato — tem familia e aresta; o
+# artefato que a spec de fato produz nao tinha. O efeito e assimetrico e
+# silencioso: pergunte "o que consome esta lente?" e o grafo responde; pergunte
+# "que codigo materializa esta fatia?" e nao ha rota — a resposta so existe na
+# memoria de quem implementou.
+#
+#   sources:
+#     - path: "{slug}-app/backend/api/auth/session.go"
+#       kind: code            # -> EdgeType `implements`
+#       description: "o modulo que materializa os invariantes I1-I3"
+#
+# `kind: code` e o unico valor que produz `implements`; os demais continuam
+# alimentando `derived_from`, como antes.
+
 anchor_refs:
   domain_refs:                    # -> EdgeType domain_ref
     - path: string                # ex: modeling/wave-2/lens-01-domain.md#secao
@@ -101,6 +118,14 @@ anchor_refs:
   event_refs:                     # -> EdgeType event_ref
     - path: string                # ex: modeling/wave-2/lens-11-events.md#evento
       what: string
+  harness_refs:                   # -> EdgeType harness_ref (v1.115.0+)
+    - path: string                # ex: modeling/wave-6/lens-21-harness.md#agente-{id}
+      what: string                # A Lente 21 e PRIMARIA de toda fatia estocastica e nao
+                                  #   tinha familia: as fatias a ancoravam em `nfr_refs`
+                                  #   POR APROXIMACAO. Uma consulta por "o que consome a
+                                  #   modelagem de harness?" devolvia arestas de requisito
+                                  #   nao-funcional misturadas as de harness, e a pergunta
+                                  #   inversa nao tinha resposta.
   nfr_refs:                       # -> EdgeType nfr_ref
     - path: string                # ex: modeling/wave-0/lens-02-requirements.md#nfr
       what: string

@@ -62,6 +62,24 @@ verdict: passed | failed | aborted_budget | aborted_critical_regression
 # sem o desenho declarado, um `verdict` nao diz sobre o que ele e veredito.
 # **Inventar e o sinal, nao o defeito** — um campo que o substrato cria sozinho
 # e a evidencia mais forte disponivel de que ele faltava no schema.
+# v1.115.0 — o caso de golden que CARREGA POLITICA.
+#
+# Medido: **77 de 156 casos (49,4%)** de um golden real carregavam uma decisao
+# de politica — o limiar de recusa, a fronteira do que o produto se nega a
+# fazer. E **o numero mais estrito do repositorio vivia numa constante de
+# codigo**, invisivel para toda revisao de spec: nenhum artefato do Brain o
+# declarava, nenhum revisor podia confronta-lo, e mudar o golden mudava a
+# POLITICA DO PRODUTO sem passar por decisao nenhuma.
+#
+# Um caso marcado `policy_carrier` nao pode ser alterado nem removido sem o
+# mesmo portao que governa uma decisao de produto (P1).
+golden_policy:
+  - case_ref: string
+    policy_carrier: true | false
+    policy_statement: string | null   # obrigatorio quando true — a decisao que o caso encarna
+    decided_in: string | null         # a ancora do ADR/lente que a decidiu; null = NAO decidida
+                                      #   em lugar nenhum, e isso e o achado
+
 eval_design:
   - dimension: string           # o que esta sendo avaliado
     method: string              # como (judge, assercao, comparacao com golden, humano)

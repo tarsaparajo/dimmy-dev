@@ -49,7 +49,7 @@ import sys
 # (nao mais carimbados com a track ativa), node_id de artefato de branch
 # sufixado com `@{branch_slug}`, `canonical_divergences_index` EMITIDO e extras
 # do namespace `core:` projetados no `node_index`.
-SCHEMA_VERSION = "1.13"
+SCHEMA_VERSION = "1.14"
 GENERATOR = "brain-map"
 CANON_DESC_MAX = 120            # canonical_description ≤ 120 chars (passo 4.6)
 MAX_PREVIOUS_PATHS = 5          # previous_paths[] FIFO (passo 4.5)
@@ -98,6 +98,17 @@ EDGE_TYPES = frozenset({
     # prosa escrita a mao — medido, TRES linhas em tres ADRs eram o mecanismo
     # inteiro de um projeto, e nada no plugin as exigia, validava ou sabia ler.
     "finding_closed_by",
+    # v1.115.0 — a ancora do HARNESS, que a Lente 21 nunca teve.
+    #
+    # A Lente 21 (Harness Engineering) e PRIMARIA de toda fatia estocastica, e
+    # nao havia familia para ela: as fatias a ancoravam em `nfr_refs` **por
+    # aproximacao**. O efeito nao e cosmetico — uma consulta por "o que consome
+    # a modelagem de harness?" devolvia arestas de requisito nao-funcional
+    # misturadas as de harness, e a pergunta inversa nao tinha resposta.
+    "harness_ref",
+    # v1.115.0 — a ligacao spec -> CODIGO, a unica relacao de primeira ordem
+    # do SDD que o grafo nao via. `sources[].kind: code` a materializa.
+    "implements",
 })
 
 # anchor_refs.{family} -> EdgeType (ANCHOR_RESOLUTION_PROTOCOL §1.3)
@@ -108,7 +119,24 @@ ANCHOR_REF_FAMILIES = {
     "event_refs": "event_ref", "nfr_refs": "nfr_ref",
     "privacy_refs": "privacy_ref", "threat_refs": "threat_ref",
     "invariant_refs": "invariant_ref", "slo_refs": "slo_ref",
+    # v1.115.0 — a familia que faltava. Ver EDGE_TYPES acima.
+    "harness_refs": "harness_ref",
 }
+
+# v1.115.0 — os sub-blocos de `transversal_bindings` que carregam `anchor_to[]`.
+#
+# **R1 — o achado que reincidiu por TRES rodadas consecutivas.** O campo existe
+# no `slice-spec-schema` desde a v1.52.0, o `spec-reviewer` o cobra
+# (`transversal_binding_gap`, `high`), e o motor tinha **ZERO ocorrencias** de
+# `transversal_bindings`: as ancoras declaradas ali **nunca viraram aresta**.
+# Medido em duas rodadas: **5 -> 0** e **12 -> 0** arestas.
+#
+# O agravante e o que fecha o circulo: o §5.12 do `spec-reviewer` manda "nunca
+# varrer `core/` a mao — use o grafo". Sem estas arestas, o grafo nao tem a
+# informacao, e a instrucao fica **inexecutavel** — o revisor e mandado usar
+# uma rota que nao existe, e a alternativa que ele tem e a que foi proibida.
+TRANSVERSAL_BINDING_KEYS = ("security", "compliance", "system_planes",
+                            "data_vision", "harness")
 
 # reverso natural (edge-schema.md "Catalogo de Tipos")
 NATURAL_REVERSE = {
@@ -269,7 +297,11 @@ CREATE TABLE IF NOT EXISTS edges (
     'invariant_ref','slo_ref','depends_on','invalidates','supersedes','covers',
     'tested_by','derived_from','sibling_of','empirical_anchor',
     'empirical_anchor_reverse','consults_canonical','finding_returned_to',
-    'finding_closed_by'
+    'finding_closed_by',
+    -- v1.115.0: a ancora da Lente 21 (que era feita em `nfr_refs` por
+    -- aproximacao) e a ligacao spec -> codigo (a unica relacao de primeira
+    -- ordem do SDD que o grafo nao via).
+    'harness_ref','implements'
   )),
   CHECK (status IN ('valid','broken','stale')),
   CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found','target_is_directory')),
@@ -1666,6 +1698,45 @@ def edges_from_sources_consumers(rel_path, fm):
         _, sec_to = split_target(target)
         out.append(_mk_edge(rel_path, target, "source", None, sec_to,
                              "frontmatter", rel_path))
+    return out
+
+
+def edges_from_transversal_bindings(rel_path, fm_text):
+    """v1.115.0 — `transversal_bindings.{sub}.anchor_to[]` -> `empirical_anchor`.
+
+    O alvo e sempre `core/{tema}/...` (verdade empirica canonizada), entao o
+    EdgeType e o mesmo do apontamento canonico do briefing: a fatia CONSOME o
+    substrato empirico, e o reverso natural (`empirical_anchor_reverse`) ja
+    existe e passa a valer aqui tambem.
+
+    A lista `empirical:` e tratada separadamente porque e uma LISTA de mapas
+    (`- topic: ...`), enquanto os cinco fixos sao mapas nomeados.
+    """
+    out = []
+    bloco = _block_lines(fm_text, "transversal_bindings")
+    if not any(l.strip() and not l.strip().startswith("#") for l in bloco):
+        return out
+    # `_block_lines` procura a chave na COLUNA ZERO; dentro do bloco extraido
+    # os sub-blocos vem indentados. Desindentar pela menor indentacao nao-vazia
+    # torna o sub-bloco top-level e permite reusar o parser existente em vez de
+    # escrever um segundo — dois parsers para a mesma gramatica divergem.
+    _uteis = [l for l in bloco if l.strip()]
+    _base = min((len(l) - len(l.lstrip()) for l in _uteis), default=0)
+    texto = "\n".join(l[_base:] if len(l) >= _base else l for l in bloco)
+    for sub in TRANSVERSAL_BINDING_KEYS:
+        sub_linhas = _block_lines(texto, sub)
+        if not sub_linhas:
+            continue
+        _su = [l for l in sub_linhas if l.strip()]
+        _sb = min((len(l) - len(l.lstrip()) for l in _su), default=0)
+        sub_texto = "\n".join(l[_sb:] if len(l) >= _sb else l
+                              for l in sub_linhas)
+        for alvo in _list_of_scalars(sub_texto, "anchor_to"):
+            if not alvo:
+                continue
+            _, sec_to = split_target(alvo)
+            out.append(_mk_edge(rel_path, alvo, "empirical_anchor", None,
+                                sec_to, "transversal_bindings", rel_path))
     return out
 
 
@@ -6089,6 +6160,9 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
                                "correspondente de `anchor_refs`."})
         candidates += edges_from_sources_consumers(rel, fm)
         candidates += edges_from_anchor_refs(rel, fm)
+        # v1.115.0 — R1: o campo existia ha tres rodadas e o motor tinha ZERO
+        # ocorrencias dele. Medido: 5 -> 0 e 12 -> 0 arestas.
+        candidates += edges_from_transversal_bindings(rel, fm.get("_raw") or "")
         candidates += edges_from_spec_anchors(rel, fm)
         candidates += edges_from_manual(rel, fm, warnings)
         candidates += edges_from_architecture_adr_ref(rel, fm)
@@ -11102,6 +11176,45 @@ def _self_test():
                      "briefing/parts/06-dup-key.md", "o"):
             return 1
 
+        # (ba) v1.115.0 — R1: `transversal_bindings` produz ARESTA, e a
+        # familia `harness_refs` existe.
+        #
+        # A pergunta que denunciou este campo e a mesma que denunciou os outros
+        # quatro contratos de uma ponta so, e ela e feita do outro lado:
+        # **"quantas arestas isso produziu?"** — a resposta era `0`, tres
+        # rodadas seguidas, com o campo declarado, o revisor cobrando e o
+        # schema documentando.
+        _eg = _read_file(os.path.join(brain_root, "_graph", "edges.yaml"))
+        _tb = [l for l in _eg.splitlines()
+               if "core/security/identity-auth-session.md" in l]
+        if not _tb:
+            sys.stderr.write(
+                "[self-test] FALHA (ba) — `transversal_bindings.security."
+                "anchor_to` NAO produziu aresta. O campo existe no schema "
+                "desde a v1.52.0 e o `spec-reviewer` o cobra como `high`; sem "
+                "a aresta, o §5.12 (`nunca varrer core/ a mao`) fica "
+                "INEXECUTAVEL — o revisor e mandado usar uma rota que nao "
+                "existe.\n")
+            return 1
+        if "harness_ref" not in _eg:
+            sys.stderr.write(
+                "[self-test] FALHA (ba) — a familia `harness_refs` nao "
+                "materializou `harness_ref`. A Lente 21 e PRIMARIA de toda "
+                "fatia estocastica e continuava ancorada em `nfr_refs` por "
+                "aproximacao.\n")
+            return 1
+        # CONTRAPROVA — o leitor nao inventa aresta onde nao ha `anchor_to`.
+        # `p0_measures_lifted`/`signal_contracts` sao PROSA e vivem no mesmo
+        # sub-bloco; um leitor guloso os transformaria em alvo.
+        if any("sessao expira" in l or "carrega tenant_id" in l
+               for l in _eg.splitlines()):
+            sys.stderr.write(
+                "[self-test] FALHA (ba) CONTRAPROVA — texto de "
+                "`p0_measures_lifted`/`signal_contracts` virou alvo de "
+                "aresta: o leitor esta pegando o sub-bloco inteiro em vez de "
+                "`anchor_to[]`.\n")
+            return 1
+
         # (az) v1.110.0 — frontmatter INTEGRO fora da posicao zero.
         if not _need("frontmatter_not_at_position_zero",
                      "briefing/parts/09-fm-deslocado.md", "az"):
@@ -11296,6 +11409,10 @@ def _self_test():
             "(ay) o run-id que o schema documenta resolve, a isencao do apendice "
             "fecha sobre o conjunto coeso, e a severidade do tema deriva da "
             "MAGNITUDE em vez da densidade de ancoragem; "
+            "(ba) `transversal_bindings.anchor_to[]` produz ARESTA (R1: era 0 "
+            "em tres rodadas, com o campo declarado e o revisor cobrando) e a "
+            "familia `harness_refs` existe, sem que a prosa do mesmo sub-bloco "
+            "vire alvo; "
             "(az) o frontmatter INTEGRO fora da posicao zero e acusado — e a "
             "regua horizontal, o arquivo correto e o bloco sem fechamento "
             "seguem calados, que e o que separa este detector de um que seria "

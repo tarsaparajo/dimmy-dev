@@ -432,6 +432,34 @@ Detecta drift entre marcadores de versao do plugin em arquivos canonicos vivos. 
 
    Incluida em `--version-marker-audit`, `--structural` e `--full`.
 
+### R2) Campo condicional sem escritor (v1.115.0+) — `--conditional-field-audit`
+
+**A regra que o plugin escreveu para si e violou em cinco pontas.** A regra 29 do `task-schema` diz que **campo sem leitor nao entra no schema**; a face inversa — **campo sem ESCRITOR** — nunca teve verificador, e e a que mais dói: um campo que o motor **le** e que ninguem **preenche** produz um caminho de codigo que roda sobre `null` para sempre, e nenhum teste o distingue de um caminho correto.
+
+**Medido:** 27 campos declarados `obrigatorio quando ...` nos schemas; **8 sem nenhum escritor** em `agents/` nem `skills/`. O caso exemplar e `supersedes_scope`: o motor **le**, e as **6 capacidades** que produzem rodada datada tinham **0 mencoes** a ele e a `supersedes_run`. *A linhagem inteira da v1.103.0 nao tinha produtor, e a v1.108.0 ainda refinou a resolucao de run-id para um campo que ninguem escrevia.*
+
+1. **Coleta (dois lados estruturados — `_core/DETECTOR_COMPARISON_INVARIANT.md`):**
+   - **Lado A — o universo DECLARADO:** campos com marcador de obrigatoriedade condicional nos schemas (`obrigatorio quando`, `OBRIGATORIO quando`, `required when`). Le-se; nao se adivinha.
+   - **Lado B — os ESCRITORES:** ocorrencias do nome do campo em `agents/**` e `skills/**`. Um schema que se cita nao conta.
+2. **Finding `conditional_field_without_writer`** (`high`) — campo do lado A com **zero** ocorrencias no lado B.
+3. **Sub-classe `conditional_field_reader_only`** (`high`) — o campo aparece em `hooks/` (o motor **le**) e em nenhum agente/skill. **E a mais grave das duas**, e a menos visivel: o campo tem consumidor, tem codigo dedicado, tem teste que passa — e o valor nunca chega. Um campo sem leitor nem escritor e uma linha morta; **um campo com leitor e sem escritor e uma linha morta que PARECE cobertura**.
+4. **Total esperado declarado** (`_core/EMPTY_EXTRACTION_INVARIANT.md`): a varredura declara quantos campos condicionais espera encontrar antes de varrer. Zero campos extraidos e falha do instrumento — o marcador mudou de grafia —, **nunca** "todo campo tem escritor".
+
+```bash
+# lado A — o universo declarado (nao se adivinha, le-se)
+grep -rhoE '^\s*([a-z_]+):.*(obrigatorio quando|OBRIGATORIO quando|required when)' schemas/ \
+  | grep -oE '^\s*[a-z_]+' | tr -d ' ' | sort -u > /tmp/campos-condicionais.txt
+wc -l < /tmp/campos-condicionais.txt          # o total esperado, declarado ANTES
+
+# lado B — quem escreve
+while read -r campo; do
+  n=$(grep -rl "$campo" agents/ skills/ 2>/dev/null | wc -l)
+  [ "$n" -eq 0 ] && echo "conditional_field_without_writer: $campo"
+done < /tmp/campos-condicionais.txt
+```
+
+Incluida em `--structural` e `--full`.
+
 ### S) Orphan skills (v1.25.0+) — `--orphan-skills`
 
 Detecta skills declaradas mas inacessiveis ou inconsumiveis. Extensao da Categoria F (`agent_orphan`) inversa.
