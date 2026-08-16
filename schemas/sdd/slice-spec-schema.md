@@ -242,6 +242,37 @@ acceptance_criteria:
       # A medida PROXIMA e ERRADA — a que coincide hoje e diverge em silencio amanha.
       # Nomear o contador errado e o que impede o teste de medir uma grandeza
       # enquanto a proposicao fala de outra.
+    # v1.113.0+ — O FALSIFICADOR, POR CRITERIO.
+    #
+    # O `falsifier` existia desde a v1.92.0 — em `constitutive_properties`, que
+    # e a altitude da FATIA. Nenhum criterio individual respondia a pergunta.
+    #
+    # Medido: **1 criterio com 2 assercoes verdes durante 4 fatias**, gravando
+    # o byte errado o tempo todo. As duas assercoes verificavam que a escrita
+    # ACONTECEU; nenhuma verificava o QUE foi escrito. O falsificador existia
+    # — na altitude errada, onde nao alcancava este criterio.
+    #
+    # A pergunta e literal e tem de ser respondida ANTES de escrever o teste:
+    #   *"Existe um estado defeituoso em que este criterio ainda passa?"*
+    # Quando a resposta e sim e nao ha como fecha-la, o criterio nao esta
+    # pronto — e isso e informacao de planejamento, nao defeito.
+    falsifier: string               # a observacao que, se ocorresse, PROVARIA que o
+                                    #   criterio esta satisfeito por acidente
+    # v1.113.0+ — a PREDICAO da falha, escrita antes de rodar.
+    #
+    # `failure_output` (task-schema) guarda a MEDICAO: a saida literal do teste
+    # falhando. Nao havia campo para a PREDICAO — e sem os dois nao existe
+    # confronto, so registro.
+    #
+    # Medido: **3 instrumentos previstos vermelhos nasceram verdes**, os tres
+    # por razao estrutural (o alvo nao existia ainda, o filtro nao casava, o
+    # gate rodava noutra fase). Com predicao escrita, a divergencia entre o
+    # esperado e o observado e visivel na hora; sem ela, um verde inesperado
+    # e indistinguivel de um verde merecido.
+    expected_failure_shape: string | null
+                                    # COMO se espera que ele falhe quando o defeito existe
+                                    #   ("assercao de igualdade no campo X"; "o gate reprova
+                                    #    com codigo 2"; "o parser lanca no byte 0")
     # v1.92.0+ — O CRITERIO FIXA A PROPRIEDADE; A CONTAGEM E DO RUNNER.
     property_asserted: string       # a propriedade INVARIANTE que o criterio afirma
                                     #   ("nenhum endpoint publico sem rate-limit";

@@ -368,11 +368,50 @@ red_proven:                       # LEITOR: impl-reviewer (finding red_never_see
   # facil de escrever, porque nao exige entender o mecanismo.
   failure_output: string | null   # a saida LITERAL do teste falhando (o "visto falhar")
   observed_at: string | null
-  red_modality: assertion_failure | pipeline_rejection | not_applicable_with_reason | null
+  red_modality: assertion_failure | pipeline_rejection | not_applicable_with_reason
+              | mutation | module_absent | null
                                   #   pipeline_rejection: quando o produto da fatia E a verificacao, o RED e o
                                   #   proprio mecanismo REPROVANDO. Nenhum criterio e satisfeito pelo mecanismo
                                   #   que a fatia constroi.
+                                  # v1.113.0+ — as duas modalidades que faltavam:
+                                  #   `mutation`: o RED foi provado MATANDO UM MUTANTE. E a unica
+                                  #     modalidade que prova que o teste discrimina, e nao apenas
+                                  #     que ele reprova alguma coisa.
+                                  #   `module_absent`: o RED veio de o alvo NAO EXISTIR ainda
+                                  #     (import quebrado, arquivo ausente). E um RED legitimo e o
+                                  #     mais fraco de todos — ele prova que o teste roda, nao que
+                                  #     ele DISCRIMINA. Um RED por modulo ausente e um RED por
+                                  #     assercao violada provam coisas diferentes, e ate a v1.112.0
+                                  #     tinham o mesmo nome.
+  # v1.113.0+ — o teste que ja passava quando foi mapeado ao criterio.
+  #
+  # Medido: **3 criterios nasceram verdes**. O RED existia — reprovou 3x em 3
+  # expansoes anteriores — e **nao foi guardado**. `early_green_means` existe
+  # na TASK e nao no PLANO, que e onde o reuso de um teste existente e
+  # decidido: quando o plano mapeia um criterio a um teste que ja passa, a
+  # decisao de reusar ja foi tomada, e a task so registra o efeito.
+  #
+  # `criterion_born_green` (`high`) quando o teste ja passa no momento do
+  # mapeamento e nada declara o que o torna falsificavel.
+  red_required_before: string | null   # o estado do codigo em que este teste DEVE reprovar
+                                       #   (commit, flag desligada, fixture mutada). Vazio com
+                                       #   teste ja verde = criterio nascido verde.
   not_applicable_reason: string | null
+  # v1.113.0+ — a falha sob EMBARALHAMENTO, classificada por ocorrencia.
+  #
+  # Medido: 3 causas possiveis para o mesmo sintoma, **2 delas nao sao
+  # dependencia de ordem**, e **as 3 apareceram no mesmo ciclo**. O
+  # diagnostico errado custou **1 hora** perseguindo ordem quando o defeito
+  # era de fixture compartilhada.
+  #
+  # Sem classificacao por ocorrencia, "o shuffle quebrou" e um sintoma com
+  # tres tratamentos opostos: isolar o teste, isolar a FIXTURE, ou consertar
+  # o produto. Escolher errado nao e so perder tempo — e **concluir que o
+  # produto esta certo** quando ele nao esta.
+  shuffle_failures:
+    - test_ref: string
+      classified_as: order_dependency | shared_fixture | real_defect | harness
+      evidence: string            # o que sustenta a classificacao (nao a impressao)
 
 precommitment:                    # LEITOR: impl-executor (passo 5.0), impl-reviewer
   # O UNICO mecanismo que se provou eficaz contra o impulso de prosseguir. Vale

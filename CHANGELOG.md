@@ -4,6 +4,25 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.113.0] - 2026-08-16
+
+**O Teste Que Nao Podia Reprovar — o verde sem vermelho possivel.**
+
+A v1.112.0 tratou do verde produzido por uma maquina que nao era a esperada. Esta trata do verde produzido por um teste que **nunca teve como reprovar** — e a diferenca importa, porque o primeiro se conserta ligando um instrumento e o segundo exige reescrever a assercao.
+
+### Added
+
+- **`falsifier` POR CRITERIO** + `criterion_without_falsifier` (`high`). O campo existia desde a v1.92.0 — em `constitutive_properties`, que e a altitude da **fatia**. Nenhum criterio individual respondia a pergunta. Medido: **1 criterio com 2 assercoes verdes durante 4 fatias**, gravando o byte errado o tempo todo — *as duas verificavam que a escrita ACONTECEU; nenhuma verificava O QUE foi escrito*. **O falsificador existia, na altitude errada.** A pergunta e literal e vem antes do teste: ***"existe um estado defeituoso em que este criterio ainda passa?"***
+- **`red_required_before`** + `criterion_born_green` (`high`). Medido: **3 criterios nasceram verdes**. O RED **existia** — reprovou 3x em 3 expansoes anteriores — e **nao foi guardado**. `early_green_means` vivia na **task** e nao no **plano**, *que e onde o reuso de um teste existente e decidido*: quando o plano mapeia um criterio a um teste que ja passa, a decisao ja foi tomada e a task so registra o efeito.
+- **`expected_failure_shape`** + `failure_shape_diverged` (`medium`) — a **predicao** da falha, escrita antes. `failure_output` guardava a **medicao**; sem os dois nao ha confronto, so registro. Medido: **3 instrumentos previstos vermelhos nasceram verdes**, os tres por razao estrutural. *Sem predicao, um verde inesperado e indistinguivel de um verde merecido.*
+- **`red_modality` ganha `mutation` e `module_absent`.** `mutation` e a **unica modalidade que prova que o teste DISCRIMINA**, e nao apenas que ele reprova alguma coisa; `module_absent` e o RED mais fraco de todos — prova que o teste roda, nao que ele discrimina. *Um RED por modulo ausente e um RED por assercao violada provam coisas diferentes, e ate aqui tinham o mesmo nome.*
+- **`shuffle_failures[].classified_as`** (`order_dependency`/`shared_fixture`/`real_defect`/`harness`) + `shuffle_failure_unclassified` (`medium`). Medido: **3 causas possiveis, 2 nao sao dependencia de ordem, e as 3 no mesmo ciclo**; o diagnostico errado custou **1 hora**. *"O shuffle quebrou" e um sintoma com tres tratamentos opostos — e escolher errado nao e so perder tempo: e concluir que o produto esta certo quando ele nao esta.*
+- **`dod_item_status: satisfied_with_refuting_result`** — o desfecho mais perigoso da lista: **o registro fica verde exatamente onde a informacao era negativa**.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 130 migracoes.
+
 ## [1.112.0] - 2026-08-16
 
 **A Maquina Que Nao Era A Que Se Pensou — cinco itens, uma forma so: a verificacao rodou, e a maquina nao era a que o registro presume.**

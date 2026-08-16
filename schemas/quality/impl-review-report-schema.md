@@ -91,6 +91,23 @@ reviews:
                                       #       de fonte INDEPENDENTE. Contar os itens de um diretorio e
                                       #       declarar cobertura sobre eles e contar o proprio conjunto.
                                       #       Medido: 120 varreduras no plugin, ZERO com total declarado.
+                                      #     --- v1.113.0 (o verde sem vermelho possivel) ---
+                                      #     criterion_born_green (high) — o teste mapeado ao criterio
+                                      #       JA PASSAVA no momento do mapeamento, e nada declara
+                                      #       `red_required_before`. Medido: 3 criterios assim, com o
+                                      #       RED existindo (reprovou 3x em 3 expansoes) e nao guardado.
+                                      #     criterion_without_falsifier (high) — criterio sem resposta a
+                                      #       "existe um estado defeituoso em que ele ainda passa?".
+                                      #       Medido: 1 criterio com 2 assercoes verdes durante 4 fatias
+                                      #       gravando o byte errado — as duas verificavam que a escrita
+                                      #       ACONTECEU, nenhuma verificava O QUE foi escrito.
+                                      #     failure_shape_diverged (medium) — `expected_failure_shape` e
+                                      #       `failure_output` discordam. Um verde inesperado deixa de ser
+                                      #       indistinguivel de um verde merecido.
+                                      #     shuffle_failure_unclassified (medium) — falha sob embaralhamento
+                                      #       sem `classified_as`. Medido: 3 causas possiveis, 2 NAO sao
+                                      #       dependencia de ordem, as 3 no mesmo ciclo; o diagnostico
+                                      #       errado custou 1 hora.
                                       #     --- v1.112.0 (a maquina, nao o codigo) ---
                                       #     capability_absent_silently (critical) — item dado como
                                       #       coberto por instrumento que NAO estava disponivel.
@@ -288,6 +305,7 @@ Falta um valor no nivel do **ITEM**: *"este item do DoD estava errado quando foi
 
 ```yaml
 dod_item_status: satisfied | unsatisfied | unsatisfiable_as_written
+               | satisfied_with_refuting_result
 unsatisfiable_evidence: string   # obrigatorio no terceiro valor
 ```
 
