@@ -12,6 +12,16 @@ allowed-tools: [Read, Glob, Grep]
 
 O usuario quer saber se o estado atual esta completo o suficiente para uma transicao de fase. Pre-requisito a operacoes que abrem nova fase (model, dag, gate, phase2, spec, plan, implement).
 
+## Contrato de Verificacao (obrigatorio — `_core/VERIFICATION_CONTRACT.md`, v1.111.0+)
+
+**Toda varredura desta capacidade declara `universe_source` e `universe_size` ANTES de varrer**, e o total esperado vem de **fonte independente** da propria varredura. *Contar os itens de um diretorio e declarar cobertura sobre eles e contar o proprio conjunto* — o denominador tem de vir de outro lugar, ou a cobertura e sempre 100% e nunca informa nada.
+
+- `found == 0` com `universe_size > 0` -> **`sweep_zero_without_crosscheck`** (`high`): nao e "nada a reportar", e "eu nao rodei".
+- `found > universe_size` -> **tambem e falha**. O `EMPTY_EXTRACTION_INVARIANT` cobre o vazio; **o excesso parece cobertura**, e ninguem audita um numero que subiu.
+- Varredura sobre **codigo-fonte** declara `proof_kind` e le a **AST**; quando so ha texto, o resultado sai como `candidate`, nunca como `finding`.
+
+**Medicao que originou a exigencia:** **9 varredura(s)** desta capacidade, entre as **120 varreduras** do plugin, e **zero** declaravam total esperado. O `EMPTY_EXTRACTION_INVARIANT` era citado em 34 arquivos e em **nenhum** dos seis consumidores que mais varrem.
+
 ## Argumentos
 
 - **Sem argumento ou `briefing`** (default historico): readiness para iniciar Onda 0 (briefing -> modeling).

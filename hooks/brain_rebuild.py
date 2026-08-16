@@ -49,7 +49,7 @@ import sys
 # (nao mais carimbados com a track ativa), node_id de artefato de branch
 # sufixado com `@{branch_slug}`, `canonical_divergences_index` EMITIDO e extras
 # do namespace `core:` projetados no `node_index`.
-SCHEMA_VERSION = "1.12"
+SCHEMA_VERSION = "1.13"
 GENERATOR = "brain-map"
 CANON_DESC_MAX = 120            # canonical_description ≤ 120 chars (passo 4.6)
 MAX_PREVIOUS_PATHS = 5          # previous_paths[] FIFO (passo 4.5)
@@ -273,7 +273,12 @@ CREATE TABLE IF NOT EXISTS edges (
   )),
   CHECK (status IN ('valid','broken','stale')),
   CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found','target_is_directory')),
-  CHECK (stale_reason IS NULL OR stale_reason IN ('content_changed','semantic_drift','phase2_reprocessing')),
+  -- v1.111.0 — `no_baseline` e o TERCEIRO estado que faltava aqui.
+  -- Ate a v1.110.0, um edge sem linha de base era carimbado `content_changed`,
+  -- que e uma AFIRMACAO sobre o conteudo ter mudado — e ninguem viu o estado
+  -- anterior para poder afirma-la. Ver `stale_reason_for` e o campo
+  -- `content_touched` da projecao.
+  CHECK (stale_reason IS NULL OR stale_reason IN ('content_changed','semantic_drift','phase2_reprocessing','no_baseline')),
   CHECK (target_class IS NULL OR target_class IN ('exists_unindexed','external','unverifiable'))
 );
 CREATE INDEX IF NOT EXISTS idx_edges_from ON edges(from_path);
@@ -3811,7 +3816,33 @@ def compute_status(edge, files_index, section_index, is_phase2_lens,
         and target_section.lstrip("#") in slices(to_path))
 
     if prev_target_sha is None:
-        reason = "content_changed"
+        # v1.111.0 — sem linha de base, a resposta honesta e "nao sei", e ela
+        # tem nome proprio.
+        #
+        # Ate a v1.110.0 este ramo carimbava `content_changed`, que **afirma
+        # que o conteudo mudou** — e ninguem viu o estado anterior para poder
+        # afirmar isso. O edge acabou de existir; nao ha "antes" com que
+        # comparar. A afirmacao era gratuita e viajava por toda a projecao.
+        #
+        # O efeito medido e por construcao, nao por acaso: `/canonize` grava o
+        # bloco de apontamento no briefing e cria o `empirical_anchor_reverse`
+        # do tema. No primeiro rebuild seguinte esse edge nao tem linha de
+        # base -> `content_changed` -> `content_touched: true` para **todo
+        # tema recem-canonizado**, sempre. O campo que existe para responder
+        # *"o que de fato se moveu?"* respondia "tudo o que acabou de nascer",
+        # e o `--restamp` devolvia o custo de releitura exatamente aos temas
+        # que menos precisavam dele.
+        #
+        # Por que NAO resolver isto na projecao: `content_touched` tem de ser
+        # funcao pura de estado CARIMBADO (v1.103.0), ou o golden deixa de ser
+        # comparavel entre rodadas — o self-test (d) pega isso. "Este edge e
+        # novo nesta rodada" e estado da RODADA, nao do edge: na primeira
+        # rodada todos os edges sao novos e na segunda nenhum e. O unico lugar
+        # onde a distincao sobrevive a duas rodadas e o carimbo.
+        #
+        # O status continua `stale`: a ancora merece releitura. O que muda e a
+        # CAUSA declarada — e causa e o que o leitor usa para priorizar.
+        reason = "no_baseline"
     elif has_slice:
         if ":" not in prev_target_sha:
             # linha de base gravada quando este alvo ainda nao tinha a fatia
@@ -8735,6 +8766,38 @@ def _self_test_lineage(scenario):
                            "o piso diz apenas 'houve mudanca em algum lugar do "
                            "conjunto', e 45 linhas de igual aparencia obrigam a "
                            "abrir 45 arquivos para achar o que 4 responderiam.")
+        # v1.111.0 — `no_baseline` NUNCA conta como conteudo tocado.
+        #
+        # Esta assercao existe porque o mutante que a exigia sobreviveu: trocar
+        # o carimbo tinha teste, e o EFEITO dele na projecao nao tinha. Sem
+        # ela, bastava incluir `no_baseline` na tupla de `content_touched` para
+        # o defeito voltar inteiro — e voltar em silencio, porque todo o resto
+        # do grupo continuaria verde.
+        #
+        # A ligacao entre as duas pontas e o assunto: `/canonize` cria o
+        # `empirical_anchor_reverse` do tema, o primeiro rebuild o encontra sem
+        # linha de base, e se isso contasse como "conteudo tocado" **todo tema
+        # recem-canonizado** apareceria como movido — exatamente os temas que
+        # menos precisam de releitura.
+        _cdi = idx.split("core_drift_index:", 1)[1] if \
+            "core_drift_index:" in idx else ""
+        _blocos = [b for b in _cdi.split("\n  - ") if "content_touched:" in b]
+        _erro = [b for b in _blocos
+                 if "content_touched: true" in b and "no_baseline" in b]
+        if _erro:
+            return False, ("(at) linha de `core_drift_index` com "
+                           "`content_touched: true` carregando `no_baseline` — "
+                           "sem linha de base NADA foi observado se movendo, e "
+                           "afirmar o contrario devolve o falso positivo de "
+                           "todo tema recem-canonizado.")
+        # e a contraprova em unidade, que nao depende de o fixture ter o caso:
+        # a tupla que decide `content_touched` NAO pode conter `no_baseline`.
+        _fonte = _read_file(os.path.abspath(__file__))
+        _trecho = _fonte.split('lines.append("    content_touched: "', 1)
+        if len(_trecho) > 1 and "no_baseline" in _trecho[1][:260]:
+            return False, ("(at) `no_baseline` entrou na tupla que decide "
+                           "`content_touched` — a causa que significa 'nao "
+                           "observei nada' passou a afirmar que observou.")
         # v1.108.0 — a severidade do tema deriva da MAGNITUDE, e a ordem
         # emitida e por severidade (o self-test afirmava isso desde a v1.103.0
         # e o codigo ordenava alfabeticamente).
@@ -10493,8 +10556,23 @@ def _self_test_status_semantics(scenario):
                          "sdd/tasks/task-sec-tgt.md", "#regra-de-preco")
         if ex and ex.get("stale_reason") == "semantic_drift":
             return False, ("(x) sem linha de base NAO se pode afirmar que a "
-                           "secao mudou — degradacao tem de ser "
-                           f"content_changed: {ex}")
+                           "secao mudou — degradacao nao pode ser "
+                           f"semantic_drift: {ex}")
+        # v1.111.0 — a assercao POSITIVA, que ate aqui nao existia.
+        #
+        # Ate a v1.110.0 este bloco so verificava "nao e semantic_drift",
+        # enquanto a frase do sumario prometia "degrada para content_changed".
+        # A promessa era mais forte que o teste: trocar o valor carimbado por
+        # QUALQUER outro passava em silencio. Um teste que verifica menos do
+        # que a sua propria descricao diz e uma cobertura que se auto-relata.
+        if not ex or ex.get("stale_reason") != "no_baseline":
+            return False, ("(x) sem linha de base tem de carimbar "
+                           "`no_baseline` — a causa precisa ter nome proprio, "
+                           "ou `content_changed` AFIRMA uma mudanca que "
+                           f"ninguem observou: {ex}")
+        if ex.get("status") != "stale":
+            return False, ("(x) `no_baseline` NAO pode curar o edge — a ancora "
+                           f"segue merecendo releitura: {ex}")
 
         # --- (x-bis) `.db` em schema 1.7 e lido sem envenenar o SELECT ---
         mini = os.path.join(tmp, "mini-1.7.db")
@@ -11146,8 +11224,10 @@ def _self_test():
             "(v) mudanca FORA da secao ancorada e content_changed, e a rodada "
             "no-op MANTEM o stale (carry-forward da linha de base); "
             "(w) mudanca NA secao ancorada e semantic_drift; "
-            "(x) sem linha de base degrada para content_changed, nunca "
-            "semantic_drift, e um `.db` 1.7 e lido sem envenenar o SELECT "
+            "(x) sem linha de base carimba `no_baseline` — a causa ganha nome "
+            "proprio em vez de AFIRMAR uma mudanca que ninguem observou, o "
+            "edge segue `stale`, e nunca vira semantic_drift; e um `.db` 1.7 "
+            "e lido sem envenenar o SELECT "
             "principal (schema_version sobrevive — e o gatilho do upgrade); "
             "(y) slug colidido: a fatia cobre TODAS as ocorrencias; "
             "(z) alvo existente-mas-nao-indexado vira exists_unindexed (o "

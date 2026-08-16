@@ -79,6 +79,22 @@ reviews:
                                       #     measured_claim_without_instrument (v1.75.0), skip_counted_as_pass (v1.75.0),
                                       #     dod_attestation_missing (v1.75.0), dod_item_unverifiable (v1.75.0),
                                       #     red_never_seen_failing (v1.75.0),
+                                      #     --- v1.111.0 (canon: _core/VERIFICATION_CONTRACT.md) ---
+                                      #     gate_without_exit_contract (high) — portao sem `predicate`
+                                      #       escrito, ou com `piped: true` sem `set -o pipefail`.
+                                      #       O portao amarra o check pelo NOME e PRESUME o contrato.
+                                      #       Cobre tambem o fallback proibido `<cmd> || echo '<literal>'`:
+                                      #       nao existe caso legitimo em que o fallback de ERRO emita a
+                                      #       palavra de APROVACAO.
+                                      #     sweep_zero_without_crosscheck (high) — varredura que devolve
+                                      #       0 (ou EXCEDE o esperado) sem `universe_source`/`universe_size`
+                                      #       de fonte INDEPENDENTE. Contar os itens de um diretorio e
+                                      #       declarar cobertura sobre eles e contar o proprio conjunto.
+                                      #       Medido: 120 varreduras no plugin, ZERO com total declarado.
+                                      #     test_mapping_dangling (medium) — nas DUAS direcoes: teste
+                                      #       declarado que nao existe, E teste que cobre criterio sem
+                                      #       estar declarado (cobertura invisivel: existe, protege, e
+                                      #       some de todo inventario).
                                       #     wireframe_fidelity_gap (v1.70.0+), brand_token_fidelity_gap (v1.70.0+),
                                       #     application_scope_drift, branch_application_scope_drift (v1.65.1 — code toca aplicacao fora de applications_in_scope / branch-manifest.intent)
                                       #     --- v1.92.0 ---

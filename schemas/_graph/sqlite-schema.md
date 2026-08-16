@@ -2,7 +2,7 @@
 
 **Tipo:** Schema do índice derivado materializado (substrato do grafo do Brain)
 **Introduzido em:** v1.34.0
-**Schema version do grafo:** `1.10` (v1.90.0+ — **Canonizacao de Mao Dupla**: `maintained_by` no roster, `partial_canonization`, `.coreignore`. Historico: `1.9` em v1.89.0+ — **Piso de Conteudo**: `edge_empirical_meta.drift_floored_by_content`, e a severidade de drift deixa de ser aritmetica pura de versao. Historico: `1.8` em v1.84.0+ — **Semantica de Status**: `edges.target_content_sha` (linha de base do conteudo relevante, `.db`-only), `edges.target_class`, CHECK proprio em `stale_reason`, e o split `content_changed` x `semantic_drift` — `touch` deixa de ser drift. Historico: `1.7` em v1.77.0 — `target_section` na identidade da aresta + `finding_returned_to` no CHECK + caminho de upgrade de schema; `1.6` em v1.71.0 — Graph Integrity 360: track path-derivada, sufixo `@{branch_slug}` no node_id de branch, `canonical_divergences_index` emitido, extras do namespace `core:` projetados. Alinhado com `schemas/_graph/graph-snapshot-schema.md#schema-versioning-v130` e com `SCHEMA_VERSION` em `hooks/brain_rebuild.py`. Historico: `1.5` em v1.69.0 — canonização track-aware; `1.4` em v1.67.0 — split de `broken_cause`; `1.3` em v1.34.0 — migração para SQLite)
+**Schema version do grafo:** `1.13` (v1.111.0+ — **Causa Com Nome**: `no_baseline` no CHECK de `stale_reason`; sem linha de base o motor deixa de AFIRMAR `content_changed`, e `content_touched` deixa de marcar como movido todo tema recem-canonizado. Historico: `1.12` em v1.98.0 (`finding_closed_by`); `1.11` em v1.95.0 (`target_is_directory` em `broken_cause`); `1.10` (v1.90.0+ — **Canonizacao de Mao Dupla**: `maintained_by` no roster, `partial_canonization`, `.coreignore`. Historico: `1.9` em v1.89.0+ — **Piso de Conteudo**: `edge_empirical_meta.drift_floored_by_content`, e a severidade de drift deixa de ser aritmetica pura de versao. Historico: `1.8` em v1.84.0+ — **Semantica de Status**: `edges.target_content_sha` (linha de base do conteudo relevante, `.db`-only), `edges.target_class`, CHECK proprio em `stale_reason`, e o split `content_changed` x `semantic_drift` — `touch` deixa de ser drift. Historico: `1.7` em v1.77.0 — `target_section` na identidade da aresta + `finding_returned_to` no CHECK + caminho de upgrade de schema; `1.6` em v1.71.0 — Graph Integrity 360: track path-derivada, sufixo `@{branch_slug}` no node_id de branch, `canonical_divergences_index` emitido, extras do namespace `core:` projetados. Alinhado com `schemas/_graph/graph-snapshot-schema.md#schema-versioning-v130` e com `SCHEMA_VERSION` em `hooks/brain_rebuild.py`. Historico: `1.5` em v1.69.0 — canonização track-aware; `1.4` em v1.67.0 — split de `broken_cause`; `1.3` em v1.34.0 — migração para SQLite)
 **Gerado por:** `brain-map` (agente, modo `rebuild`)
 **Localização:** `{project-slug}-brain/_graph/brain.db` (um `.db` por projeto, versionado no repo do projeto)
 **Referências canônicas:** `schemas/_graph/edge-schema.md` (campos por edge), `schemas/_graph/graph-snapshot-schema.md` (índices + header), `_core/ANCHOR_RESOLUTION_PROTOCOL.md` (resolução de path, status, hash determinista)
@@ -126,7 +126,7 @@ CREATE TABLE edges (
   created_at TEXT NOT NULL,      -- preservado entre runs (idempotência)
   last_verified_at TEXT NOT NULL,
   status TEXT NOT NULL,          -- valid | broken | stale
-  stale_reason TEXT,             -- v1.84.0: null | 'content_changed' | 'semantic_drift' | 'phase2_reprocessing'
+  stale_reason TEXT,             -- v1.111.0: null | 'content_changed' | 'semantic_drift' | 'phase2_reprocessing' | 'no_baseline'
                                  -- (CHECK proprio desde v1.84.0 — ate a 1.7 so `broken_cause` tinha um, e a
                                  -- assimetria deixava qualquer string entrar aqui)
   broken_cause TEXT,             -- null | 'artifact_not_found' | 'section_not_found' (v1.67.0+; set na ingestão quando broken)
@@ -155,7 +155,7 @@ CREATE TABLE edges (
   )),
   CHECK (status IN ('valid','broken','stale')),
   CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found')),
-  CHECK (stale_reason IS NULL OR stale_reason IN ('content_changed','semantic_drift','phase2_reprocessing')),
+  CHECK (stale_reason IS NULL OR stale_reason IN ('content_changed','semantic_drift','phase2_reprocessing','no_baseline')),
   CHECK (target_class IS NULL OR target_class IN ('exists_unindexed','external','unverifiable'))
 );
 CREATE INDEX idx_edges_from ON edges(from_path);
@@ -257,7 +257,7 @@ CREATE TABLE transitions (
   previous_status TEXT,
   previous_run_id TEXT,
   cause TEXT,                    -- section_not_found|artifact_not_found (broken)
-                                 -- content_changed|semantic_drift|phase2_reprocessing (stale, v1.84.0)
+                                 -- content_changed|semantic_drift|phase2_reprocessing|no_baseline (stale, v1.111.0)
   detected_at TEXT NOT NULL,
   PRIMARY KEY (run_id, edge_id, kind)
 );
@@ -336,13 +336,14 @@ O status depende do **mtime do filesystem** (não é derivável só do relaciona
 - **`broken`** — `to_path` não existe em `files` (artefato ausente) OU `target_section` não encontrada no `to_path` (a checagem de seção é feita na ingestão, gravando o resultado).
 - **`stale`** — `to_path` existe + seção existe, `files.mtime(to) > files.mtime(from)` **E o conteúdo relevante mudou** (v1.84.0). O mtime deixa de ser suficiente: ele é a *condição de entrada* na decisão, não o veredito.
   - **`stale_reason='semantic_drift'`** — a **fatia da seção ancorada** mudou. É o caso que exige reler o trecho antes de seguir.
-  - **`stale_reason='content_changed'`** — o arquivo mudou **fora** da seção ancorada, ou não há seção, ou não há linha de base para comparar.
+  - **`stale_reason='content_changed'`** — o arquivo mudou **fora** da seção ancorada, ou não há seção.
+  - **`stale_reason='no_baseline'`** (v1.111.0+) — **não há linha de base com que comparar.** Estado próprio, e não um sub-caso de `content_changed`: o edge acabou de existir, e dizer *"o conteúdo mudou"* é afirmar algo que ninguém observou. O status continua `stale` (a âncora merece releitura); o que muda é a **causa declarada**, que é o que o leitor usa para priorizar. **Nunca conta como `content_touched`.**
   - **`stale_reason='phase2_reprocessing'`** (§4.1, benigno): quando o `to` é uma das **15** lentes Phase-2-elegíveis. Tem precedência sobre as duas causas acima, mas **não sobre o touch** — até a 1.7, até um `touch` numa lente elegível virava `phase2_reprocessing`.
 - **`valid`** — `to_path` existe + seção existe + (`mtime(to) <= mtime(from)` **OU** o conteúdo relevante está intacto: **`touch` não é drift**).
 
 > **A linha de base é por EDGE, não por arquivo (v1.84.0).** `edges.target_content_sha` é gravado quando o edge computa `valid` e **carregado adiante** enquanto ele está stale/broken. A alternativa óbvia — comparar contra `files.sha256` da rodada anterior — **não funciona**: aquela tabela é reescrita a cada rebuild independentemente do status do edge, então o stale se curaria sozinho na rodada seguinte, sem que ninguém tivesse lido nada.
 >
-> **Sem linha de base, a degradação é `content_changed` — nunca `semantic_drift`.** Afirmar que a seção mudou exige ter visto a seção antes. É o caso da primeira rodada após o upgrade 1.7→1.8 (o `.db` é recriado).
+> **Sem linha de base, a causa é `no_baseline` — nunca `semantic_drift`, e (desde a v1.111.0) nunca `content_changed`.** Afirmar que a seção mudou exige tê-la visto antes; afirmar que o *arquivo* mudou exige a mesma coisa. É o caso da primeira rodada após qualquer recriação do `.db`, e é o caso de **todo edge recém-criado** — inclusive o `empirical_anchor_reverse` que o `/canonize` acabou de materializar. Tratá-lo como `content_changed` fazia **todo tema recém-canonizado** aparecer como movido, que são exatamente os temas que menos precisam de releitura.
 
 `consults_canonical` NÃO computa `stale` por mtime (o `_core/` do plugin evolui por SemVer) — e passa a carregar **`target_class='external'`** (v1.84.0), tornando a exclusão visível. Até a 1.7 este schema prometia `broken` se removido e o engine devolvia `valid` **incondicionalmente**, sem sequer usar o `plugin_root` que já recebia; a classe registra o que de fato acontece.
 

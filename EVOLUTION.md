@@ -8,6 +8,16 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.111.0] - 2026-08-16
+
+**Schema do grafo 1.12 -> 1.13 — `no_baseline` no CHECK de `stale_reason`.** Zero agente/skill/schema/template novo. O delta canonico e `hooks/brain_rebuild.py` — provider-agnostico, materializado identicamente nos quatro providers.
+
+**Esta e a primeira entrada escrita porque um detector a cobrou, e nao porque alguem se lembrou.** O `evolution_ledger_gap` (v1.110.0) compara o `SCHEMA_VERSION` corrente com o de `HEAD~1` e exige a entrada quando os dois diferem. Nas duas ocasioes anteriores em que C9 se aplicava — v1.95.0 e v1.98.0 — nao havia verificador, e as duas foram esquecidas: **0 de 2**. Com verificador: **1 de 1**.
+
+O valor novo separa duas coisas que chegavam com o mesmo rotulo: um edge cujo alvo **mudou** e um edge que **nunca teve com que comparar**. O segundo caso nao e raro nem excepcional — e o estado de **todo edge recem-criado**, inclusive o `empirical_anchor_reverse` que o `/canonize` acaba de materializar. Carimba-lo `content_changed` fazia todo tema recem-canonizado aparecer como movido, e a projecao `content_touched` propagava a afirmacao adiante.
+
+Do ponto de vista de conformidade multi-provider, o caminho de upgrade criado na v1.77.0 atende o caso sem intervencao em nenhum provider: `prev_schema < SCHEMA_VERSION` recria o banco, e recriar e seguro **por doutrina**, ja que o grafo e 100% derivado dos `.md`. **E15 (reprojecao) nao executado nesta rodada.**
+
 ## [1.98.0] - 2026-08-16
 
 > **Entrada retroativa, registrada na v1.110.0.** O bump aconteceu na v1.98.0 e o ledger nao o recebeu. A lacuna e o assunto — ver a nota ao fim da entrada da v1.95.0 abaixo, que vale para as duas.

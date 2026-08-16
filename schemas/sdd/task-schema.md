@@ -251,8 +251,33 @@ dod_evidence:                     # LEITOR: impl-orchestrator (bloqueia `done`),
     predicate: string | null      # a condicao DECIDIVEL sobre a saida ("exit 0", "0 ocorrencias", "arquivo existe")
                                   #   Escrever o predicate REVELA comando indecidivel: se nao existe predicate
                                   #   que torne o comando decidivel, o comando nao serve como verificacao.
-    exit_code: integer | null
+    exit_code: integer | null     # OBRIGATORIO (nao-null) quando attestation_kind: command_result — v1.111.0+
     output_tail: string | null    # as ultimas linhas da saida (evidencia, nao resumo)
+                                  #   OBRIGATORIO (nao-null) quando attestation_kind: command_result — v1.111.0+
+    # v1.111.0 — os dois campos deixam de ser opcionais sob `command_result`, e
+    # o `predicate` passa a ter de CITAR A SAIDA, nunca so o codigo de retorno.
+    #
+    # Medido: **0 de 100** itens preencheram os dois, e **um item fechou com um
+    # comando que saiu 2**. O exit code sozinho nao distingue "a suite passou"
+    # de "a suite nao rodou e o runner saiu limpo" — as duas sao `0` em
+    # ferramentas comuns quando nenhum teste e selecionado. `output_tail` nao e
+    # log: e a evidencia de que o comando produziu o que o predicate afirma.
+    #
+    # PROIBIDO SINTATICAMENTE (`_core/VERIFICATION_CONTRACT.md` §3):
+    #     <cmd> || echo '<literal-que-o-predicate-procura>'
+    # Nao existe caso legitimo em que o fallback de ERRO emita a palavra de
+    # APROVACAO. Quando a intencao e nao derrubar o pipeline, o certo e
+    # `<cmd> || true` com o predicate lendo `output_tail`.
+    #
+    # `piped: true` exige `set -o pipefail` no comando: num pipe sem ele o
+    # status e o do ULTIMO comando, e `falha | tee log` sai **0**. Medido:
+    # `pipefail` tinha **zero ocorrencias no plugin inteiro** ate a v1.111.0.
+    piped: boolean                # default false; true exige `set -o pipefail` no instrument
+    # v1.111.0 — a competencia do INSTRUMENTO, declarada onde custa menos.
+    # Um instrumento que prova a coisa errada e verde e mudo. Varredura sobre
+    # codigo-fonte com `source_text` sai como `candidate`, nunca `finding`
+    # (3 falsos positivos medidos por prosa em comentario).
+    proof_kind: dependency_edge | source_text | runtime_surface | substrate | null
     ran_at: string | null
     attestation_kind: mechanical_existence | command_result | human_ack | differential
     # v1.105.0+ — `differential`: os tres primeiros sao **tiro unico sobre

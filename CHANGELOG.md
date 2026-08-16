@@ -4,6 +4,39 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.111.0] - 2026-08-16
+
+**Contrato de Verificacao — e a causa que nao tinha nome. Schema do grafo 1.12 -> 1.13.**
+
+Duas metades. A primeira fecha a pendencia declarada na v1.110.0; a segunda escreve a doutrina que faltava sobre a **forma da afirmacao verificada** — os cinco mecanismos que ja existiam tratam todos do INSTRUMENTO, e nenhum tratava do que o instrumento produz.
+
+### Fixed
+
+- **`content_touched` marcava como movido TODO tema recem-canonizado, por construcao.** `/canonize` grava o apontamento no briefing e cria o `empirical_anchor_reverse` do tema; no primeiro rebuild esse edge nao tem linha de base, e o motor carimbava `content_changed` — que **AFIRMA que o conteudo mudou**, quando ninguem viu o estado anterior para poder afirma-lo. O campo que existe para responder *"o que de fato se moveu?"* respondia "tudo o que acabou de nascer", e o `--restamp` devolvia o custo de releitura **exatamente aos temas que menos precisavam dele**.
+  - **`no_baseline` entra no CHECK de `stale_reason`** (schema do grafo **1.12 -> 1.13**). O status continua `stale` — a ancora merece releitura. O que muda e a **causa declarada**, que e o que o leitor usa para priorizar.
+  - **Por que nao na projecao:** `content_touched` tem de ser funcao pura de estado CARIMBADO (v1.103.0), ou o golden deixa de ser comparavel entre rodadas. *"Este edge e novo nesta rodada" e estado da RODADA, nao do edge* — na primeira todos sao novos e na segunda nenhum e. O unico lugar onde a distincao sobrevive a duas rodadas e o carimbo.
+- **O self-test (x) verificava MENOS do que a propria descricao prometia.** A frase do sumario dizia *"degrada para content_changed"*; a assercao so checava *"nao e semantic_drift"*. Trocar o valor carimbado por qualquer outro passava em silencio — **um teste que verifica menos do que diz e uma cobertura que se auto-relata**. Agora a assercao e positiva, e o mutante que reverte o carimbo morre.
+  - O segundo mutante (`no_baseline` contando como `content_touched`) **sobreviveu na primeira tentativa**: trocar o carimbo tinha teste, e o EFEITO dele na projecao nao tinha. Coberto no grupo **(at)**.
+
+### Added
+
+- **`_core/VERIFICATION_CONTRACT.md` (NOVO)** — cita `EMPTY_EXTRACTION_INVARIANT`, `DETECTOR_COMPARISON_INVARIANT`, `absence_guard`, `capability_probe`/`not_runnable_reason` e o controle positivo, e acrescenta os nove itens que nenhum deles cobre:
+  1. **`predicate` obrigatorio** em todo portao + **`piped`** (exige `set -o pipefail`) — `gate_without_exit_contract` (`high`). Medido: **`pipefail` tinha ZERO ocorrencias no plugin inteiro**, e portoes com pipe existem: num pipe sem ele o status e o do ULTIMO comando, e `falha | tee log` sai **0**.
+  2. **`exit_code` e `output_tail` OBRIGATORIOS** sob `attestation_kind: command_result`, com o predicado **citando a saida**. Medido: **0 de 100** itens os preencheram, e **um item fechou com um comando que saiu 2**. *O exit code sozinho nao distingue "a suite passou" de "a suite nao rodou e o runner saiu limpo".*
+  3. **Proibicao sintatica de `<cmd> || echo '<literal-do-predicate>'`** — nao existe caso legitimo em que o fallback de ERRO emita a palavra de APROVACAO.
+  4. **`command_exists_checked_against`** — o comando confrontado com `package.json#scripts` / `ci/**` / `Makefile` / `PATH` **antes de gravar**. Teria apanhado os **23 itens** na origem.
+  5. **`universe_source` / `universe_size`** — `sweep_zero_without_crosscheck` (`high`). *Contar as specs de um diretorio e declarar cobertura sobre elas e contar o proprio conjunto.*
+  6. **Sem limite superior tambem e falha** — o invariante cobria o vazio e nao o excesso, e **o excesso parece cobertura**: ninguem audita um numero que subiu.
+  7. **`proof_kind`** (`dependency_edge`/`source_text`/`runtime_surface`/`substrate`), declarado no `/plan`, onde trocar de instrumento custa uma linha em vez de uma fatia.
+  8. **Varredura sobre codigo le a AST** — 3 falsos positivos medidos por prosa em comentario; sem parser, o resultado sai `candidate`, nunca `finding`.
+  9. **`test_mapping_dangling` nas DUAS direcoes** — a que faltava e **cobertura invisivel**: o teste existe, protege, e some de todo inventario.
+- **A doutrina anexa: *a medicao encontra o que o teste nao encontra*.** Nas tri­ades SPEC/IMPL/QA da mesma fatia, **as quatro verificacoes estaticas passaram** e so decodificar o artefato gravado falhou. Nenhuma das quatro estava errada; nenhuma olhava para o byte que saiu. Regra pratica: **toda fatia que produz artefato serializado declara ao menos uma verificacao que o LE DE VOLTA** — verificar o escritor nao verifica o formato.
+- **Os seis consumidores das 120 varreduras passam a citar o contrato** e a declarar total esperado: `/qa` (5), `/readiness` (9), `impl-reviewer` (17), `gap-radar` (31), `spec-reviewer` (33), `wave-reviewer` (25). Medido antes: o `EMPTY_EXTRACTION_INVARIANT` era citado em **34 arquivos** e em **nenhum destes seis** — *o invariante alcancava todo mundo menos quem mais varre*.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 128 migracoes.
+
 ## [1.110.0] - 2026-08-16
 
 **Reparos — seis defeitos vivos, e cinco deles nasceram de uma correcao anterior que parou no penultimo passo.**

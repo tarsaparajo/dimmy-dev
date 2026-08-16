@@ -39,7 +39,7 @@ Edges materializadas eliminam navegacao artefato-por-artefato em runtime: agente
   last_verified_at: "{ISO-8601}"    # ultimo brain-map run que confirmou o edge
   status: valid | broken | stale    # estado computado pelo brain-map (regras abaixo)
   broken_cause: artifact_not_found | section_not_found | target_is_directory | null  # v1.67.0+ (target_is_directory: v1.95.0+) — sub-causa preenchida apenas quando status==broken (null caso contrario); ASCII. Ver "Regras de Status"
-  stale_reason: content_changed | semantic_drift | phase2_reprocessing | null
+  stale_reason: content_changed | semantic_drift | phase2_reprocessing | no_baseline | null
                                     # v1.84.0 — sub-causa preenchida apenas quando status==stale. Ate a 1.7 o campo
                                     # existia no `.db` com um unico valor possivel (`phase2_reprocessing`), NAO era
                                     # projetado e NAO estava declarado neste schema. Agora e projetado no edges.yaml

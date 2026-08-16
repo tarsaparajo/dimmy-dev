@@ -36,6 +36,25 @@ deployment_gate_policy:            # null quando o projeto nao tem superficie de
       threshold_value: string | null  # valor concreto resolvido (preenchido na materializacao pelo impl-devops)
       check_binding: string        # como vira required-check no CD (ex: "required status check: sonarcloud/quality-gate";
                                    # "job deploy-gate step eval: eval-report.verdict==passed"; "can-i-deploy --pacticipant")
+      # v1.111.0 — o PREDICADO DE SAIDA, obrigatorio (`_core/VERIFICATION_CONTRACT.md` §1).
+      #
+      # `check_binding` amarra o check pelo NOME e **presume** o contrato dele.
+      # Ate a v1.110.0 este schema declarava `blocking: hard|advisory` sem
+      # nenhuma condicao escrita sob a qual a saida conta como aprovacao: o
+      # portao sabia QUEM chamar e nao sabia O QUE conta como passar.
+      predicate: string            # a condicao DECIDIVEL sobre a saida, citando a SAIDA
+                                   #   e nao so o exit code. Ex: "exit_code == 0 E a
+                                   #   saida contem 'contracts: 0 failing'"
+      piped: boolean               # default false. `true` EXIGE `set -o pipefail` no comando:
+                                   #   num pipe sem ele o status e o do ULTIMO comando, e
+                                   #   `falha | tee log` sai **0**. Medido: `pipefail` tinha
+                                   #   **zero ocorrencias no plugin inteiro** ate a v1.111.0.
+      command_exists_checked_against: string | null
+                                   # v1.111.0 — a fonte independente que DECLARA o comando
+                                   #   (`package.json#scripts`, `ci/**`, `Makefile`, `PATH`),
+                                   #   conferida ANTES de gravar. Medido: **23 itens**
+                                   #   declaravam comandos inexistentes — cada um teria sido
+                                   #   apanhado na origem por uma leitura.
       env_scope: [staging, prod]   # onde este gate especifico enforça
       advisory_rationale: string | null  # obrigatorio quando blocking: advisory (por que nao e hard)
   materialization:                 # preenchido pelo impl-devops
