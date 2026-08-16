@@ -130,6 +130,20 @@ findings:
     category: coverage_gaps | internal_incoherences | canonical_divergences | modeling_drift | branch_intent_drift | ubiquitous_language_drift | partial_substrate_read | application_scope_drift | partition_violation | substrate_staleness | dod_completeness_gap | design_canonical_divergence | transversal_binding_gap | unowned_compliance_obligation | content_profile_gap | empirical_binding_gap | cohesive_set_drift | cross_application_anchor_mismatch | additive_remediation_suspect | finding_unabsorbed | acceptance_criterion_is_transcribed_number
     severity: critical | high | medium | low | info
     blocking: boolean                        # default true se severity=critical
+    # v1.114.0+ — o DESFECHO do achado, que nao tinha campo.
+    #
+    # Medido: **5 achados, 3 corrigidos na spec ANTES do `/plan`** — que e o
+    # desfecho mais desejavel possivel — e **nenhum campo dizia que eles
+    # deixaram de existir**. O relatorio e append-log; sem `status`, os tres
+    # continuam sendo lidos como abertos por toda leitura posterior.
+    #
+    # Agrava: o `/readiness launch` (dimensao 7) le *"sem `critical` ABERTO"*.
+    # **Sem `status`, "aberto" nao e computavel** — o portao decide sobre uma
+    # propriedade que nenhum campo carrega, e a leitura conservadora (tudo
+    # aberto) bloqueia entregas por achados ja resolvidos.
+    status: open | corrected_in_spec | accepted_risk | superseded
+    status_evidence: string | null           # obrigatorio quando status != open —
+                                             #   a ancora da correcao ou o racional do aceite
     summary: string                          # uma frase
     detail: string                           # explicacao
     affected_elements:                       # elementos da spec afetados

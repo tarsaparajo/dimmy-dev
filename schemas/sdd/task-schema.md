@@ -152,7 +152,21 @@ validation_evidence:              # null ate a task ser executada
   skipped: integer | null
   skipped_detail: string | null   # QUAIS foram pulados e por que (lista vazia != null)
   # v1.80.0+ — de QUEM e a falha, e contra QUE linha de base ela foi julgada.
-  failure_classification: environment | code_violation | pre_existing | null
+  failure_classification: environment | code_violation | pre_existing | harness | null
+  # v1.114.0+ — `harness`: o defeito esta no APARATO de verificacao, nao no
+  # produto nem no ambiente. A classe existia na task desde a v1.80.0 sem o
+  # valor que a fecha: um teste com assercao errada, um mock desatualizado, um
+  # runner que reordena mal. Sem ela, o defeito do aparato e imputado ao codigo
+  # (`code_violation`, e o retry queima tentativas contra um produto correto)
+  # ou ao ambiente (`environment`, e a investigacao vai para a maquina errada).
+  harness_defects:
+    - what: string              # o que no aparato esta errado
+      affects: [string]         # os testes/criterios cujo resultado ele contamina
+      product_verdict_unknown: boolean
+                                # true quando, corrigido o aparato, o produto ainda
+                                #   NAO foi avaliado. E o campo que impede o desfecho
+                                #   pior: consertar o teste, ver verde, e concluir que
+                                #   o produto estava certo o tempo todo.
                                   # `environment`: ferramenta ausente/incompativel. **Exit 127 NUNCA e
                                   #   violacao de codigo** — sem esta classe, falta de setup se disfarca
                                   #   de impossibilidade e vira "nao pude verificar".
@@ -236,6 +250,18 @@ measured_claims:                  # LEITOR: impl-orchestrator (fecho), impl-revi
   # tasks da mesma fatia. O executor RE-EXECUTA o instrumento no fechamento;
   # nunca copia numero de run anterior.
   - claim: string                 # a afirmacao ("cobertura de 90%", "41 relacoes")
+    # v1.114.0+ — SOBRE O QUE o numero foi medido.
+    #
+    # `real`: dado/servico de producao ou equivalente.
+    # `double`: dublê (mock, stub, fake, sandbox do fornecedor).
+    # `synthetic`: dado gerado para a medicao.
+    #
+    # Sem o campo, os tres viajam com a mesma autoridade — e o numero medido
+    # sobre dublê e o mais perigoso dos tres, porque ele e ESTAVEL: repete-se
+    # identico em toda execucao, o que se parece exatamente com confiabilidade.
+    # Uma latencia medida contra mock nao e uma latencia otimista: **e uma
+    # medida de outra coisa**, e nenhuma margem de seguranca a corrige.
+    substrate: real | double | synthetic
     instrument: string            # o comando literal que produz o numero
     value: string                 # o valor medido, como o instrumento o imprimiu
     unit: string                  # a unidade (arquivos? testes? relacoes? %?) — colunas de unidades diferentes na mesma tabela sao o achado
@@ -438,6 +464,17 @@ precommitment:                    # LEITOR: impl-executor (passo 5.0), impl-revi
   invalidated_by: string | null   # obrigatorio quando `phase_state` — o que
                                   #   torna esta proposicao legitimamente falsa
                                   #   (tipicamente: a task que a cura)
+                                  # v1.114.0+ — OBRIGATORIO tambem quando
+                                  #   `product_property`. A restricao a
+                                  #   `phase_state` presumia que uma propriedade
+                                  #   de produto nao pode ser derrubada — e ela
+                                  #   pode, por MEDICAO. Ate aqui, um
+                                  #   `product_property` falsificado por medicao
+                                  #   **nao tinha onde ser registrado**: o campo
+                                  #   existia e nao se aplicava, entao a
+                                  #   falsificacao ficava em prosa ou se perdia.
+                                  #   Para `product_property`, o valor descreve a
+                                  #   OBSERVACAO que a derruba, nao a task.
   # Finding: `gate_asserts_phase_state_without_invalidation` (`medium`) — gate
   # com `proposition_kind: phase_state` e `invalidated_by: null`. Sem o segundo
   # campo, o primeiro so documenta a fragilidade em vez de resolve-la.

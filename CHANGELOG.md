@@ -4,6 +4,36 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.114.0] - 2026-08-16
+
+**O Terceiro Estado — 15 pontas onde o binario obriga quem executa a escolher uma caixa que nao serve.**
+
+E a caixa escolhida na pratica e sempre a mesma: **`passa`, porque e a unica que nao pede explicacao.**
+
+### Fixed
+
+- **A soma do `qa-report` nao fechava.** `total/passed/failed/blocked/skipped` nao tem lugar para o caso **executado cujo resultado nao decide**: nao e `passed` (nao passou), nao e `failed` (nao reprovou), nao e `blocked` (rodou) e nao e `skipped` (nao foi pulado). Ele era distribuido a mao entre as quatro caixas erradas. **`inconclusive` + `inconclusive_reason[]`**, com o invariante escrito: `total == passed + failed + blocked + skipped + inconclusive`. *Sem razao obrigatoria, `inconclusive` viraria o novo `passed` — o balde onde se poe o que nao se quer explicar.*
+- **`eval-report` tinha 4 valores de veredito enquanto o `qa-report` tinha 6, no mesmo plugin.** Entram **`inconclusive`** e **`not_runnable`**, e os dois que faltavam sao justamente os que separam *"o sistema esta ruim"* de *"eu nao consegui medir"*. **Um eval `not_runnable` reportado como `failed` produz investigacao de qualidade sobre um componente que nunca foi avaliado.**
+- **`dod_item_status` vivia so no revisor** (v1.104.0), com **0 ocorrencias** na task e na slice-spec — os dois artefatos onde o item nasce e fecha. Propagado com `status`/`closed_at`/`evidence_ref`/`waived_rationale`. Agrava: o `/readiness launch` dim. 7 le *"sem `critical` ABERTO"* — **sem `status`, "aberto" nao e computavel**, e o portao decidia sobre uma propriedade que nenhum campo carregava.
+- **`spec-review` nao tinha campo para o melhor desfecho possivel.** Medido: **5 achados, 3 corrigidos na spec ANTES do `/plan`** — e **nada dizia que deixaram de existir**. O relatorio e append-log: os tres seguiam sendo lidos como abertos por toda leitura posterior. Entra `status: open | corrected_in_spec | accepted_risk | superseded` + `status_evidence`.
+- **A doutrina exige TRES saidas para um achado — absorver, recusar com racional, manter aberto declarando por que — e o schema tinha campo para duas.** A terceira caia no default. Medido: **o unico `recusado` do inventario conta como aberto** desde que foi escrito. Entra `open_rationale` + `refusal_without_rationale` (`medium`): *um achado aberto por DECISAO e um aberto por OMISSAO pedem acoes opostas e eram indistinguiveis no artefato.*
+
+### Added
+
+- **`not_runnable` + `verification_requires[]` no ADR local.** O segundo tinha **0 ocorrencias no plugin** e projetos ja o preenchiam por conta propria — *um campo que o substrato inventa e o sinal mais forte de que ele faltava*. `not_runnable` nao e `inconclusive`: aqui **nao rodou**, e tratar os dois como um so faz a decisao parecer conferida.
+- **`failure_classification: harness`** + `harness_defects[]` com **`product_verdict_unknown`** — o defeito do APARATO era imputado ao codigo (e o retry queimava tentativas contra um produto correto) ou ao ambiente (e a investigacao ia para a maquina errada). O campo novo impede o desfecho pior: *consertar o teste, ver verde, e concluir que o produto estava certo o tempo todo.*
+- **`external_dependency` / `inconclusive_when` / `never_green_when`** nos criterios de aceite. O terceiro revela o criterio **redigido para um estado do sistema que nao existe mais** — vermelho para sempre, sem que nada diga por que.
+- **`measured_claims[].substrate`** (`real`/`double`/`synthetic`). *O numero medido sobre dublê e o mais perigoso dos tres porque e ESTAVEL: repete-se identico em toda execucao, o que se parece exatamente com confiabilidade.* **Uma latencia medida contra mock nao e uma latencia otimista — e uma medida de outra coisa, e nenhuma margem de seguranca a corrige.**
+- **`brain_staleness[].severity: low`** = **conferido e sem divergencia**. Ate aqui um numero reconferido e correto **nao aparecia** — e a ausencia da linha e indistinguivel de *"ninguem conferiu"*, entao a proxima rodada refazia o trabalho inteiro.
+- **`slos[].deferred` + `deferred_until` + `deferred_owner`** — um SLO adiado sem destino **nao esta coberto nem descoberto**, e nenhuma varredura o encontra em nenhum dos dois lados.
+- **`deferred_dod[]`** + `launch_deferred_dod_open` (`high`) — itens que vencem **depois** do QA nao estavam abertos nem fechados: estavam **fora de toda lista**.
+- **`invalidated_by` estendido a `product_property`** — a restricao a `phase_state` presumia que propriedade de produto nao pode ser derrubada, e ela pode: **por medicao**. Ate aqui, um `product_property` falsificado **nao tinha onde ser registrado**.
+- **`eval_design[]` promovido a campo**, com `known_blind_spot`. O executor **inventou o bloco** porque precisava dele — *inventar e o sinal, nao o defeito*.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 131 migracoes.
+
 ## [1.113.0] - 2026-08-16
 
 **O Teste Que Nao Podia Reprovar — o verde sem vermelho possivel.**

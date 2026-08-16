@@ -69,6 +69,22 @@ findings_returned:
     refusal_rationale: string | null   # OBRIGATORIO quando `recusado` — sem ele o
                                 #   motor NORMALIZA para `aberto` (recusa sem
                                 #   racional e omissao com aparencia de decisao)
+    open_rationale: string | null      # v1.114.0+ — OBRIGATORIO quando `aberto` ha
+                                #   mais de um ciclo. `refusal_without_rationale`
+                                #   (`medium`) quando falta.
+                                #
+                                #   A doutrina exige TRES saidas — absorver,
+                                #   recusar com racional, ou manter aberto
+                                #   DECLARANDO por que — e o schema tinha campo
+                                #   para duas. A terceira caia no default, que e
+                                #   `aberto` sem nada: indistinguivel de esquecido.
+                                #
+                                #   Medido: o unico `recusado` do inventario CONTA
+                                #   COMO ABERTO desde que foi escrito, porque a
+                                #   normalizacao acima o rebaixou — e nada registra
+                                #   que a decisao existiu. Um achado aberto por
+                                #   decisao e um aberto por omissao pedem acoes
+                                #   opostas e sao indistinguiveis no artefato.
     emitted_at: string          # ISO-8601                    # edges declaradas explicitamente
 
 # --- Autoria do veredito e historico de passadas (v1.76.0+) ----------------

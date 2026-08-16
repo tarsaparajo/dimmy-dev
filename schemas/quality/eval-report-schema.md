@@ -54,6 +54,37 @@ spec_ref: "slice-spec-{delivery-id}"
 run_pointer: "{slug}-app/evals/runs/{ts}/"   # dado bruto completo no App (summary.json / traces / judge_logs / failures.json)
 
 verdict: passed | failed | aborted_budget | aborted_critical_regression
+       | inconclusive | not_runnable
+
+# v1.114.0+ — o DESENHO da avaliacao, promovido a campo.
+#
+# O executor **inventou este bloco** por conta propria, porque precisava dele:
+# sem o desenho declarado, um `verdict` nao diz sobre o que ele e veredito.
+# **Inventar e o sinal, nao o defeito** — um campo que o substrato cria sozinho
+# e a evidencia mais forte disponivel de que ele faltava no schema.
+eval_design:
+  - dimension: string           # o que esta sendo avaliado
+    method: string              # como (judge, assercao, comparacao com golden, humano)
+    sample_source: string       # de onde vieram os casos
+    sample_size: integer
+    decision_rule: string       # a regra que transforma as saidas em veredito
+    known_blind_spot: string | null
+                                # o que este desenho NAO consegue ver. Sem o campo, a
+                                #   ausencia de achado numa dimensao e lida como
+                                #   ausencia de problema nela.
+# v1.114.0+ — os dois estados que o `qa-report` JA TINHA, no mesmo plugin.
+#
+#   `inconclusive`: a suite rodou e o resultado NAO decide (juiz sem consenso,
+#     amostra insuficiente, variancia acima do limiar declarado).
+#   `not_runnable`: a suite NAO rodou por falta de pre-condicao — chave ausente,
+#     modelo indisponivel, golden nao materializado. Distinto de `aborted_*`,
+#     que sao paradas DECIDIDAS no meio da execucao.
+#
+# A assimetria era o defeito: a mesma pipeline classificava desfecho de teste
+# com seis valores e desfecho de eval com quatro, e os dois que faltavam sao
+# justamente os que separam "o sistema esta ruim" de "eu nao consegui medir".
+# Um eval `not_runnable` reportado como `failed` produz investigacao de
+# qualidade sobre um componente que nunca foi avaliado.
 
 # Reprodutibilidade (v1.58.0+) — o que torna o run repetivel
 reproducibility:

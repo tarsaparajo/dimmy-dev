@@ -45,7 +45,18 @@ verification_last_run:                # null ate a primeira execucao
   ran_at: string | null               # ISO-8601 (helper canonico)
   exit_code: integer | null
   output_tail: string | null          # as ultimas linhas da saida — evidencia, nao resumo
-  verdict: confirmed | refuted | inconclusive | null
+  verdict: confirmed | refuted | inconclusive | not_runnable | null
+  # v1.114.0+ — `not_runnable`: a reexecucao NAO foi possivel (a dependencia
+  # sumiu, o ambiente nao existe mais, o comando exige credencial que o
+  # verificador nao tem). Nao e `inconclusive`, que significa "rodou e nao
+  # decidiu": aqui **nao rodou**, e tratar os dois como um so faz a decisao
+  # parecer conferida.
+  verification_requires: [string]
+  # v1.114.0+ — as pre-condicoes que a reexecucao EXIGE. O campo tinha **0
+  # ocorrencias** no plugin, e projetos ja o preenchiam por conta propria — um
+  # campo que o substrato inventa e o sinal mais forte de que ele faltava.
+  # LEITOR: o `impl-orchestrator` no passo 3.5 (carimbo de `verification_last_run`),
+  # que sem ele nao sabe distinguir "o comando falhou" de "o comando nao podia rodar".
 # LEITOR: `impl-reviewer` pela Rota 3 (roda o comando e compara) e `/qa`.
 #   ADR com `verification_command` e `verification_last_run` vazio ou mais velho
 #   que a mudanca que o ADR governa = finding `local_adr_unverified`.

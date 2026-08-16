@@ -171,6 +171,15 @@ slos:
     target: string                # alvo (ex: "< 200ms", "> 99.9%")
     nfr_ref: string               # ancora para lens-02-requirements
     measurement: string           # como medir
+    # v1.114.0+ — o SLO que nao vai ser medido nesta fatia, com DESTINO.
+    #
+    # Um SLO adiado sem destino desaparece: ele nao esta coberto (nao foi
+    # medido) e nao esta descoberto (esta na spec), entao nenhuma varredura de
+    # cobertura o encontra em nenhum dos dois lados. `slos_deferred_with_destination`
+    # cobra o par — adiar e legitimo; adiar **sem dono e sem gatilho** e perder.
+    deferred: boolean             # default false
+    deferred_until: string | null # o GATILHO que reabre (fatia, marco, condicao), nunca uma data solta
+    deferred_owner: string | null # quem retoma. Sem dono, o gatilho dispara para ninguem.
 ```
 
 ### 6. Nao-Objetivos
@@ -194,6 +203,17 @@ definition_of_done:
     qa_verifiable: true | false # o `/qa` consegue decidi-lo?
       # `false` NAO e desculpa: e roteamento. Um item que o QA nao decide precisa
       # de outro dono, e `verifiable_at` diz qual.
+    # v1.114.0+ — o CICLO DE VIDA do item, que so existia no revisor.
+    #
+    # `dod_item_status` vivia no `impl-review-report` (v1.104.0) e tinha **0
+    # ocorrencias** na task e na slice-spec — os dois artefatos onde o item de
+    # fato nasce e fecha. E o `/readiness launch` (dimensao 7) le *"sem
+    # `critical` ABERTO"*: **sem `status`, "aberto" nao e computavel** — o
+    # portao decidia sobre uma propriedade que nenhum campo carregava.
+    status: open | closed | waived
+    closed_at: string | null    # obrigatorio quando status: closed
+    evidence_ref: string | null # obrigatorio quando status: closed — a ancora da evidencia
+    waived_rationale: string | null  # obrigatorio quando status: waived
     verifiable_at: implementation | merge | release | attestation
       # implementation: decidivel na task (teste/comando)
       # merge:          decidivel no PR (gate de CI, revisao)
@@ -277,6 +297,21 @@ acceptance_criteria:
     property_asserted: string       # a propriedade INVARIANTE que o criterio afirma
                                     #   ("nenhum endpoint publico sem rate-limit";
                                     #    "toda rota autenticada rejeita token expirado")
+    # v1.114.0+ — os tres estados entre "passa" e "falha".
+    #
+    # Um criterio binario obriga quem executa a escolher uma das duas caixas
+    # mesmo quando nenhuma serve — e a caixa escolhida na pratica e `passa`,
+    # porque e a unica que nao pede explicacao.
+    external_dependency: string | null
+      # o servico/recurso de terceiro de que este criterio depende. Quando ele
+      # esta fora, o criterio e `inconclusive`, NUNCA `failed`: reportar falha
+      # de terceiro como falha do produto manda a investigacao para o lugar errado.
+    inconclusive_when: string | null
+      # a condicao, escrita, em que o resultado NAO decide
+    never_green_when: string | null
+      # a condicao em que este criterio NAO PODE passar, por construcao. Escrever
+      # isto revela o criterio que foi redigido para um estado do sistema que nao
+      # existe mais — e ele fica vermelho para sempre sem que nada diga por que.
     expected_delta: string | null   # o numero, quando houver — e ele e SEMPRE derivado,
                                     #   nunca a afirmacao em si (ver a regra abaixo)
 ```

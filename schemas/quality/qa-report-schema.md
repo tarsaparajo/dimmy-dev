@@ -23,9 +23,16 @@ brain_staleness:                   # LEITOR: /qa (passo 6.5), /readiness launch,
     declared_value: string         # o que o artefato afirma
     measured_value: string         # o que o instrumento devolveu agora
     ran_at: string                 # ISO-8601
-    severity: high | medium        # `high` quando o numero sustenta `covers.closes` ou
+    severity: high | medium | low  # `high` quando o numero sustenta `covers.closes` ou
                                    #   criterio de aceitacao — ali ele nao e informativo,
                                    #   e PREMISSA DE FECHAMENTO
+                                   # v1.114.0+ — `low` = **conferido e SEM divergencia**.
+                                   #   Ate aqui, um numero reconferido e correto simplesmente
+                                   #   NAO APARECIA — e a ausencia da linha e indistinguivel
+                                   #   de "ninguem conferiu". O trabalho de verificacao que
+                                   #   confirma nao deixava rastro nenhum, entao a proxima
+                                   #   rodada o refazia inteiro. Registrar a confirmacao e o
+                                   #   que transforma reconferencia em conhecimento acumulado.
     expected_drift: true | false   # `expires_when` ja satisfeito: o achado e esperado e o
                                    #   desfecho e RE-CARIMBAR, nao investigar
     not_runnable_reason: string | null   # instrumento indisponivel neste ambiente — sai da
@@ -125,6 +132,38 @@ results:
   failed: integer
   blocked: integer        # test cases nao executados por dependencia ou ancora broken
   skipped: integer        # test cases marcados skip explicitamente
+  inconclusive: integer   # v1.114.0+ — EXECUTADO, e o resultado NAO decide.
+                          #   Instrumento ausente (`capability_absent_silently`),
+                          #   ambiente divergente (`environment_drift`), dependencia
+                          #   externa fora do ar, saida que o predicado nao classifica.
+                          #
+                          # Ate a v1.113.0 **a soma nao fechava**: um caso executado
+                          # cujo resultado nao decide nao e `passed` (nao passou), nao
+                          # e `failed` (nao reprovou), nao e `blocked` (rodou) e nao e
+                          # `skipped` (nao foi pulado). Ele era distribuido a mao entre
+                          # as quatro caixas erradas — e a caixa escolhida na pratica
+                          # era `passed`, porque e a unica que nao pede explicacao.
+                          #
+                          # INVARIANTE: total == passed + failed + blocked + skipped
+                          #                     + inconclusive
+  inconclusive_reason: [string]   # obrigatorio quando inconclusive > 0 — uma razao por caso.
+                                  #   Sem razao, `inconclusive` vira o novo `passed`: o balde
+                                  #   onde se poe o que nao se quer explicar.
+
+# v1.114.0+ — os itens de DoD que vencem DEPOIS deste ciclo de QA.
+#
+# Um item com `verifiable_at: release` ou `attestation` nao e decidivel aqui, e
+# ate a v1.113.0 ele saia do QA sem dono: o `/qa` nao o cobre (corretamente), e
+# o `/readiness launch` nao sabia que existia um item pendente com prazo. Ele
+# nao estava aberto nem fechado — estava **fora de toda lista**.
+#
+# `launch_deferred_dod_open` (`high`) e emitido pelo `/readiness launch` quando
+# um item aqui listado continua `open` no momento do lancamento.
+deferred_dod:
+  - dod_ref: string               # ancora `#dod-{id}` do item
+    verifiable_at: release | attestation
+    owner: string                 # quem decide. Sem dono, o adiamento e perda.
+    trigger: string               # o evento que torna o item decidivel
 
 coverage:
   bdd_scenarios_covered: integer
@@ -319,7 +358,7 @@ test_plan:
   total_test_cases: 12
   automated: 10
   manual: 2
-results: { total: 12, passed: 11, failed: 1, blocked: 0, skipped: 0 }
+results: { total: 12, passed: 11, failed: 1, blocked: 0, skipped: 0, inconclusive: 0 }
 coverage:
   bdd_scenarios_covered: 8
   bdd_scenarios_total: 8

@@ -91,6 +91,21 @@ reviews:
                                       #       de fonte INDEPENDENTE. Contar os itens de um diretorio e
                                       #       declarar cobertura sobre eles e contar o proprio conjunto.
                                       #       Medido: 120 varreduras no plugin, ZERO com total declarado.
+                                      #     --- v1.114.0 (o terceiro estado) ---
+                                      #     refusal_without_rationale (medium) — achado `aberto`
+                                      #       ha mais de um ciclo sem `open_rationale`. Aberto por
+                                      #       DECISAO e aberto por OMISSAO pedem acoes opostas e
+                                      #       eram indistinguiveis no artefato.
+                                      #     slos_deferred_with_destination (medium) — SLO com
+                                      #       `deferred: true` sem `deferred_until` E `deferred_owner`.
+                                      #       Um SLO adiado sem destino nao esta coberto nem
+                                      #       descoberto: nenhuma varredura o acha de nenhum lado.
+                                      #     launch_deferred_dod_open (high) — item de `deferred_dod`
+                                      #       ainda `open` no lancamento. Emitido pelo /readiness launch.
+                                      #     measured_on_double_without_declaration (high) — numero
+                                      #       medido sobre dublê sem `substrate` declarado. E o mais
+                                      #       perigoso dos tres substratos porque e ESTAVEL: repete-se
+                                      #       identico, o que se parece com confiabilidade.
                                       #     --- v1.113.0 (o verde sem vermelho possivel) ---
                                       #     criterion_born_green (high) — o teste mapeado ao criterio
                                       #       JA PASSAVA no momento do mapeamento, e nada declara
