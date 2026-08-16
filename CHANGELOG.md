@@ -4,6 +4,26 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.117.0] - 2026-08-16
+
+**A Medicao No Tempo — uma medicao nao e um alvo, e um numero sem serie e uma opiniao com unidade.**
+
+### Added
+
+- **`samples` / `measured_range` / `conditions` / `volatility` / `target_derivation` / `range_is_indicative`** nos SLOs — **verificado: nao existiam** (a premissa de um relatorio, que afirmava o contrario, foi **refutada** na medicao). Medido: um alvo de **641 ns** derivado de **amostra unica com cache quente**; reexecutado em 6 amostras, **1.280-1.481 ns**. *`target` sozinho e indistinguivel de uma media, de um p99 e de um **recorde** — os tres viajam com a mesma autoridade e pedem decisoes opostas.*
+- **`slos[].instrument`** — o `brain_staleness` varria `measured_claims` da **task** e **nao os SLOs da spec**, *que e exatamente onde o numero velho fecha DoD*. Sem instrumento nao ha o que reexecutar, e o numero envelhece **no lugar de maior consequencia do artefato**.
+- **Severidade DERIVADA** no `brain_staleness`: `target_violated` → `high`; `range_violated` com **`samples < 10`** → `info`; com `samples >= 10` → `medium`; conferido sem divergencia → `low`. Medido: **5 ciclos, 5 faixas erradas, 4 alvos intactos** — **uma metrica errando nas duas direcoes sem que uma linha de codigo mudasse**. *A v1.108.0 ja fez esta jogada no drift do grafo e nao a generalizou.*
+- **`thresholds[]` como IRMAO de `slos`**, com `governs` (`rejection`/`discard`/`degradation`/`alarm`), **`derivation` obrigatorio** e `reversible`. ***Errar um alvo de desempenho produz um sistema mais lento; errar um limiar de recusa produz dado descartado que nao volta.*** Medido: **3 limiares numa spec, 0 com derivacao, e os 3 desfechos corretos diferentes entre si**. `derivation: "escolha"` e resposta legitima — *o que nao e legitimo e o numero sem procedencia, porque ele e indistinguivel de um valor medido*.
+- **`composed_budgets[]` + `bottleneck` obrigatorio** — a peca que **parece complexa** custa **2%**; a que **parece trivial** custa **98%**, e o numero nao existia em artefato nenhum: **toda otimizacao era decidida por aparencia**.
+- **`code_measurements` ganha `scope`** (`working_tree`/`ci`/`release`) — **0 ocorrencias no plugin inteiro**. Medicao feita **no CI** lida como feita na arvore fez agir sobre o escopo errado.
+- **`floor_rederived_at`** — **4 re-derivacoes numa unica fatia**: 62 → 67 → 84 → 96. *Cada commit muda o conteudo varrido*, e um piso sem data e lido como constante: quem compara conclui que o sistema piorou, **quando o que mudou foi o denominador**.
+- **`platform_changed_since` / `capabilities_gained` / `findings_attributable_to_capability_change[]`** — sem eles, *um achado que so apareceu porque o instrumento apareceu vira, no registro, um achado que sempre esteve la*, e a serie historica mostra uma degradacao que nunca houve.
+- **`expected_drift_reason` obrigatorio** — a flag era **um selo que desligava a investigacao sem lastro**: custava um caractere e comprava silencio permanente.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 134 migracoes.
+
 ## [1.116.0] - 2026-08-16
 
 **A Direcao Lateral — a fatia IRMA. Nove itens convergem aqui.**

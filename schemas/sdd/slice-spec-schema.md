@@ -196,6 +196,33 @@ slos:
     target: string                # alvo (ex: "< 200ms", "> 99.9%")
     nfr_ref: string               # ancora para lens-02-requirements
     measurement: string           # como medir
+    # v1.117.0+ — UMA MEDICAO NAO E UM ALVO.
+    #
+    # Medido: um alvo de **641 ns** derivado de **amostra unica com cache
+    # quente**. Reexecutado em 6 amostras: **1.280-1.481 ns** — o alvo era o
+    # melhor caso observado uma vez, promovido a contrato. Nenhum campo
+    # registrava quantas amostras existiam, nem em que condicoes.
+    #
+    # `target` sozinho e indistinguivel de uma media, de um p99 e de um
+    # recorde. Os tres viajam com a mesma autoridade e pedem decisoes opostas.
+    samples: integer | null       # quantas execucoes sustentam este numero
+    measured_range: string | null # a FAIXA observada (ex: "1.280-1.481 ns")
+    conditions: string | null     # cache quente/frio, carga, concorrencia, dados
+    volatility: string | null     # a dispersao observada (desvio, p95-p50, coef. variacao)
+    target_derivation: string | null
+                                  # COMO o alvo foi derivado da faixa (p99 de N amostras,
+                                  #   pior caso observado, requisito de negocio). Um alvo
+                                  #   sem derivacao e um numero com aparencia de decisao.
+    range_is_indicative: boolean  # true = a faixa orienta e NAO fecha DoD. Sem isto,
+                                  #   uma faixa estreita medida em poucas amostras vira
+                                  #   contrato por acidente de formato.
+    # v1.117.0+ — o INSTRUMENTO do SLO.
+    #
+    # O `brain_staleness` (v1.92.0) varre `measured_claims` da TASK e **nao os
+    # SLOs da spec** — e o SLO e exatamente onde o numero velho **fecha DoD**.
+    # Sem `instrument`, nao ha o que reexecutar, e o numero envelhece no lugar
+    # de maior consequencia do artefato.
+    instrument: string | null     # o comando que remede este SLO
     # v1.114.0+ — o SLO que nao vai ser medido nesta fatia, com DESTINO.
     #
     # Um SLO adiado sem destino desaparece: ele nao esta coberto (nao foi
@@ -205,6 +232,33 @@ slos:
     deferred: boolean             # default false
     deferred_until: string | null # o GATILHO que reabre (fatia, marco, condicao), nunca uma data solta
     deferred_owner: string | null # quem retoma. Sem dono, o gatilho dispara para ninguem.
+```
+
+### 5.5. Limiares (`thresholds`) — irmaos dos SLOs, e nao a mesma coisa (v1.117.0+)
+
+> ***Errar um alvo de desempenho produz um sistema mais lento; errar um limiar de recusa produz DADO DESCARTADO QUE NAO VOLTA.*** Os dois sao numeros com unidade e alvo, viviam no mesmo bloco, e **os desfechos corretos de errar cada um sao diferentes**.
+
+Medido: **3 limiares numa spec, 0 com derivacao declarada** — e os **3 desfechos corretos eram diferentes entre si**.
+
+```yaml
+thresholds:
+  - threshold_id: string
+    metric: string
+    value: string
+    governs: rejection | discard | degradation | alarm
+      # rejection: abaixo/acima disto o sistema RECUSA a entrada
+      # discard:   abaixo/acima disto o sistema DESCARTA o dado (irreversivel)
+      # degradation: aciona modo degradado (reversivel)
+      # alarm:     apenas notifica (nenhum efeito sobre o dado)
+    derivation: string
+      # OBRIGATORIO. De onde o numero veio: medicao (com `samples`), requisito
+      # regulatorio, limite de fornecedor, ou **escolha** — e "escolha" e uma
+      # resposta legitima, desde que declarada. O que nao e legitimo e o numero
+      # sem procedencia, porque ele e indistinguivel de um valor medido.
+    reversible: boolean
+      # false para `discard`: o dado descartado NAO volta. Um limiar
+      # irreversivel exige portao humano para alterar (P1).
+    deferred_until: string | null
 ```
 
 ### 6. Nao-Objetivos

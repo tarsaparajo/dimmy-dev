@@ -91,6 +91,33 @@ reviews:
                                       #       de fonte INDEPENDENTE. Contar os itens de um diretorio e
                                       #       declarar cobertura sobre eles e contar o proprio conjunto.
                                       #       Medido: 120 varreduras no plugin, ZERO com total declarado.
+                                      #     --- v1.117.0 (a medicao no tempo) ---
+                                      #     target_from_single_sample (high) — `target` sem
+                                      #       `samples`/`measured_range`. Medido: alvo de 641 ns
+                                      #       de AMOSTRA UNICA com cache quente; 6 amostras deram
+                                      #       1.280-1.481 ns. `target` sozinho e indistinguivel de
+                                      #       uma media, de um p99 e de um RECORDE — os tres viajam
+                                      #       com a mesma autoridade e pedem decisoes opostas.
+                                      #     threshold_without_derivation (high) — limiar sem
+                                      #       `derivation`. Medido: 3 limiares, 0 com derivacao, e
+                                      #       os 3 desfechos corretos DIFERENTES. Errar um alvo de
+                                      #       desempenho produz um sistema mais lento; errar um
+                                      #       limiar de recusa produz DADO DESCARTADO QUE NAO VOLTA.
+                                      #     expected_drift_unjustified (medium) — `expected_drift:
+                                      #       true` sem razao. A flag era um selo que desligava a
+                                      #       investigacao sem lastro: custava um caractere e
+                                      #       comprava silencio permanente.
+                                      #     budget_without_bottleneck (medium) — `composed_budgets`
+                                      #       sem `bottleneck`. Medido: a peca que PARECE complexa
+                                      #       custa 2%; a que PARECE trivial custa 98%.
+                                      #     measurement_scope_undeclared (medium) — numero sem
+                                      #       `scope`. Medicao feita no CI lida como feita na arvore
+                                      #       fez agir sobre o escopo errado.
+                                      #     floor_compared_across_rederivation (medium) — piso
+                                      #       comparado entre datas de derivacao diferentes. Medido:
+                                      #       4 re-derivacoes numa fatia (62 -> 67 -> 84 -> 96) —
+                                      #       quem compara conclui que o sistema piorou, quando o
+                                      #       que mudou foi o denominador.
                                       #     --- v1.116.0 (a direcao lateral) ---
                                       #     frozen_contract_insufficient (critical) — a fatia
                                       #       precisa de um contrato ja CONGELADO numa irma, numa

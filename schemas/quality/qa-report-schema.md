@@ -35,6 +35,37 @@ brain_staleness:                   # LEITOR: /qa (passo 6.5), /readiness launch,
                                    #   que transforma reconferencia em conhecimento acumulado.
     expected_drift: true | false   # `expires_when` ja satisfeito: o achado e esperado e o
                                    #   desfecho e RE-CARIMBAR, nao investigar
+    expected_drift_reason: string | null
+                                   # v1.117.0+ — OBRIGATORIO quando `expected_drift: true`.
+                                   # Ate aqui a flag era **um selo que desligava a
+                                   # investigacao sem lastro**: marca-la custava um
+                                   # caractere e comprava silencio permanente. Com razao
+                                   # escrita, a proxima leitura pode discordar dela.
+    samples: integer | null        # v1.117.0+ — quantas execucoes sustentam `measured_value`
+    # v1.117.0+ — A SEVERIDADE E DERIVADA, nao escolhida.
+    #
+    # Medido: **5 ciclos, 5 faixas erradas, 4 alvos intactos** — uma metrica
+    # errando **nas duas direcoes** sem que uma linha de codigo mudasse. A
+    # regra abaixo separa "o contrato foi violado" de "a faixa e estreita e a
+    # amostra e pequena", que sao fatos de gravidade oposta:
+    #
+    #   target_violated                        -> high
+    #   range_violated  E  samples < 10        -> info    ("faixa estreita, esperado")
+    #   range_violated  E  samples >= 10       -> medium
+    #   conferido sem divergencia              -> low     (v1.114.0)
+    #
+    # A v1.108.0 ja fez exatamente esta jogada no drift do grafo — derivar a
+    # severidade da MAGNITUDE em vez de copiar o MAX observado — e **nao a
+    # generalizou** para as medicoes de produto.
+    violation_kind: target_violated | range_violated | null
+    # v1.117.0+ — o achado que so apareceu porque o INSTRUMENTO apareceu.
+    #
+    # Sem estes campos, *um achado que so surgiu porque a ferramenta passou a
+    # existir vira, no registro, um achado que sempre esteve la* — e a serie
+    # historica passa a mostrar uma degradacao que nunca houve.
+    platform_changed_since: string | null      # o que mudou na plataforma/toolchain
+    capabilities_gained: [string]              # os instrumentos que passaram a existir
+    findings_attributable_to_capability_change: [string]
     not_runnable_reason: string | null   # instrumento indisponivel neste ambiente — sai da
                                    #   lista COM CAUSA (regra do capability_probe, v1.83.0).
                                    #   Indisponibilidade nunca entra como verde nem como divergencia.

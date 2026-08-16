@@ -262,6 +262,38 @@ measured_claims:                  # LEITOR: impl-orchestrator (fecho), impl-revi
     # Uma latencia medida contra mock nao e uma latencia otimista: **e uma
     # medida de outra coisa**, e nenhuma margem de seguranca a corrige.
     substrate: real | double | synthetic
+    # v1.117.0+ — o ESCOPO em que a medicao foi feita.
+    #
+    # Medido: uma medicao feita **no CI** foi lida como feita na arvore de
+    # trabalho, e agiu-se sobre o escopo errado. O campo tinha **0 ocorrencias
+    # no plugin inteiro** — ele nao existia em lugar nenhum.
+    scope: working_tree | ci | release | null
+    # v1.117.0+ — o ORCAMENTO COMPOSTO, e onde ele de fato e gasto.
+  #
+  # Medido: a peca que **parece complexa** custa **2%**; a que **parece
+  # trivial** custa **98%** — e o numero nao existia em artefato nenhum, entao
+  # toda otimizacao era decidida por aparencia. `bottleneck` obriga a nomear
+  # a parcela dominante, que e a unica informacao acionavel do bloco.
+  #
+  # (O campo vive ao lado de `measured_claims[]` porque cada parcela e, ela
+  # propria, uma afirmacao medida — e herda `instrument`/`substrate`/`scope`.)
+  composed_budgets:
+    - budget_of: string           # o que o orcamento governa (latencia da rota, custo por request)
+      total: string
+      parts:
+        - part: string
+          value: string
+          share_pct: number
+      bottleneck: string          # OBRIGATORIO — a parcela dominante, nomeada.
+                                  #   Sem ela o bloco vira uma tabela que ninguem le,
+                                  #   e a otimizacao continua sendo decidida por aparencia.
+    # v1.117.0+ — quando o PISO foi re-derivado pela ultima vez.
+    #
+    # Medido: **4 re-derivacoes numa unica fatia** — 62 -> 67 -> 84 -> 96.
+    # *Cada commit muda o conteudo varrido*, e um piso sem data de derivacao e
+    # lido como constante: quem o compara com o valor de hoje conclui que o
+    # sistema piorou, quando o que mudou foi o denominador.
+    floor_rederived_at: string | null
     instrument: string            # o comando literal que produz o numero
     value: string                 # o valor medido, como o instrumento o imprimiu
     unit: string                  # a unidade (arquivos? testes? relacoes? %?) — colunas de unidades diferentes na mesma tabela sao o achado
