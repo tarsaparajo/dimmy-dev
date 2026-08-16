@@ -300,6 +300,13 @@ reviews:
         proposed_route: route_4 | evolving_router   # route_4 = atualizar spec dentro da lente; evolving_router = divergencia a nivel de lente (P3)
         rota4_proposal_ref: string | null           # link a proposta de atualizacao quando levantada
 
+# v1.118.0+ — `verdict` DECLARADO no schema, com o enum na raiz.
+#
+# A trava anti-auto-aprovacao da v1.76.0 foi ancorada neste campo — e **o
+# schema nunca o declarou na raiz**: ele so aparecia dentro de `reviews[]`.
+# A trava mais importante do revisor dependia de um campo que, formalmente,
+# nao existia no documento onde ela e verificada. Um leitor estrito que
+# validasse o artefato contra o schema **removeria a trava sem saber**.
 verdict: aprovado | requer_correcao | requer_atualizacao_spec | premise_refuted   # espelho do veredito da ULTIMA entrada de reviews[]
 
 consumers: []                         # back-filled pelo /brain-map

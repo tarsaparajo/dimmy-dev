@@ -274,7 +274,19 @@ test_cases:                      # TODOS os casos da rodada, nao so as falhas
 failures:
   - test_case_id: "tc-<seq>"
     type: e2e | integration | contract | visual | accessibility | performance | manual
-    derived_from: "scenario-<id> | invariant-<id> | slo-<id> | dod-<id> | ac-<id>"
+        | gate_test | sweep
+                                 # v1.118.0+ — os dois valores que existiam em
+                                 #   `sources[].kind` e `test_plan.derived_from` e NAO
+                                 #   aqui. TERCEIRA rodada consecutiva do mesmo achado.
+                                 #   Volume medido: **53 gate tests / 988 assercoes**
+                                 #   contra **46 cenarios** — a maior massa de
+                                 #   verificacao da fatia nao tinha como ser reportada
+                                 #   na propria categoria, e era registrada como
+                                 #   `integration` ou `manual`.
+                                 #   *Meio ciclo e pior que nenhum: o artefato PARECE
+                                 #   completo e perde exatamente a informacao que o
+                                 #   valor novo existia para carregar.*
+    derived_from: "scenario-<id> | invariant-<id> | slo-<id> | dod-<id> | ac-<id> | gate-<id> | sweep-<id>"
                                  # `ac-<id>` (v1.93.0+) — sem ele, a falha de um criterio
                                  #   de ACEITACAO tinha de ser reportada como falha de
                                  #   cenario, e sumia do computo que decide a entrega.
@@ -365,13 +377,18 @@ claims_refuted:                  # afirmacoes de OUTRO artefato que este ciclo d
 
 > **Podem ser vazios; o que nao podem e nao existir.** Uma secao vazia declarada afirma *"olhamos e nao havia"*; uma secao ausente nao afirma nada — e o leitor preenche a lacuna com a leitura mais otimista. Vale aqui, integralmente, o `_core/EMPTY_EXTRACTION_INVARIANT.md`.
 
+> **Extensao (v1.118.0) — a regra passa a valer nas QUATRO secoes, e nao em duas.** Ate a v1.117.0 o invariante era cobrado em `not_measured[]` e `claims_refuted[]`, e **nao** em `regressions[]` e `override_log[]` — que sao, precisamente, **as duas que registram o que NAO aconteceu**. Uma `regressions[]` ausente afirma, na leitura de quem herda o relatorio, *"nada regrediu"*; e um `override_log[]` ausente afirma *"ninguem forcou nada"*. **Sao as duas afirmacoes mais consequentes do documento, e eram as unicas duas que ninguem precisava fazer.** As quatro passam a exigir presenca explicita, com `[]` valendo como declaracao de que se olhou.
+
 ## Exemplo minimo
 
 ```yaml
 ---
 id: "qa-run-2026-04-28T14-32-09Z-a3f7c12"
 type: qa-report
-schema_version: "1.0"
+schema_version: derivado              # v1.118.0+ — o exemplo minimo ainda escrevia o
+                                      #   LITERAL. Um exemplo e copiado; o literal
+                                      #   sobrevive a doutrina que o proibe, porque
+                                      #   ninguem le a regra quando ha um modelo a copiar.
 generated_at: "2026-04-28T14:32:09Z"
 generated_by: "/qa"
 active_track: { type: trunk, branch_slug: null }

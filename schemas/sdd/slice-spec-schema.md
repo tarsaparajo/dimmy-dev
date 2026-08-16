@@ -289,6 +289,19 @@ definition_of_done:
     # fato nasce e fecha. E o `/readiness launch` (dimensao 7) le *"sem
     # `critical` ABERTO"*: **sem `status`, "aberto" nao e computavel** — o
     # portao decidia sobre uma propriedade que nenhum campo carregava.
+    # v1.118.0+ — a CONTAGEM esperada, como campo.
+    #
+    # Um item de DoD que diz *"cobrir os 12 endpoints"* carrega um numero **na
+    # prosa**, e a prosa nao e conferivel: e exatamente a classe que o
+    # `theme_count_mismatch` (v1.103.0) ja detecta para temas do `core/` — e
+    # que **nunca foi generalizada** para o resto do plugin.
+    #
+    # `asserts_count_of` extrai o numero para um campo com FONTE, e o
+    # `DETECTOR_COMPARISON_INVARIANT` passa a poder compara-lo com o inventario
+    # em vez de com a frase.
+    asserts_count_of:
+      expected: integer | null
+      universe_source: string | null   # de onde o total vem — nunca a propria varredura
     status: open | closed | waived
     closed_at: string | null    # obrigatorio quando status: closed
     evidence_ref: string | null # obrigatorio quando status: closed — a ancora da evidencia

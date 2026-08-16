@@ -460,6 +460,23 @@ done < /tmp/campos-condicionais.txt
 
 Incluida em `--structural` e `--full`.
 
+### R3) Enum meio-propagado (v1.118.0+) — `--enum-half-propagation`
+
+**Quando um valor entra num enum, ele entra em TODOS os enums do mesmo ciclo de vida — planejar, executar, falhar, somar — ou nao entra em nenhum.** *Meio ciclo e pior que nenhum: produz um artefato que **parece completo** e perde exatamente a informacao que o valor novo existia para carregar.*
+
+**Medido: 8 instancias independentes no plugin**, e uma delas — `gate_test`/`sweep` — reincidiu por **tres rodadas consecutivas**, com volume de **53 gate tests / 988 assercoes** contra 46 cenarios: *a maior massa de verificacao da fatia nao tinha como ser reportada na propria categoria.*
+
+1. **Ciclos de vida canonicos** (a lista literal desta categoria — atualizar aqui na mesma release que criar um ciclo novo):
+   - **origem -> falha:** `sources[].kind` / `test_plan.derived_from` -> `failures[].type` / `failures[].derived_from`
+   - **desfecho:** `qa-report.results` -> `eval-report.verdict` -> `dod_item_status`
+   - **estado de achado:** `finding_state` -> `action_state` -> `spec-review.findings[].status`
+   - **severidade:** `brain_staleness.severity` -> `findings[].severity`
+2. **Finding `enum_value_half_propagated`** (`high`) — valor presente num enum do ciclo e ausente nos irmaos.
+3. **Total esperado declarado** (`_core/EMPTY_EXTRACTION_INVARIANT.md`): a varredura declara quantos ciclos vai conferir (**4**, a lista acima) antes de conferir. Zero divergencias encontradas so e credivel se os 4 foram lidos.
+4. **Fronteira.** Nao e todo enum que tem irmao. A categoria so vale para os ciclos **declarados** acima — inferir parentesco por semelhanca de nome produziria falso positivo em toda enumeracao do plugin.
+
+Incluida em `--structural` e `--full`.
+
 ### S) Orphan skills (v1.25.0+) — `--orphan-skills`
 
 Detecta skills declaradas mas inacessiveis ou inconsumiveis. Extensao da Categoria F (`agent_orphan`) inversa.

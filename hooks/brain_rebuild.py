@@ -2465,8 +2465,37 @@ def substrate_ceiling_report(sizes_by_path, fm_by_path, brain_root):
         # A isencao e do AVISO, nao do teto: se um destes tipos estourar 50 kB
         # de fato, o problema e de decomposicao (a task e grande demais, ou o
         # relatorio cobre ciclos demais) e aparece por outra via.
+        # v1.118.0 — a isencao COMPLETA: cinco kinds, em DUAS rotas.
+        #
+        # A v1.107.0 isentou `task` e `qa-report` porque o aviso de teto os
+        # empurrava contra a propria qualidade — encurtar o relatorio e o
+        # caminho mais facil, e o texto que explica POR QUE um teste foi
+        # inconclusivo e o primeiro a sair. A mesma pressao vale, com a mesma
+        # forca, para os tres que ficaram de fora:
+        #
+        #   `impl-review-report` — `correction_items[]` e o que o executor le;
+        #     encurta-lo devolve a task com instrucao ambigua.
+        #   `eval-report`        — `known_blind_spot` e `eval_design[]` sao o
+        #     que impede a ausencia de achado de ser lida como ausencia de
+        #     problema.
+        #   `spec-review`        — o `detail` de um achado e o que permite
+        #     corrigi-lo na spec em vez de reabri-lo na implementacao.
+        #
+        # E a isencao passa a valer nas DUAS rotas de leitura do tipo:
+        # `type`/`kind` no frontmatter **e** o prefixo canonico do `id`. Um
+        # artefato cujo `type` nao foi preenchido — que e o caso comum em
+        # relatorio gerado sob pressa — nao herdava isencao nenhuma.
+        #
+        # A isencao continua sendo do AVISO, nunca do teto: estourar 50 kB de
+        # fato e problema de decomposicao e aparece por outra via.
         _kind = str(fm.get("type") or fm.get("kind") or "").strip()
-        if _kind in ("task", "qa-report", "qa_report"):
+        _id = str(fm.get("id") or "").strip()
+        _ISENTOS = ("task", "qa-report", "qa_report", "impl-review-report",
+                    "impl_review_report", "eval-report", "eval_report",
+                    "spec-review", "spec_review")
+        _ISENTOS_ID = ("task-", "qa-run-", "impl-review-", "eval-run-",
+                       "spec-review-")
+        if _kind in _ISENTOS or any(_id.startswith(px) for px in _ISENTOS_ID):
             continue
         append_only = str(fm.get("growth", "")).strip() == "append_only"
         ratio = (CEILING_WARN_RATIO_APPEND_ONLY if append_only

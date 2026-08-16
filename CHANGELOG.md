@@ -4,6 +4,29 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.118.0] - 2026-08-16
+
+**O Enum Que Fecha o Ciclo — quando um valor entra num enum, ele entra em TODOS os enums do mesmo ciclo de vida, ou nao entra em nenhum.**
+
+***Meio ciclo e pior que nenhum: produz um artefato que PARECE completo e perde exatamente a informacao que o valor novo existia para carregar.***
+
+### Fixed
+
+- **`gate_test` / `sweep` em `failures[].type` e `failures[].derived_from`** — os dois valores existiam em `sources[].kind` e `test_plan.derived_from` e **nao aqui**. **Terceira rodada consecutiva do mesmo achado.** Volume medido: **53 gate tests / 988 assercoes** contra **46 cenarios** — *a maior massa de verificacao da fatia nao tinha como ser reportada na propria categoria*, e era registrada como `integration` ou `manual`.
+- **`EMPTY_EXTRACTION_INVARIANT` passa a valer nas QUATRO secoes do `qa-report`** (eram 2). As duas que faltavam eram **`regressions[]` e `override_log[]`** — precisamente **as duas que registram o que NAO aconteceu**. Uma `regressions[]` ausente afirma, para quem herda o relatorio, *"nada regrediu"*; um `override_log[]` ausente afirma *"ninguem forcou nada"*. **Sao as duas afirmacoes mais consequentes do documento, e eram as unicas que ninguem precisava fazer.**
+- **`verdict` DECLARADO na raiz do `impl-review-report-schema`.** A trava anti-auto-aprovacao da v1.76.0 foi ancorada neste campo — e **o schema so o declarava dentro de `reviews[]`**. *A trava mais importante do revisor dependia de um campo que, formalmente, nao existia no documento onde ela e verificada:* um leitor estrito que validasse o artefato contra o schema **removeria a trava sem saber**.
+- **`schema_version` derivado DE FATO** — o exemplo minimo do `qa-report` ainda escrevia o **literal `"1.0"`**, tres releases depois de a doutrina proibi-lo. *Um exemplo e copiado; o literal sobrevive a regra que o proibe, porque ninguem le a regra quando ha um modelo a copiar.*
+- **Isencao de P17 COMPLETA — 5 kinds em 2 rotas** (eram 2 kinds em 1 rota). Entram `impl-review-report`, `eval-report` e `spec-review`, pela mesma razao que ja valia para `task` e `qa-report`: o aviso de teto os empurra **contra a propria qualidade**, e o texto que explica *por que* — `correction_items[]`, `known_blind_spot`, o `detail` de um achado — e sempre o primeiro a ser encurtado. E a isencao passa a ser reconhecida tambem pelo **prefixo do `id`**: um relatorio gerado sob pressa, sem `type` preenchido, **nao herdava isencao nenhuma**.
+
+### Added
+
+- **`asserts_count_of`** no item de DoD — a contagem esperada vivia **na prosa**, e prosa nao e conferivel. E a mesma classe que o `theme_count_mismatch` (v1.103.0) ja detecta para temas do `core/`, **nunca generalizada** para o resto do plugin. Com `universe_source`, o `DETECTOR_COMPARISON_INVARIANT` passa a poder comparar o numero com o **inventario** em vez de com a frase.
+- **Categoria R3 do `/plugin-coherence-check`: `enum_value_half_propagated`** (`high`), com os **4 ciclos de vida canonicos declarados literalmente**. A fronteira e explicita: *nao e todo enum que tem irmao* — inferir parentesco por semelhanca de nome produziria falso positivo em toda enumeracao do plugin.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 135 migracoes.
+
 ## [1.117.0] - 2026-08-16
 
 **A Medicao No Tempo — uma medicao nao e um alvo, e um numero sem serie e uma opiniao com unidade.**
