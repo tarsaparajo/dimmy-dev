@@ -91,6 +91,27 @@ reviews:
                                       #       de fonte INDEPENDENTE. Contar os itens de um diretorio e
                                       #       declarar cobertura sobre eles e contar o proprio conjunto.
                                       #       Medido: 120 varreduras no plugin, ZERO com total declarado.
+                                      #     --- v1.119.0 (territorio e reconciliacao) ---
+                                      #     scope_violation_was_reconciliation (medium) — toque
+                                      #       fora de `writes_to[]` que era RECONCILIACAO legitima.
+                                      #       Medido: a ausencia do campo PAROU uma task, com commit
+                                      #       de parada, sobre 66 testes em 8 arquivos.
+                                      #     writes_to_unreachable (high) — path de `writes_to[]` que
+                                      #       nenhum runner alcanca, ou cujo diretorio pai nao existe.
+                                      #       3 das 7 falhas medidas eram mecanicamente detectaveis.
+                                      #     exclusive_resource_unenforced (high) — recurso exclusivo
+                                      #       declarado e nenhum mecanismo o impoe. A declaracao
+                                      #       precedeu a imposicao por 3 fatias e cobrou 26 testes em
+                                      #       3 pacotes, com o sintoma sempre longe da causa.
+                                      #     slice_id_prefix_collision (high) — prefixo de fatia que
+                                      #       colide com S/D/V/C (pre-gates de security/devops/
+                                      #       data-vision/compliance). Medido: 24 identificadores com
+                                      #       prefixo S atravessaram os TRES portoes — fecho 24/24,
+                                      #       /spec-review approved, drift limpo — e foram apanhados
+                                      #       por leitura humana.
+                                      #     slice_id_convention_undeclared (medium)
+                                      #     mutation_survivor_unexplained (medium) — sobrevivente de
+                                      #       mutante sem `explanation`. Ver skills/mutation-harness/.
                                       #     --- v1.117.0 (a medicao no tempo) ---
                                       #     target_from_single_sample (high) — `target` sem
                                       #       `samples`/`measured_range`. Medido: alvo de 641 ns

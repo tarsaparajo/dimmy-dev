@@ -4,6 +4,42 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.119.0] - 2026-08-16
+
+**Territorio e Reconciliacao — FECHA O TREM 6.** Dez releases, da v1.110.0 a esta.
+
+### Added
+
+- **`reconciles[]`** + `scope_violation_was_reconciliation` (`medium`). Medido: a ausencia deste campo **PAROU uma task**, com commit de parada registrado — **66 testes em 8 arquivos** fora do `writes_to[]`. A task estava certa: ela reconciliava um contrato que atravessava oito modulos. ***Sem o campo, toda reconciliacao legitima parece violacao de escopo*** — e o unico jeito de prosseguir e inflar o `writes_to[]`, **que apaga a distincao que ele existe para fazer**.
+- **`writes_to[]` confrontado com o DISCO no `/task`** + `writes_to_unreachable` (`high`). Das **7 falhas de territorio** medidas, **3 eram mecanicamente detectaveis**: diretorio pai inexistente (`test -e`), interseccao com task paralela (dry-run do cruzador) e **arquivo declarado que nenhum runner alcanca** (`include[]`).
+- **`exclusive_resources` com MODALIDADE** (`uses` × `destroys`) + imposicao **cross-fatia e dentro do runner** + `exclusive_resource_unenforced` (`high`). A declaracao **precedeu o mecanismo por 3 fatias** e cobrou **26 testes em 3 pacotes**, com o sintoma sempre longe da causa. *Dois `uses` podem coexistir se o recurso for reentrante; um `destroys` nunca coexiste com nada — tratar os dois como um so serializa demais ou de menos.*
+- **`local_adrs[].status` + `refutation_mode` + `adr_reexecution: not_applicable`.** Medido: **3 de 19 refutados**, **8 de 13 nao-aplicaveis**. ***Uma decisao trocada por gosto e uma derrubada por medicao ensinam coisas diferentes*** — a segunda vale para todo projeto com o mesmo substrato; a primeira, so para este.
+- **`subsystem` vira LISTA** — 1 entrega medida cobre **3 subsistemas**, e o campo era singular: o valor gravado era o primeiro que o autor pensou, e **toda consulta por subsistema perdia os outros dois**.
+- **`skills/mutation-harness/`** — nunca reprova · exige suite verde · restaura em `try/finally`. Com `mutation_report` carregando `universe_size`, `survivors[].explanation` **obrigatoria** e `obsolete_explanations[]`. *O plugin ja operava assim a mao: cada detector deste trem saiu com fixture, contraprova e mutante — e em **tres ocasioes o mutante sobreviveu e estava certo**.*
+
+### Added — Delivery Decomposition Gate
+
+**A entrada no SDD era a unica transicao do pipeline sem um passo que decidisse a FORMA da fase seguinte.** Modelagem tem o DAG; arquitetura, o Architecture Gate; stack, o Stack Gate. A decomposicao acontecia **dentro do `sdd-slice`**, e quatro decisoes eram tomadas como efeito colateral de escrever a primeira spec:
+
+- **`delivery_map`** — quantas fatias, com que fronteira, em que ordem, e **por que ESTA fronteira e nao a vizinha**.
+- **`task_flag_matrix[]`** — as flags **uma a uma**. `evaluation_required` era verdadeiro para **1 de 13** unidades sob **um escalar global**: *um flag global que vale para 1/13 nao e um default — e uma afirmacao errada sobre 12 unidades*.
+- **`subsystem[]`** — a lista, nao o primeiro item.
+- **`slice_id_convention: "F{n}"`** — abaixo.
+
+#### `slice_id_convention` — o achado do sufixo
+
+Uma spec com **24 identificadores** escrita com prefixo `S` em vez de `F` **atravessou os tres portoes**: fecho de slugs **24/24**, `/spec-review` **`approved`**, varredura de `ubiquitous_language_drift` **limpa**. Foi apanhada por **leitura humana**.
+
+**Por que nada pegou:** `scenario_id: string` e `invariant_id: string` sao **livres**, e a unica indicacao de forma em todo o plugin esta numa **frase de exemplo**, dentro de um paragrafo sobre outro assunto (`skills/spec/SKILL.md`, secao sobre resolucao de ancora). O portao de fecho da v1.104.0 confere **coerencia interna** — `declarados` contra `emitidos` — e **os dois lados usam o mesmo prefixo errado**, entao fecham perfeitamente.
+
+**O argumento decisivo, e ele nao e hipotetico: `S1`–`S3` ja e o vocabulario de pre-gate do `/security`.** `/devops` usa `D1`–`D5`; `/data-vision`, `V1`–`V3`; `/compliance`, `C1`–`C3`. Num projeto com as duas superficies materializadas, **buscar `S1` devolve as duas coisas misturadas** — medido.
+
+**O agravante e universal e nao depende de descuido:** o schema e escrito em ingles (`slice`) e o substrato de projetos nao-anglofonos usa outra palavra. ***O autor escolhe o prefixo pela lingua do documento que esta lendo***, e as duas escolhas sao defensaveis — por isso a convencao precisa ser **declarada**, nunca inferida. Findings: `slice_id_prefix_collision` (`high`), `slice_id_convention_undeclared` (`medium`). **Custo: uma linha a mais no portao que ja existe.**
+
+### Counts
+
+92 agentes, **122 skills**, 93 schemas, 83 templates, 136 migracoes.
+
 ## [1.118.0] - 2026-08-16
 
 **O Enum Que Fecha o Ciclo — quando um valor entra num enum, ele entra em TODOS os enums do mesmo ciclo de vida, ou nao entra em nenhum.**

@@ -46,6 +46,22 @@ verification_last_run:                # null ate a primeira execucao
   exit_code: integer | null
   output_tail: string | null          # as ultimas linhas da saida — evidencia, nao resumo
   verdict: confirmed | refuted | inconclusive | not_runnable | null
+  # v1.119.0+ — o ciclo de vida do ADR local, e COMO ele foi derrubado.
+  #
+  # Medido: **3 de 19 refutados** e **8 de 13 nao-aplicaveis**. Os dois numeros
+  # sao informacao, e nenhum dos dois tinha campo: um ADR local sem `status`
+  # nao distingue "vale", "foi trocado" e "nunca se aplicou".
+  #
+  # `refutation_mode` importa porque **uma decisao trocada por gosto e uma
+  # derrubada por medicao ensinam coisas diferentes** — a segunda vale para
+  # todo projeto com o mesmo substrato; a primeira, so para este.
+  status: active | superseded | refuted | not_applicable
+  refutation_mode: external_measurement | implementation | mutation | null
+                                  # obrigatorio quando status: refuted
+  adr_reexecution: applicable | not_applicable
+                                  # `not_applicable` e a resposta honesta para 8 de 13:
+                                  #   a decisao nao tem comando que a reexecute, e exigir
+                                  #   um produz comando inventado — que e pior que campo vazio.
   # v1.114.0+ — `not_runnable`: a reexecucao NAO foi possivel (a dependencia
   # sumiu, o ambiente nao existe mais, o comando exige credencial que o
   # verificador nao tem). Nao e `inconclusive`, que significa "rodou e nao

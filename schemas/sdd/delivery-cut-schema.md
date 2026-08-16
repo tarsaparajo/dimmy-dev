@@ -16,7 +16,10 @@
 id: "delivery-{sequential-id}"
 schema_version: "1.0"
 project_slug: "{project-slug}"
-subsystem: string                 # subsistema alvo
+subsystem: [string]               # v1.119.0+ — LISTA. Medido: 1 entrega real cobre
+                                  #   **3 subsistemas**, e o campo era `string` singular:
+                                  #   o valor gravado era o primeiro que o autor pensou, e
+                                  #   **toda consulta por subsistema perdia os outros dois**.
 date: "{ISO-8601}"
 status: draft | approved | in_progress | delivered
 
@@ -178,6 +181,69 @@ canonical_tensions:
     upstream_correction_ref: string | null
 
 slice_kind: feature | composition | migration | hardening | null
+
+# ---------------------------------------------------------------------------
+# Delivery Decomposition Gate (v1.119.0+) — a FORMA da fase seguinte
+# ---------------------------------------------------------------------------
+#
+# A entrada no SDD e **a unica transicao do pipeline sem um passo que decida a
+# FORMA da fase seguinte**. Modelagem tem o DAG; arquitetura tem o Architecture
+# Gate; stack tem o Stack Gate. A decomposicao em fatias acontecia **dentro do
+# `sdd-slice`**, sem portao — e as quatro decisoes abaixo eram tomadas como
+# efeito colateral de escrever a primeira spec.
+
+delivery_map:                     # quantas fatias, com que fronteira, em que ordem
+  - slice_id: string              # ver `slice_id_convention` abaixo
+    boundary: string              # o que esta dentro desta fatia e o que fica de fora
+    order: integer
+    rationale: string             # por que ESTA fronteira, e nao a vizinha
+
+task_flag_matrix:                 # as flags por unidade, UMA A UMA
+  - unit: string
+    tests_required: boolean
+    evaluation_required: boolean
+    devops_required: boolean
+  # Medido: `evaluation_required` era verdadeiro para **1 de 13** unidades — e
+  # estava sendo decidido por **um escalar global**. Um flag global que vale
+  # para 1/13 nao e um default: e uma afirmacao errada sobre 12 unidades.
+
+slice_id_convention: "F{n}"       # OBRIGATORIO — ver a secao abaixo
+```
+
+### `slice_id_convention` — o prefixo dos identificadores (v1.119.0+)
+
+**`F{n}` e a convencao canonica.** `scenario_id`, `invariant_id`, `criterion_id` e os ids de DoD de uma fatia derivam dela: `F23-BDD-3`, `F23-INV-1`, `F23-AC-7`.
+
+**A medicao.** Uma spec com **24 identificadores** foi escrita com prefixo `S` em vez de `F`. Ela passou por tudo:
+
+| Verificacao | Resultado |
+|---|---|
+| fecho de slugs (`declarados − emitidos`) | **24/24** |
+| `/spec-review` | **`approved`** |
+| varredura de `ubiquitous_language_drift` | **limpa** |
+
+**Atravessou os tres portoes e foi apanhada por leitura humana.**
+
+**Por que nada pegou.** `scenario_id: string` e `invariant_id: string` sao **livres**, e a unica indicacao de forma em todo o plugin esta numa **frase de exemplo**, dentro de um paragrafo sobre outro assunto (`skills/spec/SKILL.md` §*"Antes de encerrar"*, que trata de resolucao de ancora). O portao de fecho da v1.104.0 confere **coerencia interna** — `declarados` contra `emitidos` — e **os dois lados usam o mesmo prefixo errado**, entao fecham perfeitamente.
+
+**O argumento decisivo, e ele nao e hipotetico: `S1`–`S3` ja e o vocabulario de pre-gate do `/security`.** `/devops` usa `D1`–`D5`; `/data-vision` usa `V1`–`V3`. Num projeto com as duas superficies materializadas, **buscar `S1` devolve as duas coisas misturadas** — medido.
+
+**O agravante e universal, e nao depende de descuido.** O schema e escrito em ingles (`slice`) e o substrato de projetos nao-anglofonos usa outra palavra para a mesma coisa. **O autor escolhe o prefixo pela lingua do documento que esta lendo**, e as duas escolhas sao defensaveis — e por isso a convencao precisa ser **declarada**, nao inferida.
+
+**A imposicao custa uma linha.** O portao de fecho que ja existe (v1.104.0) passa a conferir, alem de `declarados == emitidos`, que o prefixo casa `slice_id_convention` **e nao colide** com a tabela de prefixos ocupados:
+
+| Prefixo | Dono |
+|---|---|
+| `F{n}` | **fatia de entrega** (esta convencao) |
+| `S1`–`S3` | pre-gate do `/security` |
+| `D1`–`D5` | pre-gate do `/devops` |
+| `V1`–`V3` | pre-gate do `/data-vision` |
+| `C1`–`C3` | pre-gate do `/compliance` |
+
+Finding `slice_id_prefix_collision` (`high`) quando o prefixo declarado esta nesta tabela sob outro dono; `slice_id_convention_undeclared` (`medium`) quando o campo falta.
+
+```yaml
+# (continuacao do bloco anterior)
                                   # `composition` = a fatia existe para ATRAVESSAR outras.
                                   #   Ela exige `junction_verification[]` nao-vazio.
 ```

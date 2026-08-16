@@ -8,6 +8,27 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 
 # /task — Decomposicao em Tasks
 
+## Delivery Decomposition Gate — a FORMA da fase seguinte (v1.119.0+)
+
+**A entrada no SDD e a unica transicao do pipeline sem um passo que decida a forma da fase seguinte.** Modelagem tem o DAG; arquitetura tem o Architecture Gate; stack tem o Stack Gate. A decomposicao em fatias acontecia **dentro do `sdd-slice`**, sem portao — e quatro decisoes eram tomadas como efeito colateral de escrever a primeira spec:
+
+1. **`delivery_map`** — quantas fatias, com que fronteira, em que ordem, e **por que ESTA fronteira e nao a vizinha**.
+2. **`task_flag_matrix[]`** — as flags **uma a uma**. Medido: `evaluation_required` era verdadeiro para **1 de 13** unidades sob **um escalar global**. *Um flag global que vale para 1/13 nao e um default: e uma afirmacao errada sobre 12 unidades.*
+3. **`subsystem[]`** — a lista, nao o primeiro item. Medido: **1 entrega cobre 3 subsistemas**, e o campo era singular.
+4. **`slice_id_convention`** — `F{n}`, conferido contra a tabela de prefixos ocupados (`S`/`D`/`V`/`C`). Ver `schemas/sdd/delivery-cut-schema.md`.
+
+## `writes_to[]` confrontado com o DISCO (v1.119.0+)
+
+Antes de gravar, **confrontar cada path de `writes_to[]` e `reconciles[]` com o filesystem**. Medido: **7 falhas de territorio**, e **3 delas eram mecanicamente detectaveis**:
+
+| Confronto | O que pega |
+|---|---|
+| `test -e <path>` no diretorio pai | path para diretorio que nao existe |
+| dry-run do cruzador de territorio | interseccao com task paralela |
+| `include[]` dos runners de teste | arquivo declarado que **nenhum runner alcanca** |
+
+**`reconciles[]` NAO entra na revisao de escopo, e entra na serializacao.** Territorio proprio e territorio reconciliado tem tratamentos diferentes: sem a distincao, **toda reconciliacao legitima parece violacao de escopo** — e o unico jeito de prosseguir e inflar o `writes_to[]`, que apaga a distincao que ele existe para fazer. Medido: a ausencia do campo **parou uma task**, com commit de parada, sobre **66 testes em 8 arquivos**.
+
 ## Capacidades da toolchain — confrontadas ANTES do despacho (v1.112.0+)
 
 Canon: `_core/VERIFICATION_CONTRACT.md` + `schemas/sdd/impl-plan-schema.md#toolchain_capabilities`.

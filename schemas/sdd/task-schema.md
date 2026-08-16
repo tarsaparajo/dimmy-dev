@@ -633,11 +633,44 @@ task:
   writes_to:                      # [] quando a task nao escreve (analise/documentacao)
     - path: string                # relativo ao app; glob permitido
       kind: production | test | config | infra
+  # v1.119.0+ — MODALIDADE, e nao so o nome do recurso.
+  #
+  # A declaracao existia e **o mecanismo que a impunha nao**: ela precedeu a
+  # imposicao por **3 fatias** e cobrou **26 testes em 3 pacotes**, com o
+  # sintoma sempre longe da causa (um teste falhando num pacote por causa de
+  # outro que rodou em paralelo).
+  #
+  # `uses` e `destroys` pedem serializacoes diferentes: dois `uses` podem
+  # coexistir se o recurso for reentrante; um `destroys` **nunca** coexiste
+  # com nada. Tratar os dois como um so ou serializa demais (e o ciclo fica
+  # lento sem motivo) ou de menos (e o defeito volta, longe da causa).
+  #
+  # A imposicao vale CROSS-FATIA e **dentro do runner** — o caso medido
+  # atravessava as duas fronteiras. `exclusive_resource_unenforced` (`high`)
+  # quando a declaracao existe e nenhum mecanismo a impoe.
   exclusive_resources: string[]   # recursos que a task exige em exclusividade durante a execucao
                                   #   (porta, banco de fixture, arvore compartilhada de plantio).
                                   #   Sem isto, o harness planta fixtures na arvore compartilhada e depois
                                   #   afirma que a arvore esta limpa, e o plano promete um paralelismo que
                                   #   a execucao nao suporta — sem que nada declare a serialidade.
+
+  # v1.119.0+ — o territorio que esta task RECONCILIA, e nao possui.
+  #
+  # Medido: a ausencia deste campo **PAROU uma task**, com commit de parada
+  # registrado — **66 testes em 8 arquivos** fora do `writes_to[]`. A task
+  # estava certa: ela reconciliava um contrato que atravessava oito modulos, e
+  # tocar os oito era exatamente o trabalho. Sem o campo, **toda reconciliacao
+  # legitima parece violacao de escopo**, e o unico jeito de prosseguir e
+  # inflar o `writes_to[]` — que apaga a distincao que ele existe para fazer.
+  #
+  # `writes_to[]` e territorio PROPRIO (a task decide o conteudo);
+  # `reconciles[]` e territorio ALHEIO tocado para manter coerencia (a task
+  # segue uma decisao tomada noutro lugar). Serializacao vale para os dois;
+  # revisao de escopo, so para o primeiro.
+  reconciles:
+    - path: string
+      because: string             # a decisao/contrato que obriga o toque
+      owner_task: string | null   # a task dona daquele territorio, quando existe
 
   dependencies:
     upstream_tasks: string[]      # task-{id} que devem estar prontas antes
