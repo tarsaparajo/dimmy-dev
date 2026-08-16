@@ -8,6 +8,28 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.98.0] - 2026-08-16
+
+> **Entrada retroativa, registrada na v1.110.0.** O bump aconteceu na v1.98.0 e o ledger nao o recebeu. A lacuna e o assunto — ver a nota ao fim da entrada da v1.95.0 abaixo, que vale para as duas.
+
+**Schema do grafo 1.11 → 1.12 — o EdgeType `finding_closed_by`.** Zero agente/skill/schema/template novo. O delta canonico e `hooks/brain_rebuild.py` — provider-agnostico, materializado identicamente nos quatro providers (o motor do grafo e compartilhado; nao ha casca por provider no caminho).
+
+O que esta release fecha, do ponto de vista de conformidade multi-provider, e a **volta** do canal de achados. A v1.76.0 criou `finding_returned_to` (o revisor devolve o achado ao artefato competente) e a direcao inversa — *"este achado foi fechado por aquele artefato"* — nao existia: o grafo sabia que algo tinha sido devolvido e **nunca** que tinha sido resolvido. Um canal com ida e sem volta acumula pendencia aparente sem limite, e o operador aprende a ignorar a lista inteira.
+
+O valor novo no `CHECK` da tabela `edges` e o caso que a v1.77.0 criou o caminho de upgrade para atender: em `.db` pre-existente de qualquer provider, `prev_schema < SCHEMA_VERSION` recria o banco, e recriar e seguro **por doutrina** — o grafo e 100% derivado dos `.md`. **E15 (reprojecao) nao executado nesta rodada.**
+
+## [1.95.0] - 2026-08-16
+
+> **Entrada retroativa, registrada na v1.110.0.**
+
+**Schema do grafo 1.10 → 1.11 — `broken_cause` ganha `target_is_directory`.** Zero agente/skill/schema/template novo. O delta canonico e `hooks/brain_rebuild.py` — provider-agnostico, materializado identicamente nos quatro providers.
+
+A causa nova separa duas coisas que chegavam com o mesmo rotulo e pedem acoes opostas: uma ancora que aponta para **artefato inexistente** (erro de escrita — corrigir a ancora) e uma que aponta para **um diretorio** (a ancora esta certa e o alvo foi fragmentado por P17/P19 — reapontar para o indice ou para a parte). Sem a distincao, as duas apareciam como `broken` e a segunda era lida como erro de digitacao, quando e o efeito colateral esperado de uma fragmentacao bem feita.
+
+**A lacuna que estas duas entradas registram, e que e o motivo de elas existirem.** O `BUMP_PROTOCOL` define C9 (`EVOLUTION.md`) como bump-target de gatilho **CONDICIONAL** — so vale quando ha bump de schema do grafo ou evolucao de namespacing/conformidade. Das dez releases entre a v1.85.0 e a v1.109.0, **exatamente duas** disparavam C9, e as duas foram esquecidas: **a taxa de cumprimento foi 0/2**. C9 era o unico alvo do grupo C sem nenhuma auditoria — o `/plugin-coherence-check` o listava apenas como arquivo *isento* da varredura de marcadores de versao, e "isento de conferir a versao dentro do arquivo" foi lido, na pratica, como "isento".
+
+Um gatilho condicional sem verificador nao e uma regra frouxa: e uma regra que so e cumprida quando alguem se lembra dela, e a memoria falha justamente nas releases em que o gatilho e raro. Corrigido na v1.110.0 com o detector `evolution_ledger_gap` (Categoria R) — ver `skills/plugin-coherence-check/SKILL.md`.
+
 ## [1.84.0] - 2026-08-09
 
 **Schema do grafo 1.7 → 1.8 — o primeiro uso real do caminho de upgrade criado na v1.77.0.** Zero agente/skill/template novo (92/121/83 estaveis; 93 schemas desde a v1.82.0; 100→101 migracoes). O delta canonico e `hooks/brain_rebuild.py` — provider-agnostico, materializado identicamente nos quatro providers (o motor do grafo e compartilhado; nao ha casca por provider no caminho).

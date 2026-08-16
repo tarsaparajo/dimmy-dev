@@ -1,10 +1,9 @@
+---
 # Template: Saida de Lente
 # Localização (trunk): {project-slug}-brain/modeling/wave-{N}/lens-{NN}-{nome}.md
 # Localização (branch, v1.7.0+): {project-slug}-brain/modeling/branches/{NNN}-{branch-slug}/wave-{N}/lens-{NN}-{nome}.md (NNN = indice cronologico zero-padded — ver _core/BRANCH_FOLDER_NAMING.md)
 # Schema: schemas/modeling/lens-output-schema.md + schemas/modeling/per-lens/lens-{NN}-schema.md
 # Anchor format: paths em sources[]/manual_edges[].path/to sao SEMPRE relativos ao Brain root (sem prefixo {slug}-brain/).
-
----
 id: "lens-{NN}-{nome}"
 lens_number: {NN}
 lens_name: "{nome}"

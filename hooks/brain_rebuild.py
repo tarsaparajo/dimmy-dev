@@ -723,6 +723,54 @@ def split_frontmatter(content):
     return "", content
 
 
+# v1.110.0 — o frontmatter que existe e que o motor nao ve.
+#
+# `split_frontmatter` usa `re.match`, que ancora no INICIO DA STRING: uma
+# unica linha antes do `---` — um titulo, um comentario de cabecalho, uma
+# linha em branco — e o bloco inteiro deixa de existir para o motor. E o
+# modo de falha e mudo por construcao: nao ha erro de parse, ha AUSENCIA de
+# frontmatter, que e um estado legitimo. `id`, `sources`, `anchor_refs`,
+# `active_track`, `evidence` — nada disso e lido, e nada disso e reclamado.
+#
+# Medido nos proprios templates do plugin: **12 de 14** tinham linha 1
+# diferente de `---`, e QUATRO deles sao semeados verbatim pelo
+# `render_init.py` em todo `/init` — entre eles o `bug-log.md`, que alimenta
+# a dimensao 2 do `/readiness launch` (severidade `critical`).
+#
+# O detector precisa separar duas coisas que se parecem no disco:
+#   - frontmatter DESLOCADO: apos o `---` vem uma chave YAML e existe um
+#     `---` de fechamento adiante -> defeito, `high`;
+#   - REGUA HORIZONTAL: `---` seguido de prosa ou titulo markdown -> uso
+#     legitimo e comum, silencio absoluto.
+# Sem essa discriminacao o detector acusaria todo documento com secoes
+# separadas por regua — que e a maioria — e seria desligado na primeira
+# rodada, junto com o sinal verdadeiro.
+_YAML_KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]*\s*:(\s|$)")
+
+
+def frontmatter_displaced(content):
+    """Posicao (1-indexada) de um frontmatter que existe FORA da posicao zero.
+
+    Retorna `None` quando: ja esta na posicao zero (caso correto), nao ha
+    bloco algum, ou o `---` encontrado e regua horizontal.
+    """
+    if content.startswith("---\n") or content.startswith("---\r\n"):
+        return None                      # correto — nada a dizer
+    linhas = content.split("\n")
+    for i, linha in enumerate(linhas):
+        if linha.strip() != "---":
+            continue
+        # a primeira linha nao-vazia depois do delimitador decide o que ele e
+        seguinte = next((l for l in linhas[i + 1:] if l.strip()), "")
+        if not _YAML_KEY_RE.match(seguinte):
+            return None                  # regua horizontal — legitimo
+        # e preciso existir fechamento, ou nao e um bloco
+        if not any(l.strip() == "---" for l in linhas[i + 1:]):
+            return None
+        return i + 1
+    return None
+
+
 # v1.107.0 — os literais nulos do YAML, na grafia que a especificacao admite.
 #
 # `~` e a forma canonica curta; `null` e a longa; as variantes de caixa sao
@@ -2184,7 +2232,31 @@ def check_root_agents_md(repo_root, core_index, plugin_version,
         if (e.get("track") or "trunk") != "trunk":
             continue
         partes = (e.get("path") or "").split("/")
-        if len(partes) >= 2 and partes[0] == "core" and partes[1]:
+        # v1.110.0 — `>= 3`, nao `>= 2`: um TEMA e um DIRETORIO, e um
+        # diretorio exige tres segmentos (`core/{tema}/{arquivo}.md`).
+        #
+        # A v1.95.0 corrigiu a comparacao (diretorio em vez de slug) e deixou
+        # o guard em `>= 2`, que aceita `core/{arquivo}.md` — dois segmentos.
+        # Nesse caso `partes[1]` e o NOME DO ARQUIVO, e o detector passa a
+        # cobrar do mapa raiz uma linha `core/README.md/`, que nomeia um
+        # diretorio inexistente e que nenhum curator jamais escreveria.
+        #
+        # Medido: `render_init.py` semeia `core/README.md` em TODO `/init`
+        # (a convencao da pasta, que a doutrina EXIGE que exista), e
+        # `build_core_index` enumera todo `core/**/*.md` sem olhar header.
+        # O falso positivo nao era possivel — era **universal e permanente**,
+        # em 100% dos projetos, desde o primeiro rebuild.
+        #
+        # A ironia se repete uma versao adiante da anterior: o detector que
+        # nasceu para acusar a promessa de automacao quando ela NAO se cumpre
+        # foi consertado de 74% de falso positivo para um falso positivo que
+        # sobra em todo projeto — e o que sobrou tem por alvo justamente o
+        # arquivo que o proprio plugin escreve.
+        #
+        # Nao ha guarda de `.coreignore` a acrescentar aqui: o roster ja chega
+        # filtrado por `glob_all_core_artifacts`, e `.coreignore` sequer e um
+        # `.md` — o glob do roster nunca o alcancou.
+        if len(partes) >= 3 and partes[0] == "core" and partes[1]:
             dirs.setdefault(partes[1], e.get("canonical_topic"))
     ausentes = [d for d in sorted(dirs) if f"core/{d}/" not in txt]
     if ausentes:
@@ -2228,6 +2300,7 @@ WARNING_SEVERITY = {
     "cohesive_set_malformed": "high",
     "cohesive_fragment_without_artifact_header": "high",
     "manual_edge_type_unknown": "high",
+    "frontmatter_not_at_position_zero": "high",
     "silenced_with_open_p0": "high",
     "schema_version_downgrade": "high",
     "partial_canonization": "medium",
@@ -5176,6 +5249,21 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
             warnings.append({"path": rel, "warning": f"duplicate_section_slug: {d}"})
         # v1.74.0 — "sintaxe valida, semantica perdida, zero sinal": as tres
         # classes em que o artefato PARECE integro e o extrator nao le nada.
+        # v1.110.0 — o frontmatter que EXISTE e que o motor nao alcanca.
+        pos_desloc = frontmatter_displaced(content)
+        if pos_desloc is not None:
+            warnings.append({
+                "path": rel,
+                "warning": (
+                    f"frontmatter_not_at_position_zero: o bloco YAML comeca na "
+                    f"linha {pos_desloc}, e `split_frontmatter` ancora no "
+                    "INICIO do arquivo — uma unica linha antes do `---` e o "
+                    "header inteiro deixa de existir para o motor: `id`, "
+                    "`sources`, `anchor_refs`, `active_track` e `evidence` "
+                    "nao sao lidos, e nada reclama, porque ausencia de "
+                    "frontmatter e um estado legitimo. Mova o `---` para a "
+                    "linha 1; o preambulo cabe DENTRO do bloco como "
+                    "comentario YAML (`#`), sem perder uma linha de texto.")})
         for k in duplicate_frontmatter_keys(fm_text):
             warnings.append({
                 "path": rel,
@@ -9099,6 +9187,17 @@ def _self_test_false_positive_killers(scenario):
         _write(os.path.join(repo_root, "AGENTS.md"),
                "# Mapa raiz (fixture ap)\n\n" + linhas + "\n")
 
+        # --- fixture v1.110.0: o `.md` que vive DIRETAMENTE sob `core/`.
+        #
+        # Este arquivo e o motivo de o defeito ter sobrevivido a v1.95.0: a
+        # fixture montava `temas_dir` filtrando por `isdir`, entao nenhum
+        # arquivo de dois segmentos jamais chegou ao laco. `render_init.py`
+        # semeia exatamente este arquivo em TODO `/init` — a fixture agora
+        # reproduz o projeto real, e nao uma versao dele sem a convencao.
+        _write(os.path.join(repo_root, "core", "README.md"),
+               "# Convencao da pasta `core/` (fixture ap)\n\n"
+               "Verdade empirica complementar ao Brain.\n")
+
         # --- fixture: snapshot de refresh DENTRO de core/ (v1.94.0 manda criar)
         tema0 = temas_dir[0]
         bkp = os.path.join(repo_root, "core", tema0, ".refresh-backup",
@@ -9135,11 +9234,24 @@ def _self_test_false_positive_killers(scenario):
         roster = _extract_block(idx, "core_index")
 
         # 1. o mapa raiz cita TODOS os temas por diretorio -> silencio
+        #
+        # Duas causas distintas caem nesta mesma asserção, e a mensagem as
+        # separa porque o reparo de cada uma e diferente:
+        #   - slug-vs-diretorio (v1.95.0): o tema existe e e cobrado pelo nome
+        #     errado;
+        #   - arquivo-vs-diretorio (v1.110.0): o "tema" cobrado nao e um tema —
+        #     e um `.md` de dois segmentos, como o `core/README.md` que o
+        #     `/init` semeia. Cobrar `core/README.md/` do mapa raiz e exigir
+        #     um diretorio que nao existe.
         if any("root_agents_md_stale: tema" in w for w in textos):
-            return False, ("(ap) `root_agents_md_stale` acusou tema presente: "
-                           "a comparacao continua sendo slug-vs-diretorio "
-                           + next(w for w in textos
-                                  if "root_agents_md_stale: tema" in w)[:160])
+            acusado = next(w for w in textos
+                           if "root_agents_md_stale: tema" in w)
+            causa = ("arquivo-vs-diretorio: um `.md` DIRETO sob `core/` virou "
+                     "tema (guard `>= 2` em vez de `>= 3`)"
+                     if "README.md" in acusado
+                     else "slug-vs-diretorio: a comparacao voltou ao slug")
+            return False, ("(ap) `root_agents_md_stale` acusou tema presente — "
+                           + causa + ": " + acusado[:160])
 
         # 3. type fora do catalogo AVISA; type valido nao
         if not any("manual_edge_type_unknown" in w for w in textos):
@@ -10912,6 +11024,65 @@ def _self_test():
                      "briefing/parts/06-dup-key.md", "o"):
             return 1
 
+        # (az) v1.110.0 — frontmatter INTEGRO fora da posicao zero.
+        if not _need("frontmatter_not_at_position_zero",
+                     "briefing/parts/09-fm-deslocado.md", "az"):
+            return 1
+        # CONTRAPROVA 1 — nenhum outro artefato da fixture e acusado. Todos os
+        # demais tem o bloco na linha 1; um detector que os acusasse estaria
+        # lendo o `---` de FECHAMENTO como se fosse abertura deslocada.
+        desloc = [w["path"] for w in
+                  (rep1.get("gate") or {}).get("frontmatter_warnings", [])
+                  if "frontmatter_not_at_position_zero" in w["warning"]]
+        if set(desloc) != {"briefing/parts/09-fm-deslocado.md"}:
+            sys.stderr.write("[self-test] FALHA (az) CONTRAPROVA — o detector "
+                             "acusou alem da fixture: " + str(sorted(desloc))
+                             + "\n")
+            return 1
+        # CONTRAPROVA 2 — a REGUA HORIZONTAL e uso legitimo e comum de `---`.
+        #
+        # Esta e a discriminacao que decide se o detector vive ou e desligado
+        # na primeira rodada: um `---` seguido de prosa ou de titulo separa
+        # secoes em quase todo documento longo. Sem ela, o detector acusaria a
+        # maioria dos artefatos e o sinal verdadeiro afundaria no proprio ruido
+        # — que e exatamente a historia do `root_agents_md_stale`.
+        if frontmatter_displaced("# Titulo\n\nprosa\n\n---\n\n## Secao\n"):
+            sys.stderr.write("[self-test] FALHA (az) CONTRAPROVA — regua "
+                             "horizontal acusada como frontmatter deslocado\n")
+            return 1
+        # DUAS reguas — o caso que isola a discriminacao de verdade.
+        #
+        # Com uma regua so, a exigencia de fechamento ja derruba o caso
+        # sozinha, e a checagem de chave YAML fica MASCARADA: um mutante que
+        # a desligasse sobreviveria. Foi o que aconteceu (M-110-B), e o
+        # mutante estava certo. Com duas reguas existe `---` adiante, o
+        # fechamento passa, e so o formato da linha seguinte separa documento
+        # bem escrito de header deslocado. E este e o documento COMUM — todo
+        # texto longo separa secoes assim.
+        if frontmatter_displaced(
+                "# Titulo\n\nprosa\n\n---\n\n## Secao\n\ntexto\n\n---\n\n"
+                "## Outra\n"):
+            sys.stderr.write("[self-test] FALHA (az) CONTRAPROVA — documento "
+                             "com DUAS reguas horizontais acusado: sem a "
+                             "discriminacao por chave YAML o detector acusa a "
+                             "maioria dos artefatos longos\n")
+            return 1
+        if frontmatter_displaced("---\nid: x\n---\n\n# Corpo\n\n---\n\n## S\n"):
+            sys.stderr.write("[self-test] FALHA (az) CONTRAPROVA — arquivo "
+                             "CORRETO (bloco na linha 1) foi acusado\n")
+            return 1
+        # e a forma defeituosa, isolada, continua sendo pega
+        if frontmatter_displaced("# Preambulo\n\n---\nid: x\n---\n\n# Corpo\n") \
+                != 3:
+            sys.stderr.write("[self-test] FALHA (az) — bloco YAML deslocado "
+                             "para a linha 3 nao foi localizado\n")
+            return 1
+        # bloco SEM fechamento nao e frontmatter — e prosa que comeca com `---`
+        if frontmatter_displaced("# T\n\n---\nid: x\n\nsem fechamento\n"):
+            sys.stderr.write("[self-test] FALHA (az) CONTRAPROVA — bloco sem "
+                             "delimitador de fechamento tratado como header\n")
+            return 1
+
         # (p) vazamentos: markup de tool-call e fragmento de prompt com path de
         #     home de outra maquina.
         if not _need("leaked_toolcall_markup",
@@ -11044,7 +11215,11 @@ def _self_test():
             "o efeito e a forma CITADA ainda sendo a string; "
             "(ay) o run-id que o schema documenta resolve, a isencao do apendice "
             "fecha sobre o conjunto coeso, e a severidade do tema deriva da "
-            "MAGNITUDE em vez da densidade de ancoragem.\n")
+            "MAGNITUDE em vez da densidade de ancoragem; "
+            "(az) o frontmatter INTEGRO fora da posicao zero e acusado — e a "
+            "regua horizontal, o arquivo correto e o bloco sem fechamento "
+            "seguem calados, que e o que separa este detector de um que seria "
+            "desligado na primeira rodada.\n")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

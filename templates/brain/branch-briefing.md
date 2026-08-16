@@ -1,10 +1,9 @@
+---
 # Template: Briefing de Branch
 # Localizacao (v1.7.0+): {project-slug}-brain/briefing/branches/{NNN}-{branch-slug}/branch-briefing.md (NNN = indice cronologico zero-padded — ver _core/BRANCH_FOLDER_NAMING.md)
 # Schema: schemas/briefing/briefing-schema.md (briefing-mestre + delta-branch)
 # Schemas do grafo: schemas/_graph/edge-schema.md, schemas/_graph/graph-snapshot-schema.md
 # Anchor format: paths em sources[]/manual_edges[] sao SEMPRE relativos ao Brain root (sem prefixo {slug}-brain/).
-
----
 id: "branch-briefing-{branch-slug}"
 version: "0.1.0"
 project_slug: "{project-slug}"

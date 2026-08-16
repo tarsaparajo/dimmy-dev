@@ -1,15 +1,13 @@
+---
 # Template: Local Architecture Decision Record (escopo de fatia/subsistema/named_set)
 # Localização (trunk): {project-slug}-brain/sdd/plans/local-adrs/{adr-id}-{slug}.md
 # Localização (branch, v1.7.0+): {project-slug}-brain/sdd/branches/{NNN}-{branch-slug}/plans/local-adrs/{adr-id}-{slug}.md (NNN = indice cronologico zero-padded — ver _core/BRANCH_FOLDER_NAMING.md)
-> **Convencao de nome (v1.80.0+): o slug nomeia o ASSUNTO, nunca o veredito.** Um ADR e emendavel — `status` transita para `superseded`/`deprecated` — e um nome de arquivo que carrega a decisao continua **afirmando o veredito revogado** depois disso. Toda ancora que aponte para ele (`adr_refs[]`, `canonical_adr_invalidated`, `supersedes`) le o nome como afirmacao, e nenhum campo do corpo contradiz o nome. O veredito vive no `title` e no `status`, que sao emendaveis; o slug vive no assunto, que nao muda. ADRs ja materializados **nao sao renomeados** (as ancoras apontam para eles) — a convencao vale para os novos.
 # Schema: schemas/sdd/impl-plan-schema.md (campo local_adrs[])
 # Schemas do grafo: schemas/_graph/edge-schema.md, schemas/_graph/graph-snapshot-schema.md
 # Anchor format: paths em sources[]/manual_edges[]/global_adr_ref sao SEMPRE relativos ao Brain root (sem prefixo {slug}-brain/).
 #
 # Diferenca para ADR global: local-ADR vive sob `sdd/plans/local-adrs/`, escopo restrito a slice/subsystem/named_set,
 # nunca contradiz ADR global (refina). Promotable=true sinaliza candidatura a promocao a ADR global em ciclo futuro.
-
----
 id: "local-adr-{sequential-id}"
 type: local
 project_slug: "{project-slug}"
@@ -89,6 +87,8 @@ manual_edges: []
 #     rationale: "refina decisao global de monolito modular para escopo da fatia"
 #     target_section: null
 ---
+
+> **Convencao de nome (v1.80.0+): o slug nomeia o ASSUNTO, nunca o veredito.** Um ADR e emendavel — `status` transita para `superseded`/`deprecated` — e um nome de arquivo que carrega a decisao continua **afirmando o veredito revogado** depois disso. Toda ancora que aponte para ele (`adr_refs[]`, `canonical_adr_invalidated`, `supersedes`) le o nome como afirmacao, e nenhum campo do corpo contradiz o nome. O veredito vive no `title` e no `status`, que sao emendaveis; o slug vive no assunto, que nao muda. ADRs ja materializados **nao sao renomeados** (as ancoras apontam para eles) — a convencao vale para os novos.
 
 ## Titulo
 

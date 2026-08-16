@@ -1,5 +1,3 @@
-# Branch Gate Mode — {gate} (branch: {branch-slug})
-
 ---
 id: "gate-{architecture|stack}-mode-{branch-slug}"
 gate: "{architecture | stack}"
@@ -21,6 +19,8 @@ consumers: []
 # (sincronizado com adrs_invalidated[])
 manual_edges: []
 ---
+
+# Branch Gate Mode — {gate} (branch: {branch-slug})
 
 ## Modo
 

@@ -1,11 +1,10 @@
+---
 # Template: Spec de Comportamento da Fatia
 # Localização (trunk): {project-slug}-brain/sdd/deliveries/{delivery-id}/slice-spec.md
 # Localização (branch, v1.7.0+): {project-slug}-brain/sdd/branches/{NNN}-{branch-slug}/deliveries/{delivery-id}/slice-spec.md (NNN = indice cronologico zero-padded — ver _core/BRANCH_FOLDER_NAMING.md)
 # Schema: schemas/sdd/slice-spec-schema.md
 # Schemas do grafo: schemas/_graph/edge-schema.md, schemas/_graph/graph-snapshot-schema.md
 # Anchor format: paths em sources[]/anchor_refs[]/manual_edges[] sao SEMPRE relativos ao Brain root (sem prefixo {slug}-brain/).
-
----
 id: "slice-spec-{delivery-id}"
 version: "0.1.0"
 project_slug: "{project-slug}"

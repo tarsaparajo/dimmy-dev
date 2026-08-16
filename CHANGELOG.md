@@ -4,6 +4,38 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.110.0] - 2026-08-16
+
+**Reparos — seis defeitos vivos, e cinco deles nasceram de uma correcao anterior que parou no penultimo passo.**
+
+Nenhum destes e regressao de terceiro: **cinco sao meus**, das v1.95.0 a v1.109.0. O padrao e o mesmo que a regra 29 do `task-schema` nomeia — *a correcao certa aplicada num sitio e nao propagada ao sitio irmao* —, e aqui ele aparece na forma mais desconfortavel: **a correcao foi aplicada, ficou verde, e o verde media outra coisa**.
+
+### Fixed
+
+- **`root_agents_md_stale` falso-positivava em 100% dos projetos, permanentemente.** O guard aceitava `len(partes) >= 2` — isto e, `core/{arquivo}.md`, de dois segmentos — e tomava **o nome do arquivo como nome de tema**, cobrando do mapa raiz uma linha `core/README.md/`: um diretorio que nao existe e que nenhum curator escreveria. E `hooks/render_init.py` semeia `core/README.md` em **todo `/init`** (a convencao da pasta, que a doutrina EXIGE que exista), enquanto `build_core_index` enumera todo `core/**/*.md` sem olhar header. O falso positivo nao era possivel: era **garantido desde o primeiro rebuild**. Guard corrigido para `>= 3`, porque **um tema e um diretorio** e um diretorio exige tres segmentos.
+  - **Por que a v1.95.0 nao pegou, e e esta a licao:** a fixture do grupo `(ap)` montava a lista de temas com `os.listdir` filtrando por `isdir`. Ela enumerava **diretorios** — o caso de dois segmentos **nunca chegou ao laco**. A fixture nao reproduzia o projeto que o plugin escreve; reproduzia uma versao dele **sem a convencao que o proprio plugin semeia**. A fixture agora semeia `core/README.md`, e o mutante `>= 3 -> >= 2` morre.
+  - **Nao ha guarda de `.coreignore` a acrescentar:** o roster ja chega filtrado por `glob_all_core_artifacts`, e `.coreignore` sequer e um `.md`. A hipotese foi verificada e **refutada**.
+- **`_core/DETECTOR_COMPARISON_INVARIANT.md` afirmava `0%` de falso positivo para esse detector — numero que a medicao refuta.** Corrigido com **errata explicita e a linha original riscada, nunca edicao silenciosa**: um invariante que apaga a propria afirmacao errada comete a classe que existe para nomear. O arquivo passa a afirmar que *"0% de falso positivo" e uma afirmacao sobre a FIXTURE, nao sobre o mundo*, ate que a fixture seja confrontada com o artefato que o produto realmente escreve.
+- **`anchor_refs` do `delivery-cut` vivia ANINHADO sob `delivery_cut:`, e o motor le na indentacao ZERO.** Medido em fixture identica variando so a indentacao: **topo -> 2 arestas; aninhado -> 0**. Num recorte real de 18 ancoras eram **18 de 18 perdidas, sem um unico aviso** — o recorte passava em toda validacao e declarava `decoupled: true` **porque os `anchor_refs` estavam la**. O schema irmao (`slice-spec`) sempre esteve certo: *a divergencia entre dois schemas irmaos nunca foi conferida por nada, porque nenhum verificador compara dois schemas irmaos entre si.*
+- **12 de 14 templates do Brain tinham o frontmatter fora da posicao zero.** `split_frontmatter` usa `re.match`, que ancora no INICIO da string: **uma unica linha antes do `---`** e o header inteiro deixa de existir para o motor — `id`, `sources`, `anchor_refs`, `active_track`, `evidence` nao sao lidos, e nada reclama, porque ausencia de frontmatter e um estado legitimo. E **quatro** deles sao semeados verbatim pelo `render_init.py` em todo `/init` — entre eles o `bug-log.md`, que alimenta a dimensao 2 do `/readiness launch` (`critical`). Corrigidos **11**; o preambulo foi para dentro do bloco como comentario YAML, com **zero linha de texto perdida ou ganha**, conferido contra o `git HEAD`.
+  - **`brain-agents-md.md` e ISENTO, nao esquecido:** o `---` dele e regua horizontal e a linha seguinte e `## Estado` — e um mapa de navegacao, sem header por natureza. **Sao 11 defeitos e 1 isencao, nao 12 defeitos.**
+
+### Added
+
+- **Detector `frontmatter_not_at_position_zero`** (`high`) + grupo de self-test **(az)**. Ele **discrimina** frontmatter deslocado de **regua horizontal** pelo formato da primeira linha nao-vazia apos o delimitador: sem essa discriminacao, o detector acusaria a maioria dos documentos longos e seria desligado na primeira rodada — junto com o sinal verdadeiro, que e exatamente a historia do `root_agents_md_stale`.
+  - Tres mutantes, tres mortes. O primeiro (`M-110-B`, desligar a discriminacao) **sobreviveu na primeira tentativa** e estava certo: a contraprova de uma regua so era **mascarada** pela exigencia de fechamento. So o documento com **DUAS** reguas isola a discriminacao — e esse e o documento comum.
+- **Finding `evolution_ledger_gap`** (`high`, Categoria R do `/plugin-coherence-check`) — **C9 era o unico bump-target do grupo C com gatilho CONDICIONAL e nenhum verificador.** Das releases entre a v1.85.0 e a v1.109.0, **exatamente duas** disparavam C9 (v1.95.0, schema do grafo 1.10 -> 1.11; v1.98.0, 1.11 -> 1.12) e **as duas foram esquecidas: 0 de 2**. A isencao de C9 na varredura de *marcadores de versao* e legitima e foi lida como isencao de **auditoria** — sao coisas diferentes. O detector compara **dois lados estruturados**: `SCHEMA_VERSION` corrente contra o de `HEAD~1`, e a existencia da entrada `## [<versao>]`. Total esperado declarado (exatamente 2 leituras): extrair menos e falha do instrumento, **nunca** "nao houve bump".
+- **`EVOLUTION.md` recebe as duas entradas retroativas** (v1.95.0 e v1.98.0), marcadas como retroativas — o ledger e append-only, e reescrever a historia para parecer cumprida seria a mesma classe que o detector novo existe para impedir.
+- **`verification_last_run` entra no `impl-orchestrator` (passo 3.5), e ANTES do despacho.** O arquivo tinha **zero mencoes** ao carimbo: a v1.104.0 escreveu a instrucao so na skill `/implement`. *Skill e agente sao superficies diferentes — o portao humano vive na skill, a escrita vive no agente*, e uma promessa registrada so na skill nao alcanca quem grava. Carimbar no fecho responderia *"a afirmacao ainda valia depois de eu ter construido em cima dela"*, que e tarde: a afirmacao de maior consequencia observada **apodreceu em oito horas**.
+
+### Notes
+
+- **`content_touched` auto-referente NAO entra nesta release.** A correcao exige que a projecao distinga "sem linha de base" de "conteudo mudou", e a linha de base vive **em memoria** (`prev["target_sha"]`), nao em coluna do `.db` — o caminho honesto e um sinal carimbado, com o cuidado de nao quebrar o self-test **(d)** de idempotencia byte-identica. Fazer isso com pressa produziria exatamente o tipo de correcao que fica verde medindo outra coisa, que e o assunto desta release. **Vai para a v1.111.0**, com fixture e mutante proprios.
+
+### Counts
+
+92 agentes, 121 skills, 93 schemas, 83 templates, 127 migracoes.
+
 ## [1.109.0] - 2026-08-13
 
 **Cadeia Que Se Le — a capacidade lia uma forma, e o corpus tinha nove. E o gate de rollback falhava ABERTO.**

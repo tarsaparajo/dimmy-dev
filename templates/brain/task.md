@@ -1,11 +1,10 @@
+---
 # Template: Task de Implementacao
 # Localização (trunk): {project-slug}-brain/sdd/deliveries/{delivery-id}/tasks/task-{id}.md
 # Localização (branch, v1.7.0+): {project-slug}-brain/sdd/branches/{NNN}-{branch-slug}/deliveries/{delivery-id}/tasks/task-{id}.md (NNN = indice cronologico zero-padded — ver _core/BRANCH_FOLDER_NAMING.md)
 # Schema: schemas/sdd/task-schema.md
 # Schemas do grafo: schemas/_graph/edge-schema.md, schemas/_graph/graph-snapshot-schema.md
 # Anchor format: paths em sources[]/anchor_refs[]/manual_edges[] sao SEMPRE relativos ao Brain root (sem prefixo {slug}-brain/).
-
----
 id: "task-{sequential-id}"
 version: "0.1.0"
 project_slug: "{project-slug}"

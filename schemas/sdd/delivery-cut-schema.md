@@ -82,50 +82,56 @@ delivery_cut:
   subsystem_ref: string           # referencia ao subsistema no substrato
   bounded_contexts_involved: string[]  # BCs envolvidos
 
-  # 10 familias canonicas de anchor_refs — cada uma mapeia 1:1 a um EdgeType do catalogo
-  # (schemas/_graph/edge-schema.md — Secao "Catalogo de Tipos"). Paths sao relativos ao Brain root.
-  anchor_refs:
-    domain_refs:                  # -> EdgeType domain_ref
-      - path: string              # ex: modeling/wave-2/lens-01-domain.md#secao
-        what: string              # o que e referenciado
-    behavior_refs:                # -> EdgeType behavior_ref
-      - path: string              # ex: modeling/wave-2/lens-04-behavior.md#cenario
-        what: string
-    event_refs:                   # -> EdgeType event_ref
-      - path: string              # ex: modeling/wave-2/lens-11-events.md#evento
-        what: string
-    data_refs:                    # -> EdgeType data_ref
-      - path: string              # ex: modeling/wave-3/lens-03-data.md#entidade
-        what: string
-    nfr_refs:                     # -> EdgeType nfr_ref
-      - path: string              # ex: modeling/wave-0/lens-02-requirements.md#nfr
-        what: string
-    contract_refs:                # -> EdgeType contract_ref
-      - path: string              # ex: sdd/contracts/{id}.md
-        what: string
-    adr_refs:                     # -> EdgeType adr_ref
-      - path: string              # ex: gates/architecture/adr-{id}.md
-        what: string
-    component_refs:               # -> EdgeType component_ref
-      - path: string              # ex: modeling/wave-5/lens-07-components.md#componente
-        what: string
-    privacy_refs:                 # -> EdgeType privacy_ref
-      - path: string | null       # ex: modeling/wave-1/lens-28-privacy.md#secao
-        what: string | null
-    threat_refs:                  # -> EdgeType threat_ref
-      - path: string | null       # ex: modeling/wave-1/lens-16-risks.md#threat
-        what: string | null
-    invariant_refs:               # -> EdgeType invariant_ref (v0.10.0+)
-      - path: string              # ex: sdd/specs/{outra-spec}.md#invariant-{id} ou modeling/wave-2/lens-01-domain.md#invariante-{id}
-        what: string              # invariante consumida por este recorte (cross-delivery ou de modelagem)
-    slo_refs:                     # -> EdgeType slo_ref (v0.10.0+)
-      - path: string              # ex: sdd/specs/{outra-spec}.md#slo-{id} ou modeling/wave-0/lens-02-requirements.md#slo-{id}
-        what: string              # SLO consumido por este recorte (cross-delivery ou de modelagem)
-
   dependencies:
     upstream_deliveries: string[]  # delivery-{id} que devem estar entregues antes
     external_dependencies: string[]  # dependencias externas
 ```
+
+### Anchor Refs Tipados
+
+> **`anchor_refs` e chave de PRIMEIRO NIVEL, nunca aninhada sob `delivery_cut:`.** Identica, na forma e na indentacao, a `schemas/sdd/slice-spec-schema.md` (Secao 2) — os dois schemas irmaos escrevem a mesma estrutura no mesmo lugar. Todas as 10 familias canonicas mapeiam 1:1 a um EdgeType do catalogo (`schemas/_graph/edge-schema.md` — Secao "Catalogo de Tipos"). Familias nao usadas ficam vazias, nao omitidas. Paths sao **relativos ao Brain root** (sem prefixo `{slug}-brain/`).
+
+```yaml
+anchor_refs:
+  domain_refs:                    # -> EdgeType domain_ref
+    - path: string                # ex: modeling/wave-2/lens-01-domain.md#secao
+      what: string                # o que e referenciado
+  behavior_refs:                  # -> EdgeType behavior_ref
+    - path: string                # ex: modeling/wave-2/lens-04-behavior.md#cenario
+      what: string
+  event_refs:                     # -> EdgeType event_ref
+    - path: string                # ex: modeling/wave-2/lens-11-events.md#evento
+      what: string
+  data_refs:                      # -> EdgeType data_ref
+    - path: string                # ex: modeling/wave-3/lens-03-data.md#entidade
+      what: string
+  nfr_refs:                       # -> EdgeType nfr_ref
+    - path: string                # ex: modeling/wave-0/lens-02-requirements.md#nfr
+      what: string
+  contract_refs:                  # -> EdgeType contract_ref
+    - path: string                # ex: sdd/contracts/{id}.md
+      what: string
+  adr_refs:                       # -> EdgeType adr_ref
+    - path: string                # ex: gates/architecture/adr-{id}.md
+      what: string
+  component_refs:                 # -> EdgeType component_ref
+    - path: string                # ex: modeling/wave-5/lens-07-components.md#componente
+      what: string
+  privacy_refs:                   # -> EdgeType privacy_ref
+    - path: string | null         # ex: modeling/wave-1/lens-28-privacy.md#secao
+      what: string | null
+  threat_refs:                    # -> EdgeType threat_ref
+    - path: string | null         # ex: modeling/wave-1/lens-16-risks.md#threat
+      what: string | null
+  invariant_refs:                 # -> EdgeType invariant_ref (v0.10.0+)
+    - path: string                # ex: sdd/specs/{outra-spec}.md#invariant-{id} ou modeling/wave-2/lens-01-domain.md#invariante-{id}
+      what: string                # invariante consumida por este recorte (cross-delivery ou de modelagem)
+  slo_refs:                       # -> EdgeType slo_ref (v0.10.0+)
+    - path: string                # ex: sdd/specs/{outra-spec}.md#slo-{id} ou modeling/wave-0/lens-02-requirements.md#slo-{id}
+      what: string                # SLO consumido por este recorte (cross-delivery ou de modelagem)
+```
+
+> **Por que esta secao existe separada (v1.110.0).** Ate a v1.109.0 este bloco vivia **dentro** de `delivery_cut:`, com dois niveis de indentacao a mais. O motor le `anchor_refs` na indentacao ZERO (`_nested_list_of_maps(fm_text, "anchor_refs", familia)` em `hooks/brain_rebuild.py`): aninhado sob `delivery_cut:`, ele **nao existe**. Medido em fixture identica variando so a indentacao: **topo -> 2 arestas; aninhado -> 0 arestas.** Num recorte real de 18 ancoras, eram **18 de 18 perdidas, sem um unico aviso** — o recorte passava em toda validacao, declarava `decoupled: true` porque os `anchor_refs` estavam la, e o grafo nunca via nenhum. O schema irmao (`slice-spec`) sempre esteve certo; a divergencia entre os dois nunca foi conferida por nada, porque **nenhum verificador compara dois schemas irmaos entre si**.
 
 ---
 

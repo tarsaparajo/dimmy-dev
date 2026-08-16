@@ -1,12 +1,10 @@
+---
 # Template: Architecture Decision Record
 # Localização (trunk): {project-slug}-brain/gates/{gate-type}/adr-{id}.md
 # Localização (branch, v1.7.0+): {project-slug}-brain/gates/branches/{NNN}-{branch-slug}/{gate-type}/adr-{id}-(extend|revision)-{nome}.md (NNN = indice cronologico zero-padded — ver _core/BRANCH_FOLDER_NAMING.md)
-> **Convencao de nome (v1.80.0+): o slug nomeia o ASSUNTO, nunca o veredito.** Um ADR e emendavel — `status` transita para `superseded`/`deprecated` — e um nome de arquivo que carrega a decisao continua **afirmando o veredito revogado** depois disso. Toda ancora que aponte para ele (`adr_refs[]`, `canonical_adr_invalidated`, `supersedes`) le o nome como afirmacao, e nenhum campo do corpo contradiz o nome. O veredito vive no `title` e no `status`, que sao emendaveis; o slug vive no assunto, que nao muda. ADRs ja materializados **nao sao renomeados** (as ancoras apontam para eles) — a convencao vale para os novos.
 # Schema: schemas/gates/architecture-gate-schema.md ou schemas/gates/stack-gate-schema.md
 # Schemas do grafo: schemas/_graph/edge-schema.md, schemas/_graph/graph-snapshot-schema.md
 # Anchor format: paths em sources[]/manual_edges[]/supersedes/canonical_adr_invalidated sao SEMPRE relativos ao Brain root (sem prefixo {slug}-brain/).
-
----
 id: "adr-{sequential-id}"
 gate: architecture | stack
 status: accepted | superseded | deprecated
@@ -88,6 +86,8 @@ manual_edges: []
 #     rationale: "decisao de microservicos consolidada apos merge da branch"
 #     target_section: null
 ---
+
+> **Convencao de nome (v1.80.0+): o slug nomeia o ASSUNTO, nunca o veredito.** Um ADR e emendavel — `status` transita para `superseded`/`deprecated` — e um nome de arquivo que carrega a decisao continua **afirmando o veredito revogado** depois disso. Toda ancora que aponte para ele (`adr_refs[]`, `canonical_adr_invalidated`, `supersedes`) le o nome como afirmacao, e nenhum campo do corpo contradiz o nome. O veredito vive no `title` e no `status`, que sao emendaveis; o slug vive no assunto, que nao muda. ADRs ja materializados **nao sao renomeados** (as ancoras apontam para eles) — a convencao vale para os novos.
 
 ## Titulo
 

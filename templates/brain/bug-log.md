@@ -1,8 +1,7 @@
+---
 # Template: Log de Bugs/Fixes
 # Localização: {project-slug}-brain/evolution/bug-log.md
 # Schema: schemas/project/bug-log-schema.md
-
----
 id: bug-log
 version: "0.1.0"
 project_slug: "{project-slug}"

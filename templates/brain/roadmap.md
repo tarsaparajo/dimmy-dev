@@ -1,8 +1,7 @@
+---
 # Template: Roadmap
 # Localização: decidida na modelagem — Brain, App ou ambos
 # A decisao de localizacao e registrada em ADR
-
----
 id: roadmap
 version: "0.1.0"
 project_slug: "{project-slug}"

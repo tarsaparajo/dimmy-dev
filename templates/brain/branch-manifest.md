@@ -1,13 +1,3 @@
-# Branch Manifest — {branch-slug}
-
-<!--
-Template canonico do branch-manifest. Estrutura completa, regras de validacao e
-semanticas dos campos consumidos pelos revisores estao em
-`schemas/project/branch-manifest-schema.md`. Consumido por:
-evolving-router, evolving-feature, briefing-ingest, sdd-slice, sdd-planner,
-gap-radar, wave-reviewer, spec-reviewer, decision-axes-gate, architecture-gate, stack-gate.
--->
-
 ---
 id: "branch-{branch-slug}"
 title: "{titulo-descritivo}"
@@ -38,6 +28,15 @@ manual_edges: []
 #     rationale: "branch decide microservicos por requisito de escalabilidade isolada"
 #     target_section: null
 ---
+
+# Branch Manifest — {branch-slug}
+<!--
+Template canonico do branch-manifest. Estrutura completa, regras de validacao e
+semanticas dos campos consumidos pelos revisores estao em
+`schemas/project/branch-manifest-schema.md`. Consumido por:
+evolving-router, evolving-feature, briefing-ingest, sdd-slice, sdd-planner,
+gap-radar, wave-reviewer, spec-reviewer, decision-axes-gate, architecture-gate, stack-gate.
+-->
 
 ## 1. Origem
 

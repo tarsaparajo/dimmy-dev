@@ -1,10 +1,9 @@
+---
 # Template: Briefing do Trunk
 # Localizacao: {project-slug}-brain/briefing/briefing.md
 # Schema: schemas/briefing/briefing-schema.md
 # Schemas do grafo: schemas/_graph/edge-schema.md, schemas/_graph/graph-snapshot-schema.md
 # Anchor format: paths em sources[]/manual_edges[] sao SEMPRE relativos ao Brain root (sem prefixo {project-slug}-brain/).
-
----
 id: briefing
 version: "0.1.0"
 project_slug: "{project-slug}"

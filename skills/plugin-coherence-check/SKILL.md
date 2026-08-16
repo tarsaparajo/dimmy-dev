@@ -404,6 +404,34 @@ Detecta drift entre marcadores de versao do plugin em arquivos canonicos vivos. 
 
 5. **Severidade `critical` se ALL diferem entre si (plugin.json sozinho contra todos os outros)** — sinal de release nao completo.
 
+6. **Finding `evolution_ledger_gap` (severidade `high`, v1.110.0+) — o bump-target C9, que era CONDICIONAL e nao-auditado.**
+
+   `EVOLUTION.md` e **isento da varredura de marcador de versao** (§4 do `BUMP_PROTOCOL` — e ledger historico, e uma entrada antiga deve mesmo citar a versao antiga). Essa isencao e correta e foi lida, na pratica, como *"isento"* — sem qualificativo. **C9 era o unico bump-target do grupo C com gatilho CONDICIONAL e nenhuma auditoria de nenhum tipo.**
+
+   Medido: das releases entre a v1.85.0 e a v1.109.0, **exatamente duas** disparavam C9 — a v1.95.0 (schema do grafo 1.10 → 1.11) e a v1.98.0 (1.11 → 1.12) — e **as duas foram esquecidas**. Taxa de cumprimento: **0 de 2**. *Um gatilho condicional sem verificador nao e uma regra frouxa: e uma regra cumprida so quando alguem se lembra dela — e a memoria falha exatamente nas releases em que o gatilho e raro.*
+
+   **A verificacao (dois lados estruturados, nunca prosa — `_core/DETECTOR_COMPARISON_INVARIANT.md`):**
+
+   - **Lado A — o gatilho:** o valor de `SCHEMA_VERSION` em `hooks/brain_rebuild.py` na versao corrente, comparado com o valor da release anterior (`git show HEAD~1:hooks/brain_rebuild.py`). Diferiu = C9 disparou.
+   - **Lado B — o cumprimento:** existe entrada `## [<versao-corrente>]` em `EVOLUTION.md`.
+   - **Finding quando A dispara e B nao existe.** Nunca o contrario: uma entrada de conformidade multi-provider **sem** bump de schema e legitima (namespacing, paridade entre providers), e cobra-la produziria falso positivo em toda release desse tipo.
+
+   ```bash
+   # o gatilho, dos dois lados — nenhum deles e prosa
+   corrente=$(grep -oE 'SCHEMA_VERSION = "([0-9.]+)"' hooks/brain_rebuild.py | grep -oE '[0-9.]+')
+   anterior=$(git show HEAD~1:hooks/brain_rebuild.py 2>/dev/null \
+              | grep -oE 'SCHEMA_VERSION = "([0-9.]+)"' | grep -oE '[0-9.]+')
+   versao=$(cat VERSION)
+   if [ -n "$anterior" ] && [ "$corrente" != "$anterior" ]; then
+     grep -q "^## \[$versao\]" EVOLUTION.md \
+       || echo "evolution_ledger_gap: schema do grafo $anterior -> $corrente sem entrada [$versao]"
+   fi
+   ```
+
+   **Total esperado declarado (`_core/EMPTY_EXTRACTION_INVARIANT.md`):** a varredura compara **exatamente 2** valores de `SCHEMA_VERSION` (corrente e anterior). Extrair menos de 2 e falha do instrumento — `HEAD~1` inacessivel, arquivo renomeado, literal reescrito —, **nunca** "nao houve bump". Sem essa distincao, um repositorio sem historico responderia *"nada a reportar"* com a mesma cara de um que esta em dia.
+
+   Incluida em `--version-marker-audit`, `--structural` e `--full`.
+
 ### S) Orphan skills (v1.25.0+) — `--orphan-skills`
 
 Detecta skills declaradas mas inacessiveis ou inconsumiveis. Extensao da Categoria F (`agent_orphan`) inversa.
