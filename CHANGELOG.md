@@ -4,6 +4,38 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.129.0] - 2026-08-19
+
+### Added — Competitive Benchmarking: a primeira capacidade que OLHA para fora
+
+O plugin sabia **criticar** o mercado e nao sabia **olhar** para ele. O `market-positioning-authority` do Product Tribunal ja criticava a visao pela lente do mercado — *com o que ele sabe*; o `/product-defense` ja construia a tese a favor. **Nenhum dos dois vai olhar.** E o custo dessa falta e assimetrico: *a afirmacao de diferencial e a mais barata de escrever e a mais cara de estar errada.*
+
+- **`skills/benchmark/SKILL.md`** (novo) — `/benchmark` com `recon | expand | run | synthesize | status`. **A primeira skill do plugin a declarar `WebSearch`/`WebFetch`** — nenhuma declarava pesquisa web ate aqui.
+- **`skills/benchmark-method/SKILL.md`** (novo) — catalogo de **12 dimensoes** de investigacao, a disciplina de fonte, o vocabulario de veredito e **9 anti-padroes**.
+- **`agents/briefing/benchmark-writer.md`** (novo) — `color: cyan` (a cor de fronteira: a capacidade olha para **fora** do produto; divergencia declarada da familia visao upstream, que **projeta**).
+- **`schemas/core/benchmark-artifact-schema.md`** (novo) — `canonical_topic: benchmark` (sem remap), 12 regras de validacao, 7 findings.
+
+**As quatro fases, em turnos separados.** Aplica o `RECONNAISSANCE_PROTOCOL` da v1.128.0 com uma extensao propria: a fase **R0.5 `expand`**. *Concorrente e RESPOSTA, nao pergunta* — a linha `competitor_scan` nasce `expands_into: true` e so na segunda passada e resolvida, com os concorrentes nomeados **por alvo e diferentes entre alvos**, porque quem lidera o modelo de cobranca raramente e quem lidera a decupagem da feature. **Um roster unico para o produto inteiro e uma abstracao falsa que empobrece todos os alvos ao mesmo tempo.** O roster inclui `adjacent` e `substitute`: *o concorrente que nao se chama concorrente — a planilha, o processo manual, o produto de outra categoria — costuma ser quem de fato disputa a adocao, e um roster so de rivais nominais mede a categoria, nao o problema.*
+
+**A disciplina de fonte, que e o que separa dossie de folclore.** Toda afirmacao sobre concorrente carrega `source_url` + `observed_at` + `confidence`. *Preco e capacidade **envelhecem** — sem a data, o dossie vira folclore, e folclore com aparencia de pesquisa e pior que pesquisa nenhuma, porque decide.* E a afirmacao de **ausencia** e a mais perigosa de todas: *"nenhum concorrente faz X"* e a frase que vira diferencial no pitch e a que envelhece sem avisar — ela carrega `absence_command`, `absence_universe_size` **e o contra-teste do discriminador** (`INSTRUMENT_CONTRACT` §5), porque buscar o nome que so o nosso produto usa e confirmar a si mesmo.
+
+**O veredito, e os dois itens que justificam a capacidade existir.** `table_stakes | differentiator | parity_sufficient | **trap** | **whitespace**`. Sem `trap` e `whitespace`, um benchmark degenera em lista de features a copiar — e *"o mercado faz"* nunca foi argumento. `whitespace` **exige contraprova**: se ninguem faz, **por que**? Sem a resposta, e `trap` disfarcado de oportunidade.
+
+**A ausencia de pesquisa e declaravel.** Sem rede, o dossie registra `not_runnable_reason` e o alvo **nao** e marcado `delivered` — *um dossie sem fonte nao e um dossie ruim: e um dossie que nao existe*. Na fase `expand`, `expansion_degraded` registra o mesmo: **degradacao declarada e informacao; degradacao silenciosa e mentira.**
+
+### Changed
+
+- `_core/CORE_FOLDER_PROTOCOL.md` — `core/benchmark/` entra nas pastas canonicas de nome fixo.
+- `skills/canonize/SKILL.md` — linha `benchmark` na tabela de `canonical_topic` (registro **B**, a fonte), com a nota de que a canonizacao aqui e **seletiva** por desenho: *um dossie e uma observacao datada do mercado, e observacao envelhece*.
+- `agents/quality/wave-reviewer.md` §5.12 — `benchmark_canonical_not_consulted` (`medium`). **`medium` e nao `critical` por causa da data**: uma observacao velha consultada como se fosse corrente e pior que nenhuma, e o achado correto ali e pedir rodada nova, nao cobrar leitura de folclore.
+- `skills/readiness/SKILL.md` — `benchmark_absent_with_surface` (`low`), o irmao de ausencia: mede nao a falta do benchmark, mas a **assimetria** entre afirmar coisas sobre o mercado e nunca ter olhado para ele.
+- `skills/plugin-coherence-check/SKILL.md` — a **exclusao declarada** da Categoria AA, com razao (nao e posture designer; nao ha `benchmark_fidelity_gap` porque a implementacao nao *materializa* concorrente; nao ha `refresh` porque observacao datada nao se reconcilia, se **re-observa**).
+- README/AGENTS.md — contadores reconciliados contra o disco (agentes 92 -> 93, skills 123 -> 125, schemas 94 -> 95, migracoes 143 -> 146).
+
+### Migration
+
+`migrations/v1.128.0-to-v1.129.0.md` — **aditiva**, `rollback_supported: true`, `affects_materialized_projects: false`. A capacidade e opt-in; nenhum `.md` de projeto e reescrito.
+
 ## [1.128.0] - 2026-08-19
 
 **O Universo Declarado Antes do Trabalho.** O plugin exigia denominador de quem **mede** e nao exigia de quem **produz**.
