@@ -218,7 +218,17 @@ CREATE TABLE edge_finding_meta (      -- só type = finding_returned_to (v1.77.0
   refusal_rationale TEXT,            -- obrigatório quando finding_state='recusado';
                                      -- recusa sem racional CONTA COMO 'aberto' (wave-reviewer 5.16)
   emitted_by TEXT,                   -- o relatório que devolveu o achado
-  emitted_at TEXT
+  emitted_at TEXT,
+  owner_phase TEXT                   -- v1.121.0+: briefing|modeling|gate|dag|sdd|impl|operator|external
+                                     -- A FASE que deve absorver o achado. O campo existia só em
+                                     -- `suggested_actions[]`, um bloco que NÃO vira aresta — de modo
+                                     -- que a capacidade "premissas expiradas" (v1.93.0), construída
+                                     -- para responder *"a fase-dona já executou desde a devolução?"*,
+                                     -- não tinha como computar a resposta: 3 leitores, 2 declarações
+                                     -- de schema, ZERO emissores no motor. `operator` e `external`
+                                     -- não são fases da pipeline — são donos que nenhuma lente e
+                                     -- nenhuma fatia pode executar, e somá-los às fases num gate de
+                                     -- produção ensina o override por hábito.
 );
 
 CREATE TABLE edge_audit (

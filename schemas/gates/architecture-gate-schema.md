@@ -120,6 +120,37 @@ adr:
   revision_premises:
     - premise: string             # premissa que, se invalidada, justifica revisao
       monitoring: string          # como monitorar
+  # v1.121.0+ — `residual_risks[]`: a PREMISSA sobre o mundo que esta decisao
+  # pressupoe, e o que cai junto se ela for falsa.
+  #
+  # **Este bloco tinha leitor e nao tinha escritor.** A dimensao de riscos
+  # residuais do `/readiness launch` e o detector `residual_risk_refuted`
+  # (`high`) leem `verification_state` desde a v1.98.0; o campo vivia SO em
+  # `templates/brain/adr.md` e `local-adr.md`, e nenhum agente o exigia no
+  # fecho. Medido num projeto real, com universo declarado de fonte
+  # independente: **0 de 173** artefatos de decisao congelada (2 ADRs de gate +
+  # 145 local-ADRs + 26 slice-specs) declaravam a chave canonica. Os dois
+  # verificadores operavam sobre conjunto vazio e reportavam verde.
+  #
+  # `consequences.risks[]` (acima) e PROSA — descreve o trade-off aceito.
+  # `residual_risks[]` e ESTRUTURA — carrega o estado da medicao, e e por isso
+  # que so ele responde "alguem leu isto de volta?".
+  #
+  # DATE-GATE: exigido em ADR criado a partir da v1.121.0 (`date` no
+  # frontmatter). ADR anterior sem o bloco e divida LEGADA, nao omissao nova —
+  # a comparacao e trivial e a distincao evita trocar uma falha aberta por uma
+  # fechada.
+  residual_risks:
+    - premise: string             # a premissa sobre o MUNDO (nao sobre o codigo)
+      load_bearing_for: string    # o que esta decisao sustenta sobre ela
+      if_fails: string            # o que cai junto quando ela for falsa
+      verification: string | null # como medi-la; `null` exige dizer POR QUE nao e
+                                  #   mecanicamente conferivel — juizo de design e
+                                  #   trade-off aceito sao razoes legitimas,
+                                  #   "ninguem pensou em como" nao e
+      verification_state: verified | refuted | partial | unverified   # default: unverified
+      verified_at: string | null  # ISO-8601 da ultima medicao
+      owner: string | null        # quem mede (nome/papel; a CLASSE do dono e da v1.126.0)
   rules_applied: string[]        # regras praticas aplicadas (ex: "multi-superficie torna Headless+BFF quase compulsorio")
 ```
 
@@ -167,6 +198,7 @@ adr:
 4. Decisoes com `dependencies` devem ser resolvidas na ordem correta — ou em lote quando circulares.
 5. Premissas de revisao sao obrigatorias — toda decisao tem condicoes que a invalidariam.
 6. Regras praticas obrigatorias: produto multi-superficie torna Headless + BFF quase compulsorio; produto agentic torna evals + idempotencia + cost monitoring + audit-first compulsorios.
+7. **`residual_risks[]` obrigatorio no fecho (v1.121.0+, date-gated).** Toda decisao congelada declara pelo menos uma premissa sobre o MUNDO com `verification_state`, ou declara explicitamente `residual_risks: []` com a razao ao lado. O campo tinha leitor desde a v1.98.0 (dimensao do `/readiness launch` + detector `residual_risk_refuted`) e **nenhum escritor** — medido, **0 de 173** decisoes congeladas o declaravam, e os dois verificadores operavam sobre conjunto vazio reportando verde. Ver `_core/PRODUCER_BEFORE_CONSUMER_INVARIANT.md`. **Nao cobrado em ADR com `date` anterior a v1.121.0** — divida legada nao e omissao nova.
 
 ---
 

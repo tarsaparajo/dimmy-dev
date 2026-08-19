@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
 last_updated: "2026-08-18"
-total_migrations: 137
+total_migrations: 138
 ---
 
 # Migrations Index
@@ -156,6 +156,7 @@ total_migrations: 137
 | 1.117.0 | 1.118.0 | isencao de teto para 3 tipos de relatorio, as 4 secoes do qa-report com presenca explicita | low | true |
 | 1.118.0 | 1.119.0 | subsystem como lista, convencao de id conferida, 6 findings novos (fecha o trem 6) | moderate | false |
 | 1.119.0 | 1.120.0 | seis correcoes de motor (duas formas de YAML lidas, fonte sem arquivo, target_block_undeclared, taxonomia de warning bidirecional, integridade de artefato no Stop hook, stale em dias) + guard do metadata.yaml + omitted_fields + cadeia por glob + SELF_VERIFICATION_INVARIANT; bump de schema do grafo 1.14 -> 1.15 | moderate | false |
+| 1.120.0 | 1.121.0 | residual_risks[] ganha produtor (date-gated), owner_phase viaja na aresta, impl_review_ref, irmaos de ausencia nas dimensoes de gate, Categoria AG --orphan-fields, PRODUCER_BEFORE_CONSUMER_INVARIANT; bump de schema do grafo 1.15 -> 1.16 | moderate | false |
 
 > **Nota (v1.39.0):** a migracao `v1.38.0-to-v1.39.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — a release corrige a descoberta de comandos no Codex (novo handler `skillsAsSkillsAndPrompts` em `engine/providers/codex-home.js`, que emite `.codex/prompts/<name>.md` para as skills invocaveis — superficie do menu `/`) e no Antigravity (`engine/frontmatter.js` injeta `name:` nas skills que nao carregam, corrigindo 51 skills escondidas como `<plugin>:SKILL`), espelhando global-plugins v2.3.1+v2.3.2. Adiciona guard `projection-drift` (name Antigravity) ao `compliance.js` e pre-wipe de `prompts` no driver. Mudanca 100% plugin-side de projecao (`scope: provider_install`); Claude/OpenCode byte-identicos; nenhum substrato materializado muda. Instalacoes existentes devem reprojetar/reinstalar para ganhar `.codex/prompts/` + `name:` no Antigravity. A migracao so preserva a continuidade da cadeia.
 

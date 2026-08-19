@@ -1,6 +1,6 @@
 ---
 description: "Diff entre arquivos canonicos de _core/ e PLUGIN_BRIEFING.md + auditoria estrutural cruzada entre _core/, agentes, skills, schemas, templates e migrations/. Read-only — reporta dissonancias, nao altera arquivos. v1.25.0+ ganha modos: --version-marker-audit (drift entre plugin.json/VERSION/codex plugin.json/CLAUDE.md/PLAYBOOK/README/GUIDE/hero — bump-targets de _core/BUMP_PROTOCOL.md), --orphan-skills (detectar skills mortas sem consumidor), --migration-index-audit (drift README.md migrations vs arquivos fisicos), --materialized-claude-md (drift entre CLAUDE.md de projeto e Brain real). v1.31.0+ ganha --substrate-filename (findings substrate_filename_violation + substrate_filename_doc_drift — Principio do Output Unico AGENTS.md)."
-argument-hint: "[--strict | --summary | --section <nome> | --structural | --full | --version-marker-audit | --orphan-skills | --orphan-findings | --orphan-enums | --migration-index-audit | --materialized-claude-md | --substrate-filename | --transversal-family-audit]"
+argument-hint: "[--strict | --summary | --section <nome> | --structural | --full | --version-marker-audit | --orphan-skills | --orphan-findings | --orphan-enums | --orphan-fields | --migration-index-audit | --materialized-claude-md | --substrate-filename | --transversal-family-audit]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Glob, Grep]
@@ -34,6 +34,7 @@ Read-only. Nao altera arquivos. Apenas reporta.
 - `--invocation-boundary-audit` (v1.88.0+): findings `agent_declares_human_gate` (high), `agent_invokes_agent` (high), `agent_invokes_slash` (medium). Audita a fronteira do `_core/AGENT_INVOCATION_BOUNDARY.md` — instrucao que um subagente e estruturalmente incapaz de executar, declarada como passo do proprio fluxo. Referencia descritiva e permitida; o proibido e o imperativo. Incluida em `--structural`/`--full`. Ver Categoria AB.
 - `--transversal-roster-audit` (v1.70.0+): findings `transversal_wiring_gap` (high; **critical** quando a superficie ausente e o SDD binding ou o enum de fidelidade) + `transversal_roster_drift` (high — matriz x realidade nos dois sentidos). **A causa-raiz da classe "capacidade transversal cabeada pela metade"**: a Categoria W audita a *frase* (cadeia nomeada), esta audita o *encanamento* (SDD binding, spec-review, rota de impl, enum de fidelidade, canal claude-md, gate de launch, enum de branch-manifest, finding do wave-reviewer). Incluida em `--structural`/`--full`. Ver Categoria AA.
 - `--orphan-findings` (v1.65.0+): **o guard sistematico da classe "declarado-mas-nao-cabeado"** que o plugin consertava a mao a cada release. Cruza todo identificador de finding pelos 3 papeis (emitido↔definido↔prometido). Findings `finding_promised_not_defined` (high — promessa sem enforcement, arquetipo v1.50.0), `finding_defined_not_emitted` (medium — finding morto), `finding_emitted_not_defined` (medium — nao-documentado), `finding_severity_inconsistent` (high — severidade conflitante entre arquivos). Incluida em `--structural`/`--full`. Ver Categoria X.
+- `--orphan-fields` (**v1.121.0+**): a **terceira aresta** do triangulo `--orphan-findings` / `--orphan-enums`. Cruza todo campo estruturado pelos quatro papeis (declarado / lido / escrito / backfilled). Findings `field_read_not_written` (`high` — o caso canonico: consumidor nomeado, produtor nenhum, detector reportando verde sobre conjunto vazio para sempre), `field_written_not_read` (`medium`), `field_declared_no_role` (`medium`) e o sub-finding `detector_on_empty_universe` (`medium`). Incluida em `--structural`/`--full`. Ver Categoria AG e `_core/PRODUCER_BEFORE_CONSUMER_INVARIANT.md`.
 - `--orphan-enums` (v1.65.0+): cruza valores de enum de status pelos papeis writer/reader. Findings `enum_reader_value_undefined` (high — reader gateia num valor fora do enum do schema, ex.: ADR `approved`) + `enum_value_no_writer` (medium — valor do enum que nenhum agente escreve, ex.: `abandoned`). Incluida em `--structural`/`--full`. Ver Categoria Y. A reconciliacao `archived_abandoned_desync` (Categoria Z) roda junto no `--structural`/`--full`.
 - (vazio): relatorio documental completo, sem flag de falha.
 
@@ -814,6 +815,34 @@ Tres findings novos, com severidades deliberadamente diferentes:
 **Medido antes da correcao:** `## Migration Steps` — a unica rubrica que a capacidade lia por nome — existia em **29 de 123 (23,5%)**; e **36 arquivos** (v1.71.0 a v1.105.0) haviam **perdido o frontmatter**, com **zero** deles contendo `rollback_supported` em lugar nenhum. O gate de rollback nao falhava ruidosamente: ele **nao encontrava `false` e portanto nao bloqueava**. Falha **aberta**.
 
 **Sub-finding `migration_type_undeclared`** (`medium`): migracao sem `migration_type: regenerative | transformational`. Sem ele, o colapso de cadeias contiguas regenerativas nao pode ser derivado por maquina — hoje **110 dos 123** nao declaram natureza alguma, e os 13 que declaram usam **tres grafias diferentes** dentro de parenteses num campo de texto livre.
+
+### Categoria AG — o campo com leitor e sem escritor (v1.121.0+) — `--orphan-fields`
+
+Audita `_core/PRODUCER_BEFORE_CONSUMER_INVARIANT.md`. **E a terceira aresta do mesmo triangulo**: a Categoria X (`--orphan-findings`) cruza identificadores de finding pelos tres papeis, a Categoria Y (`--orphan-enums`) cruza valores de enum por writer/reader, e esta cruza **campos**.
+
+**A regra.** Todo campo estruturado tem quatro papeis rastreaveis: **declarado** (`schemas/`), **lido** (detector, dimensao de gate, revisor, motor), **escrito** (agente, skill, motor), **backfilled** (migracao, quando o corpus anterior precisa dele). O detector cruza os quatro.
+
+| Finding | Severidade | O que pega |
+|---|---|---|
+| `field_read_not_written` | `high` | **o caso canonico** — o campo tem consumidor nomeado e nenhum produtor. O detector roda sobre conjunto vazio e reporta verde, em qualquer projeto, para sempre. |
+| `field_written_not_read` | `medium` | o inverso: o produtor gasta trabalho que ninguem consome. |
+| `field_declared_no_role` | `medium` | declarado no schema e sem nenhum dos dois — candidato a remocao ou a cabeamento. |
+
+**O recorte que torna o lint executavel** (mesma disciplina do "que o motor le" da Categoria AF): so entram campos que **algum artefato do plugin NOMEIA** fora do schema que os declara — isto e, campos com pelo menos um papel alem de "declarado". Cobrar produtor de todo campo de todo schema seria ruido; cobrar dos que ja tem leitor e uma lista finita e verificavel.
+
+**Cinco instancias medidas**, todas com a mesma assinatura, e o plugin **ja tinha nomeado a classe** antes de cada uma delas:
+
+| Campo | Leitores | Escritores | No corpus |
+|---|---|---|---|
+| `residual_risks[].verification_state` | 1 dimensao de gate + 1 detector `high` | **0** | **0 de 173** decisoes congeladas |
+| `absence_checked_against` | `absence_claim_contradicted` (`high`) | **0** | — |
+| `suggested_actions[].owner_phase` | 3 skills, 2 schemas | **0** no motor | **0** num projeto 21 versoes depois |
+| `supersedes` / `invalidates` | catalogo de EdgeTypes do motor | **0** capacidades | so via `manual_edges[]` a mao |
+| `reviews/impl/{task-id}.md` | dimensao 7 do `/readiness launch` | contrato existe; **ausencia nunca penalizada** | 0 relatorios / 255 tasks |
+
+**Sub-finding `detector_on_empty_universe`** (`medium`): detector cujo campo-alvo tem **zero ocorrencias no corpus do plugin** (fixtures do self-test incluidas). Nao e prova de que o campo esta orfao num projeto — e prova de que **o proprio plugin nunca exercitou o caminho**, e um detector que nunca disparou em teste nenhum e um detector cuja severidade e uma hipotese.
+
+Incluida em `--structural` e `--full`.
 
 ### Categoria AF — o fixture deriva do CODIGO, nao do SCHEMA (v1.107.0+)
 

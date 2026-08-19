@@ -203,6 +203,17 @@ Principio 1 preservado: o gate propoe o mapa com trade-offs; o operador decide, 
 ### 4. Gerar ADRs
 Para cada decisao, gerar ADR conforme template.
 
+**`residual_risks[]` obrigatorio no fecho (v1.121.0+).** Toda decisao congelada declara pelo menos uma **premissa sobre o MUNDO** que ela pressupoe, com `load_bearing_for`, `if_fails`, `verification` e `verification_state` (default `unverified`). Quando a decisao genuinamente nao repousa sobre premissa externa, declarar `residual_risks: []` **com a razao ao lado** — o vazio declarado e um resultado; o vazio omitido e uma pergunta sem resposta.
+
+> **Por que o campo passa a ser exigido aqui.** Ele tinha leitor desde a v1.98.0 — a dimensao de riscos residuais do `/readiness launch` e o detector `residual_risk_refuted` (`high`) — e **escritor nenhum**. Medido num projeto real, com universo declarado de fonte independente: **0 de 173** artefatos de decisao congelada declaravam a chave canonica, e os dois verificadores operavam sobre conjunto vazio reportando verde. *Um zero de detector e indistinguivel de um zero de saude.* Ver `_core/PRODUCER_BEFORE_CONSUMER_INVARIANT.md`.
+>
+> **E por que ele nao e o mesmo que `revision_premises[]`.** A tabela de premissas de revisao responde *"sob que condicao esta decisao deveria ser revisitada?"* — ela vigia o GATILHO. `residual_risks[]` responde *"esta premissa ja foi medida?"* — ele carrega o ESTADO. Sem o segundo, a premissa envelhece sem que nada compare.
+>
+> **DATE-GATE.** ADR criado antes da v1.121.0 sem o bloco e **divida legada**, nao omissao nova — nao reescrever retroativamente. Risco residual escrito depois do desfecho tende a ser aquele que ja se sabe que nao se materializou, e o campo populado com itens por construcao inofensivos e **pior que o vazio**, que ao menos se le como vazio.
+
+**No Stack Gate a premissa raramente e tecnica.** Ela e sobre fornecedor, jurisdicao, precificacao e porte da operacao — e essas sao exatamente as que a tabela de premissas de revisao nao captura espontaneamente, porque a pergunta *"sob que condicao revisitar?"*, feita a quem acabou de escolher tecnologia, **atrai respostas tecnicas**. Premissas de escala apenas redimensionam uma escolha; premissas de estrutura determinam se a escolha **tem objeto**.
+
+
 ### 5. Acionar Fase 2
 Apos todas as decisoes, acionar o phase-2-orchestrator para que as 15 lentes produzam seu delta de Fase 2.
 

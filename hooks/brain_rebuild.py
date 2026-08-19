@@ -49,7 +49,7 @@ import sys
 # (nao mais carimbados com a track ativa), node_id de artefato de branch
 # sufixado com `@{branch_slug}`, `canonical_divergences_index` EMITIDO e extras
 # do namespace `core:` projetados no `node_index`.
-SCHEMA_VERSION = "1.15"
+SCHEMA_VERSION = "1.16"
 GENERATOR = "brain-map"
 CANON_DESC_MAX = 120            # canonical_description ≤ 120 chars (passo 4.6)
 MAX_PREVIOUS_PATHS = 5          # previous_paths[] FIFO (passo 4.5)
@@ -361,7 +361,14 @@ CREATE TABLE IF NOT EXISTS edge_finding_meta (
   refusal_rationale TEXT,      -- obrigatorio quando finding_state='recusado';
                                -- recusa sem racional CONTA COMO 'aberto' (wave-reviewer 5.16)
   emitted_by TEXT,             -- o relatorio que devolveu o achado
-  emitted_at TEXT
+  emitted_at TEXT,
+  owner_phase TEXT             -- v1.121.0+: briefing|modeling|gate|dag|sdd|impl|operator|external
+                               -- A FASE que deve absorver o achado. O campo existia so em
+                               -- `suggested_actions[]` — um bloco que NAO vira aresta —, entao a
+                               -- capacidade "premissas expiradas" (v1.93.0), que existe para
+                               -- responder "a fase-dona ja executou desde a devolucao?", NAO TINHA
+                               -- COMO COMPUTAR a resposta: 3 leitores, 2 declaracoes de schema,
+                               -- ZERO emissores no motor. Trazido para o bloco que materializa.
 );
 
 CREATE TABLE IF NOT EXISTS edge_audit (
@@ -1076,6 +1083,10 @@ def _list_of_maps(fm_text, key):
              # `action_ref` diz QUAL acao daquele achado fechou, porque um
              # achado com tres acoes pode fechar em tres atos diferentes.
              "review", "action_ref", "action_state", "closed_by",
+             # v1.121.0 — a FASE-DONA do achado devolvido. Ver a coluna
+             # `edge_finding_meta.owner_phase`: leitor sem escritor por 28
+             # versoes, porque o campo vivia num bloco que nao vira aresta.
+             "owner_phase",
              # v1.102.0 — `foresight_measures[]` (v1.94.0) tinha DETECTOR e nao
              # tinha PRODUTOR: os 4 schemas especializados nao herdavam o bloco
              # e nenhum agente o escrevia, entao `open_p0_count` era sempre 0 e
@@ -4342,13 +4353,13 @@ def emit_edges_yaml(con, header):
         "e.created_at, e.last_verified_at, e.status, e.stale_reason, "
         "e.target_class, e.discovery_kind, e.discovered_in, e.track, "
         "e.branch_slug, f.finding_ref, f.finding_state, f.refusal_rationale, "
-        "c.total_parts "
+        "f.owner_phase, c.total_parts "
         "FROM edges e LEFT JOIN edge_finding_meta f ON f.edge_id = e.id "
         "LEFT JOIN cohesive_sets c ON c.parent = e.to_path "
         "ORDER BY e.id").fetchall()
     for r in rows:
         (eid, frm, to, fn, tn, etype, ss, ts, bp, ca, lv, st, sr, tc, dk, di,
-         tr, bs, f_ref, f_state, f_rat, tparts) = r
+         tr, bs, f_ref, f_state, f_rat, f_owner, tparts) = r
         lines.append(f"  - id: {yaml_scalar(eid)}")
         lines.append(f"    from: {yaml_scalar(frm)}")
         lines.append(f"    to: {yaml_scalar(to)}")
@@ -4411,11 +4422,16 @@ def emit_edges_yaml(con, header):
         #
         # A lacuna e do MOTOR, nao do tipo: qualquer EdgeType futuro que declare
         # metadata propria nasceria com o mesmo defeito.
-        if f_ref or f_state or f_rat:
+        if f_ref or f_state or f_rat or f_owner:
             lines.append(f"      finding_ref: {yaml_scalar(f_ref)}")
             lines.append(f"      finding_state: {yaml_scalar(f_state)}")
             if f_rat:
                 lines.append(f"      refusal_rationale: {yaml_scalar(f_rat)}")
+            # v1.121.0 — sem `owner_phase` na PROJECAO, o consumidor graph-first
+            # ve a devolucao e nao sabe de quem ela e. A capacidade que pergunta
+            # "a fase-dona ja executou?" fica sem a metade que decide.
+            if f_owner:
+                lines.append(f"      owner_phase: {yaml_scalar(f_owner)}")
         # v1.101.0 — o ALVO e um indice de conjunto coeso, e o consumidor
         # precisava saber disso.
         #
@@ -5370,11 +5386,11 @@ def upsert_all(con, files, nodes, edges, cohesive_sets, snapshot, meta,
         if fmeta and e["type"] == "finding_returned_to":
             cur.execute(
                 "INSERT OR REPLACE INTO edge_finding_meta(edge_id,finding_ref,"
-                "finding_state,refusal_rationale,emitted_by,emitted_at) "
-                "VALUES(?,?,?,?,?,?)",
+                "finding_state,refusal_rationale,emitted_by,emitted_at,"
+                "owner_phase) VALUES(?,?,?,?,?,?,?)",
                 (e["id"], fmeta.get("finding_ref"), fmeta.get("finding_state"),
                  fmeta.get("refusal_rationale"), fmeta.get("emitted_by"),
-                 fmeta.get("emitted_at")))
+                 fmeta.get("emitted_at"), fmeta.get("owner_phase")))
         cm = e.get("_consults_meta")
         if cm:
             cur.execute(

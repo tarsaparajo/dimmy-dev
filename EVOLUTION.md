@@ -8,6 +8,17 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.121.0] - 2026-08-18
+
+**Schema do grafo 1.15 -> 1.16 — uma coluna em `edge_finding_meta`.** Zero agente/skill/template novo; +1 arquivo `_core/`. O delta canonico e `hooks/brain_rebuild.py` — provider-agnostico, materializado identicamente nos quatro providers.
+
+- **`edge_finding_meta.owner_phase`** entra na DDL e na projecao (`edges.yaml#metadata.owner_phase`). Como toda evolucao de schema desde a v1.77.0, o `.db` e recriado pelo caminho de upgrade; a DDL usa `CREATE TABLE IF NOT EXISTS` e sem a recriacao a coluna nova seria no-op silencioso.
+- **`owner_phase` entra no vocabulario fechado de `_list_of_maps`.** Sub-chave ausente daquele conjunto e descartada em silencio por desenho — e foi assim que o campo chegou a 28 versoes com leitor e sem escritor.
+
+**Fronteira multi-provider:** nenhuma. A mudanca vive no motor canonico e e projetada sem transformacao para os tres dotfolders.
+
+---
+
 ## [1.120.0] - 2026-08-18
 
 **Schema do grafo 1.14 -> 1.15 — uma causa de quebra nova e tres chaves de `meta`.** Zero agente/skill/schema/template novo. O delta canonico e `hooks/brain_rebuild.py` + `hooks/brain_drift_check_hook.py` — provider-agnosticos, materializados identicamente nos quatro providers.

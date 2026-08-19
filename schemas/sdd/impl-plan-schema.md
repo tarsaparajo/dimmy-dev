@@ -150,6 +150,23 @@ local_adrs:
                                   #   trunk:  "sdd/plans/local-adrs/{adr-id}-{slug}.md"
                                   #   branch: "sdd/branches/{branch-slug}/plans/local-adrs/{adr-id}-{slug}.md"
                                   # Template: templates/brain/local-adr.md
+    # v1.121.0+ — `residual_risks[]` no local-ADR, como no ADR global.
+    #
+    # O template `templates/brain/local-adr.md` descreve o bloco desde a
+    # v1.98.0 e **nenhum schema o declarava**: o `sdd-planner` produz o
+    # local-ADR a partir DESTE bloco, entao o que nao esta aqui nao e escrito.
+    # Medido: dos 173 artefatos de decisao congelada de um projeto real, **145
+    # eram local-ADRs** — a maior populacao, e a de zero declaracoes.
+    #
+    # DATE-GATE: exigido em local-ADR criado a partir da v1.121.0.
+    residual_risks:
+      - premise: string           # a premissa sobre o MUNDO que esta decisao pressupoe
+        load_bearing_for: string  # o que esta decisao sustenta sobre ela
+        if_fails: string          # o que cai junto se ela for falsa
+        verification: string | null
+        verification_state: verified | refuted | partial | unverified
+        verified_at: string | null
+        owner: string | null
 ```
 
 > **Storage de local-ADRs.** Cada local-ADR e materializado em arquivo proprio em `sdd/plans/local-adrs/` (trunk) ou `sdd/branches/{slug}/plans/local-adrs/` (branch), seguindo `templates/brain/local-adr.md`. O bloco `local_adrs[]` no impl-plan registra metadado + ponteiro (`storage_path`); o conteudo completo (contexto, racional, consequencias) vive no arquivo apontado. Permite que o `brain-map` materialize edges `depends_on` para `global_adr_ref` e que o `gap-radar` valide referencias.
@@ -182,3 +199,5 @@ flow_policy_declaration:
 6. O plano NAO e Gantt — e sequenciamento logico com dependencias explicitas.
 7. Quando executor e agente de IA: task sizing encolhe e contrato fica mais apertado.
 8. **Evidence graph_snapshot obrigatorio (P16, v1.2.0+).** Todo plano gravado DEVE declarar `evidence.graph_snapshot.run_id` apontando para o `run_id` de `_graph/index.yaml` consultado pela skill produtora antes do write. `consulted_at` deve refletir o momento da consulta. `stale_at_read: true` quando o usuario optou prosseguir apos `/brain-map check` reportar diff. Plano sem `evidence.graph_snapshot.run_id` e bloqueado pelo impl-reviewer (categoria `graph_evidence_missing`, severidade `critical`); com `stale_at_read: true` recebe finding `produced_against_stale_snapshot` (severidade `high`, nao bloqueante — auditavel).
+
+9. **`local_adrs[].residual_risks[]` obrigatorio no fecho (v1.121.0+, date-gated).** Todo local-ADR declara pelo menos uma premissa sobre o MUNDO com `verification_state`, ou declara explicitamente `residual_risks: []` com a razao ao lado. **O bloco tinha leitor desde a v1.98.0 e nenhum escritor** — o template o descrevia e nenhum schema o declarava, e o `sdd-planner` produz o local-ADR a partir do schema: o que nao esta declarado nao e escrito. Medido: **145 local-ADRs, zero declaracoes**. **Nao cobrado em local-ADR criado antes da v1.121.0.** Ver `_core/PRODUCER_BEFORE_CONSUMER_INVARIANT.md`.

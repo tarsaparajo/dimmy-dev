@@ -86,6 +86,22 @@ findings_returned:
                                 #   decisao e um aberto por omissao pedem acoes
                                 #   opostas e sao indistinguiveis no artefato.
     emitted_at: string          # ISO-8601                    # edges declaradas explicitamente
+    owner_phase: briefing | modeling | gate | dag | sdd | impl | operator | external | null
+                                #   v1.121.0+ — a FASE que deve absorver o achado, no bloco que
+                                #   VIRA ARESTA. O campo ja existia em `suggested_actions[]`, que
+                                #   NAO vira aresta — entao a capacidade "premissas expiradas"
+                                #   (v1.93.0), construida para responder *"a fase-dona ja executou
+                                #   desde a devolucao?"*, nao tinha como computar a resposta:
+                                #   3 leitores, 2 declaracoes de schema, ZERO emissores no motor,
+                                #   e 0 ocorrencias num projeto 21 versoes depois da introducao.
+                                #   Agora e projetado em `edges.yaml#metadata.owner_phase`.
+                                #
+                                #   `operator` e `external` NAO sao fases da pipeline: sao donos
+                                #   que NENHUMA lente e NENHUMA fatia pode executar (assinar um
+                                #   contrato, designar representante legal, definir regime
+                                #   tributario). Somar as duas pilhas num gate de producao ensina
+                                #   o operador a usar override por habito — e o habito desativa o
+                                #   gate para os achados que a pipeline realmente deveria fechar.
 
 # --- Autoria do veredito e historico de passadas (v1.76.0+) ----------------
 #

@@ -4,6 +4,27 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.121.0] - 2026-08-18
+
+**O Contrato de Duas Pontas.** Cinco campos com leitor e sem escritor ganham produtor, e toda dimensao condicionada ganha o irmao de ausencia.
+
+> **O achado que organiza a release:** *um campo declarado no schema, lido por um detector e escrito por ninguem nao e um contrato — e um zero permanente.* E **um zero de detector e indistinguivel de um zero de saude**: ele reportara verde em qualquer projeto, para sempre, e o relatorio e formalmente correto sobre o conjunto vazio, que e exatamente o problema.
+
+### Added — doutrina
+
+- **`_core/PRODUCER_BEFORE_CONSUMER_INVARIANT.md`.** Tres exigencias: (1) **papeis cruzados** — declarado / lido / escrito / backfilled, auditados pela Categoria AG; (2) **universo ELEGIVEL declarado** — `detector_operates_on_empty_set` quando `elegiveis > 0` e `populados == 0`, que e o `EMPTY_EXTRACTION_INVARIANT` apontado para dentro; (3) **o irmao de ausencia** em toda dimensao condicionada a existencia de artefato. Corpus legado: **date-gate + backfill mecanico**.
+
+### Fixed — os campos orfaos
+
+- **`residual_risks[].verification_state` ganha produtor.** Leitor desde a v1.98.0 (dimensao do `/readiness launch` + detector `residual_risk_refuted`, `high`), **escritor nenhum**: o bloco vivia so nos templates e **nao existia em schema algum** — e os agentes produzem ADR a partir do schema, entao *o que nao esta declarado nao e escrito*. Medido com universo de fonte independente: **2 ADRs de gate + 145 local-ADRs + 26 slice-specs = 173 decisoes congeladas, 0 declaracoes**. Agora nos tres schemas (`architecture-gate`, `stack-gate`, `impl-plan#local_adrs[]`) e exigido no fecho pelos tres agentes, **date-gated**.
+- **`owner_phase` passa a viajar na ARESTA** (schema do grafo **1.15 -> 1.16**). A capacidade "premissas expiradas" (v1.93.0) existe para responder *"a fase-dona ja executou desde a devolucao?"* e **nao tinha como computar a resposta**, porque `suggested_actions[].owner_phase` vive num bloco que nao vira aresta: **3 leitores, 2 schemas, 0 emissores no motor**, e 0 ocorrencias num projeto 21 versoes depois. Entra em `findings_returned[]`, em `edge_finding_meta` e na projecao. O enum ganha **`operator`** e **`external`**, que **nao sao fases da pipeline** — sao donos que nenhuma lente e nenhuma fatia pode executar: medido, de 40 obrigacoes P0 **todas com dono nomeado**, **19 eram dessa natureza**, e o gate somava as duas pilhas.
+- **`impl_review_ref` no `task-schema`**, escrito pelo `impl-orchestrator` no mesmo ato que `status: done`. Sem o ponteiro, *um projeto que rodou o review 255 vezes e um que nunca o rodou sao indistinguiveis no disco* — e a assimetria era com o proprio irmao (`spec_review_ref` existe e e consumido pelos gates de `/plan` e `/task`), sem decisao declarada em lugar nenhum.
+
+### Added — os irmaos de ausencia
+
+- **`deployment_gate_policy_not_modelled`** (`medium`), **`impl_review_absent`** (`medium`), **`detector_operates_on_empty_set`** (`medium`). O gatilho das dimensoes condicionadas era *"quando a lente modelou"*: **quem nao modelou nada passava verde** e quem modelou e nao materializou levava `critical`. ***A postura mais fraca possivel era a unica que atravessava em silencio***, e o incentivo que isso cria nao e neutro — **ele premia nao declarar**. Caso extremo, literal: um agente diligente que note a lacuna pode gerar os N relatorios ausentes; eles ficam sintaticamente validos, o gate fica verde, e a unica informacao que o artefato transmite (que houve revisao) e falsa.
+- **Categoria AG — `--orphan-fields`** (`field_read_not_written` `high`, `field_written_not_read` `medium`, `field_declared_no_role` `medium`, `detector_on_empty_universe` `medium`). A terceira aresta do triangulo `--orphan-findings`/`--orphan-enums`, incluida em `--structural`/`--full`.
+
 ## [1.120.0] - 2026-08-18
 
 **Integridade do Motor — ABRE O TREM 7.** O plugin exige denominador independente de todo agente e nao o exigia de si. Esta release e a primeira das sete que fecham a assimetria.

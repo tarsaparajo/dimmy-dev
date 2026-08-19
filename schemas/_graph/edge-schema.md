@@ -136,7 +136,7 @@ Edges materializadas eliminam navegacao artefato-por-artefato em runtime: agente
 | `empirical_anchor` | "artefato do Brain (briefing ou modeling) referencia artefato `core/{tema}/*.md` como verdade empirica complementar (v1.8.0+)" | `empirical_anchor_reverse` |
 | `empirical_anchor_reverse` | "artefato `core/` registra que e apontado por artefato do Brain — back-link materializado via `pointed_from_anchors[]` no header canonico do `core/`" | `empirical_anchor` |
 | `consults_canonical` | "artefato do Brain (lente de modelagem) declara consulta a taxonomia canonica do plugin como genealogia de decisao de abstracao (v1.10.0+)" | nenhum (1-via, sem reverse — `_core/` do plugin nao guarda back-link) |
-| `finding_returned_to` | "relatorio de revisao devolve um achado ao artefato COMPETENTE para absorve-lo (lente, spec, ADR) — o canal de ENTRADA que faltava (v1.76.0+). Ate aqui o reviewer emitia para `reviews/**` e nenhuma lente consumia `reviews/**`: o pipeline detectava os proprios defeitos e o achado so voltava a modelagem por ato humano. Metadata: `finding_ref` + `finding_state: aberto \| absorvido \| recusado`" | nenhum (1-via; quem cobra e o `wave-reviewer` da onda seguinte, via 5.16) |
+| `finding_returned_to` | "relatorio de revisao devolve um achado ao artefato COMPETENTE para absorve-lo (lente, spec, ADR) — o canal de ENTRADA que faltava (v1.76.0+). Ate aqui o reviewer emitia para `reviews/**` e nenhuma lente consumia `reviews/**`: o pipeline detectava os proprios defeitos e o achado so voltava a modelagem por ato humano. Metadata: `finding_ref` + `finding_state: aberto \| absorvido \| recusado` + `owner_phase` (v1.121.0+ — `briefing\|modeling\|gate\|dag\|sdd\|impl\|operator\|external`; a FASE que deve absorver, trazida do bloco `suggested_actions[]`, que nao vira aresta, para o bloco que vira)" | nenhum (1-via; quem cobra e o `wave-reviewer` da onda seguinte, via 5.16) |
 
 ---
 
@@ -325,7 +325,7 @@ Brain-map prioriza nesta ordem (de maior para menor precedencia: `frontmatter` >
 
 ## Metadata declarada por tipo E PROJETADA (v1.97.0+)
 
-Quando um EdgeType declara metadata propria — hoje `finding_returned_to`, com `finding_ref` + `finding_state` + `refusal_rationale` —, ela passa a viajar **na projecao** (`edges.yaml`), e nao apenas na tabela do `.db`.
+Quando um EdgeType declara metadata propria — hoje `finding_returned_to`, com `finding_ref` + `finding_state` + `refusal_rationale` + **`owner_phase`** (v1.121.0+) —, ela passa a viajar **na projecao** (`edges.yaml`), e nao apenas na tabela do `.db`.
 
 **Por que isso era um defeito, e nao uma omissao cosmetica.** O consumidor le a projecao: "graph-first" e o que o plugin manda, e o passo 5.16 do `wave-reviewer` filtra por `metadata.finding_state`. Com o campo ausente, ele resolvia os ids, lia `None` em todos, e concluia — **corretamente, dado o que enxergava** — que nenhum achado estava aberto. Medido: **11/11 arestas com o estado no `.db` e 0/11 na projecao**, enquanto o frontmatter das revisoes carregava **47 ocorrencias** de `finding_state: aberto`.
 

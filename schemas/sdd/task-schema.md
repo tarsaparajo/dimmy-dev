@@ -19,6 +19,24 @@ delivery_ref: "delivery-{id}"
 slice_ref: "slice-{id}"           # fatia interna do plano
 spec_ref: "slice-spec-{delivery-id}"  # referencia a spec de comportamento
 impl_plan_ref: "impl-plan-{delivery-id}"  # referencia ao plano de implementacao
+# v1.121.0+ — o PONTEIRO para o veredito que fechou esta task.
+#
+# A regra 17 condiciona `done` ao veredito `aprovado` do impl-reviewer, e o
+# `/review` (passo 8, v1.58.0+) persiste o relatorio. **Faltava o ponteiro** — e
+# a assimetria era com o proprio irmao: `spec_review_ref` existe no
+# `branch-manifest` e o gate de `/plan`/`/task` o consome; a spec-review E
+# rastreada, a impl-review nao era. Nao havia decisao declarada em lugar
+# nenhum — era assimetria.
+#
+# Sem o ponteiro, um projeto que rodou o review 255 vezes e um que nunca o
+# rodou sao **indistinguiveis no disco**, e a dimensao 7 do `/readiness launch`
+# nasceu lendo um artefato que nada obrigava a existir.
+impl_review_ref: string | null    # path-ancora do relatorio (`reviews/impl/{task-id}.md`
+                                  #   no trunk; `reviews/branches/{NNN}-{slug}/impl/...`
+                                  #   em branch). Escrito pelo impl-orchestrator no MESMO
+                                  #   ato em que grava `status: done` — um ato, dois
+                                  #   efeitos, exatamente como o `spec_review_ref`.
+                                  #   `null` legitimo enquanto a task nao fechou.
 date: "{ISO-8601}"
 status: pending | in_progress | review | approved | blocked | superseded | done
 # status: done e o terminal operacional (v1.58.0+) — DoD atendido + veredito de impl-review aprovado.

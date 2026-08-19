@@ -108,6 +108,26 @@ stack_adr:
   revision_premises:
     - premise: string
       monitoring: string
+  # v1.121.0+ — `residual_risks[]`: a premissa sobre o MUNDO que esta escolha
+  # de tecnologia pressupoe. Leitor desde a v1.98.0 (dimensao do
+  # `/readiness launch` + detector `residual_risk_refuted`), escritor nenhum ate
+  # aqui: medido, **0 de 173** decisoes congeladas o declaravam.
+  #
+  # No Stack Gate a premissa raramente e tecnica — e sobre fornecedor,
+  # jurisdicao, precificacao e porte da operacao. `revision_premises[]` (acima)
+  # captura o GATILHO de revisao; `residual_risks[]` captura a PREMISSA e o
+  # estado da medicao dela. Ver `_core/PRODUCER_BEFORE_CONSUMER_INVARIANT.md`.
+  #
+  # DATE-GATE: exigido em ADR criado a partir da v1.121.0 (`date` no
+  # frontmatter). ADR anterior sem o bloco e divida legada.
+  residual_risks:
+    - premise: string
+      load_bearing_for: string
+      if_fails: string
+      verification: string | null
+      verification_state: verified | refuted | partial | unverified
+      verified_at: string | null
+      owner: string | null
 ```
 
 ## Lentes que Requerem Fase 2 pos-Stack Gate
@@ -139,6 +159,7 @@ stack_adr:
 4. Lentes que precisam de fase 2 devem ser listadas explicitamente apos cada decisao.
 5. Decisoes parciais (alguns slots decididos, outros pendentes) sao permitidas — `status: partially_decided`.
 6. Custo estimado e opcional mas recomendado quando a diferenca entre opcoes e significativa.
+7. **`residual_risks[]` obrigatorio no fecho (v1.121.0+, date-gated).** Toda decisao de stack declara pelo menos uma premissa sobre o MUNDO com `verification_state`, ou declara explicitamente `residual_risks: []` com a razao. **Nao cobrado em ADR com `date` anterior a v1.121.0.** Ver `_core/PRODUCER_BEFORE_CONSUMER_INVARIANT.md`.
 
 ---
 
