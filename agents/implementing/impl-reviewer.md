@@ -506,3 +506,15 @@ Passo novo: **extrair da AST os comentarios que AFIRMAM comportamento** (heurist
 Medidos numa investigacao de servico parado, **tres comentarios verdadeiros sobre codigo que nao os implementava** — e o terceiro veio de um cenario BDD da spec e **passou pelo QA**, porque o criterio conferia o estado *na memoria do processo*: **a frase era verdadeira e inutil**.
 
 **Nao bloqueia. Precisa ser visivel** — hoje a unica forma de descobrir e a producao.
+
+## `design_premise_staleness` (v1.126.0+, `high`)
+
+**A direcao de arte esta internamente coerente — E coerente com uma decisao que o gate REVISOU.**
+
+Diferente do `art_direction_fidelity_gap`, que compara **codigo com design**: este compara **design com DECISAO**.
+
+Medido: uma decisao de produto atravessou o briefing, o gate, a conformidade e as lentes; depois disso, o substrato de design **ainda especificava o elemento de interface que a decisao existia para eliminar** — nomeado, tokenizado, com estados de foco, com requisito de contraste, com ordem de leitura, em **tres arquivos** (inventario de element keys, wireframe, direcao de arte). **Quem implementasse a partir do design construiria exatamente a coisa proibida** — *e a fidelidade estaria perfeita e o produto estaria errado*.
+
+**Por que a lacuna era do plugin, nao do operador:** as pastas de design entram no fluxo por `/canonize` (uma vez, **para cima**) e **nao figuravam em nenhuma rota de propagacao de volta**. E o agravante e que **o design e a camada mais proxima do implementador e a mais literal**: *uma lente em drift produz um modelo confuso; um wireframe em drift produz o botao errado.*
+
+**Complemento obrigatorio:** quando um elemento de interface e removido por decisao, exigir a declaracao do **que ocupa o lugar** (`design_affected[].replaced_by`). Um elemento que sai deixa **orfaos** — e no caso medido o requisito *"e um grupo operavel por teclado"* sobreviveu ao controle e, mantido, teria produzido **o defeito inverso**: dar affordance de controle a um texto informativo, **o que mente sobre interatividade exatamente para quem usa teclado ou leitor de tela**.

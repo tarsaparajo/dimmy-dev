@@ -358,3 +358,63 @@ core:cd-partner-discovery-engine-decisions-log:
 - `agents/briefing/briefing-ingest.md` — modo `--from-core`
 - `agents/transversal/brain-map.md` — varredura de `core/` + materializacao de edges
 - `agents/briefing/briefing-radar.md` + `agents/transversal/gap-radar.md` — deteccao de drift
+
+## `primary_input` — contra o QUE este tema se compara (v1.126.0+)
+
+```yaml
+primary_input: briefing | core/{outro-tema}/     # OBRIGATORIO
+primary_input_rationale: string
+derived_from_version: string | null              # a versao/commit do insumo primario
+                                                 #   contra a qual este tema foi reconciliado
+```
+
+**O `{topic} refresh` computa o diff contra `primary_input`, nao contra o briefing por convencao.**
+
+Medido, com o commit na mao: um tema de **segunda ordem** — cujo conteudo **deriva de outro tema de `core/`**, nao do briefing — passou por uma reconciliacao. O relatorio dela, escrito no proprio artefato, diz: *"o diff do **briefing** entre X e Y mostra…"*. **O insumo primario daquele tema nao e o briefing.** No mesmo commit, o tema-fonte ganhou **cinco secoes novas**; o tema derivado recebeu **42 linhas em 17 arquivos** — quatro por arquivo, ou seja, **so cabecalho**. **Sete unidades de conteudo ficaram sem contrapartida**, e o indice de drift ficou em **zero** para elas, porque o carimbo tinha sido atualizado.
+
+**A dependencia era declarada em PROSA e nao em CAMPO.** A skill do tema derivado diz que o tema-fonte e *"pre-condicao HARD"* — o que governa a **ordem de criacao** e **nao e lido por nada no momento do refresh**, de modo que o diff unidirecional aponta, por default, para o briefing.
+
+> **Sem isto, um tema derivado e estruturalmente incapaz de detectar o proprio atraso** — ele carimba a versao do briefing, que pode estar corretissima, enquanto **a fonte de que ele depende mudou sem que nada compare os dois**.
+
+Quando o insumo e outro tema de `core/`, o drift e a distancia ate o **ultimo commit dele**, e nao ate a versao do briefing.
+
+## `content_divergence_index` — o indice mede VERSAO e se chama DIVERGENCIA (v1.126.0+)
+
+O `core_drift_index` compara `briefing_version_at_last_update` com a versao corrente do briefing, e a escada de severidade deriva da distancia entre as duas. **Um tema carimbado na versao corrente tem zero linhas no indice — por construcao, e independentemente do que ele diga.**
+
+O caso medido, e ele e um par:
+
+> O briefing acrescentou uma **sexta origem** a um orcamento, levando o total de `4,2` para `4,5`.
+>
+> **Tema A** carimbava a versao corrente, tinha **zero linhas** no indice — e declarava `4,2`, somando **cinco** origens. *Carimbo certo, conteudo errado.*
+>
+> **Tema B** declarava `4,5` corretamente — e carimbava a versao anterior, aparecendo com **20 linhas**. *Conteudo certo, carimbo errado.*
+>
+> **O indice enxergou B e foi cego a A.** E B nao precisava de nada alem de um carimbo.
+
+**O agravante mede a superficie real:** a divergencia de A tinha **cinco irmas** noutro tema — tambem carimbado como em-dia, tambem com zero linhas —, e **uma delas era uma constante de codigo**. **Seis arquivos, dois temas, zero sinal** — encontrados por uma varredura textual rodada **por outra razao**, nao por nenhum mecanismo do plugin.
+
+**E o `--restamp` nao alcanca.** Ele e bem desenhado e resolve o problema **oposto** — separa *"o briefing mudou onde o tema ancora"* de *"o briefing mudou em outro lugar"*, cruzando o diff com `empirical_anchor_reverse`. **Mas ele so roda sobre temas que estao NO INDICE.** Um tema carimbado na versao corrente nunca entra na lista, e portanto **nunca e triado**.
+
+```yaml
+core_drift_index:
+  - # ... campos atuais ...
+    drift_kind: version_distance | content_divergence   # v1.126.0+
+
+content_divergence_index:            # v1.126.0+ — INDEPENDENTE da versao
+  - claim: string                    # a afirmacao, como o TEMA a escreve
+    theme: string
+    file: string
+    briefing_anchor: string          # onde o briefing afirma o mesmo
+    briefing_value: string
+    theme_value: string
+    detected_by: derived_quantity | enumerated_list | named_constant
+```
+
+**A alimentacao nao precisa de NLP, e e isso que torna a proposta viavel.** Tres detectores mecanicos cobrem o caso medido:
+
+1. **grandeza derivada** — uma soma declarada (`total 4,5`) confrontada com as parcelas enumeradas ao lado dela;
+2. **lista enumerada** — *"as cinco origens"* / *"as seis"* contra a contagem de itens que a seguem;
+3. **constante nomeada** — um literal em bloco de codigo com o mesmo nome canonico de um valor do briefing.
+
+**E a regra que da dentes:** **um tema nao pode ser carimbado na versao corrente enquanto tiver linha aberta no indice de divergencia.** Hoje o carimbo e a unica afirmacao que o sistema faz sobre um tema, e ele afirma **QUANDO** o tema foi lido — nunca **SE** o que ele diz ainda e verdade.

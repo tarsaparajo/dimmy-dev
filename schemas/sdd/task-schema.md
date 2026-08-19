@@ -18,6 +18,21 @@ project_slug: "{project-slug}"
 delivery_ref: "delivery-{id}"
 slice_ref: "slice-{id}"           # fatia interna do plano
 spec_ref: "slice-spec-{delivery-id}"  # referencia a spec de comportamento
+                                  # v1.126.0+ — ACEITA O NODE-ID NU. O resolvedor aplica o
+                                  # sufixo `@{branch_slug}` pela track DERIVADA DO CAMINHO,
+                                  # que e a informacao que ele ja tem.
+                                  #
+                                  # A v1.71.0 passou a derivar a track do caminho e a sufixar
+                                  # o `node_id` de artefato de branch; o `spec_ref` continuou
+                                  # sendo escrito **a mao, por node_id nu**. Efeito medido: as
+                                  # referencias nasceram `artifact_not_found` ao cortar a fatia
+                                  # dentro da branch (corrigidas acrescentando o sufixo) e
+                                  # voltariam a quebrar ao promover — **460 ocorrencias do
+                                  # sufixo tiveram de ser removidas no merge**.
+                                  #
+                                  # *Enquanto o autor tiver de escrever a mao um identificador
+                                  # DERIVADO, toda branch paga este pedagio duas vezes — uma ao
+                                  # cortar, outra ao promover.*
 impl_plan_ref: "impl-plan-{delivery-id}"  # referencia ao plano de implementacao
 # v1.121.0+ — o PONTEIRO para o veredito que fechou esta task.
 #
@@ -621,6 +636,38 @@ red_proven:                       # LEITOR: impl-reviewer (finding red_never_see
   # facil de escrever, porque nao exige entender o mecanismo.
   failure_output: string | null   # a saida LITERAL do teste falhando (o "visto falhar")
   observed_at: string | null
+  # v1.126.0 — O CAMPO ERA SINGULAR, E AS TASKS REAIS TEM DOIS REDs DE
+  # NATUREZAS DIFERENTES.
+  #
+  # **RED de compilacao** (`undefined: TipoQueAindaNaoExiste`): prova que o
+  # teste precede a implementacao. **Valor informativo: baixo** — e sempre
+  # igual e sempre esperado.
+  #
+  # **RED de comportamento**: o teste compila, roda, e **falha por um motivo
+  # que ENSINA**. Nas nove tasks medidas foi aqui que a informacao estava — um
+  # tipo redeclarado que revelou que dois tipos para a mesma coisa ja existiam
+  # no pacote (e a correcao foi **reusar**, nao renomear); uma media `1,000`
+  # que revelou que o teste media o instante A contra ele mesmo; uma media
+  # `0,000` que revelou que a janela media outro fenomeno.
+  #
+  # Com **um** `failure_output`, o autor escolhe entre o de compilacao (trivial
+  # e sempre igual) e o de comportamento (informativo e especifico) — **e a
+  # maioria guarda o primeiro, porque e o primeiro que acontece**.
+  #
+  # `what_it_taught` e o campo que importa: ele separa *"o teste precede o
+  # codigo"* — que todo RED de compilacao prova — de *"o RED mudou o desenho"*,
+  # que so alguns provam e que sao exatamente os que valem ser lidos numa
+  # auditoria futura. **Vazio e legitimo para o de compilacao.**
+  #
+  # Registro da medicao: **os tres achados mais valiosos das nove tasks vieram
+  # de REDs de comportamento**, e o schema nao tinha onde guarda-los de forma
+  # distinguivel do RED trivial que sempre acontece.
+  reds:                           # v1.126.0+ — LISTA. `failure_output`/`observed_at`
+                                  #   singulares permanecem validos (equivalem ao 1o item)
+    - modality: compile_failure | assertion_failure | panic | timeout
+      failure_output: string
+      observed_at: string
+      what_it_taught: string | null
   red_modality: assertion_failure | pipeline_rejection | not_applicable_with_reason
               | mutation | module_absent | null
                                   #   pipeline_rejection: quando o produto da fatia E a verificacao, o RED e o
@@ -843,8 +890,35 @@ task:
   # A imposicao vale CROSS-FATIA e **dentro do runner** — o caso medido
   # atravessava as duas fronteiras. `exclusive_resource_unenforced` (`high`)
   # quando a declaracao existe e nenhum mecanismo a impoe.
-  exclusive_resources: string[]   # recursos que a task exige em exclusividade durante a execucao
-                                  #   (porta, banco de fixture, arvore compartilhada de plantio).
+  exclusive_resources:            # v1.126.0+ — lista de MAPAS (a forma `string[]` legada
+                                  #   continua valida e equivale a `{resource, mode: read_write}`)
+    - resource: string            # porta, banco de fixture, arvore compartilhada de plantio
+      mode: read | read_write
+      # v1.126.0 — O RECURSO ERA EXCLUSIVO E O ESTADO DELE NAO ERA.
+      #
+      # A declaracao serializa a execucao — o que funciona e resolveu um
+      # defeito real (execucao paralela derrubando o schema alheio). **O que
+      # ela nao declarava e o ESTADO em que o recurso precisa estar**, e isso
+      # produz uma classe de acoplamento invisivel entre tasks.
+      #
+      # Medido: um teste gravou num agregado particionado **sem provisionar a
+      # particao daquele periodo**. A linha caiu na particao padrao —
+      # comportamento correto e declarado. **A partir dai, nenhuma outra task
+      # consegue provisionar aquele periodo**, porque o SGBD recusa criar a
+      # particao enquanto houver linha que a violaria. O erro apareceu numa
+      # task **tres tasks depois**, escrita por outro contexto, que nao tinha
+      # como saber.
+      #
+      # *Duas tasks que nunca rodam ao mesmo tempo ainda assim se acoplam
+      # atraves do que uma deixa para tras.*
+      #
+      # Com `leaves_state` preenchido, o `/task` AVISA quando a task B declara
+      # `requires_state` incompativel com o `leaves_state` da task A — que e
+      # exatamente o caso medido, e ele e **detectavel por comparacao de
+      # strings**.
+      requires_state: string | null   # o estado que o recurso precisa ter ANTES
+      leaves_state: string | null     # o estado em que esta task o DEIXA
+      cleanup: none | truncate | drop_schema | custom | null
                                   #   Sem isto, o harness planta fixtures na arvore compartilhada e depois
                                   #   afirma que a arvore esta limpa, e o plano promete um paralelismo que
                                   #   a execucao nao suporta — sem que nada declare a serialidade.

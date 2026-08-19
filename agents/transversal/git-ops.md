@@ -355,3 +355,13 @@ Apos execucao, confirmar o resultado e mostrar o novo estado.
 - **Nunca forcar sem explicacao.** Se force-push e necessario, explicar POR QUE e O QUE pode ser perdido.
 - **Remoto null = bloqueio.** Nao tentar push/PR se remoto nao esta configurado.
 - **Nao misturar arquivos.** Alertar se ha arquivos nao staged ou nao rastreados que deveriam (ou nao) ser incluidos.
+
+## `git add -A` e proibido durante escrita em background (v1.126.0+)
+
+Medido: um agente de refresh gravava **17 arquivos em background** e um `git add -A` do operador **capturou sete deles em voo**, sob uma mensagem que fala de tema diferente — com **um arquivo partido entre dois commits** (cabecalho num, corpo da secao nova no outro).
+
+**Nada se perdeu, e e isso que torna o defeito insidioso:** nenhuma verificacao falha. O sintoma aparece **meses depois**, quando alguem procura no historico *quando uma decisao foi tomada* e a encontra sob uma mensagem sobre outra coisa. E o remedio obvio e pior que o problema — um rollback seletivo do commit contaminado **levaria junto metade do trabalho legitimo**.
+
+**Regra:** `git add <paths>` explicito e o default. `git add -A` **so quando nao houver agente em background com escrita declarada**; quando a exclusao nao for possivel, o corpo do commit **declara** que houve escrita concorrente e quais caminhos podem ter sido capturados.
+
+*O dano e a rastreabilidade — que e precisamente o que o resto deste plugin existe para proteger.* Ver `_core/AGENT_INVOCATION_BOUNDARY.md`.

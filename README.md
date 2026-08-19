@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.125.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.126.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -166,12 +166,12 @@ Toda verdade que o código será cobrado entra já no tempo de spec — direçã
 | Skills | **122** | `skills/` |
 | Schemas | **93** | `schemas/` |
 | Templates | 83 | `templates/` (arquivos `.md`) |
-| Migrations | **137** | `migrations/` |
-| Core | **43** | `_core/` (arquivos `.md` na raiz) |
+| Migrations | **143** | `migrations/` |
+| Core | **44** | `_core/` (arquivos `.md` na raiz) |
 | Manifests | 4 | `manifests/` |
 | Providers | 4 | `providers/` |
 
-> **Contagens conferidas contra o disco em v1.120.0.** Quatro das oito estavam defasadas — migrações **87 → 137**, `_core/` **28 → 37**, schemas **92 → 93**, manifests **2 → 4** —, todas erradas **para menos**, que é a direção que ninguém audita porque não parece exagero. É a mesma classe que o `substrate_count_mismatch` já persegue nos artefatos de projeto, aplicada ao próprio README: *uma contagem declarada e nunca derivada diverge por desenho*.
+> **Contagens conferidas contra o disco a cada release** (`/plugin-coherence-check --structural` audita a cadeia de migrações desde a v1.120.0; ver `_core/DERIVED_COUNTER_INVARIANT.md`). **Conferidas pela primeira vez em v1.120.0:** Quatro das oito estavam defasadas — migrações **87 → 137**, `_core/` **28 → 37**, schemas **92 → 93**, manifests **2 → 4** —, todas erradas **para menos**, que é a direção que ninguém audita porque não parece exagero. É a mesma classe que o `substrate_count_mismatch` já persegue nos artefatos de projeto, aplicada ao próprio README: *uma contagem declarada e nunca derivada diverge por desenho*.
 
 ### Agentes
 

@@ -232,6 +232,133 @@ slos:
     deferred: boolean             # default false
     deferred_until: string | null # o GATILHO que reabre (fatia, marco, condicao), nunca uma data solta
     deferred_owner: string | null # quem retoma. Sem dono, o gatilho dispara para ninguem.
+    # =====================================================================
+    # v1.126.0 — O ALVO TEM REGIME, TEM FUNDO E TEM FOLGA.
+    # =====================================================================
+    #
+    # --- REGIME: onde se MEDE nao e onde se OPERA ---
+    #
+    # `conditions` e texto livre e o autor descreve o ambiente ali. O que
+    # faltava era a distincao ESTRUTURAL entre o regime em que se mede e o
+    # regime em que se opera — e ela nao e detalhe. Medido, a MESMA funcao em
+    # duas condicoes da mesma suite: **271 ns** isolada e sem instrumentacao;
+    # **3,7 a 11,5 us** sob detector de corrida com pacotes em paralelo.
+    # **Fator de trinta.** E o detector de corrida **nao existe em producao** —
+    # ele e instrumentacao de teste.
+    #
+    # As tres saidas erradas, e todas sao tentadoras: afrouxar o alvo para o
+    # numero da suite (passa, e perde a regressao de ordem de grandeza no
+    # caminho que importa); manter o alvo de producao (reprova a suite inteira
+    # por causa da instrumentacao, e alguem acaba desligando o teste); ou pular
+    # a assercao sob instrumentacao — **e este e o pior dos tres, porque parece
+    # o mais limpo**: *um teste que se cala e indistinguivel de um teste que
+    # passa*.
+    #
+    # A saida certa e DOIS alvos declarados, porque os dois medem coisas
+    # verdadeiras: o de producao diz se a cadencia prometida e sustentavel; o
+    # de suite pega regressao de ordem de grandeza sem exigir maquina ociosa.
+    targets:                      # quando presente, SUBSTITUI o `target` escalar
+      - regime: production | instrumented | ci_shared | load
+        value: string
+        rationale: string
+    measured_range_by_regime:     # a faixa observada, por regime
+      production: string | null
+      instrumented: string | null
+    #
+    # --- FUNDO: o extremo da metrica e o extremo da falha ---
+    #
+    # `never_green_when` conhece **a indisponibilidade** — "este criterio nunca
+    # fica verde quando o substrato esta ausente" —, o que e correto e
+    # insuficiente. A ausencia de substrato e UM modo de verde invalido; **o
+    # resultado DEGENERADO e outro, e e o mais dificil de ver, porque produz
+    # numero.**
+    #
+    # Medido numa sequencia de tres tentativas: instantes coincidentes deram
+    # **1,000**; janela de 42.059 eventos deu **0,000**; janela de 500 eventos
+    # deu **0,732**. **Os dois extremos exatos sao degeneracoes, e nenhum dos
+    # dois e um resultado**: o primeiro diz "a medida nao mediu nada", o
+    # segundo diz "a medida mediu o fenomeno errado".
+    #
+    # E o agravante: **um SLO que mede reducao aprova o congelamento.** Um alvo
+    # de ">= 60% de reducao" foi satisfeito com **100%** — e 100% significava
+    # que o mecanismo tinha **parado de funcionar**. *O extremo da metrica e o
+    # extremo da falha, e o alvo unidirecional o aprova com nota maxima.*
+    #
+    # REGRA: sob `target_direction: min | max`, o `/spec` EXIGE `degenerate_at`
+    # preenchido ou declaracao explicita de que a metrica nao degenera. *Uma
+    # metrica monotonica sem limite oposto e uma metrica que aprova o proprio
+    # colapso.*
+    target_direction: min | max | band | null
+    degenerate_at: string | null  # o valor em que "otimo" vira "quebrado"
+    why_degenerate: string | null
+    #
+    # --- FOLGA: um alvo batido por duas ordens de grandeza nao e um alvo ---
+    #
+    # A disciplina "DECLARADO APOS A MEDICAO" e boa e os projetos a seguem. O
+    # que ninguem verificava e **a folga resultante**. Medido em quatro SLOs de
+    # duas fatias: 30 us contra 271 ns (**110x**), 25 us contra 338 ns (**74x**),
+    # 3 ms contra 22 us (**136x**). **Tres dos quatro alvos foram batidos por
+    # mais de setenta vezes, e os tres passaram como sucesso.**
+    #
+    # Um alvo com folga de 110x **nao detecta uma regressao de cinquenta
+    # vezes** — ele reporta verde enquanto o sistema fica uma ordem de grandeza
+    # mais lento. *Um alvo que a implementacao bate por duas ordens de grandeza
+    # nao e um alvo: e um comentario.*
+    #
+    # `range_is_indicative: true` NAO resolve: ele diz que a FAIXA MEDIDA e
+    # indicativa, nao que o ALVO deixou de guardar.
+    #
+    # `headroom_factor` e DERIVADO de dois campos ja obrigatorios (alvo / pior
+    # amostra) — nao custa nada computa-lo, e ele torna visivel uma classe
+    # inteira de portao que nao guarda. `headroom_factor > 10` emite
+    # `slo_target_vacuous` no `/qa` e no `impl-review`: **nao bloqueia** (a
+    # folga pode ser deliberada quando a variacao de ambiente e grande), mas
+    # **exige que a deliberacao exista**.
+    headroom_factor: number | null          # derivado: alvo / pior amostra
+    headroom_verdict: guards | loose | vacuous | null
+    tightened_from: string | null           # o alvo anterior, quando apertado
+    #
+    # --- DERIVACAO: um alvo derivado de alvos obsoletos ---
+    #
+    # A boa pratica recomenda declarar um SLO acumulado como soma de SLOs de
+    # partes, registrando a conta em `target_derivation` — que e **prosa, num
+    # campo de texto livre**. Medido na mesma entrega: **tres das cinco
+    # parcelas foram apertadas apos medicao** (uma de 25 us para 1,5 us, outra
+    # de 30 us para 2 us) e **ninguem reapertou a soma** — e nada podia avisar,
+    # porque **a dependencia nao era um campo**.
+    #
+    # O resultado: a soma dos alvos dava **130 us**; a soma medida deu **1,8 us**.
+    # O acumulado de 150 us **nao detectaria uma regressao de cinquenta vezes**
+    # em nenhuma das cinco pecas.
+    #
+    # *Um alvo derivado de alvos obsoletos herda a obsolescencia de todos eles —
+    # e a heranca e invisivel porque a dependencia nao e um campo.*
+    derived_from:                 # SUBSTITUI a prosa de `target_derivation`
+      - slo_id: string
+        contribution: string
+    derivation_stale_when: string | null    # derivado: alguma parcela mudou desde
+                                            #   a ultima medicao do acumulado.
+                                            #   `/qa` emite `slo_derivation_stale` —
+                                            #   comparacao de CAMPOS, nao de prosa.
+    #
+    # --- SUBSUNCAO: a propriedade que impede a medicao isolada ---
+    #
+    # Medido: uma fatia declarava dois SLOs — o custo de tres estagios e o
+    # custo da cadeia que os contem. **Os tres estagios nao sao invocaveis fora
+    # da cadeia**, por decisao de desenho registrada em ADR: o tipo publicado so
+    # e construivel pela saida do ultimo estagio. Medir a parte isoladamente
+    # exigiria **furar o proprio ADR** — expor um construtor que a arquitetura
+    # existe para nao ter. E nao medir deixa o SLO em aberto, indistinguivel de
+    # esquecimento.
+    #
+    # *A propriedade que impede a medicao isolada e exatamente a que a spec
+    # pediu.* `subsumed` e diferente de `deferred`: **o deferido SERA medido; o
+    # subsumido NAO DEVE ser**, e a razao e uma propriedade do desenho. Hoje os
+    # dois se parecem, e o segundo acaba registrado como o primeiro — o que
+    # produz uma pendencia eterna que ninguem pode fechar.
+    status: measured | deferred | subsumed_by | null
+    subsumed_by: string | null    # o `slo_id` que o CONTEM
+    why_not_isolable: string | null
 ```
 
 ### 5.5. Limiares (`thresholds`) — irmaos dos SLOs, e nao a mesma coisa (v1.117.0+)
@@ -412,10 +539,69 @@ acceptance_criteria:
     # Um criterio binario obriga quem executa a escolher uma das duas caixas
     # mesmo quando nenhuma serve — e a caixa escolhida na pratica e `passa`,
     # porque e a unica que nao pede explicacao.
+    # v1.126.0 — O FALSIFICADOR DESCREVE O PRODUTO, E QUEM SATISFAZ O CRITERIO
+    # E O TESTE.
+    #
+    # O campo `falsifier` (v1.113.0) e excelente: ele obriga o autor a escrever
+    # *"a observacao que, se ocorresse, PROVARIA que o criterio esta satisfeito
+    # por acidente"*, e isso muda a qualidade da spec de forma mensuravel.
+    # **Mas ele nomeia o modo de falha do PRODUTO — e quem satisfaz o criterio
+    # e o TESTE.**
+    #
+    # Medido, o caso mais claro de quatro fatias: um criterio declarou o
+    # falsificador com todas as letras — *"a medida usa a quantidade no
+    # instante A em vez da que sobreviveu ate o instante B"* — e **o teste
+    # escrito para verificar esse criterio leu o instante A duas vezes**. Ele
+    # cometeu, literalmente, o modo de falha que o campo nomeia, e ficou
+    # **verde**, com o resultado `1,000` em todas as observacoes. O
+    # `test_mapping` estava correto. O criterio estava correto. O `falsifier`
+    # estava correto **e era preciso**. E o conjunto passou medindo o instante
+    # A contra ele mesmo.
+    #
+    # **O que salvou foi o numero redondo, e isso e sorte e nao mecanismo.**
+    # Se a medida tivesse dado `0,87` por acaso da aritmetica, o defeito teria
+    # atravessado o QA, a revisao e o merge.
+    #
+    # E o `absence_guard` NAO alcanca: ele cobre a extracao vazia, e este
+    # defeito nao e extracao vazia — a extracao devolveu 20 observacoes, o
+    # conjunto era nao-vazio, o tamanho foi registrado. **Tudo o que os guardas
+    # existentes cobravam estava satisfeito.** Faltava a pergunta seguinte: *o
+    # valor obtido e distinguivel do valor que o falsificador produziria?*
+    #
+    # REGRA no `/task`: **todo criterio com `falsifier` declarado exige, na
+    # task, uma assercao que RECUSE a assinatura do falsificador.** Nao basta
+    # afirmar o esperado — e preciso **negar explicitamente** o valor que o
+    # falsificador produziria. O custo e **uma linha por criterio**; o beneficio
+    # e que o falsificador deixa de ser prosa e vira portao.
+    falsifier_signature:
+      value_pattern: string | null    # como o falsificador se PARECE na saida
+                                      #   ("exatamente 1,0 em todas as observacoes")
+      why_indistinguishable: string | null   # por que ele passaria despercebido
+    degenerate_results:               # resultados que NAO sao resultados
+      - value: string
+        means: string                 # "a medida nao mediu nada" / "mediu o fenomeno errado"
     external_dependency: string | null
       # o servico/recurso de terceiro de que este criterio depende. Quando ele
       # esta fora, o criterio e `inconclusive`, NUNCA `failed`: reportar falha
       # de terceiro como falha do produto manda a investigacao para o lugar errado.
+    # v1.126.0 — o campo dizia O QUE, e nunca QUANTO.
+    #
+    # Medido: um criterio declarou `external_dependency` e `never_green_when: o
+    # substrato estiver ausente`. **O substrato estava presente** — e continha
+    # **2 registros**, porque a suite sobe um banco efemero. O criterio exigia
+    # uma janela de **500** registros. Ele reprovou com uma mensagem
+    # perfeitamente clara, **e reprovou por um motivo que nao e o defeito que
+    # ele procura**.
+    #
+    # O autor da spec sabia que precisava de substrato. **Ele nao tinha campo
+    # onde escrever que precisava de substrato POVOADO**, e o revisor nao tinha
+    # o que conferir. Com `seeding` preenchido, o `/task` sabe que precisa gerar
+    # o passo de semeadura — que hoje e descoberto na primeira execucao
+    # vermelha, sempre.
+    external_dependency_scale:
+      minimum: string | null          # "500 registros contiguos do mesmo agregado"
+      seeding: fixture | live_capture | prior_task | none | null
+      why_this_minimum: string | null
     inconclusive_when: string | null
       # a condicao, escrita, em que o resultado NAO decide
     never_green_when: string | null

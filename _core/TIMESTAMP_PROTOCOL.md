@@ -149,3 +149,21 @@ Cada agente write-enabled cita este protocolo via referencia curta:
 
 Nada alem disso precisa entrar no corpo do agente. O protocolo central
 concentra o conhecimento; agentes apenas referenciam.
+
+## O carimbo e funcao da FERRAMENTA, nao da mudanca (v1.126.0+)
+
+O hook que atualiza `last_updated_at` e `briefing_version_at_last_update` dispara nas **ferramentas de edicao do agente**. **Um artefato editado por SCRIPT — `sed`, Python, um utilitario — muda de conteudo e nao muda de carimbo.** E editar por script e a forma natural de aplicar uma mudanca mecanica a dezenas de arquivos.
+
+**O efeito e pior que "carimbo velho": o artefato PARECE NAO TER MUDADO**, e todo consumidor que use o carimbo para decidir frescor — indice de drift, alerta de canonizacao, `/radar` — **decide errado com confianca**. Medido numa unica passada: **100 artefatos** nesse estado, com o indice de drift do proprio plugin reportando-os como defasados — *o que e a leitura correta do carimbo e a leitura errada do disco*.
+
+**Regra:** derivar o frescor do **hash do conteudo**, que o rebuild **ja calcula**, ou **reconciliar carimbo contra hash** no rebuild e avisar quando divergirem (`stamp_desync` ja existe e exige dois sinais desde a v1.85.0 — o que muda e a direcao: passa a cobrir tambem **conteudo novo com carimbo velho**, nao so mtime novo com conteudo intacto).
+
+## Tabela de decisao derivada do grafo carrega `derived_from_run_id` (v1.126.0+)
+
+O plugin tem playbooks que registram decisoes por artefato em **tabela** — tamanho, carga de ancora, o que fragmentar. **Essas tabelas sao MEDICOES COM CARIMBO DE TEMPO e sao consumidas depois como se fossem REGRAS.**
+
+Medido: uma tabela de decisao de fragmentacao escrita com **dois dias** de diferenca do consumo ja estava obsoleta a ponto de **inverter a decisao** — de **15** artefatos aprovados para fragmentar, apenas **4** sobreviviam ao criterio da propria tabela quando re-derivada. E **dois artefatos marcados "zero risco de ancora, 0 ancoras"** tinham, na medicao fresca, **196** e **156** arestas entrantes enderecadas a secao. **Executar a tabela como escrita teria movido ~400 enderecos.**
+
+*E o documento antecipava isso* — dizia, na secao seguinte, que *"uma lista de ancoras e uma medicao com carimbo de tempo"*. **E era ele proprio a lista.**
+
+**Regra:** toda tabela de decisao derivada do grafo carrega `derived_from_run_id` e e **re-derivavel por comando**. O plugin ja tem o grafo; o que falta e o habito de **nao deixar a derivacao virar prosa**.

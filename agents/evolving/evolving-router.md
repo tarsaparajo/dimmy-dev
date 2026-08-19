@@ -429,6 +429,54 @@ Exige `reason_for_revision: premise_removed` + `superseded_reason: premise_remov
 
 Contrato canonico: `_core/REOPENING_VOCABULARY_PROTOCOL.md` §5.
 
+#### A cascata resolve pelas DUAS vias (v1.126.0+)
+
+> `reverse_index` responde **"quem DEPENDE"**. A cascata precisa tambem de **"quem FALA"**. O plugin usava o primeiro para as duas perguntas.
+
+O `reverse_index` de um ADR contem quem declarou aquele ADR em `sources[]`/`anchor_refs[]` — **quem depende da decisao**. Mas um gate **consome** lentes: a relacao `lente -> gate` e registrada com o gate como **consumidor** e a lente como **fonte**. Entao **uma lente que o gate leu para decidir nao aparece no `reverse_index` do gate, por construcao da direcao da aresta** — e e justamente ela que mais fala da decisao, porque foi ela que a alimentou.
+
+**Medido:** `reverse_index` do ADR devolveu **6** artefatos de modelagem; a varredura de conteudo pelo vocabulario decidido devolveu **25**. A lente de integracoes — a que carrega o *vendor seam* e portanto o maior numero de mencoes — **nao aparecia nas 6**: ela e `source` do gate. **Seguir a prescricao ao pe da letra deixaria 19 de 25 artefatos fora da cascata, com o relatorio dizendo "cascata resolvida pelo `reverse_index`, 6 consumidores".**
+
+E **isso nao e erro do operador**: a instrucao era assertiva (*"resolver via `reverse_index`"*) e ainda reforcava *"nao por lista escrita a mao"* — bom conselho contra listas manuais, e **mau conselho quando a alternativa oferecida cobre 24% do alvo**. *O operador que obedece perde; o que desobedece acerta por intuicao, nao por doutrina.*
+
+**Regra:**
+
+1. **As duas vias sao obrigatorias**, com a diferenca nomeada — `reverse_index` (quem depende) **e** varredura de vocabulario (quem fala). **A uniao e o alvo.**
+2. Quando as duas divergem em mais de **~2x**, **emitir finding** em vez de seguir: a divergencia grande e sinal de que **a direcao das arestas esta escondendo massa**.
+3. O relatorio de cascata declara **as duas contagens**, nunca uma. *Um numero so e indistinguivel de um numero completo.*
+
+#### `impact.design_affected[]` — o design e a camada mais proxima do implementador (v1.126.0+)
+
+A cascata classificava o impacto em `briefing`, `gates`, `modeling`, `sdd`, `code`. **As pastas de design — identidade, wireframes, direcao de arte — nao figuravam em nenhuma rota de propagacao.** Elas entram no fluxo por `/canonize` (uma vez, **para cima**) e **nunca recebem propagacao de volta** quando a decisao que elas ilustram muda.
+
+**Medido:** uma decisao de produto foi tomada, entrou no briefing, entrou no gate, entrou na conformidade, e as lentes foram marcadas. Depois disso, o substrato de design **ainda especificava o elemento de interface que a decisao existia para eliminar** — nomeado, tokenizado, com estados de foco, requisito de contraste e ordem de leitura, presente em **tres arquivos** (o inventario de element keys, o wireframe e a direcao de arte). **Quem implementasse a partir do design construiria exatamente a coisa proibida.**
+
+E **o revisor de implementacao nao pegaria**: `art_direction_fidelity_gap` verifica se o codigo e fiel a direcao de arte, e a direcao de arte estava **internamente coerente** — coerente com a decisao **revogada**. *A fidelidade estaria perfeita e o produto estaria errado.*
+
+O agravante e que **o design e a camada mais proxima do implementador e a mais literal**: uma element key nomeada com token e estado e praticamente pseudo-codigo. *Uma lente em drift produz um modelo confuso; um wireframe em drift produz o botao errado.*
+
+**Regra:**
+
+1. **`impact.design_affected[]`** entra no manifesto de propagacao, ao lado de `lenses_to_remodel[]`, alimentado pelas **element keys / paginas que citam o vocabulario revogado**.
+2. O `impl-reviewer` ganha **`design_premise_staleness`** (`high`): a direcao de arte e **internamente coerente** *e* coerente com uma decisao que o gate revisou. Diferente do `art_direction_fidelity_gap`, que compara **codigo com design** — este compara **design com DECISAO**.
+3. Quando um elemento de interface e removido por decisao, **declarar o que ocupa o lugar**. Um elemento que sai deixa **orfaos**: token declarado, requisito de acessibilidade, ordem de leitura. No caso medido, o requisito *"e um grupo operavel por teclado"* sobreviveu ao controle — e, mantido, teria produzido **o defeito inverso**: dar affordance de controle a um texto informativo, o que **mente sobre interatividade exatamente para quem usa teclado ou leitor de tela**.
+
+#### `## Premissas de Revisao` exige a familia de ESTRUTURA (v1.126.0+)
+
+Medido num gate de stack materializado: **7 premissas de revisao declaradas, 7 de escala, 0 de estrutura da entidade** (sede, pais de estabelecimento, regime tributario, forma societaria). **A revisao que de fato aconteceu veio de "quem vende, e de que pais".**
+
+**O vies e estrutural, nao acidental.** O template pergunta *"sob que condicao esta decisao deveria ser revisitada?"*, e essa pergunta, feita a um agente que **acabou de escolher tecnologia**, atrai respostas tecnicas. Escala e o que um arquiteto monitora; estrutura societaria nao esta no campo de visao de quem esta decidindo entre dois bancos de dados.
+
+E o vies e caro de um jeito especifico: **premissas de escala apenas REDIMENSIONAM uma escolha; premissas de estrutura determinam se a escolha TEM OBJETO.** Um provedor que nao escala se troca por um maior. Um emissor de documento fiscal municipal, quando a empresa muda de pais, **nao tem substituto — ele deixa de ter funcao**. *A tabela vigiava o eixo que produz ajuste e ignorava o que produz extincao.*
+
+**Regra:** pelo menos **uma linha de cada familia**, e a de estrutura vem com o gatilho **pre-escrito**, porque ninguem o escreve espontaneamente:
+
+| Premissa | Monitoramento | Decisoes afetadas |
+|---|---|---|
+| A entidade permanece `<forma societaria>` estabelecida em `<pais>`, sob `<regime>`. | Mudanca societaria, de sede ou de eleicao tributaria. | **Toda decisao de fornecedor cuja EXISTENCIA depende da jurisdicao** — fiscal, pagamento, folha, banking |
+
+Sem a linha: `revision_premises_scale_only` (`medium`, nao bloqueante, mas **registrado**).
+
 **(v1.54.0+) O mesmo fluxo cobre alteracao de decisao de Stack Gate no trunk.** Quando uma decisao ja congelada em `gates/stack/` precisa mudar fora de uma branch (re-execucao de onda pos-gate, descoberta na Fase 2, restricao nova de plataforma), o caminho canonico e: **human-gate enfatico em duas etapas** + `adr-NNN-revision-*.md` gravado **por APPEND** no gate do trunk, referenciando o ADR original (`replaces_trunk_adr` + `reason_for_revision`) — a imutabilidade e preservada **por append, nunca por edicao do ADR original** — + cascata de re-modelagem das lentes consumidoras (resolver via `reverse_index` do ADR revisado). A alternativa legitima e reverter a modelagem para a tecnologia congelada. **Divergencia silenciosa** — modelagem que declara tecnologia diferente do ADR sem passar por este fluxo — e detectada pelo `wave-reviewer` (`stack_adr_consistency_check`, §5.14, `critical`), e a implementacao que a materializa e detectada pelo `impl-reviewer` (`stack_fidelity_gap`, §3.15). O plugin nunca resolve isso localmente: a stack e decisao do operador (P1).
 
 Quando a branch esta pronta para fechar o ciclo:
@@ -518,6 +566,8 @@ Executa **uma vez por entrada** de `branch-manifest.md#impact.transversal_reruns
 3. **Em aprovação — escrita cirúrgica no trunk.**
    - **Gravar o bloco no trunk:** atualizar-ou-criar o bloco "Apontamento Canônico para `core/{tema}/`" em `briefing/parts/<part>.md`, reusando o **formato canônico do bloco** de `_core/CORE_FOLDER_PROTOCOL.md#apontamento-canonico-do-briefing-para-o-core` (cabeçalho fixo + tabela de lentes afetadas + política de divergência verbatim + árvore de estrutura). Duas rotas de escrita são **igualmente aceitáveis**: (a) **delegar ao fluxo `briefing-ingest --from-core` em modo trunk** (a rota preferida quando a tabela viva e a árvore precisam ser regeneradas), ou (b) **Edit cirúrgico** delimitado ao bloco. **O preview é obrigatório nas duas rotas** — o operador vê o texto exato que será gravado antes de qualquer escrita em disco.
    - **Trocar os anchors nos headers de `core/`:** nos `pointed_from_anchors[]` dos artefatos `core/{cap}/` afetados, substituir os anchors de branch (prefixo `briefing/branches/{NNN}-{slug}/`) pelos anchors de trunk correspondentes (`briefing/parts/<part>.md#...`). A track é **derivada do path** — não há campo de track a escrever. Se o artefato já carregava um anchor de trunk para a mesma seção, a troca é uma de-duplicação, não um append.
+   - **(v1.126.0+) A promocao alcanca o bloco E as SECOES que os `pointed_from_anchors[]` enderecam.** O `/canonize` escreve **duas coisas** no briefing da track ativa: a **narrativa** (a secao tematica que descreve o substrato) **e** o bloco de apontamento — e os `pointed_from_anchors[]` dos artefatos de `core/` apontam **para a narrativa**, nao para o bloco. Promover apenas o bloco deixa o `core/` ancorado dentro do briefing de uma **branch fechada, para sempre** — que e **exatamente a condicao (a) do guard `branch_canonization_desync`**. *O guard detectava o estado que a regra produzia.* Medido: promovendo exatamente o que a regra autorizava, as arestas quebradas saltaram de **108 para 235** — os alvos eram secoes narrativas que ficaram no briefing da branch. **A promocao passa a cobrir as secoes enderecadas, sob o mesmo human-gate** (a alternativa equivalente e o `/canonize` em branch gravar a narrativa em lugar que o merge alcance).
+
    - **(v1.123.0+) Emitir `sibling_of` entre a secao promovida e a copia preservada no apendice.** Ao promover, o padrao preserva as secoes do trunk num apendice (`carried_from_trunk`) — o que e **bom e deliberado**: preserva historia. Mas cria **duas copias do mesmo conteudo com slugs diferentes dentro do mesmo arquivo**, e uma revisao futura que declare `supersedes` so contra a versao da branch **deixa a do trunk parecendo autoritativa** — e a do trunk e a que os consumidores mais antigos citam. Medido: tres secoes de uma lente existindo em duas copias cada. *O defeito nao e a duplicacao; e que **nada declara que as duas copias sao a mesma coisa**, entao qualquer operacao sobre uma precisa descobrir a outra por leitura.* O EdgeType `sibling_of` ja existe e ja e usado para conjuntos coesos.
 
    - **Marcar o manifesto:** `impact.transversal_reruns[].canonization_promotion: promoted`. O `canonical_anchors[]` **não é reescrito** — permanece como registro histórico do que a branch gravou; o apontamento vivo é o `pointed_from_anchors[]` do `core/`.

@@ -130,6 +130,30 @@ core/compliance/
 - O par `[declarado|foresight, P0/P1/P2]` e **obrigatorio** em toda obrigacao.
 - O campo **Dono downstream** e **obrigatorio** em toda obrigacao — e o mecanismo estrutural anti-duplicacao.
 
+**`owner_class` — dono NOMEADO nao e dono ACIONAVEL (v1.126.0+).** Ao lado do `Dono downstream` em prosa, toda obrigacao declara a **classe** do dono:
+
+```yaml
+owner_class: modeling | slice | operator | external
+```
+
+**Por que o campo em prosa nao basta, e por que isto nao e o mesmo que "obrigacao sem dono".** O plugin ja tem `launch_compliance_obligation_unowned` (`critical`) — *"obrigacao P0 sem dono e obrigacao que ninguem cumpre"* —, e ele **nao cobre este caso, porque aqui TODAS tem dono**.
+
+Medido num registro que cumpria com rigor o proprio invariante — **0 de 104 obrigacoes sem dono**, verificado independentemente —, triando as **40 obrigacoes P0** pela NATUREZA do dono:
+
+| pilha | n | quem pode fechar |
+|---|---:|---|
+| **A** | **21** | lente de modelagem e/ou fatia SDD — **o pipeline fecha** |
+| **B** | **19** | `humano`, `operador`, `humano (contador)` — assinar um DPA, designar representante legal, nomear DPO, enquadrar payout, definir regime tributario |
+
+**Quase metade das obrigacoes P0 tinha dono que nenhuma lente e nenhuma fatia pode executar** — e o `/readiness launch` contava **as duas pilhas juntas**, emitindo `launch_compliance_p0_open` (`critical`) sobre a soma.
+
+O campo era **prosa livre** (`"**humano** + Lente 20 + F4-CWP"`): nao e enum, nao resolve para uma fase, e **nao distingue "a Lente 20 fecha isto" de "alguem precisa assinar um contrato"**.
+
+> Um gate que bloqueia go-live por 19 obrigacoes cujo cumprimento e um **ato juridico** ensina o operador a usar override **por habito** — e o override por habito desativa o gate para as 21 que o pipeline realmente deveria fechar. O plugin escreveu esta exata cadeia causal na doutrina das duas contagens (v1.98.0), sobre achados. **Nao a aplicara a obrigacoes.**
+
+**Regra:** o `/readiness` reporta as duas pilhas **separadas** e **so bloqueia pela que o pipeline pode fechar**. As demais entram como **pre-condicao de negocio declarada**, que e o que sao. `operator` e `external` sao os mesmos valores que entraram no enum de `owner_phase` na v1.121.0 — *nao sao fases da pipeline*.
+
+
 ## Escalas canonicas
 
 Reproduzidas da skill `skills/compliance-domains/SKILL.md` §4.

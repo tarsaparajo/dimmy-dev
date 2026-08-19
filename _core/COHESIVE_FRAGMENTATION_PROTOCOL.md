@@ -302,3 +302,34 @@ P19 e o "como" de P17 e P18: o **mecanismo formal** de fragmentacao. Sem P19, a 
 2. Conjunto coeso e **explicito** (lista no frontmatter + indice no grafo).
 3. Leitura parcial e **detectavel** (revisores comparam consumo contra `cohesive_sets`).
 4. Reuso e **uniforme** (mesmo protocolo para limite de tamanho, particao por aplicacao, Fase 2, e auto-melhoria do plugin).
+
+## `fragment_axis` e `cohesive_unit` — o gatilho e tamanho, o corte e estrutura (v1.126.0+)
+
+O gatilho P17 dispara por **bytes**; a cura e **estrutural**. **O plugin sabia quando avisar e nao tinha, em nenhum schema, o campo que declara ONDE um artefato pode ser cortado.**
+
+```yaml
+fragment_axis: string     # o NIVEL DE HEADING que delimita fragmento neste `kind`
+cohesive_unit: true       # marca o bloco que NAO pode ser partido, ainda que
+                          #   caiba na regra de tamanho
+```
+
+Medido num projeto real depois de uma fusao de artefatos: 41 artefatos de modelagem, **3.231 kB -> 6.337 kB (+96,1%)**, **33 acima do gatilho de 50 kB**, pior caso **7,6x o gatilho**. E o aviso `p17-size` dispara em cinco `kind` **sem que nenhum declare eixo de fragmentacao**.
+
+> Sem eixo declarado e sem contrato de extensao de secao, *"fragmentar" nao e uma instrucao executavel* — **e um convite a cada agente inventar o corte, e a inventa-lo diferente**. E a consequencia compoe: **fragmentar renumera, renumerar move ancora, e mover ancora sem nocao de extensao e exatamente a operacao que produziu 722 duplicatas de slug num unico ato.**
+
+Contrato de extensao: `_core/SECTION_EXTENSION_INVARIANT.md`.
+
+## `carried_from` — o `append` no nivel em que o trabalho acontece (v1.126.0+)
+
+O plugin protege ADRs com rigor — *"imutaveis apos a pipeline"*, revisao **por append, nunca por edicao**. **Isso e exemplar, no nivel do ARQUIVO.**
+
+No nivel da SECAO, o mesmo pipeline autoriza rotineiramente absorver, promover e reescrever heading. **Nenhuma dessas operacoes tem o equivalente do append.** O marcador que existe em campo (`carried_from_trunk`) foi **inventado no ato** por quem precisou dele; nao esta em schema nenhum.
+
+```yaml
+carried_from:             # no heading absorvido, ou no frontmatter por slug
+  source: string          # de onde veio
+  operation: string       # em que operacao (promocao, fusao, fragmentacao)
+  at: string              # em que data
+```
+
+*Uma secao movida sem proveniencia e indistinguivel de uma secao **escrita** ali.* Depois de duas ou tres promocoes, ninguem sabe qual parte de um artefato e original e qual foi absorvida — **e e exatamente essa distincao que decide se voce pode reescrever o texto ou se ele e substrato preservado de outra decisao.**

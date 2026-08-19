@@ -626,3 +626,20 @@ Para mitigar limites 1, 2, 4 e 5: rodar `/brain-map rebuild` (nao apenas `check`
 - **Apos retomar de kill/crash** ou ao trocar entre branches (Git checkout muda arquivos sem disparar hook).
 
 A regra de ouro: **o hook e otimizacao, nao garantia.** O grafo confiavel e o do `rebuild` mais recente.
+
+## A ancora e validada na ESCRITA, nao no rebuild (v1.126.0+)
+
+**Todo agente que emite `anchor_refs[].section` resolve o slug contra os headings REAIS do alvo antes de gravar.** O custo e um `Read` do alvo — que o agente **quase sempre ja fez**.
+
+Medido: de 108 quebras num projeto, **35 eram `#slug` derivado de um label em NEGRITO**, nao de heading. E o defeito nao e do operador: o agente estava lendo o alvo e identificando *"a secao que fala de X"* — e **visualmente, `**X …**` seguido de tabela E uma secao**; e assim que um humano le. Ele aplicou a regra de slugificacao a esse texto e produziu um fragmento **sintaticamente perfeito e semanticamente impossivel**: negrito nao gera ancora em markdown. **A ancora nasceu quebrada.**
+
+Duas metades, e a segunda e a pior:
+
+1. **Na escrita**, nada validava que o `#slug` gerado existe no alvo — o contrato exige `path` + `section` e **aceita qualquer string como `section`**.
+2. **Na leitura**, o resolvedor acerta — mas **no rebuild seguinte**, potencialmente muitos commits depois de quem escreveu ter saido do contexto. *O erro e detectado longe de quem o cometeu, que e a distancia mais cara para um defeito percorrer.*
+
+**E a reincidencia e a prova de que nao se resolve com atencao:** o autor que documentou este achado **caiu nele duas vezes no mesmo arquivo**, escrevendo `#d7-o3` para uma secao intitulada "D7-O3 — …". *Qualquer coisa que dependa de o autor lembrar ja falhou o teste.*
+
+**Corolario:** se um label em negrito e citado como secao, **ele deveria ser um heading**. A citacao repetida e a evidencia de que aquele bloco e uma **unidade enderecavel** — promove-lo cura o conjunto de uma vez e melhora a navegabilidade do alvo.
+
+Ver `_core/SECTION_EXTENSION_INVARIANT.md`.

@@ -108,3 +108,21 @@ Isso importa porque a mencao descritiva e **permitida e desejavel** (a v1.88.0 d
 - `_core/PLUGIN_BRIEFING/release-narrative/` (apendice append-only por faixa de versao, **fora** do conjunto coeso desde a v1.91.0) — a narrativa da release que fechou a classe (faixa `05-v1.80.0-a-v1.86.0.md`).
 - `agents/transversal/project-structure-curator.md` — o caso que motivou o protocolo.
 - `hooks/brain_rebuild.py` — `root_agents_md_stale`, o detector da promessa nao cumprida.
+
+## Escrita concorrente na mesma arvore (v1.126.0+)
+
+O desenho e explicito e correto: o agente escreve, o orquestrador conduz o gate, e esta fronteira estabelece a separacao. **Nada, porem, declara que a arvore esta SOB ESCRITA.**
+
+Medido: um agente de refresh gravava **17 arquivos em background**. Durante a escrita, o operador commitou **outro** trabalho na mesma arvore com `git add -A`. O commit **capturou sete arquivos do agente em voo**, sob uma mensagem que fala de tema diferente — e **um dos arquivos ficou partido entre dois commits**: o cabecalho num, o corpo da secao nova no outro.
+
+**Nada se perdeu, e e isso que torna o defeito insidioso:** nenhuma verificacao falha. O sintoma aparece **meses depois**, quando alguem procura no historico **quando uma decisao foi tomada** e a encontra sob uma mensagem sobre outra coisa. E o remedio obvio e pior que o problema: um rollback seletivo do commit contaminado **levaria junto metade do trabalho legitimo**.
+
+**Protocolo — barato, e e de contrato, nao de codigo:**
+
+> Um agente que grava em background **declara os caminhos que vai tocar antes de comecar**, e o orquestrador **exclui esses caminhos de qualquer `git add`** ate receber a conclusao. Quando a exclusao nao for possivel, o commit **declara no corpo** que houve escrita concorrente e quais caminhos podem ter sido capturados.
+
+**E a regra simples, que resolve a maioria dos casos:**
+
+> **`git add -A` e proibido enquanto houver agente em background com escrita declarada.** O `git add <paths>` explicito e o default correto, e o custo dele e **uma linha mais longa**.
+
+*O dano aqui e a RASTREABILIDADE — que e precisamente o que o resto deste plugin existe para proteger.*

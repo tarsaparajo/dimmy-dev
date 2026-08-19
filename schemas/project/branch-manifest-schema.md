@@ -182,6 +182,39 @@ impact:
           change: string                   # descricao da mudanca requerida ("para encaixar X, alterar Y")
           disposition: route_to_sdd | defer  # vira spec/task via SDD, ou registra em roadmap/deferred_work
 
+  design_affected:                         # v1.126.0+ — as PAGINAS / ELEMENT KEYS do
+                                           #   substrato de design que citam vocabulario
+                                           #   revogado por esta evolucao.
+    - artifact: string                     #   core/wireframes/... | core/art-direction/...
+      element_keys: [string]               #   as chaves afetadas
+      revoked_by: string                   #   a decisao/ADR que as revogou
+      replaced_by: string | null           #   O QUE OCUPA O LUGAR. Um elemento que sai
+                                           #   deixa ORFAOS — token declarado, requisito de
+                                           #   acessibilidade, ordem de leitura. Medido: o
+                                           #   requisito "e um grupo operavel por teclado"
+                                           #   sobreviveu ao controle removido e, mantido,
+                                           #   teria produzido o DEFEITO INVERSO: dar
+                                           #   affordance de controle a um texto
+                                           #   informativo, o que MENTE SOBRE
+                                           #   INTERATIVIDADE exatamente para quem usa
+                                           #   teclado ou leitor de tela.
+  # v1.126.0 — por que o design entra na cascata.
+  #
+  # A classificacao de impacto cobria `briefing`, `gates`, `modeling`, `sdd`,
+  # `code`. As pastas de design entram no fluxo por `/canonize` (uma vez, PARA
+  # CIMA) e **nunca recebiam propagacao de volta**. Medido: uma decisao de
+  # produto atravessou briefing, gate, conformidade e lentes — e o substrato de
+  # design **ainda especificava o elemento que a decisao existia para
+  # eliminar**, nomeado, tokenizado, com estados de foco, em TRES arquivos.
+  # **Quem implementasse a partir do design construiria exatamente a coisa
+  # proibida** — e o `art_direction_fidelity_gap` nao pegaria, porque a direcao
+  # de arte estava internamente COERENTE (com a decisao revogada): *a
+  # fidelidade estaria perfeita e o produto estaria errado*.
+  #
+  # E o design e **a camada mais proxima do implementador e a mais literal**:
+  # uma element key nomeada com token e estado e praticamente pseudo-codigo.
+  # *Uma lente em drift produz um modelo confuso; um wireframe em drift produz
+  # o botao errado.*
   core_artifacts_affected:                 # v1.66.0+ — substratos core/ que esta branch impacta (mesmo sem re-run completo)
     - core_topic: string                   # ex.: "security", "brand", "architecture-vision"
       relation: reruns | consumes | invalidates_assumption
