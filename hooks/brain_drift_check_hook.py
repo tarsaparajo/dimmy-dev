@@ -20,6 +20,21 @@ O que ele checa (tudo via SQL no `brain.db`, sem reabrir artefatos do Brain):
      `v_core_drift`, so severidade >= medium). Ate v1.70.0 tudo que a v1.69.0
      construiu so aparecia se o operador rodasse `/radar` ou `/status` a mao — este
      hook e a UNICA superficie proativa de drift do plugin.
+  5. `stale_persistent` — a persistencia do stale, medida em **DIAS** e separada
+     em CRONICO (>= `STALE_CHRONIC_DAYS`) e recem-persistente (v1.120.0+). Ate a
+     v1.119.0 a unidade era `consecutive_stale_runs`, isto e, REBUILDS: dois
+     projetos com substrato identico reportavam numeros diferentes conforme a
+     cadencia de quem opera, e o que trabalhava mais aparecia pior. Medido: num
+     intervalo em que o `stale` total CAIA, o "persistente" subia 897 porque 1057
+     arestas cruzaram o limiar por contagem de execucao — 41% do alarme era
+     artefato da propria medicao.
+  6. `artifact_integrity` — os avisos de severidade ALTA do ultimo rebuild
+     (`meta.artifact_integrity_high` + `artifact_integrity_classes`, v1.120.0+):
+     slug de secao duplicado, frontmatter ilegivel, artefato nao lido, afirmacao
+     de ausencia contraditada. O motor ja os detectava e eles morriam no
+     relatorio do rebuild — medido em campo: 722 duplicatas de slug atravessaram
+     uma fusao de artefatos, quatro rebuilds e uma cadeia de dez migracoes sem
+     uma palavra. **O detector rodava; o canal e que nao existia.**
 
 Escopo de track (v1.71.0+): ate v1.70.0 este hook contava nodes `sdd:*` SEM filtro
 de track enquanto o motor (`brain_rebuild.py#derive_counters`) conta por track ativa
@@ -65,6 +80,12 @@ import sys
 import time
 
 DEBOUNCE_TTL_SECONDS = 3600  # nao repetir o mesmo alerta dentro de 1h/sessao
+
+# v1.120.0 — a fronteira entre stale CRONICO e stale recem-persistente, em DIAS.
+# A unidade e tempo e nao rebuild de proposito: rebuild mede a cadencia de quem
+# opera, e um alarme que sobe porque o operador trabalhou mais e um alarme que o
+# operador aprende a descontar — inclusive quando ele estiver certo.
+STALE_CHRONIC_DAYS = 14
 
 # Eventos do claude-code que aceitam `hookSpecificOutput` (union discriminado
 # por evento). Espelho do enum do host — SessionEnd/SessionStart NAO constam.
@@ -273,8 +294,9 @@ def _derive_from_db(db_path, track_type="trunk", branch_slug=None,
     """
     res = {"deliveries_spec": None, "deliveries_planned": None,
            "deliveries_implemented": None, "broken": 0, "stale": 0,
-           "stale_persistent": 0,
-           "section_drift": 0, "core_drift": 0}
+           "stale_persistent": 0, "stale_chronic": 0, "stale_days_max": 0,
+           "section_drift": 0, "block_undeclared": 0, "core_drift": 0,
+           "integrity_high": 0, "integrity_classes": ""}
     try:
         # read-only: abre com URI mode=ro para nao criar/mutar nada
         con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=2.0)
@@ -333,12 +355,53 @@ def _derive_from_db(db_path, track_type="trunk", branch_slug=None,
             "JOIN edges e ON e.id = h.edge_id "
             "WHERE e.status='stale' AND h.consecutive_stale_runs >= ?",
             (stale_high_threshold,)) or 0
+        # v1.120.0 — a unidade era a CADENCIA DO OPERADOR.
+        #
+        # `consecutive_stale_runs` conta REBUILDS. Dois projetos com substrato
+        # identico reportam numeros diferentes conforme a frequencia com que o
+        # operador roda o rebuild, e o que roda mais aparece pior: **o contador
+        # punia a operacao diligente**. Medido em campo: num intervalo em que o
+        # `stale` TOTAL caia (2862 -> 2692), o "persistente" subia 897, porque
+        # 1057 arestas cruzaram o limiar por CONTAGEM DE EXECUCAO na mesma
+        # sessao — 41% do alarme era artefato da propria medicao.
+        #
+        # `first_stale_detected_at` ja era gravado desde a v0.13.0 e nunca foi
+        # consultado. Tempo nao depende de quem opera.
+        res["stale_days_max"] = count(
+            "SELECT CAST(MAX(julianday('now') "
+            "- julianday(h.first_stale_detected_at)) AS INTEGER) "
+            "FROM edge_stale_history h JOIN edges e ON e.id = h.edge_id "
+            "WHERE e.status='stale' AND h.first_stale_detected_at IS NOT NULL"
+        ) or 0
+        # As duas populacoes pedem acoes diferentes e nao podem somar no mesmo
+        # numero: a CRONICA (ordens de grandeza acima do limiar) exige releitura
+        # da fonte; a recem-persistente reconcilia sozinha quando os artefatos
+        # forem tocados.
+        res["stale_chronic"] = count(
+            "SELECT count(*) FROM edge_stale_history h "
+            "JOIN edges e ON e.id = h.edge_id "
+            "WHERE e.status='stale' AND h.first_stale_detected_at IS NOT NULL "
+            "AND julianday('now') - julianday(h.first_stale_detected_at) >= ?",
+            (STALE_CHRONIC_DAYS,)) or 0
         # SECTION-ANCHOR DRIFT (v1.67.0): subconjunto de broken cuja causa e o
         # #slug que nao resolve. count() devolve None num .db pre-migracao (sem
         # a coluna broken_cause) e o `or 0` degrada gracioso.
         res["section_drift"] = count(
             "SELECT count(*) FROM edges WHERE status='broken' "
             "AND broken_cause='section_not_found'") or 0
+        # v1.120.0 — a QUARTA causa, e a que tem cura diferente.
+        #
+        # `target_block_undeclared`: o alvo existe e nao declara bloco nenhum
+        # do tipo que a ancora endereca. Estas arestas nao foram escritas por
+        # autor nenhum — o motor as SINTETIZA de `spec_anchors` e depois
+        # reportava a propria sintese como `section_not_found`, prescrevendo
+        # `auto-fix` de um heading renomeado que nunca existiu. Medido: de 108
+        # quebras num projeto, 105 eram desta classe. Um aviso que reaparece
+        # inalterado depois de o operador seguir a instrucao ensina a ignorar o
+        # aviso — e o descredito nao fica contido nele.
+        res["block_undeclared"] = count(
+            "SELECT count(*) FROM edges WHERE status='broken' "
+            "AND broken_cause='target_block_undeclared'") or 0
         # CORE DRIFT (v1.71.0) — a view `v_core_drift` ja entrega o subconjunto
         # DETERMINISTICO version-based dos apontamentos `empirical_anchor`
         # defasados (a track de cada anchor ja foi resolvida no rebuild). Um
@@ -348,6 +411,22 @@ def _derive_from_db(db_path, track_type="trunk", branch_slug=None,
         res["core_drift"] = count(
             "SELECT count(*) FROM v_core_drift "
             "WHERE drift_severity IN ('medium','high','critical')") or 0
+        # INTEGRIDADE DE ARTEFATO (v1.120.0) — a sexta classe.
+        #
+        # O motor detecta slug duplicado, frontmatter ilegivel, artefato nao
+        # lido e afirmacao de ausencia contraditada. Todos morriam no relatorio
+        # do rebuild. Aqui eles atravessam para o fim do turno, que e onde o
+        # operador ainda pode agir. `.db` pre-v1.120.0 nao tem as chaves: o
+        # `or 0` degrada gracioso e o hook nunca alerta falso.
+        res["integrity_high"] = count(
+            "SELECT CAST(v AS INTEGER) FROM meta "
+            "WHERE k='artifact_integrity_high'") or 0
+        try:
+            cur.execute("SELECT v FROM meta WHERE k='artifact_integrity_classes'")
+            _row = cur.fetchone()
+            res["integrity_classes"] = (_row[0] or "") if _row else ""
+        except Exception:
+            res["integrity_classes"] = ""
     finally:
         con.close()
     return res
@@ -440,8 +519,13 @@ def main():
     broken = derived.get("broken", 0)
     stale = derived.get("stale", 0)
     stale_persistent = derived.get("stale_persistent", 0) or 0
+    stale_chronic = derived.get("stale_chronic", 0) or 0
+    stale_days_max = derived.get("stale_days_max", 0) or 0
     section_drift = derived.get("section_drift", 0) or 0
+    block_undeclared = derived.get("block_undeclared", 0) or 0
     core_drift = derived.get("core_drift", 0) or 0
+    integrity_high = derived.get("integrity_high", 0) or 0
+    integrity_classes = (derived.get("integrity_classes") or "").strip()
 
     # v1.95.0 — `stale` INSTANTANEO deixa de ser gatilho.
     #
@@ -458,7 +542,8 @@ def main():
     # que e o que o `edge_stale_history` rastreia desde a v0.13.0 e que o hook
     # lia zero vezes.
     if (not drift_lines and broken == 0 and stale_persistent == 0
-            and core_drift == 0):
+            and core_drift == 0 and integrity_high == 0
+            and block_undeclared == 0):
         return  # tudo consistente -> silencioso
 
     track_label = (f"branch `{branch_slug}`" if track_type == "branch" and branch_slug
@@ -472,14 +557,33 @@ def main():
     if section_drift:
         parts.append(
             f"SECTION-ANCHOR DRIFT: {section_drift} edge(s) apontam para "
-            f"headings renomeados/removidos (o arquivo existe, o #slug nao). "
-            f"Rode `/brain-map auto-fix` para curar com human-gate por correcao.")
-    if stale_persistent:
+            f"headings renomeados/removidos (o arquivo existe e DECLARA blocos "
+            f"do tipo, o #slug especifico nao). Rode `/brain-map auto-fix` para "
+            f"curar com human-gate por correcao.")
+    if block_undeclared:
         parts.append(
-            f"{stale_persistent} edge(s) stale PERSISTENTE (stale ha "
-            f"{stale_high} rebuild(s) consecutivo(s) ou mais; total stale "
-            f"agora: {stale}). Stale isolado e o produto normal do rebuild — "
-            f"o que exige acao e o que NAO se resolve rodando de novo.")
+            f"BLOCO NAO DECLARADO NO ALVO: {block_undeclared} edge(s) apontam "
+            f"para um alvo que existe e NAO declara bloco nenhum do tipo "
+            f"enderecado. O `auto-fix` nao alcanca esta classe — nao ha heading "
+            f"renomeado para onde reapontar; o que falta e o alvo DECLARAR o "
+            f"bloco que o indexador le.")
+    if stale_persistent:
+        _recente = max(stale_persistent - stale_chronic, 0)
+        parts.append(
+            f"{stale_persistent} edge(s) stale PERSISTENTE — "
+            f"{stale_chronic} CRONICO(s) (>= {STALE_CHRONIC_DAYS} dias; o mais "
+            f"antigo ha {stale_days_max} dia(s)) e {_recente} recem-"
+            f"persistente(s); total stale agora: {stale}. As duas populacoes "
+            f"pedem acoes diferentes: o cronico exige releitura da FONTE, o "
+            f"recem-persistente reconcilia sozinho quando os artefatos forem "
+            f"tocados. Stale isolado e o produto normal do rebuild.")
+    if integrity_high:
+        _cls = integrity_classes or "(classes nao registradas)"
+        parts.append(
+            f"INTEGRIDADE DE ARTEFATO: {integrity_high} aviso(s) de severidade "
+            f"alta no ultimo rebuild — {_cls}. Sao artefatos que o motor leu e "
+            f"nao conseguiu tratar como integros; todo numero medido sobre eles "
+            f"herda o defeito.")
     if core_drift:
         parts.append(
             f"core_drift: {core_drift} apontamento(s) empirical_anchor com "
@@ -495,8 +599,10 @@ def main():
         ("counter_drift", bool(drift_lines)),
         ("broken", broken > 0),
         ("section_drift", section_drift > 0),
+        ("block_undeclared", block_undeclared > 0),
         ("stale_persistent", stale_persistent > 0),
         ("core_drift", core_drift > 0),
+        ("artifact_integrity", integrity_high > 0),
     ) if active]
 
     if _debounced(session_id, classes):
@@ -525,14 +631,32 @@ def main():
                      "as demais exigem decidir o alvo.")
     if section_drift:
         curas.append("  - SECTION-ANCHOR DRIFT -> `/brain-map auto-fix` "
-                     "(heading renomeado/removido: o arquivo existe, o #slug "
-                     "nao).")
+                     "(heading renomeado/removido: o arquivo existe e declara "
+                     "blocos do tipo, o #slug especifico nao).")
+    if block_undeclared:
+        curas.append("  - BLOCO NAO DECLARADO -> NAO e caso de `auto-fix`: "
+                     "declare no ALVO o bloco que a ancora endereca "
+                     "(`acceptance_criteria`/`definition_of_done`/`invariants`/"
+                     "`slos`/`bdd_scenarios` no frontmatter da spec). A aresta "
+                     "foi sintetizada pelo motor a partir de `spec_anchors` da "
+                     "task — nao ha heading renomeado para onde reapontar.")
     if stale_persistent:
-        curas.append("  - stale PERSISTENTE -> reconciliar a FONTE, nunca "
-                     "re-rodar o rebuild: `empirical_anchor` reconcilia por "
+        curas.append("  - stale CRONICO -> reconciliar a FONTE, nunca re-rodar "
+                     "o rebuild: `empirical_anchor` reconcilia por "
                      "`/canonize {tema}` (ou `--restamp` quando o delta nao "
                      "toca a ancora); `sibling_of` de conjunto coeso e estado "
-                     "normal; as demais exigem reler a ancora.")
+                     "normal; as demais exigem reler a ancora. O recem-"
+                     "persistente NAO pede acao propria — ele sai quando o "
+                     "artefato for tocado no fluxo normal.")
+    if integrity_high:
+        curas.append("  - INTEGRIDADE DE ARTEFATO -> `/brain-map check` para o "
+                     "detalhe por arquivo. `duplicate_section_slug` exige "
+                     "desambiguar o heading no DESTINO (nunca escolher qual "
+                     "ocorrencia se quis apontar); `frontmatter_parse_warning` "
+                     "e `read_error` exigem abrir o arquivo — enquanto durarem, "
+                     "o header nao existe para o motor; "
+                     "`absence_claim_contradicted` exige RE-MEDIR a afirmacao "
+                     "de ausencia, nao reescreve-la.")
     if core_drift:
         curas.append("  - core_drift -> `/radar` para o detalhe. NAO e "
                      "resolvido por rebuild: exige decidir entre atualizar o "
@@ -637,7 +761,10 @@ def _self_test():
         con.executescript(
             "CREATE TABLE nodes (node_id TEXT, track TEXT, branch_slug TEXT);"
             "CREATE TABLE edges (id TEXT PRIMARY KEY, status TEXT, broken_cause TEXT);"
-            "CREATE TABLE edge_stale_history (edge_id TEXT PRIMARY KEY, consecutive_stale_runs INTEGER DEFAULT 0);"
+            "CREATE TABLE edge_stale_history (edge_id TEXT PRIMARY KEY, "
+            "consecutive_stale_runs INTEGER DEFAULT 0, "
+            "first_stale_detected_at TEXT);"
+            "CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT);"
             "INSERT INTO edges VALUES ('e1','broken','artifact_not_found');")
         con.commit()
         con.close()
@@ -708,7 +835,10 @@ def _self_test():
         # desde a v0.13.0 e o hook o lia zero vezes.
         def e_bis():
             con2 = sqlite3.connect(db)
-            con2.execute("INSERT INTO edge_stale_history VALUES ('e2', 4);")
+            # 40 dias atras -> CRONICO (>= STALE_CHRONIC_DAYS)
+            con2.execute(
+                "INSERT INTO edge_stale_history VALUES "
+                "('e2', 4, datetime('now','-40 days'));")
             con2.commit()
             con2.close()
             out = run(proj, {"session_id": sid + "-a",
@@ -722,6 +852,70 @@ def _self_test():
             _assert_envelope(out, "Stop", "(e-bis)")
         check("(e-bis) stale PERSISTENTE re-alerta, com cura por categoria",
               e_bis)
+
+        # (e-ter) v1.120.0 — a UNIDADE e tempo, e as duas populacoes saem
+        # separadas. Um contador cuja unidade e "rebuild" mede a cadencia de
+        # quem opera: dois projetos identicos reportam numeros diferentes, e o
+        # que roda mais aparece pior. O alarme que sobe sozinho e o alarme que
+        # o operador aprende a descontar.
+        def e_ter():
+            out = run(proj, {"session_id": sid + "-eter",
+                             "hook_event_name": "Stop", "cwd": proj})
+            assert out.strip(), "(e-ter) esperava alerta"
+            assert "rebuild(s) consecutivo" not in out, (
+                "(e-ter) a mensagem ainda mede a persistencia em REBUILDS — a "
+                "unidade tem de ser tempo, que nao depende de quem opera.")
+            assert "CRONICO" in out and "recem-persistente" in out, (
+                "(e-ter) as duas populacoes nao saem separadas; elas pedem "
+                "acoes diferentes e nao podem somar no mesmo numero: "
+                + out[:300])
+            assert "1 CRONICO" in out, (
+                "(e-ter) a aresta de 40 dias deveria contar como cronica: "
+                + out[:300])
+        check("(e-ter) a persistencia e medida em DIAS, com cronico e "
+              "recem-persistente separados", e_ter)
+
+        # (i) v1.120.0 — INTEGRIDADE DE ARTEFATO e a sexta classe.
+        #
+        # O motor ja detectava slug duplicado, frontmatter ilegivel e artefato
+        # nao lido — e o resultado morria no relatorio do rebuild. Medido em
+        # campo: 722 duplicatas de slug atravessaram quatro rebuilds e o
+        # `check` do proprio hook sem uma palavra. O detector rodava; o CANAL
+        # nao existia.
+        def i_():
+            con2 = sqlite3.connect(db)
+            con2.execute("INSERT OR REPLACE INTO meta VALUES "
+                         "('artifact_integrity_high','3');")
+            con2.execute("INSERT OR REPLACE INTO meta VALUES "
+                         "('artifact_integrity_classes',"
+                         "'duplicate_section_slug,frontmatter_parse_warning');")
+            con2.commit()
+            con2.close()
+            out = run(proj, {"session_id": sid + "-i",
+                             "hook_event_name": "Stop", "cwd": proj})
+            assert out.strip(), "(i) esperava alerta de integridade"
+            assert "INTEGRIDADE DE ARTEFATO" in out, \
+                "(i) a classe nao chega ao operador: " + out[:300]
+            assert "duplicate_section_slug" in out, (
+                "(i) o ROSTER de classes nao viaja — 'N avisos' nao diz o que "
+                "fazer, o nome da classe diz: " + out[:300])
+            _assert_envelope(out, "Stop", "(i)")
+        check("(i) integridade de artefato chega ao fim do turno, com roster",
+              i_)
+
+        # (i-bis) CONTRAPROVA: sem aviso de severidade alta, silencio.
+        def i_bis():
+            con2 = sqlite3.connect(db)
+            con2.execute("UPDATE meta SET v='0' "
+                         "WHERE k='artifact_integrity_high';")
+            con2.commit()
+            con2.close()
+            out = run(proj, {"session_id": sid + "-ibis",
+                             "hook_event_name": "Stop", "cwd": proj})
+            assert "INTEGRIDADE DE ARTEFATO" not in out, (
+                "(i-bis) CONTRAPROVA: a classe alarmou com zero avisos — o "
+                "detector foi ligado sem gatilho")
+        check("(i-bis) CONTRAPROVA: zero avisos altos nao alarma", i_bis)
 
         # (f) TTL vencido -> re-alerta como lembrete
         def f_():

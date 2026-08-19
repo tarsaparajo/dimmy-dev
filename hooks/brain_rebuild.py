@@ -49,7 +49,7 @@ import sys
 # (nao mais carimbados com a track ativa), node_id de artefato de branch
 # sufixado com `@{branch_slug}`, `canonical_divergences_index` EMITIDO e extras
 # do namespace `core:` projetados no `node_index`.
-SCHEMA_VERSION = "1.14"
+SCHEMA_VERSION = "1.15"
 GENERATOR = "brain-map"
 CANON_DESC_MAX = 120            # canonical_description ≤ 120 chars (passo 4.6)
 MAX_PREVIOUS_PATHS = 5          # previous_paths[] FIFO (passo 4.5)
@@ -304,7 +304,7 @@ CREATE TABLE IF NOT EXISTS edges (
     'harness_ref','implements'
   )),
   CHECK (status IN ('valid','broken','stale')),
-  CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found','target_is_directory')),
+  CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found','target_block_undeclared','target_is_directory')),
   -- v1.111.0 — `no_baseline` e o TERCEIRO estado que faltava aqui.
   -- Ate a v1.110.0, um edge sem linha de base era carimbado `content_changed`,
   -- que e uma AFIRMACAO sobre o conteudo ter mudado — e ninguem viu o estado
@@ -897,9 +897,11 @@ def _parse_inline_map(rest, known):
     A forma e valida, qualquer serializador a produz, e o silencio era total:
     as ancoras declaradas simplesmente nunca viravam aresta.
 
-    Escopo DELIBERADO: apenas item `- { ... }` de UMA linha dentro de lista em
-    bloco. A lista de fluxo top-level (`sources: [{...}]`) continua NAO lida —
-    e o `frontmatter_zero_extraction` continua sendo quem a sinaliza.
+    Escopo: item `- { ... }` de UMA linha dentro de lista em bloco. A partir da
+    v1.120.0 a lista de fluxo TOP-LEVEL (`sources: [{...}]`) tambem e lida — o
+    `_block_lines` a expande em itens de bloco e o fluxo cai aqui pelo mesmo
+    caminho. Ate a v1.119.0 ela ficava fora, com o `frontmatter_zero_extraction`
+    apenas SINALIZANDO — e sinalizar nao e ler.
 
     O split por virgula e um scanner com estado de aspa: `"a, b"` e UM valor,
     nao dois. Sub-chave fora do vocabulario fechado e descartada (mesma regra
@@ -950,8 +952,78 @@ def _top_scalar(fm_text, key):
     return _scalar(m.group(1))
 
 
+def _split_flow_sequence(body):
+    """`[a, {b: c}, "d, e"]` -> ['a', '{b: c}', '"d, e"']; None se nao e sequencia.
+
+    v1.120.0 — a sequencia de fluxo TOP-LEVEL (`sources: [{path: x}]`) era a
+    ultima forma de YAML VALIDO que o extrator lia como ZERO. O
+    `_parse_inline_map` (v1.85.0) cobriu o item de fluxo DENTRO de lista em
+    bloco e deixou a lista inteira de fora **por escopo deliberado**, com o
+    `frontmatter_zero_extraction` como consolo — mas sinalizar nao e ler: as
+    ancoras declaradas continuavam nao virando aresta.
+
+    Scanner com estado de aspa E de profundidade: virgula dentro de `{}`/`[]`
+    ou dentro de aspas nao separa item. Devolve `[]` para a sequencia vazia
+    (que e uma declaracao legitima, nao uma falha de leitura).
+    """
+    body = _strip_inline_comment(body)
+    if not (body.startswith("[") and body.endswith("]")):
+        return None
+    inner = body[1:-1].strip()
+    if not inner:
+        return []
+    items, buf, quote, depth = [], [], None, 0
+    for ch in inner:
+        if quote:
+            buf.append(ch)
+            if ch == quote:
+                quote = None
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+            buf.append(ch)
+            continue
+        if ch in "[{":
+            depth += 1
+        elif ch in "]}":
+            depth -= 1
+        if ch == "," and depth == 0:
+            items.append("".join(buf).strip())
+            buf = []
+            continue
+        buf.append(ch)
+    tail = "".join(buf).strip()
+    if tail:
+        items.append(tail)
+    return [i for i in items if i]
+
+
+# Item de lista na COLUNA ZERO (`- x`) — YAML valido sob chave de topo, e a
+# forma que os serializadores padrao emitem.
+_COL0_LIST_ITEM_RE = re.compile(r"^-(?:\s|$)")
+
+
 def _block_lines(fm_text, key):
-    """Linhas do bloco indentado sob `key:` (top-level), sem a linha do key."""
+    """Linhas do bloco sob `key:` (top-level), sem a linha do key.
+
+    v1.120.0 — DUAS formas de YAML valido deixam de ser invisiveis:
+
+    **(a) Item de lista na coluna zero.** `chave:\\n- item` e valido e e o que
+    `yaml.dump` emite por PADRAO. A regra antiga parava em qualquer nao-espaco
+    na coluna zero, entao o bloco inteiro sumia. Os blocos de
+    `acceptance_criteria` sobreviviam por um fallback que pega `criterion_id:`
+    solto no frontmatter cru — ou seja, **funcionavam por acidente**, e uma
+    limpeza futura desse fallback os quebraria todos de uma vez.
+
+    **(b) Sequencia de fluxo top-level.** Era tratada como "escalar inline, sem
+    bloco". Agora e expandida em linhas de bloco equivalentes e o parser a
+    jusante (`_list_of_maps`/`_list_of_scalars`) a le sem saber a diferenca —
+    **um parser, uma gramatica**; dois parsers para a mesma gramatica divergem.
+
+    `chave: []` (colecao vazia DECLARADA) continua devolvendo `[]` sem alarme:
+    ali o zero E a verdade, e `_EMPTY_FLOW_RE`/`zero_extraction_keys` ja a
+    distinguem da extracao-zero por dialeto.
+    """
     lines = fm_text.splitlines()
     out, capturing = [], False
     key_re = re.compile(rf"^{re.escape(key)}\s*:\s*(.*)$")
@@ -960,16 +1032,23 @@ def _block_lines(fm_text, key):
             m = key_re.match(line)
             if m:
                 capturing = True
-                # valor inline vazio -> bloco; valor inline nao-vazio -> nao ha bloco
-                inline = m.group(1).strip()
+                inline = _strip_inline_comment(m.group(1))
                 if inline and not inline.startswith("#"):
-                    return []      # escalar inline, sem bloco
+                    if _EMPTY_FLOW_RE.match(inline):
+                        return []          # colecao vazia DECLARADA
+                    flow = _split_flow_sequence(inline)
+                    if flow is not None:
+                        return ["- " + it for it in flow]
+                    return []              # escalar inline, sem bloco
             continue
-        # dentro do bloco: linha indentada ou lista; para em coluna 0 nao-vazia
+        # Fim do bloco: fecho do frontmatter, ou chave de topo — coluna zero que
+        # NAO seja item de lista. Linha vazia e item na coluna zero seguem.
         if line.strip() == "":
             out.append(line)
             continue
-        if re.match(r"^\S", line):
+        if re.match(r"^---\s*$", line):
+            break
+        if re.match(r"^\S", line) and not _COL0_LIST_ITEM_RE.match(line):
             break
         out.append(line)
     return out
@@ -1003,7 +1082,17 @@ def _list_of_maps(fm_text, key):
              # `silenced_with_open_p0` era INALCANCAVEL. Aqui entram as
              # sub-chaves para que o bloco, agora escrito, exista para o motor.
              "measure", "priority", "state", "absorbed_by",
-             "absence_checked_against", "corpus", "terms", "result")
+             "absence_checked_against", "corpus", "terms", "result",
+             # v1.120.0 — a FONTE QUE NAO E ARQUIVO. O schema tem
+             # `kind: operator-directive` (a fala do operador, uma decisao de
+             # produto, um dado trazido de fora) e nao tinha como dizer "sem
+             # arquivo". A sub-chave nem chegava ao motor: `kind` estava fora
+             # deste vocabulario, entao era descartada em silencio, e os
+             # projetos inventaram `path: "<inline>"` para preencher o campo
+             # obrigatorio. O motor lia um valor, fabricava a aresta, e o
+             # resolvedor a reportava `artifact_not_found` — **uma declaracao
+             # correta de que nao existe artefato virava defeito no grafo.**
+             "kind", "origin")
     for line in block:
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
@@ -1126,10 +1215,16 @@ def duplicate_frontmatter_keys(fm_text):
 def zero_extraction_keys(fm_text, fm):
     """Chaves conhecidas com CORPO mas com ZERO entradas extraidas (v1.74.0+).
 
-    Causa tipica: YAML de fluxo (`sources: [{path: x}]`) ou indentacao fora do
-    dialeto que `_block_lines`/`_list_of_maps` leem. O parser aceita, o extrator
-    devolve vazio, e nenhum sinal e emitido — as ancoras simplesmente nao viram
-    edges. Aqui o silencio vira warning.
+    Causa tipica: sub-chave fora do **vocabulario fechado** de `_list_of_maps`
+    (`- caminho: x` em vez de `- path: x`), mapeamento onde se esperava
+    sequencia (`sources: {path: x}`), ou indentacao fora do dialeto. O parser
+    aceita, o extrator devolve vazio, e nenhum sinal e emitido — as ancoras
+    simplesmente nao viram edges. Aqui o silencio vira warning.
+
+    v1.120.0 — o **YAML de fluxo** saiu desta lista de causas porque deixou de
+    ser causa: `sources: [{path: x}]` agora e LIDO (`_split_flow_sequence`).
+    Afiar o extrator e melhor que avisar sobre ele; o detector fica com o que
+    permanece genuinamente ilegivel.
 
     v1.85.0 — COLECAO VAZIA DECLARADA nao e anomalia. Ha duas maneiras opostas
     de uma chave extrair zero: entradas em dialeto que o extrator nao le (as
@@ -1687,12 +1782,49 @@ def _mk_edge(frm, to, etype, source_section, target_section,
     }
 
 
+# Valores de `kind`/`origin` que denotam fonte SEM arquivo: a fala do operador,
+# a conversa, uma decisao trazida de fora. Nenhum deles enderecavel, todos
+# legitimos. (v1.120.0)
+_NON_FILE_SOURCE_KINDS = frozenset({
+    "operator-directive", "operator_directive", "conversation",
+    "verbal", "inline", "external",
+})
+
+# Sentinelas que os projetos inventaram no vacuo para preencher o `path`
+# obrigatorio de uma fonte sem arquivo. Nenhum deles foi sentinela do plugin —
+# reconhece-los aqui e registrar a convencao que ja existe em campo, nao criar
+# uma nova.
+_NON_FILE_PATH_SENTINELS = frozenset({
+    "<inline>", "<conversa>", "<conversation>", "<n/a>", "n/a", "-", "—",
+})
+
+
+def _is_non_file_source(item):
+    """True quando a entrada declara uma fonte que nao e um artefato (v1.120.0).
+
+    Duas vias, porque as duas existem em campo: o `kind` declarado pelo schema
+    (a via correta) e o sentinela no `path` (a via que os projetos inventaram
+    quando o campo era obrigatorio e nao havia como dizer "sem arquivo").
+
+    Sem isto, `edges_from_sources_consumers` fazia apenas `if not target:
+    continue` — e `"<inline>"` e truthy. O motor fabricava a aresta, o
+    resolvedor reportava `artifact_not_found`, e a declaracao HONESTA de
+    ausencia de artefato aparecia no relatorio como defeito, ao lado das
+    quebras reais, diluindo-as.
+    """
+    kind = str(item.get("kind") or item.get("origin") or "").strip().lower()
+    if kind in _NON_FILE_SOURCE_KINDS:
+        return True
+    path = str(item.get("path") or "").strip().lower()
+    return path in _NON_FILE_PATH_SENTINELS
+
+
 def edges_from_sources_consumers(rel_path, fm):
     """§4.1 sources[] -> source (+ reverso consumer via bidirectional pairing)."""
     out = []
     for item in fm.get("sources") or []:
         target = item.get("path")
-        if not target:
+        if not target or _is_non_file_source(item):
             continue
         p, sec_from = None, None
         _, sec_to = split_target(target)
@@ -1754,6 +1886,46 @@ def edges_from_anchor_refs(rel_path, fm):
     return out
 
 
+# Os cinco blocos que o motor SINTETIZA em aresta a partir de
+# `task.spec_anchors.*`. Constante compartilhada porque tres consumidores
+# dependem dela e ate a v1.119.0 dois deles carregavam a sua propria copia —
+# e duas copias da mesma regra sao duas regras que hoje coincidem.
+SPEC_ANCHOR_PREFIXES = {
+    "invariants": "invariant", "slos": "slo", "bdd_scenarios": "scenario",
+    "acceptance_criteria": "ac", "definition_of_done": "dod",
+}
+_SYNTHESIZED_ANCHOR_PREFIXES = frozenset(SPEC_ANCHOR_PREFIXES.values())
+
+
+def _target_declares_block(slug, slugs_do_alvo):
+    """O alvo declara ALGUM bloco do tipo que este slug endereca? (v1.120.0)
+
+    Separa duas quebras que ate a v1.119.0 colapsavam em `section_not_found`:
+
+      - **o id esta errado** — o alvo declara `#ac-3` e `#ac-4`, e a aresta
+        aponta `#ac-9`. Ha bloco; falta o item. Cura: conferir o id.
+      - **o bloco nao existe** — o alvo nao declara `#ac-*` nenhum. Cura:
+        DECLARAR o bloco no alvo, o que e uma acao completamente diferente.
+
+    A distincao importa porque estas arestas nao foram escritas por autor
+    nenhum: o motor as SINTETIZA de `spec_anchors` (`edges_from_spec_anchors`)
+    e depois reporta a propria sintese como quebrada. Medido em campo: de 108
+    ancoras quebradas num projeto, **105 nunca foram escritas por ninguem** — o
+    operador via `broken` sem causa visivel, porque o id existia, o conteudo
+    existia, e o que faltava era o alvo DECLARAR o bloco que o indexador le.
+    Prova por controle na mesma medicao: as unicas 4 specs com `criterion_id`
+    no frontmatter eram as unicas 4 com zero ancoras quebradas.
+
+    Devolve None quando o slug nao pertence a familia sintetizada — ali a
+    pergunta nao se aplica e a causa continua sendo `section_not_found`.
+    """
+    prefixo = str(slug or "").split("-", 1)[0].lower()
+    if prefixo not in _SYNTHESIZED_ANCHOR_PREFIXES:
+        return None
+    marca = prefixo + "-"
+    return any(str(s).lower().startswith(marca) for s in (slugs_do_alvo or ()))
+
+
 def anchor_id_for(prefixo, aid):
     """`{prefixo}-{id}` sem duplicar o prefixo ja presente (v1.97.0).
 
@@ -1794,9 +1966,7 @@ def edges_from_spec_anchors(rel_path, fm):
     # `#dod-*` = 0 nos tres. E o contador `acceptance_criteria_covered` do
     # `qa-report` (v1.93.0) tinha, portanto, lastro zero — ele media uma
     # populacao que o grafo nao conseguia representar.
-    mapping = {"invariants": "invariant", "slos": "slo",
-               "bdd_scenarios": "scenario",
-               "acceptance_criteria": "ac", "definition_of_done": "dod"}
+    mapping = dict(SPEC_ANCHOR_PREFIXES)
     for kind, prefix in mapping.items():
         for anchor_id in fm.get("spec_anchors", {}).get(kind, []):
             sec = "#" + anchor_id_for(prefix, anchor_id)
@@ -2268,7 +2438,10 @@ def check_root_agents_md(repo_root, core_index, plugin_version,
                 "path": "AGENTS.md",
                 "warning": (f"root_agents_md_stale: a linha `**Plugin:**` diz "
                             f"`{got}` e o `metadata.yaml` diz "
-                            f"`{plugin_version}`.")})
+                            f"`{plugin_version}`. Cura: `/brain-map rebuild` "
+                            f"numa SESSAO (o curator e sub-passo do fluxo "
+                            f"orquestrado, nao do binario — quem chama o hook "
+                            f"direto nunca o executa).")})
     if briefing_version:
         m = re.search(r"(?m)^\*\*Briefing atual:\*\*\s*v?([0-9][^\s]*)", txt)
         got = m.group(1).strip() if m else None
@@ -2372,13 +2545,50 @@ CEILING_WARN_RATIO_APPEND_ONLY = 0.70   # o que so cresce avisa antes
 # misturado a 13 avisos informativos de teto, todos com o mesmo peso visual."
 #
 # Um aviso que nao se distingue de ruido e um aviso que nao existe.
+# Severidade canonica por CLASSE de warning.
+#
+# v1.120.0 — a tabela declarava **7** das **21** classes que o motor de fato
+# emite; as outras 14 caiam no `.get(tipo, "medium")` e eram rebaixadas em
+# silencio. Duas consequencias medidas em campo:
+#
+#   - `duplicate_section_slug` — o guard EXISTE e funciona (`build_section_index`
+#     devolve as duplicatas) e saia `medium` no meio de centenas de avisos.
+#     Setecentos e vinte e dois slugs duplicados atravessaram uma fusao de
+#     artefatos, quatro rebuilds completos e uma cadeia de dez migracoes sem uma
+#     palavra. O detector rodava; a severidade e o canal e que nao existiam.
+#   - `absence_claim_contradicted` — a doutrina do `/readiness` a declara `high`,
+#     com justificativa explicita, e aqui ela saia `medium`. **A mesma classe com
+#     duas severidades em dois arquivos** e o finding `finding_severity_inconsistent`
+#     (Categoria X do `/plugin-coherence-check`) aplicado ao proprio motor.
+#
+# O invariante que fecha a classe e BIDIRECIONAL e vive no `--self-test` (grupo
+# `bc`): toda classe emitida esta declarada, e toda classe declarada e emitida.
+# E o rebaixamento deixou de ser silencioso: classe desconhecida produz o
+# meta-aviso `warning_class_undeclared` em vez de virar `medium` sem rastro.
 WARNING_SEVERITY = {
+    # --- integridade de leitura: o artefato nao entra no grafo ---
+    "read_error": "high",
+    "core_read_error": "high",
+    "frontmatter_parse_warning": "high",
+    # --- identidade ambigua: dois enderecos, um alvo ---
+    "duplicate_section_slug": "high",
+    "duplicate_core_artifact_id": "high",
+    # --- o lastro canonico (v1.120.0) ---
+    "metadata_unreadable": "high",
+    "metadata_load_bearing_key_missing": "high",
+    "metadata_key_vanished": "high",
+    # --- o gerador que nao le o que escreve (v1.120.0) ---
+    "generator_output_unparseable": "high",
+    # --- o artefato ERRADO (nao apenas trabalho a mais) ---
+    "absence_claim_contradicted": "high",
+    # --- pre-existentes ---
     "cohesive_set_malformed": "high",
     "cohesive_fragment_without_artifact_header": "high",
     "manual_edge_type_unknown": "high",
     "frontmatter_not_at_position_zero": "high",
     "silenced_with_open_p0": "high",
     "schema_version_downgrade": "high",
+    "warning_class_undeclared": "high",
     "partial_canonization": "medium",
     "root_agents_md_stale": "medium",
     "root_agents_md_missing": "medium",
@@ -2389,6 +2599,17 @@ WARNING_SEVERITY = {
     "duplicate_frontmatter_key": "medium",
     "leaked_toolcall_markup": "medium",
     "leaked_prompt_fragment": "medium",
+    # --- contagem declarada vs disco ---
+    "theme_count_mismatch": "medium",
+    "bug_log_total_mismatch": "medium",
+    # --- proveniencia e escopo de afirmacao ---
+    "foresight_measures_missing": "medium",
+    "foresight_without_provenance": "medium",
+    "round_scope_uncovered": "medium",
+    # --- carimbo e layout ---
+    "iteration_log_behind_version": "medium",
+    "legacy_branch_folder_layout": "medium",
+    "lens_filename_off_roster": "medium",
     "flat_task_without_spec_ref": "low",
     "anchor_target_is_directory": "low",
     "substrate_ceiling_approaching": "info",
@@ -2396,21 +2617,45 @@ WARNING_SEVERITY = {
 }
 _SEV_ORDER = {"high": 0, "medium": 1, "low": 2, "info": 3}
 
+# Classe emitida via `"warning": f"<classe>: ..."`. O scanner do grupo `bc` do
+# `--self-test` usa este padrao contra o proprio fonte — precisao total, zero
+# falso positivo, porque casa a FORMA da emissao e nao o nome solto.
+_WARNING_EMISSION_RE = re.compile(r'"warning":\s*f?"([a-z][a-z0-9_]*):')
+
 
 def sort_warnings(warnings):
     """Anota a severidade que faltar e ordena por gravidade (v1.95.0).
 
     O tipo ja vivia como prefixo da string (`"{tipo}: {mensagem}"`); a
-    severidade sai da tabela canonica acima. Aviso de classe desconhecida
-    degrada para `medium` — nunca some, e nunca e promovido sem declaracao.
+    severidade sai da tabela canonica acima.
+
+    v1.120.0 — o rebaixamento deixou de ser SILENCIOSO. Ate a v1.119.0 uma
+    classe fora da tabela virava `medium` sem rastro, e como a tabela conhecia
+    7 das 21 classes emitidas, o caminho default era o caminho comum: catorze
+    detectores reais entregavam a sua severidade a um `.get()`. Agora a classe
+    desconhecida continua saindo (nunca some, nunca e promovida sem
+    declaracao) **e acompanha um meta-aviso `warning_class_undeclared`**, para
+    que a lacuna da tabela apareca no mesmo relatorio em que ela custa.
     """
     out = []
+    faltantes = []
     for w in warnings or []:
         w = dict(w)
         if not w.get("severity"):
             tipo = str(w.get("warning", "")).split(":", 1)[0].strip()
+            if tipo and tipo not in WARNING_SEVERITY:
+                faltantes.append(tipo)
             w["severity"] = WARNING_SEVERITY.get(tipo, "medium")
         out.append(w)
+    for tipo in sorted(set(faltantes)):
+        out.append({
+            "path": "_graph/brain.db",
+            "severity": WARNING_SEVERITY["warning_class_undeclared"],
+            "warning": (f"warning_class_undeclared: a classe `{tipo}` e "
+                        "emitida pelo motor e nao tem entrada em "
+                        "`WARNING_SEVERITY`. Ela saiu como `medium` por "
+                        "default — que e a severidade de quem nao foi "
+                        "classificado, nao a de quem foi avaliado.")})
     out.sort(key=lambda x: (_SEV_ORDER.get(x.get("severity"), 1),
                             str(x.get("path") or ""),
                             str(x.get("warning") or "")))
@@ -3843,10 +4088,18 @@ def compute_status(edge, files_index, section_index, is_phase2_lens,
 
     files_index: {path: mtime_iso}. section_index: {path: set(slugs)}.
     consults_canonical NÃO computa stale por mtime (SemVer cuida).
-    broken_cause distingue as duas classes de quebra (v1.67.0+):
+    broken_cause distingue as classes de quebra (v1.67.0+; a terceira em
+    v1.120.0):
       - 'artifact_not_found': o arquivo `to` não existe;
-      - 'section_not_found': o arquivo existe, mas a #seção apontada não
-        resolve — SECTION-ANCHOR DRIFT (heading renomeado ou fragmentado).
+      - 'section_not_found': o arquivo existe **e declara blocos do tipo**, mas
+        a #seção apontada não resolve — SECTION-ANCHOR DRIFT (heading
+        renomeado ou fragmentado). Cura: conferir o id.
+      - 'target_block_undeclared': o arquivo existe e **não declara bloco
+        nenhum do tipo que a âncora endereça**. Cura: declarar o bloco no
+        alvo. É outra ação, e a prescrição errada custa mais que a ausência
+        dela — um aviso que reaparece inalterado depois de o operador seguir a
+        instrução ensina a ignorar o aviso.
+      - 'target_is_directory': o caminho existe e não é um artefato.
     None quando o edge não é broken.
 
     SEMANTICA DE STATUS 1.8 (v1.84.0). Ate a 1.7, `stale` nascia num unico
@@ -3895,7 +4148,14 @@ def compute_status(edge, files_index, section_index, is_phase2_lens,
         return ("broken", None, "artifact_not_found")
     if target_section:
         slug = target_section.lstrip("#")
-        if slug and slug not in section_index.get(to_path, set()):
+        alvo_slugs = section_index.get(to_path, set())
+        if slug and slug not in alvo_slugs:
+            # v1.120.0 — o motor SINTETIZA a ancora e reportava a propria
+            # sintese como `section_not_found`, prescrevendo ao operador a cura
+            # de um heading renomeado que nunca existiu. Quando o alvo nao
+            # declara NENHUM bloco do tipo, a causa e outra e a cura e outra.
+            if _target_declares_block(slug, alvo_slugs) is False:
+                return ("broken", None, "target_block_undeclared")
             return ("broken", None, "section_not_found")
     # finding_returned_to (v1.77.0+): existencia e secao valem; mtime NAO.
     # O achado e devolvido JUSTAMENTE para que o alvo mude — marcar stale porque
@@ -4181,8 +4441,121 @@ def emit_edges_yaml(con, header):
     return "\n".join(lines) + "\n"
 
 
+# Campos que vivem no `.db` e NAO viajam para a projecao enxuta, por projecao.
+#
+# v1.120.0 — a omissao passa a ser DECLARADA. O plugin manda todo agente entrar
+# pelo grafo (Principio 16) e projeta `edges.yaml`/`index.yaml` como leitura
+# enxuta; um campo cortado da projecao **nao produz erro no consumidor, produz
+# um numero plausivel** — e o numero erra sempre para o mesmo lado, para MAIS,
+# porque ausencia de campo e indistinguivel de valor nulo.
+#
+# Medido em campo: um consumidor contou **109** arestas "sem linha de base" onde
+# a verdade era **42**, porque `not e.get('target_content_sha')` casa com todas
+# quando o campo simplesmente nao esta la. E `finding_state` vive em
+# `edge_finding_meta`: quem le a projecao ve as arestas de devolucao e **nao
+# consegue saber se estao abertas**.
+#
+# Tres linhas de metadado transformam uma medicao falsa numa excecao.
+_PROJECTION_OMITTED = {
+    "edges": (
+        ("raw_snippet", "corpo bruto da ancora — auditoria, nao consulta"),
+        ("notes", "anotacao livre do motor"),
+        ("stale_history", "serie temporal por edge; ver `edge_stale_history`"),
+        ("target_content_sha",
+         "linha de base de conteudo entre rodadas. NAO derive `sem linha de "
+         "base` da ausencia dele aqui — consulte o `.db`"),
+    ),
+    "index": (
+        ("finding_state",
+         "estado do achado devolvido (`aberto`/`absorvido`/`recusado`/"
+         "`parcial`). O indice lista `edges_by_type.finding_returned_to` e NAO "
+         "carrega o estado — nao conclua `aberto` a partir da presenca da "
+         "aresta; consulte `edge_finding_meta` no `.db`"),
+        ("raw_snippet", "corpo bruto da ancora — auditoria, nao consulta"),
+    ),
+}
+
+
+def reparse_projection(texto, rotulo):
+    """O gerador confere o proprio produto antes de entrega-lo (v1.120.0).
+
+    **Um gerador mais tolerante que o formato que ele afirma emitir exporta a
+    falha para o consumidor mais distante.** Medido em campo: o frontmatter de
+    um indice de briefing nao parseava por YAML — aspas duplas nao escapadas
+    dentro de um valor nao citado, num campo AUTO-GERADO — e a quebra vivia
+    commitada havia iteracoes. O motor do grafo o lia com parser tolerante,
+    entao o rebuild saia `exit 0`; o arquivo era invalido para todo consumidor
+    externo (script de validacao, linter de CI, outra ferramenta) e valido para
+    a unica ferramenta que o escrevia. **E era o gerador quem decidia se havia
+    problema.**
+
+    Estrategia em dois degraus, porque o motor e stdlib-only por contrato:
+    quando `yaml` esta disponivel, usa o parser ESTRITO (que e exatamente o
+    consumidor externo que hoje nao consegue ler); quando nao esta, cai numa
+    varredura estrutural que pega a classe medida — escalar nao citado com
+    aspa dupla, e tabulacao, que YAML proibe.
+
+    Devolve lista de warnings (vazia quando o output e valido).
+    """
+    if not texto:
+        return []
+    try:
+        import yaml as _yaml           # noqa: WPS433 — opcional por desenho
+    except Exception:
+        _yaml = None
+    if _yaml is not None:
+        try:
+            _yaml.safe_load(texto)
+            return []
+        except Exception as exc:
+            primeira = str(exc).splitlines()[0] if str(exc) else str(exc)
+            return [{"path": "_graph/%s" % rotulo,
+                     "warning": ("generator_output_unparseable: o proprio "
+                                 "motor emitiu YAML que o parser estrito "
+                                 "recusa (%s). Um gerador que nao valida o "
+                                 "que produz exporta a falha para o consumidor "
+                                 "mais distante." % primeira)}]
+    out = []
+    for n, linha in enumerate(texto.splitlines(), 1):
+        if "\t" in linha:
+            out.append({"path": "_graph/%s" % rotulo,
+                        "warning": ("generator_output_unparseable: tabulacao "
+                                    "na linha %d — YAML proibe tab na "
+                                    "indentacao." % n)})
+            continue
+        m = re.match(r"^\s*(?:- )?[A-Za-z_][A-Za-z0-9_.-]*:\s(.+)$", linha)
+        if not m:
+            continue
+        valor = m.group(1).strip()
+        if valor[:1] in ('"', "'", "[", "{", "|", ">") or valor.startswith("#"):
+            continue
+        if '"' in valor or valor.startswith("*") or valor.startswith("&"):
+            out.append({"path": "_graph/%s" % rotulo,
+                        "warning": ("generator_output_unparseable: escalar NAO "
+                                    "citado com caractere que o parser estrito "
+                                    "recusa, na linha %d. `yaml_scalar` existe "
+                                    "para isto e nao foi usada aqui." % n)})
+    return out[:5]
+
+
+def _emit_omitted_fields_lines(kind):
+    """As tres linhas que separam `nao existe` de `nao foi projetado`."""
+    itens = _PROJECTION_OMITTED.get(kind) or ()
+    if not itens:
+        return ["omitted_fields: []"]
+    out = ["# Campos do `.db` AUSENTES desta projecao. A ausencia aqui NAO e",
+           "# valor nulo: derivar estado da falta de um destes campos produz um",
+           "# numero plausivel e errado, sempre para MAIS.",
+           "omitted_fields:"]
+    for campo, razao in itens:
+        out.append(f"  - field: {yaml_scalar(campo)}")
+        out.append(f"    reason: {yaml_scalar(razao)}")
+        out.append("    read_from: \"_graph/brain.db\"")
+    return out
+
+
 def _emit_header_lines(header, kind):
-    """Cabecalho comum das duas projecoes (schema 1.3)."""
+    """Cabecalho comum das duas projecoes (schema 1.3; `omitted_fields` 1.15)."""
     out = [
         f"schema_version: {yaml_scalar(SCHEMA_VERSION)}",
         f"generator: {yaml_scalar(GENERATOR)}",
@@ -4209,6 +4582,7 @@ def _emit_header_lines(header, kind):
         out.append(f"  artifacts_indexed: {yaml_scalar(t['artifacts_indexed'])}")
     else:
         out.append('source_snapshot: "_graph/edges.yaml"')
+    out += _emit_omitted_fields_lines(kind)
     return out
 
 
@@ -5091,13 +5465,104 @@ def select_totals(con):
     }
 
 
+# Chaves de topo do `metadata.yaml` das quais alguma capacidade DEPENDE. A
+# lista nao pretende ser exaustiva do schema — ela e o subconjunto load-bearing
+# cuja ausencia faz uma capacidade a jusante falhar longe, com sintoma que nao
+# aponta para a causa.
+_METADATA_LOAD_BEARING = ("project_slug", "active_track")
+
+
+def metadata_top_keys(text):
+    """Conjunto ORDENADO das chaves de topo do `metadata.yaml` (v1.120.0).
+
+    Regex, stdlib-only, mesma tecnica de `duplicate_frontmatter_keys` — o motor
+    ja le este arquivo com `parse_metadata`, e conferir a integridade dele custa
+    uma varredura de linhas.
+    """
+    vistas = []
+    for linha in (text or "").splitlines():
+        m = re.match(r"^([A-Za-z_][A-Za-z0-9_-]*)\s*:", linha)
+        if m and m.group(1) not in vistas:
+            vistas.append(m.group(1))
+    return sorted(vistas)
+
+
+def check_metadata_integrity(brain_root, chaves_anteriores):
+    """O lastro tem OITO escritores e nao tinha nenhum leitor de integridade.
+
+    `metadata.yaml` carrega `project_slug`, `active_track`,
+    `tracks[].sdd_progress`, `plugin_version`, `quality_thresholds`,
+    `applications`, `product_locales`. E escrito por `/init`, `/track`,
+    `/spec`, `/plan`, `/implement`, `/migrate-project`, `/qa` e pelo proprio
+    motor. **Nenhum deles conferia o resultado.**
+
+    Medido em campo: uma edicao levou o arquivo de 585 para 47 linhas — cinco
+    blocos de topo destruidos —, e o rebuild seguinte saiu `exit=0` produzindo
+    exatamente os numeros que o operador estava conferindo (`schema_version`,
+    `plugin_version`, `active_track_type`), porque o motor le do arquivo so os
+    campos de que precisa e **nao valida o resto**. Pior: um segundo defeito ja
+    estava no arquivo havia horas e so apareceu quando o primeiro foi
+    reparado — **um defeito escondia o outro, e nenhum dos dois produziu sinal**.
+
+    O dano e silencioso por construcao: as capacidades que consomem os blocos
+    perdidos falham DEPOIS, longe, com sintomas que nao apontam para a causa.
+    No caso medido, o gate de go-live reportou um finding *correto sobre o
+    disco e enganoso sobre o projeto* — a chave existia e fora apagada quarenta
+    minutos antes.
+
+    Duas conferencias, ambas baratas:
+      - **chave load-bearing ausente** — absoluta, nao depende de historico;
+      - **chave que DESAPARECEU** entre duas rodadas — o conjunto de chaves de
+        topo da rodada anterior vive no `meta` do proprio `.db`.
+
+    Devolve `(warnings, chaves_correntes)`.
+    """
+    caminho = os.path.join(brain_root, "metadata.yaml")
+    try:
+        with open(caminho, encoding="utf-8", errors="replace") as f:
+            texto = f.read()
+    except OSError as exc:
+        return ([{"path": "metadata.yaml",
+                  "warning": ("metadata_unreadable: o lastro canonico do "
+                              "projeto nao pode ser lido (%s). Toda resolucao "
+                              "de track, todo contador e todo path do Brain "
+                              "dependem dele." % exc)}], None)
+    correntes = metadata_top_keys(texto)
+    out = []
+    faltando = [k for k in _METADATA_LOAD_BEARING if k not in correntes]
+    if faltando:
+        out.append({
+            "path": "metadata.yaml",
+            "warning": ("metadata_load_bearing_key_missing: "
+                        + ", ".join(faltando)
+                        + ". Sem elas a resolucao de track e o escopo do "
+                          "projeto passam a ser INFERIDOS, e o inferido tem a "
+                          "mesma aparencia do declarado.")})
+    if chaves_anteriores:
+        sumidas = [k for k in chaves_anteriores if k not in correntes]
+        if sumidas:
+            out.append({
+                "path": "metadata.yaml",
+                "warning": ("metadata_key_vanished: a(s) chave(s) de topo "
+                            + ", ".join(sumidas)
+                            + " existia(m) na rodada anterior e nao existe(m) "
+                              "agora. Se a remocao foi deliberada (migracao), "
+                              "ela precisa estar declarada na migracao que a "
+                              "fez; se nao foi, o lastro perdeu conteudo e "
+                              "nada mais no pipeline vai notar — as "
+                              "capacidades que consomem o bloco perdido falham "
+                              "DEPOIS, longe, com sintoma que nao aponta para "
+                              "a causa.")})
+    return (out, correntes)
+
+
 def load_prev_graph(prev_db_path):
     """Carrega do .db anterior: created_at por edge id, status por edge id,
     node_index (para renames), stale_history por edge id, e o `schema_version`
     do meta (v1.71.0 — insumo da deteccao de downgrade). Vazio se ausente."""
     prev = {"created_at": {}, "status": {}, "node_index": {},
             "stale_history": {}, "run_id": None, "schema_version": None,
-            "target_sha": {}, "files_sha": {}}
+            "target_sha": {}, "files_sha": {}, "metadata_top_keys": None}
     if not os.path.exists(prev_db_path):
         return prev
     try:
@@ -5129,6 +5594,10 @@ def load_prev_graph(prev_db_path):
             "SELECT v FROM meta WHERE k='schema_version'").fetchone()
         if r:
             prev["schema_version"] = r[0]
+        r = con.execute(
+            "SELECT v FROM meta WHERE k='metadata_top_keys'").fetchone()
+        if r and r[0]:
+            prev["metadata_top_keys"] = [k for k in r[0].split(",") if k]
     except sqlite3.Error:
         pass
     # v1.84.0 — SELECTs SEPARADOS e tolerantes, deliberadamente FORA do try
@@ -5252,6 +5721,12 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
     plugin_root = resolve_plugin_root()
 
     prev = load_prev_graph(db_path)
+    # v1.120.0 — o lastro canonico ganha leitor de integridade. Ver
+    # `check_metadata_integrity`: oito escritores, nenhum leitor, e um arquivo
+    # com 92%% do conteudo removido atravessava um rebuild completo produzindo
+    # os numeros que o operador estava conferindo.
+    _md_warnings, _md_keys = check_metadata_integrity(
+        brain_root, prev.get("metadata_top_keys"))
 
     # v1.71.0 — deteccao de DOWNGRADE de schema: snapshot anterior gerado por um
     # plugin MAIS NOVO.
@@ -5350,7 +5825,7 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
     sizes_by_path = {}    # path -> bytes do arquivo inteiro (teto P19)
     section_index = {}    # path -> set(slugs)
     core_scanned = set()  # subset de scanned que sao core/ (sibling; is_core=1)
-    warnings = []
+    warnings = list(_md_warnings)
     if schema_downgrade:
         warnings.append({"path": "_graph/brain.db", "warning": schema_downgrade})
     if schema_upgraded:
@@ -6572,6 +7047,9 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
                                  immutable_paths=immutable_paths,
                                  thresholds=drift_thresholds)
     agents_md = generate_agents_md(con, header, node_desc)
+    # v1.120.0 — o gerador confere o proprio produto ANTES de entrega-lo.
+    warnings += reparse_projection(edges_yaml, "edges.yaml")
+    warnings += reparse_projection(index_yaml, "index.yaml")
 
     # --- contadores SDD derivados (passo 11.8) ---
     # v1.74.0 — a chave de delivery respeita os DOIS layouts de tasks.
@@ -6657,6 +7135,38 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
     if self_check:
         self_check_ok = _run_self_check(con, edges_yaml)
         index_self_check_ok = _run_index_self_check(con, index_yaml)
+
+    # v1.120.0 — a integridade de ARTEFATO passa a viver no `.db`.
+    #
+    # O Stop hook (`brain_drift_check_hook.py`) le o `.db` e alertava sobre
+    # cinco classes — `counter_drift`, `broken`, `section_drift`,
+    # `stale_persistent`, `core_drift` —, **nenhuma delas de integridade de
+    # artefato**. O motor detectava slug duplicado, frontmatter ilegivel e
+    # artefato nao lido, e o resultado morria no relatorio do rebuild, que
+    # ninguem le fora do momento em que o roda. Medido em campo: setecentas e
+    # vinte e duas duplicatas de slug atravessaram quatro rebuilds e o `check`
+    # do proprio hook de drift sem uma palavra — **o detector rodava e o canal
+    # nao existia**.
+    #
+    # Duas chaves no `meta` (k/v, sem DDL nova) fecham o canal: a contagem e o
+    # ROSTER de classes. O roster e o que torna a mensagem acionavel — "3
+    # avisos" nao diz o que fazer; "`duplicate_section_slug`,
+    # `frontmatter_parse_warning`" diz.
+    _integridade = [w for w in sort_warnings(warnings)
+                    if w.get("severity") == "high"]
+    _classes_int = sorted({str(w.get("warning", "")).split(":", 1)[0].strip()
+                           for w in _integridade if w.get("warning")})
+    con.execute("INSERT OR REPLACE INTO meta(k,v) VALUES(?,?)",
+                ("artifact_integrity_high", str(len(_integridade))))
+    con.execute("INSERT OR REPLACE INTO meta(k,v) VALUES(?,?)",
+                ("artifact_integrity_classes", ",".join(_classes_int)))
+    # A linha de base da proxima rodada: sem ela, `metadata_key_vanished` nao
+    # tem contra o que comparar — e uma comparacao sem o segundo termo e a
+    # forma mais comum de detector que reporta verde sobre conjunto vazio.
+    if _md_keys is not None:
+        con.execute("INSERT OR REPLACE INTO meta(k,v) VALUES(?,?)",
+                    ("metadata_top_keys", ",".join(_md_keys)))
+    con.commit()
     con.close()
 
     # --- three-way diff vs disco (gate) ---
@@ -10330,17 +10840,300 @@ def _self_test_delivery_key(branch_scenario):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _self_test_metadata_integrity(scenario):
+    """Grupo (bf) — v1.120.0: o lastro canonico ganha leitor de integridade.
+
+    Medido em campo: uma edicao levou o `metadata.yaml` de 585 para 47 linhas
+    (cinco blocos de topo destruidos) e o rebuild seguinte saiu **exit 0**,
+    produzindo exatamente os numeros que o operador estava conferindo. O motor
+    le do arquivo so os campos de que precisa; o resto atravessava sem sinal. E
+    o dano e silencioso por construcao — quem consome os blocos perdidos falha
+    DEPOIS, longe, com sintoma que nao aponta para a causa.
+
+    Duas rodadas, porque a comparacao exige linha de base: a primeira registra
+    o conjunto de chaves de topo, a segunda o confronta.
+
+    Contraprova: um `metadata.yaml` INTACTO entre as duas rodadas nao acusa
+    nada — sem ela, o guard passaria alarmando sempre, que e a forma mais
+    rapida de treinar o operador a ignora-lo.
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-md-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        if not brain_root:
+            return False, "brain root nao encontrado no sub-cenario (bf)"
+        md = os.path.join(brain_root, "metadata.yaml")
+        original = _read_file(md)
+
+        # rodada 1 — linha de base
+        rep1, _g1, _a1 = rebuild(brain_root, apply=True, self_check=False)
+        w1 = [w["warning"] for w in
+              (rep1.get("gate") or {}).get("frontmatter_warnings", [])]
+        if any(x.startswith("metadata_key_vanished") for x in w1):
+            return False, ("(bf) a PRIMEIRA rodada acusou chave sumida sem "
+                           "linha de base — afirmar que algo desapareceu exige "
+                           "ter visto o conjunto antes")
+
+        # contraprova — rodada 2 com o arquivo INTACTO
+        _touch_all(brain_root)
+        rep_ok, _g2, _a2 = rebuild(brain_root, apply=True, self_check=False)
+        w_ok = [w["warning"] for w in
+                (rep_ok.get("gate") or {}).get("frontmatter_warnings", [])]
+        if any(x.startswith("metadata_key_vanished") for x in w_ok):
+            return False, ("(bf) CONTRAPROVA falhou: metadata INTACTO acusou "
+                           "chave sumida — um guard que alarma sempre e um "
+                           "guard que o operador desliga")
+
+        # rodada 3 — a mutilacao: remover um bloco de topo inteiro
+        linhas = original.splitlines(True)
+        alvo, mantidas, dentro = None, [], False
+        for ln in linhas:
+            m = re.match(r"^([A-Za-z_][A-Za-z0-9_-]*)\s*:", ln)
+            if m:
+                if m.group(1) not in ("project_slug", "active_track") \
+                        and alvo is None:
+                    alvo, dentro = m.group(1), True
+                    continue
+                dentro = False
+            if dentro:
+                continue
+            mantidas.append(ln)
+        if not alvo:
+            return False, ("(bf) a fixture nao tem chave de topo removivel — o "
+                           "cenario nao exercita o guard")
+        _write(md, "".join(mantidas))
+        _touch_all(brain_root)
+        rep3, _g3, _a3 = rebuild(brain_root, apply=True, self_check=False)
+        w3 = [w["warning"] for w in
+              (rep3.get("gate") or {}).get("frontmatter_warnings", [])]
+        sumiu = [x for x in w3 if x.startswith("metadata_key_vanished")]
+        if not sumiu:
+            return False, ("(bf) a chave de topo `%s` foi apagada e o rebuild "
+                           "nao disse uma palavra — e exatamente o modo de "
+                           "falha medido em campo" % alvo)
+        if alvo not in sumiu[0]:
+            return False, ("(bf) o aviso nao NOMEIA a chave perdida (`%s`): "
+                           "%s" % (alvo, sumiu[0]))
+
+        # rodada 4 — chave load-bearing ausente, sem depender de historico
+        _write(md, "tracks:\n  trunk: {}\n")
+        _touch_all(brain_root)
+        rep4, _g4, _a4 = rebuild(brain_root, apply=True, self_check=False)
+        w4 = [w["warning"] for w in
+              (rep4.get("gate") or {}).get("frontmatter_warnings", [])]
+        if not any(x.startswith("metadata_load_bearing_key_missing")
+                   for x in w4):
+            return False, ("(bf) `project_slug`/`active_track` ausentes e o "
+                           "motor nao acusou — sem elas a resolucao de track "
+                           "passa a ser INFERIDA, e o inferido tem a mesma "
+                           "aparencia do declarado")
+        return True, ""
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _self_test_source_kinds_and_blocks(scenario):
+    """Grupos (bd)(be) — v1.120.0: a fonte sem arquivo e o bloco nao declarado.
+
+    (bd) Uma fonte que declara `kind: operator-directive` (a fala do operador,
+         uma decisao trazida de fora) **nao tem artefato** — e ate a v1.119.0
+         nao havia como dizer isso: `path` era obrigatorio, `kind` estava fora
+         do vocabulario fechado do extrator (descartado em silencio), e os
+         projetos preencheram com o sentinela `<inline>`. O motor lia um valor
+         truthy, fabricava a aresta, e o resolvedor a reportava
+         `artifact_not_found`. **Uma declaracao correta de que nao existe
+         artefato virava defeito no grafo**, ao lado das quebras reais,
+         diluindo-as. Contraprova: a fonte com arquivo continua produzindo
+         aresta.
+
+    (be) O motor SINTETIZA `#{prefixo}-{id}` de `task.spec_anchors.*` e depois
+         reportava a propria sintese como `section_not_found` — prescrevendo ao
+         operador o `auto-fix` de um heading renomeado que nunca existiu. As
+         duas quebras pedem acoes opostas: com bloco declarado, confere-se o
+         ID; sem bloco declarado, declara-se o BLOCO no alvo. Contraprova: o id
+         errado dentro de um bloco que EXISTE continua `section_not_found`.
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-src-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        if not brain_root:
+            return False, "brain root nao encontrado no sub-cenario (bd)(be)"
+        tasks = os.path.join(brain_root, "sdd", "tasks")
+        specs = os.path.join(brain_root, "specs")
+        os.makedirs(specs, exist_ok=True)
+
+        # (bd) fonte SEM arquivo, nas duas vias que existem em campo
+        _write(os.path.join(tasks, "17-nonfile-source.md"),
+               "---\nid: task-nonfile-source\nstatus: pending\n"
+               "sources:\n"
+               "  - kind: operator-directive\n"
+               "    path: \"<inline>\"\n"
+               "    description: decisao do operador, sem artefato\n"
+               "  - path: briefing/briefing.md\n"
+               "    type: briefing\n"
+               "---\n\n# Non-File Source (fixture)\n")
+
+        # (be) spec que DECLARA o bloco `acceptance_criteria` (com um id) e NAO
+        # declara `definition_of_done` nenhum.
+        _write(os.path.join(specs, "spec-blocks.md"),
+               "---\nid: spec-blocks\nkind: slice-spec\n"
+               "acceptance_criteria:\n"
+               "  - criterion_id: AC-1\n"
+               "---\n\n# Spec Blocks (fixture)\n\n## AC-1\n\ncorpo.\n")
+        _write(os.path.join(tasks, "18-block-undeclared.md"),
+               "---\nid: task-block-undeclared\nstatus: pending\n"
+               "spec_ref: specs/spec-blocks.md\n"
+               "spec_anchors:\n"
+               "  acceptance_criteria:\n"
+               "    - AC-9\n"
+               "  definition_of_done:\n"
+               "    - DOD-1\n"
+               "---\n\n# Block Undeclared (fixture)\n")
+
+        _touch_all(brain_root)
+        rebuild(brain_root, apply=True, self_check=False)
+        y = _read_file(os.path.join(brain_root, "_graph", "edges.yaml"))
+
+        # --- (bd) ---
+        if _edge_block(y, "sdd/tasks/17-nonfile-source.md", "<inline>"):
+            return False, ("(bd) a fonte SEM arquivo virou aresta — uma "
+                           "declaracao correta de ausencia de artefato "
+                           "continua sendo reportada como defeito do grafo")
+        e_ok = _edge_block(y, "sdd/tasks/17-nonfile-source.md",
+                           "briefing/briefing.md")
+        if not e_ok or e_ok.get("type") != "source":
+            return False, ("(bd) CONTRAPROVA falhou: a fonte COM arquivo "
+                           "deixou de produzir aresta — o guard virou filtro "
+                           "geral em vez de excecao declarada")
+
+        # --- (be) ---
+        con = sqlite3.connect(os.path.join(brain_root, "_graph", "brain.db"))
+        try:
+            causas = dict(con.execute(
+                "SELECT target_section, broken_cause FROM edges "
+                "WHERE from_path = ? AND status = 'broken'",
+                ("sdd/tasks/18-block-undeclared.md",)).fetchall())
+        finally:
+            con.close()
+        dod = causas.get("#dod-1") or causas.get("#DOD-1")
+        ac = causas.get("#ac-9") or causas.get("#AC-9")
+        if dod != "target_block_undeclared":
+            return False, ("(be) o alvo NAO declara bloco `dod-*` nenhum e a "
+                           "causa veio `%s` — a prescricao de `auto-fix` nao "
+                           "alcanca esta classe, e um aviso que reaparece "
+                           "inalterado ensina a ignorar o aviso" % dod)
+        if ac != "section_not_found":
+            return False, ("(be) CONTRAPROVA falhou: id errado DENTRO de um "
+                           "bloco declarado deveria seguir `section_not_found` "
+                           "(a cura e conferir o id), e veio `%s`" % ac)
+        return True, ""
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _self_test_warning_taxonomy():
+    """Grupo (bc) — v1.120.0: a taxonomia de warning e BIDIRECIONAL.
+
+    Um detector sem severidade declarada nao e um detector calibrado: ele e um
+    detector que caiu no default. Ate a v1.119.0 a tabela conhecia 7 das 21
+    classes emitidas — o default ERA o caminho comum —, e o efeito media-se em
+    campo como silencio: setecentos e vinte e duas duplicatas de slug
+    atravessaram quatro rebuilds carimbadas `medium`.
+
+    As duas direcoes, porque uma so deixa metade da lacuna de pe:
+
+      **A. emitida -> declarada.** Toda classe que o motor emite via
+      `"warning": f"<classe>: ..."` tem entrada em `WARNING_SEVERITY`. Falhar
+      aqui e o defeito original.
+
+      **B. declarada -> emitida.** Toda classe da tabela aparece como prefixo
+      de string literal no fonte. Falhar aqui e o irmao: uma entrada morta
+      descreve um detector que nao existe mais, e a tabela passa a documentar
+      o passado.
+
+    O scanner e reflexivo (le o proprio arquivo) e nao precisa de fixture: a
+    verificacao e sobre o CODIGO, nao sobre um substrato.
+    """
+    try:
+        fonte = _read_file(os.path.abspath(__file__))
+    except OSError as exc:
+        return False, "(bc) fonte do proprio motor ilegivel: %s" % exc
+    emitidas = set(_WARNING_EMISSION_RE.findall(fonte))
+    # O meta-aviso e emitido pelo `sort_warnings` com severidade explicita e
+    # nao casa o padrao de emissao — declara-lo aqui e o registro dessa
+    # excecao, nao uma isencao tacita.
+    emitidas.add("warning_class_undeclared")
+    declaradas = set(WARNING_SEVERITY)
+
+    # EMPTY_EXTRACTION_INVARIANT: o zero desta varredura seria indistinguivel
+    # de "o scanner quebrou". O universo vem de fonte independente (o tamanho
+    # da tabela canonica), e nao da propria varredura.
+    if len(emitidas) < len(declaradas) // 2:
+        return False, ("(bc) o scanner de classes emitidas devolveu %d contra "
+                       "%d declaradas — numero baixo demais para ser leitura; "
+                       "o padrao de emissao provavelmente mudou"
+                       % (len(emitidas), len(declaradas)))
+
+    orfas = sorted(emitidas - declaradas)
+    if orfas:
+        return False, ("(bc) classe(s) EMITIDA(s) sem entrada em "
+                       "WARNING_SEVERITY (saem como `medium` por default, que "
+                       "e a severidade de quem nao foi classificado): "
+                       + ", ".join(orfas))
+
+    mortas = sorted(d for d in declaradas
+                    if ('"%s:' % d) not in fonte and ("'%s:" % d) not in fonte)
+    if mortas:
+        return False, ("(bc) classe(s) DECLARADA(s) que o motor nao emite mais "
+                       "— entrada morta descreve detector inexistente: "
+                       + ", ".join(mortas))
+
+    # Contraprova: o rebaixamento silencioso realmente virou meta-aviso.
+    #
+    # O nome da classe-sonda e MONTADO em tempo de execucao, e nao escrito como
+    # literal, porque o scanner acima le o proprio fonte: uma sonda literal
+    # seria indistinguivel de uma emissao real e o teste acusaria a si mesmo.
+    # E a demonstracao, em miniatura, do defeito que o proprio grupo cobre —
+    # **quando o discriminador de uma varredura e mais amplo que a propriedade
+    # que ela mede, a varredura confirma a si mesma**.
+    sonda = "_".join(("classe", "sonda", "sem", "entrada"))
+    prova = sort_warnings([{"path": "x.md", "warning": sonda + ": corpo"}])
+    if not any(w["warning"].startswith("warning_class_undeclared:")
+               for w in prova):
+        return False, ("(bc) CONTRAPROVA falhou: classe desconhecida nao "
+                       "produziu `warning_class_undeclared` — o rebaixamento "
+                       "voltou a ser silencioso")
+    if not any(w["warning"].startswith(sonda + ":") for w in prova):
+        return False, ("(bc) CONTRAPROVA falhou: o aviso de classe "
+                       "desconhecida SUMIU; ele deve sair, nunca ser "
+                       "descartado")
+    return True, ""
+
+
 def _self_test_frontmatter_dialects(scenario):
     """Grupos (ab)(ac) — v1.85.0: vazio DECLARADO e mapa INLINE.
 
     (ab) `chave: []  # razao` NAO e extracao-zero: o zero e a verdade escrita
-         de proposito. Contraprova: fluxo com CONTEUDO continua acusado — sem
-         ela, o teste passaria com o detector simplesmente desligado.
+         de proposito. Contraprova: um dialeto genuinamente ilegivel continua
+         acusado — sem ela, o teste passaria com o detector desligado.
     (ac) `- { k: v }` vira entrada de verdade, com virgula dentro de aspas
          preservada, misturavel com itens em bloco na mesma chave.
-         Contraprova: item malformado nao derruba o rebuild nem inventa edge,
-         e a lista de FLUXO top-level continua sendo sinalizada (contrato do
-         grupo (n), que este fix nao pode afrouxar).
+         Contraprova: item malformado nao derruba o rebuild nem inventa edge.
+
+    v1.120.0 — grupo (bb) acrescentado ao mesmo cenario: as duas formas que o
+    `_block_lines` passou a LER (sequencia de fluxo top-level e item de lista
+    na coluna zero) precisam produzir ARESTA, nao apenas parar de ser
+    acusadas. A pergunta que denuncia um extrator e sempre a mesma —
+    **"quantas arestas isso produziu?"** —, e "o detector parou de reclamar"
+    nao e resposta para ela.
     """
     import shutil
     import tempfile
@@ -10361,11 +11154,28 @@ def _self_test_frontmatter_dialects(scenario):
                       "anchor_refs:\n"
                       "  domain_refs: []  # n/a nesta task\n"
                       "---\n\n# Declared Empty (fixture)\n")
-        # (ab-contraprova) fluxo COM conteudo continua acusado
+        # (bb) fluxo COM conteudo — LIDO desde a v1.120.0
         flowy = os.path.join(tasks, "13-flow-nonempty.md")
         _write(flowy, "---\nid: task-flow-nonempty\nstatus: pending\n"
                       "sources: [{path: briefing/briefing.md, type: briefing}]\n"
                       "---\n\n# Flow Non-Empty (fixture)\n")
+        # (bb) item de lista na COLUNA ZERO — a forma que `yaml.dump` emite
+        col0 = os.path.join(tasks, "15-col0-list.md")
+        _write(col0, "---\nid: task-col0-list\nstatus: pending\n"
+                     "sources:\n"
+                     "- path: briefing/briefing.md\n"
+                     "  type: briefing\n"
+                     "status_note: fim do bloco na chave de topo seguinte\n"
+                     "---\n\n# Col0 List (fixture)\n")
+        # (ab-contraprova) o dialeto que PERMANECE ilegivel: sub-chave fora do
+        # vocabulario fechado. Sem esta fixture, afiar o `_block_lines` teria
+        # desligado o detector em vez de estreita-lo.
+        closed = os.path.join(tasks, "16-closed-vocab.md")
+        _write(closed, "---\nid: task-closed-vocab\nstatus: pending\n"
+                       "sources:\n"
+                       "  - caminho: briefing/briefing.md\n"
+                       "    tipo: briefing\n"
+                       "---\n\n# Closed Vocab (fixture)\n")
         # (ac) mapa inline + item em bloco na MESMA chave + virgula em aspas
         inline = os.path.join(tasks, "14-inline-map.md")
         _write(inline,
@@ -10392,10 +11202,28 @@ def _self_test_frontmatter_dialects(scenario):
         if "sdd/tasks/12-declared-empty.md" in zero:
             return False, ("(ab) vazio DECLARADO acusado como extracao-zero — "
                            "o detector pune a pratica que a doutrina recomenda")
-        if "sdd/tasks/13-flow-nonempty.md" not in zero:
-            return False, ("(ab) CONTRAPROVA falhou: fluxo top-level COM "
-                           "conteudo deixou de ser sinalizado — o detector foi "
-                           "desligado em vez de afiado")
+        if "sdd/tasks/16-closed-vocab.md" not in zero:
+            return False, ("(ab) CONTRAPROVA falhou: sub-chave fora do "
+                           "vocabulario fechado deixou de ser sinalizada — o "
+                           "detector foi desligado em vez de estreitado")
+
+        # --- (bb) v1.120.0: as duas formas novas produzem ARESTA ---
+        for path_fx, rotulo in (("sdd/tasks/13-flow-nonempty.md",
+                                 "sequencia de fluxo top-level"),
+                                ("sdd/tasks/15-col0-list.md",
+                                 "item de lista na coluna zero")):
+            if path_fx in zero:
+                return False, ("(bb) %s continua acusada de extracao-zero "
+                               "depois de o extrator passar a le-la" % rotulo)
+        y_bb = _read_file(os.path.join(brain_root, "_graph", "edges.yaml"))
+        for path_fx, rotulo in (("sdd/tasks/13-flow-nonempty.md",
+                                 "sequencia de fluxo top-level"),
+                                ("sdd/tasks/15-col0-list.md",
+                                 "item de lista na coluna zero")):
+            e_bb = _edge_block(y_bb, path_fx, "briefing/briefing.md")
+            if not e_bb or e_bb.get("type") != "source":
+                return False, ("(bb) %s nao virou aresta `source` — parar de "
+                               "acusar nao e ler" % rotulo)
 
         # --- (ac) ---
         y = _read_file(os.path.join(brain_root, "_graph", "edges.yaml"))
@@ -11050,7 +11878,26 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA " + msg_dk + "\n")
             return 1
 
-        # (ab)(ac) v1.85.0 — vazio declarado e mapa inline
+        # (bf) v1.120.0 — integridade do lastro canonico
+        ok_md, msg_md = _self_test_metadata_integrity(scenario)
+        if not ok_md:
+            sys.stderr.write("[self-test] FALHA " + msg_md + "\n")
+            return 1
+
+        # (bd)(be) v1.120.0 — fonte sem arquivo e bloco nao declarado
+        ok_sk, msg_sk = _self_test_source_kinds_and_blocks(scenario)
+        if not ok_sk:
+            sys.stderr.write("[self-test] FALHA " + msg_sk + "\n")
+            return 1
+
+        # (bc) v1.120.0 — taxonomia de warning bidirecional (reflexivo)
+        ok_wt, msg_wt = _self_test_warning_taxonomy()
+        if not ok_wt:
+            sys.stderr.write("[self-test] FALHA " + msg_wt + "\n")
+            return 1
+
+        # (ab)(ac)(bb) v1.85.0/v1.120.0 — vazio declarado, mapa inline e as
+        # duas formas que o extrator passou a ler
         ok_fm, msg_fm = _self_test_frontmatter_dialects(scenario)
         if not ok_fm:
             sys.stderr.write("[self-test] FALHA " + msg_fm + "\n")
@@ -11185,19 +12032,38 @@ def _self_test():
                              "artefato existente deveria ser `valid`\n")
             return 1
 
-        # (n) zero-extraction: `sources` em YAML de fluxo produz 0 entradas.
+        # (n) zero-extraction: a chave em dialeto ilegivel produz 0 entradas.
+        #
+        # v1.120.0 — o SUJEITO do grupo mudou. Ate a v1.119.0 era `sources` em
+        # YAML de fluxo; agora o fluxo e LIDO, e quem sustenta o detector e a
+        # sub-chave fora do vocabulario fechado (`consumers` com
+        # `caminho`/`tipo`). Trocar o sujeito e mais honesto que apagar o
+        # grupo: o detector nao foi desligado, foi estreitado ao que ainda e
+        # genuinamente ilegivel.
         if not _need("frontmatter_zero_extraction",
                      "briefing/parts/05-zero-extract.md", "n"):
             return 1
-        # contraprova: a mesma fixture usa bloco indentado em
-        # must_read_together_with, e a forma CORRETA nao pode ser acusada.
         zx = [w for w in (rep1.get("gate") or {}).get("frontmatter_warnings", [])
               if w["path"] == "briefing/parts/05-zero-extract.md"
               and "frontmatter_zero_extraction" in w["warning"]]
+        # contraprova 1: a forma CORRETA (bloco indentado) nao pode ser acusada.
         if any("must_read_together_with" in w["warning"] for w in zx):
             sys.stderr.write("[self-test] FALHA (n) — detector acusou a forma "
                              "CORRETA (bloco indentado):\n"
                              + "\n".join(w["warning"] for w in zx) + "\n")
+            return 1
+        # contraprova 2: a forma agora LIDA (fluxo) tambem nao.
+        if any("`sources`" in w["warning"] for w in zx):
+            sys.stderr.write("[self-test] FALHA (n) — detector acusou a "
+                             "sequencia de fluxo, que o extrator passou a ler "
+                             "na v1.120.0:\n"
+                             + "\n".join(w["warning"] for w in zx) + "\n")
+            return 1
+        # e o sujeito atual precisa ser o que sobra: `consumers`.
+        if not any("`consumers`" in w["warning"] for w in zx):
+            sys.stderr.write("[self-test] FALHA (n) — a chave em dialeto "
+                             "ilegivel (`consumers`, vocabulario fechado) nao "
+                             "foi acusada; o grupo ficou sem sujeito.\n")
             return 1
 
         # (o) chave YAML de topo duplicada (`status` 2x, valores divergentes).
@@ -11351,8 +12217,9 @@ def _self_test():
             "`@checkout` coexistindo com o de trunk, core_index track-aware, "
             "drift contra o branch-briefing (+ fallback ao trunk), rollup "
             "trunk-dominante, contadores por track e shadowed_in_branch; "
-            "(n) frontmatter_zero_extraction pega YAML de fluxo e NAO acusa "
-            "bloco indentado; (o) duplicate_frontmatter_key; "
+            "(n) frontmatter_zero_extraction pega o dialeto de vocabulario "
+            "FECHADO, e nao acusa nem o bloco indentado nem a sequencia de "
+            "fluxo (que passou a ser lida); (o) duplicate_frontmatter_key; "
             "(p) leaked_toolcall_markup + leaked_prompt_fragment, sem acusar "
             "artefato limpo; (q) task flat sem spec_ref fica fora do computo "
             "com aviso, e a que tem spec_ref e atribuida a delivery; "
@@ -11378,7 +12245,21 @@ def _self_test():
             "(aa) o modo dry NAO apaga o `brain.db` no upgrade de schema, e o "
             "`--apply` recria herdando `created_at`; "
             "(ab) colecao vazia DECLARADA (`[]  # razao`) nao e extracao-zero, "
-            "e o fluxo com conteudo continua acusado; "
+            "e a sub-chave fora do vocabulario fechado continua acusada; "
+            "(bb) a sequencia de fluxo top-level e o item de lista na coluna "
+            "zero produzem ARESTA — parar de acusar nao e ler; "
+            "(bc) a taxonomia de warning fecha nos DOIS sentidos (emitida -> "
+            "declarada, declarada -> emitida) e o rebaixamento silencioso "
+            "virou `warning_class_undeclared`; "
+            "(bd) a fonte que declara `kind: operator-directive` (ou o "
+            "sentinela `<inline>`) NAO vira aresta, e a fonte com arquivo "
+            "continua virando; "
+            "(be) o alvo sem bloco declarado quebra como "
+            "`target_block_undeclared` — cura diferente de `section_not_found`, "
+            "que continua valendo para o id errado dentro de bloco existente; "
+            "(bf) o `metadata.yaml` ganha leitor de integridade — chave de topo "
+            "que DESAPARECE entre rodadas e chave load-bearing ausente sao "
+            "acusadas, e o arquivo intacto segue calado; "
             "(ac) mapa inline `- {k: v}` vira entrada de verdade (virgula "
             "dentro de aspas preservada, misturavel com item em bloco); "
             "(ad) deliveries em `tasks/{d}/` de branch contam distinto e "

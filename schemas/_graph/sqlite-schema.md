@@ -40,6 +40,12 @@ PRAGMA foreign_keys = ON;
 -- Metadados do snapshot corrente (1 linha; espelha o header YAML) -----------
 CREATE TABLE meta (
   k TEXT PRIMARY KEY,            -- schema_version | generator_run_id | generated_at
+                                 -- v1.120.0+: artifact_integrity_high (contagem de avisos `high` do ultimo
+                                 --   rebuild) | artifact_integrity_classes (roster CSV das classes — o nome
+                                 --   e o que torna a mensagem acionavel; 'N avisos' nao diz o que fazer)
+                                 --   | metadata_top_keys (CSV das chaves de topo do metadata.yaml na rodada
+                                 --   anterior — a linha de base sem a qual `metadata_key_vanished` nao tem
+                                 --   contra o que comparar)
   v TEXT NOT NULL                -- | active_track_type | active_track_branch_slug
 );                               -- | project_slug | plugin_version | previous_run_id
 
@@ -129,7 +135,7 @@ CREATE TABLE edges (
   stale_reason TEXT,             -- v1.111.0: null | 'content_changed' | 'semantic_drift' | 'phase2_reprocessing' | 'no_baseline'
                                  -- (CHECK proprio desde v1.84.0 — ate a 1.7 so `broken_cause` tinha um, e a
                                  -- assimetria deixava qualquer string entrar aqui)
-  broken_cause TEXT,             -- null | 'artifact_not_found' | 'section_not_found' (v1.67.0+; set na ingestão quando broken)
+  broken_cause TEXT,             -- null | 'artifact_not_found' | 'section_not_found' | 'target_block_undeclared' (v1.120.0+) | 'target_is_directory' (v1.67.0+; set na ingestão quando broken)
   target_content_sha TEXT,       -- v1.84.0: sha do conteúdo RELEVANTE do alvo na última vez que este edge
                                  -- esteve `valid`. Com `target_section`: COMPOSTO `{sha_da_fatia}:{sha_do_arquivo}`;
                                  -- sem seção: o sha do arquivo. **CARREGADO ADIANTE** enquanto o edge está
@@ -154,7 +160,7 @@ CREATE TABLE edges (
     'empirical_anchor_reverse','consults_canonical','finding_returned_to'
   )),
   CHECK (status IN ('valid','broken','stale')),
-  CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found')),
+  CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found','target_block_undeclared','target_is_directory')),
   CHECK (stale_reason IS NULL OR stale_reason IN ('content_changed','semantic_drift','phase2_reprocessing','no_baseline')),
   CHECK (target_class IS NULL OR target_class IN ('exists_unindexed','external','unverifiable'))
 );

@@ -226,7 +226,7 @@ Voltar para 4.1 com a proxima migracao.
   - Atualiza linha `**Briefing atual:** vX.Y.Z` se briefing foi tocado
   - Re-popula "Estrutura do Projeto" e "Pasta `core/` — Apontamentos Vivos" a partir do `index.yaml` (que ja foi atualizado pelo `/brain-map rebuild` triggered pela cadeia de migracoes)
 
-  Razao: historicamente migracoes esqueciam de atualizar o `{repo-root}/AGENTS.md` (com `CLAUDE.md` symlink). v1.9.0+ canoniza este passo como **mandatorio** no fluxo do `migrate-project` para garantir consistencia pos-migracao. Operador nao precisa rodar nada extra — automatizado.
+  Razao: historicamente migracoes esqueciam de atualizar o `{repo-root}/AGENTS.md` (com `CLAUDE.md` symlink). v1.9.0+ canoniza este passo como **mandatorio** no fluxo. **v1.120.0 — a fronteira do passo, declarada:** ele e do FLUXO ORQUESTRADO, nao do binario. Quem chama `hooks/brain_rebuild.py` diretamente (CI, script, sessao headless, ou o operador seguindo a linha de comando literal desta skill) **nao** executa o curator, e termina com o mapa raiz afirmando a versao anterior — que e o primeiro arquivo que qualquer agente le para se orientar. Dizer "automatizado" ali era uma promessa que o caminho mais comum nao cumpria. O detector `root_agents_md_stale` (v1.85.0) cobre o descumprimento e nomeia a cura; quando ele aparecer depois de um rebuild por binario, rode `/brain-map rebuild` na sessao (que aciona o curator) ou `/claude-md --refresh-canonized`.
 
 5.3. Reportar ao usuario:
 

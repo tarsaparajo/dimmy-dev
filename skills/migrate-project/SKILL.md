@@ -91,13 +91,45 @@ Se `current_version == target_version`: informar
 > "Projeto ja esta na versao corrente ({target_version}). Nada a migrar."
 e parar.
 
-#### 2.3 Cadeia de migracoes
+#### 2.3 Cadeia de migracoes — resolvida pelos ARQUIVOS, conferida pelo indice (v1.120.0+)
 
-Ler `migrations/README.md` do plugin. Filtrar migracoes pela invariante **estritamente monotonica**:
+**Fonte da cadeia: `glob` de `migrations/v*.md`.** O `migrations/README.md` e o
+**contra-cheque**, nunca a fonte.
 
-> `from_version >= current_version` **E** `from_version < target_version`
+1. Listar `migrations/v{X}-to-v{Y}.md` por `glob` e derivar `from_version`/
+   `to_version` do NOME do arquivo (o frontmatter confirma; divergencia entre
+   nome e frontmatter e finding proprio).
+2. Filtrar pela invariante **estritamente monotonica**:
 
-Ordenar por `from_version` ascendente. Esta e a `chain[]`.
+   > `from_version >= current_version` **E** `from_version < target_version`
+
+3. Ordenar por `from_version` ascendente. Esta e a `chain[]`.
+4. **Contra-cheque obrigatorio** (`_core/EMPTY_EXTRACTION_INVARIANT.md`): contar
+   as linhas da tabela do `README.md` na mesma faixa e comparar. Divergencia:
+   - **arquivo sem linha no indice** -> reportar `migration_file_orphan` e
+     **seguir com o arquivo** (a cadeia manda);
+   - **linha no indice sem arquivo** -> reportar `migration_index_orphan` e
+     **BLOQUEAR** (cadeia quebrada: falta o documento que descreve o que fazer).
+5. **`chain[]` vazia com arquivos na faixa NAO e "nada a migrar"** — e "eu nao
+   li". Nesse caso, parar e reportar a divergencia; nunca imprimir o texto de
+   nada-a-migrar nem sugerir carimbar `plugin_version` a mao.
+
+> **Por que a fonte mudou.** Ate a v1.119.0 este passo mandava *"ler
+> `migrations/README.md` e filtrar"* — a cadeia resolvia por um **artefato
+> derivavel mantido a mao**. Medido no proprio plugin: **136 arquivos, 126
+> linhas de indice**, ultima entrada em `1.108 -> 1.109`. Um projeto em 1.109.0
+> migrando para 1.119.0 recebia `chain[]` **vazia** e o texto de nada-a-migrar;
+> o operador que seguisse a instrucao carimbaria a versao nova sobre artefatos
+> nunca migrados, **incluindo dois bumps de schema do grafo**. O modo de falha e
+> assimetrico por construcao: toda release que acrescenta um arquivo e esquece a
+> linha abre uma janela em que qualquer projeto que atravesse aquela faixa e
+> pulado em silencio — e o risco **cresce com a distancia** entre a versao do
+> projeto e a do plugin, isto e, atinge com mais forca exatamente os projetos
+> que ficaram mais tempo sem migrar.
+>
+> O detector ja existia desde a v1.25.0 (Categoria T do
+> `/plugin-coherence-check`, `--migration-index-audit`). O que faltava era o
+> **consumidor** usar a fonte confiavel.
 
 Razao da invariante (correcao operacional v1.3.1+): o filtro anterior `to_version <= target_version` admitia falsos negativos quando uma migracao `from=A to=B` tinha `B > target_version` mas `A` ainda estava dentro da janela — perdia migracoes intermediarias necessarias. A nova forma usa apenas `from_version` como criterio de elegibilidade no intervalo semi-aberto `[current_version, target_version)`, garantindo que toda migracao registrada cuja origem cair na janela seja aplicada (e a cadeia naturalmente se encerra quando nenhuma `from` >= `target_version` resta).
 
@@ -187,7 +219,7 @@ Invocar agente `migrate-project` (definido em `agents/transversal/migrate-projec
 - Atualiza linha `**Briefing atual:** vX.Y.Z` se briefing foi tocado durante alguma migracao
 - Re-popula "Estrutura do Projeto" e "Pasta `core/` — Apontamentos Vivos" a partir do `index.yaml` (que ja foi atualizado pelo `/brain-map rebuild` triggered pela cadeia)
 
-Razao: historicamente migracoes esqueciam de atualizar o `{repo-root}/AGENTS.md` (curator escreve AGENTS.md per INV-2; CLAUDE.md symlink). v1.9.0+ canoniza este passo como **mandatorio** no fluxo. Operador nao precisa rodar nada extra — automatizado.
+Razao: historicamente migracoes esqueciam de atualizar o `{repo-root}/AGENTS.md` (curator escreve AGENTS.md per INV-2; CLAUDE.md symlink). v1.9.0+ canoniza este passo como **mandatorio** no fluxo. **v1.120.0 — a fronteira do passo, declarada:** ele e do FLUXO ORQUESTRADO, nao do binario. Quem chama `hooks/brain_rebuild.py` diretamente (CI, script, sessao headless, ou o operador seguindo a linha de comando literal desta skill) **nao** executa o curator, e termina com o mapa raiz afirmando a versao anterior — que e o primeiro arquivo que qualquer agente le para se orientar. Dizer "automatizado" ali era uma promessa que o caminho mais comum nao cumpria. O detector `root_agents_md_stale` (v1.85.0) cobre o descumprimento e nomeia a cura; quando ele aparecer depois de um rebuild por binario, rode `/brain-map rebuild` na sessao (que aciona o curator) ou `/claude-md --refresh-canonized`.
 
 6.2. Apresentar bloco final:
 

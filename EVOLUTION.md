@@ -8,6 +8,18 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.120.0] - 2026-08-18
+
+**Schema do grafo 1.14 -> 1.15 — uma causa de quebra nova e tres chaves de `meta`.** Zero agente/skill/schema/template novo. O delta canonico e `hooks/brain_rebuild.py` + `hooks/brain_drift_check_hook.py` — provider-agnosticos, materializados identicamente nos quatro providers.
+
+- **`broken_cause: target_block_undeclared`** entra no `CHECK` da tabela `edges`. Como toda evolucao de schema desde a v1.77.0, o `.db` e recriado pelo caminho de upgrade; a DDL usa `CREATE TABLE IF NOT EXISTS` e sem a recriacao o `CHECK` novo seria no-op silencioso.
+- **`meta` ganha `artifact_integrity_high`, `artifact_integrity_classes` e `metadata_top_keys`** — k/v, sem DDL nova. As duas primeiras abrem o canal do Stop hook para a integridade de artefato; a terceira e a linha de base do guard do `metadata.yaml`.
+- **As duas projecoes ganham `omitted_fields[]`.** Aditivo: consumidor 1.14 ignora a chave.
+
+**Fronteira multi-provider:** nenhuma. As tres mudancas vivem no motor canonico e sao projetadas sem transformacao para `.opencode/`, `.codex/` e `.antigravity/`. O hook de Stop preserva o contrato de envelope (`hookEventName` discriminante) inalterado — a classe nova entra no mesmo `additionalContext`, sob o mesmo evento.
+
+---
+
 ## [1.115.0] - 2026-08-16
 
 **Schema do grafo 1.13 -> 1.14 — dois EdgeTypes novos: `harness_ref` e `implements`.** Zero agente/skill/schema/template novo. O delta canonico e `hooks/brain_rebuild.py` — provider-agnostico, materializado identicamente nos quatro providers.

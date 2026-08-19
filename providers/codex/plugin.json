@@ -1,6 +1,6 @@
 {
   "name": "dimmy-dev",
-  "version": "1.119.0",
+  "version": "1.120.0",
   "description": "Sistema operacional de documentacao, evolucao arquitetural e implementacao de codigo — schema-driven e spec-driven. Multi-provider (Claude Code + OpenCode + Codex + Antigravity). Substrato universal: AGENTS.md real + CLAUDE.md symlink.",
   "author": {
     "name": "Tarsa Parajo",
@@ -9,7 +9,16 @@
   "homepage": "https://github.com/tarsaparajo/dimmy-dev",
   "repository": "https://github.com/tarsaparajo/dimmy-dev",
   "license": "Proprietary",
-  "keywords": ["architecture", "documentation", "modeling", "schema-driven", "spec-driven", "sdd", "brain", "multi-provider"],
+  "keywords": [
+    "architecture",
+    "documentation",
+    "modeling",
+    "schema-driven",
+    "spec-driven",
+    "sdd",
+    "brain",
+    "multi-provider"
+  ],
   "skills": "./skills/",
   "hooks": "./hooks.json",
   "interface": {
@@ -18,7 +27,10 @@
     "longDescription": "Conduz um produto do briefing em linguagem natural ate a evolucao incremental, mantendo coerencia entre estrategia, forma, materia e execucao via Brain documental + grafo materializado + pipeline SDD. Substrato universal multi-provider.",
     "developerName": "Tarsa Parajo",
     "category": "Productivity",
-    "capabilities": ["Interactive", "Write"],
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
     "brandColor": "#3B82F6"
   }
 }

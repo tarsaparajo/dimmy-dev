@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
-last_updated: "2026-08-09"
-total_migrations: 126
+last_updated: "2026-08-18"
+total_migrations: 137
 ---
 
 # Migrations Index
@@ -145,6 +145,17 @@ total_migrations: 126
 | 1.106.0 | 1.107.0 | normalizacao dos literais nulos no parser, SCHEMA_FIXTURE_INVARIANT, Categoria AF (schema_null_without_fixture), vocabulario fechado ganha a linhagem, 4 protocolos no mapa | moderate | true |
 | 1.107.0 | 1.108.0 | theme_count_mismatch sobre declared_artifact_count (87% -> silencio), isencao transitiva do apendice, run-id resolvivel, severidade do drift por magnitude, MAX canonico intra-artefato, DETECTOR_COMPARISON_INVARIANT | moderate | true |
 | 1.108.0 | 1.109.0 | leitor tolerante das 9 formas, gate de rollback deixa de falhar aberto, faixa ativa normalizada (18/18), migration_type, colapso de cadeias regenerativas, arvore no passo 1 com -uall, fronteira no migrate-project | low | true |
+| 1.109.0 | 1.110.0 | root_agents_md_stale compara diretorio (74% de falso a zero), frontmatter_not_at_position_zero, evolution_ledger_gap, arestas de recorte de entrega | moderate | false |
+| 1.110.0 | 1.111.0 | VERIFICATION_CONTRACT, no_baseline como causa propria, bump de schema do grafo 1.12 -> 1.13, tema recem-canonizado deixa de aparecer movido | moderate | false |
+| 1.111.0 | 1.112.0 | a maquina declarada no plano e na task (5 campos aditivos + 5 findings) | moderate | false |
+| 1.112.0 | 1.113.0 | falsifier por criterio de aceite, never_green_when, absence_guard (5 campos + 4 findings) | moderate | false |
+| 1.113.0 | 1.114.0 | inconclusive na soma do qa-report, dod_item_status, spec-review findings[].status, classe harness | moderate | false |
+| 1.114.0 | 1.115.0 | transversal_bindings.anchor_to[] produz aresta, familia harness_refs, bump de schema do grafo 1.13 -> 1.14 | moderate | false |
+| 1.115.0 | 1.116.0 | a fatia IRMA como entrada do /plan (9 campos aditivos + 7 findings) | moderate | false |
+| 1.116.0 | 1.117.0 | severidade de defasagem DERIVADA da magnitude, amostra declarada por SLO, composed_budgets | moderate | false |
+| 1.117.0 | 1.118.0 | isencao de teto para 3 tipos de relatorio, as 4 secoes do qa-report com presenca explicita | low | true |
+| 1.118.0 | 1.119.0 | subsystem como lista, convencao de id conferida, 6 findings novos (fecha o trem 6) | moderate | false |
+| 1.119.0 | 1.120.0 | seis correcoes de motor (duas formas de YAML lidas, fonte sem arquivo, target_block_undeclared, taxonomia de warning bidirecional, integridade de artefato no Stop hook, stale em dias) + guard do metadata.yaml + omitted_fields + cadeia por glob + SELF_VERIFICATION_INVARIANT; bump de schema do grafo 1.14 -> 1.15 | moderate | false |
 
 > **Nota (v1.39.0):** a migracao `v1.38.0-to-v1.39.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — a release corrige a descoberta de comandos no Codex (novo handler `skillsAsSkillsAndPrompts` em `engine/providers/codex-home.js`, que emite `.codex/prompts/<name>.md` para as skills invocaveis — superficie do menu `/`) e no Antigravity (`engine/frontmatter.js` injeta `name:` nas skills que nao carregam, corrigindo 51 skills escondidas como `<plugin>:SKILL`), espelhando global-plugins v2.3.1+v2.3.2. Adiciona guard `projection-drift` (name Antigravity) ao `compliance.js` e pre-wipe de `prompts` no driver. Mudanca 100% plugin-side de projecao (`scope: provider_install`); Claude/OpenCode byte-identicos; nenhum substrato materializado muda. Instalacoes existentes devem reprojetar/reinstalar para ganhar `.codex/prompts/` + `name:` no Antigravity. A migracao so preserva a continuidade da cadeia.
 
@@ -201,6 +212,36 @@ Toda mudanca proposta pelo `/self-improve` que afete `affects_materialized_proje
 1. Geracao de arquivo `migrations/v{from}-to-v{to}.md` antes da implementacao.
 2. Atualizacao desta tabela.
 3. Human-gate explicito reconhecendo que projetos materializados precisarao rodar `/migrate-project`.
+
+## O indice e um CONTRA-CHEQUE, nao a fonte (v1.120.0+)
+
+> **A cadeia resolve pelo `glob` dos arquivos `migrations/v*.md`; esta tabela e o
+> segundo numero contra o qual conferir.**
+
+Ate a v1.119.0 a `§2.3` do `/migrate-project` mandava *"ler `migrations/README.md`
+e filtrar"* — isto e, a cadeia resolvia por um **artefato derivavel mantido a
+mao**. Medido no proprio plugin: **136 arquivos e 126 linhas de indice**, com a
+ultima entrada em `1.108 -> 1.109`. Um projeto em 1.109.0 migrando para 1.119.0
+recebia `chain[]` **vazia** e o texto de nada-a-migrar — e o operador que seguia
+a instrucao carimbava a versao nova sobre artefatos nunca migrados, **incluindo
+dois bumps de schema do grafo**.
+
+O modo de falha e assimetrico por construcao: toda release que acrescenta um
+arquivo e esquece a linha abre uma janela em que **qualquer projeto que atravesse
+aquela faixa e pulado em silencio**, e o risco cresce com a distancia entre a
+versao do projeto e a do plugin — atinge com mais forca exatamente os projetos
+que ficaram mais tempo sem migrar.
+
+Duas curas, e nenhuma custa:
+
+1. **Resolver por `glob`** e usar o indice como contra-cheque, reportando a
+   divergencia (`EMPTY_EXTRACTION_INVARIANT` aplicado a propria cadeia: uma
+   cadeia vazia com arquivos no disco nao e "nada a migrar", e "eu nao li").
+2. **Auditar a igualdade** — `count(migrations/v*.md) == count(linhas do indice)`,
+   que e a Categoria T do `/plugin-coherence-check` (`--migration-index-audit`,
+   findings `migration_file_orphan` e `migration_index_orphan`). O detector
+   existia desde a v1.25.0; o que faltava era o **consumidor** usar a fonte
+   confiavel e o gate de release rodar a auditoria.
 
 ## Politica de execucao
 
