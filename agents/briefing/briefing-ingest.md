@@ -100,6 +100,36 @@ Quando o operador descreve um bounded context sem nomear, o agente:
 3. Reusa o mesmo nome em iteracoes subsequentes — consistencia ubiqua.
 4. Apresenta o nome sugerido na **Sistematizacao Preview** (passo 4.5) para
    aprovacao do operador antes de fixar.
+5. **(v1.127.0+) REGISTRA o termo em `core/ontology/`** — `declared_by:
+   briefing-ingest`, com `kind` na escala do glossario, `definition`,
+   **`is_not[]`** e `first_declared_in` apontando a secao do briefing. O nome
+   deixa de viver so na prosa: ele vira **registro consultavel**, porque *prosa
+   nao responde a query* e o resto da pipeline precisa consultar o vocabulario.
+
+### A ELEVACAO — quando a fonte e narrativa e generalista (v1.127.0+)
+
+Material vindo de `core/product-vision/` (ou de qualquer fonte narrativa) chega
+frequentemente **abrangente e sem chaves**: *"o sistema gerencia os clientes"*,
+*"o motor processa os dados"*. A ingestao **eleva** — aplica a escala
+Module/Service/Engine/Subsystem, nomeia a peca e declara as chaves que ela
+carrega — e **a elevacao e o momento em que a ambiguidade e decidida**.
+
+**A regra dura: a decisao precisa ficar registrada, nunca implicita na escolha
+de palavra.** Elevar *"gerencia os clientes"* para **`Cadastro de Contratantes`**
+resolveu, ali, qual dos sentidos de `cliente` estava em jogo — e se essa
+resolucao morre na prosa, a proxima leitura resolve de novo, possivelmente
+diferente.
+
+> **Quando a palavra ja esta em `_disambiguation.md` como nua e `forbidden`, o
+> agente NAO escolhe sozinho.** Ele **pergunta** — e decisao de produto — e
+> registra a resposta com `declared_by: operator`. *Escolher em silencio e
+> exatamente o defeito que o registro existe para impedir, cometido pelo proprio
+> plugin.*
+
+E quando a fonte narrativa **nao** declara chaves, a ingestao as **elicita**:
+uma entidade que atravessa modulos sem contrato de campos e um nome sem coisa.
+As chaves entram em `_key-contracts.md`; a prosa do briefing as cita.
+Protocolo: `_core/ONTOLOGY_PROTOCOL.md`.
 
 ### Limites
 

@@ -47,6 +47,66 @@ Antes de qualquer prosa, projete o vocabulário do produto. Esta fase produz o *
 
 **O inventário.** Registre tudo que nomeou — termos, enums, personagens, números que serão reutilizados — e mantenha o registro vivo durante a escrita. Cada reaparição consulta o inventário; nada é renomeado no caminho.
 
+### O inventário deixa de ser invisível: a linguagem ubíqua é uma SEÇÃO (v1.127.0+)
+
+Até aqui o inventário era *"o esqueleto invisível"* — coerência interna do autor, consumida durante a escrita e nunca publicada. **O que faltava era publicar.** O vocabulário é o que o leitor consulta primeiro e o que o briefing herda; deixá-lo implícito obriga cada leitor a reconstruí-lo, e cada um reconstrói diferente.
+
+O documento passa a carregar uma **seção de primeira classe de modelo institucional e linguagem ubíqua**, com cinco peças:
+
+**1. A árvore de contenção.** Um bloco `text` com a hierarquia estrutural do produto — o que contém o quê, do tenant até a folha:
+
+```text
+Workspace
+└── Grupo Econômico
+    └── Entidade Legal
+        ├── Unidades de Negócio
+        ├── Conexões de Provedor
+        │   └── Contas de Provedor
+        │       └── Posições de Ativo
+        └── Plano de Contas
+```
+
+Ela não é decoração: é o que permite ler *"toda Posição de Ativo pertence a exatamente uma Conta de Provedor"* como **fato estrutural** em vez de frase.
+
+**2. Uma subseção por termo, com a fronteira.** Cada conceito central ganha parágrafo próprio que diz o que ele **é** — e, obrigatoriamente, **o que ele não é**.
+
+> **A definição negativa é o mecanismo, e a razão é aritmética.** Uma definição positiva sozinha **não desambigua**: *"cliente é quem contrata"* e *"cliente é quem usa"* são as duas positivas e as duas verdadeiras. O que separa é a negativa — *"**Unidade de Negócio** analisa; **não possui livros**, não duplica o Plano de Contas e não é pai obrigatório de Conexão de Provedor."*
+
+**3. A palavra nua reservada.** Quando uma palavra comum carrega mais de um referente no produto, o documento **proíbe o uso dela sozinha** e nomeia as formas que a substituem:
+
+> A palavra `Conta` **nunca aparece isolada** em contrato de domínio: o tipo é sempre `Conta de Provedor`, `Posição de Ativo`, `Saldo em Moeda` ou `Conta Contábil`.
+
+Isto não é preciosismo de nomenclatura — é o mecanismo. **A palavra nua é o que um leitor resolve sozinho; a forma qualificada é o que ele não consegue resolver errado.** E o custo é assimétrico quando o produto é agêntico: um humano desambigua por contexto e nem percebe que o fez; um agente resolve o homônimo **uma vez por chamada**, sem registro, e duas chamadas podem resolver diferente.
+
+**4. O contrato de chaves, por entidade.** Não *"o objeto central em bloco de código"* — **um bloco por entidade que viaja**, com os campos em `snake_case`, agrupados por preocupação, seguidos da prosa que explica as chaves que decidem:
+
+```text
+registro_de_origem
+
+id
+entidade_legal_id
+
+provedor
+provedor_objeto_tipo
+provedor_objeto_id
+
+payload
+recebido_em
+hash_do_payload
+canal_de_entrada
+politica_de_retencao_id
+```
+
+O contrato é o que transforma um substantivo em **coisa construível**: um termo com definição e sem chaves é um nome; um termo com chaves é algo que o desenvolvedor consegue erguer. E ele resolve de graça uma ambiguidade que prosa nenhuma resolve — `quantidade_nativa` e `valor_convertido` são campos distintos, e nomeá-los separadamente impede a confusão que nenhuma frase evitaria.
+
+**5. Os invariantes, numerados.** A seção fecha com as leis que a estrutura obedece — *"as seguintes leis são física do produto"* —, cada uma em uma frase que decide:
+
+> 1. **Uma Entidade Legal, um conjunto de livros.** Todo lançamento pertence a exatamente uma.
+> 2. **Workspace administra; Entidade Legal contabiliza.** Tenancy nunca se confunde com propriedade econômica.
+> 3. **`Conta` é sempre qualificada.** As quatro formas não são intercambiáveis.
+
+**E o inventário vira registro consultável.** Ao fechar o documento, o `product-vision-writer` materializa `core/ontology/` — termo, tipo, definição, `is_not[]`, aliases, árvore, chaves. O documento é para o leitor; o registro é para **o resto da pipeline**, que precisa consultá-lo por query e não por leitura. Ver `_core/ONTOLOGY_PROTOCOL.md`.
+
 ---
 
 ## Fase 2 — Esqueletar: a varredura de cobertura
@@ -128,6 +188,15 @@ A verificação é mecânica primeiro, editorial depois.
 **Auditoria de costura:** cada enum, nome próprio e número do inventário — confira que toda ocorrência é idêntica à definição, e que os fios atravessam seções (os estados definidos no plano de dados reaparecem no portão e no catálogo de falhas; o teto definido no loop de melhoria é o mesmo do botão na interface; o objeto exemplificado na cadeia de decisão é o mesmo julgado no portão). Um documento bem costurado se referencia sem dizer que se referencia.
 
 **Auditoria de briefing:** a lista da camada explícita da Fase 0, item a item — tudo presente, tudo elevado.
+
+**Auditoria de ontologia (v1.127.0+):** quatro conferências mecânicas sobre a seção de linguagem ubíqua, cada uma com o total ao lado do achado (`_core/EMPTY_EXTRACTION_INVARIANT.md` — zero sozinho é uma pergunta sem resposta):
+
+1. **Todo termo da árvore tem subseção própria**, e toda subseção tem `is_not` — a fronteira declarada. `is_not` vazio é resposta válida (há termos sem vizinho confundível); `is_not` **ausente** é omissão.
+2. **Toda palavra declarada reservada tem forma qualificada**, e nenhuma ocorrência dela aparece **nua** no documento. Varredura por **palavra inteira**, com o escopo recortado antes — nomes de campo em `snake_case` e blocos de código saem da varredura, ou ela acusa a si mesma.
+3. **Toda entidade que viaja entre módulos tem contrato de chaves.** Um substantivo central sem bloco de campos é um nome sem coisa.
+4. **Os invariantes numerados não se contradizem** entre si nem com as subseções de termo — e cada um é uma frase que **decide**, não uma aspiração.
+
+E, ao fechar, **materializar `core/ontology/`** com o que foi nomeado. O documento é para o leitor; o registro é para o resto da pipeline, que precisa consultá-lo **por query e não por leitura** — prosa não responde a query.
 
 **O teste do desenvolvedor, por fim:** releia o documento inteiro encarnando o leitor. Cada módulo saiu com responsabilidade, entradas, saídas e comportamento sob falha? Alguma pergunta de produto sobreviveu? Se sim, a resposta entra no texto — não no relatório de entrega.
 

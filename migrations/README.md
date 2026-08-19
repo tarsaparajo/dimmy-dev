@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
 last_updated: "2026-08-18"
-total_migrations: 143
+total_migrations: 144
 ---
 
 # Migrations Index
@@ -162,6 +162,7 @@ total_migrations: 143
 | 1.123.0 | 1.124.0 | contrato de instrumento (janela, universo, superficie, capacidade de errar): reproducible/range_from, instrument_as_run, tres estados de saida, scope_declared x scope_measured, contra-teste do discriminador, executions[] sob qualquer attestation_kind, CI como instrumento; proibicao sintatica do fallback com peso de red_proven | moderate | false |
 | 1.124.0 | 1.125.0 | codigo como substrato: gate de baseline pre-mutacao com skipped no DoD, 6 findings (ratifica output, afrouxado, forja de construtor, typecheck que exclui testes, fixture_shape_drift, constante duplicada), behavioral_claims[], liveness_beyond_process, scope_verified_against, known_facts x hypotheses com REFUTED, merge_gate_ref, evidence_exists_off_canonical_path | moderate | false |
 | 1.125.0 | 1.126.0 | grandezas (SLO por regime, degenerate_at, headroom, derived_from, subsumed_by, falsifier_signature, external_dependency_scale, estado do recurso exclusivo, reds[] com what_it_taught, owner_class), SECTION_EXTENSION_INVARIANT + fragment_axis/cohesive_unit/carried_from + ancora validada na escrita, cascata pelas DUAS vias + design_affected[] + design_premise_staleness + premissas de estrutura + primary_input + content_divergence_index + spec_ref nu + frescor por hash (fecha o trem 7) | moderate | false |
+| 1.126.0 | 1.127.0 | ontologia do projeto: core/ontology/ (registro de termos com is_not[], palavras nuas proibidas, contratos de chave), registro MULTI-ESCRITOR pelos produtores, visao de produto PUBLICA a linguagem ubiqua, regra da elevacao no ingest, ubiquitous_language_drift ganha referente upstream, ONTOLOGY_PROTOCOL | moderate | false |
 
 > **Nota (v1.39.0):** a migracao `v1.38.0-to-v1.39.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — a release corrige a descoberta de comandos no Codex (novo handler `skillsAsSkillsAndPrompts` em `engine/providers/codex-home.js`, que emite `.codex/prompts/<name>.md` para as skills invocaveis — superficie do menu `/`) e no Antigravity (`engine/frontmatter.js` injeta `name:` nas skills que nao carregam, corrigindo 51 skills escondidas como `<plugin>:SKILL`), espelhando global-plugins v2.3.1+v2.3.2. Adiciona guard `projection-drift` (name Antigravity) ao `compliance.js` e pre-wipe de `prompts` no driver. Mudanca 100% plugin-side de projecao (`scope: provider_install`); Claude/OpenCode byte-identicos; nenhum substrato materializado muda. Instalacoes existentes devem reprojetar/reinstalar para ganhar `.codex/prompts/` + `name:` no Antigravity. A migracao so preserva a continuidade da cadeia.
 

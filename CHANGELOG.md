@@ -4,6 +4,49 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.127.0] - 2026-08-19
+
+**A Ontologia do Projeto — ABRE O TREM 8.** O plugin tem taxonomia e nao tinha ontologia.
+
+> `_core/PRODUCT_TAXONOMY_GLOSSARY.md` diz o que **Engine**, **Subsystem** e **Module** significam **em qualquer projeto**. Nada dizia o que **`cliente` significa NESTE projeto** — e, sobretudo, **o que ele nao significa**.
+
+### O defeito
+
+Uma palavra comum carrega varios sentidos dentro do mesmo produto: `cliente` pode ser a empresa que assina o contrato, a pessoa que opera a interface, o consumidor final do cliente da empresa, o aplicativo que consome a API e o registro no CRM. **Cinco referentes, uma palavra.**
+
+Nada disso e ambiguo enquanto um humano escreve. Fica ambiguo quando uma lente modela `Cliente` como **agregado** e outra como **ator**; quando uma spec diz *"o cliente recebe a notificacao"* e a implementacao nao sabe qual dos cinco; e — **o caso mais caro** — quando um agente do produto recebe o termo num prompt: *um humano desambigua por contexto e nem percebe que o fez; um agente resolve o homonimo **uma vez por chamada**, sem registro, e duas chamadas podem resolver diferente* — comportamento nao-deterministico cuja causa **nao aparece em lugar nenhum**.
+
+**E a linguagem ubiqua so era formalizada na Lente 1 — Onda 2, depois do Architecture Gate.** Todo o upstream (visao de produto, briefing, harness, system-planes, data-vision, devops, compliance, security, solution-design, component-orchestration, grupo de Design) nomeia coisas e **nao tinha onde registrar o nome**. E o `ubiquitous_language_drift` comparava contra *"os termos da Lente 1"*: **rio abaixo do lugar onde o termo nasce**, depois de a divergencia ja ter atravessado meia duzia de substratos.
+
+### Added — doutrina
+
+- **`_core/ONTOLOGY_PROTOCOL.md`** + **`schemas/core/ontology-artifact-schema.md`** + **`skills/ontology/SKILL.md`** (`list | verify | refresh`). `core/ontology/` em forma FLAT de quatro arquivos: **`_term-register.md`** (termo, `kind`, `definition`, **`is_not[]`**, `aliases[]`, `parent`, `keys[]`, `declared_by`), **`_disambiguation.md`** (as palavras nuas proibidas, com as formas qualificadas) e **`_key-contracts.md`** (o contrato de campos por entidade).
+
+- **`is_not[]` e o campo load-bearing, e a razao e aritmetica.** Uma definicao positiva sozinha **nao desambigua**: *"cliente e quem contrata"* e *"cliente e quem usa"* sao as duas positivas e as duas verdadeiras. O que separa e a negativa — *"**Contratante** nao e quem opera a interface; quem opera e o **Operador**"*. `is_not: []` vazio e resposta valida; `is_not` **ausente** e omissao.
+
+- **A palavra nua proibida.** *A palavra nua e o que um leitor resolve sozinho; a forma qualificada e o que ele **nao consegue resolver errado**.* Proibir a nua custa uma regra; corrigir a resolucao custa rastrear onde ela foi feita — e ela e feita em silencio.
+
+### Added — o registro e MULTI-ESCRITOR, e essa e a decisao que o faz funcionar
+
+- Quem escreve sao o **`product-vision-writer`** (Fase 1, ao projetar o vocabulario) e o **`briefing-ingest`** (ao destilar e **elevar**), **no ato de nomear**. `/ontology` inspeciona e reconcilia e **nao e a unica porta de escrita**. *Um registro cujo unico escritor e um comando opt-in e um registro vazio* — e os findings que o leem rodariam sobre conjunto vazio reportando verde para sempre (`PRODUCER_BEFORE_CONSUMER_INVARIANT`, v1.121.0).
+
+### Changed — a visao de produto PUBLICA a linguagem ubiqua
+
+- A Fase 1 da `product-vision-narrative` ja era forte — nomes proprios, personagens, enums, maquinas de estado, inventario. **Mas o inventario era "o esqueleto invisivel"**: coerencia interna do autor, consumida durante a escrita e **nunca publicada**, o que obriga cada leitor a reconstrui-lo — e cada um reconstroi diferente. Agora o documento carrega uma **secao de primeira classe** com cinco pecas: a **arvore de contencao** em bloco `text`; uma subsecao por termo **com a definicao negativa**; a **palavra nua reservada**; o **contrato de chaves por entidade** (*um bloco por entidade que viaja*, nao um objeto central so — porque um termo com definicao e sem chaves e um nome, e um termo com chaves e algo que o desenvolvedor consegue erguer); e os **invariantes numerados**.
+- **Fase 4 ganha auditoria de ontologia** — quatro conferencias mecanicas, cada uma com o total ao lado do achado, e varredura por **palavra inteira com o escopo recortado antes** (a licao da v1.87.0: uma varredura por substring produziu **146 acertos e zero reais**, e uma varredura que nenhum artefato valido consegue evitar deixa de ser controle).
+
+### Changed — a ELEVACAO ganha regra
+
+- Material narrativo chega abrangente e sem chaves (*"o sistema gerencia os clientes"*). A ingestao **eleva** — e **a elevacao e o momento em que a ambiguidade e decidida**. A regra dura: a decisao fica **registrada**, nunca implicita na escolha de palavra. E **quando a palavra ja esta em `_disambiguation.md` como nua e `forbidden`, o agente NAO escolhe sozinho** — ele pergunta, e decisao de produto, e registra com `declared_by: operator`. *Escolher em silencio e exatamente o defeito que o registro existe para impedir, cometido pelo proprio plugin.*
+
+### Added — findings
+
+`bare_ambiguous_term` (`medium`, `spec-reviewer` §5.6), `unregistered_term` (`low`, consultivo), `ontology_absent_with_surface` (`medium`, `/readiness briefing`), `ontology_canonical_not_consulted` (`critical`, `wave-reviewer` §5.12). E o **`ubiquitous_language_drift` ganha referente upstream**, de forma **aditiva**: com o registro, ele e a fonte primaria; sem o registro, **nada muda** — a Lente 1 continua sendo a fonte, exatamente como sempre foi.
+
+### Notas de fronteira
+
+A Lente 1 **permanece o lar de modelagem** do dominio (bounded contexts, agregados, invariantes) e **aprofunda** o registro; o finding cobra a **consulta**, nunca a copia. E a exclusao da Categoria AA esta **declarada**: o registro nao e posture designer nem rodada datada — as colunas da matriz pressupoem **um** escritor e um momento de materializacao, e nao ha `ontology_fidelity_gap` porque a implementacao nao *materializa* vocabulario, ela **usa**.
+
 ## [1.126.0] - 2026-08-19
 
 **Grandezas, Secoes e Cascata — FECHA O TREM 7.** Sete releases, da v1.120.0 a esta.

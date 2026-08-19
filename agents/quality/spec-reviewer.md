@@ -277,7 +277,18 @@ Se a spec da branch `i18n-*` implica externalizar strings hardcoded (criar chave
 **Ausencia de `i18n_targets[]` em branch nao-i18n:** quando `intent.i18n_targets[]` nao esta preenchido e o slug nao casa `^i18n-.*`, R1/R2/R3 nao se aplicam — spec-reviewer ignora a sub-categoria.
 
 #### 5.6 ubiquitous_language_drift
-Cruzar termos da Lente 1 (Dominio, glossario ubiquo na track ativa) com termos usados na spec:
+
+**(v1.127.0+) A fonte de comparacao passa a ter DOIS niveis, e o de cima nasce muito antes.**
+
+Quando `core/ontology/` existe (canonizado ou nao), ele e a fonte **primaria**: e o registro do vocabulario do projeto, escrito pelo `product-vision-writer` e pelo `briefing-ingest` **no ato de nomear**. A Lente 1 continua sendo fonte quando o registro nao existe — e continua sendo o **lar de modelagem** do dominio em qualquer caso.
+
+> **Por que o nivel de cima importa.** Ate aqui esta categoria comparava **so** contra a Lente 1 — que vive na **Onda 2, depois do Architecture Gate**. Todo o upstream (visao de produto, briefing, harness, system-planes, data-vision, devops, compliance, security, solution-design, component-orchestration, grupo de Design) nomeia coisas, e o drift entre eles **so era detectavel onze etapas adiante**, depois de ja ter atravessado meia duzia de substratos. *O finding chegava rio abaixo do lugar onde o termo nasce.*
+
+**Sub-categoria nova `bare_ambiguous_term` (`medium`):** a spec usa **nua** uma palavra que `_disambiguation.md` declara `forbidden` — `cliente` onde o registro exige `Contratante` ou `Operador`. Varredura por **palavra inteira**, com o escopo recortado antes (frontmatter, nomes de campo em `snake_case` e blocos de codigo saem, ou a varredura acusa a si mesma — a licao das 146 ocorrencias com zero acertos reais da v1.87.0).
+
+*A palavra nua e o que um leitor resolve sozinho; a forma qualificada e o que ele nao consegue resolver errado.* E quando o produto e agentico o custo e assimetrico: um agente resolve o homonimo **uma vez por chamada**, sem registro, e duas chamadas podem resolver diferente.
+
+Cruzar termos da fonte vigente com termos usados na spec:
 - Sinonimos silenciosos: spec usa `pedido` mas glossario tem `order`.
 - Traducoes nao acordadas: spec usa `payment` mas glossario tem `pagamento`.
 - Termo da spec ausente no glossario.

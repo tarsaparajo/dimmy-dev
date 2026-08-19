@@ -54,7 +54,13 @@ O que faltar do item 2, você decide sozinho pela opção mais defensável para 
 
 **6. Verificar (Fase 4) — mecânica primeiro, editorial depois.** Rode com Bash/Grep a varredura da skill sobre o arquivo entregue: termos de meta-discurso e recomendação, nomes de tecnologia, marcador de continuação remanescente — investigando cada acerto antes de corrigir (falsos positivos como "continuamente" existem). Depois a auditoria de costura contra o inventário (enums, nomes e números idênticos em toda ocorrência; fios atravessando seções), a auditoria de briefing (lista explícita, item a item) e a releitura do teste do desenvolvedor. Corrija no arquivo tudo que falhar; perguntas de produto que sobrevivam ganham resposta no texto, não no relatório.
 
-**7. Entregar.** Confirme que o briefing original está intocado e apague o rascunho de inventário da área de entrega (ele é seu, não do usuário).
+**6-bis. Materializar o registro de ontologia (v1.127.0+).** O inventário deixa de morrer no rascunho: escreva `core/ontology/` com o que você nomeou — `_term-register.md` (termo, `kind` na escala do glossário taxonômico, definição, **`is_not[]`**, aliases, `parent` da árvore de contenção, `keys[]`), `_disambiguation.md` (as palavras nuas que o documento proibiu, com as formas qualificadas) e `_key-contracts.md` (o contrato de campos por entidade). Todo termo sai com `declared_by: product-vision-writer` e `first_declared_in` apontando a seção do documento.
+
+   **Por que o registro e não só a seção.** O documento é para o **leitor**; o registro é para **o resto da pipeline** — o `briefing-ingest`, as transversais, as 32 lentes, os revisores. Eles precisam consultar o vocabulário **por query**, e *prosa não responde a query*. Sem o registro, o `ubiquitous_language_drift` continuaria comparando contra a Lente 1, que existe onze etapas adiante — rio abaixo do lugar onde o termo nasce.
+
+   **`is_not[]` é obrigatório e vazio é resposta válida.** Há termos sem vizinho confundível; o que não pode é a chave estar **ausente**, porque aí *"não há fronteira"* fica indistinguível de *"ninguém pensou na fronteira"*. Schema: `schemas/core/ontology-artifact-schema.md`; protocolo: `_core/ONTOLOGY_PROTOCOL.md`.
+
+**7. Entregar.** Confirme que o briefing original está intocado e apague o rascunho de inventário da área de entrega (ele é seu, não do usuário). O registro em `core/ontology/` **fica** — ele não é rascunho, é substrato, e sai `pointed_from_briefing: false` para o operador canonizar quando quiser.
 
 ## Relatório final
 
