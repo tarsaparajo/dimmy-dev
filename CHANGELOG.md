@@ -4,6 +4,40 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.124.0] - 2026-08-19
+
+**O Contrato de Instrumento.** O schema modelava o instrumento como **atemporal, universal e infalivel**. Nenhuma das tres e verdade, e cada uma produziu medicao em campo.
+
+> **Um verde que nao pode virar vermelho nao e evidencia; e um literal.**
+
+### Added — doutrina
+
+- **`_core/INSTRUMENT_CONTRACT.md`**, em oito secoes, estendendo o `VERIFICATION_CONTRACT`: *um instrumento e uma medicao com **janela**, **universo**, **superficie** e **capacidade de errar***.
+
+### Added — janela e identidade do comando
+
+- **`reproducible` + `range_from`.** `git diff` sem range varre o alvo **durante** a task e o **conjunto vazio** depois do commit, devolvendo o mesmo resultado do sucesso por razao oposta. Medido: dois instrumentos de fatia fechada devolvem vazio hoje; re-executados contra a **janela real**, um devolve o acerto que a task registrara. *Um instrumento cuja resposta depende do relogio precisa declarar o relogio.* `reproducible: false` marca o instrumento **de momento**, para que a auditoria futura saiba que a atestacao **nao tem como ser reconferida**, em vez de tentar e concluir errado.
+- **`instrument_as_run`.** Nada ligava o campo `instrument` ao resultado registrado: quando o executor ajusta o comando durante a task, o padrao observado e deixar o original intacto — e **o campo que qualquer ferramenta automatizada leria e o que NAO foi executado**. *A divergencia e legitima; o silencio nao.*
+
+### Added — tres estados, nunca dois
+
+- **`exit_code_semantics`** (`0` achou · `1` nao achou · `>=2` **erro**). Demonstrado, nao hipotetico: um instrumento com *look-ahead* numa ferramenta cujo motor de regex nao o suporta — **o padrao nunca compilou, a busca nunca rodou** — e o fallback converteu erro em aprovacao. **E o resultado estava certo por acidente**: a varredura corrigida devolve o mesmo veredito, e ele **passou por QA justamente porque o numero batia**. *O defeito nao e o resultado: e o instrumento nao ter tido capacidade de errar.*
+- **A proibicao sintatica de `<cmd> || echo '<literal>'` sai de aviso e vira recusa no ato da escrita**, com o mesmo peso do `red_proven`. A cura anterior era **varredura de migracao** — retroativa por desenho, alcanca so o que ja foi escrito. Medido: 7 instrumentos reais, **6 numa unica fatia**, **6 de 6** ecoando a palavra que o proprio `predicate` procurava. *Nao e um instrumento defeituoso — e a forma como uma fatia inteira escreveu os seus negativos*, com o bug-log registrando **um**.
+
+### Added — universo, superficie e o contra-teste
+
+- **`scope_declared` x `scope_measured`, `scan_surface`, `unit_of_measure`, `excludes_self`, `empty_extraction_guard`.** *Um detector que declara "o pacote" e mede "1 arquivo" mente sobre a propria cobertura.* Medido, tres ocorrencias na mesma sessao: escopo real de **5 arquivos e 47 funcoes** contra 1 arquivo e 9 funcoes declarados; um detector mecanico que **achou 4 itens ausentes na estreia** sobre uma implementacao considerada completa; e uma varredura de texto cru que achava a marca **dentro de comentario**. *Um detector que olha onde o defeito ja esta so pega o defeito que ja foi corrigido.*
+- **`discriminator_counter_test`.** O contrato exigia `universe_size` e **nada sobre a especificidade do discriminador**. *Quando o discriminador e mais amplo que a propriedade que ela mede, a varredura confirma a si mesma* — e falha para o lado do verde, que e o lado em que ninguem audita. Medido: cobertura reportada **100%**, real **88%**; repetido no eixo seguinte, **43 falsos positivos**. E a disciplina de injecao de defeito que o plugin ja exige para testes, estendida as **varreduras de substrato**.
+
+### Fixed
+
+- **`executions[]` liberado de `differential`.** Quando uma regra do plugin torna legado um instrumento de fatia **fechada**, havia duas saidas ruins: reescrever (apaga o registro do que de fato foi executado, que e o valor de uma task fechada) ou nao fazer nada. O slot certo existia **atras de uma porta que a situacao proibia abrir** — mudar o `attestation_kind` de um item fechado *e tocar o item*. **O que os projetos fazem no lugar: inventam** — foram observadas **quatro estruturas append-only distintas para o mesmo proposito** num unico conjunto de artefatos, tres declaradas como campos inventados, **nenhuma legivel por ferramenta**.
+- **O CI tambem e instrumento.** `continue-on-error` **colapsa dois estados no mesmo relatorio de sucesso**: *"rodou e falhou, e aceitamos"* e *"rodou, falhou, e ninguem olhou nunca"*. Medido: um job de acessibilidade com a flag **desde a criacao**, executado pela primeira vez numa auditoria — duas violacoes de nivel AA com impacto `serious`, contra um documento que declarava *"AA sistemico verificado em CI como gate bloqueante"* com a pre-condicao *"medir primeiro, flipar depois"*. **O plugin tem doutrina forte contra o gate que nao detecta e nenhuma contra o gate que detecta e cujo resultado ninguem le.** Irmao mais barato: um runner **sem specs** sai verde — `0 specs` nunca e `passou`.
+
+### Added — findings do `impl-reviewer`
+
+`instrument_without_window` (`high`), `instrument_as_run_divergent` (`medium`), `scope_declared_exceeds_measured` (`high`), `discriminator_counter_test_missing` (`medium`). *Nos quatro, o produto pode estar perfeito e a afirmacao sobre ele ser vazia.*
+
 ## [1.123.0] - 2026-08-18
 
 **O Vocabulario de Reabertura.** O ciclo do plugin e bom em levar um artefato do nada ate `done`; ele nao tinha como dizer *"isto era verdade e deixou de ser"*.

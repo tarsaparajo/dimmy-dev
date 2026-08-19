@@ -349,6 +349,104 @@ dod_evidence:                     # LEITOR: impl-orchestrator (bloqueia `done`),
     # status e o do ULTIMO comando, e `falha | tee log` sai **0**. Medido:
     # `pipefail` tinha **zero ocorrencias no plugin inteiro** ate a v1.111.0.
     piped: boolean                # default false; true exige `set -o pipefail` no instrument
+    # ======================================================================
+    # v1.124.0 — O INSTRUMENTO E UMA MEDICAO COM JANELA, UNIVERSO, SUPERFICIE
+    # E CAPACIDADE DE ERRAR (`_core/INSTRUMENT_CONTRACT.md`).
+    #
+    # Ate aqui o schema modelava o instrumento como se ele fosse ATEMPORAL,
+    # UNIVERSAL e INFALIVEL. Nenhuma das tres e verdade, e cada uma produziu
+    # medicao em campo.
+    # ======================================================================
+    #
+    # --- JANELA: um instrumento so decidivel dentro da propria execucao ---
+    #
+    # `git diff --unified=0 | rg '<padrao>'` varre, durante a task, exatamente
+    # o alvo. **Depois do commit, o working tree esta limpo e o comando varre o
+    # conjunto vazio** — devolvendo o mesmo resultado do sucesso, por uma razao
+    # completamente diferente. Medido: dois instrumentos de uma fatia fechada,
+    # re-executados hoje, devolvem vazio; re-executados contra a JANELA REAL,
+    # um deles devolve um acerto (o falso-positivo que a task registrara).
+    #
+    # `reproducible: false` marca o instrumento **de momento** — para que a
+    # auditoria futura saiba que aquela atestacao **nao tem como ser
+    # reconferida**, em vez de tentar e concluir errado.
+    reproducible: boolean | null      # o instrumento pode ser re-executado depois?
+    range_from: string | null         # OBRIGATORIO quando o `instrument` contem
+                                      #   `git diff` sem range explicito. O commit/ref
+                                      #   que delimita a janela. *Um instrumento cuja
+                                      #   resposta depende do relogio precisa declarar
+                                      #   o relogio.*
+    #
+    # --- O COMANDO QUE DE FATO RODOU ---
+    #
+    # Nada LIGAVA o campo `instrument` ao resultado registrado. Quando o
+    # executor descobre, durante a task, que o comando precisa de um ajuste, o
+    # padrao observado e: ajustar na execucao, registrar o resultado, e
+    # **deixar o `instrument` original intacto**. O artefato fica com
+    # `instrument` dizendo o comando A e o resultado sendo do comando B, e
+    # **nada declara que sao diferentes** — o campo que qualquer ferramenta
+    # automatizada leria e o que NAO foi executado.
+    #
+    # A divergencia e legitima; o silencio nao.
+    instrument_as_run: string | null  # o comando efetivamente executado, quando difere
+    #
+    # --- TRES ESTADOS, NUNCA DOIS ---
+    #
+    # Ferramentas de busca modernas distinguem **0 = achou · 1 = nao achou ·
+    # >=2 = erro**. O plugin tratava a saida como binaria, e nenhum exemplo
+    # distinguia 1 de 2. Demonstrado em campo: um instrumento usava look-ahead
+    # numa ferramenta cujo motor de regex nao o suporta — **o padrao nunca
+    # compilou, a busca nunca rodou** —, e combinado com um fallback que emite
+    # a palavra de aprovacao, o erro virou aprovacao e o item fechou verde.
+    #
+    # **E o resultado estava certo por acidente.** A varredura corrigida devolve
+    # o mesmo veredito; nada downstream ficou errado. *O defeito nao e o
+    # resultado: e o instrumento nao ter tido capacidade de errar. Um verde que
+    # nao pode virar vermelho nao e evidencia; e um literal.*
+    exit_code_semantics: string | null  # como o predicate LE cada um dos tres estados
+                                        #   ex.: "0=achou (REPROVA) · 1=nao achou (aprova)
+                                        #   · >=2=erro de execucao (INCONCLUSIVO, nunca aprova)"
+    #
+    # --- UNIVERSO E SUPERFICIE DA VARREDURA ---
+    #
+    # `scope_declared` x `scope_measured`: **um detector que declara "o pacote"
+    # e mede "1 arquivo" mente sobre a propria cobertura**, e a divergencia e
+    # mecanica de detectar. Medido: um detector escrito olhando o arquivo onde
+    # o problema poderia estar — que e o arquivo onde o autor ACABOU de tomar
+    # cuidado — cobria 1 arquivo e 9 funcoes; o escopo correto eram 5 arquivos
+    # e 47 funcoes. *Um detector que olha onde o defeito ja esta so pega o
+    # defeito que ja foi corrigido.*
+    scope_declared: string | null     # o escopo que o instrumento AFIRMA cobrir
+    scope_measured: string | null     # o que ele mediu — PREENCHIDO NA EXECUCAO
+    scan_surface: executable | raw_text | null   # `raw_text` exige justificativa
+    unit_of_measure: assertion | occurrence | null
+    excludes_self: boolean | null     # a varredura exclui o corpus que descreve a
+                                      #   propria proibicao? Sem isso ela **encontra a
+                                      #   si mesma, sempre** — medido: 3 de 5
+                                      #   re-execucoes deram acerto, e os 3 acertos
+                                      #   eram o proprio substrato documentando a regra.
+    empty_extraction_guard: boolean | null  # o instrumento REPROVA quando extrai zero?
+                                      #   (`_core/EMPTY_EXTRACTION_INVARIANT.md`)
+    #
+    # --- O CONTRA-TESTE DO DISCRIMINADOR ---
+    #
+    # O contrato de verificacao exige `universe_source` e `universe_size` e
+    # **nao exige nada sobre a especificidade do DISCRIMINADOR** — e e ai que o
+    # erro nasce. Medido: uma varredura verificava se cada artefato com
+    # vocabulario obsoleto de um eixo tinha declaracao de revisao; o regex de
+    # declaracao incluia marcadores genericos (uma data, um nome de campo), e
+    # artefatos com declaracao de OUTRO eixo casavam. Cobertura reportada
+    # **100%**; real, **88%**. Repetido no eixo seguinte: **43 falsos
+    # positivos**.
+    #
+    # *Quando o discriminador de uma varredura e mais amplo que a propriedade
+    # que ela mede, a varredura confirma a si mesma* — e falha para o lado do
+    # verde, que e o lado em que ninguem audita.
+    #
+    # E a mesma disciplina de injecao de defeito que o plugin ja exige para
+    # testes, estendida as VARREDURAS de substrato.
+    discriminator_counter_test: string | null   # um item que SABIDAMENTE nao tem a
+                                      #   propriedade e que a varredura precisa RECUSAR
     # v1.111.0 — a competencia do INSTRUMENTO, declarada onde custa menos.
     # Um instrumento que prova a coisa errada e verde e mudo. Varredura sobre
     # codigo-fonte com `source_text` sai como `candidate`, nunca `finding`
@@ -392,9 +490,38 @@ dod_evidence:                     # LEITOR: impl-orchestrator (bloqueia `done`),
     # ele confere que existe uma execucao verde, e uma execucao verde sozinha
     # e compativel com "o defeito nunca existiu", com "a correcao funcionou" e
     # com "o teste nao exercita nada".
+    # v1.124.0 — `executions[]` sai de baixo de `differential` e passa a valer
+    # sob QUALQUER `attestation_kind`.
+    #
+    # Quando uma regra do plugin muda e torna legado um instrumento de fatia
+    # **fechada**, existiam exatamente duas saidas ruins: reescrever o
+    # instrumento — o que **apaga o registro do que de fato foi executado**,
+    # que e o valor de uma task fechada — ou nao fazer nada, deixando o defeito
+    # no lugar. O slot certo existia (`differential_evidence.executions[]`,
+    # append-only, validado com minimo de duas execucoes) e vivia **atras de
+    # uma porta que a situacao proibia abrir**: mudar o `attestation_kind` de
+    # um item fechado *e tocar o item*.
+    #
+    # O que os projetos fazem no lugar: **inventam**. Foram observadas, num
+    # unico conjunto de artefatos, **QUATRO estruturas append-only distintas
+    # para o mesmo proposito**, tres delas declaradas como campos inventados —
+    # cada uma com nome e formato proprios, todas fora do schema, **nenhuma
+    # legivel por ferramenta**.
+    #
+    # *Uma re-execucao e uma re-execucao, independentemente de como o item
+    # fechou originalmente.*
+    executions:                       # v1.124.0+ — valido sob qualquer attestation_kind.
+      - ran_at: string                #   Append-only. Registrar uma re-execucao NAO
+        verdict: red | green          #   reescreve o instrumento nem muda o veredito
+        witness: string               #   original — ela acrescenta uma observacao datada.
+        instrument_as_run: string | null
+        reason: string | null         # POR QUE foi re-executado (regra do plugin mudou,
+                                      #   auditoria, suspeita de janela vazia)
     differential_evidence:            # obrigatorio quando `attestation_kind: differential`
       procedure: string               # o procedimento, restaurado IDENTICO entre execucoes
-      executions:                     # >= 2, APPEND-ONLY, datadas
+      executions:                     # >= 2, APPEND-ONLY, datadas (o caso ESPECIALIZADO:
+                                      #   aqui o gate fecha na DIFERENCA, e o minimo de 2
+                                      #   e regra propria deste `attestation_kind`)
         - ran_at: string              # ISO-8601
           verdict: red | green
           witness: string             # o que foi observado (saida, contagem, erro)
@@ -851,7 +978,7 @@ dod:
 20. **`implementation_record.deferred_work[]` (v1.64.0+) — DEFER como conceito rastreado, sem novo status.** Um item conscientemente adiado durante o wiring/execucao (hook-up/edge-case/integracao/wiring de producao **nao-critico**) e registrado aqui pelo `impl-executor` (passo 5) e/ou `impl-devops` (subtipo `wiring_deferred`, passo 11) — **irmao de `wiring_materialized[]`**. Contrato do DEFER: (a) o `status` da task permanece **inalterado** — NAO existe `status: deferred`; a task pode ficar `done`/`approved` **carregando** `deferred_work[]`, porque o adiamento e um registro explicito, nao um estado (distinto de `blocked`, que PARA a task com `blocked_reason`); (b) so trabalho **`contract_pinned: false`** e elegivel — item que algum contrato modelado (slice-spec/ADR/lente) exigia NAO e DEFER legitimo, a omissao vira o `*_fidelity_gap` correspondente; (c) no fecho da task o `impl-orchestrator` propaga cada `deferred_work[]` legitimo ao `{brain}/roadmap/roadmap.md` (Decisoes Pendentes / Horizonte Curto) com `origin` (task/slice) — ponte impl->roadmap, espelhando o `continue_and_defer` do `evolving-router`. Deixar um item incompleto vs a slice **sem** cobri-lo por `*_fidelity_gap` **nem** declara-lo em `deferred_work[]` = DEFER silencioso, detectado pelo `impl-reviewer` como `deferred_without_registration` (severidade `high`, requer ack — `schemas/quality/impl-review-report-schema.md`).
 21. **Vocabulario de prova (v1.75.0+) — o instrumento viaja com o numero.** Quatro blocos aditivos, todos `null`-ate-executar, cada um com **leitor nomeado** (campo sem leitor nao entra no schema — a mesma regra que impede contrato declarado numa ponta e nao cabeado na outra):
     - **`measured_claims[]`** (leitor: `impl-orchestrator` no fecho, `impl-reviewer`). Todo numero que a task **afirma** carrega `instrument` (o comando literal), `value`, `unit`, `measured_at` e, quando aplicavel, `expires_when`/`derived_from`. Sem o instrumento, o numero viaja com autoridade de fato canonico e o comando que o produziu fica para tras — e numeros **envelhecem dentro do proprio ciclo**, frequentemente por tasks da mesma fatia. O executor **re-executa** o instrumento no fechamento (uma vez por task); copiar numero de run anterior e o defeito. Numero sem unidade declarada e ambiguidade silenciosa: quando uma tabela mistura colunas de unidades diferentes, **isso e o achado**. Finding: `measured_claim_without_instrument`.
-    - **`dod_evidence[]`** (leitor: `impl-orchestrator`, que **bloqueia `done`** sem ela; `impl-reviewer`). Cada item de DoD declara `attestation_kind` e, quando mecanico, o `predicate` — **a condicao decidivel sobre a saida**. Escrever o predicate e o teste: se nao existe predicate que torne o comando decidivel, o comando nao serve como verificacao, e tentar escreve-lo revela isso. Para todo artefato que a task declara entregar, a atestacao minima e `mechanical_existence` (`test -e`) — fechar por julgamento omite nao so o artefato, mas **a medicao que teria encontrado a omissao**. Findings: `dod_attestation_missing`, `dod_item_unverifiable`.
+    - **`dod_evidence[]`** (leitor: `impl-orchestrator`, que **bloqueia `done`** sem ela; `impl-reviewer`). **v1.124.0+ — o `_core/INSTRUMENT_CONTRACT.md` passa a governar o item.** A **proibicao sintatica** de `<cmd> || echo '<literal-do-predicate>'` sai de aviso e vira **recusa no ato da escrita**, com o mesmo peso do `red_proven` — a cura anterior era uma varredura de migracao, **retroativa por desenho**, e o padrao continuava aceito no momento em que era criado. Medido: 7 instrumentos reais, **6 numa unica fatia**, e **6 de 6 ecoando exatamente a palavra que o proprio `predicate` procurava** — nao e um instrumento defeituoso, *e a forma como uma fatia inteira escreveu os seus negativos*, com o bug-log registrando **um**. Junto vem `reproducible`, `range_from` (obrigatorio sob `git diff` sem range), `instrument_as_run`, `exit_code_semantics` (tres estados: achou / nao achou / **erro**), `scope_declared`/`scope_measured`, `scan_surface`, `unit_of_measure`, `excludes_self`, `empty_extraction_guard`, `discriminator_counter_test` e `executions[]` **liberado de `differential`**. Findings: `instrument_without_window` (`high`), `instrument_as_run_divergent` (`medium`), `scope_declared_exceeds_measured` (`high`), `discriminator_counter_test_missing` (`medium`). Cada item de DoD declara `attestation_kind` e, quando mecanico, o `predicate` — **a condicao decidivel sobre a saida**. Escrever o predicate e o teste: se nao existe predicate que torne o comando decidivel, o comando nao serve como verificacao, e tentar escreve-lo revela isso. Para todo artefato que a task declara entregar, a atestacao minima e `mechanical_existence` (`test -e`) — fechar por julgamento omite nao so o artefato, mas **a medicao que teria encontrado a omissao**. Findings: `dod_attestation_missing`, `dod_item_unverifiable`.
     - **`red_proven`** (leitor: `impl-reviewer`). O ciclo TDD tem tres passos e o registro guardava dois: exigia-se que o RED **existisse**, nunca que ele **provasse**. Um teste nunca visto falhar e indistinguivel de um teste que **nao pode** falhar, e o RED vacuo e mais facil de escrever porque nao exige entender o mecanismo. `failure_output` guarda a saida **literal** do teste falhando. `red_modality: pipeline_rejection` cobre a fatia cujo produto **e** a verificacao — ali o RED e o proprio mecanismo reprovando, e vale a regra: **nenhum criterio de aceite e satisfeito pelo mecanismo que a propria fatia constroi**. Finding: `red_never_seen_failing`.
     - **`precommitment`** (leitor: `impl-executor` no sub-passo 5.0; `impl-reviewer`). Escrito **antes** da medicao, nomeia (a) o que o resultado esperado significaria, (b) o que um verde **precoce** significaria — que e resultado **invalido**, nunca sucesso, e que a acao correta e **parar**, jamais ajustar a assercao —, (c) a saida que alguem razoavel vai propor para nao parar, e (d) por que essa saida e o defeito. Escrito depois da medicao, vale como racionalizacao do que ja se decidiu; escrito antes, e o unico mecanismo que se provou eficaz contra o impulso de prosseguir. Obrigatorio quando o instrumento da task **pode nascer verde**.
 22. **`skipped` nunca conta como verde (v1.75.0+).** `validation_evidence` passa a carregar **tres** colunas (`passed`/`failed`/`skipped`) e `skipped_detail`. Um teste que nao rodou nao e um teste que passou — e na maioria dos runners skip e pass compartilham o mesmo exit code, o que permite a um tier inteiro **nunca executar** enquanto o agregado soma verde. Regra: tier declarado obrigatorio com **100% skip** conta como `failed` para efeito de DoD. Finding: `skip_counted_as_pass`.

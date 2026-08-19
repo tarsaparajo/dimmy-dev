@@ -227,3 +227,20 @@ Override e gravado em `qa_run.override_log[]` no relatorio. Nao apaga falha.
 - **Snapshot stale gera warning.** Run prossegue com `generated_against_stale_snapshot: true` registrado para auditoria.
 - **Bidirecionalidade Brain ↔ App.** Bug encontrado pelo QA que revela divergencia spec-codigo dispara propagacao reversa (`/fix` ou `/feature` rota Modelagem) — Brain e codigo permanecem pareados.
 - **Sem MCP de Git.** Operacoes Git decorrentes (commit do bug-log, PR de fix) seguem via `git-ops` agent (CLI nativo, remotos resolvidos em `metadata.yaml#repositories`).
+
+## O CI tambem e instrumento (v1.124.0+)
+
+**`continue-on-error` nao esconde falha** — e escolha legitima para job pesado fora do caminho critico. O defeito e que ele **colapsa dois estados distintos no mesmo relatorio de sucesso**:
+
+- *"rodou e falhou, e nos aceitamos"* — informativo, util;
+- *"rodou, falhou, e ninguem olhou nunca"* — o caso medido, **por meses**.
+
+Medido: um job de acessibilidade com `continue-on-error: true` **desde a criacao**, executado pela primeira vez numa auditoria — `2 failed / 9 passed`, duas violacoes de contraste com impacto `serious`, numa regra de nivel AA. O projeto carregava, em documento de decisao, o rebaixamento da alegacao de AAA para *"AA sistemico verificado em CI como gate bloqueante"*, com a pre-condicao escrita: *"medir primeiro, flipar depois"*. **A medicao mostrou que a alegacao ja rebaixada tambem nao se sustentava.**
+
+> O plugin tem doutrina forte contra o gate **que nao detecta** (`red_proven`, injecao obrigatoria, piso sobre a soma). **Nao tinha nenhuma contra o gate que detecta e cujo resultado ninguem le.**
+
+**Regra.** Todo job `continue-on-error` declara `last_known_result` + a data, e o ciclo de QA reporta — como as duas contagens da v1.98.0 — *"N jobs nao-bloqueantes cujo ultimo resultado conhecido e anterior a X"*, ou, mais forte, *"N jobs nao-bloqueantes que **nunca** tiveram resultado lido"*. Todo projeto tem jobs pesados fora do caminho critico, e **todo `continue-on-error` e, por construcao, uma promessa de que alguem vai ler o log** — promessa que nenhum mecanismo cobrava.
+
+**O irmao mais barato: um script declarado sem specs sai verde.** Medido: um app declarava `test:smoke` no `package.json` e tinha **zero** arquivos de spec; o runner sem specs **nao falha**. `0 specs` nunca e `passou` — e a dimensao de smoke conta relatorios com `scope: smoke`, nao **cobertura por superficie**. E a mesma familia de `sweep_zero_without_crosscheck` que o `_core/VERIFICATION_CONTRACT.md` ja nomeia (*"`found == 0` com `universe_size > 0` nao e 'nada a reportar', e 'eu nao rodei'"*), aplicada a runner de teste em vez de varredura de texto: **o contrato existia e o escopo dele nao alcancava o CI.**
+
+Contrato canonico: `_core/INSTRUMENT_CONTRACT.md` §8.

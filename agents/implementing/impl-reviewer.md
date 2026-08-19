@@ -470,3 +470,16 @@ Detectar e reportar:
 - Abstracoes prematuras para uso unico.
 - Features ou configurabilidade nao solicitadas.
 - Error handling para cenarios impossiveis.
+
+## Contrato de Instrumento (v1.124.0+) — `_core/INSTRUMENT_CONTRACT.md`
+
+Quatro findings novos, todos sobre o **instrumento** e nenhum sobre o produto. *Nos quatro, o produto pode estar perfeito e a afirmacao sobre ele ser vazia.*
+
+| Finding | Sev. | Condicao |
+|---|---|---|
+| `instrument_without_window` | `high` | `instrument` contem `git diff` sem range explicito e sem `range_from`. Durante a task ele varre o alvo; **depois do commit varre o conjunto vazio**, devolvendo o mesmo resultado do sucesso por razao oposta. *Um instrumento cuja resposta depende do relogio precisa declarar o relogio.* |
+| `instrument_as_run_divergent` | `medium` | o resultado registrado veio de um comando diferente do `instrument` gravado, sem `instrument_as_run`. **A divergencia e legitima; o silencio nao** — o campo que qualquer ferramenta automatizada leria e o que NAO foi executado. |
+| `scope_declared_exceeds_measured` | `high` | `scope_declared` afirma um escopo maior que `scope_measured`. **Um detector que declara "o pacote" e mede "1 arquivo" mente sobre a propria cobertura.** Medido: escopo real de 5 arquivos e 47 funcoes contra 1 arquivo e 9 funcoes declarados — *um detector que olha onde o defeito ja esta so pega o defeito que ja foi corrigido*. |
+| `discriminator_counter_test_missing` | `medium` | varredura com `universe_size` declarado e sem `discriminator_counter_test`. **Quando o discriminador e mais amplo que a propriedade medida, a varredura confirma a si mesma** — medido: cobertura reportada 100%, real 88%; repetido, 43 falsos positivos. E a disciplina de injecao de defeito que o plugin ja exige para testes, estendida as varreduras. |
+
+**E o `exit_code` passa a ter tres estados, nunca dois.** `0` achou · `1` nao achou · `>=2` **erro**. Demonstrado em campo: um padrao com look-ahead numa ferramenta que nao o suporta **nunca compilou** — a busca nunca rodou —, e o fallback converteu erro em aprovacao. *E o resultado estava certo por acidente: o defeito nao e o resultado, e o instrumento nao ter tido capacidade de errar.* **Um verde que nao pode virar vermelho nao e evidencia; e um literal.**
