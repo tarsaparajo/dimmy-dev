@@ -407,6 +407,28 @@ manifest_population:
 
 **Excecoes tabeladas (v1.69.0+): sao DUAS as escritas autorizadas no trunk apos o congelamento, ambas pertencentes a este fluxo de merge do `evolving-router`, ambas cirurgicas e human-gated:** (1) o **append ao `iteration_log`** na consolidacao de gates (§8.1 passo 7); (2) a **promocao human-gated do bloco "Apontamento Canonico"** ao `briefing/parts/<part>.md` (§8.1bis, Canonize 360). Nenhuma das duas toca o corpo narrativo do trunk. Qualquer outra escrita continua exigindo reabertura explicita do trunk.
 
+#### Modo `premise_ceased` (v1.123.0+) — a premissa cessou, a decisao nao estava errada
+
+O terceiro modo, e ele existia so como **buraco entre os outros dois**.
+
+Medido em campo: uma decisao de stack escolheu dois fornecedores **para cumprir uma obrigacao legal de uma jurisdicao especifica**. A entidade juridica mudou de pais. **A decisao nao estava errada — a obrigacao que a motivava deixou de existir.** `extend` e falso (a decisao sai); `reopen` e enganoso (implica que a escolha era ruim), e o ADR de revisao fica registrando **uma refutacao que nao houve**.
+
+| modo | quando | severidade | human-gate |
+|---|---|---|---|
+| `extend` | expande sem invalidar | media | uma etapa |
+| `premise_ceased` | a premissa externa caiu; a decisao estava certa | **`high`** | **uma etapa** |
+| `reopen` | **invalida** ADRs existentes | `critical` | duas etapas |
+
+Exige `reason_for_revision: premise_removed` + `superseded_reason: premise_removed` (nunca `premise_refuted`).
+
+**Por que a distincao nao e cosmetica.** As duas se auditam de forma **incompativel**: `premise_refuted` significa *a premissa era falsa quando a assumimos* — a acao correta e **auditar o metodo**, e mais: auditar o que **mais** aquele metodo produziu, porque um metodo que erra uma vez erra em serie. `premise_removed` significa *era verdadeira e deixou de valer* — a acao correta e **registrar o que mudou no mundo**, e nada mais.
+
+**E o efeito de segunda ordem e o pior:** se toda revisao soa como erro, **revisar passa a ter custo politico**, e o operador adia. A decisao obsoleta fica congelada por nao haver como dizer *"ela envelheceu"* sem dizer *"ela estava errada"*.
+
+**O fluxo de reabertura passa a LER `residual_risks[]` do ADR que esta revisando** (v1.121.0+), em vez de deixa-lo so para o detector. O plugin **tinha** o vocabulario — `verification_state: refuted` descreve exatamente *"uma decisao congelada esta de pe sobre uma premissa medida como falsa"* — em **duas pecas que nao se falavam**.
+
+Contrato canonico: `_core/REOPENING_VOCABULARY_PROTOCOL.md` §5.
+
 **(v1.54.0+) O mesmo fluxo cobre alteracao de decisao de Stack Gate no trunk.** Quando uma decisao ja congelada em `gates/stack/` precisa mudar fora de uma branch (re-execucao de onda pos-gate, descoberta na Fase 2, restricao nova de plataforma), o caminho canonico e: **human-gate enfatico em duas etapas** + `adr-NNN-revision-*.md` gravado **por APPEND** no gate do trunk, referenciando o ADR original (`replaces_trunk_adr` + `reason_for_revision`) — a imutabilidade e preservada **por append, nunca por edicao do ADR original** — + cascata de re-modelagem das lentes consumidoras (resolver via `reverse_index` do ADR revisado). A alternativa legitima e reverter a modelagem para a tecnologia congelada. **Divergencia silenciosa** — modelagem que declara tecnologia diferente do ADR sem passar por este fluxo — e detectada pelo `wave-reviewer` (`stack_adr_consistency_check`, §5.14, `critical`), e a implementacao que a materializa e detectada pelo `impl-reviewer` (`stack_fidelity_gap`, §3.15). O plugin nunca resolve isso localmente: a stack e decisao do operador (P1).
 
 Quando a branch esta pronta para fechar o ciclo:
@@ -496,6 +518,8 @@ Executa **uma vez por entrada** de `branch-manifest.md#impact.transversal_reruns
 3. **Em aprovação — escrita cirúrgica no trunk.**
    - **Gravar o bloco no trunk:** atualizar-ou-criar o bloco "Apontamento Canônico para `core/{tema}/`" em `briefing/parts/<part>.md`, reusando o **formato canônico do bloco** de `_core/CORE_FOLDER_PROTOCOL.md#apontamento-canonico-do-briefing-para-o-core` (cabeçalho fixo + tabela de lentes afetadas + política de divergência verbatim + árvore de estrutura). Duas rotas de escrita são **igualmente aceitáveis**: (a) **delegar ao fluxo `briefing-ingest --from-core` em modo trunk** (a rota preferida quando a tabela viva e a árvore precisam ser regeneradas), ou (b) **Edit cirúrgico** delimitado ao bloco. **O preview é obrigatório nas duas rotas** — o operador vê o texto exato que será gravado antes de qualquer escrita em disco.
    - **Trocar os anchors nos headers de `core/`:** nos `pointed_from_anchors[]` dos artefatos `core/{cap}/` afetados, substituir os anchors de branch (prefixo `briefing/branches/{NNN}-{slug}/`) pelos anchors de trunk correspondentes (`briefing/parts/<part>.md#...`). A track é **derivada do path** — não há campo de track a escrever. Se o artefato já carregava um anchor de trunk para a mesma seção, a troca é uma de-duplicação, não um append.
+   - **(v1.123.0+) Emitir `sibling_of` entre a secao promovida e a copia preservada no apendice.** Ao promover, o padrao preserva as secoes do trunk num apendice (`carried_from_trunk`) — o que e **bom e deliberado**: preserva historia. Mas cria **duas copias do mesmo conteudo com slugs diferentes dentro do mesmo arquivo**, e uma revisao futura que declare `supersedes` so contra a versao da branch **deixa a do trunk parecendo autoritativa** — e a do trunk e a que os consumidores mais antigos citam. Medido: tres secoes de uma lente existindo em duas copias cada. *O defeito nao e a duplicacao; e que **nada declara que as duas copias sao a mesma coisa**, entao qualquer operacao sobre uma precisa descobrir a outra por leitura.* O EdgeType `sibling_of` ja existe e ja e usado para conjuntos coesos.
+
    - **Marcar o manifesto:** `impact.transversal_reruns[].canonization_promotion: promoted`. O `canonical_anchors[]` **não é reescrito** — permanece como registro histórico do que a branch gravou; o apontamento vivo é o `pointed_from_anchors[]` do `core/`.
    - **Registrar no `iteration_log` do trunk** (`briefing/briefing.md`): `action: canonization_promotion`, `branch_ref`, `core_topic`, `part` alvo e os anchors promovidos.
 

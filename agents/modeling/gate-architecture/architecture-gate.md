@@ -223,6 +223,14 @@ Branch adiciona decisao em **slot novo** que nao existia no ADR do trunk (ex.: s
 3. Atualizar manifesto `gates_affected[].adr_refs[]` e `gates_affected[].mode_doc_ref`.
 4. Human-gate normal (uma etapa).
 
+### Modo `premise_ceased` (v1.123.0+)
+
+A premissa externa que motivava a decisao **caiu**, e a decisao **nao estava errada**. `extend` e falso (a decisao sai); `reopen` e enganoso (implica erro de julgamento). Severidade `high`, human-gate de **uma** etapa, `reason_for_revision: premise_removed`, `superseded_reason: premise_removed`.
+
+> *As duas se auditam de forma incompativel: `premise_refuted` manda auditar o METODO — e o que mais aquele metodo produziu, porque um metodo que erra uma vez erra em serie; `premise_removed` manda registrar o que mudou no MUNDO, e nada mais.* Sem os dois nomes, o gate que decidiu certo fica registrado indistinguivelmente do que decidiu errado — e se toda revisao soa como erro, **revisar passa a ter custo politico e o operador adia**.
+
+**Antes de abrir o modo, LER `residual_risks[]` do ADR que esta sendo revisado** (v1.121.0+): a premissa que caiu costuma estar declarada ali, com `verification_state`. O plugin tinha o vocabulario em duas pecas que nao se falavam — `residual_risks[]` vivia no ADR e era lido so por um detector, nunca pelo fluxo de reabertura.
+
 ### Modo reopen (excepcional)
 
 Branch invalida ADR existente do trunk. Severidade `critical`. Human-gate em DUAS etapas (regulado pelas regras do `evolving-router` secao "Regras de Reopen").

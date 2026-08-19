@@ -76,12 +76,47 @@ silence_canonization_alert: bool | null        # default false; true silencia av
 foresight_measures:              # so quando o artefato carrega medidas de foresight
   - measure: string              # a medida, como o corpo a enuncia
     priority: P0 | P1 | P2
-    state: open | modeled | propagated
-                                 # open:       ninguem absorveu ainda
-                                 # modeled:    uma lente a modelou (com a ancora)
-                                 # propagated: virou criterio/DoD/contrato numa spec
+    state: open | modeled | propagated | materialized | extinct
+                                 # open:         ninguem absorveu ainda
+                                 # modeled:      uma lente a MODELOU (com a ancora)
+                                 # propagated:   virou criterio/DoD/contrato numa spec
+                                 # materialized: v1.123.0+ — alguem CONSTRUIU a resolucao
+                                 # extinct:      v1.123.0+ — a pergunta deixou de existir
     absorbed_by: string | null   # a ancora que SUSTENTA `modeled`/`propagated`
                                  #   Estado sem ancora e afirmacao sem lastro: proibido.
+    # v1.123.0+ — DECIDIDO nao e CONSTRUIDO, e o vocabulario era um so.
+    #
+    # O plugin modela fases: uma lente DECIDE, uma fatia CONSTROI. Isso e
+    # correto e e a espinha do metodo. Mas ate aqui um item ficava `modeled` e
+    # nada distinguia *"a lente decidiu como resolver"* de *"alguem construiu a
+    # resolucao"*.
+    #
+    # Medido: um P0 de infraestrutura declarado "fechado como decisao de
+    # modelagem" — honesto no genero da lente, que decide e nao constroi. NADA
+    # downstream construiu, e o estado corrente era: decisao tomada,
+    # materializacao ZERO, **nenhum gate acusando**. Um leitor razoavel conclui
+    # que o assunto esta resolvido.
+    closed_as_decision: string | null  # a ancora do artefato que DECIDIU
+    materialized_by: string | null     # a ancora do artefato que CONSTRUIU
+    # v1.123.0+ — o TERCEIRO desfecho, que era o unico normal sem nome.
+    #
+    # Uma mudanca de premissa esvazia pendencias sem que ninguem as responda.
+    # Medido: 6 pendencias abertas + 1 deferral esvaziados por uma mudanca de
+    # premissa externa; os itens de checklist NUNCA foram executados. O
+    # vocabulario disponivel era `[RESOLVIDO]` e nada mais — um espaco de DOIS
+    # estados. Marcar como resolvido AFIRMA que alguem decidiu; deixar aberto
+    # afirma que ha trabalho. **As duas sao falsas, e a primeira engana para
+    # cima**: um gate de go-live que conte "resolvidos" contaria 7 a mais.
+    #
+    # A extincao por mudanca de premissa e um DESFECHO NORMAL de pendencia, nao
+    # uma excecao — e era o unico desfecho normal que o plugin nao sabia nomear.
+    extinct_at: string | null          # ISO-8601 (obrigatorio quando `extinct`)
+    extinct_reason: string | null      # POR QUE a pergunta deixou de existir
+                                       #   O checklist original fica PRESERVADO no corpo,
+                                       #   comentado: ele frequentemente documenta um
+                                       #   achado real, e a premissa pode voltar.
+                                       #   Os contadores `launch_*` NAO somam `extinct`
+                                       #   aos resolvidos.
 # LEITOR: `/status`, `gap-radar` (P0 `open` entra no `outstanding_obligations`),
 #   `briefing-ingest` (ao canonizar, so as `open` viram trabalho novo),
 #   `hooks/brain_rebuild.py` (a combinacao proibida abaixo).

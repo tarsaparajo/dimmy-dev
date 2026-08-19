@@ -102,6 +102,21 @@ findings_returned:
                                 #   tributario). Somar as duas pilhas num gate de producao ensina
                                 #   o operador a usar override por habito — e o habito desativa o
                                 #   gate para os achados que a pipeline realmente deveria fechar.
+    # v1.123.0+ — COMO o achado fechou. O estado (`finding_state`) diz QUE
+    # fechou; nada dizia COMO, e a diferenca muda o valor da informacao.
+    #
+    # Medido: dois achados registrados como fechados e IDENTICOS no registro.
+    # O primeiro fechou porque **o codigo mudou** (a marca passou a carregar o
+    # nome da condicao). O segundo fechou porque **o detector mudou** (a
+    # varredura passou a olhar cinco arquivos em vez de um) — e isso significa
+    # que *o verde anterior nao valia nada*, e que todo achado que aquele
+    # detector declarou ausente naquele periodo precisa ser reconferido.
+    #
+    # `prior_verdicts_invalidated` e DERIVADO (`detector_changed` ou
+    # `scope_changed`), nao digitado; `reconfirm_since` marca desde quando.
+    closure_kind: subject_changed | detector_changed | scope_changed | superseded | premise_ceased | null
+    prior_verdicts_invalidated: boolean | null
+    reconfirm_since: string | null
 
 # --- Autoria do veredito e historico de passadas (v1.76.0+) ----------------
 #
@@ -128,6 +143,32 @@ pass_history:                       # o veredito corrente vive no frontmatter; o
     written_by: string
     critical_count: integer
     remediation_between_passes: boolean   # houve escrita corretiva entre esta passada e a anterior
+    # v1.123.0+ — a passada de RE-EMISSAO.
+    #
+    # O plugin tinha quatro atos que ESCREVEM veredito e nenhum que o
+    # REESCREVA. `verdict`, `blocks_plan`, `blocks_merge` e `finding_state` sao
+    # escritos uma vez, por quem emite, no momento em que emite; a remediacao
+    # acontece no ciclo SEGUINTE — por desenho, porque e isso que a devolucao
+    # de achado significa —, e o artefato que os gates leem fica congelado no
+    # momento da emissao.
+    #
+    # O efeito e monotonico: quanto mais o projeto avanca, mais vereditos
+    # obsoletos ficam de pe. Medido: um `verdict: BLOCKED` sobreviveu as seis
+    # tasks da fatia, ao QA, ao merge da branch, e produziu **o unico finding
+    # `critical` que bloqueava o go-live do projeto inteiro** — dezesseis dias
+    # depois de a remediacao ter acontecido, com os cinco achados conferidos um
+    # a um contra o disco e todos fechados.
+    #
+    # E o custo de segunda ordem e o que mata o gate: *um gate que mede divida
+    # inexistente ensina o operador a usar override por HABITO, e o habito
+    # desativa o gate inclusive para os casos em que ele estaria certo.*
+    reemission: boolean | null            # esta passada RE-EMITE um veredito anterior
+    reemission_evidence:                  # OBRIGATORIO quando `reemission: true` —
+                                          #   evidencia POR ACHADO, nunca uma afirmacao
+                                          #   global de que "foi remediado"
+      - finding_ref: string
+        closed_by: string                 # commit, task, ADR ou secao que fechou
+        verified_against: string          # o que foi CONFERIDO (o disco, o teste, a rota)
 ---
 ```
 

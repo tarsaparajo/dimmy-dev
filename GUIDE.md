@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.122.0
+**Versao do plugin:** v1.123.0
 
 ## Visao Geral
 

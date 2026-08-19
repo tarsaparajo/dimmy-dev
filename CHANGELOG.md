@@ -4,6 +4,38 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.123.0] - 2026-08-18
+
+**O Vocabulario de Reabertura.** O ciclo do plugin e bom em levar um artefato do nada ate `done`; ele nao tinha como dizer *"isto era verdade e deixou de ser"*.
+
+> **`status`, `verdict`, `blocks_plan`, `blocks_merge`, `seals_obligation`, `closes_findings[]`, `resolved_at`** — um vocabulario rico para o fechamento, e **nenhum ato inverso**. O efeito e monotonico: quanto mais o projeto avanca, mais vereditos obsoletos ficam de pe, e mais gates bloqueiam por divida que ja nao existe.
+
+### Added — doutrina
+
+- **`_core/REOPENING_VOCABULARY_PROTOCOL.md`**, em seis pecas: o verbo de re-emissao, `closure_kind`, decidido x materializado, o estado `extinct`, `reason_for_revision` como enum com consequencia de auditoria, e `supersedes` emitido.
+
+### Added — o ato inverso
+
+- **`/spec-review --reemit` e `/wave-review --reemit`**, com **evidencia POR ACHADO** (`reemission_evidence[]`: `finding_ref` + `closed_by` + `verified_against`), append ao `pass_history[]` e autoria distinta de quem remediou. Medido: um `verdict: BLOCKED` sobreviveu **as seis tasks da fatia, ao QA e ao merge da branch**, e produziu **o unico `critical` que bloqueava o go-live do projeto inteiro** — dezesseis dias depois da remediacao, com os cinco achados conferidos um a um contra o disco e todos fechados. *Um gate que mede divida inexistente ensina o operador a usar override por habito, e o habito desativa o gate inclusive para os casos em que ele estaria certo.*
+- **Passo 8-bis no `/implement`:** quando a ultima task gateada por um achado fecha, o orquestrador **nomeia a pendencia**. O plugin ja tinha o diagnostico escrito — **em prosa livre, dentro do proprio artefato afetado** —, e *um diagnostico correto que vive onde nenhum mecanismo o le e indistinguivel de um diagnostico que ninguem fez.*
+- **`closure_kind`** (`subject_changed | detector_changed | scope_changed | superseded | premise_ceased`) + `prior_verdicts_invalidated` (derivado) + `reconfirm_since`. **`detector_changed` e o que carrega consequencia:** medido, dois achados fechados e **identicos no registro** — um porque o codigo mudou, outro porque a varredura passou a olhar cinco arquivos em vez de um, *e o segundo significa que o verde anterior nao valia nada*.
+
+### Added — os estados que faltavam
+
+- **`closed_as_decision` x `materialized_by`** + contador derivado `decided_not_materialized_count`. O plugin modela fases — a lente **decide**, a fatia **constroi** — e o vocabulario de fechamento era **um so**. Medido: um P0 declarado *"fechado como decisao de modelagem"* (honesto no genero da lente) com **materializacao zero e nenhum gate acusando**; um leitor razoavel conclui que o assunto esta resolvido.
+- **`state: extinct`** + `extinct_at` + `extinct_reason`, e os contadores `launch_*` **nao somam extintos aos resolvidos**. Medido: 6 pendencias + 1 deferral esvaziados por mudanca de premissa, com os checklists **nunca executados**, e o vocabulario disponivel sendo `[RESOLVIDO]` e nada mais. *Marcar como resolvido afirma que alguem decidiu; deixar aberto afirma que ha trabalho — **as duas sao falsas, e a primeira engana para cima***. **A extincao por mudanca de premissa e um desfecho NORMAL de pendencia** — era o unico desfecho normal que o plugin nao sabia nomear.
+- **Modo de gate `premise_ceased`** (`high`, human-gate de uma etapa) + **`reason_for_revision` como enum fechado**, cada valor com a consequencia de auditoria declarada. Medido: uma decisao de stack escolheu dois fornecedores para cumprir obrigacao legal de uma jurisdicao, e a entidade mudou de pais — **a decisao nao estava errada**; `extend` e falso, `reopen` e enganoso, e o ADR registrava uma refutacao que nao houve. *As duas se auditam de forma incompativel: `premise_refuted` manda auditar o METODO — e o que mais aquele metodo produziu, porque um metodo que erra uma vez erra em serie; `premise_removed` manda registrar o que mudou no MUNDO.* **E se toda revisao soa como erro, revisar passa a ter custo politico e o operador adia.**
+
+### Fixed — o grafo sabia representar o tempo e a pipeline so escrevia o espaco
+
+- **`supersedes` passa a ser EMITIDO**, por SECAO, a partir de `revises` + `supersedes[]`. Ele e `invalidates` estavam no catalogo de EdgeTypes do motor e **nenhuma skill, nenhum agente e nenhum schema os produzia** — so `manual_edges[]` a mao. Medido: um projeto com **314 artefatos carregando banner de drift em prosa e ZERO arestas `supersedes`**; depois de escrever 16 a mao, o grafo passou a responder *"esta secao ainda e autoritativa?"* — **uma pergunta que nenhuma quantidade de prosa responde**.
+- **`kind: modeling_lens_revision`** — o terceiro caminho entre *re-rodar a lente* e *nao fazer nada*. Re-rodar e destrutivo por construcao: medido, duas lentes com **90** e **176** arestas entrantes enderecadas a secao, e re-rodar moveria **266 enderecos** num grafo em `broken: 0`. A forma ja existia sob outro nome — a Fase 2 e arquivo irmao com o mesmo slug base, e o protocolo de ancoras ja trata o delta aditivo como **benigno**.
+- **`sibling_of` na promocao branch -> trunk.** *O defeito nao e a duplicacao (deliberada e correta): e que nada declara que as duas copias sao a mesma coisa* — e uma revisao que declare `supersedes` so contra a versao da branch deixa a do trunk parecendo autoritativa, que e justamente a que os consumidores mais antigos citam.
+
+### Self-test
+
+Grupo `bh`, com duas contraprovas: bloco `supersedes[]` **sem `revises`** nao produz aresta, e entrada **sem `section`** e ignorada — revisao que substitui o arquivo inteiro e re-execucao disfarcada.
+
 ## [1.122.0] - 2026-08-18
 
 **A Afirmacao Que Envelhece Sozinha.** Uma proposicao sobre o mundo fica falsa sem que ninguem a toque — e um contador que ninguem deriva diverge por desenho.

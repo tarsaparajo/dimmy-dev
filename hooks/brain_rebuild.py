@@ -1093,6 +1093,14 @@ def _list_of_maps(fm_text, key):
              # `silenced_with_open_p0` era INALCANCAVEL. Aqui entram as
              # sub-chaves para que o bloco, agora escrito, exista para o motor.
              "measure", "priority", "state", "absorbed_by",
+             # v1.123.0 — DECIDIDO nao e CONSTRUIDO, e EXTINTO nao e
+             # RESOLVIDO. Sem estas tres chaves, "decidido e nao
+             # materializado" e um estado real e invisivel, e o extinto
+             # e contado junto do resolvido, inflando o gate para cima.
+             "closed_as_decision", "materialized_by", "extinct_at",
+             "extinct_reason",
+             # v1.123.0 — o bloco `supersedes[]` do artefato de revisao.
+             "section", "revises",
              "absence_checked_against", "corpus", "terms", "result",
              # v1.120.0 — a FONTE QUE NAO E ARQUIVO. O schema tem
              # `kind: operator-directive` (a fala do operador, uma decisao de
@@ -1994,6 +2002,42 @@ def _closest_edge_type(etype):
     cand = difflib.get_close_matches(str(etype or "").strip().lower(),
                                      sorted(EDGE_TYPES), n=1, cutoff=0.6)
     return cand[0] if cand else None
+
+
+def edges_from_supersedes(rel_path, fm, fm_text):
+    """v1.123.0 — `supersedes[]` de um artefato de REVISAO -> aresta `supersedes`.
+
+    **O motor de grafo era mais capaz que as capacidades que o alimentam.**
+    `supersedes` e `invalidates` estao no catalogo de EdgeTypes desde sempre e
+    **nenhuma skill, nenhum agente e nenhum schema os emitia** — foram
+    encontrados exclusivamente via `manual_edges[]` escritos a mao. Existem
+    tipos de aresta modelando relacoes TEMPORAIS entre versoes de conhecimento
+    (`supersedes`, `invalidates`, `derived_from`) e o pipeline inteiro so
+    produzia relacoes de DEPENDENCIA (`depends_on`, `*_ref`, `covers`): **o
+    grafo sabe representar o tempo; a pipeline so escrevia o espaco.**
+
+    A consequencia e medivel. Num projeto: **314 artefatos com banner de drift
+    em prosa e ZERO arestas `supersedes`**. Depois de escrever 16 a mao, o grafo
+    passou a responder *"esta secao ainda e autoritativa?"* — uma pergunta que
+    nenhuma quantidade de prosa responde.
+
+    O alvo vem de `revises` (o artefato revisado) + a `section` de cada entrada:
+    a substituicao e **por SECAO, nunca pelo arquivo inteiro**. Um artefato de
+    revisao que substituisse o arquivo todo seria uma re-execucao disfarcada, e
+    a re-execucao e exatamente o que este genero existe para evitar.
+    """
+    out = []
+    revisado = fm.get("revises") or _top_scalar(fm_text, "revises")
+    if not revisado:
+        return out
+    for item in _list_of_maps(fm_text, "supersedes") or []:
+        sec = item.get("section") or item.get("target_section")
+        if not sec:
+            continue
+        sec = sec if str(sec).startswith("#") else "#" + str(sec)
+        out.append(_mk_edge(rel_path, str(revisado) + sec, "supersedes", None,
+                            sec, "frontmatter", rel_path))
+    return out
 
 
 def edges_from_manual(rel_path, fm, warnings=None):
@@ -3916,8 +3960,60 @@ def build_core_index(repo_root):
             # QUANTO importa, e nao dizia o que ACONTECEU com ela: aberta,
             # modelada e propagada eram indistinguiveis no registro.
             "open_p0_count": _count_open_p0(fm_text),
+            # v1.123.0 — "decidido e nao materializado" e um estado REAL e ate
+            # aqui invisivel: o vocabulario de fechamento era um so.
+            "decided_not_materialized_count":
+                _count_decided_not_materialized(fm_text),
         })
     return sorted(out, key=lambda e: e["path"])
+
+
+def _count_decided_not_materialized(fm_text):
+    """Medidas DECIDIDAS e nao CONSTRUIDAS (v1.123.0).
+
+    O plugin modela fases — uma lente **decide**, uma fatia **constroi** —, e o
+    vocabulario de fechamento era **um so**: um item ficava `modeled` e nada
+    distinguia *"a lente decidiu como resolver"* de *"alguem construiu a
+    resolucao"*.
+
+    Medido em campo: um P0 de infraestrutura declarado "fechado como decisao de
+    modelagem". Honesto no genero da lente — ela decide, nao constroi. **Nada
+    downstream construiu**, e o estado corrente era: decisao tomada,
+    materializacao zero, **nenhum gate acusando**. Um leitor razoavel conclui
+    que o assunto esta resolvido.
+
+    A contagem e conservadora: so conta o item que **declara** `closed_as_decision`
+    e **nao declara** `materialized_by`. Item que nao declara nenhum dos dois e
+    substrato legado, nao afirmacao de decisao — presumir o contrario
+    transformaria todo artefato anterior em achado no dia do upgrade.
+    """
+    linhas = _block_lines(fm_text or "", "foresight_measures")
+    if not linhas:
+        return 0
+    total = 0
+    decidido, materializado, estado = None, None, None
+
+    def _fecha():
+        return bool(decidido) and not materializado and estado in (
+            "modeled", "propagated")
+
+    for ln in linhas:
+        if ln.lstrip().startswith("- "):
+            if _fecha():
+                total += 1
+            decidido, materializado, estado = None, None, None
+        t = ln.strip().lstrip("- ")
+        if t.startswith("closed_as_decision:"):
+            v = t.split(":", 1)[1].strip().strip('"\'')
+            decidido = None if v in ("null", "~", "") else v
+        elif t.startswith("materialized_by:"):
+            v = t.split(":", 1)[1].strip().strip('"\'')
+            materializado = None if v in ("null", "~", "") else v
+        elif t.startswith("state:"):
+            estado = t.split(":", 1)[1].strip().strip('"\'')
+    if _fecha():
+        total += 1
+    return total
 
 
 def _count_open_p0(fm_text):
@@ -6769,6 +6865,12 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
         candidates += edges_from_architecture_adr_ref(rel, fm)
         candidates += edges_from_closes_findings(rel, fm)
         candidates += edges_from_supersedes_run(rel, fm)
+        # v1.123.0 — o artefato de REVISAO declara `supersedes[]` por SECAO.
+        # O EdgeType estava no catalogo do motor e nenhuma capacidade o
+        # emitia: medido, 314 artefatos com banner de drift em prosa e ZERO
+        # arestas `supersedes`. **O grafo sabe representar o tempo; a
+        # pipeline so escrevia o espaco.**
+        candidates += edges_from_supersedes(rel, fm, fm.get("_raw") or "")
         candidates += edges_from_revision_adr(rel, fm)
         candidates += edges_from_consults_canonical(rel, fm, plugin_root)
         candidates += edges_from_findings_returned(rel, fm)
@@ -10937,6 +11039,84 @@ def _self_test_delivery_key(branch_scenario):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _self_test_supersedes_emission(scenario):
+    """Grupo (bh) — v1.123.0: `supersedes` deixa de ser escrito a mao.
+
+    **O motor de grafo era mais capaz que as capacidades que o alimentam.**
+    `supersedes` e `invalidates` estao no catalogo de EdgeTypes desde sempre e
+    **nenhuma skill, nenhum agente e nenhum schema os emitia** — foram
+    encontrados exclusivamente via `manual_edges[]` escritos a mao. Medido: um
+    projeto com **314 artefatos carregando banner de drift em prosa e ZERO
+    arestas `supersedes`**. Prosa nao responde a query.
+
+    Contraprovas, duas: um artefato SEM `revises` nao produz aresta (o bloco
+    `supersedes[]` sozinho nao tem alvo), e a substituicao e **por SECAO** —
+    entrada sem `section` e ignorada, porque revisao que substitui o arquivo
+    inteiro e re-execucao disfarcada, e a re-execucao e exatamente o que este
+    genero existe para evitar.
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-sup-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        if not brain_root:
+            return False, "brain root nao encontrado no sub-cenario (bh)"
+        wave = os.path.join(brain_root, "modeling", "wave-0")
+        os.makedirs(wave, exist_ok=True)
+
+        _write(os.path.join(wave, "lens-alvo.md"),
+               "---\nid: lens-alvo\n---\n\n# Alvo\n\n"
+               "## Regime Antigo\n\ncorpo.\n\n## Outra Secao\n\ncorpo.\n")
+        _write(os.path.join(wave, "lens-alvo.revision-001.md"),
+               "---\nid: lens-alvo-revision-001\n"
+               "kind: modeling_lens_revision\n"
+               "revises: modeling/wave-0/lens-alvo.md\n"
+               "reason_for_revision: premise_removed\n"
+               "supersedes:\n"
+               "  - section: regime-antigo\n"
+               "    rationale: a jurisdicao mudou; a premissa caiu\n"
+               "  - rationale: entrada SEM secao — nao deve virar aresta\n"
+               "---\n\n# Revisao 001\n\ncorpo.\n")
+        # contraprova: bloco `supersedes[]` SEM `revises` -> sem alvo, sem aresta
+        _write(os.path.join(wave, "lens-sem-revises.md"),
+               "---\nid: lens-sem-revises\n"
+               "supersedes:\n"
+               "  - section: regime-antigo\n"
+               "    rationale: sem alvo declarado\n"
+               "---\n\n# Sem revises\n\ncorpo.\n")
+
+        _touch_all(brain_root)
+        rebuild(brain_root, apply=True, self_check=False)
+        con = sqlite3.connect(os.path.join(brain_root, "_graph", "brain.db"))
+        try:
+            sup = con.execute(
+                "SELECT from_path, to_path, target_section FROM edges "
+                "WHERE type='supersedes'").fetchall()
+        finally:
+            con.close()
+        do_alvo = [r for r in sup
+                   if r[0] == "modeling/wave-0/lens-alvo.revision-001.md"]
+        if len(do_alvo) != 1:
+            return False, ("(bh) o artefato de revisao deveria produzir "
+                           "EXATAMENTE 1 aresta `supersedes` (a entrada com "
+                           "`section`); vieram %d — o EdgeType existe no "
+                           "catalogo do motor e nenhuma capacidade o emitia"
+                           % len(do_alvo))
+        if do_alvo[0][2] != "#regime-antigo":
+            return False, ("(bh) a aresta nao aponta a SECAO revisada (veio "
+                           "%r) — substituir o arquivo inteiro e re-execucao "
+                           "disfarcada" % (do_alvo[0][2],))
+        if any(r[0] == "modeling/wave-0/lens-sem-revises.md" for r in sup):
+            return False, ("(bh) CONTRAPROVA falhou: bloco `supersedes[]` SEM "
+                           "`revises` produziu aresta — nao ha alvo declarado")
+        return True, ""
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _self_test_synthesis_count(scenario):
     """Grupo (bg) — v1.122.0: o numero em prosa vs a tabela que o alimenta.
 
@@ -12041,6 +12221,12 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA " + msg_dk + "\n")
             return 1
 
+        # (bh) v1.123.0 — `supersedes` emitido, nao escrito a mao
+        ok_sup, msg_sup = _self_test_supersedes_emission(scenario)
+        if not ok_sup:
+            sys.stderr.write("[self-test] FALHA " + msg_sup + "\n")
+            return 1
+
         # (bg) v1.122.0 — contador em prosa vs tabela derivada
         ok_sc, msg_sc = _self_test_synthesis_count(scenario)
         if not ok_sc:
@@ -12432,6 +12618,9 @@ def _self_test():
             "(bg) o numero em PROSA e confrontado com a tabela que o marca como "
             "derivada, e nem a prosa correta nem o numero sem marca sao "
             "acusados; "
+            "(bh) o artefato de revisao EMITE `supersedes` por secao — o "
+            "EdgeType estava no catalogo e nenhuma capacidade o produzia; sem "
+            "`revises` e sem `section` nao ha aresta; "
             "(ac) mapa inline `- {k: v}` vira entrada de verdade (virgula "
             "dentro de aspas preservada, misturavel com item em bloco); "
             "(ad) deliveries em `tasks/{d}/` de branch contam distinto e "

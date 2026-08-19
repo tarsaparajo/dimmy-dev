@@ -25,7 +25,42 @@ Branch sem `_mode.md` quando toca gate = bug operacional. `evolving-router` mate
 id: string                            # "gate-{architecture|stack|dag-wave-N}-mode-{branch-slug}"
 gate: architecture | stack | dag      # gate ao qual este modo se refere
 wave: integer | null                  # obrigatorio quando gate=dag (numero da onda 0..8 ou "phase-2")
-mode: extend | reopen                 # modo de operacao da branch sobre o gate canonico
+mode: extend | reopen | premise_ceased  # modo de operacao da branch sobre o gate canonico
+                                      # v1.123.0+ — `premise_ceased` e o TERCEIRO modo, e ele
+                                      # existia so como buraco entre os outros dois.
+                                      #
+                                      # Medido: uma decisao de stack escolheu dois fornecedores
+                                      # PARA CUMPRIR UMA OBRIGACAO LEGAL de uma jurisdicao
+                                      # especifica; a entidade juridica mudou de pais. A decisao
+                                      # NAO estava errada — a obrigacao que a motivava deixou de
+                                      # existir. `extend` e falso (a decisao SAI); `reopen` e
+                                      # enganoso (implica que a escolha era ruim, e ela nao era),
+                                      # e o ADR de revisao fica registrando uma refutacao que
+                                      # nao houve.
+                                      #
+                                      # Severidade `high`, nao `critical`: e evento serio e NAO
+                                      # e erro de julgamento. Exige `reason_for_revision:
+                                      # premise_removed` e human-gate de UMA etapa (o `reopen`
+                                      # continua exigindo duas).
+                                      #
+                                      # O efeito de segunda ordem e o que justifica o modo: se
+                                      # TODA revisao soa como erro, revisar passa a ter custo
+                                      # politico e o operador ADIA — a decisao obsoleta fica
+                                      # congelada por nao haver como dizer "ela envelheceu" sem
+                                      # dizer "ela estava errada".
+reason_for_revision: premise_removed | premise_refuted | option_superseded | constraint_added | null
+                                      # v1.123.0+ — enum FECHADO, com a consequencia de
+                                      # AUDITORIA declarada em cada valor:
+                                      #   premise_removed   -> registrar o evento; NAO reabrir o metodo
+                                      #   premise_refuted   -> AUDITAR o metodo e o que MAIS ele produziu
+                                      #   option_superseded -> comparar contra as opcoes originais
+                                      #   constraint_added  -> registrar a restricao e sua fonte
+                                      # Ate a v1.122.0 o campo era texto livre e os exemplos no
+                                      # corpo das instrucoes eram TODOS descobertas sobre o
+                                      # proprio sistema — nao havia nomenclatura para o caso em
+                                      # que a decisao estava CERTA e o mundo mudou. Sem os dois
+                                      # nomes, o gate que decidiu certo fica registrado
+                                      # indistinguivelmente do que decidiu errado.
 branch_ref: string                    # "branch-{branch-slug}"
 created_at: string                    # ISO-8601
 created_by: string                    # agente criador (architecture-gate | stack-gate | decision-axes-gate | evolving-router)

@@ -190,6 +190,32 @@ A regra exata vive em `schemas/_graph/edge-schema.md` Secao "Regras de Status". 
   2. Recriar o destino apontado (caso de exclusao indevida).
   3. Remover a ancora (caso de referencia obsoleta).
 
+### 4.1-bis Revisao de lente por arquivo IRMAO — `modeling_lens_revision` (v1.123.0+)
+
+**A generalizacao da topologia da Fase 2 para o caso em que a PREMISSA cai.**
+
+Quando uma premissa externa cai — mudanca regulatoria, de fornecedor, de entidade, de mercado —, o raciocinio de uma lente inteira pode ficar obsoleto **sem que uma linha do projeto tenha mudado**. O plugin oferecia `/model` para re-rodar a lente, **e mais nada** — e nao existia caminho entre *"re-rodar"* e *"nao fazer nada"*.
+
+**Re-rodar e destrutivo por construcao.** Uma lente madura acumula ancoras entrantes enderecadas a secao: outras lentes, specs, tasks e ADRs apontando para `#secao-especifica`. Re-rodar renomeia e reordena secoes, e a §4 deste protocolo e explicita — `valid -> broken` quando *"secao renomeada ou removida"*. Medido: duas lentes com **90** e **176** arestas entrantes enderecadas a secao; re-rodar moveria **266 enderecos** num grafo em `broken: 0`.
+
+**A alternativa que os projetos adotam e declarar o drift em prosa** — um bloco dizendo *"este vocabulario envelheceu"*. E mais honesto que maquiar e **menos util que resolver**: o raciocinio continua sendo o do regime antigo, e o grafo nao sabe de nada, porque **prosa nao responde a query**.
+
+**A forma ja existe neste protocolo, sob outro nome.** A Fase 2 e modelada como **arquivo separado com o mesmo slug base**, e a §4.1 acima trata o delta aditivo como **benigno** — a condicao 4 diz literalmente *"a Fase 1 nao mudou; apenas o delta foi adicionado"*. A revisao de premissa **nao e concretizacao de stack, e tem exatamente a mesma topologia**.
+
+```yaml
+# lens-NN-{slug}.revision-{NNN}.md  — irmao do original, nunca substituicao
+kind: modeling_lens_revision
+revises: "modeling/wave-N/lens-NN-{slug}.md"
+reason_for_revision: premise_removed | premise_refuted | option_superseded | constraint_added
+supersedes:                       # por SECAO, nunca o arquivo inteiro
+  - section: string               # o `#slug` que este delta substitui
+    rationale: string
+```
+
+**Deteccao e tratamento:** identicos aos da §4.1 — `stale_reason: lens_revision`, severidade `medium`, delta aditivo benigno, Fase 1 intacta. A diferenca esta na **aresta**: cada entrada de `supersedes[]` materializa uma aresta `supersedes` da revisao para a secao revisada, e o grafo passa a responder **"esta secao ainda e autoritativa?"** — uma pergunta que nenhuma quantidade de prosa responde.
+
+> **O EdgeType ja existia no catalogo do motor; o que faltava era o genero declara-lo.** Ver `_core/REOPENING_VOCABULARY_PROTOCOL.md` §6.
+
 ### 4.1 Sub-status `stale_by_phase2_reprocessing` (v1.1.0+)
 
 Caso especial de `stale`: a ancora aponta uma das **15 lentes elegiveis a Phase 2** (3, 7, 8, 10, 11, 12, 13, 17, 21, 22, 23, 25, 26, 31, 32), o `from` foi criado **antes** do Stack Gate fechar e da execucao de Phase 2, e o `to` recebeu `phase_2_delta` apos a criacao do edge. O `last_modified(to) > last_modified(from)` resulta da reprocessamento Phase 2 — nao de mudanca de modelagem agnostica.

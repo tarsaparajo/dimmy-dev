@@ -1,6 +1,6 @@
 ---
 description: "Revisao semantica de uma spec SDD — compara delivery-cut/slice-spec com briefing, modelagens ancoradas, gates, trunk canonico e branch-manifest.intent. Reporta gaps, incoerencias, drift de modelagem, intent drift e divergencias."
-argument-hint: "[<spec-id>]"
+argument-hint: "[<spec-id>] [--reemit]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Glob, Grep, Bash, Write, Edit]
@@ -69,3 +69,24 @@ O usuario deve digitar `OVERRIDE: <justificativa>` explicitamente. Resposta vaga
 - Re-revisoes sao append-log no mesmo arquivo de relatorio.
 - Complementar (nao substituto) ao `gap-radar` (estrutural).
 - Quando track e branch e o relatorio e gravado, sugerir atualizar `branch-manifest.md#branch_specs[].spec_review_ref` com o path do relatorio.
+
+## Modo `--reemit` (v1.123.0+) — o ato inverso que faltava
+
+`/spec-review --reemit <spec-id>` **re-emite o veredito** de um relatorio ja gravado, depois que a causa foi removida.
+
+**Por que ele nao existia, e por que a ausencia custava.** O plugin tinha **quatro atos que escrevem veredito e nenhum que o reescreva**: `verdict`, `blocks_plan`, `blocks_merge` e `finding_state` sao escritos uma vez, por quem emite, no momento em que emite. A remediacao acontece no ciclo **seguinte** — por desenho, porque e isso que a devolucao de achado significa —, e o artefato que os gates leem fica congelado no momento da emissao.
+
+O efeito e **monotonico**: quanto mais o projeto avanca, mais vereditos obsoletos ficam de pe, e mais gates bloqueiam por divida que ja nao existe. Medido em campo: um `verdict: BLOCKED` sobreviveu **as seis tasks da fatia, ao QA e ao merge da branch**, e produziu **o unico finding `critical` que bloqueava o go-live do projeto inteiro** — dezesseis dias depois de a remediacao ter acontecido, com os cinco achados conferidos um a um contra o disco e todos fechados.
+
+E o custo de segunda ordem e o que mata o gate: *um gate que mede divida inexistente **ensina o operador a usar override por habito**, e o override por habito desativa o gate inclusive para os casos em que ele estaria certo.* O plugin escreve essa exata cadeia causal na doutrina das duas contagens (v1.98.0) — e nao a aplicava a `verdict`.
+
+**O contrato do modo:**
+
+1. **Evidencia POR ACHADO, nunca global.** Cada `critical`/`high` do veredito anterior exige `reemission_evidence[]` com `finding_ref`, `closed_by` (o commit, a task, o ADR ou a secao que fechou) e `verified_against` (o que foi CONFERIDO — o disco, o teste, a rota). *"Foi tudo remediado"* nao e evidencia; e a afirmacao que o modo existe para substituir.
+2. **Append, nunca edicao.** A re-emissao entra como nova entrada de `pass_history[]` com `reemission: true`. O veredito anterior permanece — a imutabilidade e preservada por append, como nos ADRs.
+3. **`closure_kind` obrigatorio por achado fechado.** `detector_changed` e `scope_changed` derivam `prior_verdicts_invalidated: true` e exigem `reconfirm_since`: **um detector reescrito invalida o historico dele**, e todo achado que ele declarou ausente naquele periodo precisa ser reconferido.
+4. **Autoria separada.** `verdict_written_by` da re-emissao nao pode ser quem remediou — o mesmo contrato de segunda passada que ja vale desde a v1.76.0.
+
+**Enquanto o modo nao tiver rodado em todas as capacidades,** o `/readiness` reporta **duas contagens para vereditos**, como ja faz para achados: *"N bloqueios declarados, dos quais M nunca foram reconferidos desde que a fase-dona executou."* **Nomear a incerteza e melhor que reportar um numero que se sabe errado.**
+
+Contrato canonico: `_core/REOPENING_VOCABULARY_PROTOCOL.md`.
