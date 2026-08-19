@@ -4,6 +4,37 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.130.0] - 2026-08-19
+
+### Added — Stack & Infrastructure Strategy: separar pesquisar de decidir
+
+O Stack Gate atravessa **quinze lentes de materia** com um `core/` inteiro atras, e ate aqui fazia a **propria pesquisa inline, no meio da decisao**. E o mesmo modo de falha que o `RECONNAISSANCE_PROTOCOL` da v1.128.0 nomeia — uma passada unica sobre substrato grande resume, pula e aprofunda desigualmente — **agora no ponto de nao retorno**: um gate que pesquisa enquanto decide aprofunda o slot que apareceu primeiro e **ratifica o resto**.
+
+> **Pesquisar e decidir sao atos diferentes, e misturá-los e o que faz uma escolha de stack parecer inevitavel.** Quando a evidencia chega junto com o veredito, ninguem consegue distinguir *"investigamos e esta e a melhor"* de *"foi a primeira que apareceu e nada a contradisse"*.
+
+- **`skills/stack-strategy/SKILL.md`** (novo) — `/stack-strategy` com `recon | run | synthesize | status`, com `WebSearch`/`WebFetch`.
+- **`skills/stack-strategy-method/SKILL.md`** (novo) — 12 dimensoes de investigacao, o litmus do slot, a premissa nomeada, os seams, 8 anti-padroes.
+- **`agents/briefing/stack-strategy-writer.md`** (novo) — `color: yellow` (a familia de plataforma, como `/devops` e a Onda 7).
+- **`schemas/core/stack-strategy-artifact-schema.md`** (novo) — `canonical_topic: stack_strategy`; 11 regras; 9 findings.
+
+**Slots de decisao, ancorados.** Litmus: *uma escolha de materia precisa ser feita e ha mais de um caminho defensavel.* **Se so existe um caminho, nao e slot — e consequencia**; se a escolha nao muda custo, operacao nem o que da para fazer depois, e preferencia, e preferencia nao merece rodada. Todo slot carrega `source_anchor`, porque *um slot sem exigencia que o justifique e uma tecnologia procurando um problema*. O dossie de cada slot entrega a **matriz de trade-off** e **nao coroa vencedor** — coroar ali e decidir com passos extras.
+
+**A premissa nomeada.** Toda recomendacao carrega `premise`, `premise_falsifier`, `runner_up_premise` e `reversal_cost`. *Uma recomendacao sem a premissa que a sustenta e um palpite com formatacao melhor* — e, pior, e **irreabrivel**: quando o mundo muda, ninguem sabe o que revisitar. O ADR que a adota **transcreve a premissa**, e e isso que a liga ao vocabulario de reabertura da v1.123.0: quando a premissa cai, `reason_for_revision: premise_ceased` reabre **exatamente aquele slot**, em vez de reabrir tudo ou nada.
+
+**A postura de migracao e os seams.** *Comecar num PaaS gerenciado e migrar depois* nao e indecisao: **e uma decisao com condicao**. Ela carrega `trigger` (a condicao, nunca a data) e **`seams_required`**, o campo load-bearing — *uma postura de migracao sem os seams declarados nao e um plano, e uma intencao, e intencao nao sobrevive ao primeiro prazo; o custo de migrar depois e decidido hoje, quando ainda nao parece caro decidir errado*.
+
+### Changed
+
+- `agents/modeling/gate-stack/stack-gate.md` — o dossie vira **entrada primaria**, antes dos sinais; o ADR **transcreve a premissa e o falsificador**; os `seams_required` viram **exigencia de ADR**, nao nota de rodape; afirmacao envelhecida e **re-conferida, nao herdada** (*um numero escrito parece medido mesmo quando e lembrado*).
+- `agents/modeling/gate-architecture/architecture-gate.md` — le o dossie por dois motivos que sao dele: `reversal_cost: irreversible` e lock-in sao **restricoes de forma disfarcadas de materia** (uma camada cuja unica materia viavel prende o produto a um fornecedor **nao e uma escolha livre de forma**), e `form_slots_observed[]` e entrada direta.
+- `_core/CORE_FOLDER_PROTOCOL.md`, `skills/canonize/SKILL.md` (registro B), `skills/readiness/SKILL.md` (`stack_strategy_absent_before_gate`, `low`), `skills/plugin-coherence-check/SKILL.md` (exclusao AA declarada).
+
+**`stack_strategy_canonical_not_consulted` e `high`, e nao `medium` como o irmao do benchmark** — pela consequencia: o dossie de mercado informa posicionamento e o erro se corrige na proxima iteracao; **este gate congela a materia**, e decisao tomada sem o dossie ao lado e decisao desfeita a custo de migracao. E ele e o **unico finding de consumo do plugin que mora num gate** e nao num revisor, exatamente porque e la que a materia congela.
+
+### Migration
+
+`migrations/v1.129.0-to-v1.130.0.md` — **aditiva**, `rollback_supported: true`. A ausencia do dossie nao bloqueia gate nenhum.
+
 ## [1.129.0] - 2026-08-19
 
 ### Added — Competitive Benchmarking: a primeira capacidade que OLHA para fora

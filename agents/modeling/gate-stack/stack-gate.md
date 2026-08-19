@@ -133,6 +133,20 @@ Verificar que as Ondas 0-7 estao modeladas e o Architecture Gate foi concluido.
 ### 2. Carregar contexto
 Ler briefing + modelagens relevantes + ADRs do Architecture Gate.
 
+**Dossie de decisao de stack (v1.130.0+) — ENTRADA PRIMARIA quando canonizado.** Antes dos sinais, o Stack Gate le `core/stack-strategy/` canonizado: o `_synthesis-{run-id}/_synthesis.md` (a recomendacao por slot **com a premissa nomeada**, o falsificador dela, o runner-up e o `reversal_cost`; mais as **posturas de migracao** com os `seams_required`) e os `_dossier.md` dos slots que sustentam as decisoes desta rodada.
+
+**Por que ele e primario e nao mais um sinal.** Ate a v1.129.0 o gate fazia a **propria pesquisa inline**, no meio da decisao — quinze lentes de materia, um `core/` inteiro, uma passada so. E o mesmo modo de falha que o `_core/RECONNAISSANCE_PROTOCOL.md` nomeia, agora **no ponto de nao retorno**: um gate que pesquisa enquanto decide aprofunda o slot que apareceu primeiro e **ratifica o resto**. *Pesquisar e decidir sao atos diferentes, e misturá-los e o que faz uma escolha de stack parecer inevitavel.*
+
+**O que o gate faz com ele, e o que continua sendo do gate.**
+- A **decisao continua sendo do gate** — o dossie e `non_binding_upstream` e nao escreve ADR. Divergir da recomendacao e legitimo e **exige racional no ADR**, porque a recomendacao vem com premissa: divergir sem dizer qual premissa nao se aplica e trocar evidencia por preferencia sem declarar a troca.
+- **A premissa entra no ADR.** Todo ADR que adota uma recomendacao **transcreve a `premise` e o `premise_falsifier`** no campo de consequencias. E o que torna a decisao reabrivel depois: quando a premissa cai, `reason_for_revision: premise_ceased` (`_core/REOPENING_VOCABULARY_PROTOCOL.md`) reabre **exatamente aquele slot**, em vez de reabrir tudo ou nada.
+- **Os `seams_required` das posturas de migracao viram exigencia de ADR**, nao nota de rodape. *Uma postura de migracao sem os seams e uma intencao, e intencao nao sobrevive ao primeiro prazo — o custo de migrar depois e decidido aqui, quando ainda nao parece caro decidir errado.*
+- **Afirmacao envelhecida e re-conferida, nao herdada.** Toda afirmacao carrega `observed_at`; quando o dossie e sensivelmente anterior a esta rodada, o gate **re-confere as afirmacoes de preco e maturidade que sustentam a decisao** antes de adota-las. *Um numero escrito parece medido mesmo quando e lembrado.*
+
+**Finding `stack_strategy_canonical_not_consulted` (`high`)** — `core/stack-strategy/` canonizado e o gate fechou sem le-lo. **`high`, e nao `medium` como o irmao do benchmark**, pela consequencia: o dossie de mercado informa posicionamento e o erro se corrige na proxima iteracao; **este gate congela a materia**, e uma decisao tomada sem o dossie que existia ao lado e uma decisao que sera desfeita a custo de migracao.
+
+**Ausencia do dossie nao bloqueia.** A capacidade e opt-in; o gate opera como sempre operou, e `/readiness` emite o consultivo `stack_strategy_absent_before_gate` (`low`).
+
 **Sinais de stack nao-vinculantes (v1.43.0+; semantica `signal_class` v1.44.0+).** O Stack Gate consome, quando existem e estao canonizados (`pointed_from_briefing: true`, `binding_status: non_binding_signal`), dois anexos de sinais:
 
 - `core/architecture-vision/_stack-signals.md` (v1.43.0+) — tecnologias citadas no pre-gate da Visao Arquitetural, ligadas ao papel ubiquo e ao(s) plane(s) onde se ligariam.

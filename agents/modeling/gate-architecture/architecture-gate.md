@@ -146,6 +146,15 @@ Ler briefing + todas as 6 modelagens + schema do gate. **E ler o conjunto coeso 
 
 Se `core/architecture-vision/` nao existe ou nao foi canonizada: no-op — o gate decide livremente pelo briefing + modelagens. **Ausencia nao e lacuna** e nao gera finding.
 
+**Dossie de stack como restricao de FORMA (v1.130.0+).** Quando `core/stack-strategy/` esta canonizado, o Architecture Gate o le — nao para escolher materia (isso e do Stack Gate), mas por dois motivos que sao dele:
+
+1. **`reversal_cost: irreversible` e `lock_in_probe` sao restricoes de forma disfarcadas de materia.** Uma camada de forma cuja unica materia viavel prende o produto a um fornecedor **nao e uma escolha livre de forma**, e decidir a forma sem saber disso e decidir com metade da informacao.
+2. **`form_slots_observed[]`** — o dossie registra as escolhas de **forma** que encontrou pelo caminho e nao decidiu, porque nao sao dele. E entrada direta aqui.
+
+**Finding `stack_strategy_canonical_not_consulted` (`high`)** quando o dossie esta canonizado e o gate fechou sem le-lo. Ausencia do dossie **nao bloqueia** — a capacidade e opt-in.
+
+**O gate continua congelando a forma sozinho.** O dossie e `non_binding_upstream`: ele informa a restricao, nunca a escolha.
+
 ### 3. Apresentar combinacoes estrategicas
 Antes de decidir camada por camada, apresentar as combinacoes estrategicas comuns que se aplicam ao projeto (SaaS inicial robusto, SaaS agentic, plataforma enterprise, etc.) — extraidas da `sintese-horizontal-e-casos` do conjunto coeso — como acelerador de decisao.
 

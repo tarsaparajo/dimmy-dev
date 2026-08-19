@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
 last_updated: "2026-08-18"
-total_migrations: 146
+total_migrations: 147
 ---
 
 # Migrations Index
@@ -165,6 +165,7 @@ total_migrations: 146
 | 1.126.0 | 1.127.0 | ontologia do projeto: core/ontology/ (registro de termos com is_not[], palavras nuas proibidas, contratos de chave), registro MULTI-ESCRITOR pelos produtores, visao de produto PUBLICA a linguagem ubiqua, regra da elevacao no ingest, ubiquitous_language_drift ganha referente upstream, ONTOLOGY_PROTOCOL | moderate | false |
 | 1.127.0 | 1.128.0 | protocolo de reconhecimento (R0): _recon.md com universe_size, checklist livre por alvo, expands_into em 2a passada, waived/extinct com razao; retrofit em solution-design e component-orchestration (modos recon/run/status, um alvo por rodada); escrita ubiqua consumindo core/ontology/ | moderate | false |
 | 1.128.0 | 1.129.0 | Competitive Benchmarking: /benchmark (recon/expand/run/synthesize) + benchmark-method + benchmark-writer + schema; PRIMEIRA capacidade a declarar WebSearch/WebFetch; concorrentes nomeados na 2a passada e POR ALVO; disciplina de fonte (source_url + observed_at + confidence) e afirmacao de ausencia com denominador + contra-teste; veredito table_stakes/differentiator/parity_sufficient/trap/whitespace | low | true |
+| 1.129.0 | 1.130.0 | Stack & Infrastructure Strategy: /stack-strategy (recon/run/synthesize) + method + writer + schema; slots de decisao ancorados na exigencia; matriz de trade-off sem coroar vencedor; PREMISSA NOMEADA + falsificador em toda recomendacao (liga a premise_ceased da v1.123.0); postura de migracao com seams_required; consumo como entrada PRIMARIA no architecture-gate e no stack-gate (stack_strategy_canonical_not_consulted, high) | moderate | true |
 
 > **Nota (v1.39.0):** a migracao `v1.38.0-to-v1.39.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — a release corrige a descoberta de comandos no Codex (novo handler `skillsAsSkillsAndPrompts` em `engine/providers/codex-home.js`, que emite `.codex/prompts/<name>.md` para as skills invocaveis — superficie do menu `/`) e no Antigravity (`engine/frontmatter.js` injeta `name:` nas skills que nao carregam, corrigindo 51 skills escondidas como `<plugin>:SKILL`), espelhando global-plugins v2.3.1+v2.3.2. Adiciona guard `projection-drift` (name Antigravity) ao `compliance.js` e pre-wipe de `prompts` no driver. Mudanca 100% plugin-side de projecao (`scope: provider_install`); Claude/OpenCode byte-identicos; nenhum substrato materializado muda. Instalacoes existentes devem reprojetar/reinstalar para ganhar `.codex/prompts/` + `name:` no Antigravity. A migracao so preserva a continuidade da cadeia.
 
