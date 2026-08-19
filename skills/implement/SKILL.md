@@ -28,6 +28,16 @@ O usuario quer implementar uma task especifica ou avancar para a proxima task pe
 
 ## Instrucoes
 
+0. **Capturar a BASELINE antes da primeira mutacao (v1.125.0+).** Rodar a suite, o typecheck e o lint do alvo e persistir `validation_evidence.baseline{captured_at, passed, failed, skipped, typecheck_ok, lint_by_rule}` **antes de tocar em qualquer arquivo**.
+
+   **Por que aqui e nao depois.** O `/implement` tinha gate de spec-review, de ancora e de fronteira estocastica; **nao tinha gate de estado-anterior**, e o efeito e assimetrico — *quando a suite fica verde, ninguem sente falta do baseline*. Ele so e necessario no momento em que algo falha, **que e exatamente o momento em que nao da mais para colhe-lo**. Medido em 13 tasks: usado quatro vezes, e em duas foi o que impediu uma conclusao errada — duas falhas de eval classificadas como instaveis (e nao como regressao minha) porque havia estado verde anterior; cinco erros de lint atribuidos corretamente ao autor apos comparacao regra a regra contra o commit-base (14 warnings, 0 errors no baseline). *Sem a comparacao, o candidato natural teria sido "isso ja estava aqui" — e teria sido falso.*
+
+   **E o DoD passa a COMPARAR, nunca a afirmar estado absoluto:** `failed == baseline.failed` **e** `skipped <= baseline.skipped`. **A clausula `skipped` e a que importa** — uma suite fica verde marcando testes como skip, e um DoD que so olha `failed` aceita isso silenciosamente. (`validation_evidence` ja carrega as tres colunas desde a v1.75.0, com a doutrina escrita: *"um teste que nao rodou nao e um teste que passou"* — o que faltava era compara-las com o ANTES.)
+
+   Baseline indisponivel (repo sem suite, primeiro commit) e **estado declaravel**: gravar `baseline.captured_at: null` com a razao. O que nao pode e a ausencia ser silenciosa.
+
+   Contrato canonico: `_core/CODE_AS_SUBSTRATE_PROTOCOL.md` §1.
+
 1. Resolver o contexto do projeto lendo `metadata.yaml`.
 2. **Active track resolution:** ler `metadata.yaml#active_track` para resolver paths.
 3. Interpretar o argumento:

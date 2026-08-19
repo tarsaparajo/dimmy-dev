@@ -234,3 +234,26 @@ Atualizar a entrada do bug com:
 - **Registrar TUDO.** Cada bug e entrada permanente no log estruturado.
 - **Teste de regressao e obrigatorio.** Todo fix acompanha teste que previne recorrencia.
 - **Se excede escopo, devolver.** Fix que revela falha estrutural vai para o evolving-router.
+
+## Medir antes de teorizar (v1.125.0+)
+
+**Antes de formar hipotese sobre comportamento observavel, produza a observacao.**
+
+O pipeline e rico em leitura — substrato canonico, ADRs, invariantes, ancoras. Um agente com esse material produz hipoteses **muito boas**, e o custo delas e baixo, **o que as torna a primeira coisa a fazer**. Medido, duas vezes na mesma sessao:
+
+| Caminho | Custo | Resultado |
+|---|---|---|
+| ler substrato e formar hipotese | ~4 leituras de arquivo | **errada** |
+| imprimir o que a fronteira externa entrega | **1 teste de 30 s** | causa exata, em 3 linhas |
+
+**A medicao nao era mais cara. Ela simplesmente nao estava no roteiro.**
+
+E o agravante que torna a hipotese perigosa: *uma hipotese boa e mais convincente que uma ruim, e portanto **mais capaz de encerrar a investigacao antes da medicao***. No caso medido, ela estava ancorada no ADR certo — e foi derrubada por trinta segundos de instrumentacao.
+
+**Registrar em `known_facts[]` (o que foi MEDIDO, com `measured_by`) antes de escrever qualquer `hypotheses[]` (com `status: untested | confirmed | REFUTED`).** Ate aqui os dois viviam no mesmo bloco, com a mesma tipografia, e quem lesse depois — **inclusive quem escreveu** — lia a hipotese como diagnostico.
+
+> *Uma hipotese bem fundamentada e uma medicao de trinta segundos nao sao substitutos uma da outra — e quando discordam, e a medicao que decide.*
+
+**E ao fechar:** o instrumento que resolveu o bug frequentemente **nasce descartavel** e merece ser **promovido a portao**, com assercoes. *Um instrumento que encontrou um defeito desta classe uma vez vai encontra-lo de novo quando a fronteira externa mudar.* Propor a promocao e passo canonico do fecho.
+
+Contrato: `_core/CODE_AS_SUBSTRATE_PROTOCOL.md` §9.

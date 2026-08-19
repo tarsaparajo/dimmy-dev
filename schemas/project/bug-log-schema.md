@@ -115,3 +115,49 @@ entries:
 7. **Manual edge obrigatorio para impacto no Brain (v0.10.0+).** Toda entrada com `brain_impact.brain_update_needed: true` exige entrada correspondente em `manual_edges[]` apontando `brain_update_ref` (mesmo path-ancora). Sem `manual_edges[]`, o brain-map nao consegue materializar `derived_from` (bug-log -> lente/spec) e o impacto fica orfão no grafo. Validador da skill `/fix`/`/brain-map check` bloqueia merge sem essa entrada.
 8. **Push de golden para bug estocastico (v1.51.0+).** Toda entrada com `root_cause_category: stochastic` deve ter `golden_dataset_push` preenchido (nao-null) com `candidate` avaliado. Quando `candidate: true`, `golden_category` e `dataset_ref` obrigatorios — o caso falho vira caso de regressao/adversarial no golden dataset, fechando o loop `bug -> eval` (o `evolving-bugfix` empurra; o `impl-eval-executor` ja consumia `regression.jsonl` derivado de incidentes). `pushed: false` com `candidate: true` e sinal acionavel (`golden_push_pending`) ate o caso ser materializado. Bug estocastico sem `golden_dataset_push` = warning `stochastic_bug_without_golden_assessment`.
 9. **Contrato de fechamento e reincidencia (v1.58.0+).** `fixed` e escrito pelo `evolving-bugfix` apos o fix + `fix.tests_added` (regra 1). `verified` e escrito pelo **ciclo de QA** (`qa-orchestrator`), que re-executa o(s) `fix.tests_added` do bug quando o escopo o cobre e confirma verde — o agente/skill que ABRIU o bug (qa-executor, impl-reviewer, operador) nao o promove a `verified` sozinho; `fixing` marca o fix em andamento. `wont_fix` e decisao humana registrada. **Reincidencia:** um bug `verified` (ou `fixed`) que volta a falhar NAO reabre a entrada (log append-only) — gera **nova entrada** com `related.regression_of` apontando a original; a regra 5 eleva a severidade em um nivel, e a nova falha entra em `qa-report#regressions[]`. Enforca o loop bug->fix->verificacao sem deixar o fechamento ambiguo (ate v1.57.0 `fixed`/`verified` nao tinham dono declarado).
+
+## `known_facts[]` x `hypotheses[]` — o que foi MEDIDO e o que se SUSPEITA (v1.125.0+)
+
+Ao registrar um bug aberto, o instinto correto e anotar o que se sabe **e** o que se suspeita. O formato nao separava os dois — e o resultado medido:
+
+> **Registrado:** *"a esteira nao distingue retrato de delta"* — plausivel, ancorada no ADR que declara *"a unica porta de volta e o retrato"*.
+>
+> **Medido, trinta segundos depois:** o retrato saia com faixa `[0..0]`. A esteira estava certa; ela ancorava num zero que o adaptador entregou.
+
+**A hipotese estava no mesmo bloco que os fatos, com a mesma tipografia.** Quem lesse o bug-log depois — **inclusive quem o escreveu** — a leria como diagnostico.
+
+> *E ha um agravante que a torna perigosa: uma hipotese boa e mais convincente que uma ruim, e portanto mais capaz de encerrar a investigacao antes da medicao.*
+
+```yaml
+known_facts:                  # o que foi MEDIDO
+  - fact: string
+    measured_by: string       # o instrumento que produziu a observacao
+hypotheses:                   # SEPARADO, e com estado
+  - hypothesis: string
+    grounded_in: string       # o ADR/invariante/secao que a fundamenta
+    status: untested | confirmed | REFUTED
+    refuted_by: string | null # a medicao que a derrubou
+```
+
+**`REFUTED` e o valor que importa**, e nao existia em formato nenhum. *Uma hipotese refutada apagada some com a licao; mantida sem estado, mente.*
+
+### A ordem de producao: medir antes de teorizar
+
+O pipeline e rico em leitura — substrato canonico, ADRs, invariantes, ancoras. Um agente com esse material produz hipoteses **muito boas**, e o custo delas e baixo, o que as torna a primeira coisa a fazer. Medido, duas vezes na mesma sessao:
+
+| Caminho | Custo | Resultado |
+|---|---|---|
+| ler substrato e formar hipotese | ~4 leituras de arquivo | **errada** |
+| imprimir o que a fronteira externa entrega | **1 teste de 30 s** | causa exata, em 3 linhas |
+
+**A medicao nao era mais cara. Ela simplesmente nao estava no roteiro.**
+
+> **Antes de formar hipotese sobre comportamento observavel, produza a observacao.** Se o sistema tem fronteira externa — praca, API, provedor —, imprimir o que ela de fato entrega custa minutos e decide o que horas de leitura nao decidem. Registre a observacao em `known_facts[]` **antes** de escrever qualquer `hypothesis`.
+
+*Uma hipotese bem fundamentada e uma medicao de trinta segundos nao sao substitutos uma da outra — e quando discordam, e a medicao que decide.*
+
+### Promocao do instrumento descartavel
+
+O instrumento que resolveu o bug medido **nasceu descartavel** — um teste para imprimir faixas — e foi **promovido a portao** depois, com assercoes. *Um instrumento que encontrou um defeito desta classe uma vez vai encontra-lo de novo quando a fronteira externa mudar.* Nada no fluxo sugeria essa promocao; ela foi decisao de quem estava la. Ao fechar um bug cuja causa estava numa fronteira externa, **propor a promocao** e o passo canonico.
+
+Contrato: `_core/CODE_AS_SUBSTRATE_PROTOCOL.md` §9.

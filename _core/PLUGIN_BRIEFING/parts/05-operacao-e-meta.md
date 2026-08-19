@@ -300,7 +300,7 @@ A remediacao que o P19 oferece — fragmentacao coesa — seria, aqui, **semanti
 | 07 | `release-narrative/07-v1.96.0-a-v1.101.0.md` | v1.96.0 .. v1.101.0 | 6 |
 | 08 | `release-narrative/08-v1.102.0-a-v1.106.0.md` | v1.102.0 .. v1.106.0 | 5 |
 | 09 | `release-narrative/09-v1.107.0-a-v1.119.0.md` | v1.107.0 .. v1.119.0 | 13 |
-| 10 | `release-narrative/10-v1.120.0-a-atual.md` | v1.120.0 .. — | 5 |
+| 10 | `release-narrative/10-v1.120.0-a-atual.md` | v1.120.0 .. — | 6 |
 
 > **Rotacao executada na v1.109.0.** A faixa 08 fechou o **trem 4** e estourou o teto com as entradas do trem 5. A fronteira escolhida nao e aritmetica: e o **trem** — a faixa 09 abre com a v1.107.0, cuja origem foi *executar* a cadeia que o trem anterior produziu.
 

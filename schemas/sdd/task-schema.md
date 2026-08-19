@@ -191,6 +191,31 @@ validation_evidence:              # null ate a task ser executada
                                   # `pre_existing`: o erro ja existia antes desta task (ver baseline).
                                   # `code_violation`: a task causou.
   baseline_measured_at: string | null
+  # v1.125.0 — o baseline sai de ATRIBUICAO DE CULPA e vira GATE, capturado
+  # ANTES da primeira mutacao.
+  #
+  # O `/implement` tinha gate de spec-review, de ancora e de fronteira
+  # estocastica. **Nao tinha gate de estado-anterior.** E o efeito e
+  # assimetrico, por isso passa despercebido: *quando a suite fica verde,
+  # ninguem sente falta do baseline* — ele so e necessario no momento em que
+  # algo falha, que e exatamente o momento em que nao da mais para colhe-lo.
+  #
+  # Medido em 13 tasks: usado quatro vezes, e em DUAS foi o que impediu uma
+  # conclusao errada (duas falhas de eval classificadas como instaveis e nao
+  # como regressao; cinco erros de lint atribuidos corretamente ao autor apos
+  # comparacao regra a regra contra o commit-base). *Sem a comparacao, o
+  # candidato natural teria sido "isso ja estava aqui" — e teria sido falso.*
+  baseline:
+    captured_at: string | null    # ISO-8601 — ANTES da primeira mutacao
+    passed: integer | null
+    failed: integer | null
+    skipped: integer | null       # A CLAUSULA QUE IMPORTA: uma suite fica verde
+                                  #   marcando testes como skip, e um DoD que so
+                                  #   olha `failed` aceita isso em silencio.
+    typecheck_ok: boolean | null
+    lint_by_rule: string | null   # resumo por regra, para atribuicao de culpa
+  # O DoD compara, nunca afirma estado absoluto:
+  #   `failed == baseline.failed` E `skipped <= baseline.skipped`
                                   # ISO-8601 da medicao do ANTES, para comandos de repo inteiro.
                                   #   Sem ela, erro pre-existente e imputado a fatia nova porque nada
                                   #   exige rodar o comando ANTES da mudanca.
@@ -260,6 +285,31 @@ verification_environment: local | ci | both | null
 # executar (mesmo padrao de implementation_record) e cada um tem LEITOR nomeado:
 # campo sem leitor nao entra (a mesma regra que impede contrato declarado numa
 # ponta e nao cabeado na outra).
+
+behavioral_claims:                # LEITOR: impl-reviewer (v1.125.0+)
+  # O plugin promove — com razao — que o codigo carregue o PORQUE em prosa
+  # densa. A pratica funciona: ela preserva decisoes que sobreviveriam mal em
+  # nomes de funcao. **Mas a prosa AFIRMA, e nada confere.**
+  #
+  # Medidos numa investigacao de servico parado, tres defeitos — e **os tres
+  # eram comentarios VERDADEIROS sobre codigo que nao os implementava**:
+  #   - "a sessao caiu: o fluxo e rebaixado e a proxima volta reidrata"
+  #        -> encerrava o iterador; NAO havia proxima volta
+  #   - "quando o corpo termina, o contexto cancela e o laco devolve nil"
+  #        -> o contexto NAO cancelava; a espera era eterna
+  #   - "a saude do fluxo e publicada continuamente"
+  #        -> publicada DENTRO do processo; nada saia
+  #
+  # Os tres eram, tecnicamente, **afirmacoes sobre comportamento** — o tipo de
+  # frase que um teste pode verificar. Nenhum tinha teste. O terceiro veio de
+  # um cenario BDD da spec e **passou pelo QA**, porque o criterio conferia o
+  # estado na memoria do processo: *a frase era verdadeira e inutil*.
+  #
+  # NAO bloqueia. Precisa ser VISIVEL — hoje a unica forma de descobrir e a
+  # producao.
+  - claim: string                 # a afirmacao, como o comentario a escreve
+    location: string              # arquivo:linha
+    verified_by: string | null    # o teste que a cobre. NULO e permitido e VISIVEL.
 
 measured_claims:                  # LEITOR: impl-orchestrator (fecho), impl-reviewer
   # Todo numero que a task AFIRMA carrega o instrumento que o produziu. Sem

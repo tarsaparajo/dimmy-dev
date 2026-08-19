@@ -4,6 +4,46 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.125.0] - 2026-08-19
+
+**Codigo como Substrato.** O plugin trata o substrato como contrato e o codigo como resultado — **mas o codigo tambem e um substrato**, com invariantes, com contratos entre pacotes, com fixtures que sao afirmacoes.
+
+> O plugin e rigoroso ate a fronteira do codigo e permissivo depois dela: exige `anchor_refs` tipadas, valida frescor de snapshot, bloqueia `/plan` em ancora quebrada, obriga `stochastic_boundary` declarado — **e entao entrega a task ao executor sem nenhum contrato equivalente sobre o artefato executavel**. Os defeitos migram para o lado sem contrato, e chegam la **silenciosos**, porque a suite verde e um sinal que se emite com ou sem qualidade.
+
+### Added — doutrina
+
+- **`_core/CODE_AS_SUBSTRATE_PROTOCOL.md`**, em dez secoes.
+
+### Added — o gate que faltava
+
+- **Gate de BASELINE no `/implement` (passo 0):** capturar `passed`/`failed`/`skipped`, typecheck e lint **antes da primeira mutacao**, e o DoD passa a **comparar** (`failed == baseline.failed` **e** `skipped <= baseline.skipped`). *O efeito e assimetrico e por isso passou despercebido: **quando a suite fica verde, ninguem sente falta do baseline** — ele so e necessario no momento em que algo falha, que e exatamente o momento em que nao da mais para colhe-lo.* Medido em 13 tasks: usado quatro vezes, e em duas impediu conclusao errada. **A clausula `skipped` e a que importa** — uma suite fica verde marcando testes como skip.
+
+### Added — seis findings, e um fio ligando os tres primeiros
+
+*Nos tres, o artefato **parece correto e afirma algo falso**. Nenhum quebra. Todos passam por qualidade.*
+
+- **`assertion_ratifies_output`** (`high`). **Test-first nao impede ratificacao** — impede apenas que o teste seja escrito depois do codigo; um teste escrito antes, mas com a assercao **ajustada ate passar**, e indistinguivel de um escrito depois. Medido: um rotulo interpolava valor em unidade menor **cru** — quem tinha 8,70 a receber lia **"870"**, um erro de **100x em dinheiro devido a terceiro** —, com **dois** testes cobrindo o rotulo, ambos asserindo o literal observado, ambos passando. *Uma fixture copiada do que o codigo imprime nao testa o codigo: ela o ratifica.* E a ironia mede o custo: o proprio documento daquele view declarava que o desenho era *"o oposto de um dark-pattern que infla o numero"*.
+- **`test_weakened`** (`high`). Uma mudanca de regra quebrou 8 testes; havia **tres consertos possiveis** — trocar o literal (ruim), trocar pela constante (certo), marcar `skip` (pessimo, **e indistinguivel dos outros pelo contador**) —, e **o plugin aceitava os tres igualmente**, porque o DoD e "os testes passam".
+- **`test_bypasses_constructor`** (`medium`). A mensagem **nao** e "conserte o teste": *um teste que contorna o construtor sugere que o construtor nao expressa o espaco que o invariante precisa cobrir*. Medido: quando o tipo foi alargado, o teste virou ordinario **e ganhou tres casos que a forja nao alcancava**.
+- **`test_typecheck_excluded`** (`high`, 1x por fatia) + **`fixture_shape_drift`** (`high`). Um campo **obrigatorio** num tipo persistido devolveu **zero erros** de typecheck; havia **seis sitios em cinco arquivos**. **Prod protegido, teste invalido, suite verde.** Um app vizinho do mesmo repositorio typechecava seus testes e o erro apareceu **imediatamente**: *a diferenca entre invisivel e instantaneo era uma linha de configuracao.*
+- **`cross_package_constant_duplication`** (`high`). Um limiar vivia no dominio e um app cliente declarava a copia com o comentario *"espelha o ADR"*; o valor mudou, a copia ficou para tras, **nada falhou**. *A palavra "espelha" e a admissao de que nao ha mecanismo, so disciplina.* Cura arquitetural prescrita: o valor viaja **no view model** — *uma view renderiza o que o servidor decidiu; ela nao re-decide.*
+
+### Added — a prosa, o processo e o plano
+
+- **`behavioral_claims[]`** no `task-schema`, com `verified_by: string | null` — **nulo permitido e visivel**. Medidos tres comentarios **verdadeiros sobre codigo que nao os implementava**, e o terceiro veio de um cenario **BDD da spec** e **passou pelo QA**, porque o criterio conferia o estado *na memoria do processo*: **a frase era verdadeira e inutil**.
+- **`liveness_beyond_process`** no `/devops`. *Uma politica de reinicio prova que o processo EXISTE; nada provava que ele AVANCA.* Medido: **19 horas de pe, 17 sem fazer nada**, com a politica **nunca disparando porque o processo nao morreu**. E a assimetria que engana: *sem o deadlock, o mesmo defeito teria produzido uma saida limpa* — o sintoma seria "reinicia de vez em quando" em vez de "parou ha dezessete horas". **`none` e resposta valida e visivel.**
+- **`scope_verified_against`** no `impl-plan`. *O plano e prosa; a fronteira e mecanica — quando os dois discordam, quem esta errado e sempre o plano*, e e barato dizer isso na hora de escreve-lo em vez de na primeira compilacao.
+
+### Added — medir antes de teorizar
+
+- **`known_facts[]` x `hypotheses[]`** com `status: untested | confirmed | REFUTED`. A hipotese vivia no mesmo bloco que os fatos, com a mesma tipografia, e quem lesse depois — **inclusive quem escreveu** — a lia como diagnostico. *E uma hipotese boa e mais convincente que uma ruim, e portanto mais capaz de encerrar a investigacao antes da medicao.* **`REFUTED` e o valor que importa**: uma hipotese refutada apagada some com a licao; mantida sem estado, mente.
+- **O passo de ordem:** produzir a observacao **antes** da hipotese. Medido duas vezes: ~4 leituras de substrato deram a resposta **errada**; 1 teste de 30 s deu a causa exata em 3 linhas. **A medicao nao era mais cara — ela simplesmente nao estava no roteiro.** E a promocao do instrumento descartavel a portao vira passo canonico do fecho.
+
+### Added — o item que so fecha quando alguem lembra
+
+- **`merge_gate_ref`** + o `/qa` reportando os itens `verifiable_at: merge` como **pendencias nomeadas**. `implementation` tinha executor; **`merge` nao tinha nenhum**. Medido: tres itens de `merge` por fatia executados **so porque o operador pediu "ponta a ponta"** — e os da fatia anterior ficaram abertos por **tres dias**, fechando so porque a seguinte os arrastou. *Um item que so e verificado quando alguem lembra e um item cujo estado real e desconhecido.*
+- **`evidence_exists_off_canonical_path`** (`medium`, nao bloqueante) + `scope: consolidation_of_existing_evidence`. Nao havia vocabulario para *"a evidencia existe, no lugar errado"*, e a ausencia produz **remediacao errada**. Medido duas vezes, incluindo um *"eval-report ausente"* sobre um projeto com 16 tasks estocasticas, goldens, multi-judge e QA ratificando por injecao. *O operador ou inventa o artefato para calar o gate, ou re-executa trabalho ja feito — nenhuma das duas e correta, e o gate nao oferecia a terceira.*
+
 ## [1.124.0] - 2026-08-19
 
 **O Contrato de Instrumento.** O schema modelava o instrumento como **atemporal, universal e infalivel**. Nenhuma das tres e verdade, e cada uma produziu medicao em campo.

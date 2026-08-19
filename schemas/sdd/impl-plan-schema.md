@@ -106,6 +106,21 @@ overview:
 
 ```yaml
 internal_slices:
+    # v1.125.0 — o plano e PROSA; a fronteira e MECANICA.
+    #
+    # `scope` declara o caminho de destino de cada fatia interna, e **nada
+    # compara esse caminho com as regras de fronteira do projeto**. Medido: o
+    # plano declarou uma fatia interna com destino numa camada que a
+    # configuracao do linter de arquitetura PROIBE — com trinta linhas de
+    # comentario explicando por que. **A fronteira venceu, corretamente**, e o
+    # custo foi descobri-lo na primeira compilacao, depois de o plano ter
+    # passado por revisao.
+    #
+    # *Quando os dois discordam, quem esta errado e sempre o plano* — e e
+    # barato dizer isso na hora de escreve-lo. Conflito vira finding no
+    # `spec-review`, nao erro de compilacao tres dias depois.
+    scope_verified_against: string | null   # o arquivo de regra de fronteira consultado
+    scope_conflict: string | null           # a divergencia, quando houver
   - slice_id: string              # identificador
     name: string                  # nome da fatia interna
     description: string           # o que e implementado

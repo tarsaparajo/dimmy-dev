@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
 last_updated: "2026-08-18"
-total_migrations: 141
+total_migrations: 142
 ---
 
 # Migrations Index
@@ -160,6 +160,7 @@ total_migrations: 141
 | 1.121.0 | 1.122.0 | proveniencia da afirmacao de ausencia (comando/data/universo), refresh re-executa antes de acrescentar, synthesis_count_drift opt-in por marca, VERIFICATION_CONTRACT §10 (afirmacao vs ocorrencia) e §11 (scan_surface), ABSENCE_CLAIM_PROTOCOL + DERIVED_COUNTER_INVARIANT | moderate | false |
 | 1.122.0 | 1.123.0 | verbo --reemit com evidencia por achado, closure_kind, decidido x materializado, estado extinct, premise_ceased + reason_for_revision como enum, supersedes EMITIDO por secao + modeling_lens_revision, sibling_of na promocao, REOPENING_VOCABULARY_PROTOCOL | moderate | false |
 | 1.123.0 | 1.124.0 | contrato de instrumento (janela, universo, superficie, capacidade de errar): reproducible/range_from, instrument_as_run, tres estados de saida, scope_declared x scope_measured, contra-teste do discriminador, executions[] sob qualquer attestation_kind, CI como instrumento; proibicao sintatica do fallback com peso de red_proven | moderate | false |
+| 1.124.0 | 1.125.0 | codigo como substrato: gate de baseline pre-mutacao com skipped no DoD, 6 findings (ratifica output, afrouxado, forja de construtor, typecheck que exclui testes, fixture_shape_drift, constante duplicada), behavioral_claims[], liveness_beyond_process, scope_verified_against, known_facts x hypotheses com REFUTED, merge_gate_ref, evidence_exists_off_canonical_path | moderate | false |
 
 > **Nota (v1.39.0):** a migracao `v1.38.0-to-v1.39.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — a release corrige a descoberta de comandos no Codex (novo handler `skillsAsSkillsAndPrompts` em `engine/providers/codex-home.js`, que emite `.codex/prompts/<name>.md` para as skills invocaveis — superficie do menu `/`) e no Antigravity (`engine/frontmatter.js` injeta `name:` nas skills que nao carregam, corrigindo 51 skills escondidas como `<plugin>:SKILL`), espelhando global-plugins v2.3.1+v2.3.2. Adiciona guard `projection-drift` (name Antigravity) ao `compliance.js` e pre-wipe de `prompts` no driver. Mudanca 100% plugin-side de projecao (`scope: provider_install`); Claude/OpenCode byte-identicos; nenhum substrato materializado muda. Instalacoes existentes devem reprojetar/reinstalar para ganhar `.codex/prompts/` + `name:` no Antigravity. A migracao so preserva a continuidade da cadeia.
 

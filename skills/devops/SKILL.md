@@ -149,3 +149,26 @@ ARGUMENTS: $ARGUMENTS
 **Termo-prova especifico, nunca generico** — a mesma disciplina do passo 4.5 do `/gate-stack`, pelo mesmo motivo aritmetico: falso negativo manda conferir a mao e custa pouco; falso positivo produz **cobertura fantasma** (a busca acende, ninguem confere, e a ausencia e declarada sobre uma verificacao que nao verificou nada).
 
 **Saida:** o total percorrido ao lado das parcelas — *"N medidas, N verificadas, M refutadas"*. Sem o total, *"nenhuma refutada"* sobre uma varredura que nao rodou e **o mesmo texto** de um catalogo impecavel (`_core/EMPTY_EXTRACTION_INVARIANT.md`).
+
+## `liveness_beyond_process` — o que prova que o processo AVANCA (v1.125.0+)
+
+**Uma politica de reinicio prova que o processo EXISTE. Nada no schema provava que ele AVANCA.**
+
+Medido: um servico com politica de reinicio ficou **dezenove horas de pe**, dezessete delas sem fazer nada — a goroutine principal bloqueada ha 1120 minutos. **A politica nunca disparou, porque o processo nao morreu.**
+
+E a assimetria vale registrar, porque ela engana: **sem o deadlock, o mesmo defeito de base teria produzido uma saida limpa** — o servico encerraria, o orquestrador o reiniciaria, e o sintoma seria *"reinicia de vez em quando"* em vez de *"parou ha dezessete horas"*.
+
+> *Um deadlock e pior que um crash exatamente por isso: o crash e visivel e tem cura automatica; o deadlock nao tem nenhum dos dois.*
+
+No dominio de runtime, um campo:
+
+```yaml
+liveness_beyond_process:
+  kind: heartbeat | healthcheck | progress_counter | none
+  what_it_proves: string      # "o processo avanca", nao "o processo existe"
+  silence_threshold: string
+```
+
+**`none` e resposta valida e visivel.** O que nao pode acontecer e **a ausencia ser silenciosa** — porque a politica de reinicio *parece* cobrir liveness, e cobre so metade dela.
+
+Contrato: `_core/CODE_AS_SUBSTRATE_PROTOCOL.md` §8.

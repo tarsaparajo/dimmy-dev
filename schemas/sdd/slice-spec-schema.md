@@ -307,6 +307,24 @@ definition_of_done:
     evidence_ref: string | null # obrigatorio quando status: closed — a ancora da evidencia
     waived_rationale: string | null  # obrigatorio quando status: waived
     verifiable_at: implementation | merge | release | attestation
+    merge_gate_ref: string | null  # v1.125.0+ — O COMANDO que verifica este item.
+                                  #
+                                  # `implementation` tem executor: o ciclo de QA da
+                                  # fatia. **`merge` nao tinha nenhum.** Medido em duas
+                                  # fatias: seis itens de DoD por fatia, TRES com
+                                  # `verifiable_at: merge` em cada — mutacao, conferencia
+                                  # de decupagem, derivacao de parametro. Eles foram
+                                  # executados porque **o operador pediu explicitamente
+                                  # "ponta a ponta"**; sem esse pedido, o `/qa` teria
+                                  # fechado a fatia reportando os de `implementation`, e
+                                  # os de `merge` ficariam abertos com ninguem sendo
+                                  # cobrado. **Nao e hipotese:** os itens de `merge` da
+                                  # fatia anterior da mesma entrega ficaram abertos por
+                                  # tres dias, e so fecharam porque a fatia seguinte os
+                                  # arrastou.
+                                  #
+                                  # *Um item que so e verificado quando alguem lembra e um
+                                  # item cujo estado real e DESCONHECIDO.*
       # implementation: decidivel na task (teste/comando)
       # merge:          decidivel no PR (gate de CI, revisao)
       # release:        so decidivel no ambiente de release

@@ -198,3 +198,7 @@ sources:
     path: "support-agent-app/evals/datasets/"
 ---
 ```
+
+## `scope: consolidation_of_existing_evidence` (v1.125.0+)
+
+Declara que o artefato **nao executou** — ele **indexa** evidencia que existe fora do path canonico (tipicamente dentro de relatorios de QA). Sem este valor, o gate que nao encontra o artefato instrui a **executar o que ja foi executado**, e o operador ou inventa o artefato para calar o gate ou re-executa trabalho feito. **Nenhuma das duas e a acao correta, e o gate nao oferecia a terceira.**

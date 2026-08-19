@@ -244,3 +244,46 @@ Medido: um job de acessibilidade com `continue-on-error: true` **desde a criacao
 **O irmao mais barato: um script declarado sem specs sai verde.** Medido: um app declarava `test:smoke` no `package.json` e tinha **zero** arquivos de spec; o runner sem specs **nao falha**. `0 specs` nunca e `passou` — e a dimensao de smoke conta relatorios com `scope: smoke`, nao **cobertura por superficie**. E a mesma familia de `sweep_zero_without_crosscheck` que o `_core/VERIFICATION_CONTRACT.md` ja nomeia (*"`found == 0` com `universe_size > 0` nao e 'nada a reportar', e 'eu nao rodei'"*), aplicada a runner de teste em vez de varredura de texto: **o contrato existia e o escopo dele nao alcancava o CI.**
 
 Contrato canonico: `_core/INSTRUMENT_CONTRACT.md` §8.
+
+## Medir antes de teorizar (v1.125.0+)
+
+**Antes de formar hipotese sobre comportamento observavel, produza a observacao.**
+
+O pipeline e rico em leitura — substrato canonico, ADRs, invariantes, ancoras. Um agente com esse material produz hipoteses **muito boas**, e o custo delas e baixo, **o que as torna a primeira coisa a fazer**. Medido, duas vezes na mesma sessao:
+
+| Caminho | Custo | Resultado |
+|---|---|---|
+| ler substrato e formar hipotese | ~4 leituras de arquivo | **errada** |
+| imprimir o que a fronteira externa entrega | **1 teste de 30 s** | causa exata, em 3 linhas |
+
+**A medicao nao era mais cara. Ela simplesmente nao estava no roteiro.**
+
+E o agravante que torna a hipotese perigosa: *uma hipotese boa e mais convincente que uma ruim, e portanto **mais capaz de encerrar a investigacao antes da medicao***. No caso medido, ela estava ancorada no ADR certo — e foi derrubada por trinta segundos de instrumentacao.
+
+**Registrar em `known_facts[]` (o que foi MEDIDO, com `measured_by`) antes de escrever qualquer `hypotheses[]` (com `status: untested | confirmed | REFUTED`).** Ate aqui os dois viviam no mesmo bloco, com a mesma tipografia, e quem lesse depois — **inclusive quem escreveu** — lia a hipotese como diagnostico.
+
+> *Uma hipotese bem fundamentada e uma medicao de trinta segundos nao sao substitutos uma da outra — e quando discordam, e a medicao que decide.*
+
+**E ao fechar:** o instrumento que resolveu o bug frequentemente **nasce descartavel** e merece ser **promovido a portao**, com assercoes. *Um instrumento que encontrou um defeito desta classe uma vez vai encontra-lo de novo quando a fronteira externa mudar.* Propor a promocao e passo canonico do fecho.
+
+Contrato: `_core/CODE_AS_SUBSTRATE_PROTOCOL.md` §9.
+
+## Os itens `verifiable_at: merge` sao PENDENCIAS NOMEADAS, nunca omissao (v1.125.0+)
+
+`implementation` tem executor — este ciclo. **`merge` nao tinha nenhum.**
+
+Medido em duas fatias: seis itens de DoD por fatia, **tres com `verifiable_at: merge`** em cada. Eles foram executados porque **o operador pediu explicitamente "ponta a ponta"**. Sem esse pedido, o ciclo teria fechado a fatia reportando os itens de `implementation`, e os de `merge` ficariam abertos com `status: open` **e ninguem sendo cobrado**. *Nao e hipotese:* os itens de `merge` da fatia anterior da mesma entrega ficaram abertos por **tres dias**, e so fecharam porque a fatia seguinte os arrastou.
+
+**Regra:** o ciclo **reporta os itens de `merge` como pendencias nomeadas**, com o `merge_gate_ref` (o comando que os verifica) e a lista do que falta rodar — em vez de trata-los como fora do escopo. Tratar como fora do escopo e **tecnicamente correto e operacionalmente equivalente a esquece-los**.
+
+> *Um item que so e verificado quando alguem lembra e um item cujo estado real e desconhecido.*
+
+## A evidencia existe, no lugar errado (v1.125.0+)
+
+Nao havia vocabulario para *"a evidencia existe, fora do path canonico"* — e a ausencia produz **remediacao errada**: o operador e instruido a **executar o que ja foi executado**.
+
+Medido, duas vezes: a dimensao de Eval emitiu *"eval-report ausente"* (`high`) sobre um projeto com **16 tasks estocasticas, ADRs de EDD, goldens, multi-judge, ratchet e um QA ratificando por injecao** — a evidencia existia, **dentro dos relatorios de QA**. E a dimensao de smoke emitiu *"`scope: smoke` = 0 de 27"* sobre um projeto onde **suites de smoke rodaram dentro de runs `scope: feature`**, com numeros registrados, **inclusive uma com falha conhecida** que a leitura literal do gate ignorava.
+
+**O agravante estrutural:** o enum de `verdict` do `eval-report-schema` **tem** os valores que descrevem estados honestos (`inconclusive`, `not_runnable`) e o gate **nao tinha o inverso** — nao existia finding que dissesse *"a evidencia existe fora do path canonico"*. O resultado e que o operador ou **(a)** inventa o artefato para calar o gate, ou **(b)** re-executa trabalho ja feito. **Nenhuma das duas e a acao correta, e o gate nao oferecia a terceira.**
+
+**Cura:** finding proprio `evidence_exists_off_canonical_path` (`medium`, **nao bloqueante**), emitido quando a dimensao encontra a evidencia **em outro artefato do proprio Brain**; e, no `eval-report-schema`, um `scope: consolidation_of_existing_evidence` que declara que aquele artefato **nao executou** e apenas indexa.
