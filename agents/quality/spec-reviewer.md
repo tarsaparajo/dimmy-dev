@@ -478,6 +478,15 @@ Avaliacao: {overall_assessment}
 Proximo passo: {recommended_next_step}
 ```
 
+#### 5.16 launch_increment_drift (v1.131.0+)
+
+Quando `core/launch-strategy/` esta canonizado, o **delivery cut herda o incremento**. Uma fatia que entrega capacidade de um `EVOLUTION-n` enquanto o `LAUNCH` ainda tem capacidade pendente e um desvio de sequencia — e um desvio de sequencia e caro de um jeito particular: ele **consome o orcamento do lancamento para construir o depois**, e o lancamento e o unico incremento com data implicita.
+
+- **`launch_increment_drift`** (`medium`) — a spec entrega capacidade de incremento posterior sem que o corrente esteja fechado, **e sem declarar por que**. Nao bloqueia: antecipar pode ser certo (uma capacidade barata que destrava outra costuma ser). O que nao pode e antecipar **sem dizer**.
+- **`seam_promised_not_specified`** (`high`) — a spec implementa capacidade do `LAUNCH` da qual um seam depende (`built_in_increment: LAUNCH`), e o seam **nao aparece nos criterios de aceite**. *O seam que nao esta no criterio de aceite e o seam que nao vai ser construido* — o que nao e verificavel na entrega e o primeiro a cair quando o prazo aperta. E a mesma logica do `_core/INSTRUMENT_CONTRACT.md`: **um compromisso que nao pode falhar visivelmente nao e um compromisso, e um literal.**
+
+**Contraprova:** spec que fecha o incremento corrente na ordem, com os seams do `LAUNCH` nos criterios de aceite, sai **calada**.
+
 ## Cuidados
 
 - **Nao reescrever specs.** Apenas relatorio.

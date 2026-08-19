@@ -4,6 +4,43 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.131.0] - 2026-08-19
+
+### Added — Launch & Evolution Strategy: adiar sem cortar
+
+A pipeline sabia modelar o produto **inteiro** (32 lentes, 9 ondas) e sabia cortar **fatias de entrega** (SDD, muito depois dos gates). **Entre os dois nao havia nada** — nenhum lugar onde se decide o que entra no primeiro lancamento e o que fica para depois, e sobretudo nenhum lugar onde se decide **o que o primeiro lancamento precisa construir para o depois entrar limpo**.
+
+> **Uma capacidade adiada sem o seam que a receba nao foi adiada: foi cortada.** E ninguem descobre isso no momento do corte — descobre-se meses depois, reescrevendo, quando o custo ja e irreversivel e a decisao original ja foi esquecida.
+
+- **`skills/launch-strategy/SKILL.md`** (novo) — `/launch-strategy` com `recon | run | synthesize | status`.
+- **`skills/launch-strategy-method/SKILL.md`** (novo) — 8 dimensoes, a taxonomia do seam, a forma do mapa, o contrato de consumo, 9 anti-padroes.
+- **`agents/briefing/launch-strategy-writer.md`** (novo) — `color: orange` (a familia de transicao, como product-vision e solution-design).
+- **`schemas/core/launch-strategy-artifact-schema.md`** (novo) — `canonical_topic: launch_strategy`; 12 regras; 10 findings.
+
+**O seam** (Feathers: *o ponto onde se pode alterar o comportamento sem editar naquele ponto*) em seis `kind` — `adapter`, `extension_point`, `schema_slot`, `event_contract`, `flag`, `boundary` — com dois campos load-bearing. `required_by_increment` nomeia **qual** incremento depende dele: *um seam sem beneficiario nomeado e over-engineering com vocabulario melhor*, porque a capacidade nao autoriza abstracao especulativa, ela **paga a conta de um adiamento especifico**. E `cost_if_absent` e **o que sustenta o seam num gate** — sem ele, o seam e preferencia arquitetural, **e preferencia perde para prazo**.
+
+**A sintese entrega 2-3 propostas e para.** *Apresentar um recorte unico transforma uma decisao de produto em fato consumado* — e o recorte e a decisao mais estrategica do ciclo, e e do operador (Principio Inviolavel 1).
+
+**`deferral_cost` pergunta os dois lados** — o que custa adiar **e o que custa nao adiar. A pressao natural do exercicio empurra tudo para o incremento 0, e um recorte que nao adia nada nao e um recorte: e um briefing com secoes numeradas.**
+
+**`no_seam_reason` impede o silencio.** Ha capacidades adiadas que genuinamente nao precisam de seam. Mas *"nao precisa"* precisa ser **escrito**: a alternativa e indistinguivel de *"ninguem pensou nisso"*.
+
+**O `_launch-map.md` e estavel e versionado por `map_revision`**, nao rodada datada — divergencia deliberada das capacidades irmas, porque e o unico artefato desta que o downstream cita continuamente, e *uma ancora que muda de endereco a cada revisao quebra todo mundo que a cita*.
+
+### Changed — nao-vinculante, com dentes
+
+O mapa **nao** escreve escopo no `metadata.yaml` nem no grafo. Os gates continuam sendo os unicos pontos de congelamento. Mas canonizado, ele **cobra a coerencia**:
+
+- `agents/quality/wave-reviewer.md` §5.12 — **`deferred_capability_without_seam`** (`high`): lente que modela capacidade diferida sem declarar o seam. E **`seam_unbuilt_in_launch`** (`high`): seam com `built_in_increment: LAUNCH` ausente de toda lente — *o seam que ninguem construiu e o seam que nao existe*.
+- `agents/quality/spec-reviewer.md` §5.16 — **`seam_promised_not_specified`** (`high`): seam do `LAUNCH` fora dos criterios de aceite. *O seam que nao esta no criterio de aceite e o seam que nao vai ser construido* — o que nao e verificavel na entrega e o primeiro a cair quando o prazo aperta; e a mesma logica do `INSTRUMENT_CONTRACT`, **um compromisso que nao pode falhar visivelmente nao e um compromisso, e um literal**. E **`launch_increment_drift`** (`medium`): fatia que antecipa incremento posterior **sem dizer** — antecipar pode ser certo, antecipar em silencio nao.
+- `_core/CORE_FOLDER_PROTOCOL.md`, `skills/canonize/SKILL.md` (registro B), `skills/readiness/SKILL.md` (`launch_map_absent_with_deferral`, `low`), `skills/plugin-coherence-check/SKILL.md` (exclusao AA declarada).
+
+> *E assim que o mapa governa sem quebrar o invariante:* ele nao decide o escopo, ele **cobra a coerencia de quem decide**. A lente continua livre para modelar o que quiser; o que ela nao pode e modelar o depois **como se o agora nao tivesse consequencia**.
+
+### Migration
+
+`migrations/v1.130.0-to-v1.131.0.md` — **aditiva**, `rollback_supported: true`. Os findings novos so disparam com o mapa canonizado; sem mapa, nenhuma diferenca.
+
 ## [1.130.0] - 2026-08-19
 
 ### Added — Stack & Infrastructure Strategy: separar pesquisar de decidir
