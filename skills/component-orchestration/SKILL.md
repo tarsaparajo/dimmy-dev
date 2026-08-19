@@ -1,7 +1,7 @@
 ---
 name: component-orchestration
 description: Component Orchestration — mapeador da saga de negócio cross-componente de UM processo ponta-a-ponta. Pega um processo (compra online, onboarding, refund) e o mapeia em cinco stages: O1 decomposição de componentes (1:1 aos bounded contexts), O2 grafo de orquestração (a espinha da saga + ordem de execução), O3 contratos de dados por edge, O4 camada de controle (guards condicionais + retry automático + tratamento de erro + pontos HITL), O5 modelo de estado do processo (a máquina de estado da saga + compensações). Vive na altitude do briefing/pré-modelagem, product-wide (a saga cross-componente de um processo, não a decupagem de uma feature nem a topologia macro). Cego a stack (padrões de orquestração no corpo; brokers/engines em _stack-signals.md). Materializa uma rodada DATADA e IMUTÁVEL em core/component-orchestration/{process}/; para na materialização (non_binding_upstream — os gates congelam; o mapa alimenta a Lente 13, que MODELA). Distinto do /solution-design (per-feature) e do /architecture-vision (macro estático). Capacidade transversal opt-in.
-argument-hint: "[processo a mapear — ex: 'compra online', 'onboarding', 'refund' | refresh -> nova rodada datada]"
+argument-hint: "[recon | run | run <target-id> | status | <processo> — ex: 'compra online', 'onboarding' | refresh -> nova rodada datada]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
@@ -14,6 +14,25 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 O operador tem um **processo de negócio** multi-passo cross-componente — descrito no briefing ou na visão de produto — cuja orquestração precisa ser **mapeada** antes de a modelagem chegar, para não deixar a brecha de um produto com gaps entre componentes. O exemplo canônico: uma compra online = validar o pedido → verificar/reservar estoque → processar o pagamento → gerar a nota fiscal → organizar a entrega → confirmar ao cliente, com a **entrega gated pelo pagamento aprovado**. O Component Orchestration **mapeia** isso: **O1 decomposição de componentes** (1:1 aos bounded contexts), **O2 grafo de orquestração** (a espinha da saga + ordem de execução + lean de coordenação), **O3 contratos de dados por edge** (o dado que trafega entre componentes), **O4 camada de controle** (guards condicionais + retry automático + tratamento de erro + pontos HITL), **O5 modelo de estado do processo** (a máquina de estado da saga + compensações/rollback).
 
 É distinto dos irmãos: o **`/architecture-vision`** desenha a **topologia macro estática** (o produto inteiro); o **`/solution-design`** decupa o **algoritmo de UMA feature** DENTRO de um componente; este mapeia a **saga dinâmica ENTRE componentes** de um processo. É cego a stack (padrões no corpo; brokers/engines em `_stack-signals.md`) e **non_binding_upstream** (os gates congelam; o mapa alimenta a Lente 13, que MODELA). É **loop opt-in**, tipicamente depois de `/architecture-vision` (contra o briefing, que a essa altura já tem bounded contexts).
+
+## Modos de entrada (v1.128.0+) — o R0 e o default, e o alvo nomeado pula direto
+
+| Invocacao | O que acontece |
+|---|---|
+| `/component-orchestration` (sem argumento) | roda o **R0 — Reconhecimento**: varre o substrato, materializa `core/component-orchestration/_recon.md` com `universe_size` e um alvo por processo, e **PARA** no human-gate do registro |
+| `/component-orchestration recon` | idem, explicito (ou re-varre para acrescentar alvos novos que o substrato ganhou) |
+| `/component-orchestration run` | percorre o registro — **um alvo por rodada, em turnos separados** — executando a mini-pipeline completa e marcando `delivered` |
+| `/component-orchestration run <target-id>` | executa **um** alvo especifico do registro |
+| `/component-orchestration status` | le o registro e mostra **as duas contagens**: *"N alvos enumerados, M entregues, K dispensados com razao"* |
+| `/component-orchestration <processo>` | **comportamento de sempre** — executa direto o alvo nomeado, e o **registra como `delivered`** |
+
+**Por que o R0 e o default.** A capacidade recebia **um** alvo nomeado e produzia. Quando o operador queria cobrir o produto, ele nomeava um por vez — e **os que ele nao lembrou nao existiam**. Nada enumerava o que deveria ter sido coberto, entao a cobertura era uma **afirmacao** e nunca uma medida, e a saida de uma passada que cobriu tres de onze **nao tem aparencia diferente** da que cobriu as onze.
+
+**Por que o caminho rapido continua.** Quem ja sabe o alvo nao deve pagar uma rodada extra de varredura. Mas o alvo nomeado **entra no registro** — *um alvo produzido fora do registro e um alvo que a cobertura nao enxerga*.
+
+**E a separacao em turnos e o mecanismo, nao cerimonia.** O que degrada a qualidade nao e falta de instrucao: e o orcamento de atencao de uma passada dividido por onze alvos. Uma rodada por alvo devolve a cada um o orcamento inteiro — e o registro torna a separacao **retomavel** (`state` diz onde parou; a proxima invocacao nao reconstroi contexto de memoria).
+
+Contrato canonico: `_core/RECONNAISSANCE_PROTOCOL.md`.
 
 ## Instruções
 

@@ -34,7 +34,7 @@ Todo arquivo em `core/component-orchestration/**/*.md` declara header especializ
 ---
 core_artifact_id: "component-orchestration-{process}-{run-id}-{file_kind}-{nanoid-curto}"
 canonical_topic: "component_orchestration"        # remap component-orchestration -> component_orchestration (v1.62.0+)
-file_kind: "component_orchestration_readme | component_orchestration_map | component_orchestration_stack_signals"
+file_kind: "component_orchestration_readme | component_orchestration_recon | component_orchestration_map | component_orchestration_stack_signals"
 orchestration_run_id: "2026-07-19T14-32-09Z"      # fs-safe: get_timestamp.py, +00:00 -> Z, ':' -> '-'
 process_target:                                    # o PROCESSO mapeado (ponta-a-ponta, não um substrato inteiro)
   process_slug: "order-checkout"                   # o namespace {process} da pasta
@@ -194,3 +194,66 @@ reconfirmed_findings: integer | null   # quantos achados da anterior esta rodada
 > A resolucao agora aceita as duas: valor com `/` ou `.md` e tratado como caminho; caso contrario e resolvido como **run-id irmao** (`{diretorio-da-rodada-corrente}/{run-id}.md`). **O nome do campo e a documentacao que o operador le primeiro** — e ele diz "rodada".
 
 **Aresta derivada:** `supersedes_run` materializa `supersedes` (tipo ja canonico) da rodada nova para a anterior — o que torna a linhagem consultavel pelo grafo em vez de legivel apenas por quem abrir os dois arquivos.
+
+---
+
+## O registro de reconhecimento — `_recon.md` (v1.128.0+)
+
+**Arquivo unico por topico**, na raiz do tema (nao dentro de rodada datada — ele **atravessa** as rodadas):
+
+```
+core/component-orchestration/
+├── README.md
+├── _recon.md                <- file_kind: component_orchestration_recon   (v1.128.0+)
+└── {process}/
+    └── component-orchestration-{run-id}/    <- as rodadas datadas imutaveis
+```
+
+Ele **nao e rodada datada e nao e imutavel**: e um registro **vivo** que acumula estado por alvo. `survey_run_id` datado registra **quando a varredura rodou**; `survey_pass` distingue a varredura inicial das passadas de expansao.
+
+```yaml
+recon:
+  universe_source: string          # briefing | core/product-vision/ | ambos
+  universe_size: integer           # alvos enumerados — o DENOMINADOR
+  survey_run_id: string            # fs-safe (hooks/get_timestamp.py --fs-safe)
+  survey_pass: integer             # 1 = varredura inicial; 2+ = expansao
+  targets:
+    - target_id: string            # slug estavel — e o ENDERECO do alvo
+      title: string
+      source_anchor: string        # path#secao onde ele foi lido
+      rationale: string
+      priority: P0 | P1 | P2
+      state: pending | in_progress | delivered | waived | extinct
+      delivered_by: string | null  # a rodada datada que o cobriu
+      waive_reason: string | null  # OBRIGATORIO quando `waived`
+      extinct_reason: string | null
+      inquiries:
+        - inquiry_id: string
+          question: string
+          kind: string             # catalogo da capacidade — SEMENTE, nao gaiola
+          sources: [string]
+          expands_into: boolean
+          state: open | answered | not_applicable
+          answer_anchor: string | null
+```
+
+### Regras de validacao do registro
+
+1. **`universe_size` == `len(targets)`.** Contador derivado, nunca escrito a mao (`_core/DERIVED_COUNTER_INVARIANT.md`).
+2. **`waived` exige `waive_reason`; `extinct` exige `extinct_reason`.** *Um alvo descartado sem razao registrada e indistinguivel de um alvo esquecido.*
+3. **`delivered` exige `delivered_by`** apontando uma rodada que existe em disco. Estado sem lastro e afirmacao sem prova.
+4. **Toda `inquiry` tem `kind` e `question`.** O catalogo e semente; `kind` fora dele e legitimo **desde que a `question` o justifique** — *um formulario identico para todos os alvos produz a mesma passada rasa que o registro existe para evitar*.
+5. **`expands_into: true` so e resolvido em `survey_pass >= 2`.** Resolver na rodada de execucao e o que trunca.
+6. **`extinct` NAO soma aos entregues** em nenhum contador.
+
+### Findings
+
+| Finding | Severidade | Condicao |
+|---|---|---|
+| `recon_target_uncovered` | `medium` | alvo `P0` ainda `pending` com o substrato ja em fase adiante |
+| `recon_universe_undeclared` | `medium` | ha rodadas datadas e nao ha `_recon.md` — o estado anterior do plugin, agora nomeado |
+| `recon_inquiry_unanswered` | `low` (consultivo) | a rodada de um alvo fechou com linhas `open` |
+
+Protocolo: `_core/RECONNAISSANCE_PROTOCOL.md`.
+
+---

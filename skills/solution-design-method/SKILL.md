@@ -66,12 +66,82 @@ Cego a stack. Esta e a **decupagem propriamente dita** — a lista contratada de
 
 ---
 
+---
+
+## 3.0 — R0: Reconhecimento (a etapa que precede a decupagem) — v1.128.0+
+
+**O problema que ela fecha.** A capacidade recebia **uma** feature nomeada e decupava. Quando o operador queria cobrir o produto, ele nomeava uma por vez — e **as que ele nao lembrou nao existiam**. Num briefing maduro ou numa visao de produto de vinte mil palavras, *nada enumerava o que deveria ter sido decupado*, entao a cobertura era uma afirmacao e nunca uma medida.
+
+**R0 varre o substrato e materializa o registro de alvos** — `core/solution-design/_recon.md`, com `universe_source`, `universe_size` (o **denominador**) e um `target` por feature/algoritmo de substancia tecnica nao-trivial. Contrato canonico: `_core/RECONNAISSANCE_PROTOCOL.md`.
+
+### O litmus de alvo (o que entra no registro)
+
+Entra a feature cuja **solucao tecnica nao e obvia** a partir do enunciado — a que explodiria em stages, tecnicas com trade-off e criterios de qualidade se alguem tentasse construi-la. **Nao entra** o CRUD, a tela de listagem, a integracao com contrato publicado e estavel: decupar o trivial gasta o orcamento que o nao-trivial precisa, e enche o registro de alvos que ninguem vai rodar.
+
+O sinal: *se um senior le a frase e sabe como faria, nao e alvo.*
+
+### A checklist por alvo — livre, semeada por catalogo
+
+Cada alvo carrega as **linhas de investigacao** que **aquele** alvo pede. O catalogo abaixo e **semente, nao gaiola**:
+
+| `kind` | O que a linha pergunta |
+|---|---|
+| `technique_survey` | que abordagens consolidadas existem para este sub-problema |
+| `hard_constraint` | que restricao dura (compute, latencia, dado, licenca) limita o espaco |
+| `risk_probe` | que sub-problema e **notoriamente dificil** nesta classe (cintilacao temporal, deriva, cold start) |
+| `invariant_check` | que invariante nao pode quebrar de um stage para o proximo |
+| `io_boundary` | qual e a fronteira de entrada/saida do alvo |
+| `quality_metric` | como se mede que ficou bom — e qual o limiar |
+| `web_research` | o que exige consulta externa (estado da arte, benchmark de tecnica) |
+| `cross_reference` | que outro substrato (`core/harness/`, `core/system-planes/`) decide parte disto |
+| `substrate_read` | que secao do briefing/visao precisa ser lida inteira antes de decupar |
+
+**Um formulario identico para todos os alvos produz a mesma passada rasa que o R0 existe para evitar** — so que agora com aparencia de metodo. O agente le a natureza do alvo e escreve as linhas dele.
+
+### Human-gate do registro
+
+Apresentar `universe_size` + a lista de alvos com prioridade e **parar**. O operador confirma o recorte, ajusta prioridade e **dispensa** o que nao quer (`waived` + `waive_reason` — *um alvo descartado sem razao registrada e indistinguivel de um alvo esquecido*). E decisao de produto, e o R0 nao a toma.
+
+### As tres entradas
+
+| Invocacao | Comportamento |
+|---|---|
+| `/solution-design` (sem argumento) | roda **R0**, materializa o registro e **para** |
+| `/solution-design run` | percorre o registro — **um alvo por rodada, em turnos separados** — executando S1-S4 |
+| `/solution-design <capability>` | comportamento de sempre: decupa o alvo nomeado, **e o registra como `delivered`** |
+
+**A separacao em turnos e o mecanismo, nao cerimonia.** O que degrada a qualidade nao e falta de instrucao: e o orcamento de atencao de uma passada dividido por onze alvos. Uma rodada por alvo devolve a cada um o orcamento inteiro — e o registro e o que torna a separacao **retomavel**, porque `state` diz onde parou e a proxima invocacao nao reconstroi contexto de memoria.
+
+### Cobertura em duas contagens
+
+*"N alvos enumerados, M decupados, K dispensados com razao."* `recon_target_uncovered` (`medium`) quando um `P0` continua `pending` e o substrato ja avancou de fase.
+
+---
+
 ## 4. Cego a stack (lei dura suavizada — divergencia deliberada de architecture-vision)
 
 O architecture-vision proibe **todo** nome de produto porque e macro. O Solution Design **relaxa** isto porque o desenho de algoritmo (S3) exige vocabulario de tecnica:
 - **PERMITIDO no corpo:** nomes de **tecnica/algoritmo** consolidados de mercado (P4) — ex.: "histogram matching", "Reinhard color transfer", "optical flow para coerencia temporal", "segmentacao de pele por espaco de cor". Isso e vocabulario, nao stack.
 - **PROIBIDO no corpo -> vai para `_stack-signals.md`:** nomes de **biblioteca/framework/produto** — ex.: OpenCV, FFmpeg, PyTorch, um servico gerenciado. Sao candidatos nao-vinculantes; o **Stack Gate decide**.
 - Produto no corpo do report = finding `solution_design_stack_leakage`.
+
+---
+
+---
+
+## 4-bis. Escrita ubiqua — o alvo e os stages tem NOME registrado (v1.128.0+)
+
+A decupagem nomeia coisas: stages, componentes, contratos. **Nomear e o ponto em que o vocabulario diverge**, e ate aqui cada rodada nomeava por conta propria.
+
+**Regra.** Consultar `core/ontology/` (quando existe) **antes** de cunhar nome:
+
+1. **Termo que ja existe no registro e reusado literalmente.** Cunhar sinonimo para conceito registrado e `ubiquitous_language_drift` nascendo no upstream.
+2. **Termo novo que a decupagem precisa criar e REGISTRADO** — com `kind`, `definition` e **`is_not[]`** —, `declared_by` apontando esta capacidade. *Um nome que so existe dentro de uma rodada datada e um nome que a modelagem nao herda.*
+3. **Palavra declarada `forbidden` em `_disambiguation.md` nao aparece nua.** O `io_contract` de um stage que recebe "cliente" nao diz `cliente` — diz a forma qualificada.
+
+**E o `io_contract` declara CHAVES, nao prosa.** *"Recebe os dados do usuario"* nao e contrato; `{usuario_id, locale, consentimento_em}` e. Um contrato de fronteira sem nome de campo e uma frase que o implementador vai ter de adivinhar — e adivinhar na fronteira e onde os defeitos de integracao nascem. As chaves entram em `core/ontology/_key-contracts.md` quando a entidade atravessa modulos.
+
+Sem `core/ontology/`, nada muda: a regra e **aditiva** e so vale quando o registro existe.
 
 ---
 

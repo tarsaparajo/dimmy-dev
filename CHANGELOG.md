@@ -4,6 +4,63 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.128.0] - 2026-08-19
+
+**O Universo Declarado Antes do Trabalho.** O plugin exigia denominador de quem **mede** e nao exigia de quem **produz**.
+
+> `_core/EMPTY_EXTRACTION_INVARIANT.md` e o `VERIFICATION_CONTRACT` §5 sao explicitos para **detectores**: *"contar as specs de um diretorio e declarar cobertura sobre elas e contar o proprio conjunto — o denominador tem de vir de outro lugar, senao a cobertura e sempre 100% e nunca informa nada."* **Nada disso valia para as capacidades generativas.**
+
+### O defeito
+
+O `/solution-design` recebia **uma** feature nomeada e decupava; o `/component-orchestration`, **um** processo. Quando o operador queria cobrir o produto, ele nomeava um por vez — e **os que ele nao lembrou nao existiam**. Num briefing maduro ou numa visao de produto de vinte mil palavras, **nada enumerava o que deveria ter sido coberto**, entao a cobertura era uma *afirmacao* e nunca uma *medida*.
+
+**E o modo de falha e o pior possivel: a saida PARECE completa.** Um relatorio que cobriu tres de onze features **nao tem aparencia diferente** de um que cobriu as onze — a menos que alguem saiba que eram onze.
+
+### Added — doutrina
+
+- **`_core/RECONNAISSANCE_PROTOCOL.md`.** *Toda capacidade generativa cujo alvo e um substrato grande declara o universo ANTES de produzir.* Nao e invencao nova: **generaliza o `_image-demand.md`** do `/art-direction`, um registro de demanda com estado por item que o `/brand-assets` percorre em invocacoes separadas — a mesma arquitetura, ja provada em producao numa capacidade.
+
+### Added — o registro `_recon.md`
+
+Um `.md` com bloco YAML dentro (**nunca** um `.yaml` solto — P15), na raiz do tema, **atravessando** as rodadas datadas:
+
+- **`universe_size`** — o denominador, **derivado** de `len(targets)`, nunca digitado.
+- **`targets[]`** — `target_id` (slug estavel: e o **endereco** do alvo), `source_anchor`, `priority`, `state` (`pending | in_progress | delivered | waived | extinct`), `delivered_by`.
+- **`inquiries[]` — a checklist LIVRE por alvo.** O catalogo de `kind` e **semente, nao gaiola**: o agente le a natureza daquele alvo e escreve as linhas que **ele** pede. *Um formulario identico para todos os alvos produz a mesma passada rasa que o registro existe para evitar* — so que agora com aparencia de metodo.
+- **`expands_into`** — a linha cujo produto sao **mais linhas**. *"Levantar quais tecnicas o mercado consolidou"* nao e uma resposta: e um **gerador de perguntas**. Ela e resolvida numa **segunda passada** (`survey_pass: 2`), **nunca dentro da rodada de execucao** — tentar enumerar e investigar na mesma passada e precisamente o que trunca, porque a lista e longa, o orcamento de atencao e finito, e o que sobra e uma amostra apresentada como varredura.
+- **`waived` / `extinct`** com razao **obrigatoria** — *um alvo descartado sem razao registrada e indistinguivel de um alvo esquecido*.
+
+### Added — os modos de entrada (retrofit em duas capacidades)
+
+| Invocacao | O que acontece |
+|---|---|
+| `/solution-design` (sem argumento) | roda o **R0** e **para** no human-gate do registro |
+| `/solution-design run` | percorre o registro, **um alvo por rodada, em turnos separados** |
+| `/solution-design run <target-id>` | executa um alvo especifico |
+| `/solution-design status` | as **duas contagens** |
+| `/solution-design <capability>` | **comportamento de sempre** — e o alvo entra no registro como `delivered` |
+
+Idem para `/component-orchestration`.
+
+**A separacao em turnos e o mecanismo, nao cerimonia.** O que degrada a qualidade nao e falta de instrucao: e o **orcamento de atencao de uma passada dividido por N alvos**. Uma rodada por alvo devolve a cada um o orcamento inteiro — e o registro torna a separacao **retomavel**, porque `state` diz onde parou e a proxima invocacao nao reconstroi contexto de memoria.
+
+**E o caminho rapido continua.** Quem ja sabe o alvo nao paga rodada extra de varredura — mas o alvo nomeado **entra no registro**, porque *um alvo produzido fora do registro e um alvo que a cobertura nao enxerga*.
+
+### Added — o litmus de alvo, por capacidade
+
+- **Solution Design:** entra a feature cuja **solucao tecnica nao e obvia** a partir do enunciado. *Se um senior le a frase e sabe como faria, nao e alvo* — decupar o trivial gasta o orcamento que o nao-trivial precisa e enche o registro de alvos que ninguem vai rodar.
+- **Component Orchestration:** entra o **processo que atravessa mais de um componente e tem estado**. *Se nao ha passo que precise ser DESFEITO quando um passo posterior falha, nao e saga* — e mapear saga onde nao ha saga produz um fluxograma, e **fluxograma nao tem compensacao**.
+
+### Changed — escrita ubiqua nas duas
+
+Ambas consultam `core/ontology/` (v1.127.0) **antes de cunhar nome**: termo registrado e reusado **literalmente**; termo novo e **registrado** com `is_not[]` e `declared_by`; palavra `forbidden` **nao aparece nua**. *Um nome que so existe dentro de uma rodada datada e um nome que a modelagem nao herda.*
+
+E o `io_contract` / contrato de edge declara **chaves**, nao prosa: *"recebe os dados do usuario"* nao e contrato; `{usuario_id, locale, consentimento_em}` e — *um contrato de fronteira sem nome de campo e uma frase que o implementador vai ter de adivinhar, e adivinhar na fronteira e onde os defeitos de integracao nascem*. **Sem `core/ontology/`, nada muda** — a regra e aditiva.
+
+### Added — findings
+
+`recon_target_uncovered` (`medium`), `recon_universe_undeclared` (`medium` — o estado anterior do plugin, agora nomeado), `recon_inquiry_unanswered` (`low`, consultivo — *nem toda linha precisa ser respondida para a rodada valer; o que nao pode e o silencio sobre quais ficaram abertas*).
+
 ## [1.127.0] - 2026-08-19
 
 **A Ontologia do Projeto — ABRE O TREM 8.** O plugin tem taxonomia e nao tinha ontologia.

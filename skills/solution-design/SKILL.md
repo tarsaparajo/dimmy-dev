@@ -1,7 +1,7 @@
 ---
 name: solution-design
 description: Solution Design — decupador tecnico CONSTRUTIVO de UMA feature/algoritmo: estudo de viabilidade -> arquitetura da solucao -> desenho de algoritmo -> especificacao tecnica. Pega uma feature de substancia tecnica nao-trivial (ex.: transferir a paleta de um frame para um video inteiro, preservando tons de pele e consistencia temporal) e a destrincha em quatro stages com contrato de I/O por stage, tecnica+alternativas+pseudocodigo, e acceptance criteria+metricas. Vive na altitude do briefing/pre-modelagem, uma altitude abaixo de architecture-vision (macro) — per-feature. Cego a stack (tecnicas no corpo; bibliotecas/produtos em _stack-signals.md). Materializa uma rodada DATADA e IMUTAVEL em core/solution-design/{capability}/; para na materializacao (non_binding_upstream — os gates congelam; a decupagem alimenta a modelagem, que MODELA). Distinto do /completeness-audit (auditor) e do /architecture-vision (macro). Capacidade transversal opt-in.
-argument-hint: "[feature/capability a decupar | refresh -> nova rodada datada]"
+argument-hint: "[recon | run | run <target-id> | status | <feature/capability> | refresh -> nova rodada datada]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
@@ -14,6 +14,25 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 O operador tem uma **feature ou algoritmo** de substancia tecnica nao-trivial — descrita na visao de produto ou no briefing — cuja solucao precisa ser **destrinchada** antes de a modelagem chegar, para nao deixar a brecha de uma feature sub-especificada. O exemplo canonico: um app que pega a paleta de cor de um frame de referencia e a aplica ao video inteiro (validar entradas -> extrair frames -> analisar cor/contraste/luz -> escolher tecnica de transferencia -> aplicar por frame -> manter consistencia temporal -> preservar tons de pele -> remontar -> restaurar audio -> avaliar qualidade). O Solution Design **decupa** isso: **S1 viabilidade** (espaco de tecnicas + restricoes duras + risco + veredito go/no-go), **S2 arquitetura da solucao** (stages nomeados com contrato de I/O + invariante), **S3 algoritmo** (tecnica + alternativas + trade-offs + pseudocodigo por stage), **S4 spec tecnica** (acceptance criteria + metricas + budgets + avaliacao).
 
 E distinto dos irmaos: o **`/architecture-vision`** desenha o **macro** do sistema (o produto inteiro, uma altitude acima); o **`/completeness-audit`** **audita** um substrato (acha o essencial-ausente, defere o "como"); este **constroi o "como"** de UMA feature. E cego a stack (tecnicas no corpo; produtos em `_stack-signals.md`) e **non_binding_upstream** (os gates congelam; a decupagem alimenta as lentes, que MODELAM). E **loop opt-in**, tipicamente durante a iteracao da visao ou antes da modelagem.
+
+## Modos de entrada (v1.128.0+) — o R0 e o default, e o alvo nomeado pula direto
+
+| Invocacao | O que acontece |
+|---|---|
+| `/solution-design` (sem argumento) | roda o **R0 — Reconhecimento**: varre o substrato, materializa `core/solution-design/_recon.md` com `universe_size` e um alvo por feature, e **PARA** no human-gate do registro |
+| `/solution-design recon` | idem, explicito (ou re-varre para acrescentar alvos novos que o substrato ganhou) |
+| `/solution-design run` | percorre o registro — **um alvo por rodada, em turnos separados** — executando a mini-pipeline completa e marcando `delivered` |
+| `/solution-design run <target-id>` | executa **um** alvo especifico do registro |
+| `/solution-design status` | le o registro e mostra **as duas contagens**: *"N alvos enumerados, M entregues, K dispensados com razao"* |
+| `/solution-design <feature>` | **comportamento de sempre** — executa direto o alvo nomeado, e o **registra como `delivered`** |
+
+**Por que o R0 e o default.** A capacidade recebia **um** alvo nomeado e produzia. Quando o operador queria cobrir o produto, ele nomeava um por vez — e **os que ele nao lembrou nao existiam**. Nada enumerava o que deveria ter sido coberto, entao a cobertura era uma **afirmacao** e nunca uma medida, e a saida de uma passada que cobriu tres de onze **nao tem aparencia diferente** da que cobriu as onze.
+
+**Por que o caminho rapido continua.** Quem ja sabe o alvo nao deve pagar uma rodada extra de varredura. Mas o alvo nomeado **entra no registro** — *um alvo produzido fora do registro e um alvo que a cobertura nao enxerga*.
+
+**E a separacao em turnos e o mecanismo, nao cerimonia.** O que degrada a qualidade nao e falta de instrucao: e o orcamento de atencao de uma passada dividido por onze alvos. Uma rodada por alvo devolve a cada um o orcamento inteiro — e o registro torna a separacao **retomavel** (`state` diz onde parou; a proxima invocacao nao reconstroi contexto de memoria).
+
+Contrato canonico: `_core/RECONNAISSANCE_PROTOCOL.md`.
 
 ## Instrucoes
 

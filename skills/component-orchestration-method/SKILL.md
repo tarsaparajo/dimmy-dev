@@ -77,11 +77,82 @@ Broker/workflow-engine candidatos (Temporal, Kafka, Step Functions, outbox patte
 
 ---
 
+---
+
+## 3.0 — R0: Reconhecimento (a etapa que precede a decupagem) — v1.128.0+
+
+**O problema que ela fecha.** A capacidade recebia **um** processo nomeado e mapeava. Quando o operador queria cobrir o produto, ele nomeava uma por vez — e **as que ele nao lembrou nao existiam**. Num briefing maduro ou numa visao de produto de vinte mil palavras, *nada enumerava que processos deveriam ter sido mapeados*, entao a cobertura era uma afirmacao e nunca uma medida.
+
+**R0 varre o substrato e materializa o registro de alvos** — `core/component-orchestration/_recon.md`, com `universe_source`, `universe_size` (o **denominador**) e um `target` por processo de negocio cross-componente ponta-a-ponta. Contrato canonico: `_core/RECONNAISSANCE_PROTOCOL.md`.
+
+### O litmus de alvo (o que entra no registro)
+
+Entra o **processo que atravessa mais de um componente e tem estado** — compra, onboarding, cancelamento, reembolso, provisionamento, renovacao. **Nao entra** a operacao que vive inteira dentro de um componente, nem a leitura sem efeito: mapear saga onde nao ha saga produz um fluxograma, e um fluxograma nao tem compensacao.
+
+O sinal: *se nao ha passo que precise ser DESFEITO quando um passo posterior falha, nao e saga.*
+
+### A checklist por alvo — livre, semeada por catalogo
+
+Cada alvo carrega as **linhas de investigacao** que **aquele** alvo pede. O catalogo abaixo e **semente, nao gaiola**:
+
+| `kind` | O que a linha pergunta |
+|---|---|
+| `component_scan` | que componentes/bounded contexts o processo atravessa |
+| `ordering_probe` | o que e sequencial de verdade e o que so parece |
+| `guard_probe` | que passo e **gateado** por condicao de um passo anterior |
+| `failure_probe` | que passo pode falhar depois de outro ja ter efeito no mundo |
+| `compensation_probe` | o que precisa ser **DESFEITO** quando isso acontece |
+| `hitl_probe` | onde o processo para e espera decisao humana |
+| `idempotency_probe` | que passo pode ser reexecutado sem duplicar efeito |
+| `web_research` | o que exige consulta externa (estado da arte, benchmark de tecnica) |
+| `cross_reference` | que outro substrato (`core/harness/`, `core/system-planes/`) decide parte disto |
+| `substrate_read` | que secao do briefing/visao precisa ser lida inteira antes de decupar |
+
+**Um formulario identico para todos os alvos produz a mesma passada rasa que o R0 existe para evitar** — so que agora com aparencia de metodo. O agente le a natureza do alvo e escreve as linhas dele.
+
+### Human-gate do registro
+
+Apresentar `universe_size` + a lista de alvos com prioridade e **parar**. O operador confirma o recorte, ajusta prioridade e **dispensa** o que nao quer (`waived` + `waive_reason` — *um alvo descartado sem razao registrada e indistinguivel de um alvo esquecido*). E decisao de produto, e o R0 nao a toma.
+
+### As tres entradas
+
+| Invocacao | Comportamento |
+|---|---|
+| `/component-orchestration` (sem argumento) | roda **R0**, materializa o registro e **para** |
+| `/component-orchestration run` | percorre o registro — **um alvo por rodada, em turnos separados** — executando O1-O5 |
+| `/component-orchestration <capability>` | comportamento de sempre: mapeia o processo nomeado, **e o registra como `delivered`** |
+
+**A separacao em turnos e o mecanismo, nao cerimonia.** O que degrada a qualidade nao e falta de instrucao: e o orcamento de atencao de uma passada dividido por onze alvos. Uma rodada por alvo devolve a cada um o orcamento inteiro — e o registro e o que torna a separacao **retomavel**, porque `state` diz onde parou e a proxima invocacao nao reconstroi contexto de memoria.
+
+### Cobertura em duas contagens
+
+*"N alvos enumerados, M mapeados, K dispensados com razao."* `recon_target_uncovered` (`medium`) quando um `P0` continua `pending` e o substrato ja avancou de fase.
+
+---
+
 ## 4. Cego a stack (lei dura suavizada)
 
 - **PERMITIDO no corpo:** nomes de **padrão de orquestração** consolidados de mercado (P4) — ex.: "saga orquestrada", "saga coreografada", "outbox pattern", "circuit breaker", "compensating transaction", "idempotency key". Isso é vocabulário, não stack.
 - **PROIBIDO no corpo → vai para `_stack-signals.md`:** nomes de **broker/engine/produto** — ex.: Temporal, Apache Kafka, AWS Step Functions, RabbitMQ, Camunda. São candidatos não-vinculantes; o **Stack Gate decide**.
 - Produto no corpo do mapa = finding `component_orchestration_stack_leakage`.
+
+---
+
+---
+
+## 4-bis. Escrita ubiqua — o alvo e os stages tem NOME registrado (v1.128.0+)
+
+A decupagem nomeia coisas: componentes, passos, edges, estados. **Nomear e o ponto em que o vocabulario diverge**, e ate aqui cada rodada nomeava por conta propria.
+
+**Regra.** Consultar `core/ontology/` (quando existe) **antes** de cunhar nome:
+
+1. **Termo que ja existe no registro e reusado literalmente.** Cunhar sinonimo para conceito registrado e `ubiquitous_language_drift` nascendo no upstream.
+2. **Termo novo que a decupagem precisa criar e REGISTRADO** — com `kind`, `definition` e **`is_not[]`** —, `declared_by` apontando esta capacidade. *Um nome que so existe dentro de uma rodada datada e um nome que a modelagem nao herda.*
+3. **Palavra declarada `forbidden` em `_disambiguation.md` nao aparece nua.** O contrato de edge que carrega "cliente" nao diz `cliente` — diz a forma qualificada.
+
+**E o contrato de dados por edge declara CHAVES, nao prosa.** *"Recebe os dados do usuario"* nao e contrato; `{usuario_id, locale, consentimento_em}` e. Um envelope de saga sem nome de campo e uma frase que o implementador vai ter de adivinhar — e adivinhar na fronteira e onde os defeitos de integracao nascem. As chaves entram em `core/ontology/_key-contracts.md` quando a entidade atravessa modulos.
+
+Sem `core/ontology/`, nada muda: a regra e **aditiva** e so vale quando o registro existe.
 
 ---
 

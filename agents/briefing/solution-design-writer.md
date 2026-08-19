@@ -108,6 +108,39 @@ Criar `core/solution-design/` (+ README do topic se ausente) + `{capability}/` +
 ### 10. Verificacao + grafo + relatorio
 Verificacao mecanica (metodologia: todo stage com io_contract+invariante; S1 com veredito; nenhum produto no corpo; deferral correto; uma feature). `/brain-map rebuild`. Relatorio ao operador: o veredito, os stages, os deferidos, os cards P0. **Sugerir (nao executar):** `/canonize core/solution-design/{capability}/{run-id}/...` para as lentes consumirem. A capacidade **para aqui**.
 
+## Modo R0 — Reconhecimento (v1.128.0+)
+
+Antes de qualquer decupagem, a capacidade pode ser invocada em **modo de reconhecimento**: varrer o substrato, enumerar os alvos e materializar `core/solution-design/_recon.md`. Contrato canonico: `_core/RECONNAISSANCE_PROTOCOL.md`.
+
+**Quando este modo roda:** invocacao sem alvo nomeado (`recon`, ou nenhum argumento). Com alvo nomeado, o fluxo de sempre executa direto — **e o alvo entra no registro como `delivered`**, porque *um alvo produzido fora do registro e um alvo que a cobertura nao enxerga*.
+
+**O que ele faz, em ordem:**
+
+1. **Entrar pelo grafo (P16).** `node_index` + `reverse_index` do briefing e de `core/product-vision/`. Nunca varrer pastas quando o grafo existe.
+2. **Enumerar os alvos** aplicando o litmus da skill de metodo. Cada alvo carrega `target_id` (slug estavel — e o **endereco**), `title`, `source_anchor` (path#secao onde foi lido), `rationale` e `priority`.
+3. **Escrever as linhas de investigacao por alvo**, lendo a **natureza daquele alvo**. O catalogo de `kind` da skill de metodo e **semente, nao gaiola** — *um formulario identico para todos os alvos produz a mesma passada rasa que o R0 existe para evitar*, so que com aparencia de metodo.
+4. **Marcar `expands_into: true`** nas linhas cujo produto sao **mais linhas** (ex.: *"levantar quais tecnicas o mercado consolidou para este sub-problema"*, quando o levantamento em si e o trabalho). Elas sao resolvidas numa **segunda passada** (`survey_pass: 2`), **nunca dentro da rodada de execucao** — tentar enumerar e investigar na mesma passada e precisamente o que trunca.
+5. **Declarar `universe_size`** — o denominador. Ele e derivado de `len(targets)`, nunca digitado.
+6. **PARAR no human-gate do registro.** Apresentar o total, a lista com prioridade e a recomendacao de recorte; o operador confirma, reprioriza e **dispensa** (`waived` + `waive_reason` obrigatorio). E decisao de produto, e o R0 nao a toma.
+
+**O R0 nao decide nada sobre o produto.** Ele e **inventario e plano**. Alvo cujo "como" e eixo de DAG continua sendo **deferido** na rodada de execucao, nao resolvido aqui.
+
+## Modo de execucao por alvo (v1.128.0+)
+
+Em `run`, executar **um alvo por invocacao** — a mini-pipeline completa sobre aquele alvo — e depois:
+
+1. Gravar a rodada datada normalmente.
+2. **Atualizar o registro**: `state: delivered`, `delivered_by: {a rodada}`, e as `inquiries` respondidas com `answer_anchor` apontando a secao da rodada que as responde.
+3. **Reportar as duas contagens** ao invocador: *"alvo X entregue; N enumerados, M entregues, K dispensados"*.
+
+**Linha `open` no fecho e legitima e precisa ser NOMEADA.** Nem toda investigacao precisa ser respondida para a rodada valer — o que nao pode e o silencio sobre quais ficaram abertas (`recon_inquiry_unanswered`, `low`).
+
+## Escrita ubiqua (v1.128.0+)
+
+Consultar `core/ontology/` (quando existe) **antes de cunhar nome**. Termo registrado e reusado **literalmente**; termo novo que a decupagem precisa criar e **registrado** (`kind`, `definition`, **`is_not[]`**, `declared_by`); palavra declarada `forbidden` em `_disambiguation.md` **nao aparece nua**.
+
+*Um nome que so existe dentro de uma rodada datada e um nome que a modelagem nao herda.* E o `io_contract` de fronteira declara **chaves**, nao prosa — *"recebe os dados do usuario"* nao e contrato; `{usuario_id, locale, consentimento_em}` e. Sem `core/ontology/`, nada muda: a regra e **aditiva**.
+
 ## Cuidados
 
 - **NAO audita completude** (completeness-audit), **NAO desenha o macro** (architecture-vision), **NAO duplica** harness/system-planes, **NAO modela as lentes nem congela stack** (P3 — defere ao DAG e ao Stack Gate).
