@@ -4,6 +4,32 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.122.0] - 2026-08-18
+
+**A Afirmacao Que Envelhece Sozinha.** Uma proposicao sobre o mundo fica falsa sem que ninguem a toque — e um contador que ninguem deriva diverge por desenho.
+
+### Added — doutrina
+
+- **`_core/ABSENCE_CLAIM_PROTOCOL.md`.** Toda afirmacao de ausencia num substrato canonico carrega **o comando que a produziu, a data e o universo** — nao para ser re-executada sozinha, mas **para que a proxima leitura possa re-executar em vez de acreditar**. *Um veredito e algo que alguem decidiu; uma afirmacao de ausencia e algo que alguem observou* — e o custo da segunda e assimetrico: ela **vira gap canonico**, e a modelagem trabalha para fechar o que ja estava fechado. *As demais classes produzem trabalho a mais; esta produz o artefato ERRADO.*
+- **`_core/DERIVED_COUNTER_INVARIANT.md`.** *Manter N copias de um numero sincronizadas a mao e uma tarefa que falha por desenho* — e o plugin institui o padrao, porque os templates de README e de registro **pedem** a tabela de sintese sem oferecer derivacao. Medido: **107 linhas numa tabela plana, a contagem escrita a mao em SEIS lugares**, um deles prosa dentro de um campo YAML; e divergencia pre-existente ja instalada (*"20 regimes"* contra 21 linhas). Estende ao **registro** a decisao que a v1.34.0 tomou para `sdd_progress` (*"NAO e incrementado a mao; e DERIVADO"*) — a mesma doutrina, aplicada a menos lugares do que deveria.
+
+### Fixed
+
+- **O `refresh` dos seis catalogos transversais RE-EXECUTA as afirmacoes de ausencia antes de acrescentar novas.** Ele acrescentava sem reconferir. Medido: um documento de postura declarava **seis gaps P0 abertos**; **quatro tinham sido fechados por fatias entregues depois**, e o documento nunca foi reaberto — os seis entraram no `/readiness launch` como `critical` e **bloquearam go-live**, um gate de producao travando por ameacas que o codigo ja havia eliminado. Saldo da re-execucao: **de 6 abertos para 1 aberto + 1 parcial, sem uma linha de codigo novo.**
+
+### Added — detector
+
+- **`synthesis_count_drift`** (`medium`), opt-in pela marca `<!-- derived:from=... -->`. **Opt-in de proposito:** sem a marca, qualquer numero em prosa viraria candidato e o detector **mediria a si mesmo** — o defeito que o proprio §11 nomeia. Com a marca, a comparacao e entre duas coisas estruturadas: um inteiro e uma contagem de linhas.
+
+### Added — `VERIFICATION_CONTRACT` §10 e §11
+
+- **§10 — varredura de remocao mede AFIRMACAO, nao ocorrencia** (`unit_of_measure`). Remover uma declaracao obsoleta de forma auditavel exige **escrever sobre ela**, e esse texto **contem o termo**: quanto melhor o registro da revogacao, mais alta a contagem. Medido: **26 · 13 · 25 · 22** por ocorrencia contra **0** afirmacoes vivas por frase. ***Se a contagem sobe depois de um trabalho de remocao bem-feito, a metrica esta errada, nao o trabalho.***
+- **§11 — varredura sobre fonte declara a SUPERFICIE** (`scan_surface: executable | raw_text`, `excludes_self`). Guard estatico sobre codigo **normaliza antes de varrer**. Medido, tres instancias no mesmo arco: um guard rejeitou uma migracao por casar dentro do **comentario em que ela explicava a alternativa recusada** — *quanto melhor a migracao documenta suas opcoes rejeitadas, maior a chance de ela falhar*; uma varredura de wiring contou 11 onde eram 3 (o resto eram strings de erro); e uma varredura que proibia um literal **encontrou a si mesma** no corpus que descreve a proibicao.
+
+### Self-test
+
+Grupo `bg`, com duas contraprovas: prosa que BATE com a tabela segue calada, e numero em prosa **sem marca** nao e acusado.
+
 ## [1.121.0] - 2026-08-18
 
 **O Contrato de Duas Pontas.** Cinco campos com leitor e sem escritor ganham produtor, e toda dimensao condicionada ganha o irmao de ausencia.

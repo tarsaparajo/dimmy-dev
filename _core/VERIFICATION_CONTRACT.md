@@ -1,7 +1,7 @@
 ---
 id: verification-contract
 type: core-protocol
-version: "1.111.0"
+version: "1.122.0"
 ---
 
 # Contrato de Verificação — o que uma afirmação verificada precisa carregar
@@ -10,7 +10,7 @@ version: "1.111.0"
 
 ## O que já existe, e o que este contrato acrescenta
 
-Este arquivo **não substitui** nenhum dos cinco mecanismos abaixo. Ele os cita, assume-os válidos, e cobre o que nenhum deles cobre.
+Este arquivo **não substitui** nenhum dos mecanismos abaixo. Ele os cita, assume-os válidos, e cobre o que nenhum deles cobre.
 
 | Já existe | Pergunta que ele responde |
 |---|---|
@@ -19,6 +19,8 @@ Este arquivo **não substitui** nenhum dos cinco mecanismos abaixo. Ele os cita,
 | `absence_guard` | *"Esta afirmação de ausência foi conferida contra o corpus?"* |
 | `capability_probe` / `not_runnable_reason` | *"O instrumento estava disponível?"* |
 | Controle positivo | *"O instrumento sabe acusar quando há o que acusar?"* |
+| `_core/ABSENCE_CLAIM_PROTOCOL.md` (v1.122.0+) | *"Esta afirmação de ausência ainda é verdade, ou apenas foi verdade?"* |
+| `_core/DERIVED_COUNTER_INVARIANT.md` (v1.122.0+) | *"Este número é derivado, ou é uma cópia que hoje coincide?"* |
 
 **O que falta nos cinco:** todos tratam do *instrumento*. Nenhum trata da **forma da afirmação que o instrumento produz** — e é aí que a verificação do plugin vaza.
 
@@ -112,7 +114,44 @@ Quando não há parser disponível, `proof_kind: source_text` é declarado **e o
 
 ---
 
-## A doutrina que atravessa os nove itens
+## 10. Varredura de remoção mede AFIRMAÇÃO, não ocorrência (v1.122.0+)
+
+A unidade é a **frase** (ou a linha lógica), nunca a ocorrência do termo. Uma ocorrência acompanhada de marca de revogação ou de histórico **no mesmo escopo sintático** não conta como afirmação viva.
+
+```yaml
+sweep:
+  unit_of_measure: assertion | occurrence   # obrigatório no resultado
+```
+
+**Por que a contagem por ocorrência falha na direção que engana.** Remover uma declaração obsoleta de forma auditável exige **escrever sobre ela** — *"[REVOGADO] — antes dizia X, e saiu porque Y"* —, e esse texto **contém X**. Quanto melhor o registro da revogação, mais alta a contagem.
+
+Medido: após reescrever cinco arquivos, a contagem por ocorrência deu **26 · 13 · 25 · 22** nos arquivos tocados; a medição por afirmação deu **0** afirmações vivas nos cinco. O mesmo erro apareceu duas vezes mais no mesmo grupo de trabalho — uma varredura em que **13 de 20** achados eram a prosa que documentava o defeito, e uma contagem de linhas que incluiu **as linhas da própria nota** que estava sendo escrita.
+
+> **O corolário que salva quem mede:** *se a contagem sobe depois de um trabalho de remoção bem-feito, a métrica está errada, não o trabalho.*
+
+## 11. Varredura sobre fonte declara a SUPERFÍCIE (v1.122.0+)
+
+```yaml
+sweep:
+  scan_surface: executable | raw_text       # `raw_text` exige justificativa
+  excludes_self: boolean                    # o corpus que descreve a proibição conta?
+```
+
+**Guard estático sobre código-fonte normaliza antes de varrer** — remove comentários, preservando literais e blocos citados. Medido: um guard de expand-contract rejeitou uma migração por casar dentro do **comentário em que ela explicava a alternativa que recusou**. *Quanto melhor a migração documenta suas opções rejeitadas, maior a chance de ela falhar* — o guard pune exatamente o comportamento que se quer incentivar.
+
+A família tem três instâncias medidas no mesmo arco, e as três têm a mesma forma:
+
+| # | varredura | o que contou | o que se queria contar |
+|---|---|---|---|
+| 1 | vocabulário obsoleto no substrato | ocorrências, **incluindo a prosa que documenta a revogação** | afirmações vivas |
+| 2 | wiring de fornecedor por `grep` de prefixo | 11 — a maioria **strings de mensagem de erro** | leituras reais de ambiente (eram **3**) |
+| 3 | `ADD COLUMN NOT NULL` numa migração | 1 — dentro de **comentário** | statements executáveis |
+
+**E `excludes_self` fecha o caso reflexivo.** Uma varredura que proíbe um literal e roda sobre o corpus que descreve a proibição **encontra a si mesma, sempre**. Medido: três de cinco re-execuções deram acerto, e **os três acertos eram o próprio substrato documentando a proibição**.
+
+---
+
+## A doutrina que atravessa os itens
 
 > **A medição encontra o que o teste não encontra.**
 
@@ -142,4 +181,8 @@ Os **seis consumidores das 120 varreduras** passam a citá-lo, e a citação nã
 - `_core/EMPTY_EXTRACTION_INVARIANT.md` — vazio válido exige total declarado.
 - `_core/DETECTOR_COMPARISON_INVARIANT.md` — os dois lados da comparação são estruturados; e a errata da v1.110.0, que mostra o que acontece quando o número de falso positivo vem de uma fixture que não reproduz o produto.
 - `_core/SCHEMA_FIXTURE_INVARIANT.md` — o fixture deriva do schema, não do código.
+- `_core/ABSENCE_CLAIM_PROTOCOL.md` — o comando, a data e o universo de toda afirmação de ausência.
+- `_core/DERIVED_COUNTER_INVARIANT.md` — todo contador é derivado ou é drift.
+- `_core/SELF_VERIFICATION_INVARIANT.md` — o que o plugin afirma sobre si mesmo.
+- `_core/PRODUCER_BEFORE_CONSUMER_INVARIANT.md` — o campo com leitor nasce com escritor.
 - `_core/AGENT_INVOCATION_BOUNDARY.md` — o portão humano vive na skill; a escrita vive no agente.

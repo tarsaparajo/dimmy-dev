@@ -2613,6 +2613,7 @@ WARNING_SEVERITY = {
     # --- contagem declarada vs disco ---
     "theme_count_mismatch": "medium",
     "bug_log_total_mismatch": "medium",
+    "synthesis_count_drift": "medium",
     # --- proveniencia e escopo de afirmacao ---
     "foresight_measures_missing": "medium",
     "foresight_without_provenance": "medium",
@@ -3944,6 +3945,85 @@ def _count_open_p0(fm_text):
     if prio == "P0" and estado == "open":
         total += 1
     return total
+
+
+# Marca de derivacao: `<!-- derived:from=<alvo> -->` numa linha propria, logo
+# antes do bloco de contagem que ela governa.
+_DERIVED_FROM_RE = re.compile(
+    r"(?m)^\s*<!--\s*derived:from=([^\s>]+)\s*-->\s*$")
+# Numero em prosa com o substantivo ao lado: "104 obrigacoes", "20 regimes".
+_PROSE_COUNT_RE = re.compile(r"\b(\d{1,6})\s+([a-zA-ZÀ-ÿ][\wÀ-ÿ-]{3,})")
+
+
+def check_synthesis_count_drift(rel_path, body):
+    """`synthesis_count_drift` — o numero em prosa vs a tabela que o alimenta.
+
+    v1.122.0 — **manter N copias de um numero sincronizadas a mao e uma tarefa
+    que falha por desenho**, e o plugin institui o padrao: os templates de
+    README e de registro PEDEM a tabela de sintese, sem oferecer derivacao.
+
+    Medido em campo: um registro mantinha **107 linhas numa tabela plana** e a
+    contagem delas aparecia — escrita a mao — em SEIS lugares, um deles prosa
+    dentro de um campo YAML. E havia divergencia pre-existente ja instalada:
+    um mapa declarava *"20 regimes incidentes"* enquanto a tabela tinha **21
+    linhas** — o tipo de erro que so se descobre contando, e que ninguem conta
+    porque o numero esta escrito ali.
+
+    O detector e **opt-in por marca**: so confere o bloco que declara
+    `<!-- derived:from=... -->`. Sem a marca, qualquer numero em prosa viraria
+    candidato e o detector mediria a si mesmo — exatamente o defeito que o
+    §11 do `VERIFICATION_CONTRACT` nomeia (`excludes_self`). Com a marca, a
+    comparacao e entre duas coisas ESTRUTURADAS: um inteiro e uma contagem de
+    linhas (`_core/DETECTOR_COMPARISON_INVARIANT.md`).
+
+    A contagem-alvo e o numero de linhas de dados da PRIMEIRA tabela markdown
+    que segue a marca (descontando cabecalho e separador). Devolve warnings.
+    """
+    out = []
+    if not body:
+        return out
+    linhas = body.splitlines()
+    for i, linha in enumerate(linhas):
+        m = _DERIVED_FROM_RE.match(linha)
+        if not m:
+            continue
+        alvo = m.group(1)
+        # primeira tabela markdown apos a marca
+        j, dados, dentro = i + 1, 0, False
+        while j < len(linhas) and j < i + 400:
+            cur = linhas[j].strip()
+            if cur.startswith("|") and cur.endswith("|"):
+                if not dentro:
+                    dentro = True          # cabecalho
+                elif set(cur) <= set("|-: "):
+                    pass                   # separador
+                else:
+                    dados += 1
+            elif dentro and not cur.startswith("|"):
+                break
+            j += 1
+        if not dentro:
+            out.append({"path": rel_path, "warning": (
+                "synthesis_count_drift: a marca `derived:from=%s` nao e seguida "
+                "de tabela — o bloco declara derivacao e nao ha de onde derivar."
+                % alvo)})
+            continue
+        # numeros em prosa nas 12 linhas anteriores a marca
+        janela = "\n".join(linhas[max(0, i - 12):i])
+        for mm in _PROSE_COUNT_RE.finditer(janela):
+            n = int(mm.group(1))
+            # so compara numeros da mesma ordem de grandeza da tabela: um "3"
+            # solto numa frase nao e uma contagem de sintese.
+            if dados and n != dados and abs(n - dados) <= max(3, dados // 4):
+                out.append({"path": rel_path, "warning": (
+                    "synthesis_count_drift: a prosa declara `%s %s` e a tabela "
+                    "derivada de `%s` tem %d linha(s) de dados. Um contador que "
+                    "ninguem deriva e escrito a mao em toda edicao, e o drift "
+                    "reaparece — recompute da propria tabela e sincronize todas "
+                    "as copias na mesma passada."
+                    % (mm.group(1), mm.group(2), alvo, dados))})
+                break
+    return out
 
 
 def check_silenced_with_open_p0(core_index):
@@ -5886,6 +5966,7 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
                     "frontmatter e um estado legitimo. Mova o `---` para a "
                     "linha 1; o preambulo cabe DENTRO do bloco como "
                     "comentario YAML (`#`), sem perder uma linha de texto.")})
+        warnings += check_synthesis_count_drift(rel, body)
         for k in duplicate_frontmatter_keys(fm_text):
             warnings.append({
                 "path": rel,
@@ -10856,6 +10937,72 @@ def _self_test_delivery_key(branch_scenario):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _self_test_synthesis_count(scenario):
+    """Grupo (bg) — v1.122.0: o numero em prosa vs a tabela que o alimenta.
+
+    Medido em campo: um registro mantinha 107 linhas numa tabela plana e a
+    contagem aparecia, escrita a mao, em SEIS lugares — um deles prosa dentro
+    de um campo YAML. E havia divergencia pre-existente: um mapa declarava
+    *"20 regimes"* contra uma tabela de **21 linhas** — o tipo de erro que so
+    se descobre contando, e que ninguem conta porque o numero esta escrito ali.
+
+    O detector e OPT-IN POR MARCA (`<!-- derived:from=... -->`) de proposito.
+    Sem a marca, qualquer numero em prosa viraria candidato e o detector
+    mediria a si mesmo — o defeito que o §11 do `VERIFICATION_CONTRACT` nomeia.
+    A contraprova cobre justamente isso: numero em prosa SEM marca, e numero em
+    prosa COM marca e batendo, seguem calados.
+    """
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="brain-rebuild-selftest-sc-")
+    try:
+        dst = os.path.join(tmp, "proj")
+        shutil.copytree(scenario, dst)
+        brain_root = resolve_brain_root(dst)
+        if not brain_root:
+            return False, "brain root nao encontrado no sub-cenario (bg)"
+        wave = os.path.join(brain_root, "modeling", "wave-0")
+        os.makedirs(wave, exist_ok=True)
+
+        tabela3 = ("| item | nota |\n|---|---|\n"
+                   "| a | 1 |\n| b | 2 |\n| c | 3 |\n")
+        # (bg-1) prosa diverge da tabela derivada -> acusa
+        _write(os.path.join(wave, "sc-drift.md"),
+               "---\nid: sc-drift\n---\n\n# Drift\n\n"
+               "Sao 4 obrigacoes no registro.\n\n"
+               "<!-- derived:from=registro.md#tabela -->\n" + tabela3)
+        # (bg-2) CONTRAPROVA: prosa BATE com a tabela -> calado
+        _write(os.path.join(wave, "sc-ok.md"),
+               "---\nid: sc-ok\n---\n\n# Ok\n\n"
+               "Sao 3 obrigacoes no registro.\n\n"
+               "<!-- derived:from=registro.md#tabela -->\n" + tabela3)
+        # (bg-3) CONTRAPROVA: numero em prosa SEM marca -> calado
+        _write(os.path.join(wave, "sc-nomark.md"),
+               "---\nid: sc-nomark\n---\n\n# Sem marca\n\n"
+               "Sao 4 obrigacoes no registro.\n\n" + tabela3)
+
+        _touch_all(brain_root)
+        rep, _g, _a = rebuild(brain_root, apply=True, self_check=False)
+        acusados = {w["path"] for w in
+                    (rep.get("gate") or {}).get("frontmatter_warnings", [])
+                    if w["warning"].startswith("synthesis_count_drift")}
+        if "modeling/wave-0/sc-drift.md" not in acusados:
+            return False, ("(bg) prosa declarando 4 sobre tabela de 3 linhas "
+                           "derivada nao foi acusada — o contador que ninguem "
+                           "deriva e reescrito a mao em toda edicao")
+        if "modeling/wave-0/sc-ok.md" in acusados:
+            return False, ("(bg) CONTRAPROVA falhou: prosa que BATE com a "
+                           "tabela foi acusada — um detector que alarma no "
+                           "estado correto e um detector que o operador desliga")
+        if "modeling/wave-0/sc-nomark.md" in acusados:
+            return False, ("(bg) CONTRAPROVA falhou: numero em prosa SEM marca "
+                           "de derivacao foi acusado — sem o opt-in o detector "
+                           "mede a si mesmo (`excludes_self`)")
+        return True, ""
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def _self_test_metadata_integrity(scenario):
     """Grupo (bf) — v1.120.0: o lastro canonico ganha leitor de integridade.
 
@@ -11894,6 +12041,12 @@ def _self_test():
             sys.stderr.write("[self-test] FALHA " + msg_dk + "\n")
             return 1
 
+        # (bg) v1.122.0 — contador em prosa vs tabela derivada
+        ok_sc, msg_sc = _self_test_synthesis_count(scenario)
+        if not ok_sc:
+            sys.stderr.write("[self-test] FALHA " + msg_sc + "\n")
+            return 1
+
         # (bf) v1.120.0 — integridade do lastro canonico
         ok_md, msg_md = _self_test_metadata_integrity(scenario)
         if not ok_md:
@@ -12276,6 +12429,9 @@ def _self_test():
             "(bf) o `metadata.yaml` ganha leitor de integridade — chave de topo "
             "que DESAPARECE entre rodadas e chave load-bearing ausente sao "
             "acusadas, e o arquivo intacto segue calado; "
+            "(bg) o numero em PROSA e confrontado com a tabela que o marca como "
+            "derivada, e nem a prosa correta nem o numero sem marca sao "
+            "acusados; "
             "(ac) mapa inline `- {k: v}` vira entrada de verdade (virgula "
             "dentro de aspas preservada, misturavel com item em bloco); "
             "(ad) deliveries em `tasks/{d}/` de branch contam distinto e "
