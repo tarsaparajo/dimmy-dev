@@ -214,6 +214,19 @@ Se a chamada e para Phase 2 de uma lente especifica:
 - Se houver eixos que so existem com stack concreta (raros), apresentar separadamente como complemento.
 - Gravar `_dag.md` em `{brain}/modeling/phase-2/lens-{N}/_dag.md` (na track ativa).
 
+### 5.bis Ordem interna da onda pela matriz de relacao (v1.132.0+)
+
+Ler `_core/LENS_RELATION_MATRIX.md` (artefato DERIVADO — `/derive-dag matrix`), secao **"Arestas intra-onda"**, e usa-la para duas coisas:
+
+1. **Ordenar a apresentacao das lentes desta onda.** A ordem do passo 6 deixa de ser a ordem do roster e passa a ser a **ordem topologica** das arestas intra-onda: a lente que alimenta vem antes da que e alimentada. Onde nao ha aresta, a ordem do roster permanece — e **ausencia de aresta intra-onda e informacao**, nao lacuna: significa que as lentes daquela onda sao mutuamente independentes e podem ser decididas em qualquer ordem.
+
+2. **Conferir os `cross_links` de cada eixo.** O `_dag.md` declara, por eixo, `Cross-links` com `relationship_kind: data_dependency | sequence_convention` (`templates/brain/decision-axes.md`). Ate a v1.131.0 **nada podia dizer se o cross-link apontava uma relacao que existe** — um link para uma lente que nao tem aresta com esta era indistinguivel de um link legitimo.
+
+   - **`cross_link_unbacked`** (`medium`): o eixo declara `relationship_kind: data_dependency` para uma lente com a qual **nao existe aresta na matriz**. `medium` e nao `high` porque a matriz pode estar incompleta — a cura pode ser declarar a aresta no schema, nao remover o link. O que o finding cobra e que **uma das duas coisas seja verdade**, nao qual.
+   - **`sequence_convention` nao e conferido contra a matriz.** Ele e habito de ordem, nao dependencia de dado — e a distincao ja existe no template desde a v1.78.0 justamente porque so uma das duas e violavel.
+
+**A matriz nao decide eixo.** Ela ordena a conversa e confere os links. O valor de cada eixo continua sendo escolha humana no passo 6 (Principio Inviolavel 1).
+
 ### 6. Apresentar lente por lente
 
 Para cada lente da onda N (na ordem da pipeline):

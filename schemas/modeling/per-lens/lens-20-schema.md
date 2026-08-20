@@ -50,6 +50,30 @@ Governanca e compliance: frameworks regulatorios, certificacoes, controles, RACI
 
 Alimenta: Lente 28 (privacy), Lente 16 (risks). Alimentada por: briefing, Lente 24, Lente 2.
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 20
+  feeds:
+    - endpoint: "lens-16"
+      note: "risks"
+      provenance: "both_sides"
+    - endpoint: "lens-28"
+      note: "privacy"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "briefing"
+      provenance: "external_endpoint"
+    - endpoint: "lens-02"
+      provenance: "both_sides"
+    - endpoint: "lens-24"
+      provenance: "both_sides"
+```
+
 ---
 
 ## Regras de Validacao

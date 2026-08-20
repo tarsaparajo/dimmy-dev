@@ -107,6 +107,39 @@ Testes e Validacao deterministica: piramide, gates CI, contract testing, SAST/DA
 
 Alimenta: `impl-reviewer` (gates de qualidade), `impl-executor` (TDD). Alimentada por: Lente 4 (comportamento), Lente 25 (release), Stack Gate. Cross-lens com Lente 21 (EDD) via `mocks_strategy_for_stochastic`.
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 8
+  feeds:
+    - endpoint: "impl-executor"
+      note: "TDD"
+      provenance: "external_endpoint"
+    - endpoint: "impl-reviewer"
+      note: "gates de qualidade"
+      provenance: "external_endpoint"
+    - endpoint: "lens-25"
+      note: "testes"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "lens-02"
+      note: "testes"
+      provenance: "both_sides"
+    - endpoint: "lens-04"
+      note: "comportamento"
+      provenance: "both_sides"
+    - endpoint: "lens-21"
+      note: "EDD"
+      provenance: "both_sides"
+    - endpoint: "lens-25"
+      note: "release"
+      provenance: "both_sides"
+```
+
 
 ## Fase 2 (pos-Stack Gate)
 

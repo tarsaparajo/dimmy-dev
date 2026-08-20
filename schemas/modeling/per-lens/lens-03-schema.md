@@ -54,6 +54,36 @@ Dados: persistencia, schemas, consistencia, CQRS, CDC, data lineage, schema evol
 
 Alimenta: Lente 11 (eventos via CDC), SDD (schemas de dados). Alimentada por: Lente 1 (domain), Lente 22 (sistemas).
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 3
+  feeds:
+    - endpoint: "lens-11"
+      note: "eventos via CDC"
+      provenance: "both_sides"
+    - endpoint: "lens-21"
+      note: "dados). Consumida em implementacao por: `impl-eval-executor` (executa EDD"
+      provenance: "both_sides"
+    - endpoint: "sdd"
+      note: "schemas de dados"
+      provenance: "external_endpoint"
+  fed_by:
+    - endpoint: "lens-01"
+      note: "domain"
+      provenance: "both_sides"
+    - endpoint: "lens-22"
+      note: "sistemas"
+      provenance: "both_sides"
+    - endpoint: "lens-28"
+      note: "dados"
+      provenance: "both_sides"
+```
+
 
 ## Fase 2 (pos-Stack Gate)
 

@@ -111,6 +111,30 @@ Static Code Quality: metricas estaticas (cyclomatic complexity, cognitive comple
 ## Referencias Cruzadas Esperadas
 
 Alimenta: `impl-reviewer` (finding `static_quality_threshold_violation`), `lens-25-release` (gates CI configurados), `lens-27-teams` (ownership), `lens-17-observability` (trend dashboard).
+
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 32
+  feeds:
+    - endpoint: "impl-reviewer"
+      note: "finding `static_quality_threshold_violation`"
+      provenance: "external_endpoint"
+    - endpoint: "lens-17"
+      note: "trend dashboard"
+      provenance: "downstream_only"
+    - endpoint: "lens-25"
+      note: "gates CI configurados"
+      provenance: "downstream_only"
+    - endpoint: "lens-27"
+      note: "ownership"
+      provenance: "downstream_only"
+  fed_by:
+```
 Alimentada por: Stack Gate (ferramenta concreta), Lente 22 (architecture_style — define threshold_strategy per_layer/per_subsystem), Lente 8 (Tests — relacao irma para coverage cross-check).
 
 ## Fase 2 (pos-Stack Gate) — OBRIGATORIA desde v1.26.0+

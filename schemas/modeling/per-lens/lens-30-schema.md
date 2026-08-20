@@ -46,6 +46,27 @@ Suporte, Operacao Humana e Success: suporte reativo/proativo, HITL, ferramentas 
 
 Alimenta: Lente 5 (experiencia). Alimentada por: Lente 17 (observabilidade), Lente 2 (requisitos).
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 30
+  feeds:
+    - endpoint: "lens-05"
+      note: "experiencia"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "lens-02"
+      note: "requisitos"
+      provenance: "both_sides"
+    - endpoint: "lens-17"
+      note: "observabilidade"
+      provenance: "both_sides"
+```
+
 ---
 
 ## Regras de Validacao

@@ -65,6 +65,27 @@ content_surface_inventory:              # opcional — ausente quando o eixo dec
 
 Alimenta: Lente 21 (harness — RAG content). Alimentada por: Lente 5 (experiencia), Lente 24 (posicionamento).
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 29
+  feeds:
+    - endpoint: "lens-21"
+      note: "harness — RAG content"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "lens-05"
+      note: "experiencia"
+      provenance: "both_sides"
+    - endpoint: "lens-24"
+      note: "posicionamento"
+      provenance: "both_sides"
+```
+
 ---
 
 ## Regras de Validacao

@@ -50,6 +50,30 @@ Integracoes: contract-first, OpenAPI/AsyncAPI/gRPC, webhooks, resilience pattern
 
 Alimenta: Lente 10 (structural). Alimentada por: Lente 22 (sistemas), Lente 14 (acoplamento).
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 12
+  feeds:
+    - endpoint: "lens-10"
+      note: "structural"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "lens-10"
+      note: "integracoes"
+      provenance: "both_sides"
+    - endpoint: "lens-14"
+      note: "acoplamento"
+      provenance: "both_sides"
+    - endpoint: "lens-22"
+      note: "sistemas"
+      provenance: "both_sides"
+```
+
 
 ## Fase 2 (pos-Stack Gate)
 

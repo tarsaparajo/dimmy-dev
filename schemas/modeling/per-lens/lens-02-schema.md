@@ -46,6 +46,47 @@ Requisitos funcionais e nao-funcionais, restricoes, premissas, stakeholders, cri
 
 Alimenta: todas as lentes subsequentes, Lente 4 (comportamento), Lente 8 (testes), Lente 17 (observabilidade). Alimentada por: briefing, Lente 24.
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 2
+  feeds:
+    - endpoint: "all-downstream-lenses"
+      provenance: "external_endpoint"
+    - endpoint: "lens-01"
+      provenance: "both_sides"
+    - endpoint: "lens-04"
+      note: "comportamento"
+      provenance: "both_sides"
+    - endpoint: "lens-05"
+      provenance: "both_sides"
+    - endpoint: "lens-08"
+      note: "testes"
+      provenance: "both_sides"
+    - endpoint: "lens-15"
+      provenance: "both_sides"
+    - endpoint: "lens-17"
+      note: "observabilidade"
+      provenance: "both_sides"
+    - endpoint: "lens-20"
+      provenance: "both_sides"
+    - endpoint: "lens-26"
+      note: "requisitos"
+      provenance: "both_sides"
+    - endpoint: "lens-30"
+      note: "requisitos"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "briefing"
+      provenance: "external_endpoint"
+    - endpoint: "lens-24"
+      provenance: "both_sides"
+```
+
 ---
 
 ## Regras de Validacao

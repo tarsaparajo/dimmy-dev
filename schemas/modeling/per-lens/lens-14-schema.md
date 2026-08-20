@@ -50,6 +50,27 @@ Acoplamento: tipos, blast radius, desacoplamento, composable/MACH, fan-out/fan-i
 
 Alimenta: Lente 12 (integracoes). Alimentada por: Lente 22 (sistemas), Lente 11 (eventos).
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 14
+  feeds:
+    - endpoint: "lens-12"
+      note: "integracoes"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "lens-11"
+      note: "eventos"
+      provenance: "both_sides"
+    - endpoint: "lens-22"
+      note: "sistemas"
+      provenance: "both_sides"
+```
+
 ---
 
 ## Regras de Validacao

@@ -44,6 +44,36 @@ Oportunidades de expansao: feature plays, platform plays, adjacent possibles, op
 
 Alimenta: Lente 19 (custo), Lente 24 (posicionamento). Alimentada por: briefing, Lente 24, Lente 2.
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 15
+  feeds:
+    - endpoint: "lens-19"
+      note: "custo"
+      provenance: "both_sides"
+    - endpoint: "lens-24"
+      note: "posicionamento"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "briefing"
+      provenance: "external_endpoint"
+    - endpoint: "lens-02"
+      provenance: "both_sides"
+    - endpoint: "lens-19"
+      note: "oportunidades"
+      provenance: "both_sides"
+    - endpoint: "lens-24"
+      provenance: "both_sides"
+    - endpoint: "lens-26"
+      note: "oportunidades"
+      provenance: "both_sides"
+```
+
 ---
 
 ## Regras de Validacao

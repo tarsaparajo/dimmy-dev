@@ -46,6 +46,28 @@ Evolucao: ADRs, deprecation policy, strangler fig, expand-contract, sunset telem
 
 Alimenta: SDD (ADRs sao ancora). Alimentada por: Lente 25 (release), Architecture Gate, Stack Gate.
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 18
+  feeds:
+    - endpoint: "sdd"
+      note: "ADRs sao ancora"
+      provenance: "external_endpoint"
+  fed_by:
+    - endpoint: "gate-architecture"
+      provenance: "external_endpoint"
+    - endpoint: "gate-stack"
+      provenance: "external_endpoint"
+    - endpoint: "lens-25"
+      note: "release"
+      provenance: "both_sides"
+```
+
 ---
 
 ## Regras de Validacao

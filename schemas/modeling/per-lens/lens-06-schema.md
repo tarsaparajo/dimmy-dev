@@ -90,6 +90,29 @@ UI Macro Fase 1: wireframes, rotas, renderizacao, layouts, estado de aplicacao, 
 
 Alimenta: Lente 7 (componentes). Alimentada por: Lente 5 (experiencia), Lente 31 (superficies), Architecture Gate.
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 6
+  feeds:
+    - endpoint: "lens-07"
+      note: "componentes"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "gate-architecture"
+      provenance: "external_endpoint"
+    - endpoint: "lens-05"
+      note: "experiencia"
+      provenance: "both_sides"
+    - endpoint: "lens-31"
+      note: "superficies"
+      provenance: "both_sides"
+```
+
 ---
 
 ## Regras de Validacao

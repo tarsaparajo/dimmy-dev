@@ -111,6 +111,33 @@ component_catalog_index:
 
 Alimenta: SDD (componentes), impl-executor (hierarquia). Alimentada por: Lente 6 (UI macro — `sub_design_systems_by_client[]`), Lente 5 (experiencia), Lente 31 (superficies).
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 7
+  feeds:
+    - endpoint: "impl-executor-hierarquia"
+      note: "hierarquia"
+      provenance: "external_endpoint"
+    - endpoint: "sdd"
+      note: "componentes"
+      provenance: "external_endpoint"
+  fed_by:
+    - endpoint: "lens-05"
+      note: "experiencia"
+      provenance: "both_sides"
+    - endpoint: "lens-06"
+      note: "UI macro — `sub_design_systems_by_client[]`"
+      provenance: "both_sides"
+    - endpoint: "lens-31"
+      note: "superficies"
+      provenance: "both_sides"
+```
+
 
 ## Fase 2 (pos-Stack Gate)
 

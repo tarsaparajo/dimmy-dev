@@ -52,6 +52,39 @@ Custo e Unit Economics: FinOps, custo por request/tenant/token, margem, trade-of
 
 Alimenta: Lente 15 (oportunidades), **Lente 24 (posicionamento — via `pricing_inputs` da fase 2 leve, v1.53.0+)**, **Lente 26 (analytics — contrato de cost-attribution, v1.53.0+)**. Alimentada por: Lente 23 (plataforma), Lente 25 (release).
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 19
+  feeds:
+    - endpoint: "lens-15"
+      note: "oportunidades"
+      provenance: "both_sides"
+    - endpoint: "lens-24"
+      note: "posicionamento — via `pricing_inputs` da fase 2 leve, v1.53.0+"
+      provenance: "both_sides"
+    - endpoint: "lens-26"
+      note: "analytics — contrato de cost-attribution, v1.53.0+"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "lens-15"
+      note: "custo"
+      provenance: "both_sides"
+    - endpoint: "lens-23"
+      note: "plataforma"
+      provenance: "both_sides"
+    - endpoint: "lens-24"
+      note: "custo"
+      provenance: "both_sides"
+    - endpoint: "lens-25"
+      note: "release"
+      provenance: "both_sides"
+```
+
 ## Campos de Fase 2 leve (v1.53.0+, opcionais)
 
 > A Lente 19 permanece agnostica na Fase 1 (fora do conjunto obrigatorio de 15 lentes de Fase 2). A partir de v1.53.0 ela ganha uma **fase 2 leve OPCIONAL** (opt-in via `/phase2 19`, pos-Stack Gate), que materializa o substrato de precificacao com numeros reais. Estes campos vivem EXCLUSIVAMENTE no arquivo separado `modeling/wave-7/lens-19-cost.phase-2.md` (convencao P17 — Fase 2 em arquivo proprio); nao aparecem no output de Fase 1. A fase 2 leve NAO seta `phase_2_completed` (nao e uma das 15 lentes obrigatorias).

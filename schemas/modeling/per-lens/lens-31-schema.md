@@ -67,6 +67,34 @@ surfaces_catalog:
 
 Alimenta: Lente 6 (UI macro — clients alimentam decisao de sub-DS), Lente 7 (componentes — hierarquia por sub-DS), Lente 25 (release). Alimentada por: briefing, Lente 5 (experiencia), Architecture Gate.
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 31
+  feeds:
+    - endpoint: "lens-06"
+      note: "UI macro — clients alimentam decisao de sub-DS"
+      provenance: "both_sides"
+    - endpoint: "lens-07"
+      note: "componentes — hierarquia por sub-DS"
+      provenance: "both_sides"
+    - endpoint: "lens-25"
+      note: "release"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "briefing"
+      provenance: "external_endpoint"
+    - endpoint: "gate-architecture"
+      provenance: "external_endpoint"
+    - endpoint: "lens-05"
+      note: "experiencia"
+      provenance: "both_sides"
+```
+
 
 ## Fase 2 (pos-Stack Gate)
 

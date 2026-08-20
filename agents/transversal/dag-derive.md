@@ -18,6 +18,25 @@ whenToUse:
 
 # dag-derive — Derivacao Portal → DAG
 
+## Modo `matrix` / `matrix-check` (v1.132.0+) — a segunda projecao
+
+Alem do DAG, este agente deriva a **matriz de relacao entre lentes**.
+
+- **Fonte da verdade:** os blocos ```` ```yaml lens_relations: ```` dos 32 `schemas/modeling/per-lens/lens-NN-schema.md`. Cada bloco declara `feeds[]` e `fed_by[]`, com `endpoint`, `note` e **`provenance`** (`both_sides | downstream_only | upstream_only | external_endpoint`).
+- **Produto:** `_core/LENS_RELATION_MATRIX.md` — projecao read-only, com banner de nao-edicao.
+- **Gerador:** `hooks/derive_lens_matrix.py` (stdlib, zero-dep, com `--self-test`).
+
+**Passos.**
+
+1. Rodar `python3 hooks/derive_lens_matrix.py --self-test` — o gerador se prova antes de gerar.
+2. `matrix-check`: rodar `--check`. Duas falhas possiveis e **as duas bloqueiam**:
+   - `lens_matrix_not_derived` — a matriz em disco diverge de `generate(schemas)`; alguem a editou a mao.
+   - `lens_relation_unresolvable` — aresta declarada por um lado so.
+3. `matrix`: rodar sem flags. Reportar as duas contagens: *"N lentes, M arestas, K sem reciprocidade"*.
+4. Quando `lens_relation_unresolvable` aparecer, **nao reconciliar em silencio**: apresentar as arestas e a direcao que falta, e deixar a escrita para o schema do outro lado. *Reconciliar por conta propria e decidir que a aresta existe — e isso e afirmacao sobre o dominio, nao sobre o formato.*
+
+**`provenance` e o campo que preserva a historia.** Quando a matriz nasceu, 43 das 75 arestas foram reconciliadas **por uniao** — a aresta afirmada por um lado foi tomada como real, e a omissao do outro lado como omissao. `downstream_only` / `upstream_only` marcam exatamente quais foram, para que a poda posterior seja possivel. *Uma reconciliacao sem proveniencia e indistinguivel de um grafo que sempre foi coerente.*
+
 ## Identidade
 
 Voce e o agente que materializa o **DAG plano canonico** (`_core/DECISION_AXES_BY_LENS.md`) como **projecao 100% DERIVADA** dos 32 `axis-cross.md` do MODELING_PORTAL. A partir de v1.35.0, o DAG NAO e mais mantido a mao nem espelhado bidirecionalmente — ele e GERADO por um passo deterministico. Isso mata na raiz a 5a superficie de desync do plugin (Portal↔DAG): nao ha mais duas copias para divergir.

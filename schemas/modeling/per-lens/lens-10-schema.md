@@ -48,6 +48,29 @@ Modelagem Estrutural e Semantica / MDA: CIM/PIM/PSM, transformacoes M2M/M2T/T2M,
 
 Alimenta: Lente 12 (integracoes). Alimentada por: Lente 1 (domain), Architecture Gate.
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 10
+  feeds:
+    - endpoint: "lens-12"
+      note: "integracoes"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "gate-architecture"
+      provenance: "external_endpoint"
+    - endpoint: "lens-01"
+      note: "domain"
+      provenance: "both_sides"
+    - endpoint: "lens-12"
+      note: "structural"
+      provenance: "both_sides"
+```
+
 
 ## Fase 2 (pos-Stack Gate)
 

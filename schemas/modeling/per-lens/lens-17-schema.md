@@ -54,6 +54,39 @@ Observabilidade: logs, metricas, traces, SLIs/SLOs, error budgets, telemetria si
 
 Alimenta: Lente 25 (release — metricas DORA). Alimentada por: Lente 13 (orquestracao), Lente 21 (harness).
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 17
+  feeds:
+    - endpoint: "lens-25"
+      note: "release — metricas DORA"
+      provenance: "both_sides"
+    - endpoint: "lens-26"
+      note: "observabilidade"
+      provenance: "both_sides"
+    - endpoint: "lens-30"
+      note: "observabilidade"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "lens-02"
+      note: "observabilidade"
+      provenance: "both_sides"
+    - endpoint: "lens-13"
+      note: "orquestracao"
+      provenance: "both_sides"
+    - endpoint: "lens-21"
+      note: "harness"
+      provenance: "both_sides"
+    - endpoint: "lens-32"
+      note: "trend dashboard de qualidade estatica"
+      provenance: "upstream_only"
+```
+
 
 ## Fase 2 (pos-Stack Gate)
 

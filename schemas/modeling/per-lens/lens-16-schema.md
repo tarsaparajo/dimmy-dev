@@ -48,6 +48,31 @@ Riscos e Guardrails: threat modeling STRIDE, defense in depth, guardrails de IA,
 
 Alimenta: Architecture Gate. Alimentada por: Lente 20 (governance), Lente 28 (privacy), briefing.
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 16
+  feeds:
+    - endpoint: "gate-architecture"
+      provenance: "external_endpoint"
+  fed_by:
+    - endpoint: "briefing"
+      provenance: "external_endpoint"
+    - endpoint: "lens-20"
+      note: "governance"
+      provenance: "both_sides"
+    - endpoint: "lens-21"
+      note: "guardrails IA"
+      provenance: "both_sides"
+    - endpoint: "lens-28"
+      note: "privacy"
+      provenance: "both_sides"
+```
+
 ---
 
 ## Regras de Validacao

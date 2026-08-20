@@ -56,6 +56,45 @@ Esta lente produz o `deployment_gate_policy` — o contrato unico de gates de de
 
 Alimenta: Lente 19 (custo), Lente 18 (evolucao). Alimentada por: Lente 8 (testes), Lente 17 (observabilidade), Lente 23 (plataforma).
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 25
+  feeds:
+    - endpoint: "lens-08"
+      note: "release"
+      provenance: "both_sides"
+    - endpoint: "lens-18"
+      note: "evolucao"
+      provenance: "both_sides"
+    - endpoint: "lens-19"
+      note: "custo"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "lens-08"
+      note: "testes"
+      provenance: "both_sides"
+    - endpoint: "lens-09"
+      note: "release"
+      provenance: "both_sides"
+    - endpoint: "lens-17"
+      note: "observabilidade"
+      provenance: "both_sides"
+    - endpoint: "lens-23"
+      note: "plataforma"
+      provenance: "both_sides"
+    - endpoint: "lens-31"
+      note: "release"
+      provenance: "both_sides"
+    - endpoint: "lens-32"
+      note: "gates CI de qualidade estatica"
+      provenance: "upstream_only"
+```
+
 
 ## Fase 2 (pos-Stack Gate)
 

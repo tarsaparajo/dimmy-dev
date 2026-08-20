@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
 last_updated: "2026-08-18"
-total_migrations: 148
+total_migrations: 149
 ---
 
 # Migrations Index
@@ -167,6 +167,7 @@ total_migrations: 148
 | 1.128.0 | 1.129.0 | Competitive Benchmarking: /benchmark (recon/expand/run/synthesize) + benchmark-method + benchmark-writer + schema; PRIMEIRA capacidade a declarar WebSearch/WebFetch; concorrentes nomeados na 2a passada e POR ALVO; disciplina de fonte (source_url + observed_at + confidence) e afirmacao de ausencia com denominador + contra-teste; veredito table_stakes/differentiator/parity_sufficient/trap/whitespace | low | true |
 | 1.129.0 | 1.130.0 | Stack & Infrastructure Strategy: /stack-strategy (recon/run/synthesize) + method + writer + schema; slots de decisao ancorados na exigencia; matriz de trade-off sem coroar vencedor; PREMISSA NOMEADA + falsificador em toda recomendacao (liga a premise_ceased da v1.123.0); postura de migracao com seams_required; consumo como entrada PRIMARIA no architecture-gate e no stack-gate (stack_strategy_canonical_not_consulted, high) | moderate | true |
 | 1.130.0 | 1.131.0 | Launch & Evolution Strategy: /launch-strategy (recon/run/synthesize) + method + writer + schema; _launch-map.md com increments[] (ordem com dependencia, nunca data), seams[] (adapter/extension_point/schema_slot/event_contract/flag/boundary, com beneficiario nomeado e cost_if_absent) e deferred_capabilities[] (com no_seam_reason obrigatorio quando sem seam); sintese com 2-3 propostas e human-gate; nao-vinculante COM DENTES via deferred_capability_without_seam + seam_unbuilt_in_launch (wave-review) e seam_promised_not_specified + launch_increment_drift (spec-review) | moderate | true |
+| 1.131.0 | 1.132.0 | Distillation Protocol (estende o R0: D1 metodo de enumeracao declarado com contra-cheque por outro eixo, D2 leitura integral sem inferencia por rotulo, D3 classificacao fechada ortogonal a checklist aberta, D4 ordem por dependencia com 5 principios de precedencia, D5 auditoria por amostragem + adjudicacao por calibracao, D6 verificacao adversarial com contexto fresco) + LENS_RELATION_MATRIX.md derivada dos 32 schemas via /derive-dag matrix (43 das 75 arestas divergiam entre os dois lados; reciprocidade agora bloqueia) + passo 5.bis no decision-axes-gate | moderate | true |
 
 > **Nota (v1.39.0):** a migracao `v1.38.0-to-v1.39.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — a release corrige a descoberta de comandos no Codex (novo handler `skillsAsSkillsAndPrompts` em `engine/providers/codex-home.js`, que emite `.codex/prompts/<name>.md` para as skills invocaveis — superficie do menu `/`) e no Antigravity (`engine/frontmatter.js` injeta `name:` nas skills que nao carregam, corrigindo 51 skills escondidas como `<plugin>:SKILL`), espelhando global-plugins v2.3.1+v2.3.2. Adiciona guard `projection-drift` (name Antigravity) ao `compliance.js` e pre-wipe de `prompts` no driver. Mudanca 100% plugin-side de projecao (`scope: provider_install`); Claude/OpenCode byte-identicos; nenhum substrato materializado muda. Instalacoes existentes devem reprojetar/reinstalar para ganhar `.codex/prompts/` + `name:` no Antigravity. A migracao so preserva a continuidade da cadeia.
 

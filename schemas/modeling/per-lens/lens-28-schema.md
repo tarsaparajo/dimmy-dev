@@ -48,6 +48,29 @@ Privacy Engineering: Privacy by Design, consentimento, DPIA, direitos do titular
 
 Alimenta: Lente 3 (dados), Lente 16 (risks). Alimentada por: Lente 20 (governance), briefing.
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 28
+  feeds:
+    - endpoint: "lens-03"
+      note: "dados"
+      provenance: "both_sides"
+    - endpoint: "lens-16"
+      note: "risks"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "briefing"
+      provenance: "external_endpoint"
+    - endpoint: "lens-20"
+      note: "governance"
+      provenance: "both_sides"
+```
+
 ---
 
 ## Regras de Validacao

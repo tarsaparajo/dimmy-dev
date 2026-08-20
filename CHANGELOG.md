@@ -4,6 +4,41 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.132.0] - 2026-08-19
+
+### Added — Distillation Protocol: o inventário antes do julgamento
+
+A v1.128.0 fechou o defeito de **não declarar o universo**. Não fechou o de **como o universo é produzido**.
+
+> Um agente que enumera onze alvos e depois cobre onze alvos reporta 100% de cobertura sobre um universo **que ele mesmo desenhou para caber no que ia fazer**. Nada nessa medição pode dar errado — e é exatamente por isso que ela não informa nada.
+
+É o mesmo defeito que o `VERIFICATION_CONTRACT` §5 proíbe em detectores, cometido **um andar acima**, na enumeração.
+
+- **`_core/DISTILLATION_PROTOCOL.md`** (novo) — **estende** o `RECONNAISSANCE_PROTOCOL`, não o substitui. **D1** método de enumeração declarado (`deterministic` com comando re-executável, ou `model_proposed` com **contra-cheque por outro eixo** — *o contra-cheque não é uma segunda opinião, é um segundo instrumento: o que uma varredura não vê é justamente o que a repetição dela também não vê*). **D2** `read_in_full` + proibição de inferência por rótulo, que falha sistematicamente no alvo cujo nome descreve mal o conteúdo. **D3** classificação fechada (`nature`/`coupling`/`disposition`) **ortogonal** à checklist aberta, que continua aberta — o quinto valor de `disposition`, **`already_covered`**, é o que impede *"não fizemos"* e *"já estava feito"* de colapsarem no mesmo silêncio. **D4** ordenação por **dependência** com os cinco princípios de precedência (o `priority` do R0 é importância, e um P2 pode ser pré-condição de um P0). **D5** CQ sobre quem inventaria. **D6** verificação adversarial com **contexto fresco**.
+- **A adjudicação por calibração é a peça que o plugin não tinha em forma alguma.** Quando auditor e inventário divergem sistematicamente, a divergência **não se resolve por autoridade do auditor**: uma terceira leitura aplica a taxonomia **literalmente** e conta acertos dos dois lados. Auditoria que perde a maioria é **invalidada**, e a cura não é reauditar — é reescrever o contrato do trabalhador, versionado. *Um auditor com critério ligeiramente diferente reprova tudo, e "tudo reprovado" é indistinguível de "tudo errado".*
+- Mais o **teste do gate** (*se o executor pode continuar sem que um humano tenha agido, não é um gate*), a economia do gate (alvo dispensado não é relido) e os critérios de aceite mecânicos (*critério sem evidência é opinião com formatação*).
+
+### Added — a matriz de relação entre lentes, derivada
+
+Os 32 schemas de lente declaram `Alimenta: … Alimentada por: …`. Cobertura de fonte: **32/32**. Verificação: **nenhuma**. Medido no momento em que a matriz nasceu:
+
+> **43 das 75 arestas lente → lente (57%) eram declaradas por um lado só.** Duas prosas independentes descrevendo o mesmo grafo divergiram na **maioria** das arestas.
+
+- **`_core/LENS_RELATION_MATRIX.md`** (novo) — **100% derivado**, com banner de não-edição; a segunda projeção read-only do plugin, pela mesma doutrina do DAG (`no reverse writes`). Fecha em **32 lentes, 78 arestas lente→lente, 10 externas, 0 sem reciprocidade**, e traz o recorte **intra-onda** — a ordem interna que cada onda herda.
+- **`hooks/derive_lens_matrix.py`** (novo) — stdlib, zero-dep, com `--self-test` que inclui o **contra-teste do discriminador**: uma assimetria plantada tem de ser detectada, e um par recíproco tem de sair calado.
+- **Fonte estruturada** nos 32 `schemas/modeling/per-lens/lens-NN-schema.md`: bloco `lens_relations:` com `endpoint`, `note` e **`provenance`**. A prosa permanece como espelho legível.
+- **As 43 arestas foram reconciliadas por união, com proveniência preservada** (`downstream_only` / `upstream_only`). *Uma reconciliação sem proveniência é indistinguível de um grafo que sempre foi coerente* — e a poda posterior precisa saber o que foi inferido.
+- **Reciprocidade bloqueia.** Se A alimenta B, B **é** alimentada por A: é tautologia da relação, não convenção. Assimetria é sempre omissão → `lens_relation_unresolvable`.
+
+### Changed
+
+- `skills/dag-derive/SKILL.md` + `agents/transversal/dag-derive.md` — modos `matrix` / `matrix-check`, com a regra de **não reconciliar em silêncio**: apresentar a aresta e a direção que falta, e deixar a escrita para o schema do outro lado. *Reconciliar por conta própria é decidir que a aresta existe — e isso é afirmação sobre o domínio, não sobre o formato.*
+- `agents/modeling/decision-axes-gate.md` — passo **5.bis**: a ordem de apresentação das lentes passa a ser **topológica** pelas arestas intra-onda (ausência de aresta é informação: as lentes são mutuamente independentes), e os `cross_links` de cada eixo passam a ser conferíveis. **`cross_link_unbacked`** (`medium`) — `medium` porque **a cura pode ser dos dois lados**: declarar a aresta que faltava, ou remover o link; *o que ele cobra é que uma das duas seja verdade, não qual*. `sequence_convention` não é conferido — é hábito de ordem, não dependência de dado.
+
+### Migration
+
+`migrations/v1.131.0-to-v1.132.0.md` — **aditiva**, `rollback_supported: true`.
+
 ## [1.131.0] - 2026-08-19
 
 ### Added — Launch & Evolution Strategy: adiar sem cortar

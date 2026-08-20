@@ -175,6 +175,39 @@ Consumo obrigatorio de `core/harness/` quando canonizado (Empirical Canonical vi
 
 Alimenta: Lente 17 (observabilidade de IA), Lente 16 (guardrails IA), Lente 8 (mocks_strategy_for_stochastic). Alimentada por: Lente 13 (orquestracao), Lente 3 (dados). Consumida em implementacao por: `impl-eval-executor` (executa EDD), `impl-orchestrator` (sequencia TDD->EDD).
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 21
+  feeds:
+    - endpoint: "lens-08"
+      note: "mocks_strategy_for_stochastic"
+      provenance: "both_sides"
+    - endpoint: "lens-16"
+      note: "guardrails IA"
+      provenance: "both_sides"
+    - endpoint: "lens-17"
+      note: "observabilidade de IA"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "impl-orchestrator"
+      note: "sequencia TDD->EDD"
+      provenance: "external_endpoint"
+    - endpoint: "lens-03"
+      note: "dados). Consumida em implementacao por: `impl-eval-executor` (executa EDD"
+      provenance: "both_sides"
+    - endpoint: "lens-13"
+      note: "orquestracao"
+      provenance: "both_sides"
+    - endpoint: "lens-29"
+      note: "harness — RAG content"
+      provenance: "both_sides"
+```
+
 
 ## Fase 2 (pos-Stack Gate)
 

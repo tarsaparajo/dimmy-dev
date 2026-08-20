@@ -50,6 +50,45 @@ Posicionamento e narrativa de produto: proposta de valor, job-to-be-done, public
 
 Alimenta: Lente 2 (requisitos), Lente 5 (experiencia), Lente 15 (oportunidades), Lente 19 (custo). Alimentada por: briefing.
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 24
+  feeds:
+    - endpoint: "lens-01"
+      provenance: "both_sides"
+    - endpoint: "lens-02"
+      note: "requisitos"
+      provenance: "both_sides"
+    - endpoint: "lens-05"
+      note: "experiencia"
+      provenance: "both_sides"
+    - endpoint: "lens-15"
+      note: "oportunidades"
+      provenance: "both_sides"
+    - endpoint: "lens-19"
+      note: "custo"
+      provenance: "both_sides"
+    - endpoint: "lens-20"
+      provenance: "both_sides"
+    - endpoint: "lens-29"
+      note: "posicionamento"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "briefing"
+      provenance: "external_endpoint"
+    - endpoint: "lens-15"
+      note: "posicionamento"
+      provenance: "both_sides"
+    - endpoint: "lens-19"
+      note: "posicionamento — via `pricing_inputs` da fase 2 leve, v1.53.0+"
+      provenance: "both_sides"
+```
+
 ---
 
 ## Regras de Validacao

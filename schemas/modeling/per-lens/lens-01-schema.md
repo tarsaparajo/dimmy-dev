@@ -46,6 +46,47 @@ Modelagem de dominio DDD: entidades, value objects, agregados, bounded contexts,
 
 Alimenta: Lente 4 (comportamento), Lente 11 (eventos), Lente 22 (sistemas), Lente 27 (times). Alimentada por: briefing, Lente 24, Lente 2, Architecture Gate ADRs.
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 1
+  feeds:
+    - endpoint: "lens-03"
+      note: "domain"
+      provenance: "both_sides"
+    - endpoint: "lens-04"
+      note: "comportamento"
+      provenance: "both_sides"
+    - endpoint: "lens-09"
+      note: "domain"
+      provenance: "both_sides"
+    - endpoint: "lens-10"
+      note: "domain"
+      provenance: "both_sides"
+    - endpoint: "lens-11"
+      note: "eventos"
+      provenance: "both_sides"
+    - endpoint: "lens-22"
+      note: "sistemas"
+      provenance: "both_sides"
+    - endpoint: "lens-27"
+      note: "times"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "briefing"
+      provenance: "external_endpoint"
+    - endpoint: "gate-architecture"
+      provenance: "external_endpoint"
+    - endpoint: "lens-02"
+      provenance: "both_sides"
+    - endpoint: "lens-24"
+      provenance: "both_sides"
+```
+
 ---
 
 ## Regras de Validacao

@@ -50,6 +50,30 @@ Orquestracao: workers, workflows duraveis, filas, DAGs, sagas, human-in-the-loop
 
 Alimenta: Lente 21 (harness), Lente 17 (observabilidade). Alimentada por: Lente 11 (eventos), Lente 4 (behavior).
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 13
+  feeds:
+    - endpoint: "lens-17"
+      note: "observabilidade"
+      provenance: "both_sides"
+    - endpoint: "lens-21"
+      note: "harness"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "lens-04"
+      note: "behavior"
+      provenance: "both_sides"
+    - endpoint: "lens-11"
+      note: "eventos"
+      provenance: "both_sides"
+```
+
 
 ## Fase 2 (pos-Stack Gate)
 

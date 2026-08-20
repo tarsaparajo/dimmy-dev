@@ -48,6 +48,38 @@ Modelagem de comportamento BDD: cenarios, maquinas de estado, permissoes, idempo
 
 Alimenta: Lente 8 (testes), SDD (cenarios BDD). Alimentada por: Lente 1 (domain), briefing.
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 4
+  feeds:
+    - endpoint: "lens-08"
+      note: "testes"
+      provenance: "both_sides"
+    - endpoint: "lens-11"
+      note: "behavior"
+      provenance: "both_sides"
+    - endpoint: "lens-13"
+      note: "behavior"
+      provenance: "both_sides"
+    - endpoint: "sdd"
+      note: "cenarios BDD"
+      provenance: "external_endpoint"
+  fed_by:
+    - endpoint: "briefing"
+      provenance: "external_endpoint"
+    - endpoint: "lens-01"
+      note: "domain"
+      provenance: "both_sides"
+    - endpoint: "lens-02"
+      note: "comportamento"
+      provenance: "both_sides"
+```
+
 ---
 
 ## Regras de Validacao

@@ -52,6 +52,44 @@ Sistemas / Arquitetura de Referencia: fronteiras, subsistemas, topologia, fluxos
 
 Alimenta: Lente 14 (acoplamento), Lente 3 (dados), Lente 23 (plataforma). Alimentada por: Lente 1 (domain), Lente 11 (eventos), Architecture Gate.
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 22
+  feeds:
+    - endpoint: "lens-03"
+      note: "dados"
+      provenance: "both_sides"
+    - endpoint: "lens-12"
+      note: "sistemas"
+      provenance: "both_sides"
+    - endpoint: "lens-14"
+      note: "acoplamento"
+      provenance: "both_sides"
+    - endpoint: "lens-23"
+      note: "plataforma"
+      provenance: "both_sides"
+    - endpoint: "lens-27"
+      note: "sistemas"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "gate-architecture"
+      provenance: "external_endpoint"
+    - endpoint: "lens-01"
+      note: "domain"
+      provenance: "both_sides"
+    - endpoint: "lens-11"
+      note: "eventos"
+      provenance: "both_sides"
+    - endpoint: "lens-27"
+      note: "sistemas"
+      provenance: "both_sides"
+```
+
 
 ## Fase 2 (pos-Stack Gate)
 

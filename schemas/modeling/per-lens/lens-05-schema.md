@@ -52,6 +52,39 @@ Experiencia: personas operacionais, jornadas, acessibilidade, i18n, estados de U
 
 Alimenta: Lente 6 (UI macro), Lente 7 (componentes), Lente 31 (superficies). Alimentada por: briefing, Lente 24, Lente 2.
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 5
+  feeds:
+    - endpoint: "lens-06"
+      note: "UI macro"
+      provenance: "both_sides"
+    - endpoint: "lens-07"
+      note: "componentes"
+      provenance: "both_sides"
+    - endpoint: "lens-29"
+      note: "experiencia"
+      provenance: "both_sides"
+    - endpoint: "lens-31"
+      note: "superficies"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "briefing"
+      provenance: "external_endpoint"
+    - endpoint: "lens-02"
+      provenance: "both_sides"
+    - endpoint: "lens-24"
+      provenance: "both_sides"
+    - endpoint: "lens-30"
+      note: "experiencia"
+      provenance: "both_sides"
+```
+
 ---
 
 ## Regras de Validacao

@@ -50,6 +50,26 @@ Variabilidade e configuracao: entitlements, feature flags, policies, hierarquia,
 
 Alimenta: Lente 25 (release). Alimentada por: Lente 1 (domain), Architecture Gate.
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 9
+  feeds:
+    - endpoint: "lens-25"
+      note: "release"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "gate-architecture"
+      provenance: "external_endpoint"
+    - endpoint: "lens-01"
+      note: "domain"
+      provenance: "both_sides"
+```
+
 ---
 
 ## Regras de Validacao

@@ -54,6 +54,36 @@ Eventos e causalidade: event-driven, eventos de dominio/integracao/ecossistema, 
 
 Alimenta: Lente 13 (orquestracao), Lente 14 (acoplamento). Alimentada por: Lente 1 (domain), Lente 4 (behavior).
 
+> **Bloco autoritativo + espelho em prosa.** O bloco YAML abaixo e a **fonte da verdade**
+> das relacoes desta lente; a linha em prosa acima e espelho legivel. A matriz
+> `_core/LENS_RELATION_MATRIX.md` e DERIVADA destes blocos por
+> `hooks/derive_lens_matrix.py` — nunca escrita a mao.
+
+```yaml
+lens_relations:
+  lens: 11
+  feeds:
+    - endpoint: "lens-13"
+      note: "orquestracao"
+      provenance: "both_sides"
+    - endpoint: "lens-14"
+      note: "acoplamento"
+      provenance: "both_sides"
+    - endpoint: "lens-22"
+      note: "eventos"
+      provenance: "both_sides"
+  fed_by:
+    - endpoint: "lens-01"
+      note: "domain"
+      provenance: "both_sides"
+    - endpoint: "lens-03"
+      note: "eventos via CDC"
+      provenance: "both_sides"
+    - endpoint: "lens-04"
+      note: "behavior"
+      provenance: "both_sides"
+```
+
 
 ## Fase 2 (pos-Stack Gate)
 
