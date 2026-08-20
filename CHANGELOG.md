@@ -4,6 +4,34 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.134.0] - 2026-08-19
+
+### Added — Readiness com denominador declarado
+
+O `/readiness` avaliava numa **passada única**, `read-only`, **sem deixar artefato**. As dimensões viviam como bullets em prosa, a fórmula existia em **1 de 7 escopos**, e — como não havia rastro — **nem a próxima execução sabia o que a anterior tinha coberto**.
+
+A própria skill já nomeava o defeito: *"quem calcula escolhe o divisor, o que faz do número uma opinião com aparência de medida."* **Nomear não é materializar** — a doutrina estava escrita e o registro não existia.
+
+- **O registro de dimensões** entra em `skills/readiness/SKILL.md`: os 7 escopos passam a declarar `dimension_id`, **peso**, **fonte** e **condição de elegibilidade**. Isso **é** o denominador. Ele vive no **plugin**, não num `core/` do projeto — *um denominador que cada projeto pudesse reescrever não é denominador*; o projeto **instancia**.
+- **Três contagens, nunca uma:** *"N dimensões no registro, M elegíveis, K não-aplicáveis com razão."* `registry_size` e `universe_size` são números **diferentes e ambos importam**: um projeto cujo `universe_size` é muito menor **é informação** — ou o projeto é simples, ou alguém excluiu demais, e a razão escrita em cada exclusão é o que distingue os dois casos.
+- **A regra do divisor.** `not_applicable` sai dele; **dimensão elegível e não avaliada FICA e conta como zero**. *Tirar do divisor o que não foi avaliado é a forma mais silenciosa de inflar um score* — e é exatamente o que acontece quando o divisor é o conjunto do que se olhou.
+- **`agents/quality/readiness-distiller.md`** (novo) e **`schemas/core/readiness-artifact-schema.md`** (novo, `canonical_topic: readiness`).
+- **Três modos opt-in:** `distill` (instancia o registro e para no gate), `run` (uma dimensão por rodada, com a evidência **e o comando que a produziu**), `verdict` (revisão de **contexto fresco**, com o divisor visível). O modo default continua idêntico.
+
+### Changed — entrada pelo grafo, e a diferença é semântica
+
+O `/readiness` tinha `allowed-tools: [Read, Glob, Grep]` — **sem** query de grafo — e o P16 não era citado. Passa a entrar por `_graph/index.yaml` (`node_index`, `reverse_index`, `brokenness_index`, `core_drift_index`, `cohesive_sets`).
+
+> **`Glob` responde *"o arquivo existe?"*; o `reverse_index` responde *"alguém o consome?"*.** São perguntas diferentes, e a segunda é a que importa: uma dimensão avaliada por presença de arquivo dá **verde para um artefato que ninguém lê** — que é precisamente o verde que o `{topic}_canonical_not_consulted` existe para pegar, uma fase adiante.
+
+- `_core/CORE_FOLDER_PROTOCOL.md` — `core/readiness/` entra nas pastas canônicas com a **natureza distinta declarada**: é o **segundo** tema com `pointed_from_briefing: false` **permanente** (o primeiro foi `core/design-system/`), porque carrega verdade sobre o **estado do processo**, não sobre o produto. *O relatório continua read-only e continua sem ser materializado — ele é uma medição datada, e medição se refaz; o que passa a viver em disco é o inventário e a evidência.*
+- `skills/canonize/SKILL.md` — linha `readiness` com destino **NENHUM**. Ela entra na tabela justamente para que a exceção seja **declarada**: a Categoria AC audita nos dois sentidos, e *a ausência de destino de canonização precisa ser um fato registrado, não um esquecimento*.
+- `skills/plugin-coherence-check/SKILL.md` — exclusão declarada da Categoria AA.
+
+### Migration
+
+`migrations/v1.133.0-to-v1.134.0.md` — **aditiva**, `rollback_supported: true`, `affects_materialized_projects: false`.
+
 ## [1.133.0] - 2026-08-19
 
 ### Added — Wave Distillation: a onda sabe o que deveria cobrir antes de cobrir

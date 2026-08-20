@@ -1,9 +1,9 @@
 ---
 description: "Avalia prontidao para qualquer transicao de fase: briefing->modeling, onda->onda, modeling->architecture-gate, modeling->stack-gate, modeling->phase2, sdd->impl. v1.47.0+: escopo 'launch' — gate consultivo de go-live que agrega DoD, seguranca P0, (v1.70.0+, graph-gated) conformidade P0, DevOps ladder, eval thresholds, QA smoke, reviews, bug-log e (v1.53.0+, condicional) custo/pricing. Combina radar de cobertura com avaliacao de readiness das dimensoes criticas."
-argument-hint: "[escopo: 'briefing' (default), 'wave-N', 'gate-arch', 'gate-stack', 'phase2', 'sdd', 'launch' (go-live), ou 'next' para detectar automaticamente]"
+argument-hint: "[<escopo> | distill <escopo> | run <escopo> [<dimension-id>] | verdict <escopo> | status] — escopos: 'briefing' (default), 'wave-N', 'gate-arch', 'gate-stack', 'phase2', 'sdd', 'launch', 'next'"
 non_user_invocable: false
 protocol_skill_role: public_invocable
-allowed-tools: [Read, Glob, Grep]
+allowed-tools: [Read, Glob, Grep, Bash]
 ---
 
 # /readiness — Avaliacao de Prontidao para Transicao
@@ -230,6 +230,128 @@ O `/readiness` media **o que falta existir** e nunca **o que existe e envelheceu
 | + 9 detectores de integridade | varia | ancoras quebradas por classe, fragmento invisivel, indice defasado, carimbo ausente |
 
 **`absence_claim_contradicted` e `high` e os outros nao, e a razao e assimetrica:** uma afirmacao de ausencia falsa **vira gap canonico** e a modelagem trabalha para fechar o que ja estava fechado. As demais produzem trabalho a mais; esta produz **o artefato errado**.
+
+
+---
+
+## O registro de dimensões — o denominador declarado (v1.134.0+)
+
+A seção "Fórmula por escopo" já nomeava o defeito: **fórmula declarada em 1 de 7 escopos**, e *"quem calcula escolhe o divisor, o que faz do número uma opinião com aparência de medida"*. Ela nomeava e não materializava — as dimensões viviam como **bullets em prosa**, e uma lista em prosa não é um denominador: é o que o avaliador lembra de avaliar.
+
+> **O `/readiness` verificava o que a lista lembrava de listar.** E como ele é `read-only` e não deixa artefato, nem a *próxima* execução podia saber o que a anterior tinha coberto.
+
+Este registro **é** o denominador. Ele vive aqui, no `SKILL.md`, e não num `core/` materializado, porque o universo de dimensões é do **plugin**, não do projeto — e um denominador que cada projeto pudesse reescrever não é denominador.
+
+**Contrato de leitura.** Toda execução declara, por escopo: *"N dimensões elegíveis, M avaliadas, K `not_applicable` com justificativa"*. `not_applicable` **exige razão** (`_core/APPLICABILITY_VOCABULARY.md`) — *uma dimensão pulada sem razão registrada é indistinguível de uma dimensão esquecida*.
+
+### Escopo `briefing`
+
+| `dimension_id` | Peso | Fonte | Elegível quando |
+|---|---|---|---|
+| `positioning` | 3 | briefing + Lente 24 | sempre |
+| `requirements` | 3 | briefing + Lente 2 | sempre |
+| `opportunities` | 1 | briefing + Lente 15 | sempre |
+| `architecture_vision` | 2 | `core/architecture-vision/` | há superfície de sistema ou componente agêntico |
+| `solution_design` | 2 | `core/solution-design/{cap}/` | há feature de substância técnica não-trivial |
+| `component_orchestration` | 2 | `core/component-orchestration/{proc}/` | há processo multi-passo cross-componente |
+| `harness` | 2 | `core/harness/` | há componente agêntico |
+| `system_planes` | 2 | `core/system-planes/` | há superfície de integração não-trivial |
+| `data_vision` | 2 | `core/data-vision/` | há superfície de dados não-trivial |
+| `devops` | 2 | `core/devops/` | há superfície de deploy |
+| `compliance` | 2 | `core/compliance/` | há superfície regulatória |
+| `security` | 3 | `core/security/` | há superfície de risco não-trivial |
+| `design_direction` | 1 | `core/brand/` + `core/art-direction/` | há superfície de front-end |
+| `ontology` | 1 | `core/ontology/` | há visão de produto ou briefing populado |
+| `benchmark` | 1 | `core/benchmark/` | o substrato afirma coisas sobre o mercado |
+| `briefing_depth` | 2 | `briefing#depth_audit` | ≥ 2 jornadas/domínios/pipelines |
+| `client_inventory` | 1 | `metadata.yaml#applications` | `core/wireframes/` existe |
+| `devops_pregate` | 2 | `core/devops/#platform_archetype_declared` | `core/devops/` `fully_enriched` ou `canonized` |
+
+### Escopo `wave-N`
+
+| `dimension_id` | Peso | Fonte | Elegível quando |
+|---|---|---|---|
+| `briefing_readiness` | 3 | o escopo `briefing` inteiro | sempre |
+| `predecessor_waves` | 3 | `tracks[<active>].waves_completed[]` | sempre |
+| `dag_completed` | 3 | `modeling/wave-{N}/_dag.md#status` | sempre |
+| `prior_wave_review` | 2 | `reviews/wave-{N-1}/_review.md` | `N > 0` |
+| `architecture_gate_closed` | 3 | `gates/architecture/adr-*#status` | `N >= 2` |
+| `stack_gate_closed` | 3 | `gates/stack/adr-*#status` | `N == 8` ou `phase-2` |
+| `wave_distillation` | 2 | `modeling/wave-{N}/_distillation/_inventory.md` | briefing com ≥ 1 alvo na esfera da onda |
+
+### Escopo `gate-arch`
+
+| `dimension_id` | Peso | Fonte | Elegível quando |
+|---|---|---|---|
+| `wave_1_complete` | 3 | `tracks[<active>].waves_completed[]` | sempre |
+| `lenses_20_28_16` | 3 | `modeling/wave-1/lens-*.md#status` | sempre |
+| `wave_1_review_clean` | 2 | `reviews/wave-1/_review.md` | sempre |
+| `graph_fresh` | 2 | `/brain-map check` | sempre |
+| `stack_strategy_dossier` | 1 | `core/stack-strategy/` | há slot de decisão de matéria com mais de um caminho |
+
+### Escopo `gate-stack`
+
+| `dimension_id` | Peso | Fonte | Elegível quando |
+|---|---|---|---|
+| `wave_7_complete` | 3 | `tracks[<active>].waves_completed[]` | sempre |
+| `lenses_23_25_19` | 3 | `modeling/wave-7/lens-*.md#status` | sempre |
+| `wave_7_review_clean` | 2 | `reviews/wave-7/_review.md` | sempre |
+| `architecture_gate_closed` | 3 | `gates/architecture/adr-*#status` | sempre |
+| `stack_strategy_dossier` | 2 | `core/stack-strategy/` | sempre (v1.130.0+) |
+
+### Escopo `phase2`
+
+| `dimension_id` | Peso | Fonte | Elegível quando |
+|---|---|---|---|
+| `stack_gate_closed` | 3 | `gates/stack/adr-*#status` | sempre |
+| `eligible_lenses_phase1` | 3 | as 15 lentes elegíveis em Fase 1 | sempre |
+| `graph_fresh` | 2 | `/brain-map check` | sempre |
+
+### Escopo `sdd`
+
+| `dimension_id` | Peso | Fonte | Elegível quando |
+|---|---|---|---|
+| `wave_8_complete` | 3 | `tracks[<active>].waves_completed[]` | sempre |
+| `wave_8_review_clean` | 3 | `reviews/wave-8/_review.md` | sempre |
+| `phase_2_status` | 2 | `tracks[<active>].phase_2_completed` | há lente elegível a Fase 2 |
+| `substrate_prereqs_12` | 3 | `/brain-query` — node existence das 12 lentes + ADRs | sempre |
+| `open_finding_debt` | 2 | `reviews/**` + `findings_returned[]` | sempre |
+
+### Escopo `launch`
+
+As 9 dimensões já declaradas na seção dedicada (`launch_dod_incomplete`, `launch_security_p0_open`, `launch_compliance_p0_open`, `launch_devops_ladder_pending`, `launch_eval_threshold_breach`, `launch_smoke_missing`, `launch_reviews_open`, `launch_bugs_open`, `launch_pricing_unverified`) — **este escopo já era o modelo**, e é por isso que a omissão nos outros seis era um caso de *doutrina que existia e não foi propagada*.
+
+---
+
+## Entrada pelo grafo (v1.134.0+)
+
+O `/readiness` passa a entrar pelo **grafo materializado** antes de qualquer varredura (P16), e não por `Glob`/`Grep` sobre o filesystem:
+
+| Consulta | O que resolve |
+|---|---|
+| `_graph/index.yaml#node_index` | quais artefatos **existem** — substitui `Glob` por diretório |
+| `_graph/index.yaml#reverse_index` | quem **consome** cada fonte — a cobertura real, não a presença de arquivo |
+| `_graph/index.yaml#brokenness_index` | âncoras `broken` / `stale` — dimensão de integridade sem varredura própria |
+| `_graph/index.yaml#core_drift_index` | substrato `core/` defasado do briefing corrente |
+| `_graph/index.yaml#cohesive_sets` | conjunto coeso completo (P19) — evita `partial_substrate_read` |
+
+> **A diferença não é de desempenho, é de semântica.** `Glob` responde *"o arquivo existe?"*; o `reverse_index` responde *"alguém o consome?"*. Uma dimensão avaliada por presença de arquivo dá verde para um artefato que ninguém lê — e é exatamente esse verde que o `{topic}_canonical_not_consulted` existe para pegar, uma fase adiante.
+
+**Snapshot defasado:** reportar `stale_run_id` e **declarar** que a leitura é informativa; nunca silenciar.
+
+---
+
+## Os três modos (v1.134.0+)
+
+O relatório continua **read-only**. O que passa a ser materializado é o **plano de ataque**, que é outra coisa.
+
+- **`<escopo>`** (default, comportamento histórico) — avalia e imprime. Passa a reportar as **três contagens** por escopo.
+- **`distill <escopo>`** — materializa `core/readiness/_recon.md`: o registro de dimensões **instanciado para este projeto**, com `eligible`/`not_applicable` resolvidos e razão em cada exclusão. Declara `universe_source` (este `SKILL.md`) e `universe_size`. **Para** no human-gate.
+- **`run <escopo> [<dimension-id>]`** — percorre o registro, uma dimensão por rodada, materializando a evidência em `core/readiness/readiness-{run-id}/`.
+- **`verdict <escopo>`** — o veredito com revisão de **contexto fresco** (`_core/DISTILLATION_PROTOCOL.md` D6), reportando as três contagens e a fórmula aplicada.
+
+**Por que `distill` materializa e o relatório não.** O relatório é uma **medição datada** e read-only por contrato. O plano de ataque é **inventário**, e inventário que não persiste obriga a próxima execução a reconstruí-lo — que é como o `/readiness` operava, e a razão de nenhuma execução saber o que a anterior cobriu.
+
 
 ## Formula por escopo — quem calcula escolhia o divisor (v1.106.0+)
 
