@@ -148,3 +148,16 @@ Ao terminar, para **cada acao** de cada achado apresentado na abertura, declarar
 - Phase 2 herda DAG da Fase 1 — usar `/dag` em modo Phase 2 nao reabre eixos, apenas confirma a heranca.
 - Mudancas em eixos ja decididos viram append-log em `_dag.md`, com timestamp e justificativa.
 - Em branch: cada eixo do `_dag.md` recebe `mode: inherited | reopened | independent`. `extend` = eixo novo nao presente no trunk (independent) ou herdado sem alteracao (inherited) — 1 etapa human-gate. `reopen` = eixo do trunk reaberto (reopened) — 2 etapas human-gate; severidade `critical` em `branch-manifest.md#canonical_divergences.dag_axis_reopened[]`. Reabertura silenciosa (sem registro) e detectada pelo `wave-reviewer` como `dag_drift_from_canonical`.
+
+## Alvos da onda — o segundo denominador (v1.133.0+)
+
+O passo 8.5 (verificacao por campo, relendo o disco) passa a conferir tambem `wave_targets`:
+
+1. **Ler `modeling/wave-{N}/_distillation/_inventory.md`** pela track ativa (fallback trunk). Ausente -> `distillation_present: false` e **seguir**, avisando.
+2. Quando presente: preencher `universe_size`, `targets_delivered`, `targets_waived` **lendo o inventario**, nunca copiando de memoria, e o `verdict` lendo `_verdict.md`.
+3. **Cross-check:** `universe_size == targets_delivered + targets_waived`. `extinct` nao entra em nenhum lado. Divergencia -> **BLOQUEIA** com `wave_target_count_mismatch`.
+4. **`awaiting_gate` nao-nulo no inventario BLOQUEIA o `/dag`.** O recorte da onda nao foi decidido; decidir eixos sobre um escopo que ainda esta em suspensao humana e decidir sobre areia.
+5. **`verdict: refazer` NAO bloqueia** — reportar ao operador e seguir se ele mandar. *O veredito informa; quem decide e ele.*
+
+**Por que isto entra aqui e nao numa skill nova.** O mecanismo de verificacao por campo ja existe, ja rele o disco e ja bloqueia. Um denominador novo conferido por um mecanismo novo teria de provar o mecanismo tambem; conferido pelo que ja roda, custa uma leitura.
+

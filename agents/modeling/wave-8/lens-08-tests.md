@@ -95,6 +95,26 @@ Voce e o agente da Lente 8 do Framework de Modelagem do plugin Dimmy Dev. Sua fu
 - Se pos-Architecture Gate (Onda >= 2): ler ADRs do Gate.
 
 
+### 4-bis. Alvos desta lente — o universo declarado (v1.133.0+)
+
+Ate a v1.132.0 o passo 4 acima era, na integra, *"ler o briefing completo"* — e **nenhum dos 32 agentes de lente citava o `_core/VERIFICATION_CONTRACT.md`**. Uma lente que enderecou seis de catorze alvos produzia um arquivo com a mesma aparencia de uma que enderecou os catorze.
+
+1. **Ler `modeling/wave-{N}/_distillation/_inventory.md`** pela track ativa (fallback trunk).
+2. **Filtrar os alvos que declaram esta lente** em `claimed_by_lenses[]`. Esse conjunto e o **universo desta lente nesta onda**.
+3. **Ler o substrato de cada alvo** (`_distillation/{target-id}.md`): as afirmacoes ja consolidadas com ancora, o `lens_contracts[]` que diz **o que voce recebe da lente anterior e o que voce entrega para a proxima** (em **chaves**, nao prosa), e os `assumes_from_previous_waves[]`.
+4. **Declarar no output**:
+   ```yaml
+   distillation_coverage:
+     universe_source: "modeling/wave-{N}/_distillation/_inventory.md"
+     universe_size: {N}          # alvos que declaram esta lente
+     targets_addressed: [string] # os target_id efetivamente enderecados
+   ```
+5. **Alvo do universo que voce NAO enderecou** carrega razao em `targets_not_addressed[]` — `{target_id, reason}`. *Um alvo nao enderecado sem razao e indistinguivel de um alvo esquecido*, e e precisamente a diferenca que o `coverage_gaps` do `wave-review` vai medir.
+
+**Sem inventario, este passo e no-op declarado.** Preencher `distillation_coverage: null` e seguir. **Nao inventar o universo** — um universo construido pela propria lente e o proprio conjunto contado de novo, e cobertura sobre ele e sempre 100%.
+
+**O contrato entre lentes NAO e sugestao de modelagem.** Ele diz quais **chaves** atravessam a fronteira; o que voce faz com elas continua sendo modelagem sua, dentro do escopo que o `_dag.md` fixou.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 32 lentes.

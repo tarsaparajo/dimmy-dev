@@ -175,9 +175,23 @@ Aplicar regra acima. Reportar track ativa antes de prosseguir.
 
 ### 5. Executar scans por categoria
 
-#### 5.1 coverage_gaps
-Para cada conceito relevante do briefing/ondas anteriores que esta na esfera tematica desta onda: verificar se foi endereçado por alguma lente. Se nao foi, registrar achado.
-- Severidade: `critical` se conceito for requisito regulatorio/contratual; `high` se for explicito no briefing; `medium` caso contrario.
+#### 5.1 coverage_gaps (denominador declarado desde v1.133.0)
+
+**O universo desta varredura vem de fora dela.** Ate a v1.132.0 esta secao dizia *"para cada conceito relevante do briefing que esta na esfera tematica desta onda"* — e **nenhuma das duas expressoes era definida ou ancorada**. O universo era **construido no ato de varrer**, que e exatamente o que o Contrato de Verificacao deste mesmo agente proibe sessenta linhas acima: *"o denominador tem de vir de outro lugar, ou a cobertura e sempre 100% e nunca informa nada."*
+
+> **O scan cuja funcao e dizer o que ficou de fora construia o universo no ato de varrer.** Isso nao produzia um erro: produzia um **verde permanente**.
+
+**Resolucao do `universe_source`, em duas rotas:**
+
+- **Rota A — com destilacao** (preferencial). `modeling/wave-{N}/_distillation/_inventory.md` existe: `universe_source` = o inventario; `universe_size` = `targets[]` com `state != extinct`. Para cada alvo, verificar se foi endereçado por alguma lente da onda. Alvo `waived` **nao conta como gap** — foi decidido no gate, com razao registrada; alvo `extinct` **nao soma** a nenhum lado.
+- **Rota B — sem destilacao** (legado, e o comportamento anterior). `universe_source` = `"varredura do revisor (sem inventario)"`, `universe_size` = `null`. **A ausencia do denominador e DECLARADA no relatorio**, e a varredura roda como sempre rodou.
+
+  > A Rota B nao e proibida — projeto anterior a v1.133.0 continua funcionando. O que ela nao pode e **se parecer com a Rota A**. Uma cobertura sem denominador reportada do mesmo jeito que uma com denominador e pior que nenhuma das duas, porque induz confianca que nao foi comprada.
+
+- **Severidade:** `critical` se o alvo for requisito regulatorio/contratual; `high` se `disposition: core` ou explicito no briefing; `medium` caso contrario.
+- **`wave_distillation_absent`** (`medium`, consultivo): a onda modelou pela Rota B. Nao bloqueia — nomeia o estado.
+- **`sweep_zero_without_crosscheck`** (`high`) passa a ser **computavel aqui** na Rota A: zero gaps com `universe_size > 0` e `targets_delivered < universe_size` e varredura que nao rodou, nao onda completa.
+
 
 #### 5.2 internal_incoherences
 Cruzar lentes da onda. Buscar:

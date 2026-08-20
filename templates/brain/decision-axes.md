@@ -35,6 +35,23 @@ manual_edges: []
   - Stack Gate: ADRs `{lista}` (se aplicavel, em DAG da Onda 8 ou Phase 2)
 - **Branches ativas no momento:** `{lista de slugs ou "apenas trunk"}`
 
+## Alvos desta onda (v1.133.0+)
+
+O **segundo denominador** do gate. O `total_axes` fecha contra o catalogo de eixos do Portal; esta secao fecha contra o **briefing**, via `modeling/wave-{N}/_distillation/_inventory.md`.
+
+```yaml
+wave_targets:
+  distillation_present: true | false      # false = Rota B (legado); os campos abaixo ficam null
+  inventory_ref: "modeling/wave-{N}/_distillation/_inventory.md" | null
+  universe_size: {N} | null               # alvos com state != extinct
+  targets_delivered: {N} | null
+  targets_waived: {N} | null
+  verdict: aprovado | refazer | null      # de _distillation/_verdict.md
+```
+
+- **`distillation_present: false` e legitimo e precisa ser DECLARADO.** Projeto anterior a v1.133.0, ou onda que o operador escolheu nao destilar, opera como sempre operou — o gate avisa e segue. *O que nao pode e a ausencia se parecer com a presenca.*
+- **`verdict: refazer` NAO bloqueia o gate.** Ele e reportado ao operador, que decide (Principio Inviolavel 1). O que nao pode e o veredito **nao existir** quando a destilacao existe.
+
 ## Lentes desta onda
 
 Cada lente abaixo lista seus eixos com a decisao tomada. Este artefato e o **input estruturado** das lentes desta onda.
@@ -155,6 +172,11 @@ canonical_relation:
 ```
 total_axes ({N}) == blocos `axis_id:` neste arquivo ({N})
 total_axes ({N}) == axes_decided ({N}) + axes_default_assumed ({N}) + len(blockers) ({N})
+
+# v1.133.0+ — o segundo denominador (so quando distillation_present: true)
+universe_size ({N}) == targets_delivered ({N}) + targets_waived ({N})
+#   `extinct` NAO entra em nenhum dos lados: a pergunta deixou de existir,
+#   e somar uma pergunta extinta aos entregues inflaria a cobertura.
 ```
 
 > Um agregado escrito UMA vez e nunca re-verificado envelhece a cada mudanca de

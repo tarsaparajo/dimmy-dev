@@ -74,6 +74,24 @@ O usuario quer avancar a modelagem do projeto, seja uma lente especifica ou uma 
 13. Acionar `/brain-map` (rebuild) para atualizar o mapa do Brain + snapshot do grafo.
 14. **Apos onda completa** (todas as lentes da onda modeladas): sugerir `/wave-review {N}` para revisao semantica antes de avancar para proxima onda.
 
+## Destilacao da onda como pre-passo (v1.133.0+)
+
+Antes de `/dag N`, a onda pode (e deve, em briefing grande) passar por `/wave-distill N`:
+
+```
+/wave-distill N  ->  [gate de recorte]  ->  substrate  ->  verdict
+   ->  [/abstraction-foresight N]  ->  /dag N  ->  /model N  ->  /wave-review N
+```
+
+O que isso muda **aqui**: cada agente de lente ganha, no passo **4-bis**, o conjunto de alvos que declaram aquela lente, e passa a devolver `distillation_coverage` no output. O `/model` **nao muda de forma** — continua invocando uma lente por invocacao, em sequencia.
+
+**O que o `/model` passa a conferir no passo 9 (output):**
+
+- Ha inventario e a lente devolveu `distillation_coverage: null` -> avisar: a lente ignorou o universo declarado.
+- Ha alvo do universo em `targets_not_addressed[]` **sem razao** -> avisar. *Um alvo nao enderecado sem razao e indistinguivel de um alvo esquecido* — e e essa diferenca que o `coverage_gaps` do `/wave-review` vai medir depois.
+
+**Sem inventario nada disso roda**, e o `/model` opera como sempre operou. A ausencia e informada **uma vez, no inicio da onda**, e nao se repete a cada lente — aviso repetido por lente treina o operador a ignora-lo.
+
 ## Pipeline de Ondas
 
 ```

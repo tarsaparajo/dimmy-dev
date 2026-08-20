@@ -4,6 +4,42 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.133.0] - 2026-08-19
+
+### Added — Wave Distillation: a onda sabe o que deveria cobrir antes de cobrir
+
+O `sdd-substrate` abre com a frase exata: *"A primeira etapa do SDD é **não-decisória**. Ela reúne, num único documento operacional, decisões que já foram tomadas distribuidamente entre lentes... Nenhuma decisão nova é feita aqui."* Essa etapa existia entre a **modelagem** e a **spec**, e **não existia** entre o **briefing** e a **modelagem**.
+
+O que havia no lugar dela: o passo 4 dos 32 agentes de lente era literalmente ***"Ler o briefing completo"*** — sem `universe_source`, sem lista, e com o `VERIFICATION_CONTRACT` **não citado em nenhum dos 32**. O `_dag.md` mencionava o briefing **uma vez, como um path**, e seu cross-check aritmético fechava contra o catálogo de eixos, jamais contra o briefing. E o `coverage_gaps` do `wave-reviewer` enunciava o universo como *"cada conceito relevante na esfera temática desta onda"* — três palavras carregando tudo, nenhuma definida.
+
+> **O scan cuja função é dizer o que ficou de fora construía o universo no ato de varrer** — sessenta linhas abaixo do Contrato de Verificação do mesmo agente, que proíbe exatamente isso. Isso não produzia um erro: produzia um **verde permanente**.
+
+- **`skills/wave-distill/SKILL.md`** + **`skills/wave-distill-method/SKILL.md`** (novos) — `distill | gate | substrate | verdict | status`, por onda.
+- **`agents/modeling/wave-distiller.md`** (novo) — `color: purple`, a cor do gate transversal a ondas, como o próprio DAG: não pertence a nenhuma onda e roda em todas.
+- **`schemas/modeling/wave-distillation-schema.md`** (novo) — 13 regras, 13 findings.
+- **`_core/MODELING_PORTAL/waves/wave-{0..8}/intake-profile.md`** (**9 novos**) — esfera temática, enum de `nature` **fechado**, gatilhos de varredura e **fronteira negativa** por onda. *A fronteira negativa é o que impede a onda de inchar: sem ela, toda onda reivindica todo conceito que a toca de longe, e um inventário que reivindica tudo deixa de discriminar qualquer coisa.*
+
+**Duas passadas de eixos diferentes.** Briefing em prosa não é mecanicamente enumerável, então o método é `model_proposed` e o contra-cheque é obrigatório: passada 1 por **seção**, passada 2 por **gatilho do perfil**. *Reenumerar por seção depois de enumerar por seção confirma o critério, não o universo.* A divergência é **registrada** (`crosscheck: both | pass1_only | pass2_only`), nunca reconciliada em silêncio — e `pass1_only` em massa é achado **sobre o perfil**, não sobre o projeto.
+
+**Os dois silêncios que a classificação fechada quebra.** `already_covered` separa *"esta onda não modelou"* de *"outra já modelou"* — o primeiro é gap, o segundo é saúde, e sem o valor os dois saíam iguais. E `unclaimed_targets[]` registra o conceito do briefing que **nenhuma onda reivindica** — sem ele, a modelagem inteira o ignora e nada avisa.
+
+**O substrato é não-decisório.** Lacuna vira `open_question` ou `deferred_axes[]`. E o contrato entre lentes declara **chaves**: *"recebe os dados do usuário" não é contrato — é adivinhar na fronteira, que é onde os defeitos de integração nascem.*
+
+**O veredito é adversarial com contexto fresco** — subagente sem histórico de autoria. **Reprovação em qualquer alvo devolve o conjunto**, não o alvo: *remendar o reprovado e costurar com os aprovados produz um conjunto que nunca foi revisado como conjunto.*
+
+### Changed — o inventário vira o denominador de quem já existia
+
+- **`agents/modeling/wave-*/lens-*.md` (32)** — passo **4-bis**: ler os alvos que declaram esta lente e devolver `distillation_coverage` com `universe_source`/`universe_size`/`targets_addressed`. Alvo não endereçado carrega razão — *um alvo não endereçado sem razão é indistinguível de um alvo esquecido*. Sem inventário, é **no-op declarado**: `null` e segue. **Não inventar o universo** — um universo construído pela própria lente é o próprio conjunto contado de novo.
+- **`agents/quality/wave-reviewer.md` §5.1** — `coverage_gaps` reescrito com **duas rotas**. Rota A: o inventário é o `universe_source`, `waived` não conta como gap, `extinct` não soma a lado nenhum, e **`sweep_zero_without_crosscheck` passa a ser computável aqui**. Rota B: o comportamento anterior, com `universe_size: null` **declarado**. *A Rota B não é proibida; o que ela não pode é se parecer com a Rota A — uma cobertura sem denominador reportada do mesmo jeito que uma com denominador é pior que qualquer uma das duas, porque induz confiança que não foi comprada.*
+- **`templates/brain/decision-axes.md`** — seção `## Alvos desta onda`, o **segundo denominador** do gate, e a linha nova no cross-check aritmético (`extinct` não entra em nenhum lado: somar uma pergunta extinta aos entregues inflaria a cobertura).
+- **`skills/dag/SKILL.md`** — o passo 8.5 confere `wave_targets` pelo mecanismo de verificação por campo que **já existe e já bloqueia**; `awaiting_gate` não-nulo **bloqueia** o `/dag`, porque decidir eixos sobre um escopo ainda em suspensão humana é decidir sobre areia. `verdict: refazer` **não** bloqueia — informa, e quem decide é o operador.
+- **`skills/model/SKILL.md`** — a destilação como pré-passo; o aviso de ausência sai **uma vez no início da onda**, não a cada lente (*aviso repetido por lente treina o operador a ignorá-lo*).
+- **`skills/readiness/SKILL.md`** — `wave_distillation_absent` (`medium`).
+
+### Migration
+
+`migrations/v1.132.0-to-v1.133.0.md` — **aditiva**, `rollback_supported: true`. Sem destilação, tudo opera como antes.
+
 ## [1.132.0] - 2026-08-19
 
 ### Added — Distillation Protocol: o inventário antes do julgamento
