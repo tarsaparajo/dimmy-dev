@@ -1,7 +1,7 @@
 ---
 name: system-planes
 description: System Integration Planes Designer (v1.21.0+) — detecta planes ativos no briefing, materializa core/system-planes/ com 14 Integration Planes + matriz Plane x Dimension + failure modes + anti-padroes cross-plane + stack bindings (quando stack declarada). Aciona briefing-system-planes com modos list ou enrich. Suporta --plane=<id> para enriquecimento seletivo, --refresh para idempotencia, e sugere /canonize core/system-planes/ quando estabilizado.
-argument-hint: "<list | enrich | enrich --plane=<id> | --refresh> + observacoes inline opcionais"
+argument-hint: "[list | enrich | enrich --plane=<id> | status | refresh]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 ---
@@ -11,6 +11,20 @@ protocol_skill_role: public_invocable
 ## Contexto
 
 O operador quer materializar, listar ou enriquecer a estrutura de **fronteiras funcionais do sistema** seguindo os 14 Integration Planes canonicos. Materializa em `core/system-planes/` no repo root. Quando estabilizado, pode ser canonizado via `/canonize core/system-planes/`. Visao **complementar** ao `/harness` — `/harness` cobre 9 dimensoes internas do harness em torno de UM agente; `/system-planes` cobre 14 planes externos onde o sistema inteiro se conecta com o mundo.
+
+## Estado de execucao por plane (v1.136.0+)
+
+**O denominador de CATALOGO aqui ja estava certo, e nao foi mexido.** O catalogo tem 14 planes, o agente e obrigado a se pronunciar sobre todos, e os nao-aplicaveis ficam no `_planes-map.md` com justificativa. Isso e prestacao de contas de verdade, e continua exatamente como estava.
+
+**O que faltava era o denominador de TRABALHO:** quantos dos planes **ativos** foram efetivamente enriquecidos, e quais faltam.
+
+`enrichment_status` existia **por arquivo** (`listed_only | partial_enriched | fully_enriched | canonized`) — um status agregado, nao uma fila. Sem `state` por plane, sem `delivered_by`, sem retomabilidade: uma sessao interrompida no meio de um `enrich` de 14 planes nao tinha como dizer onde parou.
+
+- **`status`** (novo) — as **tres contagens**: *"14 no catalogo, N ativos, M enriquecidos, K nao-aplicaveis com razao."*
+- **`enrich`** passa a marcar `delivered_by` por plane e a ser **retomavel**: reinvocacao continua do primeiro plane ativo ainda `pending`, em vez de recomecar.
+- **`enrich --plane=<id>`** continua o caminho seletivo, agora registrando o plane como coberto.
+
+> **Isto e deliberadamente menos que o R0 do `/harness`.** La o universo e descoberto e faltava o denominador inteiro; aqui o universo e catalogo fechado e falta so o estado. *Aplicar R0 completo a um catalogo fixo seria cerimonia sobre um problema que nao existe.*
 
 ## Instrucoes
 

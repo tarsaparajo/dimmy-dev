@@ -168,6 +168,46 @@ Este schema **especializa** `schemas/core/core-artifact-schema.md`:
 - Especializa `canonical_topic` para `system_planes`.
 - Compativel com hook `brain_reverse_link_hook.py`.
 
+
+---
+
+## Estado de execucao por plane (v1.136.0+)
+
+O denominador de **catalogo** desta capacidade sempre esteve certo: 14 planes, o agente se pronuncia sobre todos, e o `_planes-map.md` presta contas. **Isso nao muda.**
+
+O que faltava era o denominador de **trabalho**. `enrichment_status` existia **por arquivo** — um status agregado, nao uma fila —, entao uma sessao interrompida no meio de um `enrich` de 14 planes nao tinha como dizer onde parou.
+
+No `_planes-map.md`, por plane:
+
+```yaml
+planes:
+  - plane_id: string
+    applicability_status: active | partially_applicable | not_applicable
+    inapplicable_areas: []               # obrigatorio quando `partially_applicable`
+    state: pending | in_progress | delivered | waived
+    delivered_by: string | null          # a invocacao que o enriqueceu
+```
+
+E no header do tema, as **tres contagens derivadas**:
+
+```yaml
+catalog_size: 14                          # derived:from=harness-integration-planes
+planes_active: 0                          # derived
+planes_delivered: 0                       # derived
+planes_not_applicable: 0                  # derived — com razao
+```
+
+> **Isto e deliberadamente menos que o R0 do `/harness`.** La o universo e descoberto e faltava o denominador inteiro; aqui o universo e catalogo fechado e falta so o estado. *Aplicar R0 completo a um catalogo fixo seria cerimonia sobre um problema que nao existe* — e cerimonia sem problema e o jeito mais rapido de treinar o operador a ignorar o metodo.
+
+### Findings
+
+| Finding | Severidade | Quando |
+|---|---|---|
+| `catalog_domains_unaccounted` | `medium` | `catalog_size != delivered + not_applicable-com-razao + areas declaradas` (ver `_core/APPLICABILITY_VOCABULARY.md`) |
+| `plane_active_undelivered` | `low` | plane `active` que segue `pending` com o briefing ja congelado |
+
+**Contraprova:** tema com 14 no catalogo, 8 entregues e 6 `not_applicable` com razao sai **calado**.
+
 ## Referencias cruzadas
 
 - **Schema pai:** `schemas/core/core-artifact-schema.md`.

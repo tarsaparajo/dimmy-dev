@@ -1,7 +1,7 @@
 ---
 name: harness
 description: Cognitive Harness Designer (v1.21.0+) — detecta agentes IA mencionados no briefing, materializa core/harness/ com 9 Harness Dimensions + 11 mecanismos transversais + anti-padroes possiveis. Aciona briefing-harness com modos list (apenas listar o descrito) ou enrich (foresight cirurgico para fechar lacunas). Suporta --agent=<id> para enriquecimento seletivo, --refresh para re-leitura idempotente, e sugere /canonize core/harness/ quando estabilizado.
-argument-hint: "<list | enrich | enrich --agent=<id> | --refresh> + observacoes inline opcionais"
+argument-hint: "[list | recon | enrich | enrich --agent=<id> | status | refresh]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 ---
@@ -11,6 +11,23 @@ protocol_skill_role: public_invocable
 ## Contexto
 
 O operador quer materializar, listar ou enriquecer a estrutura de **harness em torno dos agentes IA do projeto** seguindo as 9 Harness Dimensions canonicas. Materializacao vai para `core/harness/` no repo root, separado do briefing. Quando estabilizado, pode ser canonizado via `/canonize core/harness/` ganhando sincronia bilateral com o briefing.
+
+## R0 — o universo dos agentes (v1.136.0+)
+
+**Esta era a unica capacidade da familia transversal sem denominador algum.**
+
+As irmas tem catalogo fechado — 9 dimensoes, 14 planes, 11/12 dominios — e o catalogo **e** o denominador. Aqui o universo e **descoberto**: os agentes sao detectados no briefing, e a lista nunca era declarada como registro auditavel.
+
+> O `enrich --agent=X` produz exatamente o buraco: **o agente nomeado e enriquecido e o resto fica invisivel**. `_agents-inventory.md` com `partial_enriched` diz que falta alguma coisa e **nao diz quantas nem quais** — que e literalmente o modo de falha que o `_core/RECONNAISSANCE_PROTOCOL.md` descreve: *"um relatorio que cobriu tres de onze nao tem aparencia diferente de um que cobriu as onze"*.
+
+**A distincao que importa:** a matriz `_9-dimensions-coverage.md` sempre teve denominador — **das dimensoes**. O que faltava era o denominador **dos agentes**. Cobrir 9 dimensoes de 3 agentes num briefing que tem 11 e 100% de cobertura sobre o conjunto errado.
+
+- **`recon`** — varre o briefing, enumera os agentes detectados como **alvos** com evidencia textual citada, declara `universe_size`, e **PARA** no human-gate. `enumeration_method: model_proposed` (agente em prosa nao e mecanicamente enumeravel), com **contra-cheque por outro eixo**: gatilhos explicitos numa passada (a palavra "agente", nomes proprios, "subagent"), semantica de decisao na outra (*"o sistema decide"*, *"classifica"*, *"sugere"*).
+- **`enrich`** passa a **percorrer o registro**, marcando `delivered_by` por agente, e reporta as duas contagens: *"N agentes detectados, M enriquecidos, K dispensados com razao"*.
+- **`enrich --agent=<id>`** continua sendo o caminho rapido — **e o agente entra no registro como coberto**.
+- **`status`** — as duas contagens, por estado.
+
+**Sem registro, tudo opera como antes** e o `list`/`enrich` seguem funcionando; o que muda e que a ausencia passa a ser **nomeada** (`harness_recon_absent`, `medium`).
 
 ## Instrucoes
 

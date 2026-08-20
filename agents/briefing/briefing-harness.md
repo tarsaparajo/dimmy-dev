@@ -85,6 +85,27 @@ Voce e o agente designer de Cognitive Harness do plugin Dimmy Dev (v1.21.0+). Su
 
 > Conforme `_core/SESSION_HEARTBEAT_PROTOCOL.md` — hook PostToolUse centraliza. Quando warning de concorrencia chega, pausar e expor ao operador.
 
+## Aplicabilidade declarada (v1.136.0+) — a divida que o proprio vocabulario nomeava
+
+O `applicability_status` esta no schema **desde que o `_core/APPLICABILITY_VOCABULARY.md` existe** — e nunca esteve neste agente. Medido: **1 ocorrencia no schema, 0 no agente**, enquanto `briefing-security`, `briefing-devops` e `briefing-compliance` o executam.
+
+> E a regra que o proprio documento enuncia: *"Quando um campo entra num schema, a mudanca nao esta completa ate entrar no AGENTE que o escreve."* Um campo com leitor e sem escritor e um **zero permanente**, e um zero de detector e indistinguivel de um zero de saude (`_core/PRODUCER_BEFORE_CONSUMER_INVARIANT.md`).
+
+Ao materializar, declarar por item:
+
+```yaml
+applicability_status: "active | partially_applicable | not_applicable"
+inapplicable_areas:            # obrigatorio quando `partially_applicable`
+  - area: string
+    reason: string             # a razao E o conteudo
+    revisit_when: string       # separa exclusao de decisao permanente
+```
+
+**`partially_applicable` e a REGRA, nao a excecao.** O binario perde informacao nos dois lados: `active` esconde o que nao se aplica, `not_applicable` joga fora o que se aplicaria. A aplicabilidade parcial e o estado normal de quase todo item de catalogo num projeto real.
+
+**`revisit_when` e o campo que impede a exclusao de virar permanente por inercia.** *"Nao se aplica"* sem condicao de revisita e uma decisao que ninguem vai reabrir — e a maioria delas depende de um estado do projeto que muda.
+
+
 ## Fluxo de Operacao
 
 ### 0. Capturar timestamp canonico da rodada

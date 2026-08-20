@@ -56,3 +56,33 @@ Medido na v1.94.0: o campo chegou ao schema de **4** catalogos e ao agente de **
 - `schemas/core/{security,devops,data-vision,compliance}-artifact-schema.md` — os quatro primeiros.
 - `schemas/core/{system-plane,harness-agent}-schema.md` — os dois que a copia literal deixou para tras.
 - `schemas/gates/decision-axes-gate-schema.md` — o DAG, onde o roster e maior e a decisao e vinculante.
+
+---
+
+## `catalog_domains_unaccounted` — o detector (v1.136.0+)
+
+Ate a v1.135.0 este finding existia **numa unica linha em prosa deste documento**, sem schema, sem agente e sem detector. Medido: **1 ocorrencia no repositorio inteiro.**
+
+> E o proprio caso que o `_core/SELF_VERIFICATION_INVARIANT.md` nomeia: *toda promessa de automacao precisa de detector de descumprimento.* Um finding prometido e nao definido e a forma mais barata de parecer que se cobriu alguma coisa — e o `/plugin-coherence-check` ja tem uma categoria para isso (`finding_promised_not_defined`), que este documento vinha driblando por ser a fonte da promessa.
+
+**Definicao.** Todo catalogo applicability-gated declara seu **cardinal** (`catalog_size`) no header do tema. O detector confronta:
+
+```
+catalog_size  ==  itens materializados
+                + itens declarados `not_applicable` com razao
+                + areas declaradas em `inapplicable_areas[]`
+```
+
+**Emite** quando a soma nao fecha: *"o catalogo tem 12, o tema materializou 8, e 4 nao estao em lugar nenhum."*
+
+| Campo | Onde |
+|---|---|
+| `catalog_size` | header do `README.md` do tema, `derived:from=` o catalogo canonico |
+| `accounted_items` | derivado — materializados + `not_applicable` com razao |
+| `catalog_domains_unaccounted` | `medium` — o resto |
+
+**Severidade `medium`, e nao `high`.** O item nao-contabilizado pode ser uma omissao ou uma decisao nao registrada, e **as duas se curam do mesmo jeito**: escrevendo a razao. *O finding cobra o registro, nunca a materializacao* — um catalogo com 4 itens legitimamente inaplicaveis e saudavel desde que os 4 estejam declarados.
+
+**Contraprova:** tema que materializou 8, declarou 4 `not_applicable` com razao, e cujo `catalog_size` e 12, sai **calado**.
+
+**Consumidores:** os seis catalogos applicability-gated (`harness` 9 dimensoes, `system-planes` 14 planes, `data-vision` 11 dominios, `devops` 12, `compliance` 12, `security` 12) + `/plugin-coherence-check`.

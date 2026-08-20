@@ -185,6 +185,60 @@ Este schema **especializa** `schemas/core/core-artifact-schema.md`:
 - Especializa `canonical_topic` para `harness_design`.
 - Compativel com hook `brain_reverse_link_hook.py` (atualizacao automatica de `last_updated_at`).
 
+
+---
+
+## O registro de reconhecimento — `_recon.md` (v1.136.0+)
+
+`core/harness/_recon.md`, `file_kind: harness_recon`. **No nivel do tema, fora de qualquer rodada** — o registro e mutavel e vive.
+
+```yaml
+recon:
+  universe_source: "briefing/briefing.md@{version}"
+  universe_size: 0                       # derived — agentes detectados
+  enumeration_method: model_proposed     # agente em prosa nao e mecanicamente enumeravel
+  enumeration_crosscheck: "pass1=gatilhos explicitos; pass2=semantica de decisao"
+  survey_run_id: string
+  targets:
+    - target_id: string                  # o slug do agente
+      title: string
+      source_anchor: string
+      trigger_evidence: string           # a EVIDENCIA TEXTUAL do briefing que o detectou
+      crosscheck: both | pass1_only | pass2_only
+      read_in_full: boolean
+      classification:
+        coupling: none | low | medium | high | total
+        disposition: core | translate | concept | discard | already_covered
+      complexity_rung: string | null     # o degrau da escada de complexidade agentica
+      depends_on: [string]
+      precedence_rule: string | null
+      state: pending | in_progress | delivered | waived | extinct
+      delivered_by: string | null
+      waive_reason: string | null
+```
+
+### Por que esta capacidade precisava de R0 inteiro, e as irmas nao
+
+As irmas da familia transversal tem **catalogo fechado** — 14 planes, 11/12 dominios — e o catalogo **e** o denominador: o agente e obrigado a se pronunciar sobre cada item, e o que nao se aplica fica declarado.
+
+Aqui o universo e **descoberto**. Os agentes vem do briefing, e a lista nunca foi declarada como registro auditavel.
+
+> **`enrich --agent=X` produz exatamente o buraco:** o agente nomeado e enriquecido e **o resto fica invisivel**. `_agents-inventory.md` com `partial_enriched` diz que falta alguma coisa e nao diz **quantas** nem **quais**.
+
+E ha uma distincao que se perde facil: a matriz `_9-dimensions-coverage.md` **sempre teve denominador** — das **dimensoes**. O que faltava era o denominador dos **agentes**. *Cobrir 9 dimensoes de 3 agentes num briefing que tem 11 e 100% de cobertura sobre o conjunto errado.*
+
+**`trigger_evidence` e obrigatorio.** O agente ja era obrigado a citar evidencia textual ao detectar; o registro **preserva** a citacao, para que a proxima rodada possa conferir se a deteccao continua valendo em vez de reconstrui-la.
+
+### Findings
+
+| Finding | Severidade | Quando |
+|---|---|---|
+| `harness_recon_absent` | `medium` | agentes enriquecidos sem registro (o estado anterior, agora nomeado) |
+| `harness_agent_uncovered` | `medium` | agente `P0` detectado e nunca enriquecido, com o briefing ja congelado |
+| `harness_agent_undetected_by_crosscheck` | `low` | `pass1_only` em massa — achado **sobre os gatilhos**, nao sobre o projeto |
+
+**Contraprova:** registro com todos os agentes `delivered` ou `waived` com razao sai **calado**.
+
 ## Referencias cruzadas
 
 - **Schema pai:** `schemas/core/core-artifact-schema.md`.

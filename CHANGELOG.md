@@ -4,6 +4,43 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.136.0] - 2026-08-19
+
+### Changed — Harness ganha R0 real; System-planes ganha estado; duas dívidas medidas, fechadas
+
+**`/harness` era a única da família transversal sem denominador algum.** As irmãs têm **catálogo fechado** — 14 planes, 11/12 domínios — e o catálogo **é** o denominador. Aqui o universo é **descoberto**: os agentes vêm do briefing, e a lista nunca foi declarada como registro auditável.
+
+> **`enrich --agent=X` produz exatamente o buraco:** o agente nomeado é enriquecido e **o resto fica invisível**. `_agents-inventory.md` com `partial_enriched` diz que falta alguma coisa e **não diz quantas nem quais** — literalmente o modo de falha que o `RECONNAISSANCE_PROTOCOL` descreve.
+
+E há uma distinção que se perde fácil: a matriz `_9-dimensions-coverage.md` **sempre teve denominador** — o das **dimensões**. O que faltava era o dos **agentes**. *Cobrir 9 dimensões de 3 agentes num briefing que tem 11 é 100% de cobertura sobre o conjunto errado.*
+
+- `core/harness/_recon.md` (`file_kind: harness_recon`) enumera os agentes como alvos, com **`trigger_evidence`** — a citação textual que os detectou, **preservada** para que a próxima rodada confira em vez de reconstruir — e contra-cheque por outro eixo: gatilhos explícitos numa passada, semântica de decisão na outra.
+- `/harness recon | status`; `enrich` passa a **percorrer o registro** e a reportar *"N detectados, M enriquecidos, K dispensados com razão"*.
+
+**`/system-planes` precisava só do estado — e só isso mudou.** O denominador de catálogo já estava certo e **não foi tocado**. Faltava o de **trabalho**: `enrichment_status` existia **por arquivo**, um status agregado e não uma fila, então uma sessão interrompida no meio de um `enrich` de 14 planes não sabia onde parou. Agora há `state` + `delivered_by` por plane, `enrich` retomável, e as três contagens.
+
+> *Aplicar R0 completo a um catálogo fixo seria cerimônia sobre um problema que não existe* — e cerimônia sem problema é o jeito mais rápido de treinar o operador a ignorar o método.
+
+### Fixed — `applicability_status` estava no schema e em nenhum dos dois agentes
+
+**Medido: 1 ocorrência em cada schema, 0 em cada agente**, enquanto `briefing-security`, `briefing-devops` e `briefing-compliance` o executam há versões. É a regra que o próprio `_core/APPLICABILITY_VOCABULARY.md` enuncia — *"quando um campo entra num schema, a mudança não está completa até entrar no AGENTE que o escreve"* — e um campo com leitor e sem escritor é um **zero permanente**, indistinguível de um zero de saúde.
+
+Os dois agentes passam a declará-lo, com **`partially_applicable` como regra** e `revisit_when` obrigatório: *"não se aplica" sem condição de revisita é uma decisão que ninguém vai reabrir, e a maioria delas depende de um estado do projeto que muda.*
+
+**Correção junto:** o `briefing-system-planes` usava o **binário** `not_applicable` + justificativa. Um plane raramente é inteiramente inaplicável; o comum é **parte dele** não se aplicar — e o binário obrigava a escolher entre mentir de duas formas.
+
+### Fixed — `catalog_domains_unaccounted` era uma promessa sem detector
+
+**Medido: 1 ocorrência no repositório inteiro**, em prosa, dentro do próprio `APPLICABILITY_VOCABULARY.md`. Sem schema, sem agente, sem detector.
+
+> É o caso que o `SELF_VERIFICATION_INVARIANT` nomeia: *toda promessa de automação precisa de detector de descumprimento.* O `/plugin-coherence-check` já tem a categoria (`finding_promised_not_defined`) — que este documento vinha driblando **por ser a fonte da promessa**.
+
+Agora tem definição, campos e contraprova: `catalog_size == materializados + not_applicable-com-razão + áreas em inapplicable_areas[]`. **`medium`, não `high`:** o item não-contabilizado pode ser omissão ou decisão não registrada, e **as duas se curam do mesmo jeito** — escrevendo a razão. *O finding cobra o registro, nunca a materialização.*
+
+### Migration
+
+`migrations/v1.135.0-to-v1.136.0.md` — **aditiva**, `rollback_supported: true`.
+
 ## [1.135.0] - 2026-08-19
 
 ### Changed — Completeness Audit adota o R0
