@@ -4,6 +4,36 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.139.0] - 2026-08-20
+
+### Added — os dois momentos por fatia, com denominador que já existia no disco
+
+| Momento | Universo | Pergunta |
+|---|---|---|
+| **A** — no `/spec Fn` | as `units[]` que o mapa atribuiu a `Fn` | *"a spec cobre a fatia?"* |
+| **B** — antes do `/plan` | os ids fechados que a spec declarou | *"as tasks cobrem a spec?"* |
+
+**Os dois não se substituem, e essa é a razão de ambos existirem.** O momento B mede se as tasks cobrem a spec — mas *uma spec que esqueceu uma unidade tem cobertura perfeita das tasks sobre o que ela lembrou*. A lacuna atravessa os dois momentos se só um existir.
+
+**Momento B é o denominador mais barato do plugin, e ninguém o usava.** A `slice-spec` enumera com ids fechados (`scenario_id`, `invariant_id`, `slo_id`, `criterion_id`, ids de DoD); o `task-schema` já tem `spec_anchors[]` declarando o que cada task cobre; o `brain-map` já materializa as arestas `covers`/`tested_by`. *O denominador já estava no disco, em ids; o grafo já carregava as arestas. Faltava a conta.* E aqui `enumeration_method` é **`deterministic`** — o total não depende de julgamento.
+
+> **Medido, e é o que torna isto urgente:** em três grafos reais de **7.099 / 3.952 / 4.138 arestas**, havia **zero** arestas `#ac-*` e `#dod-*`. As duas famílias mais novas de `spec_anchors` existiam no schema e **nunca eram emitidas** — e o próprio `task-schema` já registrava o porquê: *a aresta não nascia `valid` nem `broken`, ela **sumia** — a única das possibilidades que nenhum detector alcança.* Agora elas têm **leitor**.
+
+**Momento A — `slice_unit_unaddressed` (`high`).** Unidade `disposition: core` atribuída à fatia, ausente de `anchor_refs` **e** de `non_goals`, sem razão. **`high`, não `medium`:** a unidade foi **decidida no gate**, e *ignorá-la em silêncio desfaz uma decisão humana*.
+
+### Fixed
+
+- **`pipeline_coverage` contava o próprio conjunto.** `total_elements_referenced` era o único número: **uma spec que referenciou 6 elementos declarava 6 de 6**. E `uncovered_elements[]` era descrito como *"sinal acionável"* sem produtor obrigatório nem fonte de onde derivar o que faltava — **sinal sem sinal**. O universo passa a vir do mapa, que é independente da spec.
+- **`skills/plan/SKILL.md` contradizia o agente que ele aciona.** A skill mandava `deliveries_planned += 1`; o `sdd-planner.md` diz textualmente *"NÃO fazer `+= 1` aqui"* — derivado desde a v1.34.0. O `/implement` foi corrigido na época; o `/plan` não. *Passou despercebido justamente porque o contador estava certo no fim: o `rebuild` seguinte sobrescrevia o incremento.*
+
+### Nota de desenho — por que isto não é uma pipeline por fatia
+
+O denominador **já existe**, e nos dois momentos ele é **mecânico**. *Uma fatia bem recortada é pequena por definição*, e o ciclo por fatia já tem cinco gates bloqueantes — **empilhar quatro estágios sobre eles seria cerimônia**. O `/wave-distill` precisou de quatro porque o briefing é **prosa** e o universo é genuinamente aberto; aqui, não é.
+
+### Migration
+
+`migrations/v1.138.0-to-v1.139.0.md` — **aditiva**, `rollback_supported: true`.
+
 ## [1.138.0] - 2026-08-20
 
 ### Added — Delivery Decomposition: o momento que foi nomeado e nunca construído

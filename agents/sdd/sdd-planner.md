@@ -128,6 +128,18 @@ Decisoes locais que refinam (nunca contradizem) ADRs globais.
 ### 2. Criar plano de implementacao
 Fatias verticais com sequenciamento, riscos, spikes, politica de fluxo quando cross-subsistema.
 
+### 2.5. Contar o que a fatia declara (v1.139.0+)
+
+Antes de decompor em tasks, **estabelecer o denominador da fatia** — e ele e `deterministic`, nao inferido.
+
+1. Ler da `slice-spec` os **ids fechados**: `scenario_id[]`, `invariant_id[]`, `slo_id[]`, `criterion_id[]` e os ids de `definition_of_done[]`. Esse conjunto e o **universo desta fatia**.
+2. Consultar o grafo (`/brain-query tested-by` ou `edges_by_type[covers]`) para os ids que **ja tem** task cobrindo — relevante em replanejamento e em fatia parcialmente implementada.
+3. Declarar `slice_coverage` no plano com `universe_source`, `universe_size`, `covered_by_tasks` e **`uncovered[]` NOMEADO**.
+4. **Ao decompor (passo 3), toda task declara `spec_anchors[]`** — as cinco familias. *Medido: em tres grafos reais de 7.099 / 3.952 / 4.138 arestas havia **zero** arestas `#ac-*` e `#dod-*`; as duas familias mais novas existiam no schema e nunca eram emitidas, e a aresta que nao nasce nem `valid` nem `broken` **some** — a unica possibilidade que nenhum detector alcanca.*
+5. **Id sem task ao fechar o plano exige razao** — coberto por outra fatia, dispensado, ou deferido. *Um id nao coberto sem razao e indistinguivel de um id esquecido*, e e essa diferenca que o `/qa` so vai medir depois da implementacao, quando o conserto ja custa caro.
+
+**Nao bloqueia.** O plano fecha com `slice_coverage_incomplete` reportado; quem decide e o operador.
+
 ### 3. Decompor em tasks
 Tasks com ancora na spec, criterio de aceitacao, contrato AI-agent quando aplicavel.
 

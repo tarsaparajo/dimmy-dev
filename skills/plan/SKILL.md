@@ -37,6 +37,31 @@ O usuario quer gerar o plano de implementacao de uma fatia do pipeline SDD.
 
 > *Um artefato que so existe quando o ultimo byte e escrito e um artefato que nao existe durante todo o tempo em que ele esta sendo feito.*
 
+## Cobertura da fatia pelas tasks — o denominador mecanico (v1.139.0+)
+
+**Antes de planejar, contar o que a fatia declara.** Este e o denominador mais barato do plugin inteiro, e ninguem o usava.
+
+A `slice-spec` enumera, com **ids fechados**: `scenario_id`, `invariant_id`, `slo_id`, `criterion_id` e os ids de `definition_of_done[]`. E o `task-schema` ja tem `spec_anchors[]` — as cinco familias que declaram **o que cada task cobre** — que o `brain-map` materializa como arestas `covers`/`tested_by`, consultaveis por `/brain-query tested-by`.
+
+> **O denominador ja existia no disco, em ids, e o grafo ja carregava as arestas.** Faltava a conta. E `enumeration_method` aqui e **`deterministic`**: os ids sao fechados, o comando e re-executavel, e o total **nao depende de julgamento**.
+
+O `/plan` passa a declarar, antes de decompor:
+
+```yaml
+slice_coverage:
+  universe_source: "specs/{slice-id}.md#scenarios+invariants+slos+acceptance_criteria+definition_of_done"
+  universe_size: {N}              # ids declarados pela spec
+  covered_by_tasks: {M}           # ids com aresta `tested_by`
+  uncovered: [string]             # os K restantes, NOMEADOS
+```
+
+**Medido, e e o que torna isto urgente:** em tres grafos reais de **7.099 / 3.952 / 4.138 arestas**, havia **zero** arestas `#ac-*` e `#dod-*`. As duas familias mais novas de `spec_anchors` existiam no schema e **nunca foram emitidas** — *a aresta nao nascia `valid` nem `broken`: ela **sumia**, que e a unica das possibilidades que nenhum detector alcanca.*
+
+- **`slice_coverage_incomplete`** (`medium`, **nao bloqueante**): ha id da spec sem task que o cubra, e **sem razao registrada**. Nao bloqueia porque o item pode ser legitimamente coberto por outra fatia ou dispensado — o que nao pode e o silencio. `uncovered` **nomeia** os ids, nunca so conta.
+- **`slice_coverage_unmeasured`** (`low`): o plano fechou sem declarar `slice_coverage`. E o estado anterior, agora nomeado.
+
+**Isto NAO e uma pipeline de destilacao por fatia.** E uma **medicao com denominador que ja existe** — uma conta, no fecho de um passo que ja roda. *Uma fatia bem recortada e pequena por definicao, e empilhar quatro estagios sobre os cinco gates que o ciclo por fatia ja tem seria cerimonia.*
+
 ## Instrucoes
 
 1. Resolver o contexto do projeto lendo `metadata.yaml`.
@@ -64,7 +89,7 @@ O usuario quer gerar o plano de implementacao de uma fatia do pipeline SDD.
 8. Gravar plano em `{slug}-brain/sdd/deliveries/{delivery-id}/impl-plan.md` (trunk) ou `{slug}-brain/sdd/branches/{slug}/deliveries/{delivery-id}/impl-plan.md` (branch).
 9. **Back-link reverso automatico** (conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 13): apos `sdd-planner` gravar o plano com novos `sources[]`/`manual_edges[]`, invocar `/brain-map reverse-link-only` para back-fillar `consumers[]` na spec e ADRs referenciados. Operacao idempotente, sem human-gate.
 10. **Atualizar progresso da track ativa em `metadata.yaml#tracks` (v0.12.0+):**
-    - `tracks[<active>].sdd_progress.deliveries_planned += 1` (incrementar pelo numero de planos gerados nesta execucao).
+    - **`sdd_progress.deliveries_planned` NAO e incrementado a mao (corrigido em v1.139.0).** Ele e **DERIVADO** pelo `brain-map` (conta nodes `sdd:impl-plan-*` da track ativa) desde a v1.34.0 — e esta skill continuou mandando `+= 1` por cinco anos de versoes, **contradizendo o agente que ela mesma aciona**: o `agents/sdd/sdd-planner.md` diz, textualmente, *"NAO fazer `+= 1` aqui"*. O `/implement` foi corrigido na v1.34.0; o `/plan` nao. *Duas instrucoes opostas sobre o mesmo campo, uma na skill e outra no agente que ela invoca, e o tipo de drift que o `_core/DERIVED_COUNTER_INVARIANT.md` existe para impedir — e que passou despercebido justamente porque o contador estava certo no fim: o `rebuild` seguinte sobrescrevia o incremento.*
     - `tracks[<active>].current_phase: sdd` (se nao estava).
     - `tracks[<active>].last_activity_at = <agora>`.
     - Se `tracks` ausente em metadata legado: auto-migrar conforme regra 7 do `schemas/project/metadata-schema.md` antes de escrever. **Nao escrever** em campos globais removidos em v0.12.0.

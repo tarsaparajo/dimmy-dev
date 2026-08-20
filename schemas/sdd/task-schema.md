@@ -848,6 +848,11 @@ task:
       assertion_kind: presence | absence | non_vacuity
       absence_guard: string | null  # obrigatorio quando assertion_kind: absence
 
+  # (v1.139.0+) As cinco familias abaixo passam a ter LEITOR: o `slice_coverage`
+  # do impl-plan conta `universe_size` (ids da spec) contra `covered_by_tasks`
+  # (ids com aresta). Ate a v1.138.0 elas eram escritas e ninguem as somava —
+  # e o resultado medido foi ZERO arestas `#ac-*` e `#dod-*` em tres grafos
+  # reais de 7.099 / 3.952 / 4.138 arestas.
   spec_anchors:                   # ancoras para a spec (o que desta spec a task cobre)
     bdd_scenarios: string[]       # scenario_ids da slice-spec
     invariants: string[]          # invariant_ids da slice-spec

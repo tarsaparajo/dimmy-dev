@@ -107,6 +107,8 @@ O `schemas/sdd/delivery-cut-schema.md` ja nomeava isso: *"a decomposicao em fati
 3. **Preencher `delivery_map`, `task_flag_matrix[]`, `subsystem[]` e `slice_id_convention` no recorte a partir do mapa** — sao os campos que o schema declara desde a v1.119.0 e que **nenhum agente escrevia**.
 4. **Sem mapa:** operar como sempre (escopo do prompt) e registrar `delivery_decomposition_absent`.
 
+5. **Declarar `slice_unit_coverage` (v1.139.0+)**: `universe_source` = as `units[]` do mapa para esta fatia, `universe_size`, `addressed[]` e `unaddressed[]` **com razao obrigatoria**. Unidade `core` nao endereçada e sem razao -> `slice_unit_unaddressed` (`high`) — *ela foi decidida no gate como pertencente a esta fatia; ignora-la em silencio desfaz uma decisao humana*.
+
 > **O escopo deixa de ser inferido e passa a ser lido.** As ancoras que a fatia monta no passo §1 saem das unidades do mapa — que ja tem `source_anchor` resolvida —, em vez de sairem do julgamento do agente sobre quais lentes a fatia "toca".
 
 ### 1. Criar Recorte de Entrega

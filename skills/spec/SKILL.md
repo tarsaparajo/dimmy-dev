@@ -76,6 +76,24 @@ E a regra composta com o `anchor_id_for()` do motor (v1.97.0): **uma regra, dois
 
 **Sem mapa, nada disso roda.** Projeto anterior a v1.138.0 opera como sempre operou, e o aviso sai **uma vez** — aviso repetido por invocacao treina o operador a ignora-lo.
 
+### As unidades da fatia sao o universo da spec (v1.139.0+)
+
+Resolvida a fatia no mapa, **as `units[]` que o mapa lhe atribuiu sao o universo da spec** — e o `sdd-slice` passa a declarar a cobertura contra elas:
+
+```yaml
+slice_unit_coverage:
+  universe_source: "sdd/_decomposition/_map.md#F{n}.units"
+  universe_size: {N}              # unidades atribuidas a esta fatia
+  addressed: [string]             # unit_id efetivamente endereçados por anchor_refs/non_goals
+  unaddressed: [{unit_id, reason}]  # razao OBRIGATORIA
+```
+
+**Esta e a pergunta que o momento seguinte nao responde.** O denominador do `/plan` sao os **ids que a spec declarou** — ele mede se as tasks cobrem a spec. Este mede se **a spec cobre a fatia**. *Uma spec que esqueceu uma unidade tem cobertura perfeita das tasks sobre o que ela lembrou* — e e exatamente a lacuna que atravessa os dois momentos se so um existir.
+
+- **`slice_unit_unaddressed`** (`high`): unidade `disposition: core` atribuida a esta fatia, ausente de `anchor_refs` e de `non_goals`, **sem razao**. `high` porque a unidade foi **decidida no gate** como pertencente a esta fatia — ignorá-la em silêncio desfaz uma decisão humana.
+- **Sem mapa**: `slice_unit_coverage: null`, e a spec opera como antes.
+
+
 ## Instrucoes
 
 1. Resolver o contexto do projeto lendo `metadata.yaml`.

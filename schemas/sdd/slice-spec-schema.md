@@ -78,9 +78,17 @@ traceability_map:
     - spec_element: string        # elemento desta spec
       pipeline_ref: string        # path ancora para artefato do Brain
       type: domain | behavior | data | contract | adr | component | event | nfr | privacy | threat
-  pipeline_coverage:              # elementos da pipeline macro cobertos sao contaveis
-    total_elements_referenced: integer
-    uncovered_elements: string[]  # elementos da pipeline NAO cobertos (sinal acionavel)
+  pipeline_coverage:              # (v1.139.0+) o denominador vem de FORA da spec
+    universe_source: string       # "sdd/_decomposition/_map.md#F{n}.units" | "declarado ausente"
+    universe_size: integer | null # unidades que o mapa atribuiu a esta fatia; `null` = sem mapa
+    total_elements_referenced: integer  # o que ESTA spec referenciou — o NUMERADOR
+    uncovered_elements: string[]  # unit_id do universo que a spec NAO cobriu — nomeados
+    uncovered_reasons: []         # [{unit_id, reason}] — razao OBRIGATORIA por nao-cobertura
+    # `total_elements_referenced` sozinho CONTA O PROPRIO CONJUNTO: uma spec que
+    # referenciou 6 elementos declara 6 de 6. Ate a v1.138.0 era o unico numero
+    # aqui, e `uncovered_elements[]` nao tinha produtor obrigatorio nem fonte de
+    # onde derivar o que faltava — era "sinal acionavel" sem sinal.
+    # O universo agora vem do MAPA, que e independente da spec.
 ```
 
 ### 2. Anchor Refs Tipados
