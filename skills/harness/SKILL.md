@@ -1,7 +1,7 @@
 ---
 name: harness
 description: Cognitive Harness Designer (v1.21.0+) — detecta agentes IA mencionados no briefing, materializa core/harness/ com 9 Harness Dimensions + 11 mecanismos transversais + anti-padroes possiveis. Aciona briefing-harness com modos list (apenas listar o descrito) ou enrich (foresight cirurgico para fechar lacunas). Suporta --agent=<id> para enriquecimento seletivo, --refresh para re-leitura idempotente, e sugere /canonize core/harness/ quando estabilizado.
-argument-hint: "[list | recon | enrich | enrich --agent=<id> | status | refresh]"
+argument-hint: "[list | recon | enrich | enrich --agent=<id> | verdict | status | refresh]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 ---
@@ -11,6 +11,16 @@ protocol_skill_role: public_invocable
 ## Contexto
 
 O operador quer materializar, listar ou enriquecer a estrutura de **harness em torno dos agentes IA do projeto** seguindo as 9 Harness Dimensions canonicas. Materializacao vai para `core/harness/` no repo root, separado do briefing. Quando estabilizado, pode ser canonizado via `/canonize core/harness/` ganhando sincronia bilateral com o briefing.
+
+## O veredito adversarial (v1.137.0+)
+
+**A familia transversal inteira nao tinha nenhum.** Cada capacidade materializava a própria postura e declarava a própria cobertura — e *cobertura conferida por quem produziu é autoavaliação*.
+
+`/harness verdict` fecha isso, e a independência vem de **contexto fresco**: um subagente novo, **sem histórico de autoria** desta rodada. Não precisa ser outro modelo; precisa ser outra memória.
+
+- Confronta **registro × agentes materializados**, agente a agente, com evidência.
+- **Reprovação em qualquer agente devolve o conjunto**, não o agente — no harness isso importa mais que na média, porque as dimensões de um agente são escritas **em relação** aos outros, e uma relação revista de um lado só fica assimétrica.
+- **Não bloqueia.** O veredito informa; quem decide é o operador. O que não pode é ele **não existir**.
 
 ## R0 — o universo dos agentes (v1.136.0+)
 

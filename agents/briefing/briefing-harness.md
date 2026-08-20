@@ -116,12 +116,15 @@ Executar UMA VEZ: `python3 {plugin_root}/hooks/get_timestamp.py`. Cachear o resu
 
 ```yaml
 operation_mode:
-  mode: list | enrich | enrich_selective | refresh
+  mode: list | recon | enrich | enrich_selective | verdict | status | refresh
   agent_filter: string | null     # quando --agent=<id>
   briefing_target: trunk | branch
 ```
 
 - `list` — apenas listar o que existe no briefing, sem propor enriquecimento.
+- `recon` (v1.137.0+) — materializar o **registro de agentes** (`core/harness/_recon.md`) e **PARAR** no human-gate. Nao enriquece nada.
+- `status` (v1.137.0+) — as duas contagens, por estado, lidas do registro.
+- `verdict` (v1.137.0+) — o veredito adversarial de **contexto fresco** sobre o que foi enriquecido.
 - `enrich` — sistematizacao preview + 9 dimensoes + anti-padroes + foresight, depois materializar.
 - `enrich --agent=<id>` — mesmo que `enrich` mas filtrado para um agente especifico.
 - `refresh` — re-leitura do briefing + atualizacao de cognitive harness existentes (diff + human-gate, nao destroi customizacoes humanas).
@@ -182,6 +185,32 @@ Para cada agente detectado, para cada uma das 9 dimensoes, classificar:
 
 Materializar como matriz em `_9-dimensions-coverage.md`.
 
+### 6.5. Modo `recon` (v1.137.0+) — o universo dos agentes
+
+**Esta era a unica capacidade da familia transversal sem denominador algum.** As irmas tem catalogo fechado — 14 planes, 11/12 dominios — e o catalogo **e** o denominador. Aqui o universo e **descoberto**, e ate a v1.136.0 a lista nunca era declarada como registro auditavel.
+
+> `enrich --agent=X` produz exatamente o buraco: **o agente nomeado e enriquecido e o resto fica invisivel**. `_agents-inventory.md` com `partial_enriched` diz que falta alguma coisa e **nao diz quantas nem quais**.
+
+E ha uma distincao que se perde facil: a matriz `_9-dimensions-coverage.md` (passo 6) **sempre teve denominador** — o das **dimensoes**. O que faltava era o dos **agentes**. *Cobrir 9 dimensoes de 3 agentes num briefing que tem 11 e 100% de cobertura sobre o conjunto errado.*
+
+**6.5.1. Registrar o contra-cheque que o passo 4 JA FAZ.** A deteccao percorre **dois eixos independentes** — gatilhos **explicitos** (a palavra "agente", nomes proprios, "subagent") e gatilhos **implicitos** (semantica de decisao: *"sistema que decide"*, *"classifica"*, *"sugere"*). Sao exatamente os dois eixos que o `_core/DISTILLATION_PROTOCOL.md` D1 exige, e a divergencia entre eles nunca era registrada.
+
+Por agente detectado: `crosscheck: both | pass1_only | pass2_only`.
+
+**`pass2_only` em massa e o achado mais informativo desta capacidade** — significa que o produto tem agentes que **o briefing nunca chama de agente**, e esses sao precisamente os que a modelagem trata como pipeline deterministico ate ser tarde.
+
+**6.5.2. Classificar (D3)**, com enum fechado:
+- `coupling: none | low | medium | high | total` — o quanto o agente depende de contexto que o briefing nao carrega.
+- `disposition: core | translate | concept | discard | already_covered`. **`already_covered`** cobre o agente ja enriquecido numa rodada anterior ou ja descrito por `core/architecture-vision/`; sem ele, *"nao enriquecemos"* e *"ja estava enriquecido"* saem iguais.
+
+**6.5.3. `read_in_full` + `trigger_evidence` obrigatorios.** A evidencia textual que detectou o agente e **preservada**, para que a proxima rodada **confira** em vez de reconstruir. E nunca inferir agente por rotulo: um nome proprio no briefing nao prova que ha agente atras dele — a **distincao critica** do passo 4 (agente vs pipeline deterministico) continua valendo e, quando ambigua, vira linha de human-gate.
+
+**6.5.4. Ordenar por dependencia (D4).** Agente que outro invoca vem antes: `depends_on[]` (derivado do passo 5, o mapa de relacoes) + `precedence_rule` com um dos cinco principios. *O orquestrador antes dos orquestrados — enriquecer o subordinado primeiro produz dimensoes que o pai vai contradizer.*
+
+**6.5.5. Materializar** `core/harness/_recon.md` (`file_kind: harness_recon`) com `universe_source`, `universe_size`, `enumeration_method: model_proposed` e `enumeration_crosscheck`, e **PARAR**.
+
+**6.5.6. O human-gate do registro.** Apresentar `universe_size`, a lista por prioridade e as ambiguidades agente-vs-pipeline. O operador confirma, reprioriza e dispensa (`waived` + razao obrigatoria). **Agente dispensado aqui nao e relido** pelo `enrich` — e a economia concreta que o gate compra.
+
 ### 7. Modo `list` (caminho curto)
 
 Em modo `list`:
@@ -206,6 +235,12 @@ Em modo `list`:
 7.6. Apresentar ao operador o que foi materializado. Pular Sistematizacao Preview (modo list nao propoe).
 
 ### 8. Modo `enrich` (caminho completo)
+
+**Quando `core/harness/_recon.md` existe, o `enrich` PERCORRE o registro** — ele deixa de enriquecer "os agentes que detectou agora" e passa a enriquecer "os agentes `pending` do registro, na ordem de `depends_on`". Ao fechar cada um: `state: delivered` + `delivered_by`.
+
+Ao terminar, reportar **as duas contagens**: *"N agentes detectados, M enriquecidos, K dispensados com razao, J extintos."*
+
+**Sem registro**, opera como sempre operou (a lista vem do passo 4) e emite `harness_recon_absent` (`medium`) uma vez — nao por agente.
 
 Em modo `enrich`:
 
@@ -317,6 +352,28 @@ Mesma sistematizacao preview, mas filtrado para um agente especifico. Quando out
 10.3. Detectar diff: agentes novos? Dimensoes que ganharam conteudo? Anti-padroes novos aplicaveis?
 10.4. Apresentar diff ao operador via human-gate em duas etapas.
 10.5. Aplicar apenas o aprovado. **Nunca destroi customizacoes humanas** — diff e aditivo ou propoe edicao explicita.
+
+### 10.5. Modo `verdict` (v1.137.0+) — o veredito adversarial
+
+**A familia transversal inteira nao tinha nenhum.** Cada capacidade materializava a propria postura e declarava a propria cobertura — *cobertura conferida por quem produziu e autoavaliacao*.
+
+**A independencia vem de CONTEXTO FRESCO**, nao de modelo distinto: um subagente novo, **sem historico de autoria** desta rodada (`_core/DISTILLATION_PROTOCOL.md` D6). Nao precisa ser outro modelo; precisa ser outra memoria.
+
+10.5.1. Confrontar **registro x agentes materializados**, agente a agente. Veredito `aprovado` ou `refazer`, com a **evidencia e o agente exato**.
+
+10.5.2. **Reprovacao em qualquer agente devolve o CONJUNTO**, nao o agente. *Remendar o reprovado e costurar com os aprovados produz um conjunto que nunca foi revisado como conjunto* — e no harness isso importa mais que na media, porque as dimensoes de um agente sao escritas **em relacao** aos outros (o passo 5 mapeia as relacoes, e uma relacao revista de um lado so fica assimetrica).
+
+10.5.3. Criterios de aceite mecanicos:
+- todo agente do registro `delivered`, `waived` com razao, ou `extinct`;
+- `read_in_full: true` em 100% dos entregues;
+- a matriz `_9-dimensions-coverage.md` cobre **os agentes do registro**, nao um subconjunto;
+- toda relacao do passo 5 aponta agente que existe no registro.
+
+10.5.4. Materializar `core/harness/harness-verdict-{run-id}.md` (`file_kind: harness_verdict`). **Veredito `refazer` NAO bloqueia** — e reportado, e o operador decide (Principio Inviolavel 1). O que nao pode e o veredito **nao existir**.
+
+### 10.6. Modo `status` (v1.137.0+)
+
+Ler o registro e reportar as duas contagens por estado, mais os agentes `pending` em ordem de dependencia. Sem registro: dizer que nao ha, e sugerir `/harness recon`.
 
 ### 11. Atualizar grafo materializado
 

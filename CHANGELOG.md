@@ -4,6 +4,32 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.137.0] - 2026-08-20
+
+### Fixed — o `recon` do harness tinha skill e schema, e nenhum produtor
+
+A v1.136.0 entregou o modo `recon` na skill e o `_recon.md` no schema, e **não escreveu os passos de execução no agente**. A skill oferecia `recon`, o schema especificava o artefato, e **nenhum agente sabia produzi-lo** — a mesma classe que o `PRODUCER_BEFORE_CONSUMER_INVARIANT` proíbe, cometida **na release que fechava duas dívidas exatamente desse tipo**. O `/wave-distill` e o `/completeness-audit` receberam os modos dentro do agente; o `/harness` não.
+
+- `agents/briefing/briefing-harness.md` — passo **6.5** (modo `recon`, seis sub-passos, terminando no human-gate do registro), o `enrich` passando a **percorrer** o registro em vez de re-detectar, e o parse de argumentos.
+
+**O contra-cheque já existia e não era registrado.** O passo 4 sempre detectou por **dois eixos independentes** — gatilhos explícitos (a palavra "agente", nomes próprios) e gatilhos implícitos (semântica de decisão: *"sistema que decide"*, *"classifica"*). São exatamente os dois eixos que o `DISTILLATION_PROTOCOL` D1 exige. Faltava declarar a divergência.
+
+> **`pass2_only` em massa é o achado mais informativo desta capacidade:** significa que o produto tem agentes que **o briefing nunca chama de agente** — e esses são precisamente os que a modelagem trata como pipeline determinístico até ser tarde.
+
+### Added — o veredito adversarial, que a família transversal inteira não tinha
+
+Nenhuma das seis capacidades de postura tem veredito: cada uma materializa a própria postura e declara a própria cobertura, e *cobertura conferida por quem produziu é autoavaliação*.
+
+- `/harness verdict` (+ `harness_verdict` no schema) — a independência vem de **contexto fresco**: subagente novo, **sem histórico de autoria**. *Não precisa ser outro modelo; precisa ser outra memória.*
+- **Reprovação em qualquer agente devolve o conjunto.** Aqui o custo é concreto: as dimensões de um agente são escritas **em relação** aos outros, então uma relação revista de um lado só fica **assimétrica**.
+- **`dimension_matrix_covers_registry` é o critério que mais trabalha.** A matriz de 9 dimensões sempre teve denominador — **o das dimensões**. Ela pode estar 100% completa para três agentes num registro de onze e **parecer verde**.
+
+**Não há estágio de substrato, e é deliberado:** o `enrich` **já é** ele. *Cerimônia sem problema é o jeito mais rápido de treinar o operador a ignorar o método.*
+
+### Migration
+
+`migrations/v1.136.0-to-v1.137.0.md` — **aditiva**, `rollback_supported: true`, `affects_materialized_projects: false`.
+
 ## [1.136.0] - 2026-08-19
 
 ### Changed — Harness ganha R0 real; System-planes ganha estado; duas dívidas medidas, fechadas

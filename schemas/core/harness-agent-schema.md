@@ -229,6 +229,29 @@ E ha uma distincao que se perde facil: a matriz `_9-dimensions-coverage.md` **se
 
 **`trigger_evidence` e obrigatorio.** O agente ja era obrigado a citar evidencia textual ao detectar; o registro **preserva** a citacao, para que a proxima rodada possa conferir se a deteccao continua valendo em vez de reconstrui-la.
 
+### O veredito — `harness-verdict-{run-id}.md` (v1.137.0+)
+
+`file_kind: harness_verdict`. Rodada **datada e imutavel** na raiz do tema.
+
+```yaml
+reviewer_context: fresh                 # D6 — subagente SEM historico de autoria
+verdicts: []                            # [{agent_id, verdict: aprovado|refazer, evidence}]
+set_verdict: aprovado | refazer         # reprovacao em QUALQUER agente devolve o CONJUNTO
+acceptance:
+  registry_closed: boolean              # todo agente delivered / waived-com-razao / extinct
+  read_in_full_ratio: string            # "N/M" — derivado
+  dimension_matrix_covers_registry: boolean
+  relations_resolve_to_registry: boolean
+agents_detected: 0                      # derived:from=_recon.md#targets
+agents_enriched: 0                      # derived — as DUAS contagens
+```
+
+**`dimension_matrix_covers_registry` e o criterio que mais trabalha.** A matriz de 9 dimensoes sempre teve denominador — **das dimensoes**. Ela pode estar 100% completa para tres agentes num registro de onze e **parecer verde**. Este criterio confronta os dois eixos.
+
+**`reprovacao devolve o conjunto`.** Remendar o agente reprovado e costurar com os aprovados produz um conjunto que nunca foi revisado como conjunto — e aqui o custo e concreto: as dimensoes de um agente sao escritas em relacao aos outros, entao uma relacao revista de um lado so fica **assimetrica**.
+
+**Findings:** `verdict_self_reviewed` (`high`) quando falta `reviewer_context: fresh`; `harness_verdict_absent` (`low`, consultivo) quando ha registro e nenhum veredito.
+
 ### Findings
 
 | Finding | Severidade | Quando |

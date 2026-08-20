@@ -1,7 +1,7 @@
 ---
 schema_version: "1.0"
 last_updated: "2026-08-18"
-total_migrations: 153
+total_migrations: 154
 ---
 
 # Migrations Index
@@ -172,6 +172,7 @@ total_migrations: 153
 | 1.133.0 | 1.134.0 | Readiness com denominador declarado: registro de dimensoes por escopo (dimension_id + peso + fonte + elegivel-quando) DENTRO do SKILL.md, porque um denominador que cada projeto reescreve nao e denominador; tres contagens; regra do divisor (not_applicable sai, elegivel-nao-avaliada FICA e conta zero); entrada graph-first (reverse_index responde 'alguem consome?', outra pergunta que 'o arquivo existe?'); modos distill/run/verdict com core/readiness/ (pointed_from_briefing false PERMANENTE, 2o tema nao-canonizavel apos design-system) + readiness-distiller + schema | low | true |
 | 1.134.0 | 1.135.0 | Completeness Audit adota o R0: a varredura de unidades ja existia no passo 2 e nunca era materializada, e gaps_count contava o que se achou e nao o que se deveria olhar (sem denominador, gaps vazio e indistinguivel de varredura que nao rodou); modos recon/run/status; o human-gate sai de DEPOIS da producao para ANTES; catalogo de kind reusa as 6 classes de gap ja existentes; enumeracao deterministic por headings quando o alvo e estruturado; already_covered separa 'nao auditou' de 'ja auditado' | low | true |
 | 1.135.0 | 1.136.0 | Harness ganha R0 real (era a unica da familia transversal sem denominador algum — o universo dela e DESCOBERTO, nao catalogado, e enrich --agent=X deixava o resto invisivel; a matriz de 9 dimensoes sempre teve denominador das DIMENSOES, nunca dos AGENTES) + System-planes ganha estado de execucao por plane (o denominador de catalogo ja estava certo e nao foi tocado) + applicability_status entra nos DOIS agentes que so o tinham no schema (medido 1/0 em cada) + catalog_domains_unaccounted sai da prosa e vira detector com formula e contraprova (medido: 1 ocorrencia no repo inteiro) | moderate | true |
+| 1.136.0 | 1.137.0 | Harness: fecha o R0 que a v1.136.0 declarou e nao produziu (a skill oferecia recon, o schema especificava o artefato, e nenhum agente sabia produzi-lo — PRODUCER_BEFORE_CONSUMER cometido na release que fechava duas dividas do mesmo tipo); registra o contra-cheque de dois eixos que o passo 4 JA FAZIA; e estreia o VEREDITO ADVERSARIAL de contexto fresco, que a familia transversal inteira nao tinha. Sem estagio de substrato: o enrich ja e ele | low | true |
 
 > **Nota (v1.39.0):** a migracao `v1.38.0-to-v1.39.0` e `chain_continuity_bump` (bump-only, `affects_materialized_projects: false`) apesar do bump MINOR — a release corrige a descoberta de comandos no Codex (novo handler `skillsAsSkillsAndPrompts` em `engine/providers/codex-home.js`, que emite `.codex/prompts/<name>.md` para as skills invocaveis — superficie do menu `/`) e no Antigravity (`engine/frontmatter.js` injeta `name:` nas skills que nao carregam, corrigindo 51 skills escondidas como `<plugin>:SKILL`), espelhando global-plugins v2.3.1+v2.3.2. Adiciona guard `projection-drift` (name Antigravity) ao `compliance.js` e pre-wipe de `prompts` no driver. Mudanca 100% plugin-side de projecao (`scope: provider_install`); Claude/OpenCode byte-identicos; nenhum substrato materializado muda. Instalacoes existentes devem reprojetar/reinstalar para ganhar `.codex/prompts/` + `name:` no Antigravity. A migracao so preserva a continuidade da cadeia.
 
