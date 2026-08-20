@@ -1,6 +1,6 @@
 ---
 description: "Gera spec de fatia no pipeline SDD. Aciona os agentes SDD para produzir spec de comportamento, decisoes locais, e contrato de fatia."
-argument-hint: "[nome ou id da fatia]"
+argument-hint: "[<slice-id do mapa, ex. F3> | nome da fatia (legado)] [--stochastic]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
@@ -59,6 +59,22 @@ declarados - emitidos  ->  BLOQUEIA o fecho da spec
 **Por que bloqueia e nao avisa.** Um id declarado sem slug emitido **nao e uma spec incompleta — e uma spec que produz ancoras quebradas em todas as tasks que a consumirem**. O custo de corrigir agora e uma linha de heading; o custo de corrigir depois e reabrir N tasks e o grafo.
 
 E a regra composta com o `anchor_id_for()` do motor (v1.97.0): **uma regra, dois consumidores** — quem emite e quem indexa derivam o slug pela mesma funcao, entao o fecho confere exatamente o que o indexador vai procurar.
+
+## Delivery Decomposition Gate — a fatia vem do mapa (v1.138.0+)
+
+**Antes de acionar o `sdd-slice`, resolver a fatia contra `sdd/_decomposition/_map.md`** (track ativa, fallback trunk).
+
+| Estado | Comportamento |
+|---|---|
+| **Mapa existe e a fatia esta nele** | segue; o `sdd-slice` recebe as unidades da fatia como escopo |
+| **Mapa existe e a fatia NAO esta** | **BLOQUEIA** com `slice_outside_map` (`medium`) e oferece `/decompose add <slice-id>` |
+| **Mapa nao existe** (legado) | **avisa e segue**, exatamente como antes; emite `delivery_decomposition_absent` (`medium`) uma vez |
+
+**Por que bloqueia, e por que o caminho rapido REGISTRA em vez de contornar.** Um mapa que se contorna sem registro deixa de ser denominador com o tempo — e um denominador que envelhece sem avisar e pior que nenhum, porque induz confianca. O `/decompose add` acrescenta a fatia ao mapa **com racional de fronteira**, o que a torna parte do universo em vez de excecao a ele.
+
+> **A cura e sempre acrescentar ao mapa, nunca desligar o mapa.** Fatia que aparece depois e legitima — produtos mudam. O que nao pode e ela existir **fora** da contagem que decide se o produto esta pronto.
+
+**Sem mapa, nada disso roda.** Projeto anterior a v1.138.0 opera como sempre operou, e o aviso sai **uma vez** — aviso repetido por invocacao treina o operador a ignora-lo.
 
 ## Instrucoes
 

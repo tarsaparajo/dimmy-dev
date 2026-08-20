@@ -186,9 +186,27 @@ Aplicar regra acima. Reportar track ativa antes de prosseguir.
 
 ### 5. Executar scans por categoria
 
-#### 5.1 coverage_gaps
-Para cada elemento relevante do briefing/modelagem que esta dentro do escopo declarado da spec (`delivery_cut.scope_statement` ou conjunto de cenarios BDD da `slice-spec`): verificar se foi referenciado em `anchor_refs` ou explicitado em `non_goals`. Se nao foi, registrar achado.
-- Severidade: `critical` se elemento e requisito regulatorio/contratual; `high` se e explicito no briefing/lente; `medium` caso contrario.
+#### 5.1 coverage_gaps (denominador declarado desde v1.138.0)
+
+**O universo desta varredura vem de fora dela.** Ate a v1.137.0 esta secao dizia *"para cada elemento **relevante** do briefing/modelagem que esta dentro do escopo declarado da spec"* — e **"relevante" era decidido pelo mesmo julgamento que produz a cobertura**.
+
+> Cento e cinquenta e seis linhas acima, este mesmo agente declara: *"Toda varredura desta capacidade declara `universe_source` e `universe_size` ANTES de varrer, e o total esperado vem de **fonte independente** da propria varredura. Contar os itens de um diretorio e declarar cobertura sobre eles e contar o proprio conjunto."*
+>
+> O scan que e a razao de ser do contrato o ignorava. E ele estava **abaixo ate da Rota B** do `wave-reviewer`: nao construia o universo **e nao declarava que nao tinha denominador**.
+
+**Resolucao do `universe_source`, em duas rotas:**
+
+- **Rota A — com decomposicao** (preferencial). `sdd/_decomposition/_map.md` existe e a fatia esta nele: `universe_source` = as `units[]` que o mapa atribuiu a esta fatia; `universe_size` = a contagem delas com `state != extinct`. Para cada unidade, verificar se foi referenciada em `anchor_refs` ou explicitada em `non_goals`. Unidade `waived` no inventario **nao conta como gap** — foi decidida no gate, com razao registrada.
+
+  **E a Rota A pega uma classe que a Rota B nao alcanca:** a unidade que o mapa atribuiu a esta fatia e que a spec **simplesmente nao viu**. Na Rota B ela nao aparece, porque o universo era construido a partir da propria spec — *o que a spec nao mencionou nao entrava no conjunto contra o qual a spec era medida.*
+
+- **Rota B — sem decomposicao** (legado, e o comportamento anterior). `universe_source` = `"varredura do revisor (sem mapa)"`, `universe_size` = `null`, e **a ausencia do denominador e DECLARADA no relatorio**. A varredura roda como sempre rodou.
+
+  > A Rota B nao e proibida — projeto anterior a v1.138.0 continua funcionando. O que ela nao pode e **se parecer com a Rota A**.
+
+- **Severidade:** `critical` se a unidade e requisito regulatorio/contratual; `high` se `disposition: core` ou explicita no briefing/lente; `medium` caso contrario.
+- **`delivery_decomposition_absent`** (`medium`, consultivo): a spec foi produzida pela Rota B. Nao bloqueia — nomeia o estado.
+- **`sweep_zero_without_crosscheck`** (`high`) passa a ser **computavel aqui** na Rota A: zero gaps com `universe_size > 0` e ancoras cobrindo menos que o universo e varredura que nao rodou, nao fatia completa.
 
 #### 5.2 internal_incoherences
 Cruzar partes da propria spec:

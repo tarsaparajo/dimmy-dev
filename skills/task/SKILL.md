@@ -8,9 +8,13 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 
 # /task — Decomposicao em Tasks
 
-## Delivery Decomposition Gate — a FORMA da fase seguinte (v1.119.0+)
+## Delivery Decomposition Gate — MUDOU DE CASA na v1.138.0
 
-**A entrada no SDD e a unica transicao do pipeline sem um passo que decida a forma da fase seguinte.** Modelagem tem o DAG; arquitetura tem o Architecture Gate; stack tem o Stack Gate. A decomposicao em fatias acontecia **dentro do `sdd-slice`**, sem portao — e quatro decisoes eram tomadas como efeito colateral de escrever a primeira spec:
+**A doutrina deste gate vivia aqui, e este era o lugar errado.** O `/task` roda **duas fases depois** do recorte, **por fatia** — o momento que decide a forma de toda a fase seguinte estava documentado na skill que so existe **depois** que a forma ja foi decidida. E enquanto isso `delivery_map[]` nao tinha produtor nenhum.
+
+**O gate agora e executavel:** `/decompose` (`skills/delivery-decompose/SKILL.md`, agente `delivery-distiller`, schema `schemas/sdd/delivery-decomposition-schema.md`). Ele varre a modelagem, enumera as unidades entregaveis, recorta em `F1..Fn` sob human-gate e **escreve** `delivery_map[]`, `task_flag_matrix[]`, `subsystem[]` e `slice_id_convention`.
+
+**O que o `/task` faz com isso agora:** consome. As quatro decisoes chegam **decididas** do mapa, e o `/task` as le em vez de as inferir:
 
 1. **`delivery_map`** — quantas fatias, com que fronteira, em que ordem, e **por que ESTA fronteira e nao a vizinha**.
 2. **`task_flag_matrix[]`** — as flags **uma a uma**. Medido: `evaluation_required` era verdadeiro para **1 de 13** unidades sob **um escalar global**. *Um flag global que vale para 1/13 nao e um default: e uma afirmacao errada sobre 12 unidades.*

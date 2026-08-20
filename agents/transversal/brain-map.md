@@ -132,6 +132,8 @@ Brain-map opera em quatro modos, selecionados pelo invocador (skill `/brain-map 
    python3 "${CLAUDE_PLUGIN_ROOT}/hooks/brain_rebuild.py" rebuild --apply --root {repo-root}
    ```
    O script promove o `.db` temp -> `brain.db` (`os.replace` atomico), escreve `edges.yaml` + `index.yaml` + `{brain}/AGENTS.md`, garante o symlink `CLAUDE.md`, grava os contadores derivados em `metadata.yaml#sdd_progress`, e INSERT o snapshot na tabela `snapshots`.
+> **(v1.138.0+) `deliveries_expected` entra na derivacao.** Ler `sdd/_decomposition/_map.md` da track ativa (fallback trunk) e derivar `len(delivery_map)`. **Ausente -> `null`, nunca `0`**: *`null` significa "sem mapa declarado" e `0` significaria "o mapa diz que nao ha fatias"* — e as duas coisas nao podem colapsar no mesmo valor, porque a segunda seria um erro grave e a primeira e o estado legado normal.
+
 
 5. **Aplicar o residuo semantico (edits cirurgicos — o AGENTE escreve, nao o script):**
    - Para cada item de `consumers_backfill[]`: abrir o frontmatter do `target` e append em `consumers[]` `{ path: <from>, type: consumer, target_section: <...>, discovery_kind: frontmatter }` se ausente (§13.2). Preservar formatting YAML — Edit cirurgico. (Alternativa em batch: delegar a `/brain-map reverse-link-only`.)

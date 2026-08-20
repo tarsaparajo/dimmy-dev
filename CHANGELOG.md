@@ -4,6 +4,44 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.138.0] - 2026-08-20
+
+### Added — Delivery Decomposition: o momento que foi nomeado e nunca construído
+
+A v1.119.0 escreveu, no `delivery-cut-schema.md`, a frase que define esta release:
+
+> *"A entrada no SDD é **a única transição do pipeline sem um passo que decide a FORMA da fase seguinte**. Modelagem tem o DAG; arquitetura tem o Architecture Gate; stack tem o Stack Gate. A decomposição em fatias acontecia **dentro do `sdd-slice`**, sem portão — e as quatro decisões abaixo eram tomadas como efeito colateral de escrever a primeira spec."*
+
+Ela declarou `delivery_map[]`, `task_flag_matrix[]`, `subsystem[]` e `slice_id_convention: "F{n}"`. Medido antes desta release: **zero produtores de `delivery_map[]`**; **zero citações do gate em `agents/sdd/sdd-slice.md`**; **zero em `skills/spec/SKILL.md`**. A doutrina morava em `skills/task/SKILL.md` — **duas fases depois, por fatia**.
+
+> **O agente que cria o recorte e a skill que o invoca nunca ouviram falar do gate que governa o recorte.** E o momento que decide a forma de toda a fase seguinte estava documentado na skill que só existe **depois** que a forma já foi decidida.
+
+E a consequência estava em produção: o `/status` sugere go-live quando `deliveries_implemented >= deliveries_planned` — e `deliveries_planned` conta **os planos que existem**. **Um denominador que é o próprio numerador.** Um projeto que recortou 3 fatias de uma modelagem que implicava 18 recebia *"todas as entregas planejadas implementadas"*.
+
+- **`skills/delivery-decompose/SKILL.md`** + **`-method`** (novos) — `distill | gate | substrate | verdict | status | add`.
+- **`agents/sdd/delivery-distiller.md`** (novo) — `color: purple`, gate transversal a fases, como o DAG e o `wave-distiller`.
+- **`schemas/sdd/delivery-decomposition-schema.md`** (novo) — 14 regras, 12 findings.
+
+**A enumeração aqui é `deterministic`, e essa é a boa notícia.** Diferente do `/wave-distill`, que enfrenta briefing em prosa e precisa de duas passadas, **as lentes já declaram ids fechados** — cenários, invariantes, transições, superfícies, contratos. O `enumeration_command` é re-executável e o denominador **não depende de julgamento**. *É o caso raro em que o melhor instrumento está à mão.*
+
+**Os cinco critérios de fronteira** (`contract_boundary`, `subsystem_boundary`, `journey_completeness`, `dependency_cut`, `risk_isolation`) fazem o `rationale` responder *"por que ESTA fronteira e não a vizinha"* — a pergunta que a v1.119.0 fez e não tinha quem respondesse. *Um recorte sem racional é indefensável, e é o primeiro que a execução vai querer violar quando o prazo apertar.*
+
+**`task_flag_matrix` por unidade**, com o produtor que faltava. *Medido: `evaluation_required` era verdadeiro para 1 de 13 unidades sob um escalar global — um flag global que vale para 1/13 não é um default, é uma afirmação errada sobre 12 unidades.*
+
+### Changed — o mapa vira o denominador de quem já existia
+
+- `skills/spec/SKILL.md` — **bloqueia** fatia fora do mapa, com `/decompose add` como caminho rápido que a **registra** com racional. *Um mapa que se contorna sem registro deixa de ser denominador com o tempo — e a cura é sempre acrescentar ao mapa, nunca desligar o mapa.* Sem mapa: avisa e segue.
+- `agents/sdd/sdd-slice.md` — passo **0.5**: o escopo deixa de ser **inferido** do prompt e passa a ser **lido** do mapa; preenche os quatro campos órfãos.
+- `agents/quality/spec-reviewer.md` §5.1 — **Rota A e Rota B**. O scan dizia *"cada elemento **relevante**"*, e "relevante" era decidido pelo mesmo julgamento que produz a cobertura — 156 linhas abaixo do Contrato de Verificação do próprio agente. Ele estava **abaixo até da Rota B do `wave-reviewer`**: não construía o universo **e não declarava que não tinha denominador**. **A Rota A pega uma classe que a B não alcança:** a unidade que o mapa atribuiu à fatia e que a spec **simplesmente não viu** — na Rota B ela não aparecia, porque o universo saía da própria spec.
+- `schemas/project/metadata-schema.md` + `agents/transversal/brain-map.md` — `sdd_progress.deliveries_expected`, derivado de `len(delivery_map)`. **Ausente → `null`, nunca `0`:** *`null` é "sem mapa declarado" e `0` seria "o mapa diz que não há fatias"* — a segunda é erro grave, a primeira é o estado legado normal.
+- `skills/status/SKILL.md` — a condição de go-live ganha denominador.
+- `skills/task/SKILL.md` — a doutrina do gate **sai daqui** e vira consumo.
+- `skills/readiness/SKILL.md` — `delivery_decomposition_absent` + a dimensão no registro do escopo `sdd`.
+
+### Migration
+
+`migrations/v1.137.0-to-v1.138.0.md` — **aditiva**, `rollback_supported: true`. Sem mapa, tudo opera como antes.
+
 ## [1.137.0] - 2026-08-20
 
 ### Fixed — o `recon` do harness tinha skill e schema, e nenhum produtor

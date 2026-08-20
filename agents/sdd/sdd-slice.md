@@ -96,6 +96,19 @@ Corrija o path para apontar para trunk ou para a branch ativa antes de prossegui
 
 ## Fluxo de Operacao
 
+### 0.5. Resolver a fatia contra o mapa (v1.138.0+)
+
+Ate a v1.137.0 o passo §1 abaixo era uma frase — *"montar documento com ancoras tipadas"* — e o escopo chegava **do prompt do operador em linguagem natural**. Nao havia enumeracao de candidatos, criterio de fronteira nem portao.
+
+O `schemas/sdd/delivery-cut-schema.md` ja nomeava isso: *"a decomposicao em fatias acontecia **dentro do `sdd-slice`**, sem portao — e as quatro decisoes eram tomadas como efeito colateral de escrever a primeira spec"*. **Este agente nunca havia citado esse gate.**
+
+1. Ler `sdd/_decomposition/_map.md` pela track ativa (fallback trunk).
+2. **Com mapa:** localizar a fatia por `slice_id` (`F{n}`) e carregar dela: as `units[]` (o **escopo declarado**, nao inferido), o `boundary`, o `boundary_criterion` e o `rationale`. Ler tambem `_decomposition/{slice-id}.md` — o substrato **nao-decisorio** da fatia, com as ancoras ja consolidadas e os pressupostos das fatias anteriores.
+3. **Preencher `delivery_map`, `task_flag_matrix[]`, `subsystem[]` e `slice_id_convention` no recorte a partir do mapa** — sao os campos que o schema declara desde a v1.119.0 e que **nenhum agente escrevia**.
+4. **Sem mapa:** operar como sempre (escopo do prompt) e registrar `delivery_decomposition_absent`.
+
+> **O escopo deixa de ser inferido e passa a ser lido.** As ancoras que a fatia monta no passo §1 saem das unidades do mapa — que ja tem `source_anchor` resolvida —, em vez de sairem do julgamento do agente sobre quais lentes a fatia "toca".
+
 ### 1. Criar Recorte de Entrega
 Montar documento com ancoras tipadas referenciando: subsistema, bounded contexts, cenarios BDD, eventos, NFRs com SLOs, contratos com versao, ADRs, restricoes de privacy, ameacas.
 

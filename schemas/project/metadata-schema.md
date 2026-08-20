@@ -156,6 +156,9 @@ tracks:
       post_gate_lenses: integer   # das 12 que ja existem quando o Stack Gate fecha
       wave_8_lenses: integer      # das 3 que so nascem na Onda 8 (8, 18, 32)
     sdd_progress:
+      deliveries_expected: integer | null  # (v1.138.0+) o DENOMINADOR — len(delivery_map) de
+                                  #   sdd/_decomposition/_map.md. `null` = sem mapa (legado).
+                                  #   DERIVADO pelo brain-map, como os tres abaixo.
       deliveries_spec: integer    # quantos delivery-cuts ja foram spec'd
       deliveries_planned: integer # quantos tem impl-plan
       deliveries_implemented: integer # quantos foram implementados completamente
@@ -191,6 +194,7 @@ tracks:
         stack: inherited | extend | reopen | null
       phase_2_completed: inherited | true | false
       sdd_progress:
+        deliveries_expected: integer | null   # (v1.138.0+) o denominador; ver trunk
         deliveries_spec: integer
         deliveries_planned: integer
         deliveries_implemented: integer
@@ -480,6 +484,12 @@ pending_overrides:                # AGREGADO — escritor unico: /sync (§7.1). 
 | `architecture-gate` | Trunk: `tracks.trunk.gates_completed.architecture: passed`. Branch: `tracks.branches[<slug>].gates_completed.architecture: extend|reopen` conforme `_mode.md`. |
 | `stack-gate` | Trunk: `tracks.trunk.gates_completed.stack: passed`. Branch: `tracks.branches[<slug>].gates_completed.stack: extend|reopen` conforme `_mode.md`. |
 | `phase-2-orchestrator` (via `/phase2`) | Trunk: `tracks.trunk.phase_2_completed: true` ao concluir as **12 pos-gate + as 3 da Onda 8** (v1.101.0+ — nunca antes de a Onda 8 existir). Branch: `tracks.branches[<slug>].phase_2_completed: true` (completo) ou `false` (em andamento) — transita de `inherited` para `false` ao primeiro delta, e para `true` ao concluir. Nunca volta para `inherited`. |
+> **(v1.138.0+) `deliveries_expected` — o denominador que faltava.** Os tres contadores de `sdd_progress` sao derivados desde a v1.34.0, e corretos: eles contam **o que existe**. Nenhum deles dizia **de quantos** — `deliveries_spec: 12` de quantas?
+>
+> A consequencia estava em producao: o `/status` sugere go-live quando `deliveries_implemented >= deliveries_planned`, **um denominador que e o proprio numerador**. Um projeto que recortou 3 fatias de uma modelagem que implicava 18 recebia *"todas as entregas planejadas implementadas"*.
+>
+> `deliveries_expected` e derivado de `len(delivery_map)` no `sdd/_decomposition/_map.md`. **`null` quando nao ha mapa** — e `null` e informacao: significa Rota B declarada, nao zero.
+
 | `sdd-slice` (via `/spec`) | **NAO incrementa `deliveries_spec` a mao (v1.34.0+):** o contador e DERIVADO pelo `brain-map` (conta nodes `sdd:slice-spec-*` da track ativa). Atualiza apenas `current_phase: sdd` e `last_activity_at`. |
 | `sdd-planner` (via `/plan`) | **NAO incrementa `deliveries_planned` a mao (v1.34.0+):** DERIVADO pelo `brain-map` (nodes `sdd:impl-plan-*` da track ativa). Atualiza apenas `current_phase: sdd` e `last_activity_at`. |
 | `impl-orchestrator` (via `/implement`) | **NAO incrementa `deliveries_implemented` a mao (v1.34.0+):** DERIVADO pelo `brain-map` (deliveries cujas tasks estao todas `done`, escopado a track ativa em v1.58.0+). Marca a task como `done` (task-schema regra 17), atualiza `current_phase: implementing` e `last_activity_at`. |

@@ -200,7 +200,7 @@ Coletar e exibir:
    [tracks[<active>].phase_2_completed] Fase 2
 
    SDD:
-   Spec'd: {sdd_progress.deliveries_spec} | Planned: {sdd_progress.deliveries_planned} | Implemented: {sdd_progress.deliveries_implemented}
+   Esperadas: {sdd_progress.deliveries_expected ou "nao declarado (sem mapa)"} | Spec'd: {sdd_progress.deliveries_spec} | Planned: {sdd_progress.deliveries_planned} | Implemented: {sdd_progress.deliveries_implemented}
      (derivado no rebuild {run_id} de {data} — "passou quando escrito")
      Validacao mais antiga entre as tasks done: {validation_evidence.ran_at mais antigo}
      Tasks exibidas como blocked_upstream (derivado): {N}
@@ -223,7 +223,7 @@ Coletar e exibir:
 10. Se lacunas criticas existem, sinalizar.
 11. Se onda corrente nao tem `_dag.md`, sugerir `/dag N`.
 12. Se onda completa nao foi revisada, sugerir `/wave-review N`.
-13. **(v1.47.0+) Sugestao de go-live.** Quando a implementacao se aproxima do fim — `sdd_progress.deliveries_implemented >= sdd_progress.deliveries_planned` e `deliveries_planned > 0` (todas as deliveries planejadas implementadas), OU `current_phase: implementing` com nenhuma task pendente nas deliveries em escopo — sugerir `/readiness launch` como next-step canonico: o gate consultivo de go-live que agrega DoD, seguranca P0, DevOps ladder, eval thresholds, QA smoke, reviews e bug-log antes de colocar em producao. Recomendado, nao bloqueante.
+13. **(v1.47.0+) Sugestao de go-live.** **(v1.138.0+ — a condicao ganhou denominador.)** Quando a implementacao se aproxima do fim — `sdd_progress.deliveries_implemented >= sdd_progress.deliveries_planned` e `deliveries_planned > 0` **E `deliveries_expected` satisfeito**: com mapa, `deliveries_implemented >= deliveries_expected`; sem mapa (`deliveries_expected: null`), a sugestao sai **com a ressalva explicita** de que o total esperado nao foi declarado. *Ate a v1.137.0 a condicao comparava o numerador com ele mesmo — `deliveries_planned` conta os planos que EXISTEM, nunca os que a modelagem exige, e um projeto que recortou 3 fatias de uma modelagem que implicava 18 recebia "todas as deliveries planejadas implementadas"* —, OU `current_phase: implementing` com nenhuma task pendente nas deliveries em escopo — sugerir `/readiness launch` como next-step canonico: o gate consultivo de go-live que agrega DoD, seguranca P0, DevOps ladder, eval thresholds, QA smoke, reviews e bug-log antes de colocar em producao. Recomendado, nao bloqueante.
 
 ## Achados abertos: DUAS contagens, nunca uma (v1.98.0+)
 
