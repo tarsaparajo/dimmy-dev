@@ -123,6 +123,74 @@ core/completeness-audit/                                     # topic canonico FI
 
 Este schema **especializa** `schemas/core/core-artifact-schema.md`: herda os campos base, adiciona os campos de auditoria (`file_kind`, `audit_run_id`, `audit_target`, `target_register`, `non_binding_upstream`, `immutable_run`, `gaps`, `deferred_axes`, `gaps_count`), especializa `canonical_topic` para `completeness_audit`, e e compativel com o hook via `CANONICAL_TOPIC_REMAP`.
 
+
+---
+
+## O registro de reconhecimento — `_recon.md` (v1.135.0+)
+
+Vive em `core/completeness-audit/_recon.md`, **no nivel do tema e fora das rodadas datadas**: o registro e **mutavel e vive**; as rodadas sao **imutaveis**.
+
+`file_kind: completeness_recon`. Segue `_core/RECONNAISSANCE_PROTOCOL.md` + `_core/DISTILLATION_PROTOCOL.md`:
+
+```yaml
+recon:
+  universe_source: "core/product-vision/ | briefing/briefing.md | core/{tema}/"
+  universe_size: 0                       # derived — unidades auditaveis
+  enumeration_method: deterministic | model_proposed
+  enumeration_command: string | null     # ex.: "grep -n '^#' <alvo>" — re-executavel
+  enumeration_crosscheck: string | null  # obrigatorio quando `model_proposed`
+  survey_run_id: string
+  targets:
+    - target_id: string                  # a UNIDADE auditavel: secao, capability, jornada, tela
+      title: string
+      source_anchor: string
+      read_in_full: boolean
+      classification:
+        coupling: none | low | medium | high | total
+        disposition: core | translate | concept | discard | already_covered
+      already_covered_by: string | null  # rodada anterior, ou /deepen
+      depends_on: [string]
+      precedence_rule: string | null
+      priority: P0 | P1 | P2
+      state: pending | in_progress | delivered | waived | extinct
+      delivered_by: string | null
+      waive_reason: string | null
+      inquiries:
+        - inquiry_id: string
+          question: string
+          kind: implied-and-required | missing-capability | missing-journey | missing-affordance | silent-edge-path | unstated-nfr
+          state: open | answered | not_applicable
+          answer_anchor: string | null
+```
+
+**O catalogo de `kind` nao foi inventado:** sao as **6 classes de gap** que o metodo ja declarava. A novidade nao e a taxonomia — e o **momento** em que ela e aplicada: antes, para planejar a cobertura; depois, para classificar o achado.
+
+### Por que este registro fecha uma ambiguidade real
+
+O schema sempre declarou — corretamente — que *"auditoria que nao achou nada e resultado, nao omissao"*. E `gaps_count` sempre contou **o que se achou**, nunca **o que se deveria ter olhado**.
+
+> As duas afirmacoes so convivem com um **segundo numero**. Sem denominador, **`gaps: []` e indistinguivel de uma varredura que nao rodou** — e `_core/EMPTY_EXTRACTION_INVARIANT.md` existe exatamente para esse par.
+
+### Regras de validacao do registro
+
+1. **`enumeration_method` declarado**, com `enumeration_command` quando `deterministic` e `enumeration_crosscheck` quando `model_proposed`. Sem -> `enumeration_method_undeclared` (`high`).
+2. **Todo alvo `delivered` tem `read_in_full: true`.** Sem -> `target_not_read_in_full` (`medium`).
+3. **`waived` exige `waive_reason`; `already_covered` exige `already_covered_by`.**
+4. **`depends_on` nao-vazio exige `precedence_rule`.** Sem -> `distillation_order_unrationalized` (`medium`).
+5. **Rodada produzida sem registro** -> `recon_universe_undeclared` (`medium`) — o estado anterior da capacidade, agora nomeado.
+6. **Alvo `P0` `pending` com o substrato ja avancado de fase** -> `recon_target_uncovered` (`medium`).
+7. **As duas contagens derivadas**, com `derived:from=`.
+
+### Findings novos
+
+| Finding | Severidade | Quando |
+|---|---|---|
+| `completeness_recon_absent` | `medium` | rodada materializada sem registro de unidades |
+| `completeness_coverage_unmeasured` | `medium` | `gaps: []` sem `universe_size` declarado — *o zero sem o segundo numero* |
+| `completeness_unit_uncovered` | `medium` | unidade `P0` `pending` num alvo que ja avancou de fase |
+
+**Contraprova:** registro completo com metodo declarado, leitura integral e razao em cada dispensa **nao emite nada**. Auditoria que enumerou 14 unidades, cobriu 14 e achou **zero gaps** sai **calada** — e essa e a diferenca que o registro compra: *o zero passa a ser um resultado, e nao uma duvida.*
+
 ## Referencias cruzadas
 
 - **Schema pai:** `schemas/core/core-artifact-schema.md`.

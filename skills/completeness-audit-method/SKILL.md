@@ -42,6 +42,28 @@ O Completeness Audit **nao** substitui o Deepen — sao complementares. E **nao*
 
 ---
 
+## 2.5 — R0: Reconhecimento das unidades auditaveis (v1.135.0+)
+
+Antes de auditar qualquer unidade, **enumerar todas**.
+
+**O defeito que isto fecha.** O passo 2 do agente sempre foi *"ler o alvo INTEIRO e extrair as afirmacoes que implicam"* — **ja era uma varredura de unidades, feita toda rodada e nunca materializada**. E o unico inventario era `gaps_count`, *a posteriori*: ele conta o que se achou, nunca o que se deveria ter olhado.
+
+> Sem denominador, **`gaps: []` e indistinguivel de uma varredura que nao rodou.** O schema afirma — com razao — que auditoria vazia e resultado legitimo; as duas coisas so convivem com um segundo numero.
+
+**A unidade auditavel** e a **secao, capability, jornada ou tela** do alvo: o menor artefato que recebe classificacao, decisao e estado proprios.
+
+**Litmus:** entra a unidade que **pode conter uma omissao essencial**. Nao entra a que e puramente declarativa (um sumario, um indice, um glossario que apenas nomeia). *Se nao ha nada que possa faltar ali, nao ha o que auditar.*
+
+**Metodo de enumeracao (D1).** `deterministic` quando o alvo tem estrutura e as unidades saem dos headings — `enumeration_command` registra o comando **re-executavel**. `model_proposed` quando o alvo e prosa continua, e ai o **contra-cheque por outro eixo** e obrigatorio: headings numa passada, entidades nomeadas na outra. *Um alvo com sumario e o caso facil: a enumeracao e mecanica, e o denominador nao depende de julgamento.*
+
+**Catalogo de `kind`: ja existe.** Sao as **6 classes de gap** da Secao 3. A novidade nao e a taxonomia — e o **momento**: antes, para planejar a cobertura; depois, para classificar o achado.
+
+**`already_covered` e o valor que mais trabalha na classificacao.** A unidade ja auditada numa rodada anterior, ou ja coberta pelo `/deepen`, nao e um gap desta rodada — e sem o valor, *"esta rodada nao auditou"* e *"ja foi auditado"* saem iguais no relatorio.
+
+**Human-gate do registro — e ele ja existia no lugar errado.** O passo 5 do fluxo apresenta *"{N} gaps"* e pede `[aprovar / ajustar escopo / cancelar]` **depois** de produzir. *Ajustar escopo depois da producao e ajustar o que ja foi pago.* O gate do registro acontece **antes**, e e por isso que ele compra alguma coisa — inclusive a economia concreta: **unidade dispensada no gate nao e relida**.
+
+**Caminho rapido preservado.** `/completeness-audit <alvo>` continua auditando tudo numa passada — **e registrando a cobertura no `_recon.md`**, porque *uma auditoria feita fora do registro e uma auditoria que a cobertura nao enxerga*.
+
 ## 3. As classes de gap (a taxonomia da completude)
 
 Reusa as duas classes de omissao do Deepen e as estende para o essencial-mas-ausente. Cada gap carrega **classe + prioridade + ancora**.

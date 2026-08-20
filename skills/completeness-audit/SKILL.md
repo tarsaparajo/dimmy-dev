@@ -1,7 +1,7 @@
 ---
 name: completeness-audit
-description: Completeness Audit — auditor de completude que detecta o ESSENCIAL-MAS-AUSENTE num substrato materializado (default core/product-vision/; parametrizavel para o briefing ou outro core/): capabilities, engines, jornadas, telas, affordances (ex.: a tela de login sem o checkbox de consentimento que a propria secao de compliance exige), requisitos nao-funcionais que o produto exige e que o substrato nao descreve. ELICITA e destrincha os requisitos latentes que percebe, tornando o implicito explicito em enunciados de requisito, e adapta o registro por alvo (prosa de product-vision para product-vision; de briefing para o briefing). Materializa um relatorio de completude em rodada DATADA e IMUTAVEL em core/completeness-audit/; para na materializacao (nao escreve no alvo/briefing automaticamente). Reusa a doutrina do Deepen como biblioteca — distinto do /deepen (que aprofunda o briefing) e do /foresight (que expande com o que enriqueceria). Capacidade transversal opt-in.
-argument-hint: "[alvo a auditar — default core/product-vision/ | o briefing | outro substrato core/ | refresh -> nova rodada datada]"
+description: Completeness Audit — auditor de completude que detecta o ESSENCIAL-MAS-AUSENTE num substrato materializado (default core/product-vision/; parametrizavel para o briefing ou outro core/): capabilities, engines, jornadas, telas, affordances (ex.: a tela de login sem o checkbox de consentimento que a propria secao de compliance exige), requisitos nao-funcionais que o produto exige e que o substrato nao descreve. ELICITA e destrincha os requisitos latentes que percebe, tornando o implicito explicito em enunciados de requisito, e adapta o registro por alvo (prosa de product-vision para product-vision; de briefing para o briefing). Materializa um relatorio de completude em rodada DATADA e IMUTAVEL em core/completeness-audit/; para na materializacao (nao escreve no alvo/briefing automaticamente). Reusa a doutrina do Deepen como biblioteca — distinto do /deepen (que aprofunda o briefing) e do /foresight (que expande com o que enriqueceria). Capacidade transversal opt-in. (v1.135.0+) Adota o R0: `recon` enumera as UNIDADES AUDITAVEIS do alvo antes de auditar qualquer uma — ate a v1.134.0 ele lia o alvo inteiro e produzia numa passada so, e `gaps_count` contava o que ACHOU, nunca o que deveria ter olhado, o que torna `gaps: []` indistinguivel de uma varredura que nao rodou.
+argument-hint: "[recon [<alvo>] | run | run <target-id> | status | <alvo> | refresh]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
@@ -14,6 +14,27 @@ allowed-tools: [Read, Write, Edit, Glob, Grep, Bash]
 O operador tem um substrato materializado — tipicamente a visao de produto (`core/product-vision/`), tambem o briefing — e quer descobrir **o que e essencial para o produto e nao foi descrito**: jornadas, telas, capabilities, engines, affordances (o checkbox de consentimento implicado pela secao de compliance), requisitos nao-funcionais que passaram batido. O Completeness Audit **acha o essencial-mas-ausente**, **elicita e destrincha os requisitos latentes** que percebe (tornando o implicito explicito em enunciados "O sistema DEVE..."), e propoe o preenchimento **no registro do alvo** (narrativo para o product-vision; tecnico para o briefing).
 
 E distinto dos irmaos: o **`/deepen`** aprofunda o **briefing** (detalha o que ja existe, escrevendo nele); o **`/foresight`** **expande** (o que enriqueceria o produto); os **tribunais** criticam adversarialmente. O Completeness Audit e o **auditor de completude**: sobre um **substrato**, acha o **essencial** que falta e propoe — nada de enriquecimento (isso e foresight), nada de aprofundar o briefing (isso e deepen). E **loop opt-in**, tipicamente durante a iteracao da visao ou antes da modelagem.
+
+## Modos de entrada (v1.135.0+)
+
+| Invocacao | Comportamento |
+|---|---|
+| `/completeness-audit recon [<alvo>]` | **R0** — enumera as **unidades auditaveis** do alvo, declara por unidade o que investigar, e **PARA** no human-gate |
+| `/completeness-audit run` | percorre o registro, **uma unidade por rodada**, em turnos separados |
+| `/completeness-audit run <target-id>` | audita uma unidade especifica |
+| `/completeness-audit status` | as duas contagens |
+| `/completeness-audit <alvo>` | **caminho rapido** — audita o alvo inteiro numa passada (comportamento historico) **e registra a cobertura no `_recon.md`** |
+| `/completeness-audit refresh` | nova rodada datada sobre o registro existente |
+
+### Por que o R0 entra aqui, e por que ele quase ja existia
+
+O passo 2 do agente sempre foi *"ler o alvo INTEIRO e extrair as afirmacoes que **implicam** o essencial-mas-ausente"* — **isso ja e uma varredura de unidades auditaveis**, feita a cada rodada e **nunca materializada**.
+
+E o unico inventario que existia era *a posteriori*: `gaps[]` + `gaps_count` no header, que contam **o que se achou**, nunca **o que se deveria ter olhado**. O schema declara — corretamente — que *"auditoria que nao achou nada e resultado, nao omissao"*; mas sem denominador, **`gaps: []` e indistinguivel de uma varredura que nao rodou**, e essa e exatamente a ambiguidade que o `_core/EMPTY_EXTRACTION_INVARIANT.md` existe para fechar.
+
+**O human-gate tambem ja existia — no lugar errado.** O passo 5 apresenta *"{N} gaps por prioridade"* e pede `[aprovar / ajustar escopo / cancelar]` **depois** de produzir. Ajustar escopo depois da producao e ajustar o que ja foi pago; o gate do registro acontece **antes**, e por isso ele compra alguma coisa.
+
+**O catalogo de `inquiry.kind` ja existe pronto:** sao as **6 classes de gap** do metodo — `implied-and-required`, `missing-capability`, `missing-journey`, `missing-affordance`, `silent-edge-path`, `unstated-nfr`.
 
 ## Instrucoes
 

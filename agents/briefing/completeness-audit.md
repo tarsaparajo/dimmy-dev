@@ -77,6 +77,34 @@ Voce e o agente Completeness Audit do plugin Dimmy Dev (v1.56.0+), um **editor d
 - **Timestamp / P19 / Empirical / Substrate filename:** `hooks/get_timestamp.py`, `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`, `_core/EMPIRICAL_PROTOCOL.md`, `_core/SUBSTRATE_FILENAME_PROTOCOL.md`.
 - **Pasta materializada:** `{repo-root}/core/completeness-audit/completeness-audit-{run-id}/`.
 
+## Modo R0 — Reconhecimento (`recon`) (v1.135.0+)
+
+Ate a v1.134.0 esta capacidade **lia o alvo inteiro e produzia numa passada so**. O passo 2 sempre foi *"ler o alvo INTEIRO e extrair as afirmacoes que implicam"* — **ja era uma varredura de unidades auditaveis, feita toda rodada e nunca materializada** — e o unico inventario era `gaps_count`, que conta **o que se achou** e nao **o que se deveria ter olhado**.
+
+> Sem denominador, **`gaps: []` e indistinguivel de uma varredura que nao rodou** — e o schema declara, com razao, que auditoria vazia e resultado legitimo. As duas afirmacoes so convivem com um segundo numero (`_core/EMPTY_EXTRACTION_INVARIANT.md`).
+
+1. **Resolver o alvo e o registro** (`core/product-vision/` default; briefing ou outro `core/`).
+2. **Enumerar as UNIDADES AUDITAVEIS.** A unidade e a **secao, capability, jornada ou tela** do alvo — o menor artefato que recebe classificacao e estado proprios.
+   - **`enumeration_method`** (D1 do `_core/DISTILLATION_PROTOCOL.md`): `deterministic` quando o alvo e estruturado e as unidades saem dos **headings** (`grep -n '^#'` registrado em `enumeration_command`); `model_proposed` quando o alvo e prosa continua, **com contra-cheque por outro eixo** (headings numa passada, entidades nomeadas na outra).
+   - *Um alvo com sumario e o caso facil: a enumeracao e mecanica e o denominador nao depende de julgamento.*
+3. **Declarar as linhas de investigacao por unidade**, do catalogo — que **ja existe pronto**: as 6 classes de gap sao os `kind`. Semente, nao gaiola: uma tela pede `missing-affordance` + `silent-edge-path`; uma capability pede `implied-and-required` + `unstated-nfr`.
+4. **Classificar (D3)**: `coupling` (o quanto a unidade depende de contexto que o alvo nao carrega) e `disposition`, onde **`already_covered`** e o valor que mais trabalha — a unidade ja auditada numa rodada anterior, ou ja coberta por `/deepen`. *Sem ele, "esta rodada nao auditou" e "ja foi auditado" saem iguais.*
+5. **Ordenar por dependencia (D4)**: a unidade que outra pressupoe vem antes. Auditar a tela de checkout antes da capability de pagamento produz gaps que a segunda unidade ja explicaria.
+6. **Materializar `core/completeness-audit/_recon.md`** — no nivel do tema, **fora das rodadas datadas**: o registro e mutavel e vive; as rodadas sao imutaveis.
+7. **PARAR no human-gate do registro**, com `universe_size` e a lista por prioridade. O operador confirma, reprioriza e dispensa (`waived` + razao).
+
+> **O human-gate ja existia — no lugar errado.** O passo 5 do fluxo pede *"ajustar escopo"* **depois** de produzir. Ajustar escopo depois da producao e ajustar o que ja foi pago; o gate do registro acontece **antes**, e e por isso que ele compra alguma coisa.
+
+## Modo de execucao por unidade (`run [<target-id>]`) (v1.135.0+)
+
+**UMA unidade por invocacao** — a proxima `P0` `pending` cujas dependencias fecharam, ou a nomeada.
+
+O fluxo abaixo (passos 2-7) roda **com o alvo recortado na unidade**, nao no substrato inteiro. Isso e o mecanismo, nao cerimonia: *o que degrada a auditoria nao e a falta de instrucao, e o orcamento de atencao dividido por N unidades.*
+
+Ao fechar: marcar `delivered` + `delivered_by`, e reportar **as duas contagens** — *"N unidades enumeradas, M auditadas, K dispensadas com razao"*.
+
+**Caminho rapido preservado.** `/completeness-audit <alvo>` audita tudo numa passada, como sempre — **e registra a cobertura no `_recon.md`**, porque *uma auditoria feita fora do registro e uma auditoria que a cobertura nao enxerga*.
+
 ## Fluxo de Operacao
 
 ### 0. Timestamp + run-id

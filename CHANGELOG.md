@@ -4,6 +4,37 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.135.0] - 2026-08-19
+
+### Changed — Completeness Audit adota o R0
+
+O passo 2 desta capacidade sempre foi *"ler o alvo INTEIRO e extrair as afirmações que **implicam** o essencial-mas-ausente"*. **Isso já é uma varredura de unidades auditáveis** — feita a cada rodada, e **nunca materializada**. O único inventário era *a posteriori*: `gaps_count`, que conta **o que se achou** e nunca **o que se deveria ter olhado**.
+
+E o schema declara, corretamente, que *"auditoria que não achou nada é resultado, não omissão"*:
+
+> As duas afirmações só convivem com um **segundo número**. Sem denominador, **`gaps: []` é indistinguível de uma varredura que não rodou.**
+
+Era, desde a v1.128.0, **o caso mais óbvio de consumidor do `RECONNAISSANCE_PROTOCOL` que não estava na lista de consumidores dele**. Agora está — junto com `/wave-distill` e `/readiness`.
+
+- **`skills/completeness-audit/SKILL.md`** — modos `recon | run | run <target-id> | status`, mais o caminho rápido e o `refresh`.
+- **`skills/completeness-audit-method/SKILL.md`** — seção **2.5 — R0**: a unidade auditável (seção, capability, jornada ou tela), o litmus (*se não há nada que possa faltar ali, não há o que auditar*) e o método de enumeração.
+- **`agents/briefing/completeness-audit.md`** — modo R0 em 7 passos + modo de execução por unidade.
+- **`schemas/core/completeness-audit-artifact-schema.md`** — `file_kind: completeness_recon`, o bloco `recon`, 7 regras, 3 findings.
+
+**O human-gate também já existia — no lugar errado.** O passo 5 pede `[aprovar / **ajustar escopo** / cancelar]` **depois** de produzir. *Ajustar escopo depois da produção é ajustar o que já foi pago.* O gate do registro acontece **antes**, e é por isso que ele compra alguma coisa — inclusive a economia concreta: **unidade dispensada no gate não é relida**.
+
+**O catálogo de `kind` não foi inventado:** são as **6 classes de gap** que o método já declarava. *A novidade não é a taxonomia — é o momento em que ela é aplicada:* antes, para planejar a cobertura; depois, para classificar o achado.
+
+**Enumeração determinista onde dá.** `deterministic` quando as unidades saem dos headings, com `enumeration_command` re-executável — *um alvo com sumário é o caso fácil: o denominador não depende de julgamento*. `model_proposed` com contra-cheque por outro eixo quando o alvo é prosa contínua.
+
+**`already_covered`** separa *"esta rodada não auditou"* de *"já foi auditado"* — o primeiro é lacuna, o segundo é saúde, e sem o valor os dois saíam iguais.
+
+**O caminho rápido não foi tirado de ninguém.** `/completeness-audit <alvo>` continua auditando tudo numa passada — **e registrando a cobertura no `_recon.md`**, porque *uma auditoria feita fora do registro é uma auditoria que a cobertura não enxerga*.
+
+### Migration
+
+`migrations/v1.134.0-to-v1.135.0.md` — **aditiva**, `rollback_supported: true`, `affects_materialized_projects: false`.
+
 ## [1.134.0] - 2026-08-19
 
 ### Added — Readiness com denominador declarado

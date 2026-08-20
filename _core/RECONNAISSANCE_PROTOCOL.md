@@ -1,7 +1,7 @@
 # Protocolo do Reconhecimento — o universo declarado antes do trabalho (v1.128.0+)
 
 **Tipo:** Protocolo canônico do plugin.
-**Consumidores:** toda capacidade **generativa** cujo alvo é um substrato grande — `/solution-design`, `/component-orchestration`, e as capacidades de estratégia que nascem a seguir (`/benchmark`, `/stack-strategy`, `/launch-strategy`); `/readiness`; os revisores.
+**Consumidores:** toda capacidade **generativa** cujo alvo é um substrato grande — `/solution-design`, `/component-orchestration`, as capacidades de estratégia (`/benchmark`, `/stack-strategy`, `/launch-strategy`), `/wave-distill` (v1.133.0+), `/readiness` (v1.134.0+) e `/completeness-audit` (v1.135.0+); os revisores.
 **Introduzido em:** v1.128.0.
 
 ---
