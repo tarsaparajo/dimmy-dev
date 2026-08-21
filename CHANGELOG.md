@@ -4,6 +4,50 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.143.0] - 2026-08-20
+
+### Added — `bump_target_content_skipped`: o detector que faltava, medido no próprio autor
+
+O `BUMP_PROTOCOL` declara **16 alvos**. O `--version-marker-audit` audita **apenas os que carregam string de versão** — porque uma string se compara mecanicamente. Os que carregam **conteúdo** não tinham detector nenhum.
+
+**A medição foi feita sobre este repositório, e eu era o modo de falha.** Em v1.139.0: C8 e C11 em dia; **C9 `EVOLUTION.md` parado em v1.121.0 (18 releases)** e **C12 release-narrative em v1.131.0 (8 releases)**. *Mantive em dia os que eu lembrava de conferir, e os outros não — que é a definição do problema.*
+
+E *"recebeu conteúdo?"* **é mecanicamente verificável**: todo alvo carrega o marcador da versão em alguma forma. **O que faltava não era possibilidade — era o detector**, e o `SELF_VERIFICATION_INVARIANT` já enunciava o corolário: *toda promessa de automação precisa de detector de descumprimento*.
+
+`hooks/check_bump_targets.py` cobre C8, C9, C11, C12 e D14, com self-test próprio: versão inexistente falta em **todos**; a versão corrente sai **calada** (*um detector que acusa o estado correto é desligado na primeira rodada*); o roster é subconjunto do `BUMP_PROTOCOL`. **Contraprova histórica:** rodado contra v1.133.0, v1.136.0 e v1.139.0, acusa exatamente C9 e C12.
+
+### Added — o irmão de RUNTIME do `PRODUCER_BEFORE_CONSUMER`
+
+O invariante cobre **campos**; o mesmo raciocínio se aplica **sem adaptação** a **adapters**. Medido: três ocorrências independentes — um adapter com 17 testes cujo módulo tem *18 linhas e zero imports*; um adapter registrado cujo método do port tem *zero chamadores de produção*; um gate verde **por vacuidade**.
+
+**A assimetria que torna isso invisível:** um port **sem** adapter falha alto. Um port **com** adapter que ninguém injeta **não falha em lugar nenhum** — nunca é chamado, e a suíte fica verde porque **exercita o adapter diretamente**.
+
+E a cura não é trivial: *olhar só composição pega um caso e deixa o outro passar; contar só chamadores faz o inverso*. O sinal correto é **alcançabilidade a partir de uma raiz de execução**. Campos `injected_at` / `reachable_from[]` / `reachability_command`; findings `adapter_not_composed`, `port_method_never_invoked`, `reachability_unmeasured`.
+
+### Added — `frontmatter_key_unrecognized`, e por que ele é derivado
+
+Assimetria medida: `manual_edges[].type` fora do catálogo **avisa em `high`**; sub-chave de lista é descartada **com regime declarado**; **chave de topo não produzia aviso nenhum** — e não era silêncio deliberado: **a validação não existia**. O caso é pior porque *chave de topo é onde vivem os campos load-bearing, então a inventada herda credibilidade visual dos vizinhos*.
+
+**A primeira implementação usou lista à mão, e a medição a derrubou:** **562 ocorrências, 157 chaves distintas, em 90 artefatos** do próprio plugin — porque cada tema de `core/` declara campos próprios no schema dele.
+
+> Um detector que dispara em quase todo o corpus é ruído, e ruído ensina a ser ignorado — *literalmente o defeito que a mesma auditoria mediu no índice de migrações*. **A lista à mão era o defeito; a derivação é a cura.**
+
+Derivado dos blocos YAML dos schemas (**673 chaves**), o mesmo corpus fecha em **zero** — e a chave inventada continua aparecendo. Severidade **`info`**, com guarda de extração vazia: vocabulário abaixo de 100 chaves significa derivação quebrada, e **o silêncio é a saída correta**.
+
+### Added — `INSTRUMENT_CONTRACT` §6-bis: a composição, não o job
+
+Medido: um job `continue-on-error: true` **dentro do `needs:` do agregador que serve de required context**. *O gate obrigatório passa a afirmar mais do que mediu* — e isso é mais forte que "ninguém olhou nunca": **alguém olha, o relatório é verde, e o verde autoriza o merge**. No caso medido, o job executava o teste de um controle de segurança P0.
+
+Agravante adjacente: workflow **sem agregador** não pode avermelhar nada — *a ausência de agregador é indistinguível, no relatório, de um agregador verde*. Findings `gate_needs_soft_job` (`critical`) e `workflow_without_aggregator` (`medium`).
+
+### Fixed — paridade entre schemas irmãos
+
+A prosa dizia *"10 famílias"* e os blocos listavam 13 e 12. Agora ambos dizem **14**, com marca `derived:from=` — a classe `DERIVED_COUNTER_INVARIANT` aplicada ao que o próprio `delivery-cut-schema` já denunciava: *"nenhum verificador compara dois schemas irmãos entre si"*.
+
+### Migration
+
+`migrations/v1.142.0-to-v1.143.0.md` — **aditiva**, `rollback_supported: true`.
+
 ## [1.142.0] - 2026-08-20
 
 ### Fixed — seis defeitos de motor, todos medidos, todos com contraprova

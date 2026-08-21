@@ -116,3 +116,33 @@ O plugin tem doutrina forte contra o gate **que não detecta**. Não tinha nenhu
 - `_core/EMPTY_EXTRACTION_INVARIANT.md` — o zero precisa de um segundo número.
 - `_core/DETECTOR_COMPARISON_INVARIANT.md` — os dois lados da comparação são estruturados.
 - `_core/ABSENCE_CLAIM_PROTOCOL.md` — o contra-teste do discriminador vale igual para a afirmação de ausência.
+
+---
+
+## §6-bis — o `continue-on-error` DENTRO do `needs:` de um gate (v1.143.0+)
+
+O §6 trata o job **isoladamente**: um job com `continue-on-error` colapsa *"aceitamos a falha"* e *"ninguem olhou nunca"* no mesmo relatorio de sucesso, e por isso precisa declarar `last_known_result` + data.
+
+**Ha um modo de falha mais forte, e o contrato nao o alcancava.** Medido em campo:
+
+```yaml
+needs: [type-errors, lint-errors, vitest, secret-scan, boundary-lint, python-fleet]
+#                                                                    ^ continue-on-error: true
+```
+
+O agregador e o gate que **bloqueia merge** — o *required context*. Um de seus insumos **nunca pode reportar `failure`**.
+
+> **O gate obrigatorio passa a afirmar mais do que mediu.** E isso e mais forte que *"ninguem olhou nunca"*: aqui **alguem olha, o relatorio e verde, e o verde e um required context que autoriza o merge**. No caso medido, o job em questao executava o teste de um controle de seguranca P0.
+
+E o proprio workflow do projeto advertia sobre isso **num comentario** — o que confirma que o operador percebeu e que **o plugin nao tinha onde registrar a percepcao**.
+
+### Um agravante estrutural adjacente, tambem generico
+
+Um workflow inteiro **sem job agregador** nao pode avermelhar nada, mesmo com todos os `continue-on-error` removidos. *A ausencia de agregador e indistinguivel, no relatorio, de um agregador verde.*
+
+### As duas asserções, verificaveis por leitura estatica
+
+1. **Nenhum job `continue-on-error: true` pode aparecer no `needs:` de um job declarado como gate.** Se aparecer -> **`gate_needs_soft_job` (`critical`)** — *o gate afirma o que nao mediu*.
+2. **Todo workflow cujos jobs produzem evidencia declara um agregador**, ou declara-se explicitamente informativo -> **`workflow_without_aggregator` (`medium`)**. Sem isso, *"informativo" e "quebrado" tem o mesmo relatorio*.
+
+**Contraprova:** workflow com agregador cujos `needs` sao todos jobs duros sai **calado**; workflow declarado informativo tambem.

@@ -250,7 +250,7 @@ Finding `slice_id_prefix_collision` (`high`) quando o prefixo declarado esta nes
 
 ### Anchor Refs Tipados
 
-> **`anchor_refs` e chave de PRIMEIRO NIVEL, nunca aninhada sob `delivery_cut:`.** Identica, na forma e na indentacao, a `schemas/sdd/slice-spec-schema.md` (Secao 2) — os dois schemas irmaos escrevem a mesma estrutura no mesmo lugar. Todas as 10 familias canonicas mapeiam 1:1 a um EdgeType do catalogo (`schemas/_graph/edge-schema.md` — Secao "Catalogo de Tipos"). Familias nao usadas ficam vazias, nao omitidas. Paths sao **relativos ao Brain root** (sem prefixo `{slug}-brain/`).
+> **`anchor_refs` e chave de PRIMEIRO NIVEL, nunca aninhada sob `delivery_cut:`.** Identica, na forma e na indentacao, a `schemas/sdd/slice-spec-schema.md` (Secao 2) — os dois schemas irmaos escrevem a mesma estrutura no mesmo lugar. Todas as 14 familias <!-- derived:from=os blocos `*_refs:` deste arquivo --> canonicas mapeiam 1:1 a um EdgeType do catalogo (`schemas/_graph/edge-schema.md` — Secao "Catalogo de Tipos"). Familias nao usadas ficam vazias, nao omitidas. Paths sao **relativos ao Brain root** (sem prefixo `{slug}-brain/`).
 
 ```yaml
 anchor_refs:

@@ -8,6 +8,12 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.143.0] - 2026-08-20
+- **Hook novo:** `hooks/check_bump_targets.py` — o detector dos alvos de CONTEUDO do BUMP_PROTOCOL, com self-test e contraprova historica.
+- **Vocabulario derivado:** `known_top_keys()` colhe as chaves de topo dos blocos YAML de `schemas/`, `templates/` e `_core/` (673) — substitui uma lista a mao que media 562 falsos.
+- **Severidade nova:** `frontmatter_key_unrecognized` (`info`).
+- **Doutrina:** irmao de runtime no `PRODUCER_BEFORE_CONSUMER_INVARIANT`; §6-bis no `INSTRUMENT_CONTRACT`.
+
 ## [1.142.0] - 2026-08-20
 - **Contratos do motor:** `revises` entra no vocabulario fechado de `parse_frontmatter`; +5 chaves em `_ZERO_EXTRACTION_TOP_KEYS`; `_WARNING_STRING_HELPERS` como registro declarado.
 - **Aresta nova emitida:** `derived_from` a partir de `revises:` (linhagem de revisao aditiva) e `decision_ref` no lift de `lens_decisions`; `empirical[]` passa a materializar.

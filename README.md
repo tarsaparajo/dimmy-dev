@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.142.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.143.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -166,7 +166,7 @@ Toda verdade que o código será cobrado entra já no tempo de spec — direçã
 | Skills | **133** | `skills/` |
 | Schemas | **100** | `schemas/` |
 | Templates | 83 | `templates/` (arquivos `.md`) |
-| Migrations | **159** | `migrations/` |
+| Migrations | **160** | `migrations/` |
 | Core | **49** | `_core/` (arquivos `.md` na raiz) |
 | Manifests | 4 | `manifests/` |
 | Providers | 4 | `providers/` |

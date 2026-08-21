@@ -93,7 +93,7 @@ traceability_map:
 
 ### 2. Anchor Refs Tipados
 
-> Todas as 10 familias canonicas de `*_refs[]` sao declaraveis. Cada familia mapeia 1:1 a um EdgeType do catalogo (`schemas/_graph/edge-schema.md` — Secao "Catalogo de Tipos"). Familias nao usadas pela fatia ficam vazias, nao omitidas. Paths sao **relativos ao Brain root** (sem prefixo `{slug}-brain/`).
+> Todas as 14 familias <!-- derived:from=os blocos `*_refs:` deste arquivo --> canonicas de `*_refs[]` sao declaraveis. Cada familia mapeia 1:1 a um EdgeType do catalogo (`schemas/_graph/edge-schema.md` — Secao "Catalogo de Tipos"). Familias nao usadas pela fatia ficam vazias, nao omitidas. Paths sao **relativos ao Brain root** (sem prefixo `{slug}-brain/`).
 
 ```yaml
 # v1.115.0 — `sources[].kind: code` e o EdgeType `implements`.

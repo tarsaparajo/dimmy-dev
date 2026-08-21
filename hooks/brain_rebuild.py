@@ -1322,6 +1322,97 @@ def folded_scalar_keys(fm):
     return sorted(set(achados))
 
 
+# v1.143.0 — o vocabulario de CHAVE DE TOPO e DERIVADO, nunca escrito a mao.
+#
+# A assimetria que este aviso fecha, medida em v1.139.0:
+#
+#   | caso                                    | tratamento           |
+#   |-----------------------------------------|----------------------|
+#   | `manual_edges[].type` fora do catalogo  | **avisa em `high`**  |
+#   | sub-chave de lista fora do vocabulario  | descartada, com regime declarado |
+#   | **chave de TOPO fora do vocabulario**   | **nenhum aviso**     |
+#
+# Busca por `unknown_key`/`campo desconhecido` no motor: **zero ocorrencias**.
+# Nao era silencio deliberado — a validacao **nao existia**.
+#
+# O caso e pior que o de sub-chave por dois motivos: (a) chave de topo e onde
+# vivem os campos load-bearing (`revises`, `parent`, `pointed_from_briefing`),
+# entao o vizinho inventado **herda credibilidade visual**; (b) nao existe a
+# mesma pressao de revisao que um bloco de lista recebe. Medido: um campo
+# inventado em **tres artefatos, escritos em duas sessoes**, com zero
+# ocorrencias do nome em toda a arvore do plugin.
+#
+# **E POR QUE DERIVADO.** A primeira implementacao usou uma lista escrita a mao
+# com ~70 chaves. Medida contra o corpus do proprio plugin: **562 ocorrencias,
+# 157 chaves distintas, em 90 artefatos** — porque cada tema de `core/` declara
+# campos proprios no schema dele (`compliance_doc_kind`, `tribunal_run_id`,
+# `enrichment_status`, ...). Um detector que dispara em quase todo o corpus e
+# ruido, e ruido ensina a ser ignorado — que e literalmente o defeito que a
+# mesma auditoria mediu no indice de migracoes.
+#
+# Derivado dos blocos YAML dos proprios schemas, o mesmo corpus fecha em
+# **ZERO ocorrencias** — e uma chave genuinamente inventada continua aparecendo,
+# porque nenhum schema a declara. *A lista a mao e o defeito; a derivacao e a
+# cura, e ela e a mesma que o `DERIVED_COUNTER_INVARIANT` prescreve.*
+_TOP_KEY_VOCAB_CACHE = None
+
+
+def known_top_keys(plugin_root=None):
+    """Vocabulario de chave de topo, DERIVADO dos schemas (v1.143.0+)."""
+    global _TOP_KEY_VOCAB_CACHE
+    if _TOP_KEY_VOCAB_CACHE is not None:
+        return _TOP_KEY_VOCAB_CACHE
+    raiz = plugin_root or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    vocab = set()
+    for sub in ("schemas", "templates", "_core"):
+        base = os.path.join(raiz, sub)
+        for dirpath, _dirs, files in os.walk(base):
+            for fn in files:
+                if not fn.endswith(".md"):
+                    continue
+                try:
+                    with open(os.path.join(dirpath, fn), encoding="utf-8") as fh:
+                        c = fh.read()
+                except OSError:
+                    continue
+                blocos = re.findall(r"```ya?ml\n(.*?)```", c, re.S)
+                m = re.match(r"^---\s*\n(.*?)\n---", c, re.S)
+                if m:
+                    blocos.append(m.group(1))
+                for blk in blocos:
+                    for line in blk.splitlines():
+                        mm = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:", line)
+                        if mm:
+                            vocab.add(mm.group(1))
+    _TOP_KEY_VOCAB_CACHE = frozenset(vocab)
+    return _TOP_KEY_VOCAB_CACHE
+
+
+def frontmatter_unknown_top_keys(fm_text, plugin_root=None):
+    """Chaves de TOPO fora do vocabulario DERIVADO (v1.143.0+).
+
+    Severidade `info`, nao `medium` — **o frontmatter legitimamente carrega
+    prosa de projeto**, e um aviso mais alto puniria substrato valido. O sinal
+    existe para que o campo inventado seja VISTO, nao para proibir extensao.
+    """
+    if not fm_text:
+        return []
+    vocab = known_top_keys(plugin_root)
+    if len(vocab) < 100:
+        # EMPTY_EXTRACTION_INVARIANT: um vocabulario pequeno demais nao e
+        # vocabulario — e a derivacao quebrada, e emitir sobre ele acusaria
+        # todo o corpus. O silencio aqui e a saida CORRETA.
+        return []
+    achadas = []
+    for line in fm_text.splitlines():
+        if re.match(r"^\s*#", line) or not line.strip():
+            continue
+        m = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:", line)
+        if m and m.group(1) not in vocab and m.group(1) not in achadas:
+            achadas.append(m.group(1))
+    return achadas
+
+
 def zero_extraction_keys(fm_text, fm):
     """Chaves conhecidas com CORPO mas com ZERO entradas extraidas (v1.74.0+).
 
@@ -2893,6 +2984,10 @@ WARNING_SEVERITY = {
     # O aviso existe para que o autor saiba que o valor nao chegou, nao para
     # afirmar que ele errou.
     "folded_scalar_unsupported": "info",
+    # v1.143.0 — `info`, e nao `medium`: o frontmatter legitimamente carrega
+    # prosa de projeto, e um aviso mais alto puniria substrato valido. O sinal
+    # existe para que o campo inventado seja VISTO, nao para proibir extensao.
+    "frontmatter_key_unrecognized": "info",
 }
 _SEV_ORDER = {"high": 0, "medium": 1, "low": 2, "info": 3}
 
@@ -6522,6 +6617,14 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
                            "parsers permissivos aplicam last-wins em silencio e "
                            "parsers estritos erram. Blocos duplicados podem "
                            "divergir entre si."})
+        for _uk in frontmatter_unknown_top_keys(fm_text):
+            warnings.append({
+                "path": rel,
+                "warning": ("frontmatter_key_unrecognized: `%s` nao esta no "
+                            "vocabulario de chaves de topo — ela e lida por "
+                            "NADA e sinalizada por NADA. Chave de topo e onde "
+                            "vivem os campos load-bearing, entao a inventada "
+                            "herda credibilidade visual dos vizinhos." % _uk)})
         for _fk in folded_scalar_keys(fm_by_path[rel]):
             warnings.append({
                 "path": rel,
