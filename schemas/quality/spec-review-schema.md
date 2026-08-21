@@ -184,11 +184,20 @@ negative_checks:
 
 findings:
   - id: string                               # finding-{seq}
-    category: coverage_gaps | internal_incoherences | canonical_divergences | modeling_drift | branch_intent_drift | ubiquitous_language_drift | partial_substrate_read | application_scope_drift | partition_violation | substrate_staleness | dod_completeness_gap | design_canonical_divergence | transversal_binding_gap | unowned_compliance_obligation | content_profile_gap | empirical_binding_gap | cohesive_set_drift | cross_application_anchor_mismatch | additive_remediation_suspect | finding_unabsorbed | acceptance_criterion_is_transcribed_number
+    category: coverage_gaps | internal_incoherences | canonical_divergences | modeling_drift | branch_intent_drift | ubiquitous_language_drift | partial_substrate_read | application_scope_drift | partition_violation | substrate_staleness | dod_completeness_gap | design_canonical_divergence | transversal_binding_gap | unowned_compliance_obligation | content_profile_gap | empirical_binding_gap | cohesive_set_drift | cross_application_anchor_mismatch | additive_remediation_suspect | finding_unabsorbed | acceptance_criterion_is_transcribed_number | transversal_decision_uncited | frontend_required_undeclared | surface_lens_unanchored
   # v1.141.0 — `transversal_decision_uncited` (`medium`): decisao declarada
   #   transversal por lente, com superficie casando a fatia, nao citada e nao
   #   dispensada. NAO bloqueia: ID ausente != decisao perdida (medido — 6 de 12
   #   amostrados tinham a substancia e so o id faltando).
+  #   **(v1.144.0) Corrigido aqui:** ate a v1.143.0 este identificador existia
+  #   SO neste comentario e nao no enum acima — o `spec-reviewer` §5.12.2 o
+  #   emitia e o schema nao o admitia (`finding_emitted_not_defined`). O
+  #   comentario descrevia o valor com precisao e por isso passava por leitura
+  #   humana; nenhum verificador le comentario.
+  #
+  # v1.144.0 — `frontend_required_undeclared` (`medium`) e
+  #   `surface_lens_unanchored` (`high`): a fatia que constroi tela. Ver §5.11.1
+  #   e §5.11.2 do `spec-reviewer` e as regras 11/15/22 do `slice-spec-schema`.
     severity: critical | high | medium | low | info
     blocking: boolean                        # default true se severity=critical
     # v1.114.0+ — o DESFECHO do achado, que nao tinha campo.
@@ -278,6 +287,9 @@ categories_explained:
   finding_unabsorbed: "(v1.81.0+, passo 5.15) Achado devolvido A SPEC sob revisao via edge `finding_returned_to` continua com `finding_state: aberto`. Severidade medium na primeira revisao em que aparece, high a partir da segunda (reincidencia: o achado voltou, foi ignorado, e voltou de novo). Mesma regua do wave-reviewer 5.16 — este cobra o OUTRO lado do mesmo canal: la o alvo e um artefato de modelagem, aqui e a spec. `recusado` sem racional registrado conta como `aberto` (o motor normaliza). Snapshot sem a chave no indice: no-op DECLARADO no relatorio, nunca silencioso."
   unowned_compliance_obligation: "(v1.70.0+) Uma obrigacao de core/compliance/_obligation-register.md que a spec liftou — ou que cobre o territorio da fatia — nao carrega Dono downstream nomeado (campo vazio, ausente, ou preenchido com placeholder do tipo 'a definir'/'TBD'). Obrigacao sem dono e lacuna, nao registro: e o campo que impede a conformidade de sumir entre briefing e implementacao, e sem ele a spec nao tem a quem liftar. Severidade high; critical quando a obrigacao e P0. Dono da correcao e a fase de briefing (/compliance + /canonize), nunca a spec (P3/P8) — nomear o dono no _obligation-register.md e recanonizar. Ja emitido pelo /canonize como guard de canonizacao e declarado em compliance-artifact-schema.md; a partir de v1.70.0 o spec-reviewer tambem o emite (contrato de skills/compliance-domains/SKILL.md §9.3). Opt-in — nunca cobra core/compliance/ nao-canonizado nem obrigacao cujo dominio a fatia nao toca. NAO e aconselhamento juridico."
   broken_anchors_detected_in_freshness_gate: "Ancoras `broken` em anchor_refs[] da spec detectadas pelo `/brain-map check` ao iniciar review. v1.1.1+: nao bloqueia o review (era bloqueio em v1.1.0); cada ancora vira finding `critical` no relatorio. Razao: review e o lugar onde broken anchors sao descobertas — bloquear cria chicken-and-egg em projetos com multiplas branches paralelas. Princípio P1: humano decide via override ou correcao."
+  transversal_decision_uncited: "(v1.141.0+) Uma decisao que uma lente da track declarou transversal em `transversal_decisions[]`, cuja `applies_to.surface` casa a superficie da fatia, nao e citada por spec nenhuma e nao tem razao de nao-aplicabilidade registrada. Severidade `medium`, NAO bloqueante: ID ausente nao e o mesmo que decisao perdida — medido, 6 de 12 amostrados tinham a substancia presente e so o identificador faltando, e misturar as duas populacoes num bloqueio unico cura a errada. Denominador e o conjunto DECLARADO transversal pela lente, nunca o catalogo de eixos inteiro."
+  frontend_required_undeclared: "(v1.144.0+) A spec omite o campo `frontend_required` (nem true nem false). Severidade `medium`. Enquanto o campo nao existe, a fatia que constroi tela e a fatia que nao constroi sao indistinguiveis para todo scan a jusante: nao ha afirmacao para contradizer. E a flag que converte 'nao detectei' em 'declarei que nao' (ABSENCE_CLAIM_PROTOCOL), na mesma exigencia de `false` explicito que a v1.57.0 ja faz ao devops_required. Date-gate: cobrada em spec produzida a partir da v1.144.0."
+  surface_lens_unanchored: "(v1.144.0+) A spec declara `frontend_required: true` e nao ancora nenhuma das cinco lentes de superficie (lens-05-experience, lens-06-ui-macro, lens-07-components, lens-29-content, lens-31-surfaces) em anchor_refs[]. Severidade `high`. Scan ESTRUTURAL: nao depende de substrato core/ canonizado (como o design_canonical_divergence) nem de declaracao previa de lente (como o transversal_decision_uncited) — o antecedente e um booleano que toda spec declara, e por isso ele dispara num projeto onde ninguem canonizou nem declarou nada. Medido num corpus de 26 fatias: 16 de 19 fatias que construiram tela nao ancoraram lente de superficie nenhuma, 80% dos arquivos de tela de producao vieram delas, e a lente de experiencia foi ancorada por uma unica fatia — a unica que nao constroi tela. O mecanismo e de canal e nao de disciplina: os eixos que atravessam ou sao necessarios para compilar ou tem linha de lift no sdd-slice §4.3, e a superficie de tela nao tinha nenhum dos dois. Cura: ler e ancorar a lente de superficie competente, nao preencher um bloco. Date-gate: cobrada em spec produzida a partir da v1.144.0; spec anterior e divida registrada, nunca bloqueada."
 ```
 
 ---
@@ -385,6 +397,40 @@ A spec cobre superficie de UI (ancora lens-05/06/07/31) mas ignora ou contradiz 
 - Wireframe canonizado (`core/wireframes/`) define secoes que a spec silenciosamente omite.
 
 O spec-reviewer resolve a camada de design via grafo (`node_index` + `pointed_from_briefing`), nunca varrendo `core/` a mao. Severidade: `high` (a direcao de arte canonizada e contrato de fidelidade, nao inspiracao).
+
+### `frontend_required_undeclared` (v1.144.0+)
+A spec omite o campo `frontend_required` — nem `true`, nem `false`. Severidade `medium`, nao bloqueante.
+
+Enquanto o campo nao existe, a fatia que constroi tela e a fatia que nao constroi sao **indistinguiveis para todo scan a jusante**: nao ha afirmacao para contradizer. As tres flags irmas (`tests_required`, `evaluation_required`, `devops_required`) ja exigem valor explicito; esta e a quarta, e e a unica cujo `false` carrega informacao sobre a **superficie do produto** e nao sobre a estrategia de teste.
+
+**Date-gate:** cobrada em spec produzida a partir da v1.144.0.
+
+### `surface_lens_unanchored` (v1.144.0+)
+A spec declara `frontend_required: true` e **nao ancora nenhuma** lente de superficie em `anchor_refs[]`: nem `lens-05-experience`, nem `lens-06-ui-macro`, nem `lens-07-components`, nem `lens-29-content`, nem `lens-31-surfaces`. Severidade `high`.
+
+**O que distingue este scan dos dois vizinhos:**
+
+| Scan | Antecedente | Fica calado quando |
+|---|---|---|
+| `design_canonical_divergence` (§5.11) | superficie de UI **+** `core/art-direction`/`core/wireframes` canonizado | ninguem canonizou substrato de design |
+| `transversal_decision_uncited` (§5.12.2) | alguma lente declarou `transversal_decisions[]` | ninguem declarou nada — o default e vazio |
+| **`surface_lens_unanchored` (§5.11.2)** | **`frontend_required: true`** — um booleano que toda spec declara | a fatia nao constroi tela |
+
+Os dois primeiros tem dependencia de bootstrap: num projeto novo, onde nada foi canonizado e nenhuma lente declarou obrigacao transversal, **os dois ficam calados e a fatia de tela passa**. Este nao tem: o antecedente e estrutural.
+
+**A medicao que o originou.** Corpus de 26 fatias entregues:
+
+| medida | resultado |
+|---|---|
+| fatias que construiram tela sem ancorar lente de superficie | **16 de 19** |
+| arquivos de tela de producao vindos dessas fatias | **119 de 147 (80%)** |
+| fatias que ancoraram `lens-05-experience` | **1 de 26** — e e a unica que **nao** constroi tela |
+
+**O mecanismo e de canal, nao de disciplina.** Os eixos que atravessam a pipeline tem um dos dois: ou nao se compila sem eles (dominio, comportamento, eventos — 1606 ancoras, 28 das 32 lentes consumidas), ou o `sdd-slice` §4.3 os **lifta automaticamente** de `core/` (seguranca, compliance, planes, dados, harness, entrega). A superficie de tela nao tinha nenhum dos dois. A prova em duas fatias do mesmo autor no mesmo dia: a fatia de auth **liftou** `core/security`, e **nao** liftou os estados obrigatorios de UI. A diferenca nao foi cuidado — foi ter ou nao ter estrada.
+
+**Cura:** ler a lente de superficie competente e ancora-la. E por isso que o finding e proprio e nao um bullet do `transversal_binding_gap`: aquele se conserta **preenchendo um bloco de binding**, este se conserta **abrindo a lente**. Causa distinta, conserto distinto, nome distinto (`ONTOLOGY_PROTOCOL`).
+
+**Date-gate (doutrina v1.121.0):** cobrada em spec produzida a partir da v1.144.0; spec anterior e **divida registrada, nunca bloqueada**.
 
 ### `transversal_binding_gap` (v1.52.0+)
 A spec toca uma superficie transversal com o substrato correspondente canonizado, mas nao lifta a verdade empirica ja decidida para o tempo de spec — deixando-a para o `impl-reviewer` cobrar depois do codigo. Estende o `design_canonical_divergence` as superficies transversais nao-design:

@@ -108,12 +108,39 @@ Nem toda decisão de tipo vale para toda instância do tipo. A fatia a que ela n
 3. **Na fatia** — `transversal_bindings.lens_decisions`, **mapa nomeado**. *Não lista:* o motor materializa arestas a partir de um conjunto fixo de chaves nomeadas, e a única sub-estrutura em forma de lista do bloco produzia **zero arestas em silêncio** apesar de a documentação prometê-las.
 4. **Na task** — a obrigação já chegou como AC / invariante / DoD, que a task cobre por `spec_anchors[]`.
 
+## O irmão estrutural: o caso em que ninguém declarou nada (v1.144.0+)
+
+Este protocolo tem uma **dependência de bootstrap**, e ela é o limite honesto dele: o finding do §5.12.2 só existe sobre decisão que **alguma lente declarou** transversal. Num projeto onde ninguém declarou nada — que é o estado de todo projeto até alguém adotar o bloco —, ele fica calado. E o caso zero não é raro: é o caso comum.
+
+**Medido, num corpus de 26 fatias entregues:**
+
+| medida | resultado |
+|---|---|
+| fatias que construíram tela sem ancorar lente de superfície | **16 de 19** |
+| arquivos de tela de produção vindos dessas fatias | **119 de 147 (80%)** |
+| fatias que ancoraram a lente de experiência | **1 de 26** — a única que **não** constrói tela |
+
+A inversão completa: **a lente foi consultada por quem não desenhava, e quem desenhava não a consultou.** E o mecanismo não é falta de cuidado. Duas fatias do mesmo autor, no mesmo dia: a de auth **liftou** `core/security` — porque o §4.3 tem linha de segurança —, e a mesma fatia **não** liftou os estados obrigatórios de UI, porque a superfície de tela não tinha linha nenhuma. *A diferença foi ter ou não ter estrada.*
+
+**A cura é uma pergunta que não depende de ninguém ter declarado nada:** `frontend_required: true` e zero âncoras em lens-05/06/07/29/31 = `surface_lens_unanchored` (`high`). O antecedente é um booleano que **toda** spec declara — e por isso ele dispara num projeto onde nada foi canonizado e nenhuma lente declarou obrigação alguma.
+
+**Os dois são complementares, e é o par que fecha a classe:**
+
+| | dispara quando | fica calado quando |
+|---|---|---|
+| `transversal_decision_uncited` (§5.12.2) | uma lente **declarou** e a fatia não liftou | ninguém declarou — o default é vazio |
+| `surface_lens_unanchored` (§5.11.2) | a fatia constrói tela e **não abriu a lente** | a fatia não constrói tela |
+
+E as curas são diferentes, que é por que os nomes são diferentes (`ONTOLOGY_PROTOCOL`): o primeiro se conserta **preenchendo o bloco de binding**; o segundo, **lendo a lente**.
+
+> **A lição generalizável, que não é sobre UI.** Um canal declarativo só cobra o que foi declarado — e por isso **todo canal declarativo precisa de um irmão estrutural**, que pergunte a partir de um campo que já é obrigatório. Sem ele, a adoção do canal vira pré-requisito da detecção do defeito que o canal existe para detectar, e o projeto que mais precisa é exatamente o que menos dispara.
+
 ## Fronteira — o que este protocolo NÃO faz
 
 - **Não substitui o ADR.** Decisão que muda a **forma** ou a **matéria** continua indo para o gate. Este canal é para a decisão que a modelagem tomou e que atravessa fatias **sem** ser decisão de gate.
 - **Não torna toda decisão transversal.** A lente **declara** quais são; o default é local. *Declarar tudo como transversal é a mesma coisa que não declarar nada.*
 - **Não reabre modelagem no SDD.** O lift é **derivado, não decisório** — formaliza a exigência que a lente já decidiu. Em divergência, a lente prevalece.
-- **Não cobra o que não foi declarado.** O finding só existe sobre decisão que uma lente declarou transversal — não sobre o catálogo de eixos inteiro. *Um detector que dispara sobre 1.546 eixos ensina a ser ignorado, e é o defeito que este plugin já mediu em outra classe.*
+- **Não cobra o que não foi declarado.** O finding só existe sobre decisão que uma lente declarou transversal — não sobre o catálogo de eixos inteiro. *Um detector que dispara sobre 1.546 eixos ensina a ser ignorado, e é o defeito que este plugin já mediu em outra classe.* **(v1.144.0+)** O caso em que ninguém declarou nada é coberto pelo **irmão estrutural** acima, não por este canal — e a separação é deliberada: alargar este canal para o caso zero seria exatamente reintroduzir o detector de 1.546 eixos.
 
 ## Referências
 
@@ -122,3 +149,6 @@ Nem toda decisão de tipo vale para toda instância do tipo. A fatia a que ela n
 - `agents/modeling/decision-axes-gate.md` Princípio 7 — o eixo transversal que vai para o gate; este protocolo cobre o que **não** foi para lá.
 - `agents/sdd/sdd-slice.md` §4.3 — o canal que ganha a sétima fonte.
 - `schemas/_graph/edge-schema.md` — `harness_ref` (v1.115.0), o precedente literal.
+- `schemas/sdd/slice-spec-schema.md` regras 11/15/22 — a flag `frontend_required`, a terceira rota do `frontend_profile` e a exigência de âncora de superfície (v1.144.0).
+- `agents/quality/spec-reviewer.md` §5.11.1 e §5.11.2 — os dois findings do irmão estrutural.
+- `schemas/_graph/graph-snapshot-schema.md#surface_coverage_index` — a medição de corpus, com denominador declarado e `universe_source: null` em vez de zero falso.

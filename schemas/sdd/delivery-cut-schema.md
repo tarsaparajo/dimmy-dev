@@ -203,9 +203,20 @@ task_flag_matrix:                 # as flags por unidade, UMA A UMA
     tests_required: boolean
     evaluation_required: boolean
     devops_required: boolean
+    frontend_required: boolean    # (v1.144.0+) a flag de SUPERFICIE — a unidade constroi TELA?
   # Medido: `evaluation_required` era verdadeiro para **1 de 13** unidades — e
   # estava sendo decidido por **um escalar global**. Um flag global que vale
   # para 1/13 nao e um default: e uma afirmacao errada sobre 12 unidades.
+  #
+  # (v1.144.0+) `frontend_required` entra AQUI, e nao so no `slice-spec`, por
+  # duas razoes. **Paridade entre schemas irmaos:** a divergencia entre este
+  # schema e o `slice-spec-schema` foi nomeada como classe propria na v1.143.0
+  # (`harness_refs` existia num e nao no outro), e repeti-la agora seria criar a
+  # divida na mesma release em que a doutrina dela foi escrita. **E porque a
+  # decisao de superficie e do RECORTE:** e no delivery cut que se sabe quais
+  # unidades tocam cliente de frontend (`applications_in_scope.frontend[]`
+  # acima), e uma flag decidida no recorte chega a spec como herdada, nao como
+  # lembranca.
 
 slice_id_convention: "F{n}"       # OBRIGATORIO — ver a secao abaixo
 ```

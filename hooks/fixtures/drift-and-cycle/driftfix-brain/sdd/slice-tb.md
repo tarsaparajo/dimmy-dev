@@ -20,6 +20,17 @@ transversal_bindings:
       - "toda superficie declara os estados obrigatorios"
     anchor_to:
       - modeling/wave-2/lens-01-domain.md#obrigacao-liftada-por-fatia
+frontend_required: true
+frontend_profile:
+  motion_class: micro
+  graphics_class: dom_css
+  responsive_tiers:
+    - tier: wide
+      adaptive_grammar: [colapsar]
+  navigation_transformation: "persistente -> hamburger no compact"
+  anchor_to:
+    - core/art-direction/pages/fixture-landing.md
+    - lens-06-ui-macro
 anchor_refs:
   harness_refs:
     - path: modeling/wave-2/lens-01-domain.md#partner-discovery-engine
@@ -53,3 +64,12 @@ camada SDD.
 
 O sub-bloco e MAPA NOMEADO por desenho — a unica sub-estrutura em forma de lista
 (`empirical[]`) nunca produziu aresta, apesar de a documentacao prometer.
+
+`frontend_profile` cobre a v1.144.0: o `anchor_to[]` dele nunca virou aresta.
+O bloco carrega os DOIS formatos que a convencao historica admite — um **path**
+(`core/art-direction/pages/fixture-landing.md`, que vira aresta) e um **slug nu**
+de lente (`lens-06-ui-macro`, que **nao** vira, por exclusao declarada: slug nu
+nao e enderecavel e emitiria `broken` por construcao; a lente tem canal proprio e
+tipado em `anchor_refs.{family}[]`). E `navigation_transformation` e PROSA no
+mesmo bloco: um leitor guloso a transformaria em alvo, e a contraprova protege
+contra isso, como ja se faz em `p0_measures_lifted` e `obligations_lifted`.

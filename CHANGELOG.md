@@ -4,6 +4,45 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.144.0] - 2026-08-20
+
+### Added — `surface_lens_unanchored`: a fatia que constrói tela ancora a lente que modela tela
+
+Varredura de **26 fatias entregues**: **16 de 19 fatias que construíram tela não ancoraram lente de superfície nenhuma**; **119 de 147 arquivos de tela de produção (80%)** vieram delas; a `lens-05-experience` foi ancorada por **1 fatia de 26** — e é a única que **não** constrói tela. A inversão completa: *a lente foi consultada por quem não desenhava, e quem desenhava não a consultou.*
+
+**O mecanismo é de canal, não de disciplina.** Os eixos que atravessam a pipeline têm um dos dois: ou não se compila sem eles (domínio, comportamento — 1606 âncoras, 28 das 32 lentes consumidas), ou o `sdd-slice` §4.3 os **lifta automaticamente** de `core/`. A superfície de tela não tinha nenhum dos dois. A prova em duas fatias do mesmo autor no mesmo dia: a de auth **liftou** `core/security`, e **não** liftou os estados obrigatórios de UI. *A diferença foi ter ou não ter estrada.*
+
+**E as duas rotas de detecção que existiam eram cegas ao caso.** A primeira era **circular** — `frontend_profile` só era derivado se a fatia *já* ancorasse lens-05/06/07/31, isto é, a detecção **era** a âncora. A segunda era **opt-in** — no-op sem `core/art-direction/` canonizado. O mesmo antecedente circular fechava os dois consumidores: o `design_canonical_divergence` (§5.11) e a **própria carga do substrato de design** (`spec-reviewer` linha 178) — *sem a âncora, a camada de design nem era lida, e o scan que existia para detectar a omissão nunca chegava a rodar.*
+
+**O molde da cura já estava escrito no plugin.** A regra 17 (`content_profile`, v1.54.0) detecta **por superfície tocada E/OU** por inventário aprovado, e o `sdd-slice` §4.4 declara as duas rotas explicitamente. Para conteúdo escrito o plugin já aceitava detectar por superfície sem substrato canonizado; para tela, não. Esta release estende a solução que o plugin já tinha, da palavra escrita para a tela.
+
+- **`frontend_required`** — a quarta flag, de **superfície** e não de validação (os três flags de estratégia continuam sendo três; a regra de bloqueio não muda). `false` **explícito** obrigatório, como a v1.57.0 já exige do `devops_required`. Entra no `slice-spec-schema` (regra 11) **e** no `task_flag_matrix` do `delivery-cut-schema` — paridade entre irmãos, a classe nomeada na v1.143.0, fechada na release seguinte em vez de repetida.
+- **Regra 15 passa a ler como a regra 17** — terceira rota, **estrutural**: `frontend_required: true` torna `frontend_profile` obrigatório sem depender de âncora prévia nem de canonização.
+- **`sdd-slice` §4.2 ganha a rota 2** — detecção por superfície, com gatilho em `applications_in_scope.frontend[]` (P18, já obrigatório e validado antes do write) e taxonomia fechada em `page_kind`.
+- **`surface_lens_unanchored`** (`high`, §5.11.2) e **`frontend_required_undeclared`** (`medium`, §5.11.1). O primeiro é o **irmão estrutural** do `transversal_decision_uncited`: aquele só dispara se **alguma lente declarou**; este dispara sobre um booleano que **toda** spec declara. *Um canal declarativo só cobra o que foi declarado — por isso todo canal declarativo precisa de um irmão estrutural.*
+
+### Fixed — `frontend_profile.anchor_to[]` nunca virou aresta (o R1 no campo vizinho)
+
+`frontend_profile` tinha **zero ocorrências em `hooks/`**: o campo existia no schema desde a v1.51.0, o `spec-reviewer` §5.11 cobrava fidelidade contra a art-direction canonizada, e o motor não lia o bloco. É literalmente o **R1** que `brain_rebuild.py` documenta como reincidente por três rodadas (medido 5→0 e 12→0 arestas) — curado em `transversal_bindings` na v1.115.0/v1.142.0 e **sobrevivente intacto no campo ao lado**.
+
+Sem essa aresta, *"que fatias reivindicaram esta página?"* não tinha rota — e é a pergunta de que a medição desta release precisa para ter denominador. **Exclusão declarada:** só alvo em forma de **path** vira aresta; o slug nu de lente (`lens-06-ui-macro`) não é endereçável e produziria `broken` por construção — a lente tem canal próprio e tipado em `anchor_refs.{family}[]`. *A exclusão está escrita, e não inferida do silêncio, porque este defeito nasceu de um descarte que ninguém declarou.*
+
+### Fixed — `transversal_decision_uncited` estava só no comentário
+
+Achado no próprio enum, ao editá-lo: o identificador criado na v1.141.0 vivia **só num comentário YAML** do `spec-review-schema`, fora do enum de `category` — o `spec-reviewer` §5.12.2 o emitia e o schema não o admitia (`finding_emitted_not_defined`). *O comentário descrevia o valor com precisão, e por isso passava por leitura humana; nenhum verificador lê comentário.*
+
+### Added — `surface_coverage_index`: quantas telas têm dono
+
+O plugin sabia perguntar *"esta fatia liftou o que devia?"* — por fatia — e não sabia perguntar *"o produto tem N telas e o recorte produziu M fatias; quantas telas nenhuma fatia reivindicou?"* — pelo corpus.
+
+Denominador **declarado, nunca inferido**, em duas rotas: `core/wireframes/` **canonizado** (inventário human-gated, dá denominador **e** numerador) e `lens-31#surfaces_catalog[]` (obrigatoriamente não-vazio, dá o denominador em rotas e deixa `claimed: null`). **Sem nenhuma das duas, `universe_source: null` — o índice diz "não medi", e nunca reporta zero.** Um zero de instrumento é indistinguível de um zero de saúde. Sai no `/status` e como dimensão `surface_coverage` (peso 2, `not_applicable` com razão quando não há denominador) no `/readiness`.
+
+### Contraprova
+
+Seis quebras plantadas, todas detectadas, com o estado correto **calado**: emissor desligado; emissor guloso aceitando slug nu; construtor deixando de ler o inventário canonizado; numerador deixando de contar (falso zero); fatia de tela passando a ancorar lente de superfície; `false` explícito sendo contado como campo omitido. Grupos **(bm)** e **(bn)** do `--self-test`.
+
+**Date-gate (doutrina v1.121.0):** os dois findings valem para spec produzida a partir da v1.144.0; spec anterior é dívida registrada, nunca bloqueada.
+
 ## [1.143.0] - 2026-08-20
 
 ### Added — `bump_target_content_skipped`: o detector que faltava, medido no próprio autor

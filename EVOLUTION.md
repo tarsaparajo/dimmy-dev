@@ -8,6 +8,14 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.144.0] - 2026-08-20
+- **Namespace:** `frontend_required` entra como quarta flag de topo do `slice-spec-schema` e como coluna do `task_flag_matrix` do `delivery-cut-schema` — o mesmo campo nos dois schemas irmaos, na release seguinte a que nomeou a divergencia entre irmaos como classe.
+- **Namespace:** `surface_coverage_index` entra na projecao `_graph/index.yaml` (indice derivado novo, declarado no `graph-snapshot-schema`), ao lado do `transversal_decision_index`.
+- **Namespace:** `frontend_required_undeclared` e `surface_lens_unanchored` entram no enum de `category` do `spec-review-schema`; `transversal_decision_uncited` (v1.141.0) entra tambem — ate aqui ele vivia SO num comentario YAML.
+- **Motor:** `edges_from_frontend_profile()` — `frontend_profile.anchor_to[]` passa a produzir `empirical_anchor` para destinos `core/*`. `SCHEMA_VERSION` inalterado (nenhuma tabela nova; a projecao ganha bloco derivado).
+- **Excecao declarada:** o gate estrutural de superficie **nao** entra na matriz-roster da Categoria AA — nao e posture designer, nao tem `core/` proprio, e uma linha sem contraparte produziria `transversal_wiring_gap` permanente em oito das dez colunas.
+- **Fronteira:** o slug nu de lente em `frontend_profile.anchor_to[]` e exclusao DECLARADA do motor, nao descarte silencioso — alvo nao-enderecavel produziria `broken` fabricado pelo proprio motor.
+
 ## [1.143.0] - 2026-08-20
 - **Hook novo:** `hooks/check_bump_targets.py` — o detector dos alvos de CONTEUDO do BUMP_PROTOCOL, com self-test e contraprova historica.
 - **Vocabulario derivado:** `known_top_keys()` colhe as chaves de topo dos blocos YAML de `schemas/`, `templates/` e `_core/` (673) — substitui uma lista a mao que media 562 falsos.

@@ -158,6 +158,21 @@ evaluation_required: true | false   # default: true se fatia toca componente est
 | Fatia que toca Lente 21 (Harness AI/Agentic) | `true` (parte deterministica) | `true` (parte estocastica) |
 | Fatia que apenas conecta planes deterministicos (Lentes 22/12/13 sem agente) | `true` | `false` |
 
+**(v1.144.0+) Criterio objetivo do flag `frontend_required` — a flag de SUPERFICIE.**
+
+Ela **nao** e uma quarta estrategia de validacao (os tres flags acima continuam sendo os tres, e a regra de bloqueio nao muda). Ela declara, de forma falseavel, **se a fatia constroi tela**. Setar `frontend_required: true` quando **qualquer** sinal abaixo se aplica:
+
+| Sinal estrutural | Onde ele ja e obrigatorio hoje |
+|---|---|
+| `applications_in_scope.frontend[]` **nao-vazio** | P18 — `delivery-cut-schema.md#applications_in_scope`, validado contra `metadata.yaml#applications` antes do write |
+| a fatia materializa rota, pagina, tela ou componente de interface de usuario | `page_kind` do `schemas/core/wireframe-artifact-schema.md` (taxonomia fechada: `landing`, `pricing`, `about`, `features`, `contact`, `app-screen`, `dashboard`, `auth`, `legal`, `other`) |
+| a fatia ancora lens-05/06/07/31 | rota (i) da regra 15 — a que ja existia |
+| ha `core/art-direction/` ou `core/wireframes/` canonizado cobrindo a superficie tocada | rota (ii) da regra 15 — a que ja existia |
+
+**Sem superficie de tela: gravar `frontend_required: false` explicito** — mesma exigencia que a v1.57.0 faz ao `devops_required`. Campo vazio nao e afirmacao; so o que e afirmado pode ser contraditado.
+
+**A consequencia de `true` e dupla:** (a) `frontend_profile` passa a ser obrigatorio pela rota estrutural (regra 15, rota iii); (b) a spec precisa de **ao menos uma** ancora de superficie em `anchor_refs[]` — `lens-05-experience`, `lens-06-ui-macro`, `lens-07-components`, `lens-29-content` ou `lens-31-surfaces`. Zero ancoras = `surface_lens_unanchored` (`high`, spec-reviewer §5.11.2). Herdar do `task_flag_matrix` do delivery cut quando ele ja declarou a unidade.
+
 **Quando `evaluation_required: true`**, slice-spec declara secao `evaluation_outline`:
 
 ```yaml
@@ -221,9 +236,16 @@ E ele **quebra por motivo certo**: uma fatia irma que acrescenta um teste o faz 
 
 **A contagem e do runner; a propriedade e do criterio.** Preencher `property_asserted` sempre. Quando o numero for genuinamente informativo, ele vai para `expected_delta` como **derivado** — contexto, nunca a afirmacao.
 
-### 4.2 Derivar frontend profile (v1.51.0+)
+### 4.2 Derivar frontend profile (v1.51.0+; rota estrutural v1.144.0+)
 
-Quando a fatia ancora **lens-05/06/07/31** OU quando ha `core/art-direction/` canonizado cobrindo a superficie tocada, derivar o bloco `frontend_profile` do `slice-spec-schema.md` (§12). O perfil e **derivado, nao decisorio** — nao reabre a direcao de arte nem as decisoes das Lentes 6/7; formaliza a exigencia tecnica que ja esta nelas, para que o `impl-orchestrator` roteie os protocolos certos e o `impl-reviewer` verifique fidelidade.
+Quando `frontend_required: true` (§4.1), derivar o bloco `frontend_profile` do `slice-spec-schema.md` (§12). O perfil e **derivado, nao decisorio** — nao reabre a direcao de arte nem as decisoes das Lentes 6/7; formaliza a exigencia tecnica que ja esta nelas, para que o `impl-orchestrator` roteie os protocolos certos e o `impl-reviewer` verifique fidelidade.
+
+**Duas rotas de deteccao (nesta ordem)** — a mesma forma que o §4.4 ja usa para conteudo escrito:
+
+1. **Lift do substrato canonizado (preferencial).** Quando ha `core/art-direction/` e/ou `core/wireframes/` canonizado (graph-first: `node_index` + `pointed_from_briefing: true`) cobrindo a(s) pagina(s) da fatia, derivar o perfil **do substrato** — motion/graphics da narrativa L3, tiers da camada L4, `structural_skeleton` do page doc. E a rota rica: ela traz o resultado inegociavel por secao.
+2. **Deteccao por superficie (fallback, v1.144.0+).** Sem substrato canonizado — ou quando ele nao cobre a superficie tocada —, derivar aqui a partir dos sinais estruturais da propria fatia: `applications_in_scope.frontend[]`, as rotas/telas que a fatia materializa, e a taxonomia fechada de `page_kind` (`schemas/core/wireframe-artifact-schema.md`). O perfil sai mais pobre — `motion_class: none|micro`, `graphics_class: dom_css`, `responsive_tiers: [wide]` como piso, `structural_skeleton: null` — e **e exatamente esse o ponto**: um perfil pobre e declarado e falseavel; um perfil ausente e invisivel.
+
+> **Por que a rota 2 precisou existir.** Ate v1.143.0 as duas condicoes de derivacao eram *ancorar lens-05/06/07/31* e *ter `core/art-direction/` canonizado*. A primeira e **circular** — a prova de que a fatia e de UI era a fatia ja ter dito que era. A segunda e **opt-in** e no-op sem `/canonize`. A fatia que construia tela sem ancorar lente e sem substrato canonizado nao satisfazia nenhuma das duas e atravessava em silencio. Medido num corpus de 26 fatias: **16 de 19 fatias que construiram tela nao ancoraram lente de superficie nenhuma**; **80% dos arquivos de tela de producao** vieram dessas fatias. O §4.4 (conteudo escrito, v1.54.0) ja tinha resolvido a mesma classe com a mesma forma — este passo apenas estende a solucao que o plugin ja tinha escrito, da palavra escrita para a tela.
 
 ```yaml
 frontend_profile:
@@ -250,7 +272,7 @@ frontend_profile:
 - `responsive_tiers[]` deriva da camada L4 da art-direction (wide/medium/compact) + do eixo `Breakpoint strategy` (Lente 6). `navigation_transformation` deriva do eixo homonimo (Lente 6).
 - Quando o perfil tem `motion_class` in `[narrative, immersive]` OU `graphics_class` != `dom_css`, a fatia carrega motion/graphics — o `impl-orchestrator` roteia `impl-frontend` -> os protocolos `animation-implementation-protocol`/`shader-implementation-protocol` (impl-executor §1.6).
 - **Excecao de estrategia de validacao (regra 11 do slice-spec):** uma fatia puramente de frontend cuja validacao E a fidelidade art-direction/responsiva satisfaz a estrategia de validacao com o `frontend_profile` + criterios de aceite mapeados aos findings de fidelidade — nao precisa forcar `tests_required: true` artificialmente.
-- **(v1.57.0+) Esqueleto estrutural do wireframe.** Quando ha `core/wireframes/{page}.md` canonizado cobrindo a(s) pagina(s) da fatia (graph-first: `node_index` com `canonical_topic: wireframes` + `pointed_from_briefing: true`), derivar `frontend_profile.structural_skeleton`: `wireframe_ref` = o page doc consumido, `sections[]` = o inventario de secoes do wireframe (cada `## secao`, que semeia o namespace de element key). Mapear cada secao para os `acceptance_criteria` da fatia OU declara-la em `non_goals` — nenhuma secao do wireframe pode sumir silenciosamente. Ate v1.56.0 o `frontend_profile` derivava so de lens-05/06/07/31 + `core/art-direction/`, nunca do wireframe — e o `spec-reviewer` §5.11 ja cobrava a omissao de secao de wireframe que a spec nunca teve chance de formalizar; este passo fecha a assimetria. Graph-first e opt-in: sem wireframe canonizado, no-op.
+- **(v1.57.0+) Esqueleto estrutural do wireframe.** Quando ha `core/wireframes/{page}.md` canonizado cobrindo a(s) pagina(s) da fatia (graph-first: `node_index` com `canonical_topic: wireframes` + `pointed_from_briefing: true`), derivar `frontend_profile.structural_skeleton`: `wireframe_ref` = o page doc consumido, `sections[]` = o inventario de secoes do wireframe (cada `## secao`, que semeia o namespace de element key). Mapear cada secao para os `acceptance_criteria` da fatia OU declara-la em `non_goals` — nenhuma secao do wireframe pode sumir silenciosamente. Ate v1.56.0 o `frontend_profile` derivava so de lens-05/06/07/31 + `core/art-direction/`, nunca do wireframe — e o `spec-reviewer` §5.11 ja cobrava a omissao de secao de wireframe que a spec nunca teve chance de formalizar; este passo fecha a assimetria. Graph-first e opt-in **na rota 1**: sem wireframe canonizado, `structural_skeleton: null` — o que **nao** dispensa o perfil, que a rota 2 deriva assim mesmo (v1.144.0+).
 
 ### 4.3 Consolidar contratos transversais canonizados (v1.52.0+)
 

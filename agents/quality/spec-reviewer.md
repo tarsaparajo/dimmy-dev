@@ -175,7 +175,7 @@ Aplicar regra acima. Reportar track ativa antes de prosseguir.
 - Specs relacionadas (deliveries do mesmo subsistema ou que compartilhem bounded context) para detectar non_goals cruzados.
 - **`sdd/substrate.md` (v1.51.0+).** O contrato-de-transferencia macro->SDD: mapa de subsistemas, matriz de contratos, ownership. Carregado para os scans `substrate_staleness` (5.9) — a spec e valida contra o substrate que a fatia consolida, e o substrate nao pode estar mais velho que as lentes que consolida (edges `derived_from` via grafo).
 - **Catalogo de DoD condicional (v1.51.0+).** As ativacoes condicionais do `slice-spec-schema.md` §12 (eval quando estocastico, ladder devops quando entrega, fidelidade frontend quando UI) — para o scan `dod_completeness_gap` (5.10).
-- **Camada de design canonizada (v1.51.0+, resolvida via grafo).** Quando a spec ancora lens-05/06/07/31, resolver via `node_index` + `pointed_from_briefing: true` os nodes de `core/art-direction/`, `core/wireframes/`, `core/brand/` que cobrem a superficie — para o scan `design_canonical_divergence` (5.11). **Nunca varrer `core/` a mao** (graph-first, P16).
+- **Camada de design canonizada (v1.51.0+; gatilho estrutural v1.144.0+, resolvida via grafo).** Quando a spec ancora lens-05/06/07/31 **OU declara `frontend_required: true`**, resolver via `node_index` + `pointed_from_briefing: true` os nodes de `core/art-direction/`, `core/wireframes/`, `core/brand/` que cobrem a superficie. **O gatilho da flag e o que fecha o circulo:** ate v1.143.0 a condicao de carga era a mesma ancora que o scan §5.11 depois cobrava — sem a ancora, a camada de design nem era **lida**, e o scan que existia para detectar a omissao nunca chegava a rodar — para o scan `design_canonical_divergence` (5.11). **Nunca varrer `core/` a mao** (graph-first, P16).
 - **Substratos transversais canonizados (v1.52.0+; devops v1.57.0+; compliance v1.70.0+, resolvidos via grafo).** Quando a spec toca superficie sensivel/de-fronteira/de-dados/agentica/de-entrega/**regulada**, resolver via `node_index` + `pointed_from_briefing: true` os nodes de `core/security/`, `core/system-planes/`, `core/data-vision/`, `core/harness/`, `core/devops/`, `core/compliance/` que cobrem a superficie — para os scans `transversal_binding_gap` (5.12) e `unowned_compliance_obligation` (5.12.1). Para `core/compliance/` (`canonical_topic: compliance`), carregar os `{domain}.md` dos dominios tocados + o `_obligation-register.md` (obrigacao com regime, prioridade P0/P1/P2, **dono downstream** e evidencia exigida) + o `_regime-map.md` quando a spec discutir incidencia de regime. **Nunca varrer `core/` a mao**; `core/architecture-vision/` NAO e carregado aqui (non_binding_upstream).
 - **Verdade empirica generica canonizada (v1.57.0+, resolvida via grafo).** Nodes `core:*` com `canonical_topic in {empirical_proof, freeform}` e `pointed_from_briefing: true` conectados ao escopo da spec por edge `references`/`consults_canonical` de lente ancorada (rota `lens_provenance`) OU por edge `empirical_anchor` de secao de briefing em escopo (rota `briefing_anchor`) — para o scan `empirical_binding_gap` (5.14). Exclui por design `architecture_vision`, `design_system`, tribunais, `product_vision`, `_strategic/`.
 
@@ -356,11 +356,31 @@ Verificar que o DoD (derivado — `schemas/sdd/task-schema.md#definition-of-done
 Severidade: `high` — DoD incompleto deixa a fatia "pronta" sem cobrir sua verdadeira estrategia de validacao.
 
 #### 5.11 design_canonical_divergence (v1.51.0+)
-Quando a spec cobre superficie de UI (ancora lens-05/06/07/31), comparar contra a camada de design canonizada resolvida via grafo (`node_index` + `pointed_from_briefing: true`) — o analogo, no nivel de spec, do `art_direction_canonical_not_consulted` do wave-reviewer:
+Quando a spec cobre superficie de UI — **ancora lens-05/06/07/31 OU `frontend_required: true`** (v1.144.0+) —, comparar contra a camada de design canonizada resolvida via grafo (`node_index` + `pointed_from_briefing: true`) — o analogo, no nivel de spec, do `art_direction_canonical_not_consulted` do wave-reviewer:
 - Pagina com `core/art-direction/pages/{page}.md` canonizada mas spec sem `frontend_profile` nem ancora a art-direction = achado.
 - Criterio de aceite que contraria o "resultado inegociavel" de uma secao da art-direction = achado.
 - Wireframe canonizado (`core/wireframes/`) com secoes que a spec silenciosamente omite = achado. **(v1.57.0+)** a checagem e mecanica: comparar o inventario de secoes do `core/wireframes/{page}.md` contra `frontend_profile.structural_skeleton.sections[]` — secao do wireframe ausente de `sections[]` E de `non_goals` = achado; spec que ancora superficie de UI com wireframe canonizado mas sem `structural_skeleton` preenchido = achado (o `sdd-slice` §4.2 deveria te-lo derivado).
 Severidade: `high` (a direcao de arte canonizada e contrato de fidelidade). **Nunca varrer `core/` a mao** — resolver sempre via grafo (P16).
+
+#### 5.11.1 frontend_required_undeclared (v1.144.0+)
+A spec **omite** o campo `frontend_required` (nem `true` nem `false`). Severidade `medium`.
+Nao e formalismo: enquanto o campo nao existe, a fatia que constroi tela e a fatia que nao constroi sao **indistinguiveis para todo scan a jusante** — nao ha o que contradizer. A flag e o que converte *"nao detectei"* em *"declarei que nao"* (`ABSENCE_CLAIM_PROTOCOL`), e e a unica das quatro flags cujo `false` carrega informacao real sobre a superficie do produto.
+**Date-gate:** cobrada em spec produzida a partir da v1.144.0.
+
+#### 5.11.2 surface_lens_unanchored (v1.144.0+)
+A spec declara `frontend_required: true` e **nao ancora nenhuma** das cinco lentes de superficie em `anchor_refs[]` — `lens-05-experience`, `lens-06-ui-macro`, `lens-07-components`, `lens-29-content`, `lens-31-surfaces`. Severidade `high`.
+
+**Este scan e estrutural: ele nao depende de substrato canonizado nem de declaracao previa de ninguem.** E a diferenca que importa em relacao aos vizinhos — o §5.11 exige `core/art-direction/` canonizado, e o §5.12.2 exige que **alguma lente ja tenha declarado** `transversal_decisions[]`. Num projeto onde nenhuma das duas coisas aconteceu, os dois ficam calados e a fatia de tela passa. Este nao fica: o antecedente dele e um booleano que **toda** spec declara.
+
+**A medicao que o originou.** Num corpus de 26 fatias: **16 de 19 fatias que construiram tela nao ancoraram lente de superficie nenhuma**; **119 de 147 arquivos de tela de producao (80%)** vieram dessas fatias; a lente de experiencia foi ancorada por **1 fatia de 26** — e justamente a unica que **nao** constroi tela. A inversao completa: a lente foi consultada por quem nao desenhava, e quem desenhava nao a consultou.
+
+**O mecanismo, que e de canal e nao de disciplina.** Duas fatias do mesmo autor, no mesmo dia: a que tocava auth **liftou** `core/security` — porque o §4.3 tem linha de seguranca —, e a mesma fatia **nao** liftou os estados obrigatorios de UI, porque a superficie de tela nao tinha linha nenhuma. A diferenca nao foi cuidado; foi ter ou nao ter estrada.
+
+**Cura esperada:** ler a lente de superficie competente e ancora-la — nao preencher um bloco. Por isso o finding e proprio e nao um bullet do §5.12: causa distinta, conserto distinto, nome distinto (`ONTOLOGY_PROTOCOL`).
+
+**Date-gate (doutrina v1.121.0):** cobrada em spec produzida a partir da v1.144.0. Spec anterior e registrada como **divida**, nunca bloqueada — endurecer um gate sem migrar o corpus troca uma falha **aberta** por uma **fechada**, e a fechada e pior de diagnosticar.
+
+**Contraprova obrigatoria do scan:** a fatia com `frontend_required: true` que ancora `lens-05-experience` sai **calada**; a fatia com `frontend_required: false` sai **calada**. Um scan que acusa o estado correto e desligado na primeira rodada.
 
 #### 5.12 transversal_binding_gap (v1.52.0+)
 Quando a spec toca uma superficie transversal com o substrato correspondente canonizado (resolvido via grafo), verificar que a spec **lifta** a verdade empirica ja decidida para o tempo de spec (bloco `transversal_bindings` + medidas em `acceptance_criteria`/invariantes/DoD) — estendendo o `design_canonical_divergence` as superficies transversais nao-design:

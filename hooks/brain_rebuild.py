@@ -2165,6 +2165,52 @@ def edges_from_transversal_bindings(rel_path, fm_text):
     return out
 
 
+def edges_from_frontend_profile(rel_path, fm_text):
+    """v1.144.0 — `frontend_profile.anchor_to[]` -> `empirical_anchor`.
+
+    **O R1 sobrevivendo num campo vizinho.** O comentario de
+    `TRANSVERSAL_BINDING_KEYS` acima documenta o achado que reincidiu por tres
+    rodadas: um campo que o schema declara, o revisor cobra e o motor nunca le,
+    medido 5->0 e 12->0 arestas. Ele foi curado em `transversal_bindings`
+    (v1.115.0/v1.142.0) e ficou **intacto** em `frontend_profile`: ate a
+    v1.143.0, `frontend_profile` tinha ZERO ocorrencias em `hooks/`, e as
+    ancoras de design declaradas ali nunca viraram aresta.
+
+    O efeito nao e cosmetico. Sem estas arestas, a pergunta *"que fatias
+    reivindicaram esta pagina?"* nao tem rota no grafo — e e exatamente a
+    pergunta de que o `surface_coverage` (v1.144.0) precisa para ter
+    denominador. Um contador sem essa aresta reportaria **zero paginas
+    reivindicadas em qualquer projeto, para sempre**, e um zero de instrumento
+    e indistinguivel de um zero de saude (`PRODUCER_BEFORE_CONSUMER_INVARIANT`).
+
+    **EXCLUSAO DECLARADA — alvos que nao sao path.** O bloco aceita, por
+    convencao historica, slugs nus de lente (`lens-06-ui-macro`) ao lado de
+    paths (`core/art-direction/pages/{page}.md`). So os **paths** viram aresta
+    aqui; o slug nu nao e enderecavel e emitiria `broken` por construcao. A
+    lente ja tem canal proprio e tipado — `anchor_refs.{family}[]`, com `path`
+    obrigatorio (`ANCHOR_REF_FAMILIES`) —, e a regra 22 do `slice-spec-schema`
+    e o §5.11.2 do `spec-reviewer` cobram a ancora POR LA. Esta exclusao esta
+    escrita, e nao inferida do silencio, porque um descarte silencioso e a
+    forma como este mesmo defeito nasceu.
+    """
+    out = []
+    bloco = _block_lines(fm_text, "frontend_profile")
+    if not any(l.strip() and not l.strip().startswith("#") for l in bloco):
+        return out
+    _uteis = [l for l in bloco if l.strip()]
+    _base = min((len(l) - len(l.lstrip()) for l in _uteis), default=0)
+    texto = "\n".join(l[_base:] if len(l) >= _base else l for l in bloco)
+    for alvo in _list_of_scalars(texto, "anchor_to"):
+        alvo = (alvo or "").strip()
+        # so path: precisa de separador de diretorio. Ver EXCLUSAO DECLARADA.
+        if not alvo or "/" not in alvo:
+            continue
+        _, sec_to = split_target(alvo)
+        out.append(_mk_edge(rel_path, alvo, "empirical_anchor", None,
+                            sec_to, "frontend_profile", rel_path))
+    return out
+
+
 def edges_from_anchor_refs(rel_path, fm):
     """§4.2 anchor_refs.{family}[] -> EdgeType correspondente."""
     out = []
@@ -5418,9 +5464,129 @@ def build_transversal_decision_index(fm_by_path):
             "declared_by": declared}
 
 
+# v1.144.0 — as lentes de SUPERFICIE. Uma fatia que constroi tela precisa ter
+# aberto ao menos uma delas. Ver regra 22 do `slice-spec-schema` e §5.11.2 do
+# `spec-reviewer`.
+SURFACE_LENSES = ("lens-05", "lens-06", "lens-07", "lens-29", "lens-31")
+
+
+def build_surface_coverage_index(fm_by_path, core_fm_text=None):
+    """A cobertura de SUPERFICIE (v1.144.0) — quantas telas tem dono.
+
+    **A pergunta que ninguem fazia.** O plugin sabia perguntar *"esta fatia
+    liftou o que devia?"* (por fatia) e nao sabia perguntar *"o produto tem N
+    telas e o recorte produziu M fatias — quantas telas nenhuma fatia
+    reivindicou?"* (pelo corpus). Medido num corpus de 26 fatias: 16 de 19
+    fatias que construiram tela nao ancoraram lente de superficie nenhuma, e
+    **80% dos arquivos de tela de producao** vieram delas.
+
+    **O denominador e DECLARADO, nunca inferido.** Duas rotas, nesta ordem:
+
+    1. `core/wireframes/{page}.md` canonizado — inventario human-gated de
+       paginas (o `wireframe-extractor` faz gate na LISTA antes de detalhar).
+       Da denominador **e** numerador: a aresta de `frontend_profile.anchor_to`
+       (v1.144.0) diz quem reivindicou cada pagina.
+    2. `lens-31#surfaces_catalog[]` — obrigatoriamente nao-vazio (regra 4 do
+       `lens-31-schema`), presente sem nenhuma canonizacao. Da o denominador em
+       ROTAS; o numerador **nao e mensuravel por esta rota**, porque
+       `frontend_profile.anchor_to[]` enderecca documento e nao rota.
+
+    **Sem nenhuma das duas, o indice NAO reporta zero.** Um zero de instrumento
+    e indistinguivel de um zero de saude — `universe_source: null` diz "nao
+    medi", que e a unica afirmacao verdadeira disponivel
+    (`PRODUCER_BEFORE_CONSUMER_INVARIANT`, `sweep_zero_without_crosscheck`).
+
+    **Nao bloqueia.** E medicao de corpus; o gate por fatia e o
+    `surface_lens_unanchored` (`high`, `spec-reviewer` §5.11.2).
+    """
+    core_fm_text = core_fm_text or {}
+
+    # --- denominador, rota 1: o inventario de paginas canonizado ---
+    paginas = {}
+    for rel in sorted(core_fm_text):
+        if not rel.startswith("core/wireframes/") or not rel.endswith(".md"):
+            continue
+        base = os.path.basename(rel)
+        if base == "README.md" or base.startswith("_"):
+            continue
+        m = re.search(r"(?m)^page_id\s*:\s*(.+?)\s*$", core_fm_text[rel] or "")
+        pid = (m.group(1).strip().strip('"').strip("'") if m
+               else base[:-3])
+        paginas[rel] = pid
+
+    universe_source = "core_wireframes" if paginas else None
+    universe_size = len(paginas)
+
+    # --- denominador, rota 2 (fallback): o catalogo de superficies da Lente 31 ---
+    if universe_source is None:
+        rotas = set()
+        for rel, fm in sorted((fm_by_path or {}).items()):
+            if "lens-31" not in rel:
+                continue
+            raw = (fm or {}).get("_raw") or ""
+            for mm in re.finditer(r"(?m)^\s*route_pattern\s*:\s*(.+?)\s*$", raw):
+                rotas.add(mm.group(1).strip().strip('"').strip("'"))
+        if rotas:
+            universe_source = "lens_31_surfaces"
+            universe_size = len(rotas)
+
+    # --- numerador + o lado das fatias ---
+    reivindicados, req_true, undeclared, unanchored = set(), 0, 0, []
+    for rel, fm in sorted((fm_by_path or {}).items()):
+        raw = (fm or {}).get("_raw") or ""
+        if not raw or not rel.startswith("sdd/"):
+            continue
+        m = re.search(r"(?m)^\s*frontend_required\s*:\s*(\S+)", raw)
+        if m is None:
+            # so conta como omissao quem E uma spec de fatia.
+            if re.search(r"(?m)^\s*(tests_required|slice_id)\s*:", raw):
+                undeclared += 1
+            continue
+        if _strip_inline_comment(m.group(1)).strip().lower() != "true":
+            continue
+        req_true += 1
+        # A fatia abriu ALGUMA lente de superficie? Ler SO as linhas `path:`
+        # de `anchor_refs` — varrer o bloco inteiro deixaria uma mencao em
+        # prosa no campo `what:` satisfazer a exigencia, e uma ancora que
+        # existe so na descricao nao e ancora.
+        _paths = re.findall(r"(?m)^\s*-?\s*path\s*:\s*(.+?)\s*$",
+                            "\n".join(_block_lines(raw, "anchor_refs")))
+        if not any(l in _p for _p in _paths for l in SURFACE_LENSES):
+            unanchored.append(rel)
+        # o que ela reivindicou
+        for alvo in _list_of_scalars(
+                "\n".join(l.lstrip() for l in _block_lines(raw,
+                                                           "frontend_profile")),
+                "anchor_to"):
+            alvo = (alvo or "").strip()
+            if "/" not in alvo:
+                continue
+            stem = os.path.basename(alvo.split("#", 1)[0])
+            reivindicados.add(stem)
+
+    if universe_source == "core_wireframes":
+        sem_dono = sorted(pid for rel, pid in paginas.items()
+                          if os.path.basename(rel) not in reivindicados)
+        claimed = universe_size - len(sem_dono)
+    else:
+        # numerador NAO mensuravel por esta rota — declarar, nunca zerar.
+        sem_dono, claimed = [], None
+
+    return {
+        "universe_source": universe_source,
+        "universe_size": universe_size,
+        "claimed": claimed,
+        "unclaimed": sem_dono,
+        "slices_frontend_required": req_true,
+        "slices_frontend_undeclared": undeclared,
+        "slices_surface_unanchored": sorted(unanchored),
+    }
+
+
 def emit_index_yaml(con, header, dependency_cycles=None, core_index=None,
                     immutable_paths=None, thresholds=None,
-                    transversal_decision_index=None):
+                    transversal_decision_index=None,
+                    surface_coverage_index=None):
     """Projeta index.yaml enxuto das VIEWs/tabelas do .db.
     dependency_cycles (A8): lista de ciclos (cada = lista de paths); se None,
     computa via detect_dependency_cycles(con).
@@ -5895,6 +6061,32 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None,
         lines.append("  uncited:")
         for ax in _unc:
             lines.append(f"    - {yaml_scalar(ax)}")
+
+    # surface_coverage_index (v1.144.0) — quantas TELAS tem dono.
+    #
+    # O plugin sabia perguntar "esta fatia liftou o que devia?" e nao sabia
+    # perguntar "o produto tem N telas e quantas nenhuma fatia reivindicou?".
+    # `universe_source: null` significa NAO MEDI — nunca zero, porque um zero
+    # de instrumento e indistinguivel de um zero de saude. E `claimed: null`
+    # quando o denominador veio da Lente 31: ela da rotas, e
+    # `frontend_profile.anchor_to[]` endereca documento, nao rota.
+    _sci = surface_coverage_index or {}
+    lines.append("surface_coverage_index:")
+    lines.append(f"  universe_source: {yaml_scalar(_sci.get('universe_source'))}")
+    lines.append(f"  universe_size: {yaml_scalar(_sci.get('universe_size', 0))}")
+    lines.append(f"  claimed: {yaml_scalar(_sci.get('claimed'))}")
+    for _k in ("unclaimed", "slices_surface_unanchored"):
+        _v = _sci.get(_k) or []
+        if not _v:
+            lines.append(f"  {_k}: []")
+        else:
+            lines.append(f"  {_k}:")
+            for _it in _v:
+                lines.append(f"    - {yaml_scalar(_it)}")
+    lines.append("  slices_frontend_required: "
+                 f"{yaml_scalar(_sci.get('slices_frontend_required', 0))}")
+    lines.append("  slices_frontend_undeclared: "
+                 f"{yaml_scalar(_sci.get('slices_frontend_undeclared', 0))}")
 
     # dependency_cycles (A8) — ciclos determinsiticos no subgrafo depends_on
     if dependency_cycles is None:
@@ -7424,6 +7616,8 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
         # v1.115.0 — R1: o campo existia ha tres rodadas e o motor tinha ZERO
         # ocorrencias dele. Medido: 5 -> 0 e 12 -> 0 arestas.
         candidates += edges_from_transversal_bindings(rel, fm.get("_raw") or "")
+        # v1.144.0 — o `anchor_to[]` do perfil frontend, que nunca virou aresta.
+        candidates += edges_from_frontend_profile(rel, fm.get("_raw") or "")
         candidates += edges_from_spec_anchors(rel, fm)
         candidates += edges_from_manual(rel, fm, warnings)
         candidates += edges_from_architecture_adr_ref(rel, fm)
@@ -7807,10 +8001,12 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
     immutable_paths = {e["path"] for e in (core_index or [])
                        if e.get("immutable_run")}
     _tdi = build_transversal_decision_index(fm_by_path)
+    _sci = build_surface_coverage_index(fm_by_path, core_fm_text)
     index_yaml = emit_index_yaml(con, header, dependency_cycles, core_index,
                                  immutable_paths=immutable_paths,
                                  thresholds=drift_thresholds,
-                                 transversal_decision_index=_tdi)
+                                 transversal_decision_index=_tdi,
+                                 surface_coverage_index=_sci)
     agents_md = generate_agents_md(con, header, node_desc)
     # v1.120.0 — o gerador confere o proprio produto ANTES de entrega-lo.
     warnings += reparse_projection(edges_yaml, "edges.yaml")
@@ -13138,6 +13334,67 @@ def _self_test():
                 "pegando o sub-bloco inteiro em vez de `anchor_to[]`.\n")
             return 1
 
+        # (bm) v1.144.0 — `frontend_profile.anchor_to[]` produz ARESTA.
+        #
+        # O R1 sobrevivendo num campo VIZINHO ao que foi curado. Ate a
+        # v1.143.0, `frontend_profile` tinha ZERO ocorrencias em `hooks/`: o
+        # campo existia no schema desde a v1.51.0, o `spec-reviewer` §5.11
+        # cobrava fidelidade contra a art-direction canonizada, e o motor nao
+        # lia o bloco. A cura de `transversal_bindings` (v1.115.0/v1.142.0) nao
+        # foi estendida ao vizinho — exatamente como o filtro de comentario da
+        # linha ~1531 nao tinha sido estendido ao scan de headings.
+        #
+        # Sem esta aresta, "que fatias reivindicaram esta pagina?" nao tem rota,
+        # e o `surface_coverage` nasceria reportando zero em todo projeto —
+        # um zero de instrumento indistinguivel de um zero de saude.
+        _blk_fp = _edge_block(_eg, "sdd/slice-tb.md",
+                              "core/art-direction/pages/fixture-landing.md")
+        if _blk_fp is None:
+            sys.stderr.write(
+                "[self-test] FALHA (bm) — `frontend_profile.anchor_to` NAO "
+                "produziu aresta. Uma assercao que nao acha o alvo passaria "
+                "por vacuidade; este `None` falha de proposito (a licao da "
+                "v1.142.0).\n")
+            return 1
+        if _blk_fp.get("type") != "empirical_anchor":
+            sys.stderr.write(
+                "[self-test] FALHA (bm) — o `anchor_to` do perfil frontend "
+                "emitiu `%s` em vez de `empirical_anchor`. O alvo E um node "
+                "`core/`, e o tipo precisa dizer isso.\n"
+                % _blk_fp.get("type"))
+            return 1
+        # A procedencia vive em `evidence.discovery_kind` (indentacao 6), e o
+        # helper `_edge_block` le so a indentacao 4 — ler pelo helper devolveria
+        # `None` e a assercao passaria por vacuidade. Ler do bloco CRU.
+        _raw_fp = next((b for b in re.split(r"(?m)^  - id:", _eg)[1:]
+                        if "core/art-direction/pages/fixture-landing.md" in b),
+                       "")
+        if "discovery_kind: frontend_profile" not in _raw_fp:
+            sys.stderr.write(
+                "[self-test] FALHA (bm) — `evidence.discovery_kind` nao veio "
+                "`frontend_profile`. Sem a procedencia certa, a aresta do "
+                "perfil frontend fica indistinguivel da de "
+                "`transversal_bindings`, e a pergunta \"quem reivindicou esta "
+                "pagina?\" volta a nao ter resposta.\n")
+            return 1
+        # CONTRAPROVA 1 — o slug NU de lente e EXCLUSAO DECLARADA, nao descarte
+        # silencioso. Ele nao e enderecavel e emitiria `broken` por construcao;
+        # a lente tem canal proprio e tipado em `anchor_refs.{family}[]`.
+        if _edge_block(_eg, "sdd/slice-tb.md", "lens-06-ui-macro") is not None:
+            sys.stderr.write(
+                "[self-test] FALHA (bm) CONTRAPROVA — o slug nu "
+                "`lens-06-ui-macro` virou aresta. Alvo nao-enderecavel produz "
+                "`broken` por construcao, e um `broken` fabricado pelo proprio "
+                "motor treina o operador a ignorar a classe inteira.\n")
+            return 1
+        # CONTRAPROVA 2 — `navigation_transformation` e PROSA no mesmo bloco.
+        if any("hamburger" in l for l in _eg.splitlines()):
+            sys.stderr.write(
+                "[self-test] FALHA (bm) CONTRAPROVA — texto de "
+                "`navigation_transformation` virou alvo de aresta: o leitor "
+                "esta pegando o bloco inteiro em vez de `anchor_to[]`.\n")
+            return 1
+
         # (bl) v1.142.0 — comentario YAML NAO e secao.
         #
         # Medido em campo antes da cura: **43 avisos `high`, 40 deles
@@ -13213,6 +13470,75 @@ def _self_test():
                 "[self-test] FALHA (bk) CONTRAPROVA — a decisao efetivamente "
                 "citada pela fatia foi listada como nao-citada: o leitor do "
                 "lado `cited` nao esta casando os ids.\n")
+            return 1
+
+        # (bn) v1.144.0 — a COBERTURA DE SUPERFICIE sai da projecao.
+        #
+        # A pergunta que o plugin nao sabia fazer: "o produto tem N telas e o
+        # recorte produziu M fatias — quantas telas nenhuma fatia
+        # reivindicou?". Medido num corpus de 26 fatias: 16 de 19 fatias que
+        # construiram tela nao ancoraram lente de superficie nenhuma.
+        _m_sci = re.search(
+            r"^surface_coverage_index:\n"
+            r"  universe_source: (.+)\n"
+            r"  universe_size: (\d+)\n"
+            r"  claimed: (.+)\n", _ix, re.M)
+        if not _m_sci:
+            sys.stderr.write(
+                "[self-test] FALHA (bn) — `surface_coverage_index` ausente da "
+                "projecao.\n")
+            return 1
+        _src, _sz, _cl = (g.strip() for g in _m_sci.groups())
+        # A fixture canoniza DUAS paginas e UMA e reivindicada. Se este ramo
+        # nao rodar, a medicao subiria com o ramo de medir NUNCA exercitado —
+        # que e a propria classe que esta release existe para fechar.
+        if _src != "core_wireframes" or _sz != "2" or _cl != "1":
+            sys.stderr.write(
+                "[self-test] FALHA (bn) — esperado universe_source="
+                "core_wireframes / universe_size=2 / claimed=1; lido %s/%s/%s. "
+                "O denominador vem do inventario human-gated de "
+                "`core/wireframes/`, e o numerador da aresta que o "
+                "`frontend_profile.anchor_to[]` passou a produzir.\n"
+                % (_src, _sz, _cl))
+            return 1
+        if not re.search(r"(?m)^  unclaimed:\n    - checkout$", _ix):
+            sys.stderr.write(
+                "[self-test] FALHA (bn) — a pagina que NENHUMA fatia "
+                "reivindicou nao aparece NOMEADA em `unclaimed`. Uma contagem "
+                "sem os nomes nao e acionavel: o operador nao tem o que "
+                "procurar.\n")
+            return 1
+        # a fatia que constroi tela e nao abriu a lente aparece NOMEADA.
+        if "sdd/slice-tb.md" not in (re.search(
+                r"(?m)^  slices_surface_unanchored:\n((?:    - .*\n)*)",
+                _ix) or [None, ""])[1]:
+            sys.stderr.write(
+                "[self-test] FALHA (bn) — a fatia com `frontend_required: "
+                "true` e ZERO ancoras de superficie nao foi listada. E o "
+                "contador de corpus do `surface_lens_unanchored`.\n")
+            return 1
+        _un = re.search(r"(?m)^  slices_surface_unanchored:\n((?:    - .*\n)*)",
+                        _ix).group(1)
+        # CONTRAPROVA 1 — a fatia que ABRIU a lente de superficie sai CALADA.
+        if "slice-fe-ok" in _un:
+            sys.stderr.write(
+                "[self-test] FALHA (bn) CONTRAPROVA — a fatia que ancorou "
+                "`lens-06-ui-macro` foi acusada. Um detector que acusa o "
+                "estado correto e desligado na primeira rodada.\n")
+            return 1
+        # CONTRAPROVA 2 — a fatia que declarou `false` EXPLICITO sai calada, e
+        # nao conta como omissao.
+        if "slice-fe-none" in _un:
+            sys.stderr.write(
+                "[self-test] FALHA (bn) CONTRAPROVA — a fatia que declarou "
+                "`frontend_required: false` foi acusada de nao ancorar "
+                "superficie. Ela afirmou que nao tem superficie.\n")
+            return 1
+        if not re.search(r"(?m)^  slices_frontend_undeclared: 0$", _ix):
+            sys.stderr.write(
+                "[self-test] FALHA (bn) CONTRAPROVA — `false` explicito esta "
+                "sendo contado como campo OMITIDO. A distincao entre afirmar e "
+                "silenciar e a razao de a flag existir.\n")
             return 1
 
         # (bj) v1.140.0 — o catalogo de EdgeType vive em TRES lugares mantidos
@@ -13469,7 +13795,7 @@ def _self_test():
             "sub-bloco seguindo sem virar alvo; (bj) `EDGE_TYPES` e o CHECK "
             "do SQLite sao confrontados — o catalogo vive em tres lugares a "
             "mao, e a tabela do edge-schema estava TRES atras do motor; "
-            "(az) o frontmatter INTEGRO fora da posicao zero e acusado — e a "
+            "(bn) a COBERTURA DE SUPERFICIE sai da projecao — denominador do inventario human-gated de `core/wireframes/`, numerador da aresta nova, a pagina sem dono NOMEADA, e as duas contraprovas (a fatia que abriu a lente e a que declarou `false` explicito saem caladas); (bm) `frontend_profile.anchor_to[]` produz ARESTA — o R1 sobrevivendo no campo VIZINHO ao que foi curado: `frontend_profile` tinha ZERO ocorrencias em `hooks/`, com o campo no schema desde a v1.51.0 e o revisor cobrando fidelidade contra ele; o slug NU de lente segue como exclusao DECLARADA (nao vira `broken` fabricado) e a prosa do bloco segue sem virar alvo; (az) o frontmatter INTEGRO fora da posicao zero e acusado — e a "
             "regua horizontal, o arquivo correto e o bloco sem fechamento "
             "seguem calados, que e o que separa este detector de um que seria "
             "desligado na primeira rodada.\n")

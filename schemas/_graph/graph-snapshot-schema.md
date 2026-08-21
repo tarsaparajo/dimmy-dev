@@ -559,6 +559,41 @@ transversal_decision_index:
   waived: integer
   uncited: [string]        # axis_id — nomeados
 
+# v1.144.0 — surface_coverage_index: quantas TELAS tem dono.
+#
+# O plugin sabia perguntar "esta fatia liftou o que devia?" — por fatia — e nao
+# sabia perguntar "o produto tem N telas e o recorte produziu M fatias; quantas
+# telas nenhuma fatia reivindicou?" — pelo corpus. Medido num corpus de 26
+# fatias: 16 de 19 fatias que construiram tela nao ancoraram lente de
+# superficie nenhuma, e 80% dos arquivos de tela de producao vieram delas.
+#
+# O DENOMINADOR e declarado, nunca inferido, em duas rotas nesta ordem:
+#   1. `core/wireframes/` CANONIZADO — o inventario human-gated de paginas (o
+#      `wireframe-extractor` faz gate na LISTA antes do detalhamento). Da
+#      denominador E numerador: a aresta de `frontend_profile.anchor_to[]`
+#      (v1.144.0) diz quem reivindicou cada pagina. Inventario nao-canonizado
+#      NAO e denominador — nao passou pelo gate, logo nao afirma nada sobre o
+#      produto.
+#   2. `lens-31#surfaces_catalog[]` — obrigatoriamente nao-vazio (regra 4 do
+#      lens-31-schema), presente sem canonizacao nenhuma. Da o denominador em
+#      ROTAS; o numerador fica `null`, porque `frontend_profile.anchor_to[]`
+#      endereca DOCUMENTO e nao rota.
+#
+# Sem nenhuma das duas, `universe_source: null` — o indice diz "nao medi", e
+# NUNCA reporta zero. Um zero de instrumento e indistinguivel de um zero de
+# saude (PRODUCER_BEFORE_CONSUMER_INVARIANT; sweep_zero_without_crosscheck).
+#
+# NAO bloqueia: e medicao de corpus. O gate por fatia e o
+# `surface_lens_unanchored` (`high`, spec-reviewer §5.11.2).
+surface_coverage_index:
+  universe_source: core_wireframes | lens_31_surfaces | null
+  universe_size: integer            # paginas (rota 1) ou rotas (rota 2); 0 quando source e null
+  claimed: integer | null           # null = numerador nao mensuravel por esta rota
+  unclaimed: [string]               # page_id das paginas sem dono — NOMEADAS, nunca so contadas
+  slices_surface_unanchored: [string]  # specs com frontend_required: true e ZERO ancora de superficie
+  slices_frontend_required: integer
+  slices_frontend_undeclared: integer  # specs de fatia que OMITIRAM o campo (nem true nem false)
+
 # v1.65.0 — lens_portal_consultation_index: mapa DETERMINÍSTICO por lente das duas
 # consultas de portal. Projetado dos edges `consults_canonical` cujo
 # `consultation_kind` é `lens_portal_taxonomy` ou `lens_portal_axis_cross` (via

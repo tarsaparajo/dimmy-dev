@@ -317,6 +317,9 @@ Este registro **é** o denominador. Ele vive aqui, no `SKILL.md`, e não num `co
 | `substrate_prereqs_12` | 3 | `/brain-query` — node existence das 12 lentes + ADRs | sempre |
 | `open_finding_debt` | 2 | `reviews/**` + `findings_returned[]` | sempre |
 | `delivery_decomposition` | 2 | `sdd/_decomposition/_map.md` | a modelagem fechou (Onda 8 completa) |
+| `surface_coverage` | 2 | `_graph/index.yaml#surface_coverage_index` | `universe_source != null` (v1.144.0+) |
+
+> **`surface_coverage` (v1.144.0+) — a dimensao que pergunta pelo denominador de TELAS.** *"O inventario tem N paginas, M foram reivindicadas por alguma fatia, K nao tem dono."* Ela e **elegivel so quando ha denominador declarado** — `core/wireframes/` canonizado (rota 1) ou `lens-31#surfaces_catalog[]` (rota 2). Sem nenhum dos dois: **`not_applicable` com a razao `denominador de superficie nao declarado`** — nunca verde, e nunca `0 de 0`. E o irmao de ausencia que o `PRODUCER_BEFORE_CONSUMER_INVARIANT` exige de toda dimensao condicionada a existencia de artefato: sem ele, *a postura mais fraca possivel e a unica que atravessa em silencio, e o incentivo premia nao declarar*. Quando `universe_source` for `lens_31_surfaces`, `claimed` vem `null` — reportar o denominador e declarar o numerador nao-mensuravel por essa rota, em vez de assumir zero. Peso 2, consultiva: o gate por fatia e o `surface_lens_unanchored` (`high`, spec-reviewer §5.11.2).
 
 ### Escopo `launch`
 
