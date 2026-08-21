@@ -97,6 +97,12 @@ Posicionamento e Requisitos (Lentes 24, 2), modelo de dominio (Lente 1), cenario
 
 **Cross-reference com `core/system-planes/` canonizado (v1.52.0+).** Quando o grafo indica `core/system-planes/` canonizado (nodes `core:system-planes-*` com `pointed_from_briefing: true`), cruzar cada interface do mapa de subsistemas (`interfaces[]`) contra os planes empiricos: quando uma interface materializa uma fronteira que um plane descreve, preencher `plane_ref` com o id do plane (`core/system-planes/planes/{id}`). Isso liga o mapa de subsistemas (que a Lente 22×31 modela) ao contrato de fronteira + failure modes do plane empirico, para que o `sdd-slice` §4.3 saiba quais planes uma fatia atravessa. Listar tambem em `empirical_substrates_present[]` os substratos transversais canonizados detectados via grafo (security, system-planes, data-vision, harness, devops) — sinal informativo, nao-bloqueante, que orienta o sdd-slice sobre quais `transversal_bindings` sao aplicaveis. Sem `core/system-planes/` canonizado, este cross-reference e no-op.
 
+### 2.0-bis Minerar `technology_stack[]` dos ADRs do Stack Gate (v1.156.0+)
+
+O campo existe no `substrate-schema` desde a criacao e **ninguem o preenchia nem lia** — orfao dos dois lados, medido. E o §2.1 abaixo o cita como **fonte de autoridade nº 2** da proposta do `territory_map`: o gate de territorio da v1.153.0 se apoiava num campo estruturalmente vazio, caindo em silencio para a 4a fonte (o operador).
+
+Para cada subsistema do `subsystem_map`: ler os ADRs de `gates/stack/` das categorias que o subsistema materializa e gravar `technology_stack[]` = as escolhas CONGELADAS (runtime, framework, persistencia, mensageria — o que o gate decidiu para aquele subsistema), cada uma com o `adr_ref`. Sem Stack Gate fechado: `[]` com nota — vazio e afirmacao ("o gate nao congelou ainda"), ausente e omissao. **Nao decide nada**: espelha o gate; divergencia entre o campo e o ADR e defeito do espelho, e o ADR prevalece.
+
 ### 2.1 Propor o mapa de territorio (v1.153.0+)
 
 Canon: `_core/LENS_TERRITORY_PROTOCOL.md` + `schemas/sdd/substrate-schema.md` §6.

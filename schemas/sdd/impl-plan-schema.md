@@ -172,6 +172,19 @@ que a regra foi consultada e discordou.
 ### 3. Sequenciamento
 
 ```yaml
+# (v1.156.0 — o bloco que dois produtores escreviam SEM schema.) O `/plan`
+# passo 7 e o `sdd-planner` §3 declaram `slice_coverage` desde a v1.139.0, o
+# `task-schema` o cita como LEITOR das cinco familias de id — e este schema
+# nunca o declarou: campo com dois escritores, um leitor citado e nenhum
+# contrato. A forma abaixo e a que os produtores ja escrevem.
+slice_coverage:
+  universe_source: string          # de onde vem o universo de ids (a spec da fatia)
+  universe_size: integer           # ids declarados pela spec (ac/dod/invariantes/slos/cenarios)
+  covered_by_tasks: integer        # ids com aresta de task (#ac-*/#dod-*/...)
+  uncovered: [string]              # ids SEM task — NOMEADOS, nunca so contados
+  # `slice_coverage_incomplete` (medium, nao bloqueante — /plan): id sem task e
+  # sem razao registrada; pode ser coberto por outra fatia, o que nao pode e o silencio.
+
 sequencing:
   phases:
     - phase_name: string          # nome da fase (ex: "Contratos", "Testes", "Implementacao core")

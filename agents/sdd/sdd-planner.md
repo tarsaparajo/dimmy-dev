@@ -157,6 +157,18 @@ Para **cada** `internal_slices[]`:
 
 **Sem arquivo de fronteira no projeto:** `scope_verified_against: null` e `scope_conflict: null`. Isso e uma **afirmacao de ausencia** (`_core/ABSENCE_CLAIM_PROTOCOL.md`) — *"nao ha regra a consultar"* —, distinta do campo omitido, que diz *"ninguem olhou"*. As duas tem curas opostas e por isso nao podem colapsar no mesmo silencio.
 
+### 2.7 Os campos do plano com leitor e sem escritor (v1.156.0+)
+
+Cinco campos do `impl-plan-schema` tinham leitor declarado e **produtor nenhum** — o `/task` e o `/implement` liam vazio para sempre:
+
+- **`toolchain_capabilities[]`**: as capacidades de ferramenta que as tasks da fatia PRESSUPOEM (linter de arquitetura, runner de mutacao, gerador de client) — lido pelo `/task` §5.1 e pelo `/implement`; `capability_absent_silently` era indispravel sobre lista vazia. Derivar dos ADRs de stack + `core/devops/` liftado.
+- **`internal_slices[].type: delivery | spike`** + **`spike_adr_ref`**: fatia interna exploratoria e DECLARADA (`spike`), e o spike fecha em ADR-local (`spike_adr_ref`) — exploracao sem registro e conhecimento que evapora no fim da task.
+- **`overview.estimated_task_count`**: a contagem esperada ANTES de decompor — o contra-numero do passo 2.5 (contar depois de decompor e contar o proprio conjunto).
+- **`flow_policy_declaration`** (+`mock_strategy`/`coexistence_plan`/`cleanup_trigger` quando a politica os exige): a politica de fluxo da fatia quando ela toca contrato cross-subsistema — espelhada pela `flow_policy_coordination` da fronteira estocastica (v1.155.0), e e ESTE lado que decide.
+- **`sequencing.phases[].stable_order`**: a ordem que o `impl-orchestrator` §160 ja consome para serializar `writes_to[]` colidentes.
+
+Campo sem materia na fatia corrente: vazio/`null` explicito com meia-linha de razao.
+
 ### 3. Decompor em tasks
 Tasks com ancora na spec, criterio de aceitacao, contrato AI-agent quando aplicavel.
 

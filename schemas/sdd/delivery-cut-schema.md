@@ -103,6 +103,12 @@ delivery_cut:
 # fatia precisa. A razao e GEOMETRICA, nao descuido: a verificacao correta
 # e *"cabe no que ja foi materializado?"*, e a resposta negativa e
 # **informacao de planejamento, nao defeito**.
+# PRODUTOR (v1.156.0+): `delivery-distiller` modo G, item 8 — os campos da
+# Direcao Lateral nasceram na v1.116.0 com QUATRO leitores obrigatorios no
+# `/plan` e ZERO escritores: os dois findings `critical` da familia eram
+# estruturalmente indispraveis, porque a populacao que eles medem era vazia
+# para sempre. Excecao: `canonical_tensions[]` nasce no fluxo do `/spec-review`
+# (quando a divergencia canonica e detectada), nao no recorte — ver nota la.
 contract_impact:
   - contract_ref: string
     relation: consumes | produces | expands | breaks
@@ -170,7 +176,13 @@ external_resources:
 # das 5 etapas nao existem**. A contradicao foi resolvida em prosa, na fatia —
 # e **a fonte canonica continua dizendo a coisa incompleta**, entao a proxima
 # fatia a le de novo e o custo se repete.
-canonical_tensions:
+canonical_tensions:               # PRODUTOR (v1.156.0+): o fluxo do /spec-review —
+                                  #   a tensao nasce quando a revisao DETECTA a
+                                  #   divergencia canonica (categoria canonical_divergences),
+                                  #   e o registro aqui e a decisao de como a fatia
+                                  #   opera enquanto a fonte nao corrige; o
+                                  #   delivery-distiller nao a preenche (nao ha tensao
+                                  #   conhecida no tempo do recorte)
   - between: [string, string]     # as duas fontes canonicas em conflito
     tension: string               # o que exatamente diverge
     resolved_as: string           # como esta fatia decidiu operar

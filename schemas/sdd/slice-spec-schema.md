@@ -84,17 +84,24 @@ traceability_map:
     - spec_element: string        # elemento desta spec
       pipeline_ref: string        # path ancora para artefato do Brain
       type: domain | behavior | data | contract | adr | component | event | nfr | privacy | threat
-  pipeline_coverage:              # (v1.139.0+) o denominador vem de FORA da spec
+  # (v1.156.0 — A UNIFICACAO.) A v1.139.0 criou o MESMO bloco com DOIS nomes na
+  # MESMA release: aqui `pipeline_coverage` (uncovered_elements/uncovered_reasons);
+  # no `sdd-slice` passo 5 e no `/spec`, `slice_unit_coverage` (addressed/
+  # unaddressed) — duas prosas irmas divergindo no ato de nascer, a classe que o
+  # (bt) agora censura nas familias de ancora. O canonico e o nome PRODUZIDO:
+  # `slice_unit_coverage`, com a forma que os dois produtores ja escrevem.
+  # `pipeline_coverage` permanece documentado como sinonimo legado (leitores
+  # tratam igual; produtores a partir da v1.156.0 escrevem slice_unit_coverage).
+  slice_unit_coverage:            # (v1.139.0+ como slice_unit_coverage; canonizado aqui em v1.156.0)
     universe_source: string       # "sdd/_decomposition/_map.md#F{n}.units" | "declarado ausente"
     universe_size: integer | null # unidades que o mapa atribuiu a esta fatia; `null` = sem mapa
-    total_elements_referenced: integer  # o que ESTA spec referenciou — o NUMERADOR
-    uncovered_elements: string[]  # unit_id do universo que a spec NAO cobriu — nomeados
-    uncovered_reasons: []         # [{unit_id, reason}] — razao OBRIGATORIA por nao-cobertura
-    # `total_elements_referenced` sozinho CONTA O PROPRIO CONJUNTO: uma spec que
-    # referenciou 6 elementos declara 6 de 6. Ate a v1.138.0 era o unico numero
-    # aqui, e `uncovered_elements[]` nao tinha produtor obrigatorio nem fonte de
-    # onde derivar o que faltava — era "sinal acionavel" sem sinal.
-    # O universo agora vem do MAPA, que e independente da spec.
+    addressed: [string]           # unit_id endereçados por anchor_refs/non_goals — o NUMERADOR
+    unaddressed: []               # [{unit_id, reason}] — razao OBRIGATORIA (unidade `core` sem
+                                  #   razao -> `slice_unit_unaddressed`, high: ela foi decidida no
+                                  #   gate como desta fatia; ignora-la em silencio desfaz decisao humana)
+    # O universo vem do MAPA, que e independente da spec — um numerador sozinho
+    # conta o proprio conjunto (uma spec que referenciou 6 declara 6 de 6).
+    # Leitor (v1.156.0+): spec-reviewer §5.1 confere a declaracao contra o mapa.
 ```
 
 ### 2. Anchor Refs Tipados

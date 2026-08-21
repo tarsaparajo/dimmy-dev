@@ -434,6 +434,19 @@ Quando a task materializou `artifact_kind: ci_workflow` (ou o `deployment_gate` 
 
 **Contraprova:** workflow com agregador cujos `needs` sao todos jobs duros sai **calado**; workflow declarado informativo sai **calado**; e job soft **fora** do `needs:` do agregador, com `last_known_result` + data (§6), sai **calado** — o job soft e legitimo, o que ele nao pode e ser insumo de gate.
 
+### 3.27. A Direcao Lateral do recorte — os seis findings que nunca dispararam (v1.156.0+)
+
+Os campos laterais do `delivery-cut` (v1.116.0) tinham quatro leitores no `/plan`, seis findings neste enum — e **zero escritores**, entao a populacao era vazia e os dois `critical` eram estruturalmente indispraveis. Com o produtor no `delivery-distiller` (modo G item 8), este passo os emite de verdade. Abrir o recorte da entrega e confrontar com o que a task materializou:
+
+- **`frozen_contract_insufficient`** (`critical`) — a task precisou de mudanca num contrato com `frozen_by` apontando irma anterior, numa forma que nao comporta a demanda. *A resposta e informacao de planejamento*: o achado pede replanejamento do recorte, nao remendo local.
+- **`destructive_op_unauthorized`** (`critical`) — operacao destrutiva/exclusiva executada sem constar de `external_resources[]` do recorte.
+- **`contract_produced_never_consumed`** (`high`) — contrato com `first_consumer_delivery` vazio/vencido: a entrega consumidora ja passou e ninguem consumiu.
+- **`contract_not_on_hot_path`** (`high`) — `hot_path_probe[]` declarado e a prova nao roda/nao passa pelo contrato.
+- **`junction_unverified`** (`high`) — entrega multi-fatia fechando sem `junction_verification[]` executada.
+- **`upstream_correction_pending`** (`medium`) — `canonical_tensions[]` com `upstream_correction_needed: true` atravessando o fechamento sem correcao nem registro de rota.
+
+**Date-gate (v1.121.0):** cobrados sobre recorte produzido a partir da v1.156.0 (antes, os campos nao tinham escritor — acusar corte legado mediria a historia, nao o trabalho). **Doutrina de ausencia:** recorte SEM os campos (legado) sai como divida listada, nunca como finding.
+
 ### 3. Verificar em multiplos niveis
 
 **Contra Criterios de Aceitacao (v1.57.0+):**

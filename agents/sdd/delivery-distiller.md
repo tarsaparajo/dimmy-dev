@@ -73,6 +73,15 @@ E a consequencia estava em producao: o `/status` sugere go-live quando `deliveri
 5. **`slice_id_convention: "F{n}"`**, conferido contra a tabela de prefixos ocupados (`S` do `/security`, `D` do `/devops`, `V` do `/data-vision`, `C` do `/compliance`). Prefixo colidente -> `slice_id_prefix_collision`.
 6. **Toda unidade `disposition: core` cai em EXATAMENTE UMA fatia.** Unidade em duas -> `unit_in_multiple_slices`. *Produz trabalho duplicado ou — pior — trabalho que as duas fatias acham que a outra fez.*
 7. **Materializar `_map.md`** e reportar: *"N unidades, M fatias, K unidades dispensadas com razao."*
+8. **Preencher a DIRECAO LATERAL no recorte (v1.156.0+)** — os sete campos da v1.116.0 que nasceram com quatro leitores obrigatorios no `/plan` e **zero escritores** (os dois `critical` da familia eram indispraveis para sempre):
+   - **`contract_impact[]`** por entrega: que contratos ela consome/produz/expande/quebra; `frozen_by` quando o contrato ja congelou numa irma — *a pergunta e geometrica ("cabe no que ja foi materializado?") e a resposta negativa e informacao de planejamento*;
+   - **`first_consumer_delivery`** de cada contrato produzido — *4 fatias produziram, 0 consumiram: verificar o produtor nao verifica que alguem o usa*;
+   - **`hot_path_probe[]`** — como se prova que o caminho quente PASSA pelo contrato (*5 mecanismos verdes com o contrato fora do caminho de gravacao — perda irreversivel*);
+   - **`junction_verification[]`** quando a entrega tem mais de uma fatia — a junta nao e de ninguem por default;
+   - **`binds_siblings[]`** — as decisoes desta entrega que amarram as irmas;
+   - **`external_resources[]`** — recursos exclusivos e operacoes destrutivas autorizadas (*dois adapters no mesmo schema, um com DROP SCHEMA CASCADE*);
+   - **`slice_kind`** por entrega.
+   `canonical_tensions[]` fica de fora: nasce no fluxo do `/spec-review`, quando a divergencia e detectada. Campo sem materia no recorte corrente: declarar vazio (`[]`/`null`) — vazio e afirmacao, ausente e omissao.
 
 ---
 

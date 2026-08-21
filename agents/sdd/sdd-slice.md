@@ -121,6 +121,17 @@ Montar documento com ancoras tipadas referenciando: subsistema, bounded contexts
 ### 2. Compor Spec de Comportamento
 Amarrar a fatia ao subconjunto especifico de cenarios BDD (Lente 4), invariantes (Lente 1), transicoes de estado (Lente 11), SLOs (Lente 2).
 
+### 2.6 Os blocos declarativos com leitor e sem escritor (v1.156.0+)
+
+Quatro blocos do `slice-spec-schema` (v1.80.0/v1.105.0) tinham leitor nos revisores e **zero instrucoes de escrita** — `constitutive_property_untested` (`high`) rodava sobre populacao sempre vazia. Os produtores:
+
+- **`operational_limits[]`** (§15): os limites operacionais que a fatia DECLARA (payload maximo, cardinalidade, janela de retencao, timeout) — derivados dos NFRs ancorados; limite que a spec assume e nao declara e limite que a implementacao descobre em producao.
+- **`lens_divergences[]`** (§16): quando a spec deliberadamente diverge de uma lente ancorada, a divergencia entra AQUI com razao — *divergir e legitimo; divergir em silencio e drift* (o mesmo contrato do wireframe §4.2).
+- **`ci_posture`** (§17): o que a fatia espera do CI (gates que precisam existir para o DoD dela ser verificavel).
+- **`constitutive_property`** (v1.105.0): TODA fatia que produz artefato responde a pergunta obrigatoria — *que propriedade, se ausente, faz deste artefato o artefato errado?* — e ela vira criterio/invariante verificavel. Sem ela, `constitutive_property_untested`: *entregar a coisa errada com o painel inteiro verde*.
+
+**E a derivacao dos SLOs/limiares (§5/§5.5):** todo alvo numerico gravado declara `samples`/`measured_range` (alvo de amostra unica e folclore — *641 ns virou 1.280-1.481 ns em 6 amostras*), `derived_from[]` quando derivado, `headroom_factor` quando estimado, e `thresholds[].derivation` SEMPRE (*errar limiar de recusa produz dado descartado que nao volta*). SLO adiado declara `slos_deferred_with_destination` — adiar sem destino e esquecer com recibo.
+
 ### 3. Definir DoD — ESTRUTURADO, nao prosa (v1.93.0+)
 
 Derivar DoD das lentes ativadas pela fatia (criterios universais + condicionais por lente) e grava-lo no bloco `definition_of_done[]` do `slice-spec-schema.md` §6.5 — **um item por entrada**, com `id`, `source_lens`, `qa_verifiable`, `verifiable_at` e `owner`.
@@ -326,6 +337,8 @@ Para cada superficie tocada, checar o grafo (`node_index` com `pointed_from_brie
 - **(v1.57.0+) Criterio objetivo do flag `devops_required` (a linha de entrega da tabela).** Diferente dos demais substratos acima (que liftam para `transversal_bindings`), a superficie de **entrega** materializa via o bloco `devops_outline` (§11) ja existente + o flag `devops_required: true`. Setar `devops_required: true` quando: (i) a fatia produz/altera qualquer `artifact_kind` canonico de entrega (`iac_module`, `ci_workflow`, `cd_config`, `environment_config`, `container_build`, `runbook`, `dev_tooling`); (ii) a fatia ancora lens-23/lens-25 com material de entrega; ou (iii) o DoD ativa release nao-instantaneo (Lente 25). Preencher `devops_outline` derivando de `core/devops/` canonizado (graph-first, topic `devops_architecture`) + os eixos das Lentes 23/25, com os ADRs de `gates/stack/` de release/platform em `adr_refs[]`. Sem material de entrega: gravar `devops_required: false` explicito. Ate v1.56.0 o devops era o unico transversal sem passo de derivacao no §4 do sdd-slice — so entrava no impl-time via flag inferido; este passo traz a postura de entrega para o tempo de spec. Derivado nao-decisorio, opt-in — o `impl-devops` materializa depois.
 
 ### 4.3.1 Consolidar verdade empirica generica canonizada (v1.57.0+)
+
+**Roteiro pelo substrato (v1.156.0+).** Antes de varrer: ler `sdd/substrate.md#empirical_substrates_present[]` — o campo que o `sdd-substrate` escreve exatamente para este passo e que ate a v1.155.0 **ninguem lia** (escrito para sinalizar "ha verdade empirica canonizada nestes temas", consumidor nenhum). Ele e o indice de entrada; a resolucao continua graph-first (`node_index`), e um tema listado la que o grafo nao confirma e sinal de substrato defasado, nao de verdade nova.
 
 Alem dos substratos transversais NOMEADOS de §4.3, o projeto pode ter canonizado **prova empirica generica** via `/empirical` + `/canonize` — pastas `core/{tema}/` com `canonical_topic: empirical_proof | freeform` (seletores validados, payloads de API reais, limites, fluxos provados em campo). Ate v1.56.0 essa verdade morria no briefing: zero agentes de SDD a liftavam, apesar de a doutrina do `core/` dizer que ele prevalece em divergencia. Este passo a traz para o tempo de spec — **graph-first, opt-in, no-op sem canonizacao**.
 

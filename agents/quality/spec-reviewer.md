@@ -188,6 +188,8 @@ Aplicar regra acima. Reportar track ativa antes de prosseguir.
 
 #### 5.1 coverage_gaps (denominador declarado desde v1.138.0)
 
+**Leitor do `slice_unit_coverage` (v1.156.0+).** Quando a spec declara o bloco (canonizado no schema §1 nesta versao — antes vivia com dois nomes irmaos da mesma release), conferir a declaracao contra o mapa: `universe_size` == unidades da fatia no `_map.md`; `addressed[]` ∪ `unaddressed[]` == universo; unidade `core` em `unaddressed[]` sem razao -> `slice_unit_unaddressed` (`high` — decidida no gate como desta fatia; ignora-la em silencio desfaz decisao humana). Divergencia declarado×mapa e achado desta categoria.
+
 **O universo desta varredura vem de fora dela.** Ate a v1.137.0 esta secao dizia *"para cada elemento **relevante** do briefing/modelagem que esta dentro do escopo declarado da spec"* — e **"relevante" era decidido pelo mesmo julgamento que produz a cobertura**.
 
 > Cento e cinquenta e seis linhas acima, este mesmo agente declara: *"Toda varredura desta capacidade declara `universe_source` e `universe_size` ANTES de varrer, e o total esperado vem de **fonte independente** da propria varredura. Contar os itens de um diretorio e declarar cobertura sobre eles e contar o proprio conjunto."*
@@ -349,7 +351,7 @@ Comparar a spec contra `sdd/substrate.md` (o contrato-de-transferencia macro->SD
 > - item **sem `verifiable_at`** — implicitamente cobrado na implementacao, inclusive quando so e decidivel no merge ou no release;
 > - item `qa_verifiable: true` **sem ancora `#dod-{id}` resolvivel** — o `qa-report` conta `dod_items_covered` sobre ele, e a aresta nao existe no grafo.
 
-Verificar que o DoD (derivado — `schemas/sdd/task-schema.md#definition-of-done-derivado`; a slice-spec **nao tem** secao de DoD, e a §12 dela e Frontend Profile) cobre as ativacoes condicionais aplicaveis a fatia, cruzando contra as lentes ativadas e as flags declaradas:
+Verificar que o DoD — **o estruturado da slice-spec (§6.5, v1.93.0+) e o derivado da task** (`schemas/sdd/task-schema.md#definition-of-done-derivado`) — cobre as ativacoes condicionais aplicaveis a fatia, cruzando contra as lentes ativadas e as flags declaradas. *(v1.156.0 — a frase anterior deste paragrafo afirmava que "a slice-spec nao tem secao de DoD", tres linhas depois da nota v1.93.0 que diz o contrario: o §5.10 media a populacao errada por contradicao interna do proprio arquivo.)*
 - Fatia com `evaluation_required: true` (ancora Lente 21) mas DoD sem criterio de passagem de eval = achado.
 - Fatia com `devops_required: true` mas DoD sem o ladder de verificacao devops = achado.
 - Fatia com `frontend_profile` presente (v1.51.0+) mas DoD sem criterio de fidelidade art-direction/responsividade = achado.
@@ -418,6 +420,22 @@ A spec declara `touches[]` com uma `class`, e **nao ancora nenhuma** lente que g
 **Date-gate (doutrina v1.121.0):** cobrada em spec produzida a partir da v1.153.0. Spec anterior e **divida registrada, nunca bloqueada**.
 
 **Contraprova obrigatoria do scan:** a fatia com `frontend_required: true` que ancora `lens-05-experience` sai **calada**; a fatia com `frontend_required: false` sai **calada**. Um scan que acusa o estado correto e desligado na primeira rodada.
+
+#### 5.11.3-bis territory_map_incomplete (v1.156.0+ — a divida da v1.153.0)
+
+A v1.153.0 nomeou este finding no `substrate-schema` §6 e no `sdd-substrate` §2.1 — e **nao lhe deu emissor**: a release construida para generalizar a classe "declarado-sem-fiacao" a instanciou no proprio ato. Emitir **`territory_map_incomplete`** (`medium`) quando `sdd/substrate.md#territory_map` existe com `gate_approved_at` preenchido e `len(classes) + len(classes_absent) != 15` — um mapa aprovado que nao fecha o enum tem classe sem adjudicacao: nem governada, nem ausente-com-razao, e e exatamente o silencio que o mapa existe para eliminar. Nao dispara sem gate aprovado (mapa proposto e rascunho).
+
+#### 5.18 A derivacao dos alvos numericos (v1.156.0+)
+
+Os campos de derivacao de SLO/limiar (slice-spec §5/§5.5, v1.80.0/v1.117.0) tinham cinco findings nomeados em comentario de schema e **nenhum emissor** — e o produtor tambem nao existia (fechado em v1.156.0, `sdd-slice` §2.6). Sobre spec produzida a partir da v1.156.0:
+
+- **`target_from_single_sample`** (`medium`) — alvo numerico com `samples: 1` ou sem `samples`/`measured_range` (*641 ns de amostra unica virou 1.280–1.481 ns em 6*).
+- **`slo_target_vacuous`** (`medium`) — alvo satisfeito por construcao (headroom absurdo, mecanismo parado — *SLO de "≥60%" satisfeito com 100% porque o mecanismo parara*).
+- **`slo_derivation_stale`** (`medium`) — `derived_from[]` apontando medida re-derivada depois (piso comparado entre datas de derivacao diferentes).
+- **`slos_deferred_with_destination`** (`medium`) — SLO adiado SEM destino declarado; adiar com destino e planejamento, sem destino e esquecer com recibo.
+- **`threshold_without_derivation`** (`high`) — `thresholds[]` sem `derivation` (*errar limiar de recusa produz dado descartado que nao volta*).
+
+Doutrina de ausencia: `pattern` + `scanned_set` + `counter_check` em todos.
 
 #### 5.12 transversal_binding_gap (v1.52.0+)
 Quando a spec toca uma superficie transversal com o substrato correspondente canonizado (resolvido via grafo), verificar que a spec **lifta** a verdade empirica ja decidida para o tempo de spec (bloco `transversal_bindings` + medidas em `acceptance_criteria`/invariantes/DoD) — estendendo o `design_canonical_divergence` as superficies transversais nao-design:
