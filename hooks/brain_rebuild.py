@@ -1199,7 +1199,13 @@ _LIST_ITEM_KNOWN_KEYS = ("path", "to", "type", "target_section", "source_section
     "discriminator",
     "discovery_kind",
     "what",
-    "topic", "resolved_via")
+    "topic", "resolved_via",
+    # v1.157.0 — `implementation_record.files_touched[]` vira familia extraida
+    # (o comparador pos-fato le o manifesto), e `change` e a sub-chave dela que
+    # faltava — registrada na MESMA release, como o regime manda e o (br) cobra.
+    # E as tres de `entries[]` que o validador da regra 7 do bug-log consome
+    # (o restante da familia e isencao-coringa — ver `_LIST_SUBKEY_EXEMPT`).
+    "change", "entry_id", "brain_update_needed", "brain_update_ref")
 
 
 def _list_of_maps(fm_text, key):
@@ -1283,6 +1289,21 @@ _LIST_SUBKEY_EXEMPT = frozenset({
      "homonimo aninhado: `code_measurements.parts[]` (orcamento)"),
     ("parts", "share_pct",
      "homonimo aninhado: `code_measurements.parts[]` (orcamento)"),
+    # v1.157.0 — a primeira familia HOMONIMA MULTI-SCHEMA que o censo pegou, e
+    # ele a pegou NO ATO em que ela nasceu: o validador da regra 7 do bug-log
+    # chamou `_list_of_maps(raw, "entries")` e o (br) exigiu, na mesma rodada,
+    # a adjudicacao das ~60 sub-chaves que QUATRO schemas declaram sob o mesmo
+    # nome com vocabularios disjuntos (bug-log, operational-log,
+    # model-selection-playbook, interaction-inventory) — o `archetype_identified`
+    # da v1.100.0 em escala de familia. O motor le exatamente TRES sub-chaves,
+    # em contexto bug-log (registradas acima); registrar as ~60 alheias
+    # abencoaria a colisao. O coringa `*` isenta o RESTO da familia com a
+    # razao escrita — e a vigencia continua valendo (a familia precisa seguir
+    # declarada em schema, senao a isencao apodrece e falha).
+    ("entries", "*",
+     "familia homonima multi-schema (4 vocabularios disjuntos sob o mesmo "
+     "nome); o motor le so entry_id/brain_update_needed/brain_update_ref em "
+     "contexto bug-log — registrar as ~60 alheias abencoaria a colisao"),
 })
 
 
@@ -3226,6 +3247,14 @@ CEILING_WARN_RATIO_APPEND_ONLY = 0.70   # o que so cresce avisa antes
 # E o rebaixamento deixou de ser silencioso: classe desconhecida produz o
 # meta-aviso `warning_class_undeclared` em vez de virar `medium` sem rastro.
 WARNING_SEVERITY = {
+    # v1.157.0 — o realizado contra o declarado. A oposicao writes_to (intencao)
+    # x files_touched (manifesto pos-fato) estava DECLARADA na regra 26 do
+    # task-schema desde a v1.80.0 e NADA os comparava: o impl-reviewer tinha 0
+    # ocorrencias de ambos, e os tres findings da comparacao viviam so no enum.
+    "files_touched_outside_writes_to": "medium",
+    "writes_to_untouched": "info",
+    "territory_realized_gap": "medium",
+    "bug_brain_impact_unlinked": "medium",
     # --- integridade de leitura: o artefato nao entra no grafo ---
     "read_error": "high",
     "core_read_error": "high",
@@ -3736,12 +3765,20 @@ def list_subkeys_census(plugin_root=None):
     declarados = declared_list_subkeys(plugin_root, fams=fams)
     known = set(_LIST_ITEM_KNOWN_KEYS)
     isentos = {(f, k) for f, k, _r in _LIST_SUBKEY_EXEMPT}
+    # v1.157.0 — o coringa de FAMILIA: `(familia, "*")` isenta toda sub-chave
+    # nao-registrada daquela familia. Existe para a familia homonima
+    # multi-schema (`entries`), onde isentar ~60 chaves uma a uma seria uma
+    # lista que apodrece em bloco. A vigencia do coringa e a existencia da
+    # PROPRIA familia no lado declarado.
+    coringa = {f for f, k in isentos if k == "*"}
     faltantes = sorted(
         (f, k, ev) for f, chaves in declarados.items()
         for k, ev in chaves.items()
-        if k not in known and (f, k) not in isentos)
+        if k not in known and (f, k) not in isentos and f not in coringa)
     isentos_stale = sorted(
-        (f, k) for f, k in isentos if k not in (declarados.get(f) or {}))
+        (f, k) for f, k in isentos
+        if (k != "*" and k not in (declarados.get(f) or {}))
+        or (k == "*" and f not in declarados))
     pares = sum(len(v) for v in declarados.values())
     return faltantes, isentos_stale, sorted(declarados), pares
 
@@ -5372,6 +5409,212 @@ def check_synthesis_count_drift(rel_path, body):
                     % (mm.group(1), mm.group(2), alvo, dados))})
                 break
     return out
+
+
+def _fm_files_touched(raw):
+    """`implementation_record.files_touched[]` de uma task (v1.157.0)."""
+    bloco = _block_lines(raw or "", "implementation_record")
+    _uteis = [l for l in bloco if l.strip()]
+    if not _uteis:
+        return []
+    _base = min(len(l) - len(l.lstrip()) for l in _uteis)
+    texto = "\n".join(l[_base:] if len(l) >= _base else l for l in bloco)
+    return _list_of_maps(texto, "files_touched")
+
+
+def _writes_match(caminho, declarados, app_prefix):
+    """O path realizado cabe em algum `writes_to[]` declarado? Prefixo de
+    diretorio, glob (`fnmatch`) e igualdade — com e sem o prefixo do App,
+    porque `files_touched[].path` e relativo ao App e `writes_to[].path`
+    historicamente aparece nas duas formas."""
+    import fnmatch as _fn
+    formas = [caminho]
+    if app_prefix and not caminho.startswith(app_prefix + "/"):
+        formas.append(app_prefix + "/" + caminho)
+    if app_prefix and caminho.startswith(app_prefix + "/"):
+        formas.append(caminho[len(app_prefix) + 1:])
+    for w in declarados:
+        alvo = (w.get("path") or "").strip().rstrip("/")
+        if not alvo:
+            continue
+        for f in formas:
+            if f == alvo or f.startswith(alvo + "/") or _fn.fnmatch(f, alvo):
+                return True
+    return False
+
+
+def _territory_classes(fm_text):
+    """[(classe, [patterns])] do `territory_map` do substrato (v1.157.0).
+
+    So retorna algo quando `gate_approved_at` esta preenchido — mapa proposto
+    e rascunho, e cobrar fatias contra globs que ninguem validou e o
+    falso-positivo que faz o operador desligar o gate (doutrina v1.153.0).
+    Parser de linha dedicado: `patterns[]` e lista ANINHADA em item de lista,
+    a forma que `_list_of_maps` fragmenta (mesma razao do `_anchor_to_in_items`).
+    """
+    bloco = _block_lines(fm_text or "", "territory_map")
+    if not any(l.strip() for l in bloco):
+        return []
+    aprovado = any(re.match(r"^\s+gate_approved_at\s*:\s*[\"']?\d", l)
+                   for l in bloco)
+    if not aprovado:
+        return []
+    out, atual, em_pat, prof_pat = [], None, False, 0
+    for line in bloco:
+        if not line.strip() or line.strip().startswith("#"):
+            continue
+        m = re.match(r"^\s*-\s*class\s*:\s*(\S+)", line)
+        if m:
+            atual = (m.group(1).strip().strip('"').strip("'"), [])
+            out.append(atual)
+            em_pat = False
+            continue
+        m = re.match(r"^(\s+)patterns\s*:\s*(.*)$", line)
+        if m and atual is not None:
+            inline = _strip_inline_comment(m.group(2))
+            flow = _split_flow_sequence(inline) if inline else None
+            if flow:
+                atual[1].extend(_scalar(f) for f in flow)
+                em_pat = False
+            else:
+                em_pat, prof_pat = True, len(m.group(1))
+            continue
+        if em_pat:
+            dm = re.match(r"^(\s+)-\s*(.+?)\s*$", line)
+            if dm and len(dm.group(1)) > prof_pat:
+                atual[1].append(_scalar(dm.group(2)))
+                continue
+            em_pat = False
+    return [(c, [p for p in ps if p]) for c, ps in out]
+
+
+def check_writes_vs_touched(fm_by_path, brain_slug=None):
+    """v1.157.0 — o REALIZADO contra o DECLARADO, enfim comparados.
+
+    A regra 26 do `task-schema` declara a oposicao desde a v1.80.0 —
+    `writes_to[]` e a INTENCAO, `implementation_record.files_touched[]` e o
+    manifesto POS-FATO — e nada os comparava: o `impl-reviewer` tinha zero
+    ocorrencias de ambos, os tres findings do enum eram indispraveis, e o
+    `touches[]` da v1.153.0 deriva do PLANEJADO — o gate de territorio media
+    intencao, nunca realizacao. Uma task que escrevia fora do territorio saia
+    aprovada com o painel inteiro verde.
+
+    Populacao: tasks que declararam AMBOS os lados (gate ESTRUTURAL, nao de
+    data — task legada sem um dos campos nao entra: acusa-la mediria a
+    historia, nao o trabalho). Tres avisos:
+      - `files_touched_outside_writes_to` (medium) — arquivo realizado fora de
+        todo territorio declarado (a metade ARITMETICA; a semantica — "foi
+        reconciliacao legitima?" — e do impl-reviewer §3.28);
+      - `writes_to_untouched` (info) — territorio declarado que nada tocou
+        (planejado-e-nao-escrito costuma ser legitimo);
+      - `territory_realized_gap` (medium) — arquivo realizado casa classe do
+        `territory_map` APROVADO que a spec da task nao declara em `touches[]`
+        (a intencao errou a realidade; so com `gate_approved_at`).
+    """
+    import fnmatch as _fn
+    avisos = []
+    app_prefix = f"{brain_slug}-app" if brain_slug else None
+    territorio = []
+    specs_por_id = {}
+    for rel, fm in (fm_by_path or {}).items():
+        raw = (fm or {}).get("_raw") or ""
+        if rel.endswith("sdd/substrate.md"):
+            territorio = _territory_classes(raw)
+        fid = fm.get("id")
+        if fid:
+            specs_por_id[str(fid)] = (rel, raw)
+    for rel, fm in sorted((fm_by_path or {}).items()):
+        raw = (fm or {}).get("_raw") or ""
+        wt = _list_of_maps(raw, "writes_to")
+        ft = _fm_files_touched(raw)
+        if not wt or not ft:
+            continue
+        fora = sorted({(f.get("path") or "").strip() for f in ft
+                       if (f.get("path") or "").strip()
+                       and not _writes_match(f["path"].strip(), wt,
+                                             app_prefix)})
+        if fora:
+            avisos.append({"path": rel, "warning":
+                           "files_touched_outside_writes_to: o manifesto "
+                           "pos-fato registra escrita FORA de todo "
+                           "`writes_to[]` declarado — " + ", ".join(fora) +
+                           ". A metade semantica (reconciliacao legitima?) e "
+                           "do impl-reviewer §3.28; esta e a aritmetica."})
+        tocados = {(f.get("path") or "").strip() for f in ft}
+        intactos = sorted({(w.get("path") or "").strip() for w in wt
+                           if (w.get("path") or "").strip()
+                           and not any(_writes_match(t, [w], app_prefix)
+                                       for t in tocados)})
+        if intactos:
+            avisos.append({"path": rel, "warning":
+                           "writes_to_untouched: territorio declarado sem "
+                           "nenhuma escrita registrada — " +
+                           ", ".join(intactos) +
+                           ". Planejado-e-nao-escrito costuma ser legitimo; "
+                           "o aviso e informativo."})
+        if territorio:
+            realizadas = set()
+            for f in ft:
+                caminho = (f.get("path") or "").strip()
+                formas = [caminho]
+                if app_prefix and not caminho.startswith(app_prefix + "/"):
+                    formas.append(app_prefix + "/" + caminho)
+                for classe, pats in territorio:
+                    if any(_fn.fnmatch(fo, pa)
+                           for fo in formas for pa in pats):
+                        realizadas.add(classe)
+            spec_ref = str(fm.get("spec_ref") or "")
+            spec_raw = (specs_por_id.get(spec_ref) or (None, ""))[1]
+            declaradas = {(t.get("class") or "").strip()
+                          for t in _list_of_maps(spec_raw, "touches")}
+            gap = sorted(realizadas - declaradas)
+            if gap:
+                avisos.append({"path": rel, "warning":
+                               "territory_realized_gap: a task REALIZOU "
+                               "escrita em classe(s) do territory_map "
+                               "aprovado que a spec nao declara em "
+                               "`touches[]` — " + ", ".join(gap) +
+                               ". O gate da v1.153.0 mede intencao; este "
+                               "aviso mede realizacao."})
+    return avisos
+
+
+def check_bug_brain_impact_links(fm_by_path):
+    """v1.157.0 — a regra 7 do bug-log ganha o validador PROMETIDO.
+
+    A regra promete desde a v0.10.0: *"Validador da skill /fix / /brain-map
+    check bloqueia merge sem essa entrada"* — e o validador nao existia em
+    lugar nenhum (o /fix so invoca reverse-link-only; este motor so validava
+    `total_entries`). Compara duas coisas ESTRUTURADAS do MESMO frontmatter:
+    `entries[]` com `brain_update_needed: true` + `brain_update_ref` x os
+    alvos de `manual_edges[]`. Warning, nao bloqueio — a regra fala em merge,
+    e o merge tem dono (evolving-router); o motor AVISA onde o impacto ficou
+    orfao do grafo.
+    """
+    avisos = []
+    for rel, fm in sorted((fm_by_path or {}).items()):
+        if "bug-log" not in rel:
+            continue
+        raw = (fm or {}).get("_raw") or ""
+        entradas = _list_of_maps(raw, "entries")
+        if not entradas:
+            continue
+        alvos = {(m.get("to") or "").split("#")[0]
+                 for m in _list_of_maps(raw, "manual_edges")}
+        for ent in entradas:
+            precisa = str(ent.get("brain_update_needed", "")).strip().lower()
+            ref = (ent.get("brain_update_ref") or "").strip()
+            if precisa == "true" and ref and ref.lower() not in ("null", "~"):
+                if ref.split("#")[0] not in alvos:
+                    avisos.append({"path": rel, "warning":
+                                   "bug_brain_impact_unlinked: entrada "
+                                   f"`{ent.get('entry_id') or '?'}` declara "
+                                   "brain_update_needed com brain_update_ref "
+                                   f"`{ref}` e NAO ha manual_edge para esse "
+                                   "alvo — o impacto fica orfao no grafo "
+                                   "(regra 7 do bug-log-schema, prometida "
+                                   "desde v0.10.0 sem validador)."})
+    return avisos
 
 
 def check_silenced_with_open_p0(core_index):
@@ -8983,6 +9226,9 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
     core_index = build_core_index(repo_root)
     # v1.94.0 — a combinacao proibida: P0 aberta com o alerta silenciado.
     warnings += check_silenced_with_open_p0(core_index)
+    # v1.157.0 — o realizado contra o declarado + a regra 7 do bug-log.
+    warnings += check_writes_vs_touched(fm_by_path, brain_slug)
+    warnings += check_bug_brain_impact_links(fm_by_path)
     # v1.85.0 — o mapa raiz declara-se automatico e nao tem executor.
     if meta["active_track_type"] == "trunk":
         warnings += check_root_agents_md(
@@ -15152,6 +15398,107 @@ def _self_test():
                     % _nao_alvo)
                 return 1
 
+        # (bv) v1.157.0 — o REALIZADO contra o DECLARADO, enfim comparados.
+        # A regra 26 do task-schema declara a oposicao desde a v1.80.0
+        # (writes_to = intencao; files_touched = manifesto pos-fato) e NADA os
+        # comparava: o impl-reviewer tinha 0 ocorrencias de ambos e os tres
+        # findings do enum eram indispraveis. A metade ARITMETICA agora e do
+        # motor; a semantica ("foi reconciliacao?") e do §3.28.
+        _bv_w = [w for w in (rep1.get("gate") or {}).get(
+            "frontmatter_warnings", [])
+            if w["warning"].startswith("files_touched_outside_writes_to")]
+        if [w["path"] for w in _bv_w] != ["sdd/tasks/task-d.md"]:
+            sys.stderr.write(
+                "[self-test] FALHA (bv) — `files_touched_outside_writes_to` "
+                "deveria acusar exatamente a task-d (rogue.tsx fora do "
+                "territorio declarado); achado: %s\n"
+                % [w["path"] for w in _bv_w])
+            return 1
+        if "rogue.tsx" not in _bv_w[0]["warning"]:
+            sys.stderr.write(
+                "[self-test] FALHA (bv) — o aviso nao NOMEIA o arquivo fora "
+                "do territorio; um aviso que so conta nao e acionavel.\n")
+            return 1
+        # CONTRAPROVA 1 — o arquivo DENTRO (session.go, casado por prefixo com
+        # normalizacao de App) nao aparece no aviso: um comparador que nao
+        # normalizasse o prefixo acusaria 100% dos manifestos, e ruido ensina
+        # a ser ignorado.
+        if "session.go" in _bv_w[0]["warning"]:
+            sys.stderr.write(
+                "[self-test] FALHA (bv) CONTRAPROVA — session.go (dentro do "
+                "territorio, prefixo de App normalizado) foi acusado.\n")
+            return 1
+        # o territorio declarado sem escrita sai como INFO, nao como medium.
+        _bv_u = [w for w in (rep1.get("gate") or {}).get(
+            "frontmatter_warnings", [])
+            if w["warning"].startswith("writes_to_untouched")]
+        if [w["path"] for w in _bv_u] != ["sdd/tasks/task-d.md"] \
+                or "docs" not in _bv_u[0]["warning"]:
+            sys.stderr.write(
+                "[self-test] FALHA (bv) — `writes_to_untouched` deveria "
+                "nomear `driftfix-app/docs` da task-d; achado: %s\n"
+                % [(w["path"], w["warning"][:60]) for w in _bv_u])
+            return 1
+        # CONTRAPROVA 2 (unit) — o TERRITORIO REALIZADO e a regra 7 do
+        # bug-log, sobre estruturas sinteticas: a fixture nao carrega
+        # substrate.md nem bug-log, e sintetico aqui e mais honesto que
+        # inflar a fixture com artefatos que outros grupos passariam a ver.
+        _bv_fmb = {
+            "sdd/substrate.md": {"_raw":
+                "territory_map:\n  gate_approved_at: \"2026-08-20\"\n"
+                "  classes:\n    - class: user_surface\n"
+                "      patterns: [\"x-app/frontend/**\"]\n", "id": None},
+            "sdd/sl.md": {"_raw": "id: sp-x\ntouches: []\n", "id": "sp-x"},
+            "sdd/tasks/t.md": {"_raw":
+                "id: t\nspec_ref: sp-x\nwrites_to:\n"
+                "  - path: x-app/frontend\nimplementation_record:\n"
+                "  files_touched:\n    - path: frontend/pagina.tsx\n",
+                "id": "t", "spec_ref": "sp-x"},
+        }
+        _bv_terr = [w for w in check_writes_vs_touched(_bv_fmb, "x")
+                    if w["warning"].startswith("territory_realized_gap")]
+        _bv_terr2 = [w for w in check_writes_vs_touched(
+            {**_bv_fmb, "sdd/sl.md": {"_raw":
+                "id: sp-x\ntouches:\n  - class: user_surface\n"
+                "    evidence: declared_by_author\n", "id": "sp-x"}},
+            "x")
+            if w["warning"].startswith("territory_realized_gap")]
+        _bv_bug = check_bug_brain_impact_links({"evolution/bug-log.md": {
+            "_raw": "entries:\n  - entry_id: BUG-9\n    brain_impact:\n"
+                    "      brain_update_needed: true\n"
+                    "      brain_update_ref: modeling/wave-2/lens-x.md\n"
+                    "manual_edges: []\n", "id": None}})
+        _bv_bug2 = check_bug_brain_impact_links({"evolution/bug-log.md": {
+            "_raw": "entries:\n  - entry_id: BUG-9\n    brain_impact:\n"
+                    "      brain_update_needed: true\n"
+                    "      brain_update_ref: modeling/wave-2/lens-x.md\n"
+                    "manual_edges:\n  - to: modeling/wave-2/lens-x.md\n"
+                    "    type: derived_from\n", "id": None}})
+        if not _bv_bug or _bv_bug2:
+            sys.stderr.write(
+                "[self-test] FALHA (bv) — regra 7 do bug-log: impacto sem "
+                "manual_edge deveria acusar (%d) e com o edge deveria calar "
+                "(%d). O validador foi PROMETIDO pela regra desde v0.10.0 e "
+                "nao existia em lugar nenhum.\n"
+                % (len(_bv_bug), len(_bv_bug2)))
+            return 1
+        # E2E — a FIACAO, nao so a funcao: o mutante M-157-C desligou o
+        # `warnings +=` e o probe unitario acima continuou verde, porque
+        # provar a funcao nao prova o caminho onde ela roda (a licao do
+        # proprio BUMP_PROTOCOL §6, um degrau abaixo). A fixture carrega o
+        # BUG-001 orfao; o aviso tem de estar no REPORT do rebuild.
+        _bv_bug_e2e = [w for w in (rep1.get("gate") or {}).get(
+            "frontmatter_warnings", [])
+            if w["warning"].startswith("bug_brain_impact_unlinked")]
+        if [w["path"] for w in _bv_bug_e2e] != ["evolution/bug-log.md"] \
+                or "BUG-001" not in _bv_bug_e2e[0]["warning"]:
+            sys.stderr.write(
+                "[self-test] FALHA (bv) E2E — `bug_brain_impact_unlinked` "
+                "nao chegou ao report do rebuild para o BUG-001 da fixture "
+                "(achado: %s). A funcao existe; o caminho nao a roda.\n"
+                % [(w["path"], w["warning"][:50]) for w in _bv_bug_e2e])
+            return 1
+
         # (az) v1.110.0 — frontmatter INTEGRO fora da posicao zero.
         if not _need("frontmatter_not_at_position_zero",
                      "briefing/parts/09-fm-deslocado.md", "az"):
@@ -15398,6 +15745,7 @@ def _self_test():
                         "(bs) `anchor_to` e convencao RESERVADA com roster de leitor — todo bloco-pai de `anchor_to` nos schemas precisa de emissor no motor ou isencao: 5 de 7 blocos emitiam ZERO (o R1 da v1.144.0 intacto nos vizinhos, incluindo o `empirical[]` cuja cura da v1.142.0 lia uma chave que o parser descartava — 96 releases morto com aparencia de resolvido); o e2e prova as DUAS formas de YAML chegando na projecao e o slug nu seguindo excluido; "
                         "(bt) os TRES catalogos de `anchor_refs` (slice-spec x delivery-cut x motor) sao comparados — o verificador de schemas irmaos que o proprio delivery-cut pedia desde v1.110.0 —, o contrato do index e asserido chave a chave (a tupla dizia 15 com o emissor produzindo 19), e a projecao nova (universo do portal, track+totals no header, os cinco computados-e-nao-projetados do core_index) e provada presente; "
                         "(bu) a FRONTEIRA ESTOCASTICA reconectada — os refs que o schema prometia 'convertidos pelo brain-map' viviam em blocos de CORPO com 0 emissores; subiram ao frontmatter (§8-bis) e o emissor cumpre a promessa com tres despachos (risk_refs -> depends_on; harness_refs -> empirical_anchor para core/ e depends_on para lente; golden_dataset_ref -> source com alvo exists_unindexed no App), provados ponta a ponta com a contraprova de que prosa e ancora local nao viram alvo; "
+                        "(bv) o REALIZADO contra o DECLARADO — a regra 26 declarava a oposicao desde v1.80.0 e nada comparava: o motor ganha a metade aritmetica (files_touched_outside_writes_to com o arquivo NOMEADO e prefixo de App normalizado; writes_to_untouched como info; territory_realized_gap so com mapa aprovado, calando quando touches[] declara a classe) e a regra 7 do bug-log ganha o validador prometido desde v0.10.0 (impacto sem manual_edge acusado; com o edge, calado); "
                         "(bq) a COBERTURA POR LENTE sai da projecao com os DOIS numeros separados — o numerador (`anchored_by`) e derivavel hoje das arestas tipadas, sem campo novo, e o denominador (`slices_touching`) sai de `touches[]` + o mapa do plugin; `corpus_size` e o TOTAL INDEPENDENTE, sem o qual zero pares e zero saude sao o mesmo numero; e as tres contraprovas cobrem a classe declarada A MAO, a distincao entre ZERO MEDIDO e NULL (medido-e-zero nao pode colapsar com nao-medido) e a exclusao de `secondary` do denominador (ancorar a lente que so CONSULTA o artefato nao e olhar para ele); as sub-chaves de `touches[]` entram no vocabulario FECHADO do `_list_of_maps` na MESMA release que cria o bloco, senao ele existe no schema e nao existe para o motor; "
                         "(bn) a COBERTURA DE SUPERFICIE sai da projecao — denominador do inventario human-gated de `core/wireframes/`, numerador da aresta nova, a pagina sem dono NOMEADA, e as duas contraprovas (a fatia que abriu a lente e a que declarou `false` explicito saem caladas); (bo) todo tema DECLARADO canonizavel tem escritor no motor — o mapa e mantido a mao e nao tinha detector: medido 6 topicos como `manual` na v1.103.0 e 6 OUTRA VEZ na v1.146.0, com membros novos, porque toda release que criou um tema esqueceu a linha; os dois temas genericos sao isencao DECLARADA e o parser prova que enxerga a tabela; (bm) `frontend_profile.anchor_to[]` produz ARESTA — o R1 sobrevivendo no campo VIZINHO ao que foi curado: `frontend_profile` tinha ZERO ocorrencias em `hooks/`, com o campo no schema desde a v1.51.0 e o revisor cobrando fidelidade contra ele; o slug NU de lente segue como exclusao DECLARADA (nao vira `broken` fabricado) e a prosa do bloco segue sem virar alvo; (az) o frontmatter INTEGRO fora da posicao zero e acusado — e a "
             "regua horizontal, o arquivo correto e o bloco sem fechamento "

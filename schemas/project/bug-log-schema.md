@@ -96,6 +96,15 @@ entries:
       brain_update_ref: string | null  # referencia ao artefato atualizado
       propagation_route: "route-4" | null  # rota de propagacao reversa
 
+    brain_propagation:            # (v1.157.0+) o registro da PROPAGACAO executada — o bloco
+                                  #   que o evolving-bugfix escrevia desde sempre e o schema
+                                  #   nunca declarou (agente e schema afirmando formas diferentes
+                                  #   do mesmo log). Preenchido quando a Rota 4 rodou:
+      specs_updated: string[]     # specs tocadas pela propagacao
+      modeling_flagged: string[]  # lentes marcadas para re-visita
+      tasks_affected: string[]    # tasks re-abertas/ajustadas
+      golden_dataset_pushed: boolean | null  # espelho de golden_dataset_push.pushed
+
     related:
       delivery_ref: string | null # delivery afetada
       task_ref: string | null     # task que originou
@@ -112,7 +121,7 @@ entries:
 4. `severity: critical` exige atencao imediata e bloqueia outras tasks do mesmo subsistema.
 5. Regressoes (`regression_of` preenchido) elevam a severidade em um nivel.
 6. **Active track obrigatorio (v0.8.2+).** Toda nova entrada deve ter `active_track` preenchido com a track corrente no momento do registro (resolvido a partir de `metadata.yaml#active_track`). Bugs registrados em branches mantem `active_track.type=branch` mesmo apos a branch ser merged ao trunk — preservando a rastreabilidade historica.
-7. **Manual edge obrigatorio para impacto no Brain (v0.10.0+).** Toda entrada com `brain_impact.brain_update_needed: true` exige entrada correspondente em `manual_edges[]` apontando `brain_update_ref` (mesmo path-ancora). Sem `manual_edges[]`, o brain-map nao consegue materializar `derived_from` (bug-log -> lente/spec) e o impacto fica orfão no grafo. Validador da skill `/fix`/`/brain-map check` bloqueia merge sem essa entrada.
+7. **Manual edge obrigatorio para impacto no Brain (v0.10.0+).** Toda entrada com `brain_impact.brain_update_needed: true` exige entrada correspondente em `manual_edges[]` apontando `brain_update_ref` (mesmo path-ancora). Sem `manual_edges[]`, o brain-map nao consegue materializar `derived_from` (bug-log -> lente/spec) e o impacto fica orfão no grafo. **O validador existe desde a v1.157.0** — `bug_brain_impact_unlinked` (`medium`), emitido pelo motor em todo rebuild (funcao `check_bug_brain_impact_links`) e conferido pelo passo da skill `/fix`; de v0.10.0 a v1.156.0 esta frase prometia um validador que nao existia em lugar nenhum (o `/fix` so invocava reverse-link-only e o motor so validava `total_entries`). O "bloqueio de merge" e do `evolving-router`, que passa a ler o aviso.
 8. **Push de golden para bug estocastico (v1.51.0+).** Toda entrada com `root_cause_category: stochastic` deve ter `golden_dataset_push` preenchido (nao-null) com `candidate` avaliado. Quando `candidate: true`, `golden_category` e `dataset_ref` obrigatorios — o caso falho vira caso de regressao/adversarial no golden dataset, fechando o loop `bug -> eval` (o `evolving-bugfix` empurra; o `impl-eval-executor` ja consumia `regression.jsonl` derivado de incidentes). `pushed: false` com `candidate: true` e sinal acionavel (`golden_push_pending`) ate o caso ser materializado. Bug estocastico sem `golden_dataset_push` = warning `stochastic_bug_without_golden_assessment`.
 9. **Contrato de fechamento e reincidencia (v1.58.0+).** `fixed` e escrito pelo `evolving-bugfix` apos o fix + `fix.tests_added` (regra 1). `verified` e escrito pelo **ciclo de QA** (`qa-orchestrator`), que re-executa o(s) `fix.tests_added` do bug quando o escopo o cobre e confirma verde — o agente/skill que ABRIU o bug (qa-executor, impl-reviewer, operador) nao o promove a `verified` sozinho; `fixing` marca o fix em andamento. `wont_fix` e decisao humana registrada. **Reincidencia:** um bug `verified` (ou `fixed`) que volta a falhar NAO reabre a entrada (log append-only) — gera **nova entrada** com `related.regression_of` apontando a original; a regra 5 eleva a severidade em um nivel, e a nova falha entra em `qa-report#regressions[]`. Enforca o loop bug->fix->verificacao sem deixar o fechamento ambiguo (ate v1.57.0 `fixed`/`verified` nao tinham dono declarado).
 

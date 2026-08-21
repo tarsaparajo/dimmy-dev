@@ -136,7 +136,10 @@ bug_entry:
     description: string           # descricao do fix
     files_changed: string[]       # arquivos alterados
     tests_added: string[]         # testes adicionados
-    brain_propagation:
+    # (v1.157.0+) o bloco abaixo agora esta DECLARADO no bug-log-schema — de
+  # v1.61.0 a v1.156.0 este agente o escrevia e o schema nao o conhecia
+  # (agente e schema afirmando formas diferentes do mesmo log).
+  brain_propagation:
       specs_updated: string[]     # specs atualizadas
       modeling_flagged: string[]  # modelagens sinalizadas
       tasks_affected: string[]   # tasks afetadas

@@ -12,6 +12,10 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 Sem mudanca de `SCHEMA_VERSION` (projecao inalterada em 1.17; a release adiciona ARESTAS, nao chaves). Emissor novo `edges_from_stochastic_boundary` (tres despachos: `depends_on` / `empirical_anchor` para `core/` / `source` para dado executavel no App); grupo (bu) no self-test; a fronteira estocastica ganha lar canonico unico (secao da slice-spec, §8-bis + contrato-de-secao) e leitor no EDD.
 
+## [1.157.0] - 2026-08-21
+
+Sem mudanca de `SCHEMA_VERSION` (warnings novos, nao chaves). Motor: `check_writes_vs_touched` (3 classes de aviso, populacao por gate estrutural) + `check_bug_brain_impact_links` (a regra 7 do bug-log, prometida desde v0.10.0) + parser dedicado `_territory_classes`; vocabulario ganha `change`/`entry_id`/`brain_update_needed`/`brain_update_ref` e o **coringa de familia** para a primeira homonima multi-schema (`entries`, 4 vocabularios disjuntos); grupo (bv) com camada E2E nascida de um mutante sobrevivente.
+
 ## [1.156.0] - 2026-08-21
 
 Sem mudanca de `SCHEMA_VERSION`. Release de PRODUTORES (agents/schemas): a Direcao Lateral ganha escritor (delivery-distiller) e emissores (impl-reviewer §3.27); o quarteto declarativo do slice-spec, `technology_stack[]`, os cinco orfaos do impl-plan e a derivacao de SLO/limiar ganham produtor; `slice_unit_coverage` canonizado (o nome duplicado da v1.139.0); 7 findings novos no enum do spec-review, todos com emissor na mesma release.

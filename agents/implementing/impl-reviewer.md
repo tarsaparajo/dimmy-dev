@@ -447,6 +447,16 @@ Os campos laterais do `delivery-cut` (v1.116.0) tinham quatro leitores no `/plan
 
 **Date-gate (v1.121.0):** cobrados sobre recorte produzido a partir da v1.156.0 (antes, os campos nao tinham escritor — acusar corte legado mediria a historia, nao o trabalho). **Doutrina de ausencia:** recorte SEM os campos (legado) sai como divida listada, nunca como finding.
 
+### 3.28. Abrir o `implementation_record` — a metade SEMANTICA do pos-fato (v1.157.0+)
+
+Ate aqui este agente tinha **zero ocorrencias** de `writes_to` e `files_touched` — nunca abriu o manifesto. O motor (v1.157.0) faz a ARITMETICA (`files_touched_outside_writes_to`, `writes_to_untouched`, `territory_realized_gap` — set-diff com prefixo normalizado); este passo faz o JULGAMENTO, que e o que os tres findings do enum sempre pediram:
+
+- **`scope_violation_was_reconciliation`** — o arquivo fora do `writes_to[]` acusado pelo motor foi uma **reconciliacao legitima** (a task moveu responsabilidade que JA era dela, um rename em cadeia, um lockfile)? Se sim, o finding registra a natureza e a violacao nao escala; se nao, e violacao de territorio de fato — e o veredito considera.
+- **`writes_to_unreachable`** — o `writes_to[]` declara caminho que a task **nao tem como** escrever (diretorio de outro subsistema, path inexistente por typo): a intencao estava errada desde o plano.
+- **`exclusive_resource_unenforced`** — a task tocou `exclusive_resources[]` declarado sem a serializacao que a regra 26 promete (o orchestrator devia ter serializado e nao ha registro).
+
+Entrada: os avisos do motor no snapshot + o `implementation_record` da task. **Populacao: tasks com ambos os lados declarados** (mesmo gate estrutural do motor — recorte legado sem manifesto e divida listada).
+
 ### 3. Verificar em multiplos niveis
 
 **Contra Criterios de Aceitacao (v1.57.0+):**

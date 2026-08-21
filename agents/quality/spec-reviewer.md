@@ -437,6 +437,10 @@ Os campos de derivacao de SLO/limiar (slice-spec §5/§5.5, v1.80.0/v1.117.0) ti
 
 Doutrina de ausencia: `pattern` + `scanned_set` + `counter_check` em todos.
 
+#### 5.19 phase2_delta_unconsumed (v1.157.0+)
+
+A Fase 2 chega ao SDD como **um booleano por track** (`phase_2_completed`) — nenhum agente de SDD sabe QUAL lente tem delta, e uma fatia pode ancorar a versao agnostica de uma lente reprocessada sem que nada acuse. O sinal e derivavel do snapshot: emitir **`phase2_delta_unconsumed`** (`medium`) quando a spec ancora uma lente cujo node e `cohesive_index` com parte `phase-2` presente (`index.yaml#node_index[...].parts[]` / `cohesive_sets`) **e** nada na spec evidencia o consumo do delta (nenhuma ancora na parte `phases/phase-2.md`, nenhuma mencao as escolhas concretas pos-gate no territorio que a fatia toca). O contrato P19 ja manda ler o conjunto coeso inteiro; este finding pega o caso em que a leitura nao deixou rastro verificavel. **Date-gate: spec produzida ≥ v1.157.0**; nao dispara quando a lente nao tem parte `phase-2`.
+
 #### 5.12 transversal_binding_gap (v1.52.0+)
 Quando a spec toca uma superficie transversal com o substrato correspondente canonizado (resolvido via grafo), verificar que a spec **lifta** a verdade empirica ja decidida para o tempo de spec (bloco `transversal_bindings` + medidas em `acceptance_criteria`/invariantes/DoD) — estendendo o `design_canonical_divergence` as superficies transversais nao-design:
 - **Seguranca:** spec toca superficie sensivel (auth, secrets, input externo, pagamentos, multi-tenant, upload) com `core/security/` canonizado mas sem `transversal_bindings.security` nem medidas P0 liftadas = achado.
