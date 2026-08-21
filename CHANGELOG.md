@@ -4,6 +4,31 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.146.0] - 2026-08-20
+
+### Added — `check_promised_definitions.py`: o detector no caminho onde ele roda
+
+**A mesma classe, três vezes, na mesma cadeia de releases.** O `--orphan-findings` (v1.65.0) e o `--orphan-fields` (v1.121.0) pegariam as seis promessas sem produtor da v1.143.0 — os dois são **instrução de skill**, e ninguém invocou. O `check_bump_targets.py`, criado na v1.143.0 **para** a dívida do autor, aparecia no `CHANGELOG`, no `EVOLUTION` e na migração, e **não** no `BUMP_PROTOCOL` §6 — a seção que lista o que se audita ao fechar release. E as seis promessas em si nasceram na release que existia para fechar essa classe.
+
+> *A regularidade é de ordem de trabalho, não de atenção: escrever a doutrina é a parte que dá a sensação de ter resolvido; a fiação é a parte que só alguém conferindo depois cobra — e não havia ninguém conferindo depois.*
+
+- **`hooks/check_promised_definitions.py`** — cruza os **83 findings nomeados** em `_core/` contra os schemas que os definem e os agentes, skills e **hooks** que os emitem. `--self-test` com seis asserções; `--root` para rodar contra outra árvore.
+- **`_core/BUMP_PROTOCOL.md` §6** ganha a seção de **hooks executáveis**, nomeando **os dois** — o novo e o `check_bump_targets.py`, que existia desde a v1.143.0 e nunca foi ligado.
+- **`self-improve` princípio 4** e **Categoria X do `/plugin-coherence-check`** — a skill continua sendo a rota **semântica** (mais larga, julga contexto); o hook é a rota **mecânica**, que não esquece.
+- **`_core/SELF_VERIFICATION_INVARIANT.md`** ganha o **segundo corolário**: *um detector que existe e não está no caminho onde rodaria é uma promessa de automação, não uma automação.* A release que cria um detector nomeia, na mesma release, o caminho em que ele roda.
+
+**Contraprova histórica** (o detector de hoje contra as árvores de ontem): **7 órfãos na v1.143.0** — os cinco nascidos ali mais dois anteriores —, **2 na v1.142.0**, **2 na v1.140.0**, e **calado na versão corrente**. Quebra plantada (promessa nova sem produtor): detectada, nomeada, com `arquivo:linha`.
+
+### Três decisões de discriminação, cada uma medida
+
+1. **Discriminador apertado.** Snake_case nu em `_core/` dá 868 candidatos e 144 "órfãos" — quase todos **valores de enum**. As três formas com que o corpus nomeia um finding dão **83 identificadores**, com sinal limpo. *Um detector que dispara em 17% do corpus ensina a ser ignorado.*
+2. **`hooks/` conta como produtor.** O primeiro corte varria só `schemas/`, `agents/` e `skills/`, e acusou `wave_frontmatter_drift` — que está **inteiro** em `hooks/derive_dag.py`. O motor determinístico é produtor de primeira classe.
+3. **Isenção histórica, a que o `BUMP_PROTOCOL` §4 já declarava.** Catálogo de releases e tabela de Histórico descrevem o **passado**; implementar o que eles citam seria detector sobre universo vazio. E a isenção é calculada **antes** de olhar produtor, por uma razão medida: assim que esta release documentou a isenção nomeando os dois identificadores, essa prosa passou a "satisfazer" a varredura e o conjunto isento caiu de 2 para 0. **A documentação da isenção apagava a isenção.**
+
+### Fixed — o detector se lia como o próprio produtor
+
+A docstring do `check_promised_definitions.py` cita `empirical_alias_stub_missing` e `portal_dag_sync_drift` para explicar a isenção — e, sem exclusão, esse texto os satisfazia. *Um detector que se auto-satisfaz reporta verde sobre o próprio ponto cego.* Corrigido com o arquivo do detector excluído da varredura de emissão, e provado pela asserção `(e2)`, que planta uma cópia dele na árvore de teste.
+
 ## [1.145.0] - 2026-08-20
 
 ### Fixed — sete findings que o plugin prometia e nenhum schema admitia

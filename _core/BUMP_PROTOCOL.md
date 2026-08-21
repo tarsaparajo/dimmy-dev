@@ -82,6 +82,21 @@ Nao sao bump-targets — descrevem o passado e ficam congelados:
 - `node scripts/render-hero.mjs --check` audita especificamente o drift da chip do hero (B7), exit != 0 se defasada.
 - `/plugin-coherence-check --migration-index-audit` valida a cadeia (D14).
 
+### Hooks executaveis — obrigatorios no fecho de toda release (v1.146.0+)
+
+As tres auditorias acima sao **instrucao de skill**: rodam quando o operador lembra de invocar `/plugin-coherence-check`. Os dois abaixo sao **executaveis**, e o fecho de release nao esta completo sem eles:
+
+```bash
+python3 hooks/check_bump_targets.py            # os 5 alvos de CONTEUDO (C8, C9, C11, C12, D14)
+python3 hooks/check_promised_definitions.py    # toda promessa de finding em `_core/` tem produtor
+```
+
+> **Por que esta secao existe, e por que ela nomeia um hook que ja existia.** O `check_bump_targets.py` foi criado na **v1.143.0** — precisamente para detectar a divida de bump-target que o autor tinha acumulado — e **nunca foi ligado a nada**. Ele aparecia no `CHANGELOG.md`, no `EVOLUTION.md` e na migracao, e nao nesta secao. *Construi o detector da minha propria divida e nao o pus no caminho onde ele rodaria* — que e a mesma classe que ele existe para pegar, um degrau acima.
+>
+> O `check_promised_definitions.py` (v1.146.0) fecha a classe irma: **83 findings nomeados em `_core/`**, cruzados contra os schemas que os definem e os agentes, skills e hooks que os emitem. Contraprova historica: rodado contra a v1.143.0 acusa **sete**, contra a v1.142.0 acusa **dois**, e contra a versao corrente sai **calado**.
+>
+> Os dois carregam `--self-test` proprio. **A instrucao de skill continua valendo** — o hook e a forma executavel, nao a substituta: a Categoria X do `/plugin-coherence-check` continua sendo a rota semantica, que le contexto e julga; o hook e a rota mecanica, que nao esquece.
+
 ## 7. Watch-list (futuros bump-targets)
 
 - `providers/opencode/opencode.json` hoje **nao** carrega campo `version` — NAO e bump-target. Se ganhar um, vira target do grupo A.

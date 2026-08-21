@@ -8,6 +8,13 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.146.0] - 2026-08-20
+- **Hook novo:** `hooks/check_promised_definitions.py` — cruza os 83 findings nomeados em `_core/` contra schemas e produtores (`agents/`, `skills/`, `hooks/`), com self-test de seis asserções, flag `--root` e contraprova historica.
+- **Caminho de release:** `_core/BUMP_PROTOCOL.md` §6 ganha a secao de hooks EXECUTAVEIS, nomeando os dois — o novo e o `check_bump_targets.py`, que existia desde a v1.143.0 e nunca foi ligado a nada. Espelhado no principio 4 do `self-improve`.
+- **Fronteira declarada:** o hook nao substitui a Categoria X do `/plugin-coherence-check` — cobre um recorte dela (findings nomeados em `_core/`); a skill continua sendo a rota semantica, incluindo as tres sub-categorias que o hook nao cobre.
+- **Doutrina:** `_core/SELF_VERIFICATION_INVARIANT.md` ganha o segundo corolario — *um detector que existe e nao esta no caminho onde rodaria e uma promessa de automacao, nao uma automacao*.
+- **Motor:** inalterado. `SCHEMA_VERSION` inalterado.
+
 ## [1.145.0] - 2026-08-20
 - **Namespace:** `runtime_reachability` (com `injected_at`, `reachable_from[]`, `reachability_command`, `not_reachable_reason`) entra no `task-schema`, e `dod.conditional.port_adapter_materialized` entra no bloco de DoD condicional.
 - **Namespace:** `sampling_audit` (com `divergence_threshold`, `adjudication_ref`, `worker_contract_version`) entra no `_verdict.md` do `wave-distillation-schema`.

@@ -41,12 +41,31 @@ Ela não produz falha: produz um **verde que o autor confia mais do que qualquer
 
 Um passo declarado *"automatizado — o operador não precisa rodar nada extra"* que só o fluxo orquestrado executa é uma promessa que o caminho mais comum não cumpre. A regra não é remover a automação: é **declarar a fronteira** (quem executa, em que caminho) e **emitir finding quando ela não é cumprida**. É a mesma doutrina do `_core/AGENT_INVOCATION_BOUNDARY.md`, aplicada ao que o plugin promete sobre si.
 
+### O segundo corolário: o detector precisa estar no caminho (v1.146.0+)
+
+> **Um detector que existe e não está no caminho onde rodaria é uma promessa de automação, não uma automação.**
+
+O corolário acima diz que toda promessa precisa de detector. Este diz o passo seguinte, e ele foi aprendido **três vezes na mesma cadeia de releases**:
+
+| # | O detector | Onde ele estava | O que aconteceu |
+|---|---|---|---|
+| 1 | `--orphan-findings` (v1.65.0) e `--orphan-fields` (v1.121.0) | **instrução de skill** — rodam quando o operador invoca `/plugin-coherence-check` | pegariam as 6 promessas sem produtor da v1.143.0; ninguém rodou |
+| 2 | `check_bump_targets.py` (v1.143.0) | criado **para** a dívida do autor, e nomeado só no `CHANGELOG`, no `EVOLUTION` e na migração | ficou fora do `BUMP_PROTOCOL` §6, a seção que lista o que se audita ao fechar release |
+| 3 | as 6 promessas em si | escritas em `_core/` sem schema nem produtor | a release que as criou era a que existia para fechar essa classe |
+
+**A regularidade é de ordem de trabalho, não de atenção.** Escrever a doutrina é a parte que dá a sensação de ter resolvido; a fiação é a parte que só alguém conferindo depois cobra. Quando não há ninguém conferindo depois, a doutrina fica e a fiação não.
+
+**A regra operacional:** a release que cria um detector **nomeia, na mesma release, o caminho em que ele roda** — `_core/BUMP_PROTOCOL.md` §6 para detector de release, `hooks/hooks.json` para detector de sessão de projeto, o `SKILL.md` do consumidor para detector semântico. *Um detector cuja localização é "existe no repositório" não tem caminho.*
+
+E **a forma executável não substitui a semântica**: o hook é a rota que não esquece; a skill é a rota que julga contexto. As duas coexistem, e a que é declarada obrigatória no fecho é a mecânica.
+
 ## Superfícies auditadas
 
 - `hooks/brain_rebuild.py` — `WARNING_SEVERITY` (taxonomia bidirecional, grupo `bc` do `--self-test`), `check_metadata_integrity`, `reparse_projection`, `_PROJECTION_OMITTED`.
 - `hooks/brain_drift_check_hook.py` — a classe `artifact_integrity`: o motor detectava e não tinha canal para entregar.
 - `migrations/README.md` — o índice como contra-cheque; `/migrate-project §2.3` resolve por `glob`.
 - `/plugin-coherence-check` — Categoria T (`--migration-index-audit`) passa a rodar no gate de release, não só sob demanda.
+- **(v1.146.0+)** `hooks/check_bump_targets.py` e `hooks/check_promised_definitions.py` — os dois detectores **executáveis** do caminho de release, nomeados em `_core/BUMP_PROTOCOL.md` §6 e no princípio 4 do `self-improve`. O segundo cruza os **83 findings nomeados** em `_core/` contra schemas e produtores; contraprova histórica: **7** na v1.143.0, **2** na v1.142.0, **calado** na versão corrente.
 
 ## Referências
 
