@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.148.0
+**Versao do plugin:** v1.149.0
 
 ## Visao Geral
 
@@ -629,6 +629,26 @@ Familia transversal de capacidades para produtos com front-end, orquestrada por 
 3. **`/wireframes`** — esqueleto de conteudo por pagina/tela, **cego a estetica** (conteudo puro, zero direcao visual), com gate no inventario de paginas → `core/wireframes/`.
 4. **`/art-direction`** — personalidade visual/motion por pagina em camadas **L0-L4** (L0 paradigma → L1 arco → L2 direcao milimetrica + tokens → L3 motion → **L4 adaptacao responsiva multi-tier**, v1.51.0+: wide/medium/compact com gramatica colapsar/reordenar/substituir/escalar + transformacao de navegacao, cega a stack — DESIGN_TAXONOMY §8b), no nivel de um diretor de arte descrevendo cada elemento; cega a stack, element keys ubiquas → `core/art-direction/`. Carrega o **contrato de fidelidade** que a implementacao de front-end honra.
 5. **`/brand-assets`** — geracao de imagem intencional (via **OpenRouter**; chave fornecida em conversa, nunca persistida; o operador informa o **slug do modelo** — sem default): prompt escrito a mao no nivel de direcao de arte, QA com vision e sidecar de proveniencia. Sub-capacidade de `/brand` (B6) e `/art-direction` (slots de imagem).
+
+### A suite de Content — tudo que e escrito (v1.149.0+)
+
+```
+/content inventory     # a destilacao: enumera TODA peca por familia e PARA no gate.
+                       #   Este inventario SEMEIA o content_surface_inventory da Lente 29.
+/content notifications | emails | products | legal | seo | help | onboarding
+/content status        # o corpus contra o denominador declarado
+/content refresh       # reconcilia o que a modelagem ou a implementacao mudaram
+```
+
+**Por que escrever antes da modelagem.** Texto escrito no meio da implementacao e escrito por quem estava implementando naquela tarde, com o contexto da task e nao o do produto. Escrito aqui, ele nasce com o briefing inteiro em vista, na voz materializada, e passa por gate **antes de existir codigo que dependa dele**.
+
+**A rota-0, e ela e aditiva.** O `content-writing-protocol` continua governando a autoria em implementacao. O que muda: quando `core/content/` cobre a peca, a implementacao **materializa** — adapta para a plataforma, externaliza em chave de i18n — em vez de **autorar do zero**.
+
+**F2 e F3 continuam da implementacao.** Prompt de sistema, descricao de tool, rubrica de judge, descricao de campo de schema: sao **model-facing**, nao carregam voz de marca, e dependem de decisoes que so existem no impl-time. Escreve-los no corpus seria escrever contra um contrato que ainda nao existe.
+
+**O corpus legal e escrito por inteiro, com duas salvaguardas.** Ele carrega **`pre_modeling_draft: true`** quando escrito antes das Lentes 20/28 — declarando que cobre o que o briefing e o `core/compliance/` cravam, nao o regime completo — e **reconciliacao obrigatoria** depois que elas fecham. O **human-gate e o disclaimer juridico nunca sao dispensados, nas duas passadas**: *o plugin rascunha, nunca publica.*
+
+**O feedback-loop.** Quando a implementacao muda o que um texto **afirma**, a mudanca **volta ao `core/`** pela rota de evolucao — e o `core_drift_index` ja detecta a divergencia. *Um corpus que diverge do produto por tres releases deixa de ser consultado, e um corpus nao consultado e pior que nenhum, porque parece cobertura.*
 
 ### A suite de UI/UX — a marca DENTRO do produto (v1.148.0+)
 

@@ -4,6 +4,50 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.149.0] - 2026-08-21
+
+### Added — a suíte `/content`: tudo que é escrito
+
+A terceira das três. `/branding` cuida da marca fora do produto, `/uiux` da marca dentro dele, e esta do **texto** — escrito **antes da modelagem**, na voz da marca, materializado em `core/content/`.
+
+> **Por que antes.** Texto escrito no meio da implementação é escrito por quem estava implementando naquela tarde, com o contexto da task e não o do produto. Escrito aqui, ele nasce com o briefing inteiro em vista, na voz materializada, e passa por gate **antes de existir código que dependa dele**.
+
+| Sub-família | Pasta | Família |
+|---|---|---|
+| **Inventário** (o denominador, sob gate) | `00-inventory.md` | — |
+| Notificações | `notifications/` | F1 |
+| E-mails transacionais e de campanha | `emails/{transactional,marketing}/` | F1 |
+| Produtos internos (ebook, manual, guia) | `products/{slug}/` | F6 |
+| **Corpus legal** | `legal/` | **F4** |
+| SEO · Help center · Onboarding · Projeto-específico | `seo/` · `help/` · `onboarding/` · `{slug}/` | F6 · F5 · F1 · F6 |
+
+### Added — a rota-0 do `content-writing-protocol`, e ela é **aditiva**
+
+O protocolo continua governando a autoria em implementação, integralmente. O que muda: quando `core/content/` cobre a peça, a implementação **MATERIALIZA** — adapta à plataforma, externaliza em chave de i18n — em vez de **AUTORAR do zero**. Uma rota nova à frente das que existem, nunca uma substituição.
+
+**A fronteira que a rota-0 não cruza: F2 e F3.** Prompt de sistema, descrição de tool, prompt de guardrail, rubrica de judge, item de golden e descrição de campo de schema são **model-facing** — não carregam voz de marca (precisão semântica governa) e dependem de decisões que **só existem no impl-time**. *Escrevê-los no corpus seria escrever contra um contrato que ainda não existe.*
+
+### Added — o corpus legal escrito por inteiro, com duas salvaguardas
+
+O operador pediu o texto legal **completo no core**, e ele está certo: um texto legal que só existe depois da modelagem chega tarde para as telas que linkam para ele, para os fluxos de consentimento que dependem do que ele afirma, e para o operador que precisa revisá-lo juridicamente com tempo. As salvaguardas que tornam isso seguro:
+
+1. **`pre_modeling_draft: true`** quando escrito antes das Lentes 20/28 — declarando que cobre o que o briefing e `core/compliance/` cravam, não o regime completo modelado. **Reconciliação obrigatória** depois que elas fecham (`reconciled_after_lenses_at`).
+2. **Human-gate e disclaimer jurídico, nas DUAS passadas.** Ausência = `content_fidelity_gap / legal_gate_missing` (`critical`). *O plugin rascunha, nunca publica.*
+
+A fronteira de dono permanece: obrigação cujo dono downstream é outro protocolo entra como **cross-reference, nunca duplicada**.
+
+### Added — o inventário semeia a Lente 29, com passo de consumo instruído
+
+O `00-inventory.md` passa por human-gate e já nomeia superfície, família, fonte de substância, dono e sensibilidade por peça — **os mesmos campos** que o `content_surface_inventory` exige. A Lente 29 passa a **liftá-lo como semente** e a **validar, reagrupar, acrescentar e aprofundar** — em vez de montar do zero um universo que já passou pelo gate do operador.
+
+O finding `content_corpus_canonical_not_consulted` (`high`, Lente 29 primária) dispara sobretudo por **redescoberta**. **`high` e não `critical` porque o corpus declara e a lente modela** — o inventário 360 dela é mais largo (inclui F2/F3, que o corpus deliberadamente não cobre), e reduzir com racional é legítimo.
+
+### Added — o feedback-loop que impede o corpus de apodrecer
+
+Duas coisas mudam o corpus depois de escrito, e as duas voltam: a **modelagem** (as Lentes 20/28 fecham e o regime cobre mais) e a **implementação** (um requisito aparece tarde). A divergência volta pela rota de evolução, e o `core_drift_index` já a detecta.
+
+> **A regra:** o `core/` é a **fonte**; o código é a **materialização**. Quando divergem, quem se ajusta é o `core/` — e o ajuste é feito, não adiado. *Um corpus que diverge do produto por três releases deixa de ser consultado, e um corpus não consultado é pior que nenhum, porque parece cobertura.*
+
 ## [1.148.0] - 2026-08-21
 
 ### Added — a suíte `/uiux`: a marca **dentro** do produto

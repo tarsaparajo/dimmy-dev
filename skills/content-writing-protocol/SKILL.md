@@ -98,6 +98,23 @@ Conteudo escrito que o produto demanda e nao cabe em F1-F5. E o caso normal, nao
 2. **Atribuir o autor da voz** — human-facing herda a voz da marca/product-defense; model-facing herda a doutrina de precisao de F2/F3.
 3. **Human-gate se o dominio e sensivel** — legal, financeiro, medico, regulatorio, ou qualquer texto cuja afirmacao errada gera dano: aprovacao humana explicita + disclaimer, no molde de F4.
 
+## Rota-0 — quando `core/content/` cobre a peca (v1.149.0+)
+
+**Uma rota nova A FRENTE das que ja existem, nunca uma substituicao.** Tudo abaixo permanece valido; o que muda e a ordem de consulta.
+
+Quando `core/content/` esta canonizado e o inventario (`00-inventory.md`) cobre a peca que a task materializa, a implementacao **MATERIALIZA** em vez de **AUTORAR**:
+
+1. **Ler a peca** em `core/content/{grupo}/{peca}.md` — o texto real, na voz, em Nivel 3.
+2. **Adaptar a plataforma**, nao a mensagem: comprimento que o canal impoe, chave de i18n, interpolacao de variavel, marcacao do meio (assunto de e-mail, corpo de notificacao, atributo de metadados).
+3. **Externalizar** em chave de i18n quando o produto e multi-locale ou planeja se-lo (o `i18n_key_prefix` do corpus ja o antecipa).
+4. **Divergiu?** Quando um requisito que so apareceu no impl-time obriga a mudar **o que o texto AFIRMA** — nao a forma —, a mudanca **volta ao `core/`** pela rota de evolucao. O `core_drift_index` ja detecta a divergencia entre o artefato canonizado e o materializado.
+
+> **A regra que impede o corpus de apodrecer:** o `core/` e a **fonte**; o codigo e a **materializacao**. Quando divergem, quem se ajusta e o `core/` — e o ajuste e feito, nao adiado. *Um corpus que diverge do produto por tres releases deixa de ser consultado, e um corpus nao consultado e pior que nenhum, porque parece cobertura.*
+
+**A fronteira que a rota-0 NAO cruza: F2 e F3.** Prompt de sistema, descricao de tool, prompt de guardrail, rubrica de judge, item de golden e descricao de campo de schema **continuam sendo autorados aqui**, na implementacao. Eles sao **model-facing** — nao carregam voz de marca, e dependem de decisoes que so existem no impl-time (as tools, os guardrails, a postura de raciocinio, o contrato). Escreve-los no corpus seria escrever contra um contrato que ainda nao existe.
+
+**Sem `core/content/` canonizado:** nada muda — a autoria segue as rotas abaixo, exatamente como antes.
+
 ## Decupagem de conteudo (v1.54.0+)
 
 Antes de escrever qualquer coisa, **enumerar**. Dado um escopo (uma fatia ou uma task):
@@ -106,6 +123,8 @@ Antes de escrever qualquer coisa, **enumerar**. Dado um escopo (uma fatia ou uma
 2. **Para cada peca, nomear:** superficie, familia, **fonte de substancia** (graph-first) e **dono de autoria** (`impl-executor` | `impl-backend` | `impl-frontend` | `impl-eval-executor`).
 3. **Marcar sensibilidade** — `legal_requires_human_gate` para F4 e para qualquer F6 de dominio sensivel; `normal` para o resto.
 4. **O output e lista verificavel.** Peca enumerada sem autoria materializada = `content_fidelity_gap / coverage` (impl-reviewer §3.13).
+
+**(v1.149.0+) Quando `core/content/00-inventory.md` esta canonizado, ELE e a decupagem de primeira ordem** — consumir, nao refazer. Ele passou por human-gate e ja nomeia superficie, familia, fonte de substancia, dono e sensibilidade por peca. O `content_profile` da fatia continua sendo o recorte **daquela fatia** sobre esse universo.
 
 **Quando a fatia carrega `content_profile` (slice-spec §14), ele E a decupagem** — consumir, nao refazer. Quando a task carrega `content_task_details`, ele delimita o escopo da task. Sem profile (specs anteriores a v1.54.0 ou fatia que o `sdd-slice` nao cobriu), decupar aqui por deteccao de superficie. Upstream, quando o eixo `Content surface inventory 360` da Lente 29 decidir inventariar, o `content_surface_inventory` aprovado ja enumerou o universo — o profile lifta dele.
 
@@ -119,6 +138,7 @@ Antes de escrever qualquer coisa, **enumerar**. Dado um escopo (uma fatia ou uma
 
 ## Fidelidade (o que o impl-reviewer cobra)
 
+- **(v1.149.0+) Rota-0 respeitada** — peca coberta por `core/content/` canonizado e **materializada**, nao reescrita do zero. Texto de produto que diverge do corpus **sem ripple de volta** e `content_fidelity_gap / corpus_divergence`.
 - **Substancia nunca inventada** — vem do phrasebook/defense (ou da lente/contrato que modela o territorio, em F3-F6); conteudo que afirma algo fora do espaco negativo e quebra.
 - **Classes do lexico respeitadas** — termo `brandable` nunca traduzido; `translate_canonical` na forma canonica; `adapt_per_locale` adaptado.
 - **Restricoes de tom respeitadas** — a voz do product-defense/brand governa o conteudo human-facing.
@@ -130,4 +150,4 @@ Antes de escrever qualquer coisa, **enumerar**. Dado um escopo (uma fatia ou uma
 - **Sem travessão** em conteúdo Nível 3: o em-dash (U+2014) no texto product-facing gera `content_fidelity_gap / em_dash_in_product_content`.
 - **Sem emoji por padrão** em conteúdo Nível 3: emoji no texto product-facing gera `content_fidelity_gap / emoji_in_product_content`, **salvo** quando `core/product-defense/` (voz/léxico) ou o brand sancionam emoji explicitamente — nesse escopo o finding não dispara.
 
-Consumidores: `agents/implementing/impl-executor.md` (rota de conteudo escrito §1.7 + decupagem por task), `agents/implementing/impl-backend.md` (conteudo de servidor: prompts, guardrails, descricoes de schema, erros de API, legal), `agents/implementing/impl-frontend.md` (pacote de substancia para tipos sem page doc), `agents/implementing/impl-eval-executor.md` (o TEXTO de goldens/rubricas/simuladores — F2), `agents/modeling/wave-5/lens-29-content.md` (inventario 360, passo 4.7), `agents/sdd/sdd-slice.md` (derivacao do `content_profile`, §4.4), `agents/implementing/impl-reviewer.md` (`content_fidelity_gap` §3.13).
+Consumidores: **`agents/briefing/content-writer.md` (v1.149.0+ — o corpus, e a rota-0 que ele cria)**, `agents/implementing/impl-executor.md` (rota de conteudo escrito §1.7 + decupagem por task), `agents/implementing/impl-backend.md` (conteudo de servidor: prompts, guardrails, descricoes de schema, erros de API, legal), `agents/implementing/impl-frontend.md` (pacote de substancia para tipos sem page doc), `agents/implementing/impl-eval-executor.md` (o TEXTO de goldens/rubricas/simuladores — F2), `agents/modeling/wave-5/lens-29-content.md` (inventario 360, passo 4.7), `agents/sdd/sdd-slice.md` (derivacao do `content_profile`, §4.4), `agents/implementing/impl-reviewer.md` (`content_fidelity_gap` §3.13).

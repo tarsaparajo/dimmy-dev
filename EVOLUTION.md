@@ -8,6 +8,15 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.149.0] - 2026-08-21
+- **Namespace:** `canonical_topic: content_corpus` (remap `content` -> `content_corpus`) entra na tabela do `/canonize` e no mapa do motor.
+- **Namespace:** `content_doc_kind`, `content_family` (F1/F4/F5/F6 — **F2 e F3 excluidos por declaracao**), `content_group`, `pre_modeling_draft`, `reconciled_after_lenses_at`, `legal_disclaimer_present`, `human_gate_at`.
+- **Skills novas:** `/content` (+ `content-method`) — 2 arquivos. **Agente novo:** `content-writer` (cyan).
+- **Rota-0 no `content-writing-protocol`:** ADITIVA — a implementacao materializa quando o corpus cobre a peca; todas as rotas anteriores permanecem. Sub-finding novo `content_fidelity_gap / corpus_divergence`.
+- **Finding novo:** `content_corpus_canonical_not_consulted` (`high`, Lente 29 primaria) com passo de consumo instruido no agente da lente (§4.7) — sem ele, o finding cobraria lente nunca mandada ler.
+- **Motor:** `_TOPIC_MAINTAINER` += content_corpus. `SCHEMA_VERSION` inalterado.
+- **Fronteira declarada:** F2 (model-facing) e F3 (schema-como-conteudo) NAO existem neste corpus — dependem de contrato que so existe no impl-time.
+
 ## [1.148.0] - 2026-08-21
 - **Namespace:** `canonical_topic: ui_libraries` e `interaction_inventory` (remaps `ui-libraries` e `interaction-inventory`) entram na tabela do `/canonize` e nos mapas do motor.
 - **Namespace:** `art_doc_kind` ganha `experience_direction` e `craft_standards` (camada L0-bis); `asset_spec.format` ganha `webm`; `treatment_kind` ganha `web_encoding` e `typography_composition`.

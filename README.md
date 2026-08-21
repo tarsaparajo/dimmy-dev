@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.148.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.149.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -92,6 +92,11 @@ Antes da modelagem, capacidades **transversais opt-in** expandem e definem o pro
     tese + léxico        marca       telas           personalidade visual
     -> core/product-defense/ · core/brand/ · core/wireframes/ · core/art-direction/
 
+  Suite de Content — tudo que é escrito (v1.149.0+, via /content):
+    /content inventory → notifications · emails · products · legal · seo · help · onboarding
+    o denominador sob gate    o texto real, na voz, ANTES da modelagem
+    -> core/content/   (o corpus vira ROTA-0: a implementação materializa em vez de autorar)
+
   Suite de UI/UX — a marca DENTRO do produto (v1.148.0+, via /uiux):
     /ui-libraries → /wireframes → /interaction-inventory → /art-direction (L0-bis..L4)
     libs com pesquisa   telas       toasts/erros/estados     direção + craft + motion
@@ -175,11 +180,11 @@ Toda verdade que o código será cobrado entra já no tempo de spec — direçã
 
 | Tipo | Quantidade | Localização |
 |------|-----------|------------|
-| Agentes | **102** | `agents/` |
-| Skills | **150** | `skills/` |
-| Schemas | **103** | `schemas/` |
+| Agentes | **103** | `agents/` |
+| Skills | **152** | `skills/` |
+| Schemas | **104** | `schemas/` |
 | Templates | 95 | `templates/` (arquivos `.md`) |
-| Migrations | **165** | `migrations/` |
+| Migrations | **166** | `migrations/` |
 | Core | **49** | `_core/` (arquivos `.md` na raiz) |
 | Manifests | 4 | `manifests/` |
 | Providers | 4 | `providers/` |
@@ -212,6 +217,7 @@ Toda verdade que o código será cobrado entra já no tempo de spec — direçã
 |--------|-----------|
 | `product-defense-writer` | Product Defense Writer — tese do produto, mapa de objeções e léxico canônico multilíngue em `core/product-defense/`. |
 | `brand-designer` | Brand Designer — mini-pipeline de identidade de marca em camadas (B0–B7) via arquétipos-lente em `core/brand/`. **(v1.147.0+)** o B4 vira três locks (tipografia, paleta, o resto) e o B7 materializa a **voz operacional**. |
+| `content-writer` | **(v1.149.0+)** Content Writer — o **corpus de conteúdo** escrito **antes da modelagem**, na voz da marca: notificações, e-mails, produtos internos, corpus legal (com **human-gate e disclaimer jurídico obrigatórios**), SEO, ajuda e onboarding. O inventário **semeia** o `content_surface_inventory` da Lente 29. |
 | `ui-librarian` | **(v1.148.0+)** UI Librarian — descobre **quais bibliotecas de interação** o produto exige, com **pesquisa web real** e fonte datada (manutenção, peso e acessibilidade envelhecem). `non_binding_upstream`: o ADR continua sendo do Stack Gate. |
 | `interaction-designer` | **(v1.148.0+)** Interaction Designer — o **universo declarado** de avisos, erros (**enumerados por causa**), dicas, os **seis estados** por região e confirmações, com o texto já rascunhado na voz da marca. Fecha o denominador que faltava à Lente 5. |
 | `brand-art-director` | **(v1.147.0+)** Brand Art Director — a direção de arte **institucional** (a marca fora do produto), o **sistema de composição** (uma peça por caso, com escala tipográfica por formato) e a **direção de imagem** (nove eixos em correspondência literal com o prompt-craft) em `core/brand/{direction,composition,image-direction}`. |

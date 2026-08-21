@@ -200,6 +200,14 @@ Quando o eixo **Content surface inventory 360** do `_dag.md` da onda decidir inv
 
 **O que e:** a enumeracao das superficies de **conteudo escrito** que o produto demanda — qualquer artefato cujo valor primario e o TEXTO, lido por um humano ou por um modelo. As familias canonicas vivem em `skills/content-writing-protocol/SKILL.md` (referencia canonica — nao duplicar a taxonomia aqui): F1 transacional/UX (e-mails, push, mensagens de erro, onboarding), F2 model-facing (system prompts, tool descriptions, prompts de guardrail estocastico, rubricas de judge, itens de golden, prompts de simulador), F3 schema-como-conteudo (descricoes de campo de structured output/JSON Schema/OpenAPI, textos de erro de API), F4 legal/institucional (termos, privacidade, consent), F5 suporte/ajuda (macros, help center, release notes), F6 projeto-especifico (o que este produto demanda e nao cabe nas anteriores — a familia catch-all e o caso normal, nao a excecao).
 
+**(v1.149.0+) A SEMENTE: quando `core/content/` esta canonizado, o inventario dele E o ponto de partida.**
+
+O `core/content/00-inventory.md` enumerou as pecas **antes da modelagem**, com human-gate, e cada entrada ja carrega `surface`, `family`, `substance_source[]`, `authoring_owner` e `sensitivity` — os mesmos campos que este inventario exige. **Resolver via grafo** (`node_index` + `pointed_from_briefing: true`) e **liftar como semente**.
+
+O que a lente faz com ela: **valida, reagrupa, acrescenta o que a modelagem revelou, e aprofunda** — o corpus **declara** as pecas human-facing; a lente **modela** o inventario 360, que e mais largo (ele inclui F2 e F3, que o corpus deliberadamente nao cobre). Reduzir com racional registrado e legitimo.
+
+**O que ela NAO faz e redescobrir.** Montar o inventario do zero com o corpus canonizado disponivel descarta um universo que ja passou pelo gate do operador — e a redescoberta perde exatamente o que ele aprovou. Ausencia de consulta = finding `content_corpus_canonical_not_consulted` (`high`, wave-reviewer).
+
 **Como enumerar:**
 
 - **Applicability-gated.** Familia sem superficie no produto nao gera entrada. Produto sem agente nao tem F2; produto sem operacao de suporte nao tem F5. Enumerar o que existe, nunca preencher por simetria.

@@ -4238,6 +4238,7 @@ _TOPIC_MAINTAINER = {
     "offer_design": "/offer-design",         # v1.147.0 — forma mista: `_recon` e `_synthesis` estaveis
     "ui_libraries": "/ui-libraries",         # v1.148.0 — forma mista; `refresh` re-verifica maturidade
     "interaction_inventory": "/interaction-inventory",   # v1.148.0 — inventario incremental
+    "content_corpus": "/content",            # v1.149.0 — corpus incremental, reconciliado
 }
 
 # v1.103.0 — os temas cuja capacidade ESCREVE mas nao RECONCILIA.
