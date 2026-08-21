@@ -141,6 +141,10 @@ Ate a v1.132.0 o passo 4 acima era, na integra, *"ler o briefing completo"* — 
 5. **Ignorar substrato canonizado dispara finding `wireframes_canonical_not_consulted` e/ou `art_direction_canonical_not_consulted` severidade `critical`** no wave-reviewer; consumir wireframes com intencao declarada sem registrar `structural_intent_triage` dispara `wireframe_structural_intent_untriaged` severidade `high`.
 6. Se as pastas NAO existem ou NAO foram canonizadas: prosseguir normalmente — sem finding.
 
+### 4.5-bis. Consulta gated a `core/interaction-inventory/` (v1.158.0+, secundaria)
+
+> Consumidora **secundaria gated** de `core/interaction-inventory/` (a primaria e a Lente 5, que ja tem o passo desde v1.148.0 — este agente nao tinha, e o §5.12 cobrava). Consultar quando o inventario canonizado toca o territorio desta lente (microcopy dos seis estados; padroes de shell/navegacao que os estados implicam). Sem intersecao, sem finding. Com intersecao ignorada: `interaction_inventory_canonical_not_consulted` como secundaria (`high` gated). Filtrar `canonical_topic: interaction_inventory` canonizado; ler o inventario pertinente; declarar `references`.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 32 lentes.

@@ -173,6 +173,16 @@ Ate a v1.132.0 o passo 4 acima era, na integra, *"ler o briefing completo"* — 
 5. **Ignorar a(s) parte(s) do seu escopo em `core/architecture-vision/` canonizada dispara finding `architecture_vision_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. **Parte canonizada que nao toca o territorio desta lente nao emite finding** — ausencia de interseccao real nao e omissao.
 6. Se `core/architecture-vision/` NAO existe ou NAO foi canonizada: prosseguir normalmente — sem finding.
 
+### 4.5.1-bis. Consulta a `core/ontology/` quando canonizado (v1.158.0+, condicional)
+
+> Esta lente e a **consumidora primaria** de `core/ontology/` — o registro de VOCABULARIO nascido onze etapas antes dela (product-vision + briefing), que existe porque ate a v1.126.0 a linguagem ubiqua so era formalizada aqui e o drift upstream so era detectavel depois de atravessar tudo. **O §5.12 do wave-reviewer cobra esta consulta como `critical` desde a v1.127.0 — e ate a v1.157.0 este agente tinha ZERO ocorrencias do registro**: o falso-positivo estrutural que o proprio §5.12 proibe ("emitir critical contra lente que nunca foi instruida a ler"), medido pela auditoria de fiacao. Capacidade opt-in — sem canonizacao, no-op.
+
+1. Consultar o grafo: `node_index` com `canonical_topic: ontology` + `pointed_from_briefing: true`.
+2. **Ler `core/ontology/` integralmente** — cada termo com `is_not[]` e contrato de chaves. O registro e VOCABULARIO, nao modelagem: esta lente continua sendo o lar de dominio (bounded contexts, agregados, invariantes) e **APROFUNDA** o registro — a cobranca e de CONSULTA, nunca de copia; divergir do registro com racional e legitimo, renomear em silencio nao e.
+3. Declarar edges `references` no output apontando os `core/ontology/*` consumidos.
+4. Ignorar o registro canonizado dispara `ontology_canonical_not_consulted` (`critical`) no wave-reviewer §5.12.
+5. Sem canonizacao: prosseguir — sem finding.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 32 lentes.

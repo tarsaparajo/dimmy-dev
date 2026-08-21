@@ -114,6 +114,10 @@ Ate a v1.132.0 o passo 4 acima era, na integra, *"ler o briefing completo"* — 
 
 **O contrato entre lentes NAO e sugestao de modelagem.** Ele diz quais **chaves** atravessam a fronteira; o que voce faz com elas continua sendo modelagem sua, dentro do escopo que o `_dag.md` fixou.
 
+### 4-ter. Consulta gated ao corpus legal de `core/content/` (v1.158.0+, secundaria)
+
+> Consumidora **secundaria gated** de `core/content/` (a primaria e a Lente 29, com passo desde v1.149.0 — este agente nao tinha, e o §5.12 cobrava). O objeto aqui e o **corpus legal** (`legal/{terms,privacy,cookie}`): o rascunho F4 que ESTA lente reconcilia ao modelar o regime. Consultar quando `canonical_topic: content_corpus` canonizado inclui pecas legais; a reconciliacao e via `/content refresh legal` — a lente MODELA o regime e aponta a divergencia, nunca reescreve a peca (human-gate + disclaimer permanecem). Com pecas legais canonizadas ignoradas: `content_corpus_canonical_not_consulted` como secundaria (`high` gated). Declarar `references`.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 32 lentes.

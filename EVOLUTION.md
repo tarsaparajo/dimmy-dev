@@ -12,6 +12,10 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 Sem mudanca de `SCHEMA_VERSION` (projecao inalterada em 1.17; a release adiciona ARESTAS, nao chaves). Emissor novo `edges_from_stochastic_boundary` (tres despachos: `depends_on` / `empirical_anchor` para `core/` / `source` para dado executavel no App); grupo (bu) no self-test; a fronteira estocastica ganha lar canonico unico (secao da slice-spec, §8-bis + contrato-de-secao) e leitor no EDD.
 
+## [1.158.0] - 2026-08-21
+
+Sem mudanca de `SCHEMA_VERSION`. Hook executavel novo: `check_canonical_consumption.py` (4 planos, no §6 desde o nascimento); bloco-maquina `canonical_consumption:` como irmao da tabela-fonte do `/canonize`; 15 read-steps backfillados nas lentes; §5.12 + enum completados; as 4 listas internas do wave-reviewer reconciliadas para o mapeamento unico.
+
 ## [1.157.0] - 2026-08-21
 
 Sem mudanca de `SCHEMA_VERSION` (warnings novos, nao chaves). Motor: `check_writes_vs_touched` (3 classes de aviso, populacao por gate estrutural) + `check_bug_brain_impact_links` (a regra 7 do bug-log, prometida desde v0.10.0) + parser dedicado `_territory_classes`; vocabulario ganha `change`/`entry_id`/`brain_update_needed`/`brain_update_ref` e o **coringa de familia** para a primeira homonima multi-schema (`entries`, 4 vocabularios disjuntos); grupo (bv) com camada E2E nascida de um mutante sobrevivente.

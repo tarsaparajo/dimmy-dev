@@ -114,6 +114,20 @@ Ate a v1.132.0 o passo 4 acima era, na integra, *"ler o briefing completo"* — 
 
 **O contrato entre lentes NAO e sugestao de modelagem.** Ele diz quais **chaves** atravessam a fronteira; o que voce faz com elas continua sendo modelagem sua, dentro do escopo que o `_dag.md` fixou.
 
+### 4-ter. Consulta a `core/benchmark/` quando canonizado (v1.158.0+, condicional)
+
+> Esta lente e **consumidora primaria** de `core/benchmark/` quando canonizado. **Ate a v1.157.0 este agente tinha zero ocorrencias do dossie** — o §5.12 cobrava a consulta sem que o passo existisse (falso-positivo estrutural, medido). O finding e `medium` e nao `critical` **pela data**: o dossie e OBSERVACAO datada; quando `observed_at` antecede em muito a onda corrente, o achado certo e pedir rodada nova, nao cobrar leitura de folclore. Opt-in — sem canonizacao, no-op.
+
+1. Consultar o grafo: `canonical_topic: benchmark` + `pointed_from_briefing: true` (tipicamente a `_synthesis` + dossies que sustentam veredito).
+2. **Ler os dossies canonizados** como evidencia de mercado. A cobranca e de CONSULTA, nunca de adocao — o veredito `trap` existe porque *"o mercado faz"* nunca foi argumento; divergir do dossie lido esta certo, modelar sem saber o que existe la fora nao.
+3. Declarar edges `references` apontando o consumido.
+4. Ignorar dispara `benchmark_canonical_not_consulted` (`medium`) no §5.12.
+5. Sem canonizacao: prosseguir — sem finding.
+
+### 4-quater. Consulta gated a `core/offer-design/` (v1.158.0+, secundaria)
+
+> Consumidora **secundaria gated** de `core/offer-design/`: consultar quando a oferta canonizada toca o territorio desta lente (tiering/entitlements; unit economics e custo da reversao de risco; requisitos que a oferta implica). Sem intersecao, sem finding. Com intersecao ignorada: `offer_design_canonical_not_consulted` como secundaria. Filtrar `canonical_topic: offer_design` canonizado; ler `_synthesis.md` + a oferta pertinente; declarar `references`.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 32 lentes.

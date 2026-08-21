@@ -163,6 +163,16 @@ Ate a v1.132.0 o passo 4 acima era, na integra, *"ler o briefing completo"* — 
 - **v1.12.0+ — Roteamento multi-plataforma:** alem de consultar `_core/ABSTRACTION/core/TAXONOMY.md` + `AXES_CATALOG.md`, consultar tambem os arquivos especificos de plataforma em `_core/ABSTRACTION/{platform}/` para as superficies detectadas em `metadata.yaml#client_surfaces[]` + `metadata.yaml#applications`. Produto multi-superficie consulta multiplos paths; agente cruza para detectar conflitos cross-platform (ex.: backend planeja Provider Registry administravel mas mobile nao planeja Remote Config sincronizado). Plataformas suportadas: `backend-saas`, `mobile`, `browser-extension`, `desktop-native`, `cli-tool`, `embedded-iot`. Detalhe em `_core/ABSTRACTION/README.md`.
 
 
+### 4.5-bis. Consulta a `core/benchmark/` quando canonizado (v1.158.0+, condicional)
+
+> Esta lente e **consumidora primaria** de `core/benchmark/` quando canonizado. **Ate a v1.157.0 este agente tinha zero ocorrencias do dossie** — o §5.12 cobrava a consulta sem que o passo existisse (falso-positivo estrutural, medido). O finding e `medium` e nao `critical` **pela data**: o dossie e OBSERVACAO datada; quando `observed_at` antecede em muito a onda corrente, o achado certo e pedir rodada nova, nao cobrar leitura de folclore. Opt-in — sem canonizacao, no-op.
+
+1. Consultar o grafo: `canonical_topic: benchmark` + `pointed_from_briefing: true` (tipicamente a `_synthesis` + dossies que sustentam veredito).
+2. **Ler os dossies canonizados** como evidencia de mercado. A cobranca e de CONSULTA, nunca de adocao — o veredito `trap` existe porque *"o mercado faz"* nunca foi argumento; divergir do dossie lido esta certo, modelar sem saber o que existe la fora nao.
+3. Declarar edges `references` apontando o consumido.
+4. Ignorar dispara `benchmark_canonical_not_consulted` (`medium`) no §5.12.
+5. Sem canonizacao: prosseguir — sem finding.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 32 lentes.

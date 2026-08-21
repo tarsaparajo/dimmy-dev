@@ -91,6 +91,7 @@ python3 hooks/check_bump_targets.py             # os 5 alvos de CONTEUDO (C8, C9
 python3 hooks/check_promised_definitions.py     # toda promessa de finding em `_core/` tem produtor
 python3 hooks/derive_lens_matrix.py --check     # a matriz == generate(schemas) + reciprocidade
 python3 hooks/derive_lens_territory.py --check  # o mapa == generate(schemas) + 3 invariantes
+python3 hooks/check_canonical_consumption.py    # a matriz de consumo canonico: 4 planos (v1.158.0)
 ```
 
 > **As duas ultimas entraram na v1.152.0, e a segunda delas e a razao da primeira.** As projecoes read-only do plugin sao **derivadas**, e um artefato derivado que ninguem regenera no fecho de release fica atras da fonte em silencio — nao ha erro, nao ha aviso, so um arquivo que descreve um estado anterior. O `derive_lens_matrix --check` existia desde a **v1.132.0** e vivia so como instrucao da skill `/derive-dag matrix`: *rodava quando o operador lembrava*. Ao acrescentar o terceiro derivador foi impossivel nao ver que o segundo estava na mesma posicao em que o `check_bump_targets.py` esteve por tres releases. Os dois entram juntos.

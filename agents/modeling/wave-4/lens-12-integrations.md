@@ -199,6 +199,10 @@ Ate a v1.132.0 o passo 4 acima era, na integra, *"ler o briefing completo"* — 
 5. **Ignorar a(s) parte(s) do seu escopo em `core/architecture-vision/` canonizada dispara finding `architecture_vision_canonical_not_consulted` severidade `high` (secundaria)** no wave-reviewer. **Parte canonizada que nao toca o territorio desta lente nao emite finding** — ausencia de interseccao real nao e omissao.
 6. Se `core/architecture-vision/` NAO existe ou NAO foi canonizada: prosseguir normalmente — sem finding.
 
+### 4.5.3-bis. Consulta gated a `core/benchmark/` (v1.158.0+, secundaria)
+
+> Consumidora **secundaria gated** de `core/benchmark/`: consultar **apenas quando** um dossie canonizado toca o territorio desta lente (precificacao/custo/entitlements/integracao do concorrente analisado). Sem intersecao real, sem consulta e sem finding — ausencia de intersecao nao e omissao (§5.12). Com intersecao ignorada: `benchmark_canonical_not_consulted` como secundaria. Passo de 2 linhas: filtrar `node_index` por `canonical_topic: benchmark` canonizado; havendo dossie que toque o territorio, ler e declarar `references`.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 32 lentes.

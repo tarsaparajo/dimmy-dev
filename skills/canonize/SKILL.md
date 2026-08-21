@@ -290,8 +290,8 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 | **`component_orchestration` (v1.62.0+)** | **`core/component-orchestration/{process}/`** | **`/component-orchestration`** | **Lente 13 (Orchestration) — primaria (whole-substrate); Lente 11 (Events), Lente 4 (Behavior), Lente 1 (Domain), Lente 22 (Systems) — secundarias** |
 | **`ontology` (v1.127.0+)** | **`core/ontology/`** | **`product-vision-writer` + `briefing-ingest` (escritores incrementais); `/ontology refresh`** | **Lente 1 (Domain) — primaria: o registro e o VOCABULARIO, a Lente 1 e o lar de MODELAGEM do dominio e o aprofunda. Finding: `ontology_canonical_not_consulted`. Pasta == `canonical_topic` (sem remap, como `security`/`compliance`/`council`). Natureza MULTI-ESCRITOR e INCREMENTAL — sem rodada datada: o registro cresce no ato de nomear, e um registro cujo unico escritor e um comando opt-in e um registro vazio.** |
 | **`benchmark` (v1.129.0+)** | **`core/benchmark/`** | **`benchmark-writer` via `/benchmark recon \| expand \| run \| synthesize`** | **Lentes 24 (Positioning), 15 (Opportunities) e 2 (Requirements) — primarias; 9/19/12 secundarias gated; as autoridades `market-positioning-authority` e `gtm-growth-authority` como insumo de primeira ordem; `/launch-strategy` como entrada de recorte. Finding: `benchmark_canonical_not_consulted`. Pasta == `canonical_topic` (sem remap). Rodadas DATADAS IMUTAVEIS per-alvo + sintese. Canonizacao SELETIVA — o normal e canonizar a `_synthesis` e os dossies que sustentam veredito, nao a pasta inteira: um dossie e uma OBSERVACAO datada do mercado, e observacao envelhece.** |
-| **`stack_strategy` (v1.130.0+)** | **`core/stack-strategy/`** | **`stack-strategy-writer` via `/stack-strategy recon \| run \| synthesize`** | **`architecture-gate` e `stack-gate` — ENTRADA PRIMARIA de evidencia (finding `stack_strategy_canonical_not_consulted`, `high`); Lentes 23/25/19/22 primarias, 3/12/21 secundarias gated. Remap `stack-strategy` -> `stack_strategy`. Rodadas DATADAS IMUTAVEIS per-slot + sintese; `_recon.md` estavel. `non_binding_upstream` — o dossie e o que os gates LEEM, o ADR continua sendo deles. A canonizacao aqui e o que TROCA o gate de 'pesquisa inline no meio da decisao' para 'decide sobre dossie'.** |
-| **`launch_strategy` (v1.131.0+)** | **`core/launch-strategy/`** | **`launch-strategy-writer` via `/launch-strategy recon \| run \| synthesize`** | **As 32 lentes (entrada obrigatoria) + `architecture-gate` e `stack-gate` (os `stack_implication` dos seams) + `sdd-slice` (o delivery cut HERDA o incremento). Findings: `deferred_capability_without_seam` (`high`) e `seam_unbuilt_in_launch` (`high`). Remap `launch-strategy` -> `launch_strategy`. Forma MISTA E PECULIAR: analises e propostas em rodadas datadas imutaveis, mas o **`_launch-map.md` e ESTAVEL e versionado por `map_revision`** — e o unico artefato desta capacidade que o downstream cita continuamente, e uma ancora que muda de endereco a cada revisao quebra todo mundo que a cita. `non_binding_upstream` COM DENTES: nao escreve escopo no `metadata.yaml` nem no grafo (os gates congelam), mas cobra a coerencia de quem decide.** |
+| **`stack_strategy` (v1.130.0+)** | **`core/stack-strategy/`** | **`stack-strategy-writer` via `/stack-strategy recon \| run \| synthesize`** | **`architecture-gate` e `stack-gate` — ENTRADA PRIMARIA de evidencia (finding `stack_strategy_canonical_not_consulted`, `high`, **NOS DOIS GATES** — o unico finding de consumo do plugin que mora em gate, porque e la que a materia congela; exclusao declarada na Categoria AA). **(v1.158.0 — esta celula mentia:** dizia "Lentes 23/25/19/22 primarias, 3/12/21 secundarias gated" enquanto a exclusao da Categoria AA declara o consumo nos gates e NENHUMA lente tinha passo — medido: zero ocorrencias nas sete. A FONTE e que estava errada: cabear 32 lentes a um dossie `non_binding_upstream` seria o detector-de-92%, e a autoridade e do ADR do gate. As lentes LEEM o dossie como contexto quando presente, sem cobranca propria.) Remap `stack-strategy` -> `stack_strategy`. Rodadas DATADAS IMUTAVEIS per-slot + sintese; `_recon.md` estavel. `non_binding_upstream` — o dossie e o que os gates LEEM, o ADR continua sendo deles. A canonizacao aqui e o que TROCA o gate de 'pesquisa inline no meio da decisao' para 'decide sobre dossie'.** |
+| **`launch_strategy` (v1.131.0+)** | **`core/launch-strategy/`** | **`launch-strategy-writer` via `/launch-strategy recon \| run \| synthesize`** | **Consumo REAL (v1.158.0 — esta celula prometia "as 32 lentes (entrada obrigatoria)" com ZERO passos em qualquer lente, medido; a fiacao verdadeira e a da Categoria AA):** `wave-distiller` + `architecture-gate` e `stack-gate` (os `stack_implication` dos seams) + `sdd-slice`/delivery cut (que HERDA o incremento) + os findings de seam nos revisores (`deferred_capability_without_seam`/`seam_unbuilt_in_launch` no wave-reviewer; `launch_increment_drift`/`seam_promised_not_specified` no spec-reviewer §5.16). Lente que quiser o mapa o le como contexto — sem cobranca por lente, por exclusao declarada. Findings: `deferred_capability_without_seam` (`high`) e `seam_unbuilt_in_launch` (`high`). Remap `launch-strategy` -> `launch_strategy`. Forma MISTA E PECULIAR: analises e propostas em rodadas datadas imutaveis, mas o **`_launch-map.md` e ESTAVEL e versionado por `map_revision`** — e o unico artefato desta capacidade que o downstream cita continuamente, e uma ancora que muda de endereco a cada revisao quebra todo mundo que a cita. `non_binding_upstream` COM DENTES: nao escreve escopo no `metadata.yaml` nem no grafo (os gates congelam), mas cobra a coerencia de quem decide.** |
 | **`content_corpus` (v1.149.0+)** | **`core/content/`** | **`content-writer` via `/content inventory \| run`** | **Lente 29 (Content) — primaria (o `00-inventory.md` **semeia** o `content_surface_inventory`); Lentes 20 (Governance) e 28 (Privacy) — secundarias gated (o corpus legal e o rascunho que elas reconciliam). Finding `content_corpus_canonical_not_consulted` (`high`), que dispara sobretudo por **redescoberta** — montar o inventario do zero com o corpus disponivel descarta um universo que ja passou pelo gate. Remap `content` -> `content_corpus`. **Natureza INCREMENTAL e RECONCILIADA**, sem rodada datada (precedente: `ontology`): o corpus e a **fonte** e o codigo a **materializacao**; quando divergem, quem se ajusta e o `core/`, e o ajuste e feito, nao adiado — *um corpus que diverge do produto por tres releases deixa de ser consultado, e um corpus nao consultado e pior que nenhum, porque parece cobertura*. **F2 e F3 (model-facing) NAO existem neste corpus**, por exclusao declarada: nao carregam voz de marca e dependem de decisoes que so existem no impl-time. **Toda peca F4 carrega human-gate + disclaimer juridico nas duas passadas** — o plugin rascunha, nunca publica.** |
 | **`ui_libraries` (v1.148.0+)** | **`core/ui-libraries/`** | **`ui-librarian` via `/ui-libraries recon \| run`** | **NENHUMA lente consumidora obrigatoria — o consumidor e o `stack-gate` (Fase 2 da Lente 7), como ENTRADA DE EVIDENCIA. `binding_status: non_binding_upstream` (fixo): o dossie entrega evidencia datada; o **ADR e do gate**, que tem o contexto de custo, equipe e prazo que ele nao tem. **Exclusao de finding DECLARADA** — nao existe `ui_libraries_canonical_not_consulted`, pela mesma razao que exclui `architecture_vision` e `solution_design` do lift empirico: cobrar o *consumo* de um dossie que a autoridade pode legitimamente contradizer inverteria a relacao. O que E cobravel continua com o dono: o `experience-stack-protocol` ja exige que toda lib escolhida mapeie a um recurso do inventario. Remap `ui-libraries` -> `ui_libraries`. Forma mista: `_recon` e `_stack-signals` estaveis, `{feature}/` em rodada datada imutavel — **maturidade envelhece**.** |
 | **`interaction_inventory` (v1.148.0+)** | **`core/interaction-inventory/`** | **`interaction-designer` via `/interaction-inventory recon \| run`** | **Lente 5 (Experience) — primaria (os seis estados); Lentes 29 (Content) e 6 (UI Macro) — secundarias gated. Finding `interaction_inventory_canonical_not_consulted` (`high`, gated por canonizacao). **`high` e nao `critical` porque o inventario DECLARA, nao decide** — a Lente 5 pode reduzir o conjunto com racional; o que ela nao pode e reduzi-lo EM SILENCIO, que e como o E5 se perdeu no corpus medido (16 de 19 fatias que construiram tela sem lente de superficie; 80% dos arquivos de tela vindos delas). Remap `interaction-inventory` -> `interaction_inventory`. Natureza INCREMENTAL com human-gate no inventario — a lista, sobretudo a de dicas, e decisao de produto.** |
@@ -310,6 +310,138 @@ A partir de v1.21.0, `/canonize` suporta canonization de pastas com `canonical_t
 | **`brand_identity` (v1.41.0+; consumo reclassificado v1.65.0)** | **`core/brand/`** | **`/brand enrich`** | **Identidade de marca — consumida via a cadeia de design (brand -> art-direction/wireframes -> impl-frontend) + verificada no spec-time por `design_canonical_divergence` (`spec-reviewer`). Brand e upstream do grupo de Design, nao input direto de lente: SEM finding de consumo direto no wave-review (como `product_vision`/`design_system`). As referencias de marca chegam a modelagem ja digeridas em wireframes/art-direction (que TEM findings de consumo).** |
 | **`wireframes` (v1.41.0+)** | **`core/wireframes/`** | **`/wireframes enrich`** | **Lente 6 (UI Macro) + Lente 7 (Components) — primarias; Lente 5 (Experience), Lente 29 (Content), Lente 31 (Surfaces)** |
 | **`art_direction` (v1.41.0+)** | **`core/art-direction/`** | **`/art-direction enrich`** | **Lente 6 (UI Macro) + Lente 7 (Components) — primarias; Lente 5 (Experience), Lente 29 (Content)** |
+
+### A fonte-maquina — `canonical_consumption:` (v1.158.0+)
+
+> A tabela acima e a FONTE humana (v1.90.0+) e o motor ja a parseia (`declared_canonical_topics`,
+> v1.147.0) — mas os CONSUMIDORES e os findings viviam so em prosa de celula, e a auditoria v1.158.0
+> mediu o custo: **4 listas divergentes dentro do proprio wave-reviewer** (12/7/4/17), **2 findings
+> prometidos sem emissor**, **6 topicos com lente cobrada sem passo de leitura** (zero mencoes,
+> contra a doutrina do proprio §5.12:325), e **2 celulas desta tabela contradizendo as exclusoes
+> declaradas da Categoria AA**. O bloco abaixo e o irmao-maquina NO MESMO ARQUIVO — drift entre os
+> dois e impossivel de nao ver — e `hooks/check_canonical_consumption.py` (§6 do BUMP_PROTOCOL)
+> censa os quatro planos: bloco ↔ tabela ↔ motor; finding ↔ emissor (§5.12 + enum); lente listada ↔
+> passo de leitura no agente; linha sem finding ↔ exclusao com razao.
+
+```yaml
+canonical_consumption:
+  - topic: empirical_proof
+    folder: null                    # generico — pasta por tema
+    consumers: []
+    finding: null
+    exclusion_reason: "ancora empirica generica do /empirical; consumo por tema, cobrado pelo empirical_binding_gap no spec-time"
+  - topic: freeform
+    folder: null
+    consumers: []
+    finding: null
+    exclusion_reason: "mesmo regime do empirical_proof"
+  - topic: completeness_audit
+    folder: completeness-audit
+    consumers: [{lens: 2, role: primary, gated: false}]
+    finding: {name: completeness_audit_canonical_not_consulted, severity: high, emitter: wave_reviewer}
+  - topic: council
+    folder: council
+    consumers: []
+    finding: null
+    exclusion_reason: "deliberacao sob demanda; sem lente consumidora mandatoria por desenho (v1.62.0)"
+  - topic: component_orchestration
+    folder: component-orchestration
+    consumers: [{lens: 13, role: primary, gated: false}, {lens: 11, role: secondary, gated: true}, {lens: 4, role: secondary, gated: true}, {lens: 1, role: secondary, gated: true}, {lens: 22, role: secondary, gated: true}]
+    finding: {name: component_orchestration_canonical_not_consulted, severity: critical, emitter: wave_reviewer}
+  - topic: ontology
+    folder: ontology
+    consumers: [{lens: 1, role: primary, gated: false}]
+    finding: {name: ontology_canonical_not_consulted, severity: critical, emitter: wave_reviewer}
+  - topic: benchmark
+    folder: benchmark
+    consumers: [{lens: 24, role: primary, gated: false}, {lens: 15, role: primary, gated: false}, {lens: 2, role: primary, gated: false}, {lens: 9, role: secondary, gated: true}, {lens: 19, role: secondary, gated: true}, {lens: 12, role: secondary, gated: true}]
+    finding: {name: benchmark_canonical_not_consulted, severity: medium, emitter: wave_reviewer}
+  - topic: stack_strategy
+    folder: stack-strategy
+    consumers: []
+    finding: {name: stack_strategy_canonical_not_consulted, severity: high, emitter: gates}
+  - topic: launch_strategy
+    folder: launch-strategy
+    consumers: []
+    finding: null
+    exclusion_reason: "fiacao propria da Categoria AA: wave-distiller herda o incremento; seam findings nos revisores (deferred_capability_without_seam / seam_unbuilt_in_launch / launch_increment_drift); cobrar 32 lentes seria o detector-de-92%"
+  - topic: content_corpus
+    folder: content
+    consumers: [{lens: 29, role: primary, gated: false}, {lens: 20, role: secondary, gated: true}, {lens: 28, role: secondary, gated: true}]
+    finding: {name: content_corpus_canonical_not_consulted, severity: high, emitter: wave_reviewer}
+  - topic: ui_libraries
+    folder: ui-libraries
+    consumers: []
+    finding: null
+    exclusion_reason: "non_binding_upstream; o consumidor e o stack-gate como ENTRADA DE EVIDENCIA — cobrar consumo de dossie que a autoridade pode contradizer inverteria a relacao (v1.148.0)"
+  - topic: interaction_inventory
+    folder: interaction-inventory
+    consumers: [{lens: 5, role: primary, gated: false}, {lens: 29, role: secondary, gated: true}, {lens: 6, role: secondary, gated: true}]
+    finding: {name: interaction_inventory_canonical_not_consulted, severity: high, emitter: wave_reviewer}
+  - topic: offer_design
+    folder: offer-design
+    consumers: [{lens: 24, role: primary, gated: false}, {lens: 9, role: secondary, gated: true}, {lens: 19, role: secondary, gated: true}, {lens: 2, role: secondary, gated: true}]
+    finding: {name: offer_design_canonical_not_consulted, severity: medium, emitter: wave_reviewer}
+  - topic: readiness
+    folder: readiness
+    consumers: []
+    finding: null
+    exclusion_reason: "pointed_from_briefing: false PERMANENTE — verdade sobre o processo, nunca canonizada; a linha existe para a exclusao ser declarada (v1.134.0)"
+  - topic: product_vision
+    folder: product-vision
+    consumers: []
+    finding: null
+    exclusion_reason: "a destilacao no briefing e o veiculo; sem lente consumidora dedicada (v1.50.0)"
+  - topic: architecture_vision
+    folder: architecture-vision
+    consumers: [{lens: 22, role: primary, gated: false}, {lens: 13, role: primary, gated: false}, {lens: 21, role: primary, gated: false}, {lens: 1, role: secondary, gated: false}, {lens: 12, role: secondary, gated: false}, {lens: 10, role: secondary, gated: false}, {lens: 14, role: secondary, gated: false}, {lens: 17, role: secondary, gated: false}]
+    finding: {name: architecture_vision_canonical_not_consulted, severity: critical, emitter: wave_reviewer}
+  - topic: solution_design
+    folder: solution-design
+    consumers: [{lens: 4, role: primary, gated: false}, {lens: 10, role: primary, gated: false}, {lens: 13, role: primary, gated: false}, {lens: 1, role: secondary, gated: true}, {lens: 21, role: secondary, gated: true}, {lens: 8, role: secondary, gated: true}, {lens: 2, role: secondary, gated: true}]
+    finding: {name: solution_design_canonical_not_consulted, severity: critical, emitter: wave_reviewer}
+  - topic: harness_design
+    folder: harness
+    consumers: [{lens: 21, role: primary, gated: false}]
+    finding: {name: harness_canonical_not_consulted, severity: critical, emitter: wave_reviewer}
+  - topic: system_planes
+    folder: system-planes
+    consumers: [{lens: 22, role: primary, gated: false}, {lens: 12, role: secondary, gated: false}, {lens: 13, role: secondary, gated: false}, {lens: 17, role: secondary, gated: false}, {lens: 23, role: secondary, gated: false}, {lens: 28, role: secondary, gated: false}]
+    finding: {name: system_planes_canonical_not_consulted, severity: critical, emitter: wave_reviewer}
+  - topic: security
+    folder: security
+    consumers: [{lens: 16, role: primary, gated: false}, {lens: 28, role: secondary, gated: false}, {lens: 20, role: secondary, gated: false}, {lens: 17, role: secondary, gated: false}, {lens: 12, role: secondary, gated: false}, {lens: 14, role: secondary, gated: false}, {lens: 23, role: secondary, gated: false}, {lens: 21, role: secondary, gated: false}]
+    finding: {name: security_canonical_not_consulted, severity: critical, emitter: wave_reviewer}
+  - topic: devops_architecture
+    folder: devops
+    consumers: [{lens: 23, role: primary, gated: false}, {lens: 25, role: primary, gated: false}, {lens: 17, role: secondary, gated: false}, {lens: 19, role: secondary, gated: false}, {lens: 13, role: secondary, gated: false}, {lens: 22, role: secondary, gated: false}, {lens: 32, role: secondary, gated: false}]
+    finding: {name: devops_canonical_not_consulted, severity: critical, emitter: wave_reviewer}
+  - topic: data_vision
+    folder: data-vision
+    consumers: [{lens: 3, role: primary, gated: false}, {lens: 26, role: primary, gated: false}, {lens: 11, role: secondary, gated: false}, {lens: 19, role: secondary, gated: false}, {lens: 21, role: secondary, gated: false}, {lens: 28, role: secondary, gated: false}, {lens: 31, role: secondary, gated: false}, {lens: 9, role: secondary, gated: false}, {lens: 12, role: secondary, gated: false}]
+    finding: {name: data_vision_canonical_not_consulted, severity: critical, emitter: wave_reviewer}
+  - topic: compliance
+    folder: compliance
+    consumers: [{lens: 20, role: primary, gated: false}, {lens: 28, role: secondary, gated: false}, {lens: 16, role: secondary, gated: false}, {lens: 3, role: secondary, gated: false}, {lens: 26, role: secondary, gated: false}, {lens: 29, role: secondary, gated: false}]
+    finding: {name: compliance_canonical_not_consulted, severity: critical, emitter: wave_reviewer}
+  - topic: product_defense
+    folder: product-defense
+    consumers: [{lens: 24, role: primary, gated: false}, {lens: 29, role: secondary, gated: false}, {lens: 5, role: secondary, gated: false}, {lens: 16, role: secondary, gated: false}]
+    finding: {name: product_defense_canonical_not_consulted, severity: critical, emitter: wave_reviewer}
+  - topic: brand_identity
+    folder: brand
+    consumers: []
+    finding: null
+    exclusion_reason: "upstream do grupo de Design — chega a modelagem digerida em wireframes/art-direction (que TEM findings) e ao spec-time via design_canonical_divergence (v1.65.0)"
+  - topic: wireframes
+    folder: wireframes
+    consumers: [{lens: 6, role: primary, gated: false}, {lens: 7, role: primary, gated: false}, {lens: 5, role: secondary, gated: false}, {lens: 29, role: secondary, gated: false}, {lens: 31, role: secondary, gated: false}]
+    finding: {name: wireframes_canonical_not_consulted, severity: critical, emitter: wave_reviewer}
+  - topic: art_direction
+    folder: art-direction
+    consumers: [{lens: 6, role: primary, gated: false}, {lens: 7, role: primary, gated: false}, {lens: 5, role: secondary, gated: false}, {lens: 29, role: secondary, gated: false}]
+    finding: {name: art_direction_canonical_not_consulted, severity: critical, emitter: wave_reviewer}
+```
 
 **Severidade do consumo por papel (v1.50.0+).** Apos a canonizacao, o `wave-reviewer` (secao 5.12) cobra o consumo com severidade proporcional ao papel: **lente primaria** que ignora o substrato = `critical` (ela owna o territorio que o substrato decidiu); **lente secundaria** = `high` (consulta o(s) dominio(s) do seu escopo quando aplicavel; exige ack, nao bloqueia por si so). **Lente cujo territorio o substrato canonizado nao toca nao emite finding.** Ate v1.49.0 toda lente do mapeamento era cobrada como `critical` — o que produzia falso-positivo estrutural contra secundaria sem passo de consumo instruido no agente.
 
@@ -525,7 +657,7 @@ Saber se um topico e canonizavel — e o que a canonizacao dele provoca — exig
 
 ### Anti-padroes de canonization v1.21.0+
 
-- **Canonizacao prematura.** Operador roda `/canonize` antes do `enrich` estabilizar — finding `canonization_premature` severidade `medium`, **emitido no Passo 1.5 desta skill** (le o `enrichment_status`/`enrichment_completeness_status` do header; warning nao-bloqueante quando != `canonized`/`stable`). Recomendacao: rodar `/harness enrich` ou `/system-planes enrich` algumas iteracoes antes de canonizar.
+- **Canonizacao prematura.** Operador roda `/canonize` sobre substrato que nasceu na mesma sessao e nunca foi revisitado — finding `canonization_premature` severidade `medium`, **emitido no Passo 1.5 desta skill** com o sinal de ESTABILIDADE da v1.89.0 (`briefing_version_at_creation == briefing_version_at_last_update` E carimbo < 24h). *(v1.158.0 — este bullet descrevia o sinal ANTIGO, baseado em `enrichment_status != canonized/stable`, que a v1.89.0 substituiu por acertar 100% da populacao que deveria deixar passar: duas descricoes do mesmo detector no mesmo arquivo, uma delas a que ja tinha sido removida por ser liturgia.)* Recomendacao: rodar `/{topic} enrich` mais uma iteracao antes de canonizar.
 - **Canonizacao parcial sem track.** Canonizar apenas um agente da harness sem registrar status global = drift potencial. Mitigacao: atualizar `_agents-inventory.md` com agente canonizado vs nao-canonizado.
 - **Edicao manual de `pointed_from_briefing: true` sem rodar `/canonize`** — finding `unauthorized_canonization` severidade `critical`, **detectado deterministicamente pelo `gap-radar`** (v1.65.0): um `core_index[]` entry com `state: canonized` E `pointed_from_anchors_count: 0` = promocao manual sem a ancora do briefing que o `/canonize` sempre cria. Ver `agents/transversal/gap-radar.md`.
 

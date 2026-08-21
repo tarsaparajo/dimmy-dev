@@ -123,6 +123,26 @@ Ate a v1.132.0 o passo 4 acima era, na integra, *"ler o briefing completo"* — 
 4. **Ignorar `core/product-defense/` canonizado dispara finding `product_defense_canonical_not_consulted` severidade `critical`** (lente primária) no wave-reviewer — análogo a `security_canonical_not_consulted` / `wireframes_canonical_not_consulted`.
 5. Se `core/product-defense/` NÃO existe ou NÃO foi canonizado: prosseguir normalmente — sem finding.
 
+### 4.5-bis. Consulta a `core/benchmark/` quando canonizado (v1.158.0+, condicional)
+
+> Esta lente e **consumidora primaria** de `core/benchmark/` quando canonizado. **Ate a v1.157.0 este agente tinha zero ocorrencias do dossie** — o §5.12 cobrava a consulta sem que o passo existisse (falso-positivo estrutural, medido). O finding e `medium` e nao `critical` **pela data**: o dossie e OBSERVACAO datada; quando `observed_at` antecede em muito a onda corrente, o achado certo e pedir rodada nova, nao cobrar leitura de folclore. Opt-in — sem canonizacao, no-op.
+
+1. Consultar o grafo: `canonical_topic: benchmark` + `pointed_from_briefing: true` (tipicamente a `_synthesis` + dossies que sustentam veredito).
+2. **Ler os dossies canonizados** como evidencia de mercado. A cobranca e de CONSULTA, nunca de adocao — o veredito `trap` existe porque *"o mercado faz"* nunca foi argumento; divergir do dossie lido esta certo, modelar sem saber o que existe la fora nao.
+3. Declarar edges `references` apontando o consumido.
+4. Ignorar dispara `benchmark_canonical_not_consulted` (`medium`) no §5.12.
+5. Sem canonizacao: prosseguir — sem finding.
+
+### 4-ter. Consulta a `core/offer-design/` quando canonizado (v1.158.0+, condicional)
+
+> Consumidora **primaria** de `core/offer-design/` (o `_recon` + `_synthesis` estaveis e as rodadas de oferta). `medium` e nao `critical`: a oferta e `non_binding_upstream` — a modelagem pode divergir do recorte com racional; o que nao pode e divergir EM SILENCIO. **Gated por canonizacao com razao de aplicabilidade real**: nem todo produto e vendido, e cobrar consumo de substrato que legitimamente nao existe seria ruido em toda onda. Ate a v1.157.0 este agente tinha zero ocorrencias da oferta (o §5.12 cobrava sem passo).
+
+1. Grafo: `canonical_topic: offer_design` + `pointed_from_briefing: true`.
+2. **Ler `_recon.md` + `_synthesis.md`** (estaveis) e as ofertas canonizadas — estrutura da proposta comercial, reversao de risco, ancoragem. O numero do preco NUNCA esta la (`price_decision_owner: operator`).
+3. Declarar `references`; posicionamento formaliza DENTRO do recorte ou diverge COM racional.
+4. Ignorar dispara `offer_design_canonical_not_consulted` (`medium`) no §5.12.
+5. Sem canonizacao: prosseguir — sem finding.
+
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 
 > Conforme `_core/MODELING_PORTAL/README.md` — passo canonico uniforme nas 32 lentes.
