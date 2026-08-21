@@ -8,6 +8,10 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.141.0] - 2026-08-20
+- **Namespace:** `transversal_decision_index` entra na projecao `_graph/index.yaml` (indice derivado novo).
+- **Vocabulario fechado do motor:** +5 sub-chaves (`axis_id`, `statement`, `obligation`, `verifiable_as`, `source_anchor`) — o bloco criado na v1.140.0 nao existia para o motor ate aqui.
+
 ## [1.140.0] - 2026-08-20
 - **EdgeType novo:** `decision_ref` (29 tipos). Familia de ancora `decision_refs` em `slice-spec` e `delivery-cut`. Sub-bloco nomeado `transversal_bindings.lens_decisions`.
 - **Namespace:** `transversal_decisions[]` entra no `lens-output-schema` §2.6 — bloco novo de topo na saida das 32 lentes.

@@ -1131,6 +1131,14 @@ def _list_of_maps(fm_text, key):
              "extinct_reason",
              # v1.123.0 — o bloco `supersedes[]` do artefato de revisao.
              "section", "revises",
+             # v1.141.0 — as sub-chaves de `transversal_decisions[]` (v1.140.0).
+             # Sem elas o bloco existe no schema, e escrito pelos 32 agentes de
+             # lente, e **nao existe para o motor** — que e literalmente o
+             # regime declarado tres comentarios acima. `axis_id` e a que carrega
+             # a identidade; `statement`/`obligation` sao prosa e entram para que
+             # o item nao fique sem chave reconhecida e vire entrada vazia.
+             "axis_id", "statement", "obligation", "verifiable_as",
+             "source_anchor",
              "absence_checked_against", "corpus", "terms", "result",
              # v1.120.0 — a FONTE QUE NAO E ARQUIVO. O schema tem
              # `kind: operator-directive` (a fala do operador, uma decisao de
@@ -4920,8 +4928,76 @@ def compute_shadowed_in_branch(con, track_type, branch_slug):
     return sorted(out, key=lambda e: (e["artifact"], e["branch_artifact"]))
 
 
+
+def build_transversal_decision_index(fm_by_path):
+    """As TRES contagens da decisao transversal (v1.141.0).
+
+    **O denominador e o conjunto que a LENTE declarou transversal — nunca o
+    catalogo de eixos.** O catalogo tem 1.546 entradas; um detector sobre ele
+    dispararia em quase todo o corpus, e um contra-cheque que dispara em 92% do
+    corpus **nao e contra-cheque: e ruido**, e ensina o operador a ignora-lo.
+    O conjunto declarado e opt-in, pequeno, e o unico em que a ausencia e
+    inequivocamente um defeito.
+
+    E ele NAO bloqueia. A auditoria que originou esta medicao provou que **ID
+    ausente != decisao perdida**: de 12 casos amostrados, 6 tinham a substancia
+    presente e so o identificador ausente. Bloquear sobre um numero que mistura
+    duas populacoes com curas opostas seria repetir o defeito que ele mede.
+    """
+    declared, cited, waived = {}, set(), []
+    for rel, fm in sorted((fm_by_path or {}).items()):
+        raw = (fm or {}).get("_raw") or ""
+        if not raw:
+            continue
+        # lado DECLARADO — as lentes
+        for it in _list_of_maps(raw, "transversal_decisions") or []:
+            ax = it.get("axis_id")
+            if ax:
+                declared.setdefault(str(ax), rel)
+        # lado CITADO — as specs, via `transversal_bindings.lens_decisions`
+        if "lens_decisions:" not in raw:
+            continue
+        blk, base = [], None
+        for line in raw.splitlines():
+            m0 = re.match(r"^(\s*)lens_decisions\s*:", line)
+            if m0 and base is None:
+                base = len(m0.group(1))
+                continue
+            if base is None:
+                continue
+            if not line.strip():
+                blk.append(line)
+                continue
+            # fim do sub-bloco: a indentacao volta ao nivel da chave ou acima.
+            # O nivel e DERIVADO da propria chave — fixar um numero de espacos
+            # faria o leitor depender do estilo de quem escreveu o YAML.
+            if len(line) - len(line.lstrip()) <= base:
+                break
+            blk.append(line)
+        sub = "\n".join(blk)
+        m = re.search(r"axis_ids\s*:\s*(.*)$", sub, re.M)
+        if m:
+            flow = _split_flow_sequence(_strip_inline_comment(m.group(1)))
+            if flow:
+                cited.update(x.strip().strip('"').strip("'") for x in flow)
+            else:
+                for ln in sub.splitlines():
+                    mm = re.match(r"^\s*-\s*(.+?)\s*$", ln)
+                    if mm and "lens-" in mm.group(1):
+                        cited.add(mm.group(1).strip().strip('"').strip("'"))
+        for ln in sub.splitlines():
+            mm = re.search(r"axis_id\s*:\s*(.+?)\s*$", ln)
+            if mm:
+                waived.append(mm.group(1).strip().strip('"').strip("'"))
+    uncited = sorted(a for a in declared if a not in cited and a not in waived)
+    return {"declared": len(declared), "cited": len(cited & set(declared)),
+            "waived": len(set(waived) & set(declared)), "uncited": uncited,
+            "declared_by": declared}
+
+
 def emit_index_yaml(con, header, dependency_cycles=None, core_index=None,
-                    immutable_paths=None, thresholds=None):
+                    immutable_paths=None, thresholds=None,
+                    transversal_decision_index=None):
     """Projeta index.yaml enxuto das VIEWs/tabelas do .db.
     dependency_cycles (A8): lista de ciclos (cada = lista de paths); se None,
     computa via detect_dependency_cycles(con).
@@ -5378,6 +5454,24 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None,
         lines.append(f"    outcome: {yaml_scalar(ent['outcome'])}")
         lines.append("    complete: "
                      f"{yaml_scalar(bool(ent['taxonomy'] and ent['axis_cross']))}")
+
+    # transversal_decision_index (v1.141.0) — as TRES contagens. O denominador
+    # e o conjunto DECLARADO transversal pelas lentes, nunca o catalogo de 1.546
+    # eixos: um detector sobre o catalogo inteiro disparia em quase todo o
+    # corpus, e ruido ensina a ser ignorado.
+    _tdi = transversal_decision_index or {"declared": 0, "cited": 0,
+                                          "waived": 0, "uncited": []}
+    lines.append("transversal_decision_index:")
+    lines.append(f"  declared: {yaml_scalar(_tdi.get('declared', 0))}")
+    lines.append(f"  cited: {yaml_scalar(_tdi.get('cited', 0))}")
+    lines.append(f"  waived: {yaml_scalar(_tdi.get('waived', 0))}")
+    _unc = _tdi.get("uncited") or []
+    if not _unc:
+        lines.append("  uncited: []")
+    else:
+        lines.append("  uncited:")
+        for ax in _unc:
+            lines.append(f"    - {yaml_scalar(ax)}")
 
     # dependency_cycles (A8) — ciclos determinsiticos no subgrafo depends_on
     if dependency_cycles is None:
@@ -7272,9 +7366,11 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
     # que o rebuild acabou de montar. Alimenta a classe `drift_by_design`.
     immutable_paths = {e["path"] for e in (core_index or [])
                        if e.get("immutable_run")}
+    _tdi = build_transversal_decision_index(fm_by_path)
     index_yaml = emit_index_yaml(con, header, dependency_cycles, core_index,
                                  immutable_paths=immutable_paths,
-                                 thresholds=drift_thresholds)
+                                 thresholds=drift_thresholds,
+                                 transversal_decision_index=_tdi)
     agents_md = generate_agents_md(con, header, node_desc)
     # v1.120.0 — o gerador confere o proprio produto ANTES de entrega-lo.
     warnings += reparse_projection(edges_yaml, "edges.yaml")
@@ -12530,6 +12626,51 @@ def _self_test():
                 "pegando o sub-bloco inteiro em vez de `anchor_to[]`.\n")
             return 1
 
+        # (bk) v1.141.0 — as TRES contagens da decisao transversal.
+        #
+        # O denominador e o conjunto que a LENTE declarou transversal, nunca o
+        # catalogo de 1.546 eixos: um detector sobre o catalogo inteiro
+        # dispararia em quase todo o corpus, e um contra-cheque que dispara em
+        # 92% do corpus **nao e contra-cheque, e ruido**.
+        _ix = _read_file(os.path.join(brain_root, "_graph", "index.yaml"))
+        _m_tdi = re.search(
+            r"^transversal_decision_index:\n"
+            r"\s+declared:\s*(\d+)\n\s+cited:\s*(\d+)\n\s+waived:\s*(\d+)",
+            _ix, re.M)
+        if not _m_tdi:
+            sys.stderr.write(
+                "[self-test] FALHA (bk) — `transversal_decision_index` ausente "
+                "da projecao. Sem as tres contagens, `uncited` seria um numero "
+                "sem denominador — exatamente o que esta release existe para "
+                "nao fazer.\n")
+            return 1
+        _dec, _cit, _wai = (int(x) for x in _m_tdi.groups())
+        if _dec < 2 or _cit != 1:
+            sys.stderr.write(
+                "[self-test] FALHA (bk) — a fixture declara DUAS decisoes "
+                "transversais e a spec cita UMA; lido declared=%d cited=%d. "
+                "As duas pontas sao lidas de blocos diferentes (a lente pelo "
+                "`transversal_decisions[]`, a spec pelo "
+                "`transversal_bindings.lens_decisions.axis_ids`), e o teste so "
+                "prova o canal se as DUAS forem exercitadas.\n" % (_dec, _cit))
+            return 1
+        # CONTRAPROVA — o `uncited` NOMEIA, nunca so conta. Um numero sem os
+        # nomes e incobravel: o operador nao tem o que procurar.
+        if "lens-01.fixture-decisao-nao-citada" not in _ix:
+            sys.stderr.write(
+                "[self-test] FALHA (bk) CONTRAPROVA — a decisao declarada e "
+                "NAO citada nao aparece nomeada em `uncited`. Uma contagem sem "
+                "os nomes nao e acionavel.\n")
+            return 1
+        # CONTRAPROVA 2 — a decisao CITADA nao pode aparecer em `uncited`.
+        if re.search(r"uncited:\n(?:\s+- .*\n)*\s+- .*fixture-decisao-transversal",
+                     _ix):
+            sys.stderr.write(
+                "[self-test] FALHA (bk) CONTRAPROVA — a decisao efetivamente "
+                "citada pela fatia foi listada como nao-citada: o leitor do "
+                "lado `cited` nao esta casando os ids.\n")
+            return 1
+
         # (bj) v1.140.0 — o catalogo de EdgeType vive em TRES lugares mantidos
         # a mao: `EDGE_TYPES`, o CHECK do SQLite e a tabela do
         # `schemas/_graph/edge-schema.md`. Medido nesta release: o motor tinha
@@ -12771,6 +12912,8 @@ def _self_test():
             "em tres rodadas, com o campo declarado e o revisor cobrando) e a "
             "familia `harness_refs` existe, sem que a prosa do mesmo sub-bloco "
             "vire alvo; "
+            "(bk) as TRES contagens da decisao transversal saem da projecao "
+            "com o `uncited` NOMEADO, lendo as duas pontas de blocos distintos; "
             "(bi) a decisao TRANSVERSAL de lente ganhou estrada — a familia "
             "`decision_refs` materializa `decision_ref` e o lift "
             "`lens_decisions.anchor_to` produz aresta, com alvos DISTINTOS "

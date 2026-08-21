@@ -52,6 +52,7 @@ O usuario quer ver o estado atual do projeto na pipeline do Dimmy Dev.
    - **Gates passados:** `tracks[<id>].gates_completed`. Trunk: `passed | null`. Branch: `inherited | extend | reopen | null`.
    - **Fase 2:** `tracks[<id>].phase_2_completed`. Trunk: `boolean`. Branch: `inherited | true | false`.
    - **SDD:** `tracks[<id>].sdd_progress` (deliveries spec/planned/implemented).
+   - **(v1.141.0+) Decisoes transversais:** `_graph/index.yaml#transversal_decision_index` — *"N decisoes transversais declaradas, M citadas por alguma fatia, K dispensadas com razao"*, mais os `uncited` **nomeados**. **Nao bloqueia e nao entra no score:** o corpus que originou a medicao mostrou que **ID ausente nao e decisao perdida** — de 12 casos amostrados, 6 tinham a substancia presente e so o identificador ausente. O numero informa onde olhar; ele nao afirma perda.
    - **Last activity:** `tracks[<id>].last_activity_at`.
 7. Coletar metricas auxiliares (read do filesystem, nao da metadata):
    - Bugs abertos por severidade (de `evolution/bug-log.md`).

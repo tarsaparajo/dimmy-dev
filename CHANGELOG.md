@@ -4,6 +4,45 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.141.0] - 2026-08-20
+
+### Added — a medição da decisão transversal, com o denominador certo
+
+A v1.140.0 construiu a estrada. Esta mede quem passou por ela.
+
+```yaml
+transversal_decision_index:
+  declared: N       # transversal_decisions[] das lentes
+  cited: M          # transversal_bindings.lens_decisions.axis_ids das specs
+  waived: K         # a dispensa registrada com razão
+  uncited: []       # os axis_id declarados e não citados — NOMEADOS
+```
+
+**As duas pontas são lidas de blocos diferentes**, e é isso que faz a medição valer: a lente declara num lugar, a spec cita noutro, e o índice confronta. *Um contador que lesse só um lado estaria contando o próprio conjunto.*
+
+**O denominador é o conjunto declarado, nunca o catálogo.** A auditoria propunha *"toda decisão de DAG citável e citada"* — e o catálogo tem **1.546 eixos**. Um detector sobre ele dispararia em quase todo o corpus, e a mesma auditoria mediu o que isso produz noutro achado: um contra-cheque que dispara em **92% do corpus** *"não é contra-cheque: é ruído, e ensina o operador a ignorá-lo — e na 133ª vez um achado verdadeiro passaria despercebido no meio"*. *Aplicar ao catálogo inteiro seria cometer, na release que mede, o defeito que a medição encontrou.*
+
+**E não bloqueia, por razão epistêmica.** A auditoria varreu 431 decisões, achou 274 sem rastro de id, e então amostrou 12 procurando a **substância**: **6 de 12 tinham a decisão integralmente presente e apenas o ID ausente**. *ID ausente não é decisão perdida* — um finding bloqueante trataria **duas populações com curas opostas** como uma só (a de rastreabilidade se cura citando o id; a de cobertura, liftando a decisão).
+
+- `hooks/brain_rebuild.py` — `build_transversal_decision_index()` + o índice na projeção + asserção **(bk)** com duas contraprovas.
+- `agents/quality/spec-reviewer.md` **§5.12.2** — `transversal_decision_uncited` (`medium`, não bloqueante).
+- `skills/status/SKILL.md` — as três contagens, **fora do score**.
+- `schemas/_graph/graph-snapshot-schema.md` + `schemas/quality/spec-review-schema.md`.
+
+**`uncited` é nomeado.** *Uma contagem sem os ids não é acionável: o operador não tem o que procurar.*
+
+### Fixed — o bloco da v1.140.0 não existia para o motor
+
+`transversal_decisions[]` foi criado na v1.140.0 e o `_list_of_maps` **não conhecia `axis_id`**: o bloco existia no schema, seria escrito pelos 32 agentes de lente, e **não existia para o motor**. O regime está declarado três comentários acima da própria lista de vocabulário: *"todo campo novo de item de lista precisa ser registrado aqui na MESMA release que o cria, ou ele não existe para o motor"*. A v1.140.0 criou o campo; esta o registra.
+
+### Nota — a indentação que era fixa e passou a ser derivada
+
+A primeira versão do leitor do sub-bloco fixava **seis espaços**; o bloco real usa **quatro**. Resultado: `cited: 0` com a fatia citando corretamente. *Fixar um número de espaços faz o leitor depender do estilo de quem escreveu o YAML* — agora o nível vem da própria chave.
+
+### Migration
+
+`migrations/v1.140.0-to-v1.141.0.md` — **aditiva**, `rollback_supported: true`.
+
 ## [1.140.0] - 2026-08-20
 
 ### Added — A estrada da decisão de lente

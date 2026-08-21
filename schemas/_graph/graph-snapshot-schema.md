@@ -507,6 +507,28 @@ core_index:
 # campos stampados (materializados); a comparacao do extended_until com "agora" e
 # a idade em dias sao overlay de LEITURA do curator (nao materializados).
 
+# v1.141.0 — transversal_decision_index: as TRES contagens da decisao que vale
+# para um TIPO de fatia. DERIVADO das duas pontas, e de blocos DIFERENTES:
+#   declared — `transversal_decisions[]` das lentes (schema §2.6)
+#   cited    — `transversal_bindings.lens_decisions.axis_ids` das specs
+#   waived   — a dispensa registrada com razao
+#   uncited  — os axis_id declarados e nao citados, NOMEADOS (nunca so contados)
+#
+# O denominador e o conjunto que a LENTE declarou transversal — **nunca o
+# catalogo de 1.546 eixos**. Um detector sobre o catalogo inteiro dispararia em
+# quase todo o corpus, e um contra-cheque que dispara em 92% do corpus nao e
+# contra-cheque: e ruido, e ensina o operador a ignora-lo.
+#
+# E ele NAO bloqueia. A auditoria que originou a medicao provou que **ID ausente
+# != decisao perdida**: de 12 casos amostrados, 6 tinham a substancia presente e
+# so o identificador ausente. Bloquear sobre um numero que mistura duas
+# populacoes com curas opostas seria repetir o defeito que ele mede.
+transversal_decision_index:
+  declared: integer
+  cited: integer
+  waived: integer
+  uncited: [string]        # axis_id — nomeados
+
 # v1.65.0 — lens_portal_consultation_index: mapa DETERMINÍSTICO por lente das duas
 # consultas de portal. Projetado dos edges `consults_canonical` cujo
 # `consultation_kind` é `lens_portal_taxonomy` ou `lens_portal_axis_cross` (via

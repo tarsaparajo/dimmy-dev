@@ -185,6 +185,10 @@ negative_checks:
 findings:
   - id: string                               # finding-{seq}
     category: coverage_gaps | internal_incoherences | canonical_divergences | modeling_drift | branch_intent_drift | ubiquitous_language_drift | partial_substrate_read | application_scope_drift | partition_violation | substrate_staleness | dod_completeness_gap | design_canonical_divergence | transversal_binding_gap | unowned_compliance_obligation | content_profile_gap | empirical_binding_gap | cohesive_set_drift | cross_application_anchor_mismatch | additive_remediation_suspect | finding_unabsorbed | acceptance_criterion_is_transcribed_number
+  # v1.141.0 — `transversal_decision_uncited` (`medium`): decisao declarada
+  #   transversal por lente, com superficie casando a fatia, nao citada e nao
+  #   dispensada. NAO bloqueia: ID ausente != decisao perdida (medido — 6 de 12
+  #   amostrados tinham a substancia e so o id faltando).
     severity: critical | high | medium | low | info
     blocking: boolean                        # default true se severity=critical
     # v1.114.0+ — o DESFECHO do achado, que nao tinha campo.

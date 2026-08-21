@@ -379,6 +379,18 @@ Quando a spec toca uma superficie transversal com o substrato correspondente can
 
 Severidade: `high`. **Nunca cobra substrato nao-canonizado** (opt-in — no-op se a pasta nao existe ou nao foi canonizada). `core/architecture-vision/` NAO e cobrado (non_binding_upstream). **Nunca varrer `core/` a mao** — sempre via grafo (P16). Substrato canonizado que nao toca o territorio da fatia nao emite finding.
 
+#### 5.12.2 transversal_decision_uncited (v1.141.0+)
+
+Com decisoes declaradas em `transversal_decisions[]` por lente canonizada, ler `_graph/index.yaml#transversal_decision_index` (P16 — **nunca varrer as lentes a mao**) e reportar as **tres contagens**: *"N declaradas, M citadas, K dispensadas com razao"*.
+
+- **`transversal_decision_uncited`** (`medium`): decisao declarada transversal cuja `applies_to.surface` casa a superficie desta fatia, **nao citada** em `transversal_bindings.lens_decisions.axis_ids` e **sem entrada em `waived`**.
+
+**`medium`, e nao bloqueia — e a razao e epistemica, nao de conveniencia.** A auditoria que originou esta medicao varreu 431 decisoes e encontrou 274 sem rastro de identificador; ao amostrar 12 delas procurando a **substancia** (nao o rotulo), **6 tinham a decisao integralmente presente e apenas o ID ausente**. *ID ausente nao e decisao perdida* — e um finding bloqueante sobre um numero que mistura **lacuna de rastreabilidade** com **lacuna de cobertura** trata duas populacoes com curas opostas como uma so.
+
+**O denominador e o conjunto DECLARADO transversal, nunca o catalogo de eixos.** O catalogo tem 1.546 entradas; cobrar rastro de todas dispararia em quase todo o corpus — *e um contra-cheque que dispara em 92% do corpus nao e contra-cheque: e ruido, e ensina o operador a ignora-lo*, que e literalmente o defeito medido na cadeia de migracoes desta mesma auditoria.
+
+**`uncited` e NOMEADO.** Uma contagem sem os ids nao e acionavel: o operador nao tem o que procurar.
+
 #### 5.12.1 unowned_compliance_obligation (v1.70.0+)
 Com `core/compliance/` canonizado, verificar a **integridade do dono downstream** das obrigacoes que tocam esta fatia — o campo que impede a obrigacao de sumir entre briefing e implementacao (`obrigacao sem dono e lacuna, nao registro`). Duas rotas de deteccao:
 - **Obrigacao liftada pela spec** — item de `transversal_bindings.compliance.obligations_lifted[]` (ou obrigacao citada em `acceptance_criteria`/invariantes/DoD) cuja entrada correspondente no `_obligation-register.md` tem `Dono downstream` vazio, ausente ou nao-nomeado ("a definir", "time", "TBD") = achado.

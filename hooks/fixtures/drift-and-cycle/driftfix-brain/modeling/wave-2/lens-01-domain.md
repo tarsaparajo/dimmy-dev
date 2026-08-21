@@ -11,6 +11,17 @@ provenance:
       consultation_kind: lens_portal_axis_cross
       outcome: modeled
       portal_version_at_consultation: "1.0.0"
+transversal_decisions:
+  - axis_id: "lens-01.fixture-decisao-transversal"
+    statement: "Fixture — decisao transversal CITADA pela fatia."
+    obligation: "A fatia lifta esta obrigacao."
+    verifiable_as: acceptance_criterion
+    source_anchor: "modeling/wave-2/lens-01-domain.md#decisao-transversal"
+  - axis_id: "lens-01.fixture-decisao-nao-citada"
+    statement: "Fixture — decisao transversal que NENHUMA fatia cita."
+    obligation: "A fatia deveria liftar, e nenhuma lifta."
+    verifiable_as: invariant
+    source_anchor: "modeling/wave-2/lens-01-domain.md#decisao-transversal"
 ---
 
 # Lente 01 — Domain (fixture)
