@@ -4,6 +4,46 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.150.0] - 2026-08-21
+
+### Added — `_core/DESIGN_SUITE_PROTOCOL.md`: a regra que decide onde uma capacidade mora
+
+Fecha o desmembramento das três releases anteriores com a doutrina que faltava — e que só ficou nítida depois de fazer o trabalho.
+
+> **Uma capacidade de design pertence à suíte cujo OBJETO ela governa — não à fase em que roda, nem ao arquivo que escreve.**
+
+**Duas perguntas resolvem todo caso de fronteira**, e elas são a parte operacional do protocolo:
+
+1. *O usuário pode interagir com isto?* Sim → `/uiux`.
+2. *O valor primário está no texto?* Sim → `/content`. Não → `/branding`.
+
+O motion de um botão é `/uiux` (responde). A animação da assinatura numa abertura de vídeo é `/branding` (não responde). O **texto** de um estado vazio é `/content`; a **intenção** daquele estado é `/uiux` — e as duas coexistem sem duplicar, porque decidem coisas diferentes sobre a mesma tela.
+
+**Por que o objeto e não a fase.** As três suítes **rodam na mesma fase**, e várias capacidades se entrelaçam no tempo. E não é o arquivo escrito: `core/brand/` recebe artefatos de duas suítes, e `core/art-direction/` é consumido pelas três. *O objeto é o único eixo estável — ele responde sozinho a "onde isto vai?" para uma capacidade que ainda não existe.*
+
+O protocolo carrega ainda: os **três rosters como denominadores declarados**, o **DAG com as seis dependências duras** (incluindo as quatro que atravessam suítes), o **vocabulário de travamento** que as três compartilham (espectro de expressividade, `surface_kind`, `brand_presence`, `expression_level`, classes do léxico), a **tabela que resolve duplicação** (*quem precisa do que outra suíte decide, consome — nunca redecide*), e o **checklist de cinco itens** para inserir capacidade nova.
+
+### Changed — `/design` vira meta-orquestrador, e **nada do que ele fazia some**
+
+Ele passa a agregar as três suítes (`--suite=` delega; `status` reporta as três contra os seus rosters) e continua orquestrando a cadeia que sempre orquestrou. O modo `consolidate` continua sendo dele.
+
+**O contrato de leitura do `status`, agora idêntico nas três:** *"N capacidades elegíveis, M materializadas, K `not_applicable` com razão registrada."* Com duas regras que valem em toda parte: `not_applicable` **exige razão** (*uma capacidade pulada sem razão é indistinguível de uma esquecida*), e **nunca reportar só o que existe** — *um status que lista os artefatos encontrados mede o próprio conjunto, dá 100% de cobertura em qualquer estado, e por isso não informa nada*.
+
+### Changed — `/readiness`: o mesmo finding, muito mais legível
+
+O `design_direction_not_materialized` permanece **`info` e não-bloqueante** — estética e conteúdo são opt-in, e um projeto pode legitimamente não os querer. O que muda é a legibilidade: em vez de *"o grupo de Design não foi materializado"*, o operador vê **qual suíte** falta e **quanto** falta dela.
+
+### O desmembramento, fechado
+
+| Release | Suíte | Objeto |
+|---|---|---|
+| v1.147.0 | `/branding` | a marca **fora** do produto — o quadro parado |
+| v1.148.0 | `/uiux` | a marca **dentro** do produto — a superfície que responde |
+| v1.149.0 | `/content` | tudo que é **escrito** — o texto |
+| **v1.150.0** | **a doutrina** | **a regra que decide onde a próxima capacidade mora** |
+
+**Nenhum comando existente foi removido ou renomeado nas quatro releases.** `core/art-direction/` não se moveu — ele **é** a direção de experiência, e o grafo depende dele.
+
 ## [1.149.0] - 2026-08-21
 
 ### Added — a suíte `/content`: tudo que é escrito

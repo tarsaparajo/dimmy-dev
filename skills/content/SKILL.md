@@ -81,6 +81,7 @@ O texto legal e escrito **aqui, por inteiro** — mesmo antes de a modelagem (Le
 
 ## Referencias
 
+- **Protocolo canonico das tres suites: `_core/DESIGN_SUITE_PROTOCOL.md`** — a regra de pertencimento por **objeto** (nao por fase, nao por arquivo), os rosters como denominadores declarados, o DAG com as dependencias duras, e a tabela que resolve duplicacao entre suites.
 - Agente acionado: `agents/briefing/content-writer.md`.
 - Skill de metodo: `skills/content-method/SKILL.md`.
 - Taxonomia canonica (F1-F6, **nao reinventada aqui**): `skills/content-writing-protocol/SKILL.md`.

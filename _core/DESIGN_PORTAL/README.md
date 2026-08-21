@@ -1,6 +1,8 @@
 # DESIGN_PORTAL — Portal Canonico de Brand & Front-end Design (v1.41.0+; suites v1.147.0+)
 
 **Tipo:** Indice canonico da pasta `_core/DESIGN_PORTAL/`.
+> **(v1.150.0+) O portal e das TRES suites, e nao pertence a nenhuma.** Ele e **repertorio**, nao capacidade: as familias de arquetipos e os cinco documentos de `core/` sao consultados por quem precisa. A regra de pertencimento de uma CAPACIDADE vive em `_core/DESIGN_SUITE_PROTOCOL.md` — *pelo objeto que ela governa, nunca pela fase em que roda*.
+
 **Consumidores primarios:** `brand-designer`, **`brand-art-director` (v1.147.0+)**, `art-director`, `wireframe-extractor`, `product-defense-writer`, `brand-asset-producer` (agentes das suites de Design), via as skills de metodo (`brand-method`, **`brand-direction-method`**, **`brand-composition-method`**, **`image-direction-method`**, `art-direction-method`, `wireframe-method`, `product-defense-method`, `image-prompt-craft`).
 **Consumidores secundarios:** `lens-06-ui-macro`, `lens-07-components`, `lens-05-experience`, `lens-24-positioning` (quando substratos de design canonizados existem), `impl-frontend` (via protocolos tecnicos de implementacao), `impl-executor` + `/storybook` (story co-produzida e backfill do catalogo — v1.49.0+), `portal-reviewer` (auditoria opcional).
 

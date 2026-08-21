@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.149.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.150.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -91,6 +91,12 @@ Antes da modelagem, capacidades **transversais opt-in** expandem e definem o pro
     /product-defense  →  /brand  →  /wireframes  →  /art-direction
     tese + léxico        marca       telas           personalidade visual
     -> core/product-defense/ · core/brand/ · core/wireframes/ · core/art-direction/
+
+  As três suítes de Design (v1.150.0+, agregadas por /design):
+    /branding  a marca FORA do produto     — o quadro parado
+    /uiux      a marca DENTRO do produto   — a superfície que responde
+    /content   tudo que é escrito          — o texto
+    Regra de pertencimento (_core/DESIGN_SUITE_PROTOCOL.md): pelo OBJETO, nunca pela fase.
 
   Suite de Content — tudo que é escrito (v1.149.0+, via /content):
     /content inventory → notifications · emails · products · legal · seo · help · onboarding
@@ -184,8 +190,8 @@ Toda verdade que o código será cobrado entra já no tempo de spec — direçã
 | Skills | **152** | `skills/` |
 | Schemas | **104** | `schemas/` |
 | Templates | 95 | `templates/` (arquivos `.md`) |
-| Migrations | **166** | `migrations/` |
-| Core | **49** | `_core/` (arquivos `.md` na raiz) |
+| Migrations | **167** | `migrations/` |
+| Core | **50** | `_core/` (arquivos `.md` na raiz) |
 | Manifests | 4 | `manifests/` |
 | Providers | 4 | `providers/` |
 

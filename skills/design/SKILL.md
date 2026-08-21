@@ -1,7 +1,7 @@
 ---
 name: design
-description: Design Group Orchestrator (v1.41.0+) — orquestrador guarda-chuva do grupo transversal de Design (Brand & Front-end). Le o grafo + core/ e mostra o estado da etapa (quais substratos existem, gates pendentes), recomenda o proximo comando, ou percorre a sequencia completa parando em cada human-gate. Roteia para /product-defense, /brand, /wireframes, /art-direction, /brand-assets — nunca duplica logica, sempre delega. Modo `consolidate` (v1.52.0+) deriva o design system portavel em core/design-system/.
-argument-hint: "[status | next | run | consolidate]"
+description: Design Meta-Orchestrator (v1.41.0+; agrega as tres suites desde v1.150.0) — orquestrador guarda-chuva de Design. Agrega /branding (a marca FORA do produto), /uiux (a marca DENTRO dele) e /content (tudo que e escrito), reportando os tres rosters contra os seus denominadores declarados. Le o grafo + core/ e mostra o estado da etapa (quais substratos existem, gates pendentes), recomenda o proximo comando, ou percorre a sequencia completa parando em cada human-gate. Roteia para /product-defense, /brand, /wireframes, /art-direction, /brand-assets — nunca duplica logica, sempre delega. Modo `consolidate` (v1.52.0+) deriva o design system portavel em core/design-system/.
+argument-hint: "[status | next | run | consolidate | --suite=branding|uiux|content]"
 non_user_invocable: false
 protocol_skill_role: public_invocable
 allowed-tools: [Read, Glob, Grep, Bash]
@@ -10,6 +10,10 @@ allowed-tools: [Read, Glob, Grep, Bash]
 # /design — Design Group Orchestrator
 
 ## Contexto
+
+> **(v1.150.0+) O `/design` e o META-ORQUESTRADOR das tres suites.** Ele agrega `/branding` (a marca **fora** do produto), `/uiux` (a marca **dentro** dele) e `/content` (tudo que e **escrito**), e continua orquestrando a cadeia que sempre orquestrou. **Nada do que ele fazia some** — o modo `consolidate` continua sendo dele, e a sequencia canonica abaixo permanece valida.
+>
+> **A regra de pertencimento** (`_core/DESIGN_SUITE_PROTOCOL.md`): *uma capacidade pertence a suite cujo OBJETO ela governa — nao a fase em que roda, nem ao arquivo que escreve.* Duas perguntas resolvem: **o usuario pode interagir com isto?** (sim -> `/uiux`); **o valor primario esta no texto?** (sim -> `/content`; nao -> `/branding`).
 
 O operador quer orquestrar o **grupo transversal de Design** (Brand & Front-end) — a sequencia de capacidades que produz, do briefing, a defesa do produto, a identidade de marca, os wireframes e a direcao de arte de front-end, com ativos de imagem opcionais. Esta skill e um **router fino**: ela le o estado e roteia para as skills das capabilities, nunca duplica a logica delas.
 
@@ -29,7 +33,8 @@ briefing (+ core/product-vision/)
 
 Interpretar o argumento:
 
-- **`status`** (default, sem args): ler `{brain}/_graph/index.yaml` + `core/` e mostrar o estado de cada substrato do grupo:
+- **`--suite=branding|uiux|content`**: delega ao orquestrador da suite correspondente (`/branding`, `/uiux`, `/content`) com o mesmo modo. Atalho — nunca reimplementa.
+- **`status`** (default, sem args): **(v1.150.0+)** reportar as **tres suites**, cada uma contra o seu **roster declarado** — *"N capacidades elegiveis, M materializadas, K `not_applicable` com razao"*. `not_applicable` **exige razao**: uma capacidade pulada sem razao e indistinguivel de uma esquecida. **Nunca reportar so o que existe** — um status que lista os artefatos encontrados mede o proprio conjunto, da 100% em qualquer estado, e por isso nao informa nada. Mais, no detalhe de cada substrato do grupo:
   - **product-defense / brand / wireframes / art-direction / assets** — cada um: ausente | em progresso (com o estagio/camada corrente lido do `stage_progress`/`layer_progress` no README do tema) | completo pre-canonical | canonizado (`pointed_from_briefing: true`).
   - **(v1.86.0+) `assets` ganha lastro estruturado.** O estado sai do **`_image-demand.md`** de `core/art-direction/` — contagem por estado (`pending` / `generated` / `treatment_pending` / `approved` / `waived`) em vez de inferencia por presenca de arquivo. **`approved` e o unico que conta como pronto:** um ativo `generated` existe em disco e nao passou pelo gate do operador, e ate aqui ele era indistinguivel de um ativo fixado.
   - **design-system (v1.52.0+)** — a consolidacao derivada: ausente | derivado | stale (fonte mudou apos a ultima consolidacao — sugerir `/design consolidate --refresh`).
@@ -76,6 +81,7 @@ Uma linha `media: video` cuja still correspondente ainda nao esta `approved` e r
 
 ## Referencias
 
+- **Protocolo canonico das tres suites: `_core/DESIGN_SUITE_PROTOCOL.md`** — a regra de pertencimento por objeto, os tres rosters como denominadores, o DAG com as seis dependencias duras, o vocabulario de travamento, e a tabela que resolve duplicacao entre suites.
 - Skills roteadas: `/product-defense`, `/brand`, `/wireframes`, `/art-direction`, `/brand-assets`.
 - **(v1.149.0+) Suite irma: `/content`** — tudo que e **escrito**: o corpus de conteudo materializado **antes da modelagem**, na voz da marca. Ele vira a **rota-0** do `content-writing-protocol`: a implementacao materializa em vez de autorar do zero.
 - **(v1.148.0+) Suite irma: `/uiux`** — a marca **dentro** do produto (bibliotecas de interacao, wireframes, inventario de interacoes, direcao de experiencia com a camada L0-bis, motion, ativos de superficie). Ela orquestra a cadeia que o `/design` ja conhecia, acrescentando as duas capacidades novas e a camada transversal.

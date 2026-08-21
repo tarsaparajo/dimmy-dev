@@ -146,7 +146,13 @@ Coletar e exibir:
   - Nao-vazio: contar por severidade **e por track** (v1.71.0+ — cada entrada carrega `track`/`branch_slug` derivados por-anchor desde v1.69.0; um mesmo `core/{tema}/` pode aparecer duas vezes, uma por pista, com versoes correntes diferentes) e exibir resumo:
     ```
     Drift Brain x core/: {N total} entradas ({N} trunk, {N} branch)
-    Design Group: {resumo de /design status — product-defense/brand/wireframes/art-direction: ausente|em progresso|completo|canonizado} (v1.41.0+)
+    Design (3 suites, v1.150.0+): {resumo de /design status, uma linha por suite, cada uma contra o SEU roster}
+      /branding : {N elegiveis, M materializadas, K not_applicable com razao}  — a marca FORA do produto
+      /uiux     : {N elegiveis, M materializadas, K not_applicable com razao}  — a marca DENTRO do produto
+      /content  : {N pecas no inventario, M escritas, K waived com razao}      — tudo que e escrito
+    (Reportar SEMPRE contra o roster declarado, nunca so o que existe: um status que lista os
+     artefatos encontrados mede o proprio conjunto, da 100% em qualquer estado, e nao informa nada.
+     `not_applicable` exige RAZAO — pulada sem razao e indistinguivel de esquecida.)
       critical: {N}  high: {N}  medium: {N}  info: {N}
       por branch: {slug}: {N}  ...        # so quando ha entradas com track: branch
     Acao sugerida: rodar /radar para detalhes ou /canonize para absorver delta.

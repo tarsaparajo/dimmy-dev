@@ -8,6 +8,12 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.150.0] - 2026-08-21
+- **Doutrina nova:** `_core/DESIGN_SUITE_PROTOCOL.md` — a regra de pertencimento por OBJETO (nao por fase, nao por arquivo), os tres rosters como denominadores declarados, o DAG com seis dependencias duras, o vocabulario de travamento compartilhado, a tabela que resolve duplicacao entre suites, e o checklist de cinco itens para inserir capacidade nova.
+- **Namespace:** `/design` ganha `--suite=branding|uiux|content` (atalho de delegacao; nunca reimplementa).
+- **Contrato de status unificado nas tres suites:** "N elegiveis, M materializadas, K not_applicable com razao" — `not_applicable` exige RAZAO, e nunca se reporta so o que existe.
+- **Motor:** inalterado. `SCHEMA_VERSION` inalterado. Nenhum comando removido ou renomeado nas quatro releases do desmembramento.
+
 ## [1.149.0] - 2026-08-21
 - **Namespace:** `canonical_topic: content_corpus` (remap `content` -> `content_corpus`) entra na tabela do `/canonize` e no mapa do motor.
 - **Namespace:** `content_doc_kind`, `content_family` (F1/F4/F5/F6 — **F2 e F3 excluidos por declaracao**), `content_group`, `pre_modeling_draft`, `reconciled_after_lenses_at`, `legal_disclaimer_present`, `human_gate_at`.

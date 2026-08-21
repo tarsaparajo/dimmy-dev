@@ -86,6 +86,7 @@ Regras:
 
 ## Referencias
 
+- **Protocolo canonico das tres suites: `_core/DESIGN_SUITE_PROTOCOL.md`** — a regra de pertencimento por **objeto** (nao por fase, nao por arquivo), os rosters como denominadores declarados, o DAG com as dependencias duras, e a tabela que resolve duplicacao entre suites.
 - Skills roteadas: `/product-defense`, `/brand`, `/brand-voice`, `/brand-direction`, `/brand-composition`, `/image-direction`, `/brand-assets`, `/brandbook`, `/offer-design`.
 - Suites irmas: `/uiux` (a marca dentro do produto), `/content` (o que e escrito).
 - Meta-orquestrador: `/design` (agrega as tres suites).
