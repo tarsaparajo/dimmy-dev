@@ -134,6 +134,14 @@ anchor_refs:
                                   #   modelagem de harness?" devolvia arestas de requisito
                                   #   nao-funcional misturadas as de harness, e a pergunta
                                   #   inversa nao tinha resposta.
+  decision_refs:                  # -> EdgeType decision_ref (v1.140.0+)
+    - path: string                # ex: modeling/wave-5/lens-05-experience.md#estados-de-ui
+      what: string                # A DECISAO TRANSVERSAL de lente — a que vale para TODO
+                                  #   artefato de um tipo. O plugin tinha dois canais e so
+                                  #   um funcionava: o ADR carrega id em todo hop; o eixo de
+                                  #   DAG parava na lente, porque a spec ancora uma SECAO e
+                                  #   a secao nao carrega o `axis_id`. Medido em v1.139.0:
+                                  #   `axis_id` com ZERO ocorrencias em toda a camada SDD.
   nfr_refs:                       # -> EdgeType nfr_ref
     - path: string                # ex: modeling/wave-0/lens-02-requirements.md#nfr
       what: string
@@ -769,6 +777,18 @@ transversal_bindings:                   # null quando nao aplicavel
     agent_ids: [string]                 # ids dos agentes de core/harness/agents/{id}/ tocados
     contracts_lifted: [string]          # guardrails, recursion/cost limits, HITL points, reasoning posture que viraram invariantes/AC
     anchor_to: [string]                 # ex: core/harness/agents/{agent-id}/_harness.md
+  lens_decisions:                # v1.140.0+ — MAPA NOMEADO, nao lista. Ver a nota abaixo.
+    axis_ids: [string]           # lens-{NN}.{axis-slug} — a IDENTIDADE que viaja
+    obligations_lifted: [string] # a `obligation` de cada decisao, ja na forma verificavel
+    waived: []                   # [{axis_id, reason}] — dispensa com razao OBRIGATORIA
+    anchor_to: [string]          # paths de LENTE -> EdgeType `decision_ref`
+    # POR QUE MAPA NOMEADO: o motor materializa aresta a partir de um conjunto
+    # FIXO de chaves nomeadas (`TRANSVERSAL_BINDING_KEYS`). A unica sub-estrutura
+    # em forma de LISTA deste bloco — `empirical[]`, abaixo — nao estava nesse
+    # conjunto, e a docstring do emissor afirmava que ela "e tratada
+    # separadamente" quando NAO havia tratamento separado: as ancoras dela nunca
+    # viraram aresta, apesar de o `sdd-slice` prometer que virariam. Uma lista
+    # aqui herdaria o mesmo zero silencioso.
   empirical:                            # (v1.57.0+) verdade empirica GENERICA canonizada (canonical_topic empirical_proof|freeform) — LISTA
     - topic: string                     # {tema} do core/ generico canonizado
       resolved_via: lens_provenance | briefing_anchor

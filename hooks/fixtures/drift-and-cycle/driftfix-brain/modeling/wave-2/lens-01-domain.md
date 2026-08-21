@@ -19,3 +19,15 @@ Lente fixture que consulta o portal canonico (taxonomy + axis-cross) via
 `provenance.consults_canonical`. Prova o `lens_portal_consultation_index`
 deterministico: `complete: true` (ambos os edges de portal presentes,
 consultation_kind lens_portal_taxonomy + lens_portal_axis_cross).
+
+## Decisao transversal
+
+Fixture da v1.140.0 — a secao que a `decision_refs` ancora. Uma decisao que vale
+para TODO artefato de um tipo, e nao apenas para o que esta lente modela.
+
+## Obrigacao liftada por fatia
+
+Fixture da v1.140.0 — o alvo do `transversal_bindings.lens_decisions.anchor_to`,
+DISTINTO do alvo da familia `decision_refs`. Sem alvos distintos, uma assercao
+sobre o lift seria satisfeita pela rota da familia, e passaria pelo motivo
+errado — o contra-teste do discriminador.

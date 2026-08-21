@@ -8,6 +8,17 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.140.0] - 2026-08-20
+- **EdgeType novo:** `decision_ref` (29 tipos). Familia de ancora `decision_refs` em `slice-spec` e `delivery-cut`. Sub-bloco nomeado `transversal_bindings.lens_decisions`.
+- **Namespace:** `transversal_decisions[]` entra no `lens-output-schema` §2.6 — bloco novo de topo na saida das 32 lentes.
+- **Divida fechada:** o catalogo de EdgeType estava em 3 lugares a mao, com o `edge-schema.md` 3 atras do motor; `harness_refs` faltava no `delivery-cut-schema`.
+- **C9/C12:** backfill deste ledger (18 releases) e da narrativa de release (8 releases) — a divida que a propria release mediu.
+
+## [1.122.0] a [1.139.0] - 2026-08-18 a 2026-08-20
+- **Entrada consolidada, escrita em atraso.** Estas 18 releases nao receberam clausula neste ledger na epoca. O `_core/BUMP_PROTOCOL.md` declara **16 bump-targets**, e o `--version-marker-audit` audita **apenas os que carregam string de versao** — os que carregam **conteudo** (C8 CHANGELOG, C9 este ledger, C11 playbook §10, C12 narrativa, C13 corpo de README/GUIDE) **nao tinham detector**. Mantiveram-se em dia os que o autor lembrava de conferir; os outros nao.
+- **Namespacing e contratos do periodo:** protocolos novos em `_core/` (ontologia, reconhecimento, destilacao, decisao transversal), tres `canonical_topic` novos (`benchmark`, `stack_strategy`, `launch_strategy`) mais dois nao-canonizaveis (`readiness`, e o `_decomposition/` dentro do Brain), duas projecoes read-only derivadas (`DECISION_AXES_INDEX`, `LENS_RELATION_MATRIX`), e o `deliveries_expected` em `sdd_progress`.
+- **Detalhe por release:** `CHANGELOG.md` (C8) e `_core/ARCHITECTURAL_PLAYBOOK/secoes/secao-10-versionamento.md` (C11), que ficaram completos o periodo inteiro.
+
 ## [1.121.0] - 2026-08-18
 
 **Schema do grafo 1.15 -> 1.16 — uma coluna em `edge_finding_meta`.** Zero agente/skill/template novo; +1 arquivo `_core/`. O delta canonico e `hooks/brain_rebuild.py` — provider-agnostico, materializado identicamente nos quatro providers.

@@ -109,6 +109,21 @@ EDGE_TYPES = frozenset({
     # v1.115.0 — a ligacao spec -> CODIGO, a unica relacao de primeira ordem
     # do SDD que o grafo nao via. `sources[].kind: code` a materializa.
     "implements",
+    # v1.140.0 — a ancora da DECISAO TRANSVERSAL de lente.
+    #
+    # O plugin tinha DOIS canais para uma decisao de modelagem chegar ao codigo,
+    # e so um funcionava. O ADR carrega id em todo hop (gate -> `adr_refs[]` ->
+    # `adr_ref` -> spec -> task). O eixo de DAG parava na lente: a spec ancora
+    # uma **secao**, e a secao **nao carrega o `axis_id`**.
+    #
+    # Medido em v1.139.0: `axis_id` com ZERO ocorrencias em `schemas/sdd/`,
+    # `agents/sdd/`, `agents/implementing/` e `skills/spec|task|implement`. Por
+    # isso a decisao consolidada (que vira ADR) chegava, e a decisao por lente
+    # nao — nao por ser mais fraca, por nao ter estrada.
+    #
+    # NAO reusar `empirical_anchor`: o destino canonico dele e `core/`, e
+    # apontar uma lente sob ele seria uma aresta certa com afirmacao falsa.
+    "decision_ref",
 })
 
 # anchor_refs.{family} -> EdgeType (ANCHOR_RESOLUTION_PROTOCOL §1.3)
@@ -121,6 +136,10 @@ ANCHOR_REF_FAMILIES = {
     "invariant_refs": "invariant_ref", "slo_refs": "slo_ref",
     # v1.115.0 — a familia que faltava. Ver EDGE_TYPES acima.
     "harness_refs": "harness_ref",
+    # v1.140.0 — a familia da decisao transversal de lente. Mesmo movimento da
+    # v1.115.0, generalizado: em vez de uma familia por lente, uma familia para
+    # a CLASSE de decisao que precisa atravessar fatias.
+    "decision_refs": "decision_ref",
 }
 
 # v1.115.0 — os sub-blocos de `transversal_bindings` que carregam `anchor_to[]`.
@@ -135,8 +154,15 @@ ANCHOR_REF_FAMILIES = {
 # varrer `core/` a mao — use o grafo". Sem estas arestas, o grafo nao tem a
 # informacao, e a instrucao fica **inexecutavel** — o revisor e mandado usar
 # uma rota que nao existe, e a alternativa que ele tem e a que foi proibida.
+# v1.140.0 — `lens_decisions` entra como MAPA NOMEADO, deliberadamente.
+#
+# A unica sub-estrutura em forma de LISTA deste bloco (`empirical[]`) nao esta
+# nesta tupla, e a docstring de `edges_from_transversal_bindings` afirma que ela
+# "e tratada separadamente" — **e nao ha tratamento separado**. As ancoras dela
+# nunca viraram aresta, apesar de `sdd-slice.md` prometer que virariam. Um
+# `lens_decisions` em forma de lista herdaria o mesmo zero silencioso.
 TRANSVERSAL_BINDING_KEYS = ("security", "compliance", "system_planes",
-                            "data_vision", "harness")
+                            "data_vision", "harness", "lens_decisions")
 
 # reverso natural (edge-schema.md "Catalogo de Tipos")
 NATURAL_REVERSE = {
@@ -301,7 +327,11 @@ CREATE TABLE IF NOT EXISTS edges (
     -- v1.115.0: a ancora da Lente 21 (que era feita em `nfr_refs` por
     -- aproximacao) e a ligacao spec -> codigo (a unica relacao de primeira
     -- ordem do SDD que o grafo nao via).
-    'harness_ref','implements'
+    'harness_ref','implements',
+    -- v1.140.0: a ancora da DECISAO TRANSVERSAL de lente. O ADR carrega id em
+    -- todo hop; o eixo de DAG parava na lente, porque a spec ancora uma SECAO
+    -- e a secao nao carrega o `axis_id`.
+    'decision_ref'
   )),
   CHECK (status IN ('valid','broken','stale')),
   CHECK (broken_cause IS NULL OR broken_cause IN ('artifact_not_found','section_not_found','target_block_undeclared','target_is_directory')),
@@ -12465,6 +12495,63 @@ def _self_test():
                 "`anchor_to[]`.\n")
             return 1
 
+        # (bi) v1.140.0 — a ESTRADA da decisao transversal de lente.
+        #
+        # O plugin tinha DOIS canais para uma decisao de modelagem chegar ao
+        # codigo, e so um funcionava. O ADR carrega id em todo hop (gate ->
+        # `adr_refs[]` -> `adr_ref` -> spec -> task). O eixo de DAG parava na
+        # lente: a spec ancora uma **secao**, e a secao **nao carrega o
+        # `axis_id`**. Medido em v1.139.0: `axis_id` com ZERO ocorrencias em
+        # `schemas/sdd/`, `agents/sdd/`, `agents/implementing/` e
+        # `skills/spec|task|implement`.
+        if "decision_ref" not in _eg:
+            sys.stderr.write(
+                "[self-test] FALHA (bi) — a familia `decision_refs` nao "
+                "materializou `decision_ref`. Sem a aresta, a decisao "
+                "transversal de lente continua sem estrada: ela so viaja se "
+                "alguma fatia acertar de ancorar a secao exata onde ela mora, "
+                "e acertar nao e mecanismo.\n")
+            return 1
+        if not any("obrigacao-liftada-por-fatia" in l for l in _eg.splitlines()):
+            sys.stderr.write(
+                "[self-test] FALHA (bi) — `transversal_bindings.lens_decisions."
+                "anchor_to` NAO produziu aresta. O sub-bloco e mapa nomeado "
+                "por desenho, justamente porque a unica sub-estrutura em forma "
+                "de LISTA deste campo (`empirical[]`) nunca produziu aresta "
+                "apesar de a documentacao prometer.\n")
+            return 1
+        # CONTRAPROVA — `obligations_lifted` e PROSA e vive no mesmo sub-bloco;
+        # um leitor guloso a transformaria em alvo, como a contraprova de (ba)
+        # ja protege para `p0_measures_lifted`.
+        if any("estados obrigatorios" in l for l in _eg.splitlines()):
+            sys.stderr.write(
+                "[self-test] FALHA (bi) CONTRAPROVA — texto de "
+                "`obligations_lifted` virou alvo de aresta: o leitor esta "
+                "pegando o sub-bloco inteiro em vez de `anchor_to[]`.\n")
+            return 1
+
+        # (bj) v1.140.0 — o catalogo de EdgeType vive em TRES lugares mantidos
+        # a mao: `EDGE_TYPES`, o CHECK do SQLite e a tabela do
+        # `schemas/_graph/edge-schema.md`. Medido nesta release: o motor tinha
+        # 28 e a tabela listava 25 — `harness_ref`, `implements` e
+        # `finding_closed_by` nunca chegaram la.
+        #
+        # Este guarda confronta as DUAS fontes que vivem neste arquivo. A
+        # terceira (o `.md`) e conferida pelo `/plugin-coherence-check`.
+        _m_chk = re.search(r"CHECK \(type IN \((.*?)\)\),", DDL, re.S)
+        _check_types = set(re.findall(r"'([a-z_]+)'", _m_chk.group(1) if _m_chk else ""))
+        if _check_types != set(EDGE_TYPES):
+            _falta = sorted(set(EDGE_TYPES) - _check_types)
+            _sobra = sorted(_check_types - set(EDGE_TYPES))
+            sys.stderr.write(
+                "[self-test] FALHA (bj) — `EDGE_TYPES` e o CHECK do SQLite "
+                "divergem. Um tipo no set e ausente do CHECK faz a aresta "
+                "MORRER na gravacao (IntegrityError); o inverso deixa o CHECK "
+                "aceitar o que o motor nunca emite.\n"
+                "  no set e fora do CHECK: %s\n"
+                "  no CHECK e fora do set: %s\n" % (_falta, _sobra))
+            return 1
+
         # (az) v1.110.0 — frontmatter INTEGRO fora da posicao zero.
         if not _need("frontmatter_not_at_position_zero",
                      "briefing/parts/09-fm-deslocado.md", "az"):
@@ -12684,6 +12771,13 @@ def _self_test():
             "em tres rodadas, com o campo declarado e o revisor cobrando) e a "
             "familia `harness_refs` existe, sem que a prosa do mesmo sub-bloco "
             "vire alvo; "
+            "(bi) a decisao TRANSVERSAL de lente ganhou estrada — a familia "
+            "`decision_refs` materializa `decision_ref` e o lift "
+            "`lens_decisions.anchor_to` produz aresta, com alvos DISTINTOS "
+            "(sem isso a assercao passaria pela rota errada) e a prosa do "
+            "sub-bloco seguindo sem virar alvo; (bj) `EDGE_TYPES` e o CHECK "
+            "do SQLite sao confrontados — o catalogo vive em tres lugares a "
+            "mao, e a tabela do edge-schema estava TRES atras do motor; "
             "(az) o frontmatter INTEGRO fora da posicao zero e acusado — e a "
             "regua horizontal, o arquivo correto e o bloco sem fechamento "
             "seguem calados, que e o que separa este detector de um que seria "

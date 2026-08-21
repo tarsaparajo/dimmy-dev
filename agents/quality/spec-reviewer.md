@@ -371,6 +371,12 @@ Quando a spec toca uma superficie transversal com o substrato correspondente can
 - **Harness:** spec de fatia agentica com `core/harness/` canonizado mas sem os contratos do agente liftados (alem do `evaluation_outline`) = achado.
 - **Devops (v1.57.0+):** spec que materializa artefato de **entrega** (iac_module/ci_workflow/cd_config/environment_config/container_build/runbook/dev_tooling) com `core/devops/` canonizado mas `devops_required` omitido/`false`, OU `devops_outline` (§11) sem os invariantes de entrega dos dominios tocados liftados (build-once-promote-many, OIDC, segredo-por-referencia, rollback) = achado. Diferente dos demais acima, o devops materializa via `devops_outline` (§11) + flag, nao via um sub-bloco de `transversal_bindings`. **Fronteira com §5.10:** o `dod_completeness_gap` (§5.10) cobra "`devops_required: true` mas DoD sem ladder" — so dispara quando o flag JA existe; este bullet cobre o flag **omitido**.
 
+- **Decisao TRANSVERSAL de lente (v1.140.0+):** a fatia casa a `applies_to.surface` de alguma `transversal_decisions[]` declarada por lente da track ativa — incluindo **`user_surface`** (tela, view, fluxo de usuario), a superficie que a tabela do §4.3 nao tinha —, e a spec **nao lifta** a `obligation` para `transversal_bindings.lens_decisions` + a forma que o `verifiable_as` declara = achado.
+
+  **E a unica linha deste scan cujo substrato nao e `core/`, e a razao e medida.** O plugin tinha dois canais para uma decisao de modelagem chegar ao codigo. O ADR carrega id em todo hop (gate -> `adr_refs[]` -> `adr_ref` -> spec -> task). O eixo de DAG parava na lente, porque a spec ancora uma **secao** e a **secao nao carrega o `axis_id`** — medido em v1.139.0, `axis_id` com **zero ocorrencias** em `schemas/sdd/`, `agents/sdd/`, `agents/implementing/` e `skills/spec|task|implement`. *A decisao consolidada chegava por virar ADR; a decisao por lente nao chegava por nao ter estrada.*
+
+  **`waived_for[]` fecha o achado.** Decisao que declara esta fatia em `waived_for` **com razao** nao emite — dispensa registrada e decisao, nao omissao.
+
 Severidade: `high`. **Nunca cobra substrato nao-canonizado** (opt-in — no-op se a pasta nao existe ou nao foi canonizada). `core/architecture-vision/` NAO e cobrado (non_binding_upstream). **Nunca varrer `core/` a mao** — sempre via grafo (P16). Substrato canonizado que nao toca o territorio da fatia nao emite finding.
 
 #### 5.12.1 unowned_compliance_obligation (v1.70.0+)

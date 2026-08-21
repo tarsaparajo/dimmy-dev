@@ -249,6 +249,43 @@ Gerar o output conforme o schema da lente, incluindo:
 - Detected gaps.
 - Data flow at this level.
 
+### 6-bis. Declarar as decisoes TRANSVERSAIS (v1.140.0+)
+
+O passo 5 acima ja manda **aplicar as decisoes do DAG como restricoes de modelagem**. Este passo
+pergunta, sobre cada uma delas, uma coisa a mais: **ela vale so para o que esta lente modela, ou
+vale para TODO artefato de um tipo?**
+
+**Por que o passo existe.** `decision_axes[]` viaja por **ancora de secao**, e ancora de secao
+funciona: quem precisa da decisao ancora nela. Mas uma decisao que vale para **toda fatia de um
+tipo** nao e secao de ninguem em particular — ela vale para dezenas de fatias que nao tem razao
+nenhuma para ancorar a secao onde ela por acaso foi escrita. Medido em v1.139.0: **`axis_id` tinha
+zero ocorrencias em toda a camada SDD**; a identidade da decisao morria no hop lente -> spec.
+
+1. **Percorrer as decisoes aplicadas** e separar as **locais** (o default) das **de tipo**.
+
+   O litmus: *se a decisao so muda o que ESTA lente modela, e local. Se ela obriga toda fatia que
+   toca uma superficie — mesmo fatias que nunca vao ler esta lente —, e transversal.*
+
+2. **Para cada transversal, declarar** em `transversal_decisions[]` (schema §2.6): `axis_id` (a
+   identidade que viaja), `statement`, `applies_to.surface`, `obligation` (imperativa e
+   verificavel), `verifiable_as` e `source_anchor` apontando a secao **desta** lente.
+
+3. **Escolher a superficie do vocabulario fechado** — `sensitive`, `regulated`, `plane_crossing`,
+   `data`, `agentic`, `delivery`, `user_surface`, `any`. E o **mesmo** vocabulario que o
+   `sdd-slice` §4.3 ja usa para detectar superficie, e e por isso que o lift e mecanico.
+
+   **`any` e deliberadamente estreito.** *Uma decisao que vale para tudo raramente e decisao —
+   costuma ser principio, e principio ja tem lugar.* Escolher `any` para nao escolher a superficie
+   faz a decisao ser liftada em toda fatia, e ruido em toda fatia treina o operador a ignorar o
+   lift inteiro.
+
+4. **O default e VAZIO.** A maioria das decisoes de lente e local, e deve continuar sendo.
+   *Declarar tudo como transversal e a mesma coisa que nao declarar nada.*
+
+5. **Nao decidir nada novo aqui.** Este passo **classifica** decisoes que o DAG ja tomou; ele nao
+   cria decisao. Decisao que muda a **forma** ou a **materia** do sistema continua indo para o gate
+   (Principio 7 do `decision-axes-gate`), e vira ADR — que ja tem estrada.
+
 ### 7. Gravar
 Salvar no path resolvido pela **track ativa** (passo 2), nunca no trunk por hardcode: `{brain-root}/modeling/wave-3/lens-14-coupling.md` em trunk, `{brain-root}/modeling/branches/{NNN}-{slug}/wave-3/lens-14-coupling.md` em branch. Escrever no trunk operando em branch e violacao do Principio 11 (Active Track Gating).
 

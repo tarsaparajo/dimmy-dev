@@ -266,6 +266,16 @@ Para cada superficie tocada, checar o grafo (`node_index` com `pointed_from_brie
 | de dados (instrumentacao, contrato de dados, dataset, corpus) | `core/data-vision/{domain}.md` + `_boundary-map.md` | contratos de sinal (product-signal-strategy, data-contract-posture) respeitando o boundary map (transporte e do plane, protecao e do security) | `data_vision` |
 | agentica (LLM, agente, RAG) | `core/harness/agents/{id}/_harness.md` | contratos do agente (guardrails, recursion/cost limits, HITL points, postura de raciocinio) — o sdd-stochastic ja le isso como INPUT; aqui viram criterios verificaveis da fatia | `harness` |
 | de entrega (IaC, pipeline CI/CD, config de ambiente, container build, runbook) | `core/devops/{domain}.md` + `_delivery-invariants.md` (v1.57.0+) | invariantes de entrega dos dominios tocados (build-once-promote-many, OIDC/sem credencial long-lived, segredo-por-referencia, zero ClickOps, rollback) que viram `verification_gates`/DoD | **`devops_outline` (§11) + `devops_required: true`** (nao um sub-bloco de `transversal_bindings`) |
+| **decisao TRANSVERSAL declarada por lente (v1.140.0+)** — a fatia casa a `applies_to.surface` de alguma `transversal_decisions[]` de lente canonizada; **`user_surface`** cobre tela/view/fluxo, a superficie que a tabela nao tinha | as **lentes** da track ativa, bloco `transversal_decisions[]` (schema §2.6) | a `obligation` de cada decisao cuja `surface` casa, na forma que o `verifiable_as` declara (criterio de aceite, invariante ou item de DoD) | `lens_decisions` |
+
+> **Por que a setima linha e diferente das seis primeiras.** As seis apontam para `core/` — substratos que sao transversais **por natureza** (a postura de seguranca vale para tudo que e sensivel). A setima aponta para a **lente**, e existe porque a lente tambem produz verdade transversal e nao tinha como dize-lo.
+>
+> Ate a v1.139.0 a unica mencao a lente neste bloco era `empirical[].lens_refs[]`, com `resolved_via: lens_provenance` — *"a lente ancorada ja roteou a verdade"*. A lente servia de **roteador** para achar um no `core/`; o conteudo continuava vindo do `core/`. **Nenhum campo aceitava conteudo ORIGINADO numa lente**, e por isso a decisao consolidada (que vira ADR de gate) chegava e a decisao por lente nao.
+>
+> **O casamento e mecanico.** `applies_to.surface` usa o **mesmo** vocabulario das seis linhas acima, mais `user_surface`. A fatia ja detecta essas superficies; a decisao apenas declara em qual delas incide — nenhuma palavra-chave nova entra no detector.
+>
+> **`waived_for[]` e respeitado.** Decisao que declara esta fatia em `waived_for` **nao e liftada**, e a razao vai para o binding: *uma dispensa sem razao registrada e indistinguivel de um lift esquecido*, e as duas tem curas opostas.
+
 
 - **`core/architecture-vision/` NAO entra** — e `non_binding_upstream` (insumo qualificado, nunca contrato de aceite).
 - Declarar em cada sub-bloco `anchor_to[]` os paths `core/...` efetivamente consumidos — o brain-map materializa os edges `empirical_anchor` a partir dessas referencias de path.

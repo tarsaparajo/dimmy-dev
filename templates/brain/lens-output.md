@@ -37,6 +37,18 @@ sources:
 # - privacy_refs[]  (lentes que dependem de Lente 28 - Privacy)
 # - threat_refs[]   (lentes que dependem de Lente 16 - Risks)
 
+# Decisoes TRANSVERSAIS desta lente (v1.140.0+) — as que valem para um TIPO de fatia.
+# Vazio e o default: `decision_axes` local viaja por ancora; ESTAS viajam por lift no SDD.
+transversal_decisions: []
+# Exemplo:
+#   - axis_id: "lens-05.estados-de-ui"
+#     statement: "Toda tela declara os seis estados de carregamento."
+#     applies_to: { surface: user_surface, condition: null }
+#     obligation: "A fatia declara empty/loading/partial/error/success/offline por tela."
+#     verifiable_as: acceptance_criterion
+#     source_anchor: "modeling/wave-5/lens-05-experience.md#estados-de-ui"
+#     waived_for: []
+
 consumers: []                                  # back-filled pelo brain-map
 
 manual_edges: []                               # edges declaradas explicitamente fora de sources/cross_references

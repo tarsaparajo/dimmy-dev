@@ -301,7 +301,12 @@ A remediacao que o P19 oferece — fragmentacao coesa — seria, aqui, **semanti
 | 08 | `release-narrative/08-v1.102.0-a-v1.106.0.md` | v1.102.0 .. v1.106.0 | 5 |
 | 09 | `release-narrative/09-v1.107.0-a-v1.119.0.md` | v1.107.0 .. v1.119.0 | 13 |
 | 10 | `release-narrative/10-v1.120.0-a-v1.126.0.md` | v1.120.0 .. v1.126.0 | 7 |
-| 11 | `release-narrative/11-v1.127.0-a-atual.md` | v1.127.0 .. — | 2 |
+| 11 | `release-narrative/11-v1.127.0-a-v1.139.0.md` | v1.127.0 .. v1.139.0 | 6 |
+| 12 | `release-narrative/12-v1.140.0-a-atual.md` | v1.140.0 .. — | 1 |
+
+> **Rotacao executada na v1.140.0 — e ela nao foi por crescimento normal.** A faixa 11 alcancou **36,3 kB (73% do teto)** de uma vez, porque a v1.140.0 escreveu **nove clausulas de uma so vez**: a dela mais o backfill das oito anteriores.
+>
+> **O C12 estava sendo pulado em silencio desde a v1.132.0.** Medido na propria v1.140.0: `EVOLUTION.md` (C9) parado em **v1.121.0** — 18 releases — e esta narrativa (C12) em **v1.131.0** — 8 releases —, enquanto C8 e C11 seguiam em dia. O `_core/BUMP_PROTOCOL.md` declara **16 alvos** e o `--version-marker-audit` audita **apenas os que carregam string de versao**; os que carregam **conteudo** nao tinham detector. *Mantiveram-se em dia os que o autor lembrava de conferir, e essa e a definicao do problema.*
 
 > **Rotacao executada na v1.109.0.** A faixa 08 fechou o **trem 4** e estourou o teto com as entradas do trem 5. A fronteira escolhida nao e aritmetica: e o **trem** — a faixa 09 abre com a v1.107.0, cuja origem foi *executar* a cadeia que o trem anterior produziu.
 

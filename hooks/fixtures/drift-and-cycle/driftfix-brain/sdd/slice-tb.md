@@ -14,10 +14,19 @@ transversal_bindings:
       - "evento de login carrega tenant_id"
     anchor_to:
       - core/pricing-experiments/notes.md
+  lens_decisions:
+    axis_ids: [lens-01.fixture-decisao-transversal]
+    obligations_lifted:
+      - "toda superficie declara os estados obrigatorios"
+    anchor_to:
+      - modeling/wave-2/lens-01-domain.md#obrigacao-liftada-por-fatia
 anchor_refs:
   harness_refs:
     - path: modeling/wave-2/lens-01-domain.md#partner-discovery-engine
       what: "fixture — a familia harness_refs, que ate a v1.114.0 nao existia"
+  decision_refs:
+    - path: modeling/wave-2/lens-01-domain.md#decisao-transversal
+      what: "fixture — a familia decision_refs (v1.140.0), a estrada da decisao de lente"
 ---
 
 # Fatia (fixture de transversal_bindings + harness_refs)
@@ -35,3 +44,12 @@ e a instrucao fica **inexecutavel**.
 
 `harness_refs` cobre a Lente 21, primaria de toda fatia estocastica, que era
 ancorada em `nfr_refs` **por aproximacao**.
+
+`lens_decisions` + `decision_refs` cobrem a v1.140.0: o canal que faltava para a
+decisao TRANSVERSAL de lente. O ADR carregava id em todo hop; o eixo de DAG
+parava na lente, porque a spec ancora uma **secao** e a secao nao carrega o
+`axis_id`. Medido em v1.139.0: `axis_id` com **zero** ocorrencias em toda a
+camada SDD.
+
+O sub-bloco e MAPA NOMEADO por desenho — a unica sub-estrutura em forma de lista
+(`empirical[]`) nunca produziu aresta, apesar de a documentacao prometer.

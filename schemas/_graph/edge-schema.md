@@ -122,6 +122,9 @@ Edges materializadas eliminam navegacao artefato-por-artefato em runtime: agente
 | `threat_ref`    | "spec referencia ameaca de threat model (Lente 16)"| delivery-cut, slice-spec                   | `consumer`      |
 | `invariant_ref` | "spec/task referencia invariante declarada em outra spec (Lente 1)" | slice-spec, task                  | `consumer`      |
 | `slo_ref`       | "spec/task referencia SLO declarado em outra spec (Lente 2)"        | slice-spec, task                  | `consumer`      |
+| `harness_ref`   | "spec referencia modelagem de harness (Lente 21)"  | slice-spec, delivery-cut                   | `consumer`      |
+| `decision_ref`  | "spec referencia DECISAO TRANSVERSAL de lente"     | slice-spec, delivery-cut                   | `consumer`      |
+| `implements`    | "spec -> CODIGO (`sources[].kind: code`)"          | slice-spec, task                           | `consumer`      |
 
 ### Edges semanticos (relacoes entre artefatos)
 | type            | semantica                                                               | reverso natural |
@@ -137,6 +140,7 @@ Edges materializadas eliminam navegacao artefato-por-artefato em runtime: agente
 | `empirical_anchor_reverse` | "artefato `core/` registra que e apontado por artefato do Brain — back-link materializado via `pointed_from_anchors[]` no header canonico do `core/`" | `empirical_anchor` |
 | `consults_canonical` | "artefato do Brain (lente de modelagem) declara consulta a taxonomia canonica do plugin como genealogia de decisao de abstracao (v1.10.0+)" | nenhum (1-via, sem reverse — `_core/` do plugin nao guarda back-link) |
 | `finding_returned_to` | "relatorio de revisao devolve um achado ao artefato COMPETENTE para absorve-lo (lente, spec, ADR) — o canal de ENTRADA que faltava (v1.76.0+). Ate aqui o reviewer emitia para `reviews/**` e nenhuma lente consumia `reviews/**`: o pipeline detectava os proprios defeitos e o achado so voltava a modelagem por ato humano. Metadata: `finding_ref` + `finding_state: aberto \| absorvido \| recusado` + `owner_phase` (v1.121.0+ — `briefing\|modeling\|gate\|dag\|sdd\|impl\|operator\|external`; a FASE que deve absorver, trazida do bloco `suggested_actions[]`, que nao vira aresta, para o bloco que vira)" | nenhum (1-via; quem cobra e o `wave-reviewer` da onda seguinte, via 5.16) |
+| `finding_closed_by` | "o artefato produtor declara QUAL achado fechou" | ADR, lente, spec | — |
 
 ---
 

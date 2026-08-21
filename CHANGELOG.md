@@ -4,6 +4,48 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.140.0] - 2026-08-20
+
+### Added — A estrada da decisão de lente
+
+Havia **dois canais** para uma decisão de modelagem chegar ao código, e só um funcionava.
+
+| Canal | Percurso | Identidade |
+|---|---|---|
+| **ADR** | gate → `anchor_refs.adr_refs[]` → EdgeType `adr_ref` → spec → task | **carrega o id em todo hop** |
+| **Eixo de DAG** | `_dag.md#{axis_id}` → `lens.decision_axes[].axis_id` → **para** | morre no hop lente → spec |
+
+Medido em v1.139.0: **`axis_id` com zero ocorrências** em `schemas/sdd/`, `agents/sdd/`, `agents/implementing/` e `skills/spec|task|implement`. Não havia família `dag_refs`. As três categorias de DAG do plugin são **wave-review only**.
+
+> **A spec ancora uma SEÇÃO da lente, e a seção não carrega o `axis_id`.** É aí que a identidade morre — e por isso a decisão **consolidada** chegava (o Princípio 7 manda o eixo transversal para o gate, o gate produz ADR, e ADR tem família) enquanto a decisão por lente não. *Não por ser mais fraca: por não ter estrada.*
+
+**Por que âncora de seção não serve, e não é questão de rigor.** A âncora funciona exatamente como especificada — ela entrega a seção pedida. Uma decisão local **é** uma seção: quem precisa dela ancora nela. Uma decisão de tipo (*"toda tela tem os seis estados"*) **não é seção de ninguém em particular** — ela vale para dezenas de fatias que não têm razão nenhuma para ancorar a seção onde ela por acaso foi escrita. *E acertar de ancorar não é mecanismo: é sorte.*
+
+- **`_core/TRANSVERSAL_DECISION_PROTOCOL.md`** (novo) — verdade local × verdade de tipo, e o contrato de identidade em todo hop.
+- **`schemas/modeling/lens-output-schema.md` §2.6 `transversal_decisions[]`** — a irmã **inter-fatia** do `decision_axes[]`, com `axis_id`, `applies_to.surface`, `obligation`, `verifiable_as` e `waived_for[]`. **Default vazio**: *declarar tudo como transversal é a mesma coisa que não declarar nada.*
+- **Passo 6-bis nos 32 agentes de lente** — classificar as decisões que o DAG já tomou em locais e de tipo. Não decide nada novo.
+- **Família `decision_refs` + EdgeType `decision_ref`** — o precedente literal é `harness_ref` (v1.115.0), criada porque a Lente 21 era primária de toda fatia estocástica e não tinha família: as fatias a ancoravam em `nfr_refs` **por aproximação**. *O plugin já resolveu "lente sem canal para o SDD" uma vez, criando uma família.*
+- **7ª linha do `sdd-slice` §4.3**, com **`user_surface`** — a superfície que faltava. A UI tinha canal (`frontend_profile`) e ele também era `core/`-only.
+- **7º bullet do `spec-reviewer` §5.12** — o único cujo substrato não é `core/`.
+
+**Três armadilhas mecânicas que a cura teve de evitar:** (1) `lens_decisions` é **mapa nomeado, não lista** — a única sub-estrutura em lista do bloco (`empirical[]`) **nunca produziu aresta**, apesar de a docstring do emissor afirmar que era tratada separadamente e do `sdd-slice` prometer que viraria; (2) EdgeType próprio, porque `empirical_anchor` tem destino canônico `core/` e apontar uma lente sob ele seria *uma aresta certa com afirmação falsa*; (3) exclusão declarada na Categoria AA, cuja coluna 2 se chama literalmente *"linha §4.3 do sdd-slice"*.
+
+### Fixed — o catálogo de EdgeType vivia em três lugares e já tinha divergido
+
+`EDGE_TYPES`, o `CHECK` do SQLite e a tabela do `edge-schema.md`. **Medido: o motor tinha 28, a tabela listava 25** — `harness_ref`, `implements` e `finding_closed_by` nunca chegaram lá.
+
+A asserção **(bj)** do self-test passa a confrontar as duas fontes que vivem no motor: *um tipo no set e ausente do CHECK faz a aresta morrer na gravação com `IntegrityError`; o inverso deixa o CHECK aceitar o que o motor nunca emite.*
+
+E `harness_refs` entra no `delivery-cut-schema`, onde faltava — a divergência entre schemas irmãos que o próprio comentário daquele arquivo denuncia: *"nenhum verificador compara dois schemas irmãos entre si"*.
+
+### Nota — a contraprova que pegou o próprio teste
+
+A primeira versão da asserção **(bi)** passou **com a quebra plantada**: as duas rotas (a família e o lift) apontavam a **mesma seção** da fixture, e a asserção ficava satisfeita pela rota errada. Foi o contra-teste do discriminador (`INSTRUMENT_CONTRACT` §5) pegando o teste que eu tinha acabado de escrever. Os alvos foram separados, e agora cada rota falha independentemente — verificado nos dois sentidos.
+
+### Migration
+
+`migrations/v1.139.0-to-v1.140.0.md` — **aditiva**, `rollback_supported: true`. O bloco nasce vazio; tudo opera como antes até alguém declarar a primeira decisão transversal.
+
 ## [1.139.0] - 2026-08-20
 
 ### Added — os dois momentos por fatia, com denominador que já existia no disco

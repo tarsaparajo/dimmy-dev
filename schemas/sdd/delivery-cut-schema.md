@@ -266,6 +266,19 @@ anchor_refs:
   data_refs:                      # -> EdgeType data_ref
     - path: string                # ex: modeling/wave-3/lens-03-data.md#entidade
       what: string
+  harness_refs:                   # -> EdgeType harness_ref (v1.115.0+ no slice-spec;
+    - path: string                #    ausente DAQUI ate a v1.140.0 — a divergencia entre
+      what: string                #    schemas irmaos que o proprio comentario deste arquivo
+                                  #    denuncia: "nenhum verificador compara dois schemas
+                                  #    irmaos entre si".
+  decision_refs:                  # -> EdgeType decision_ref (v1.140.0+)
+    - path: string                # ex: modeling/wave-5/lens-05-experience.md#estados-de-ui
+      what: string                # A DECISAO TRANSVERSAL de lente — a que vale para TODO
+                                  #   artefato de um tipo. O plugin tinha dois canais e so
+                                  #   um funcionava: o ADR carrega id em todo hop; o eixo de
+                                  #   DAG parava na lente, porque a spec ancora uma SECAO e
+                                  #   a secao nao carrega o `axis_id`. Medido em v1.139.0:
+                                  #   `axis_id` com ZERO ocorrencias em toda a camada SDD.
   nfr_refs:                       # -> EdgeType nfr_ref
     - path: string                # ex: modeling/wave-0/lens-02-requirements.md#nfr
       what: string

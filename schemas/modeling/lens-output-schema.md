@@ -109,6 +109,59 @@ decision_axes:
     constraints_applied: string[] # restricoes que influenciaram
 ```
 
+### 2.6 Decisoes TRANSVERSAIS — a decisao que vale para um TIPO (v1.140.0+)
+
+> **Por que esta secao existe.** `decision_axes[]` acima e a decisao **intra-lente**: ela vale para
+> o que esta lente modela, e viaja por **ancora de secao** — quem precisa dela ancora nela, e o
+> mecanismo funciona.
+>
+> Esta e a irma **inter-fatia** da mesma decisao. Ela existe porque uma decisao que vale para
+> **todo artefato de um tipo** nao e secao de ninguem em particular: ela vale para dezenas de
+> fatias que nao tem razao nenhuma para ancorar a secao onde ela por acaso foi escrita.
+>
+> Medido em v1.139.0: **`axis_id` tinha zero ocorrencias** em `schemas/sdd/`, `agents/sdd/`,
+> `agents/implementing/` e `skills/spec|task|implement`. A spec ancora uma **secao** da lente, e a
+> secao **nao carrega o `axis_id`** — a identidade da decisao morria no hop lente -> spec. O canal
+> ADR nao tem esse problema porque o ADR carrega id em todo hop; e por isso a decisao consolidada
+> (que vira ADR de gate) chegava, e a decisao por lente nao.
+
+```yaml
+transversal_decisions:            # [] quando a lente nao produziu nenhuma — o default e LOCAL
+  - axis_id: string               # lens-{NN}.{axis-slug} — a IDENTIDADE que viaja
+    statement: string             # a decisao, em UMA frase normativa
+    applies_to:
+      surface: sensitive | regulated | plane_crossing | data | agentic | delivery | user_surface | any
+      condition: string | null    # refinamento — "somente quando houver upload"
+    obligation: string            # o que a fatia PRECISA fazer
+    verifiable_as: acceptance_criterion | invariant | dod_item
+    source_anchor: string         # path#secao onde a decisao mora nesta lente
+    waived_for: []                # [{slice_id, reason}] — razao OBRIGATORIA
+```
+
+**`applies_to.surface` reusa o vocabulario que a fatia JA detecta** no `sdd-slice` §4.3, para que o
+lift seja mecanico. `user_surface` e o acrescimo da v1.140.0 — a UI tinha canal (`frontend_profile`)
+e ele tambem era **`core/`-only**, entao decisao de experiencia registrada em lente nao descia.
+
+**`any` e deliberadamente estreito.** *Uma decisao que vale para tudo raramente e decisao — costuma
+ser principio, e principio ja tem lugar.* Usar `any` para escapar de escolher a superficie
+transforma o lift em ruido em toda fatia.
+
+**`verifiable_as` impede a decisao de virar prosa liftada.** Ela desce como criterio de aceite,
+invariante ou item de DoD — as tres formas que a fatia ja sabe verificar, e que a regra 16 do
+`slice-spec-schema` ja mapeia 1:1. *Uma obrigacao que nao diz como se verifica volta a ser uma
+secao, so que noutro arquivo.*
+
+**`waived_for[]` registra a dispensa.** Nem toda decisao de tipo vale para toda instancia do tipo —
+e *uma dispensa sem razao registrada e indistinguivel de um lift esquecido*, com curas opostas.
+
+**Regras.**
+1. `axis_id` resolve em `_core/DECISION_AXES_INDEX.md`, **ou** e `null` com `statement_origin`
+   declarado (a decisao pode ter nascido fora do roster — ver `gate_decisions_without_axis[]`).
+2. `source_anchor` aponta secao **desta** lente, e a secao existe.
+3. `obligation` e imperativa e verificavel; `statement` pode ser descritiva.
+4. `waived_for[].reason` obrigatorio.
+5. **O default e vazio.** *Declarar tudo como transversal e a mesma coisa que nao declarar nada.*
+
 ### 2.5 Decisoes de Consulta Canonica e Provenance (v1.73.0+)
 
 > **Por que esta secao existe.** Ate a v1.72.0 os agentes de lente escreviam `decisions[]`
