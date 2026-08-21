@@ -57,7 +57,7 @@ manual_edges: []                  # edges declaradas explicitamente
 
 > **Nota sobre o grafo (v0.10.0+).** `sources[]` e a projecao 1:1 de `prerequisites[]` em formato consumivel pelo `brain-map`. Toda entrada de `prerequisites` com `exists: true` DEVE ter entrada correspondente em `sources` apontando o mesmo `path`. O `sdd-substrate` agent grava ambos atomicamente — nao gravar `prerequisites` sem espelhar em `sources`. brain-map materializa edges `derived_from` (substrate -> lente/gate) a partir de `sources`, e `consumer` reverso (lente/gate -> substrate). Substrato e o no central do SDD: toda delivery declara substrato como source -> consumers do substrato sao todas as deliveries do projeto.
 
-## 5 Artefatos do Substrato
+## 6 Artefatos do Substrato
 
 ### 1. Mapa de Subsistemas
 
@@ -134,6 +134,57 @@ flow_policies:
   default_policy: string            # politica padrao para o projeto
   rationale: string                 # por que este padrao
 ```
+
+### 6. Mapa de Territorio (v1.153.0+)
+
+**A traducao classe -> caminho DESTE projeto.** A camada universal — *que classe
+de artefato cada lente governa* — vive no plugin
+(`_core/LENS_TERRITORY_MAP.md`, derivado dos blocos `governs:` dos 32 schemas).
+Este bloco e a outra metade: **que caminho, neste repositorio, realiza cada
+classe.**
+
+> **Por que a metade de baixo e do projeto.** Um Next+Drizzle realiza
+> `persistence_schema` em `drizzle/**` e `**/*.sql`; um Django+Postgres o
+> realiza em `*/migrations/*.py`. Cravar caminhos no plugin seria cravar a
+> stack de um projeto na doutrina de todos — o erro que o Stack Gate existe
+> para nao cometer. E cravar so o glob, sem a classe, deixaria cada projeto
+> reinventando o vocabulario, que e o mesmo que nao ter vocabulario.
+
+```yaml
+territory_map:
+  gate_approved_at: ISO-8601 | null   # OBRIGATORIO antes de o gate cobrar
+  gate_approved_by: string | null     # quem aprovou (o agente PROPOE; a decisao e humana)
+  classes:
+    - class: string                   # do enum FECHADO de `_core/LENS_TERRITORY_MAP.md`
+      patterns: string[]              # globs DESTE projeto, relativos ao repo root
+      derived_from: metadata_applications | stack_adr | core_substrate | operator
+      rationale: string               # por que ESTES caminhos realizam ESTA classe
+  classes_absent:                     # as classes que este projeto NAO realiza
+    - class: string
+      reason: string                  # OBRIGATORIA
+  notes: string | null
+```
+
+**`classes_absent[]` nao e opcional, e e a metade que costuma sumir.** Um
+projeto sem front-end nao realiza `user_surface`; um sem componente estocastico
+nao realiza `model_invocation`. Sem a declaracao, "a classe nao aparece no mapa"
+significa **ao mesmo tempo** *"este projeto nao tem isso"* e *"ninguem preencheu
+ainda"* — e as duas tem curas opostas
+(`_core/EMPTY_EXTRACTION_INVARIANT.md`). A soma
+`len(classes) + len(classes_absent)` **tem de fechar em 15**; nao fechar e
+`territory_map_incomplete`.
+
+**`gate_approved_at: null` desliga a cobranca, e isso e desenho.** O
+`sdd-substrate` **propoe** o mapa a partir de `metadata.yaml#applications`, dos
+ADRs de Stack Gate (`subsystem_map.technology_stack[]`, ja pos-gate) e do
+`core/devops/` quando existe; **a decisao e do operador**. Um mapa proposto por
+agente e nunca conferido cobraria fatias contra globs que ninguem validou — e o
+primeiro falso-positivo de um gate novo e o que faz o operador desliga-lo.
+
+**Precedencia entre padroes:** o mais especifico vence. Quando dois padroes de
+classes diferentes casam o mesmo caminho, **os dois valem** — um arquivo pode
+pertencer a duas classes ao mesmo tempo (uma migracao que tambem e infra de
+entrega), e a fatia que o toca deve ancorar lente de ambas.
 
 ## 12 Pre-requisitos (condicao de bloqueio)
 

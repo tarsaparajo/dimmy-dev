@@ -184,7 +184,7 @@ negative_checks:
 
 findings:
   - id: string                               # finding-{seq}
-    category: coverage_gaps | internal_incoherences | canonical_divergences | modeling_drift | branch_intent_drift | ubiquitous_language_drift | partial_substrate_read | application_scope_drift | partition_violation | substrate_staleness | dod_completeness_gap | design_canonical_divergence | transversal_binding_gap | unowned_compliance_obligation | content_profile_gap | empirical_binding_gap | cohesive_set_drift | cross_application_anchor_mismatch | additive_remediation_suspect | finding_unabsorbed | acceptance_criterion_is_transcribed_number | transversal_decision_uncited | frontend_required_undeclared | surface_lens_unanchored
+    category: coverage_gaps | internal_incoherences | canonical_divergences | modeling_drift | branch_intent_drift | ubiquitous_language_drift | partial_substrate_read | application_scope_drift | partition_violation | substrate_staleness | dod_completeness_gap | design_canonical_divergence | transversal_binding_gap | unowned_compliance_obligation | content_profile_gap | empirical_binding_gap | cohesive_set_drift | cross_application_anchor_mismatch | additive_remediation_suspect | finding_unabsorbed | acceptance_criterion_is_transcribed_number | transversal_decision_uncited | frontend_required_undeclared | surface_lens_unanchored | lens_territory_gap | slice_territory_undeclared | territory_map_unapproved
   # v1.141.0 — `transversal_decision_uncited` (`medium`): decisao declarada
   #   transversal por lente, com superficie casando a fatia, nao citada e nao
   #   dispensada. NAO bloqueia: ID ausente != decisao perdida (medido — 6 de 12
@@ -290,6 +290,9 @@ categories_explained:
   transversal_decision_uncited: "(v1.141.0+) Uma decisao que uma lente da track declarou transversal em `transversal_decisions[]`, cuja `applies_to.surface` casa a superficie da fatia, nao e citada por spec nenhuma e nao tem razao de nao-aplicabilidade registrada. Severidade `medium`, NAO bloqueante: ID ausente nao e o mesmo que decisao perdida — medido, 6 de 12 amostrados tinham a substancia presente e so o identificador faltando, e misturar as duas populacoes num bloqueio unico cura a errada. Denominador e o conjunto DECLARADO transversal pela lente, nunca o catalogo de eixos inteiro."
   frontend_required_undeclared: "(v1.144.0+) A spec omite o campo `frontend_required` (nem true nem false). Severidade `medium`. Enquanto o campo nao existe, a fatia que constroi tela e a fatia que nao constroi sao indistinguiveis para todo scan a jusante: nao ha afirmacao para contradizer. E a flag que converte 'nao detectei' em 'declarei que nao' (ABSENCE_CLAIM_PROTOCOL), na mesma exigencia de `false` explicito que a v1.57.0 ja faz ao devops_required. Date-gate: cobrada em spec produzida a partir da v1.144.0."
   surface_lens_unanchored: "(v1.144.0+) A spec declara `frontend_required: true` e nao ancora nenhuma das cinco lentes de superficie (lens-05-experience, lens-06-ui-macro, lens-07-components, lens-29-content, lens-31-surfaces) em anchor_refs[]. Severidade `high`. Scan ESTRUTURAL: nao depende de substrato core/ canonizado (como o design_canonical_divergence) nem de declaracao previa de lente (como o transversal_decision_uncited) — o antecedente e um booleano que toda spec declara, e por isso ele dispara num projeto onde ninguem canonizou nem declarou nada. Medido num corpus de 26 fatias: 16 de 19 fatias que construiram tela nao ancoraram lente de superficie nenhuma, 80% dos arquivos de tela de producao vieram delas, e a lente de experiencia foi ancorada por uma unica fatia — a unica que nao constroi tela. O mecanismo e de canal e nao de disciplina: os eixos que atravessam ou sao necessarios para compilar ou tem linha de lift no sdd-slice §4.3, e a superficie de tela nao tinha nenhum dos dois. Cura: ler e ancorar a lente de superficie competente, nao preencher um bloco. Date-gate: cobrada em spec produzida a partir da v1.144.0; spec anterior e divida registrada, nunca bloqueada."
+  lens_territory_gap: "(v1.153.0+) A spec declara uma `class` em `touches[]` e nao ancora nenhuma lente que governe aquela classe como `primary` em `_core/LENS_TERRITORY_MAP.md`. GENERALIZA o `surface_lens_unanchored` de UM territorio para os quinze — e a regra 22 permanece, como o caso particular de `user_surface` com antecedente proprio. Escada de severidade por classe: `high` para delivery_pipeline, persistence_schema, security_surface e user_surface (as quatro cujo esquecimento ja custou em producao no corpus medido); `medium` para as onze restantes. Medido em 26 fatias e 165 pares (fatia, lente) lidos das arestas tipadas: sete lentes ancoradas por UMA fatia cada (3%) — custo, plataforma, release, conteudo, estrutural, times, experiencia —, com a onda 7 inteira nesse patamar e sem padrao de quem lembrou. Nota de metodo: a primeira passada buscou lens-NN no TEXTO das fatias e achou 18% de ausencia; refeita contra o grafo, achou 84% — mencao em prosa nao e ancora no grafo. `transversal_bindings` preenchido NAO satisfaz este finding: o canal core/ nao substitui a lente, ele a CONTORNA (fatias que liftaram core/devops seguem sem ancorar lens-25 nem lens-23). `secondary` tambem nao satisfaz. Duas pre-condicoes: `territory_map.gate_approved_at != null` e `touches[]` presente. Date-gate: cobrada a partir da v1.153.0."
+  slice_territory_undeclared: "(v1.153.0+) A spec nao declara `touches[]`. Severidade `low`, NUNCA bloqueante — e a divida das specs anteriores a v1.153.0. `touches: []` e afirmacao legitima (fatia que so escreve documentacao) e sai calado; ausente e omissao, e a diferenca entre as duas tem curas opostas (EMPTY_EXTRACTION_INVARIANT)."
+  territory_map_unapproved: "(v1.153.0+) O projeto tem `sdd/substrate.md#territory_map` com `gate_approved_at: null`, ou nao tem o bloco. Severidade `info`. O `lens_territory_gap` NAO roda enquanto isso valer — um mapa proposto por agente e nunca conferido cobraria fatias contra globs que ninguem validou, e o primeiro falso-positivo de um gate novo e o que faz o operador desliga-lo. Cura: rodar `/spec substrate --territory` e aprovar o mapa proposto."
 ```
 
 ---
@@ -405,6 +408,33 @@ Enquanto o campo nao existe, a fatia que constroi tela e a fatia que nao constro
 
 **Date-gate:** cobrada em spec produzida a partir da v1.144.0.
 
+### `lens_territory_gap` (v1.153.0+)
+A spec declara uma `class` em `touches[]` e **nao ancora nenhuma** lente que governe aquela classe como **`primary`** em `_core/LENS_TERRITORY_MAP.md`.
+
+**Generaliza o `surface_lens_unanchored` de um territorio para os quinze**, e a regra 22 **permanece**: ela e o caso particular de `user_surface`, com antecedente proprio (`frontend_required`) que nao depende do `territory_map` estar aprovado — e por isso continua sendo o unico dos dois que funciona num projeto que ainda nao aprovou mapa nenhum.
+
+| severidade | classes | razao |
+|---|---|---|
+| `high` | `delivery_pipeline`, `persistence_schema`, `security_surface`, `user_surface` | o esquecimento **ja custou em producao** no corpus medido |
+| `medium` | as onze restantes | consultivo, com classe e lentes **nomeadas** |
+
+**A medicao.** 26 fatias, **165 pares (fatia, lente) distintos**, lidos das arestas tipadas do grafo:
+
+| lentes | fatias que as ancoram |
+|---|---|
+| dominio 80% · privacidade 65% · riscos 57% · comportamento 46% | as que **viajam** |
+| **custo, plataforma, release, conteudo, estrutural, times, experiencia** | **uma fatia cada (3%)** |
+
+**A onda 7 inteira** em 3%, e **sem padrao de quem lembrou**. *Nenhuma olhou porque o processo mandou.*
+
+> **Nota de metodo.** A primeira passada buscou `lens-NN` no **texto** das fatias e achou 18% de ausencia; refeita contra o grafo, **84%**. *Mencao em prosa nao e ancora no grafo.*
+
+**Nem `transversal_bindings` nem `secondary` satisfazem.** O canal `core/` **contorna** a lente em vez de substitui-la: fatias que liftaram `core/devops` seguem sem ancorar `lens-25` nem `lens-23`. E ancorar uma lente `secondary` e olhar para outra coisa que acontece no mesmo artefato.
+
+**Pre-condicoes:** `territory_map.gate_approved_at != null` (senao `territory_map_unapproved`, `info`) e `touches[]` presente (senao `slice_territory_undeclared`, `low`).
+
+**Date-gate:** cobrada em spec produzida a partir da v1.153.0.
+
 ### `surface_lens_unanchored` (v1.144.0+)
 A spec declara `frontend_required: true` e **nao ancora nenhuma** lente de superficie em `anchor_refs[]`: nem `lens-05-experience`, nem `lens-06-ui-macro`, nem `lens-07-components`, nem `lens-29-content`, nem `lens-31-surfaces`. Severidade `high`.
 
@@ -415,6 +445,7 @@ A spec declara `frontend_required: true` e **nao ancora nenhuma** lente de super
 | `design_canonical_divergence` (§5.11) | superficie de UI **+** `core/art-direction`/`core/wireframes` canonizado | ninguem canonizou substrato de design |
 | `transversal_decision_uncited` (§5.12.2) | alguma lente declarou `transversal_decisions[]` | ninguem declarou nada — o default e vazio |
 | **`surface_lens_unanchored` (§5.11.2)** | **`frontend_required: true`** — um booleano que toda spec declara | a fatia nao constroi tela |
+| **`lens_territory_gap` (§5.11.3)** | **`touches[]` + `territory_map` aprovado** — o territorio derivado do que a fatia escreve | a fatia nao toca artefato governado, **ou** o mapa do projeto ainda nao passou pelo gate humano |
 
 Os dois primeiros tem dependencia de bootstrap: num projeto novo, onde nada foi canonizado e nenhuma lente declarou obrigacao transversal, **os dois ficam calados e a fatia de tela passa**. Este nao tem: o antecedente e estrutural.
 

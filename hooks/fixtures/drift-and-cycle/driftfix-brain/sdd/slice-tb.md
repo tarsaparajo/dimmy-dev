@@ -21,6 +21,17 @@ transversal_bindings:
     anchor_to:
       - modeling/wave-2/lens-01-domain.md#obrigacao-liftada-por-fatia
 frontend_required: true
+# v1.153.0 — o TERRITORIO da fatia. `user_surface` casou pelo territory_map;
+# `persistence_schema` foi declarada a mao. As duas juntas provam que o
+# denominador conta as DUAS rotas de evidence.
+touches:
+  - class: user_surface
+    evidence: derived_from_territory_map
+    paths:
+      - driftfix-app/frontend/web/login/page.tsx
+  - class: persistence_schema
+    evidence: declared_by_author
+    paths: []
 frontend_profile:
   motion_class: micro
   graphics_class: dom_css

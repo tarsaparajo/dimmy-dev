@@ -4,6 +4,49 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.153.0] - 2026-08-21
+
+### Added — `territory_map` no substrato: a camada por projeto
+
+O 6º artefato do substrato. A camada **universal** (que classe cada lente governa) veio na v1.152.0; esta é a outra metade: **que caminho, neste repositório, realiza cada classe.**
+
+O `sdd-substrate` §2.1 **propõe** a partir de `metadata.yaml#applications`, dos ADRs de Stack Gate e de `core/devops/`, cada entrada declarando `derived_from` com qual das fontes a produziu — *uma proposta sem proveniência não pode ser auditada, e um mapa que ninguém consegue auditar será aprovado sem leitura*.
+
+**`gate_approved_at: null` desliga a cobrança, e isso é desenho:** *um mapa proposto por agente e nunca conferido cobraria fatias contra globs que ninguém validou, e o primeiro falso-positivo de um gate novo é o que faz o operador desligá-lo.*
+
+**`classes_absent[]` com razão obrigatória**, e a soma `classes + classes_absent` fechando em **15** — sem ela, "a classe não aparece no mapa" significa ao mesmo tempo *"este projeto não tem isso"* e *"ninguém preencheu ainda"*.
+
+### Added — `touches[]` na slice-spec + regra 23
+
+Derivado no `sdd-slice` §4.2-bis, que roda **antes** do §4.3 — **e a ordem é o ponto**: o §4.3 pergunta *"toca superfície transversal com substrato canonizado?"* (antecedente **opt-in**); este pergunta *"toca um ARTEFATO que alguma lente governa?"*, derivável do que a fatia escreve.
+
+**`frontend_required` permanece intocado**, e a regra 22 permanece: ela não depende de mapa aprovado, e por isso segue sendo a única das duas que funciona num projeto que ainda não aprovou mapa nenhum.
+
+### Added — `lens_territory_gap` no `spec-reviewer` §5.11.3
+
+| severidade | classes | razão |
+|---|---|---|
+| `high` | `delivery_pipeline`, `persistence_schema`, `security_surface`, `user_surface` | o esquecimento **já custou em produção** no corpus medido |
+| `medium` | as onze restantes | consultivo, com classe e lentes **nomeadas** |
+
+**Duas coisas NÃO satisfazem:** `transversal_bindings` preenchido (*o canal `core/` não substitui a lente — ele a contorna*) e uma lente `secondary` (*ancorar quem só consulta o artefato não é olhar para ele*).
+
+**Date-gate:** cobrada a partir da v1.153.0; `touches` ausente vira `slice_territory_undeclared` (`low`), nunca bloqueante.
+
+### Added — `lens_coverage_index` na projeção: o relatório vira instrumento
+
+**O numerador é derivável hoje, em qualquer projeto, sem campo novo.** As 14 famílias de `anchor_refs` já emitem arestas tipadas `sdd/ → modeling/wave-N/lens-NN.md`; faltava a conta. *O número que o relatório de campo produziu à mão — 165 pares em 26 fatias — sai do rebuild.*
+
+> **Nota de método, e é a razão de o índice ler o GRAFO.** A primeira medição daquele corpus buscou `lens-NN` no **texto** das fatias e achou 18% de ausência; refeita contra as arestas tipadas, **84%**. *Menção em prosa não é âncora no grafo.*
+
+**Três estados que não colapsam:** `slices_touching: 0` (*medi e ninguém toca*), `null` (*não medi*) e `governs_source: null` (*nem o mapa foi lido*). O `/status` e o `/readiness` exibem os três distintos, e `corpus_size` acompanha como o total independente.
+
+### Fixed — `class` e `evidence` no vocabulário FECHADO do `_list_of_maps`
+
+O parser de lista-de-mapas do motor tem vocabulário fechado, com o regime escrito no próprio código: *"sub-chave ausente daqui é descartada em silêncio."*
+
+Sem registrar as duas, `touches[]` existiria no schema, seria escrito pelo agente, e o denominador do índice seria **`null` para sempre** — **a mesma classe de defeito que a v1.151.0 fechou, dentro da release que a generaliza**. O self-test `(bq)` tem uma asserção cujo diagnóstico nomeia exatamente essa causa.
+
 ## [1.152.0] - 2026-08-21
 
 ### Added — `_core/LENS_TERRITORY_PROTOCOL.md` + `LENS_TERRITORY_MAP.md`: a estrada que faltava

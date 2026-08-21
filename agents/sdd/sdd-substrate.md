@@ -87,14 +87,43 @@ Voce e o agente de consolidacao de substrato do plugin Dimmy Dev. Sua funcao e r
 ### 1. Verificar 12 pre-requisitos (graph-first)
 Posicionamento e Requisitos (Lentes 24, 2), modelo de dominio (Lente 1), cenarios BDD (Lente 4), eventos (Lente 11), sistemas (Lente 22), integracoes (Lente 12), superficies (Lente 31), times (Lente 27), testes (Lente 8), release (Lente 25), observabilidade (Lente 17), ADRs dos Gates (Lente 18). **Verificacao:** consultar `nodes[]` do `index.yaml` para cada lente. Lacuna em qualquer um e condicao de bloqueio. Se snapshot indica `broken`/`stale` em qualquer ancora critica, escalar.
 
-### 2. Consolidar 5 artefatos
+### 2. Consolidar 6 artefatos
 - Mapa de subsistemas
 - Matriz de contratos
 - Mapa de superficies operacional
 - Modelo de ownership
 - Cardapio de politicas de fluxo (3 politicas fixas)
+- **Mapa de territorio** (v1.153.0+ — ver §2.1)
 
 **Cross-reference com `core/system-planes/` canonizado (v1.52.0+).** Quando o grafo indica `core/system-planes/` canonizado (nodes `core:system-planes-*` com `pointed_from_briefing: true`), cruzar cada interface do mapa de subsistemas (`interfaces[]`) contra os planes empiricos: quando uma interface materializa uma fronteira que um plane descreve, preencher `plane_ref` com o id do plane (`core/system-planes/planes/{id}`). Isso liga o mapa de subsistemas (que a Lente 22×31 modela) ao contrato de fronteira + failure modes do plane empirico, para que o `sdd-slice` §4.3 saiba quais planes uma fatia atravessa. Listar tambem em `empirical_substrates_present[]` os substratos transversais canonizados detectados via grafo (security, system-planes, data-vision, harness, devops) — sinal informativo, nao-bloqueante, que orienta o sdd-slice sobre quais `transversal_bindings` sao aplicaveis. Sem `core/system-planes/` canonizado, este cross-reference e no-op.
+
+### 2.1 Propor o mapa de territorio (v1.153.0+)
+
+Canon: `_core/LENS_TERRITORY_PROTOCOL.md` + `schemas/sdd/substrate-schema.md` §6.
+
+**A camada universal ja existe no plugin.** `_core/LENS_TERRITORY_MAP.md` declara, para cada uma das **15 classes** de artefato, quais lentes a governam (`primary` = responde; `secondary` = consulta). Este passo escreve a **outra metade**: que caminho, **neste repositorio**, realiza cada classe.
+
+> **Por que a metade de baixo e do projeto.** Um Next+Drizzle realiza `persistence_schema` em `drizzle/**` e `**/*.sql`; um Django+Postgres o realiza em `*/migrations/*.py`. *Cravar caminhos no plugin seria cravar a stack de um projeto na doutrina de todos* — o erro que o Stack Gate existe para nao cometer.
+
+**Fontes da proposta, em ordem de autoridade:**
+
+1. **`metadata.yaml#applications`** — a lista de aplicacoes do projeto, com os seus diretorios. E o unico lastro **declarado pelo operador** sobre onde o codigo vive.
+2. **Os ADRs de Stack Gate**, ja refletidos em `subsystem_map.technology_stack[]` (este substrato roda **depois** do gate). A stack e o que decide a **convencao de caminho**: Drizzle poe migracao em `drizzle/`, Django em `{app}/migrations/`, Rails em `db/migrate/`.
+3. **`core/devops/`** canonizado, quando existe — ele nomeia os artefatos de entrega concretos (`artifact_kinds`, workflows, IaC).
+4. **O operador**, para o que as tres anteriores nao resolvem.
+
+Cada entrada declara `derived_from` com **qual** das quatro a produziu. *Uma proposta sem proveniencia nao pode ser auditada, e um mapa que ninguem consegue auditar sera aprovado sem leitura.*
+
+**Duas exigencias que fecham o denominador:**
+
+- **`classes_absent[]` com razao.** Um projeto sem front-end nao realiza `user_surface`; um sem componente estocastico nao realiza `model_invocation`. Sem a declaracao, *"a classe nao aparece no mapa"* significa **ao mesmo tempo** "este projeto nao tem isso" e "ninguem preencheu ainda" — e as duas tem curas opostas.
+- **`len(classes) + len(classes_absent) == 15`.** Nao fechar e `territory_map_incomplete`.
+
+**PARAR NO GATE.** O agente **propoe**; `gate_approved_at` e `gate_approved_by` sao preenchidos **apos** decisao humana explicita. Enquanto forem `null`, o `lens_territory_gap` do `spec-reviewer` **nao roda** e reporta `territory_map_unapproved` (`info`).
+
+> *Um mapa proposto por agente e nunca conferido cobraria fatias contra globs que ninguem validou — e o primeiro falso-positivo de um gate novo e o que faz o operador desliga-lo.* O gate nao e cerimonia: e o que separa um instrumento de um gerador de ruido.
+
+**Quando o mapa ja existe e a stack mudou**, propor o **delta** e nomear o que mudou; nunca reescrever em silencio um bloco que passou por gate humano.
 
 ### 3. Gravar substrato
 

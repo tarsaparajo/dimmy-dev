@@ -1157,6 +1157,17 @@ def _list_of_maps(fm_text, key):
              # o item nao fique sem chave reconhecida e vire entrada vazia.
              "axis_id", "statement", "obligation", "verifiable_as",
              "source_anchor",
+             # v1.153.0 — as sub-chaves de `touches[]`, o territorio da fatia.
+             # Registradas na MESMA release que cria o bloco, porque o regime
+             # tres comentarios acima e literal: sub-chave ausente daqui e
+             # DESCARTADA EM SILENCIO. Sem estas duas, `touches[]` existiria no
+             # schema, seria escrito pelo `sdd-slice` §4.2-bis, e o denominador
+             # do `lens_coverage_index` seria `null` para sempre — a mesma
+             # classe de defeito que esta release existe para fechar, dentro
+             # dela. `paths[]` NAO entra: e lista aninhada (que este parser nao
+             # le) e serve ao revisor humano, nao ao motor; o que a conta
+             # precisa e a `class`.
+             "class", "evidence",
              "absence_checked_against", "corpus", "terms", "result",
              # v1.120.0 — a FONTE QUE NAO E ARQUIVO. O schema tem
              # `kind: operator-directive` (a fala do operador, uma decisao de
@@ -5764,6 +5775,134 @@ def build_transversal_decision_index(fm_by_path):
 SURFACE_LENSES = ("lens-05", "lens-06", "lens-07", "lens-29", "lens-31")
 
 
+def lens_governance(plugin_root=None):
+    """classe -> lentes `primary`, lido da §2 de `_core/LENS_TERRITORY_MAP.md`.
+
+    O mapa e a projecao read-only derivada dos blocos `governs:` dos 32
+    schemas (`hooks/derive_lens_territory.py`). Ler dele — e nao dos schemas —
+    e deliberado: e o artefato que o plugin publica PARA consumo, e ele carrega
+    o invariante de que toda classe tem dono. Ler os 32 schemas aqui
+    duplicaria o parser e criaria uma segunda verdade sobre o mesmo fato.
+
+    Devolve `(mapa, fonte)`. `fonte` e `None` quando o arquivo nao esta
+    acessivel — e nesse caso o indice reporta **nao medi**, nunca zero
+    (`EMPTY_EXTRACTION_INVARIANT`: um zero de instrumento e indistinguivel de
+    um zero de saude).
+    """
+    raiz = plugin_root or resolve_plugin_root()
+    caminho = os.path.join(raiz, "_core", "LENS_TERRITORY_MAP.md")
+    txt = _read_file(caminho)
+    if not txt:
+        return {}, None
+    # A §2 e a leitura DIRETA (lente -> classes). A linha tem a forma
+    #   | `lens-NN-slug` | onda | `classe`, `classe` | ... |
+    # e a terceira coluna e a de `primary`, que e a unica que o gate cobra.
+    m = re.search(r"^## 2\. Lente .*?$(.*?)^---", txt, re.S | re.M)
+    if not m:
+        return {}, None
+    out = {}
+    for ln in m.group(1).splitlines():
+        mm = re.match(r"^\|\s*`(lens-\d\d)-[a-z0-9-]+`\s*\|\s*\d+\s*\|(.*?)\|",
+                      ln)
+        if not mm:
+            continue
+        n = int(mm.group(1).split("-")[1])
+        for c in re.findall(r"`([a-z_]+)`", mm.group(2)):
+            out.setdefault(c, []).append(n)
+    return ({c: sorted(v) for c, v in out.items()},
+            "_core/LENS_TERRITORY_MAP.md" if out else None)
+
+
+_LENS_IN_PATH = re.compile(r"(?:^|/)lens-(\d\d)-")
+
+
+def build_lens_coverage_index(fm_by_path, plugin_root=None):
+    """A cobertura por LENTE (v1.153.0+) — quantas fatias abriram cada uma.
+
+    **O numero que o relatorio produziu a mao e derivavel hoje.** As 14
+    familias de `anchor_refs` ja emitem arestas tipadas
+    `sdd/ -> modeling/wave-N/lens-NN-*.md`; faltava a conta. Medido a mao num
+    corpus de 26 fatias: **165 pares (fatia, lente) distintos**, com sete
+    lentes em **uma fatia cada (3%)** — custo, plataforma, release, conteudo,
+    estrutural, times e experiencia — e **a onda 7 inteira** nesse patamar.
+
+    **Nota de metodo, e ela e a razao de este indice ler o GRAFO.** A primeira
+    medicao daquele corpus buscou `lens-NN` no TEXTO das fatias e achou 18% de
+    ausencia; refeita contra as arestas tipadas, achou **84%**. *Mencao em
+    prosa nao e ancora no grafo* — e o metodo errado era o mais facil de rodar.
+    Por isso o numerador aqui sai de `anchor_refs.{familia}[].path`, que e o
+    bloco estruturado que PRODUZ a aresta, e nunca de varredura de texto.
+
+    **Os dois numeros, e por que o denominador pode ser `null`:**
+
+      - `anchored_by` (numerador) — quantos artefatos SDD ancoram a lente.
+        Derivavel em **qualquer** projeto, hoje, sem campo novo.
+      - `slices_touching` (denominador) — quantas fatias tocam alguma classe
+        que a lente governa como `primary`. Depende de `touches[]` (v1.153.0)
+        e do mapa do plugin. **`null` quando nao ha o que medir** — nunca
+        zero, porque um zero de instrumento e indistinguivel de um zero de
+        saude (`EMPTY_EXTRACTION_INVARIANT`).
+
+    `corpus_size` sai INDEPENDENTE dos dois: e o total de artefatos SDD do
+    projeto, o segundo numero contra o qual conferir se a varredura rodou.
+
+    **Nao bloqueia.** E medicao de corpus; o gate por fatia e o
+    `lens_territory_gap` (`spec-reviewer` §5.11.3).
+    """
+    gov, gov_src = lens_governance(plugin_root)
+    # que lentes cada classe cobra -> invertido: lente -> classes que ela detem
+    classes_da_lente = {}
+    for classe, lentes in gov.items():
+        for n in lentes:
+            classes_da_lente.setdefault(n, set()).add(classe)
+
+    corpus, ancoras, toca = [], {}, {}
+    for rel, fm in sorted((fm_by_path or {}).items()):
+        if not (rel.startswith("sdd/") or rel.startswith("specs/")
+                or "/sdd/" in rel or "/specs/" in rel):
+            continue
+        corpus.append(rel)
+        vistas = set()
+        for _fam in ANCHOR_REF_FAMILIES:
+            for item in (fm.get("anchor_refs") or {}).get(_fam, []) or []:
+                mm = _LENS_IN_PATH.search(str(item.get("path") or ""))
+                if mm:
+                    vistas.add(int(mm.group(1)))
+        for n in vistas:
+            ancoras.setdefault(n, set()).add(rel)
+        # O `if it.get("class")` e LOAD-BEARING, nao defensivo: o `paths:`
+        # aninhado de cada item produz entradas-fantasma `{"path": ...}` no
+        # parser de lista-de-mapas (que nao le lista dentro de item). Sem o
+        # filtro, cada caminho declarado viraria uma "classe" vazia e o
+        # denominador contaria fatias que nao tocam nada.
+        cls = {str(it.get("class")).strip()
+               for it in (_list_of_maps((fm or {}).get("_raw") or "", "touches") or [])
+               if it.get("class")}
+        if cls:
+            toca[rel] = cls
+
+    por_lente = []
+    for n in range(1, 33):
+        detidas = classes_da_lente.get(n) or set()
+        if gov_src and toca:
+            denom = sum(1 for _, cs in toca.items() if cs & detidas)
+        else:
+            denom = None
+        por_lente.append({
+            "lens": n,
+            "anchored_by": len(ancoras.get(n) or ()),
+            "slices_touching": denom,
+            "governs": sorted(detidas),
+        })
+    return {
+        "governs_source": gov_src,
+        "corpus_size": len(corpus),
+        "slices_with_touches": len(toca),
+        "distinct_pairs": sum(len(v) for v in ancoras.values()),
+        "by_lens": por_lente,
+    }
+
+
 def build_surface_coverage_index(fm_by_path, core_fm_text=None):
     """A cobertura de SUPERFICIE (v1.144.0) — quantas telas tem dono.
 
@@ -5880,7 +6019,8 @@ def build_surface_coverage_index(fm_by_path, core_fm_text=None):
 def emit_index_yaml(con, header, dependency_cycles=None, core_index=None,
                     immutable_paths=None, thresholds=None,
                     transversal_decision_index=None,
-                    surface_coverage_index=None):
+                    surface_coverage_index=None,
+                    lens_coverage_index=None):
     """Projeta index.yaml enxuto das VIEWs/tabelas do .db.
     dependency_cycles (A8): lista de ciclos (cada = lista de paths); se None,
     computa via detect_dependency_cycles(con).
@@ -6381,6 +6521,45 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None,
                  f"{yaml_scalar(_sci.get('slices_frontend_required', 0))}")
     lines.append("  slices_frontend_undeclared: "
                  f"{yaml_scalar(_sci.get('slices_frontend_undeclared', 0))}")
+
+    # lens_coverage_index (v1.153.0) — quantas fatias abriram CADA lente.
+    #
+    # O `surface_coverage_index` acima mede UM eixo (as telas). Este mede os
+    # 32, e o numero que ele produz e o que o relatorio de campo produziu a
+    # mao: 165 pares (fatia, lente) distintos em 26 fatias, com sete lentes em
+    # 3% e a onda 7 inteira nesse patamar.
+    #
+    # `slices_touching: null` significa NAO MEDI — o denominador depende de
+    # `touches[]` (v1.153.0) e do mapa do plugin, e um zero de instrumento e
+    # indistinguivel de um zero de saude. O `anchored_by`, esse, e derivavel
+    # em qualquer projeto hoje, sem campo novo.
+    _lci = lens_coverage_index or {}
+    lines.append("lens_coverage_index:")
+    lines.append("  governs_source: "
+                 f"{yaml_scalar(_lci.get('governs_source'))}")
+    lines.append(f"  corpus_size: {yaml_scalar(_lci.get('corpus_size', 0))}")
+    lines.append("  slices_with_touches: "
+                 f"{yaml_scalar(_lci.get('slices_with_touches', 0))}")
+    lines.append("  distinct_pairs: "
+                 f"{yaml_scalar(_lci.get('distinct_pairs', 0))}")
+    _bl = _lci.get("by_lens") or []
+    if not _bl:
+        lines.append("  by_lens: []")
+    else:
+        lines.append("  by_lens:")
+        for _e in _bl:
+            lines.append(f"    - lens: {yaml_scalar(_e.get('lens'))}")
+            lines.append("      anchored_by: "
+                         f"{yaml_scalar(_e.get('anchored_by', 0))}")
+            lines.append("      slices_touching: "
+                         f"{yaml_scalar(_e.get('slices_touching'))}")
+            _g = _e.get("governs") or []
+            if not _g:
+                lines.append("      governs: []")
+            else:
+                lines.append("      governs:")
+                for _c in _g:
+                    lines.append(f"        - {yaml_scalar(_c)}")
 
     # dependency_cycles (A8) — ciclos determinsiticos no subgrafo depends_on
     if dependency_cycles is None:
@@ -8296,11 +8475,13 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
                        if e.get("immutable_run")}
     _tdi = build_transversal_decision_index(fm_by_path)
     _sci = build_surface_coverage_index(fm_by_path, core_fm_text)
+    _lci = build_lens_coverage_index(fm_by_path, plugin_root)
     index_yaml = emit_index_yaml(con, header, dependency_cycles, core_index,
                                  immutable_paths=immutable_paths,
                                  thresholds=drift_thresholds,
                                  transversal_decision_index=_tdi,
-                                 surface_coverage_index=_sci)
+                                 surface_coverage_index=_sci,
+                                 lens_coverage_index=_lci)
     agents_md = generate_agents_md(con, header, node_desc)
     # v1.120.0 — o gerador confere o proprio produto ANTES de entrega-lo.
     warnings += reparse_projection(edges_yaml, "edges.yaml")
@@ -13901,6 +14082,96 @@ def _self_test():
                 "  no CHECK e fora do set: %s\n" % (_falta, _sobra))
             return 1
 
+        # (bq) v1.153.0 — a COBERTURA POR LENTE sai da projecao, com os DOIS
+        # numeros separados e o denominador capaz de dizer "nao medi".
+        #
+        # O `surface_coverage_index` (bn) mede UM eixo. Este mede os 32 — e o
+        # numero que ele produz e o que um relatorio de campo produziu A MAO:
+        # 165 pares (fatia, lente) em 26 fatias, com sete lentes em 3% e a
+        # onda 7 inteira nesse patamar. *A diferenca entre um relatorio e um
+        # gate e que o relatorio envelhece.*
+        _lci_txt = idx1[idx1.index("lens_coverage_index:"):] \
+            if "lens_coverage_index:" in idx1 else ""
+        if not _lci_txt:
+            sys.stderr.write("[self-test] FALHA (bq) — `lens_coverage_index` "
+                             "ausente da projecao.\n")
+            return 1
+
+        def _lci_lens(n):
+            m = re.search(r"    - lens: %d\n      anchored_by: (\d+)\n"
+                          r"      slices_touching: (\S+)\n" % n, _lci_txt)
+            return (int(m.group(1)), m.group(2)) if m else (None, None)
+
+        # A FONTE primeiro. Se o mapa do plugin nao for lido, `governs` sai
+        # vazio para as 32 e todo denominador vira `null` — e "null em todas"
+        # e indistinguivel de "o projeto nao declarou territorio nenhum".
+        if "governs_source: _core/LENS_TERRITORY_MAP.md" not in _lci_txt:
+            sys.stderr.write(
+                "[self-test] FALHA (bq) — `governs_source` nao resolveu o mapa "
+                "do plugin. Sem ele o denominador e `null` nas 32, e isso e "
+                "indistinguivel de um projeto que nao declarou territorio.\n")
+            return 1
+        # O TOTAL INDEPENDENTE (`EMPTY_EXTRACTION_INVARIANT`): sem ele,
+        # `distinct_pairs: 0` nao se distingue de "a varredura nao rodou".
+        _m_corp = re.search(r"^  corpus_size: (\d+)$", _lci_txt, re.M)
+        if not _m_corp or int(_m_corp.group(1)) == 0:
+            sys.stderr.write(
+                "[self-test] FALHA (bq) — `corpus_size` ausente ou zero. Ele e "
+                "o total independente contra o qual conferir se a varredura "
+                "rodou; sem ele, zero pares e zero saude sao o mesmo numero.\n")
+            return 1
+        # NUMERADOR — derivavel hoje, sem campo novo: a fatia ancora lens-06.
+        _a6, _t6 = _lci_lens(6)
+        if _a6 != 1:
+            sys.stderr.write("[self-test] FALHA (bq) — lens-06 com "
+                             "anchored_by=%s (esperado 1). O numerador sai de "
+                             "`anchor_refs`, o bloco ESTRUTURADO que produz a "
+                             "aresta — nunca de varredura de texto.\n" % _a6)
+            return 1
+        # DENOMINADOR — a fatia declara `touches: user_surface`, que lens-06
+        # governa como `primary`.
+        if _t6 != "1":
+            sys.stderr.write("[self-test] FALHA (bq) — lens-06 com "
+                             "slices_touching=%s (esperado 1). Se vier `null`, "
+                             "as sub-chaves de `touches[]` nao entraram no "
+                             "vocabulario FECHADO do `_list_of_maps` e o bloco "
+                             "nao existe para o motor.\n" % _t6)
+            return 1
+        # CONTRAPROVA 1 — a segunda classe (`persistence_schema`, declarada A
+        # MAO) tambem conta. Sem ela, um denominador que so lesse a rota
+        # `derived_from_territory_map` passaria.
+        _a3, _t3 = _lci_lens(3)
+        if _t3 != "1":
+            sys.stderr.write("[self-test] FALHA (bq) CONTRAPROVA — a classe "
+                             "declarada A MAO (`evidence: declared_by_author`) "
+                             "nao contou: lens-03 slices_touching=%s.\n" % _t3)
+            return 1
+        # CONTRAPROVA 2 — ZERO e NULL sao coisas diferentes, e esta e a
+        # discriminacao que decide se o indice informa alguma coisa. lens-01
+        # governa `domain_model`, que NENHUMA fatia toca: o denominador tem de
+        # ser `0` MEDIDO, nao `null`. Um indice que colapsasse os dois diria
+        # "nao medi" sobre tudo que deu zero, que e o pior dos dois mundos.
+        _a1, _t1 = _lci_lens(1)
+        if _t1 != "0":
+            sys.stderr.write(
+                "[self-test] FALHA (bq) CONTRAPROVA — lens-01 governa "
+                "`domain_model`, que nenhuma fatia da fixture toca, e o "
+                "denominador saiu `%s` em vez de `0`. Medido-e-zero nao pode "
+                "colapsar com nao-medido.\n" % _t1)
+            return 1
+        # CONTRAPROVA 3 — `secondary` NAO entra no denominador. lens-09
+        # (variabilidade) e secundaria em `user_surface`, que a fixture toca;
+        # se ela contasse, o gate aceitaria uma fatia que ancorou a lente
+        # errada e a cobranca deixaria de significar alguma coisa.
+        _a9, _t9 = _lci_lens(9)
+        if _t9 != "0":
+            sys.stderr.write(
+                "[self-test] FALHA (bq) CONTRAPROVA — lens-09 e `secondary` em "
+                "`user_surface` e entrou no denominador (%s). O gate conta "
+                "`primary`: ancorar a lente que so CONSULTA o artefato nao e "
+                "olhar para ele.\n" % _t9)
+            return 1
+
         # (bp-e2e) v1.151.0 — a aresta `implements` EXISTE de fato no grafo.
         #
         # O censo abaixo prova que ALGUM caminho do motor cita o tipo; esta
@@ -14311,7 +14582,8 @@ def _self_test():
             "plantado e a exclusao do passthrough `manual_edges` — que hoje e "
             "guarda de FUTURO (o `.get()` dinamico ja nao resolve por AST) e "
             "por isso so pode ser exercitada em fonte sintetica; "
-            "(bn) a COBERTURA DE SUPERFICIE sai da projecao — denominador do inventario human-gated de `core/wireframes/`, numerador da aresta nova, a pagina sem dono NOMEADA, e as duas contraprovas (a fatia que abriu a lente e a que declarou `false` explicito saem caladas); (bo) todo tema DECLARADO canonizavel tem escritor no motor — o mapa e mantido a mao e nao tinha detector: medido 6 topicos como `manual` na v1.103.0 e 6 OUTRA VEZ na v1.146.0, com membros novos, porque toda release que criou um tema esqueceu a linha; os dois temas genericos sao isencao DECLARADA e o parser prova que enxerga a tabela; (bm) `frontend_profile.anchor_to[]` produz ARESTA — o R1 sobrevivendo no campo VIZINHO ao que foi curado: `frontend_profile` tinha ZERO ocorrencias em `hooks/`, com o campo no schema desde a v1.51.0 e o revisor cobrando fidelidade contra ele; o slug NU de lente segue como exclusao DECLARADA (nao vira `broken` fabricado) e a prosa do bloco segue sem virar alvo; (az) o frontmatter INTEGRO fora da posicao zero e acusado — e a "
+"(bq) a COBERTURA POR LENTE sai da projecao com os DOIS numeros separados — o numerador (`anchored_by`) e derivavel hoje das arestas tipadas, sem campo novo, e o denominador (`slices_touching`) sai de `touches[]` + o mapa do plugin; `corpus_size` e o TOTAL INDEPENDENTE, sem o qual zero pares e zero saude sao o mesmo numero; e as tres contraprovas cobrem a classe declarada A MAO, a distincao entre ZERO MEDIDO e NULL (medido-e-zero nao pode colapsar com nao-medido) e a exclusao de `secondary` do denominador (ancorar a lente que so CONSULTA o artefato nao e olhar para ele); as sub-chaves de `touches[]` entram no vocabulario FECHADO do `_list_of_maps` na MESMA release que cria o bloco, senao ele existe no schema e nao existe para o motor; "
+                        "(bn) a COBERTURA DE SUPERFICIE sai da projecao — denominador do inventario human-gated de `core/wireframes/`, numerador da aresta nova, a pagina sem dono NOMEADA, e as duas contraprovas (a fatia que abriu a lente e a que declarou `false` explicito saem caladas); (bo) todo tema DECLARADO canonizavel tem escritor no motor — o mapa e mantido a mao e nao tinha detector: medido 6 topicos como `manual` na v1.103.0 e 6 OUTRA VEZ na v1.146.0, com membros novos, porque toda release que criou um tema esqueceu a linha; os dois temas genericos sao isencao DECLARADA e o parser prova que enxerga a tabela; (bm) `frontend_profile.anchor_to[]` produz ARESTA — o R1 sobrevivendo no campo VIZINHO ao que foi curado: `frontend_profile` tinha ZERO ocorrencias em `hooks/`, com o campo no schema desde a v1.51.0 e o revisor cobrando fidelidade contra ele; o slug NU de lente segue como exclusao DECLARADA (nao vira `broken` fabricado) e a prosa do bloco segue sem virar alvo; (az) o frontmatter INTEGRO fora da posicao zero e acusado — e a "
             "regua horizontal, o arquivo correto e o bloco sem fechamento "
             "seguem calados, que e o que separa este detector de um que seria "
             "desligado na primeira rodada.\n")

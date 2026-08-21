@@ -380,6 +380,43 @@ A spec declara `frontend_required: true` e **nao ancora nenhuma** das cinco lent
 
 **Date-gate (doutrina v1.121.0):** cobrada em spec produzida a partir da v1.144.0. Spec anterior e registrada como **divida**, nunca bloqueada — endurecer um gate sem migrar o corpus troca uma falha **aberta** por uma **fechada**, e a fechada e pior de diagnosticar.
 
+#### 5.11.3 lens_territory_gap (v1.153.0+) — a generalizacao do 5.11.2
+
+A spec declara `touches[]` com uma `class`, e **nao ancora nenhuma** lente que governe aquela classe como **`primary`** em `_core/LENS_TERRITORY_MAP.md`.
+
+**Severidade por classe (escada):**
+
+| severidade | classes | razao |
+|---|---|---|
+| `high` | `delivery_pipeline`, `persistence_schema`, `security_surface`, `user_surface` | o esquecimento **ja custou em producao** no corpus medido |
+| `medium` | as onze restantes | consultivo, com a classe e as lentes **nomeadas** |
+
+**A medicao que o originou, e por que o 5.11.2 nao bastava.** O corpus da v1.144.0 media **um** eixo e achou 80% de ausencia. Medido de novo com os **32**, pelas arestas tipadas do grafo — 26 fatias, **165 pares (fatia, lente) distintos** —, o padrao **nao e do eixo de UI**: e de uma **classe** de lente.
+
+| lentes | fatias que as ancoram |
+|---|---|
+| dominio 80% · privacidade 65% · riscos 57% · comportamento 46% | as que **viajam** |
+| **custo, plataforma, release, conteudo, estrutural, times, experiencia** | **uma fatia cada (3%)** |
+
+**A onda 7 inteira** esta em 3%. E **nao ha padrao de quem lembrou**: uma fatia olhou custo porque mexia em dinheiro, outra olhou plataforma porque mexia em chave de criptografia. *Nenhuma olhou porque o processo mandou.* A cura da v1.144.0 resolvia **um setimo**.
+
+> **Nota de metodo, e ela vale para qualquer medicao deste tipo.** A primeira passada buscou `lens-NN` no **texto** das fatias e achou 18% de ausencia; refeita contra as **arestas tipadas**, achou **84%**. *Mencao em prosa nao e ancora no grafo* — e o metodo errado era o mais facil de rodar.
+
+**`transversal_bindings` preenchido NAO satisfaz este finding.** O canal `core/` **nao substitui a lente — ele a CONTORNA**: fatias que liftaram `core/devops` seguem sem ancorar `lens-25` (release, 3%) nem `lens-23` (plataforma, 3%). O substrato empirico chegou; a modelagem que o governa, nao. Sao perguntas diferentes — *o que foi decidido em campo* x *como isso e governado no produto* —, e trata-las como intercambiaveis e a razao de sete lentes estarem em 3% **num corpus onde o `core/` foi usado**.
+
+**`secondary` nao satisfaz.** Uma fatia que toca `user_surface` e ancora so `lens-28-privacy` (secundaria ali) nao olhou para a superficie — olhou para o consentimento que aparece nela.
+
+**Duas pre-condicoes, e as duas sao desenho:**
+
+1. **`territory_map.gate_approved_at != null`.** Sem aprovacao humana do mapa por projeto, o scan **nao roda** e reporta `territory_map_unapproved` (`info`). *Um mapa proposto por agente e nunca conferido cobraria fatias contra globs que ninguem validou, e o primeiro falso-positivo de um gate novo e o que faz o operador desliga-lo.*
+2. **`touches[]` presente.** Ausente vira `slice_territory_undeclared` (`low`), nunca bloqueante — e a divida das specs anteriores. `touches: []` e afirmacao legitima e sai calado.
+
+**Fronteira com os vizinhos.** O §5.11 exige `core/art-direction/` canonizado; o §5.12.2 exige que alguma lente ja tenha declarado `transversal_decisions[]`; o §5.11.2 cobra o caso particular de tela por um booleano. **Este cobra o territorio inteiro, derivado do que a fatia escreve.** Os quatro sao complementares, com antecedentes diferentes — e e por isso que o §5.11.2 **permanece**: ele nao depende do `territory_map` estar aprovado, e portanto e o unico dos dois que funciona no projeto que ainda nao aprovou mapa nenhum.
+
+**Cura esperada:** ler a lente competente e ancora-la. Nao preencher bloco, nao liftar substrato.
+
+**Date-gate (doutrina v1.121.0):** cobrada em spec produzida a partir da v1.153.0. Spec anterior e **divida registrada, nunca bloqueada**.
+
 **Contraprova obrigatoria do scan:** a fatia com `frontend_required: true` que ancora `lens-05-experience` sai **calada**; a fatia com `frontend_required: false` sai **calada**. Um scan que acusa o estado correto e desligado na primeira rodada.
 
 #### 5.12 transversal_binding_gap (v1.52.0+)

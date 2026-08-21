@@ -8,6 +8,16 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.153.0] - 2026-08-21
+- **Schema:** `substrate-schema` ganha `territory_map` (6o artefato) com `gate_approved_at`/`gate_approved_by`, `classes[]` (class + patterns + `derived_from` + rationale) e `classes_absent[]` com razao OBRIGATORIA; a soma fecha em 15.
+- **Schema:** `slice-spec-schema` ganha `touches[{class, evidence, paths}]` + regra 23. `frontend_required` e a regra 22 permanecem intocados.
+- **Namespace:** `evidence: derived_from_territory_map | declared_by_author`; `derived_from: metadata_applications | stack_adr | core_substrate | operator`.
+- **Findings novos:** `lens_territory_gap` (escada `high`/`medium` por classe), `slice_territory_undeclared` (`low`), `territory_map_unapproved` (`info`).
+- **Motor:** `build_lens_coverage_index` + `lens_governance` (le a §2 do `_core/LENS_TERRITORY_MAP.md`); `lens_coverage_index` na projecao `index.yaml`. Guarda `(bq)` no `--self-test`, com tres contraprovas.
+- **Motor — vocabulario FECHADO:** `class` e `evidence` entram no `_list_of_maps` na MESMA release que cria `touches[]`. Sem isso o bloco existiria no schema e nao existiria para o motor — a mesma classe da v1.151.0, dentro da release que a generaliza. `paths[]` NAO entra (lista aninhada; serve ao revisor humano).
+- **`SCHEMA_VERSION` inalterado** (`1.16`): o indice e projecao, nao tabela nova.
+- **Date-gate + gate humano:** num projeto que nao aprovar `territory_map`, **nada muda de comportamento** — o indice mede o numerador e o finding reporta `territory_map_unapproved`.
+
 ## [1.152.0] - 2026-08-21
 - **Doutrina nova:** `_core/LENS_TERRITORY_PROTOCOL.md` — *uma lente viaja quando tem estrada*. Medido em 26 fatias e 165 pares lidos do grafo: sete lentes com UMA fatia cada (3%), a onda 7 inteira entre elas.
 - **Projecao nova (a TERCEIRA read-only):** `_core/LENS_TERRITORY_MAP.md`, derivada dos blocos `governs:` dos 32 schemas por `hooks/derive_lens_territory.py`. Mesma doutrina do DAG e da matriz de relacao: *no reverse writes*.

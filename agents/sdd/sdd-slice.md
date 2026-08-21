@@ -274,6 +274,26 @@ frontend_profile:
 - **Excecao de estrategia de validacao (regra 11 do slice-spec):** uma fatia puramente de frontend cuja validacao E a fidelidade art-direction/responsiva satisfaz a estrategia de validacao com o `frontend_profile` + criterios de aceite mapeados aos findings de fidelidade — nao precisa forcar `tests_required: true` artificialmente.
 - **(v1.57.0+) Esqueleto estrutural do wireframe.** Quando ha `core/wireframes/{page}.md` canonizado cobrindo a(s) pagina(s) da fatia (graph-first: `node_index` com `canonical_topic: wireframes` + `pointed_from_briefing: true`), derivar `frontend_profile.structural_skeleton`: `wireframe_ref` = o page doc consumido, `sections[]` = o inventario de secoes do wireframe (cada `## secao`, que semeia o namespace de element key). Mapear cada secao para os `acceptance_criteria` da fatia OU declara-la em `non_goals` — nenhuma secao do wireframe pode sumir silenciosamente. Ate v1.56.0 o `frontend_profile` derivava so de lens-05/06/07/31 + `core/art-direction/`, nunca do wireframe — e o `spec-reviewer` §5.11 ja cobrava a omissao de secao de wireframe que a spec nunca teve chance de formalizar; este passo fecha a assimetria. Graph-first e opt-in **na rota 1**: sem wireframe canonizado, `structural_skeleton: null` — o que **nao** dispensa o perfil, que a rota 2 deriva assim mesmo (v1.144.0+).
 
+### 4.2-bis Derivar o TERRITORIO da fatia (v1.153.0+)
+
+Canon: `_core/LENS_TERRITORY_PROTOCOL.md` + `_core/LENS_TERRITORY_MAP.md` + `schemas/sdd/slice-spec-schema.md` regra 23.
+
+**Este passo vem ANTES do §4.3, e a ordem e o ponto.** O §4.3 pergunta *"a fatia toca uma superficie transversal com substrato canonizado?"* — uma pergunta com **antecedente opt-in**, que so dispara onde alguem ja canonizou. Este passo pergunta **"a fatia toca um ARTEFATO que alguma lente governa?"**, e a resposta e derivavel do que a fatia vai escrever.
+
+**Como derivar:**
+
+1. Reunir os caminhos que a fatia vai tocar: `writes_to[]` das tasks quando ja existem, os alvos declarados na decomposicao, e o diff quando a fatia esta sendo re-especificada.
+2. Ler `sdd/substrate.md#territory_map`. Se `gate_approved_at` for `null` ou o bloco nao existir, **este passo e no-op** — declarar `touches[]` a mao quando o autor souber, e seguir. Nao inventar globs.
+3. Casar cada caminho contra `classes[].patterns`. **Um caminho pode casar mais de uma classe** (uma migracao que tambem e infra de entrega); nesse caso as duas entram.
+4. Gravar `touches[]` com `class`, `evidence: derived_from_territory_map` e os `paths` que casaram. Quando declarado a mao, `evidence: declared_by_author` e `paths: []`.
+5. **Para cada classe tocada, abrir ao menos uma lente que a governa como `primary`** — e ancora-la em `anchor_refs[]` na familia competente. O mapa nomeia quais sao.
+
+**`touches: []` e afirmacao; ausente e omissao.** Uma fatia que so escreve documentacao legitimamente nao toca artefato governado; o campo vazio diz isso, e o campo ausente nao diz nada.
+
+> **A regra que o §4.3 nao substitui, e que este passo existe para tornar visivel.** O canal `core/` **nao substitui a lente — ele a CONTORNA**. Medido num corpus de 26 fatias: as que liftaram `core/devops` (a postura de entrega, canonizada e lida) seguem **sem ancorar `lens-25` (release, 3%) nem `lens-23` (plataforma, 3%)**. O substrato empirico responde *o que foi decidido em campo*; a lente responde *como isso e governado no produto*. **Preencher `transversal_bindings` nao dispensa a ancora de lente**, e o `spec-reviewer` §5.11.3 nao aceita um pelo outro.
+
+**Fronteira com o §4.2.** `frontend_required` **permanece intocado** — ele tem semantica propria (exige `frontend_profile`), antecedente que nao depende de mapa aprovado, e continua sendo cobrado pela regra 22. Quando `frontend_required: true`, `user_surface` aparece tambem em `touches[]`, e o conjunto de lentes aceitas e o mesmo nos dois. Sem sobreposicao de conserto.
+
 ### 4.3 Consolidar contratos transversais canonizados (v1.52.0+)
 
 Quando a fatia toca uma **superficie transversal** e o substrato correspondente foi **canonizado**, derivar o bloco `transversal_bindings` (§13 do `slice-spec-schema.md`) e **liftar** as medidas empiricas ja decididas para dentro de `acceptance_criteria[]`/`invariants[]`/DoD. Ate v1.51.0 essas medidas so entravam no `impl-reviewer` (fidelity gaps), depois do codigo — agora entram no tempo de spec. **Derivado, nao decisorio:** formaliza a exigencia que o substrato ja decidiu (em divergencia o `core/` prevalece); nao reabre a modelagem. Graph-first e opt-in: sem substrato canonizado, no-op.
