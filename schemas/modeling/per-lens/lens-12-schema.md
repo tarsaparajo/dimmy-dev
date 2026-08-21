@@ -74,6 +74,34 @@ lens_relations:
       provenance: "both_sides"
 ```
 
+## Territorio Governado (v1.152.0+)
+
+> **Bloco autoritativo.** O bloco YAML abaixo e a **fonte da verdade** do
+> territorio desta lente. O mapa `_core/LENS_TERRITORY_MAP.md` e DERIVADO
+> destes blocos por `hooks/derive_lens_territory.py` — nunca escrito a mao.
+> Ausencia do bloco **derruba o derivador**: e o que garante 32/32 e impede
+> uma lente de sumir do denominador em silencio.
+>
+> **A classe e universal; o glob e do projeto.** Um Next+Drizzle e um
+> Django+Postgres realizam `persistence_schema` com caminhos diferentes — a
+> traducao classe -> caminho vive em `sdd/substrate.md#territory_map`, sob
+> human-gate.
+
+```yaml
+governs:
+  lens: 12
+  strategic: false
+  classes:
+    - class: external_contract
+      role: primary
+      rationale: >-
+        o contrato de API, o adapter e o sandbox sao o artefato
+    - class: package_boundary
+      role: secondary
+      rationale: >-
+        todo contrato externo e uma fronteira de pacote em disfarce
+```
+
 
 ## Fase 2 (pos-Stack Gate)
 

@@ -87,9 +87,13 @@ Nao sao bump-targets — descrevem o passado e ficam congelados:
 As tres auditorias acima sao **instrucao de skill**: rodam quando o operador lembra de invocar `/plugin-coherence-check`. Os dois abaixo sao **executaveis**, e o fecho de release nao esta completo sem eles:
 
 ```bash
-python3 hooks/check_bump_targets.py            # os 5 alvos de CONTEUDO (C8, C9, C11, C12, D14)
-python3 hooks/check_promised_definitions.py    # toda promessa de finding em `_core/` tem produtor
+python3 hooks/check_bump_targets.py             # os 5 alvos de CONTEUDO (C8, C9, C11, C12, D14)
+python3 hooks/check_promised_definitions.py     # toda promessa de finding em `_core/` tem produtor
+python3 hooks/derive_lens_matrix.py --check     # a matriz == generate(schemas) + reciprocidade
+python3 hooks/derive_lens_territory.py --check  # o mapa == generate(schemas) + 3 invariantes
 ```
+
+> **As duas ultimas entraram na v1.152.0, e a segunda delas e a razao da primeira.** As projecoes read-only do plugin sao **derivadas**, e um artefato derivado que ninguem regenera no fecho de release fica atras da fonte em silencio — nao ha erro, nao ha aviso, so um arquivo que descreve um estado anterior. O `derive_lens_matrix --check` existia desde a **v1.132.0** e vivia so como instrucao da skill `/derive-dag matrix`: *rodava quando o operador lembrava*. Ao acrescentar o terceiro derivador foi impossivel nao ver que o segundo estava na mesma posicao em que o `check_bump_targets.py` esteve por tres releases. Os dois entram juntos.
 
 > **Por que esta secao existe, e por que ela nomeia um hook que ja existia.** O `check_bump_targets.py` foi criado na **v1.143.0** — precisamente para detectar a divida de bump-target que o autor tinha acumulado — e **nunca foi ligado a nada**. Ele aparecia no `CHANGELOG.md`, no `EVOLUTION.md` e na migracao, e nao nesta secao. *Construi o detector da minha propria divida e nao o pus no caminho onde ele rodaria* — que e a mesma classe que ele existe para pegar, um degrau acima.
 >

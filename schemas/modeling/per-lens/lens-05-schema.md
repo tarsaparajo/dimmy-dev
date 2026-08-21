@@ -85,6 +85,36 @@ lens_relations:
       provenance: "both_sides"
 ```
 
+## Territorio Governado (v1.152.0+)
+
+> **Bloco autoritativo.** O bloco YAML abaixo e a **fonte da verdade** do
+> territorio desta lente. O mapa `_core/LENS_TERRITORY_MAP.md` e DERIVADO
+> destes blocos por `hooks/derive_lens_territory.py` — nunca escrito a mao.
+> Ausencia do bloco **derruba o derivador**: e o que garante 32/32 e impede
+> uma lente de sumir do denominador em silencio.
+>
+> **A classe e universal; o glob e do projeto.** Um Next+Drizzle e um
+> Django+Postgres realizam `persistence_schema` com caminhos diferentes — a
+> traducao classe -> caminho vive em `sdd/substrate.md#territory_map`, sob
+> human-gate.
+
+```yaml
+governs:
+  lens: 5
+  strategic: false
+  classes:
+    - class: user_surface
+      role: primary
+      rationale: >-
+        a jornada atravessa as telas; sem ela a superficie e um conjunto
+        de paginas sem percurso
+    - class: analytics_surface
+      role: secondary
+      rationale: >-
+        a jornada e o que a instrumentacao mede; evento sem jornada nao
+        responde nada
+```
+
 ---
 
 ## Regras de Validacao

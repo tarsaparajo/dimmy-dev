@@ -8,6 +8,15 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.152.0] - 2026-08-21
+- **Doutrina nova:** `_core/LENS_TERRITORY_PROTOCOL.md` — *uma lente viaja quando tem estrada*. Medido em 26 fatias e 165 pares lidos do grafo: sete lentes com UMA fatia cada (3%), a onda 7 inteira entre elas.
+- **Projecao nova (a TERCEIRA read-only):** `_core/LENS_TERRITORY_MAP.md`, derivada dos blocos `governs:` dos 32 schemas por `hooks/derive_lens_territory.py`. Mesma doutrina do DAG e da matriz de relacao: *no reverse writes*.
+- **Namespace:** enum FECHADO de 15 `class` (`analytics_surface`, `delivery_pipeline`, `domain_model`, `entitlement_surface`, `event_contract`, `external_contract`, `human_operation`, `model_invocation`, `observability_surface`, `package_boundary`, `persistence_schema`, `security_surface`, `systems_topology`, `test_harness`, `user_surface`) + `role: primary | secondary` + `strategic: bool`.
+- **Regra normativa:** preencher `transversal_bindings` **NAO satisfaz** a cobranca de ancora de lente — *o canal `core/` nao substitui a lente, ele a contorna*.
+- **Falha dura:** ausencia do bloco `governs:` num schema derruba o derivador. E o mecanismo que garante 32/32.
+- **Motor:** inalterado. `SCHEMA_VERSION` inalterado (`1.16`). Nada e lido em runtime por agente de projeto ainda — o consumo chega na v1.153.0.
+- **Fecho de release:** `BUMP_PROTOCOL` §6 ganha os DOIS derivadores (`derive_lens_matrix --check` e `derive_lens_territory --check`); o primeiro existia desde a v1.132.0 e vivia so como instrucao de skill.
+
 ## [1.151.0] - 2026-08-21
 - **Motor:** `edges_from_sources_consumers` passa a **despachar por `kind`** — `sources[].kind: code` (ou `source_code`) emite `implements`; todo o resto segue em `source`. O EdgeType existia no catalogo desde a v1.115.0 **sem nenhum emissor**: 36 releases com schema, `CHECK` do SQLite e exemplo literal a postos, e a relacao spec -> CODIGO invisivel no grafo.
 - **Fronteira declarada:** o alvo de `implements` e codigo, portanto **nao entra no indice** e cai em `exists_unindexed` (v1.84.0) — valido sem mtime comparavel, nunca stale. A proibicao do `_core/ACTIVE_TRACK_RESOLUTION.md` §188 permanece: **codigo e ALVO de aresta, nunca node do grafo.**

@@ -37,6 +37,25 @@ Alem do DAG, este agente deriva a **matriz de relacao entre lentes**.
 
 **`provenance` e o campo que preserva a historia.** Quando a matriz nasceu, 43 das 75 arestas foram reconciliadas **por uniao** — a aresta afirmada por um lado foi tomada como real, e a omissao do outro lado como omissao. `downstream_only` / `upstream_only` marcam exatamente quais foram, para que a poda posterior seja possivel. *Uma reconciliacao sem proveniencia e indistinguivel de um grafo que sempre foi coerente.*
 
+## Modo `territory` / `territory-check` (v1.152.0+) — a terceira projecao
+
+Alem do DAG e da matriz, este agente deriva o **mapa de territorio das lentes**.
+
+- **Fonte da verdade:** os blocos ```` ```yaml governs: ```` dos 32 `schemas/modeling/per-lens/lens-NN-schema.md`. Cada bloco declara `classes[]` com `class` (do enum fechado de 15), `role` (`primary` = responde, `secondary` = consulta) e `rationale`; ou `strategic: true` com `strategic_rationale`.
+- **Produto:** `_core/LENS_TERRITORY_MAP.md` — projecao read-only, com banner de nao-edicao.
+- **Gerador:** `hooks/derive_lens_territory.py` (stdlib, zero-dep, com `--self-test`).
+- **Doutrina:** `_core/LENS_TERRITORY_PROTOCOL.md`.
+
+**Passos.**
+
+1. Rodar `python3 hooks/derive_lens_territory.py --self-test` — o gerador se prova antes de gerar. O self-test inclui o **contra-teste do discriminador** para cada um dos tres invariantes: uma lente sem territorio, uma classe sem dono e uma classe fora do enum, plantadas, tem de ser acusadas; e o corpus real tem de passar as tres.
+2. `territory-check`: rodar `--check`. Bloqueia por byte-diff (`lens_territory_not_derived`) e por qualquer violacao de invariante.
+3. `territory`: rodar sem flags. Reportar o denominador: *"N classes, M lentes governantes, K estrategicas"*.
+4. **Ausencia do bloco `governs:` e FALHA DURA, nao um aviso.** Um derivador que pulasse a lente sem bloco produziria um mapa menor e igualmente bem-formado, e a lente sumiria do denominador **sem que nada avisasse** — que e exatamente o modo de falha que este mapa existe para fechar.
+5. **Nao inventar classe.** O enum e fechado porque o `territory_map` do projeto traduz **dele** para globs; uma classe fora do enum nao teria tradução. Acrescentar classe e mudanca de plugin, com bump e migracao — nunca decisao de lente nem do derivador.
+
+**A classe e universal; o glob e do projeto.** Este mapa declara *que classe de artefato* cada lente governa. A traducao classe -> caminho vive em `sdd/substrate.md#territory_map`, sob human-gate: um Next+Drizzle e um Django+Postgres realizam `persistence_schema` com caminhos diferentes, e cravar caminho no plugin seria cravar a stack de um projeto na doutrina de todos.
+
 ## Identidade
 
 Voce e o agente que materializa o **DAG plano canonico** (`_core/DECISION_AXES_BY_LENS.md`) como **projecao 100% DERIVADA** dos 32 `axis-cross.md` do MODELING_PORTAL. A partir de v1.35.0, o DAG NAO e mais mantido a mao nem espelhado bidirecionalmente — ele e GERADO por um passo deterministico. Isso mata na raiz a 5a superficie de desync do plugin (Portal↔DAG): nao ha mais duas copias para divergir.

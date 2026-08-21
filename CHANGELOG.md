@@ -4,6 +4,49 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.152.0] - 2026-08-21
+
+### Added — `_core/LENS_TERRITORY_PROTOCOL.md` + `LENS_TERRITORY_MAP.md`: a estrada que faltava
+
+> **Uma lente viaja quando tem estrada.** Se o artefato não compila sem ela, ela chega sozinha. Se não, alguém precisa lembrar — e lembrar não é mecanismo.
+
+**Medido:** 26 fatias, **165 pares (fatia, lente) distintos**, lidos do grafo. A primeira medição buscou `lens-NN` no texto das fatias e achou 18% de ausência; refeita contra as **arestas tipadas**, achou **84%** — *menção em prosa não é âncora no grafo*.
+
+| lentes | fatias que as ancoram |
+|---|---|
+| domínio 80% · privacidade 65% · riscos 57% · comportamento 46% | as que **viajam** |
+| **custo, plataforma, release, conteúdo, estrutural, times, experiência** | **uma fatia cada (3%)** |
+| requisitos, oportunidades, evolução, posicionamento | 0 — estratégicas, defensável |
+
+**A onda 7 inteira** está em 3%, e não há padrão de quem lembrou: uma fatia olhou custo porque mexia em dinheiro; outra olhou plataforma porque mexia em chave. *Nenhuma olhou porque o processo mandou.*
+
+**A observação que muda o desenho:**
+
+> **O canal `core/` não substitui a lente — ele a CONTORNA.**
+
+Fatias que liftaram `core/devops` seguem **sem ancorar `lens-25` nem `lens-23`**. O substrato empírico responde *o que foi decidido em campo*; a lente responde *como isso é governado*. Daí a regra normativa: preencher `transversal_bindings` **não satisfaz** a cobrança de âncora de lente.
+
+**A cura é inverter o gatilho.** De *"a fatia toca uma superfície transversal com substrato canonizado?"* — antecedente **opt-in**, em que *o projeto que mais precisa é o que menos dispara* — para **"a fatia toca um ARTEFATO que alguma lente governa?"**, derivável do que a fatia escreve.
+
+**Duas camadas, e por que são duas:**
+
+| camada | o quê | onde |
+|---|---|---|
+| **universal** | a **classe** de artefato | `governs:` nos 32 schemas → `_core/LENS_TERRITORY_MAP.md` |
+| **por projeto** | o **glob** que a realiza | `sdd/substrate.md#territory_map` (v1.153.0) |
+
+*Cravar caminhos no plugin seria cravar a stack de um projeto na doutrina de todos.* Cravar só o glob deixaria cada projeto reinventando o vocabulário — e vocabulário reinventado por projeto não é vocabulário.
+
+**15 classes, 28 lentes governantes, 4 estratégicas — 32 de 32.** As quatro declaram `strategic: true` **com razão escrita no schema**, porque *uma lente ausente do denominador sem razão é indistinguível de uma esquecida*. `primary` responde pelo artefato e é o que o gate cobra; `secondary` consulta e é conselho — *uma fatia que toca `user_surface` e ancora só a lente de privacidade não olhou para a superfície*.
+
+**`hooks/derive_lens_territory.py`** (novo) — stdlib, zero-dep, no molde literal do `derive_lens_matrix.py`. Três invariantes que **bloqueiam** (denominador fechado nos dois sentidos; toda classe com ≥1 `primary`, porque *classe sem dono é uma linha do gate que nunca pode disparar*; nada fora do vocabulário) mais byte-a-byte. **Ausência do bloco `governs:` derruba o derivador** — *um derivador que pulasse a lente produziria um mapa menor e igualmente bem-formado, e a lente sumiria do denominador sem que nada avisasse*. `--self-test` com contra-teste do discriminador para cada invariante, e uma sonda que roda os três contra o **corpus real**.
+
+### Fixed — os dois derivadores entram no caminho de fecho de release
+
+`BUMP_PROTOCOL` §6 passa a exigir `derive_lens_matrix.py --check` e `derive_lens_territory.py --check`. **O primeiro existia desde a v1.132.0 e vivia só como instrução de skill** — rodava quando o operador lembrava, na mesma posição em que o `check_bump_targets.py` esteve por três releases.
+
+> *Um artefato derivado que ninguém regenera no fecho de release fica atrás da fonte em silêncio: não há erro, não há aviso, só um arquivo que descreve um estado anterior.*
+
 ## [1.151.0] - 2026-08-21
 
 ### Fixed — `implements`: um EdgeType declarado na v1.115.0 e emitido em nenhuma

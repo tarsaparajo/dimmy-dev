@@ -85,6 +85,38 @@ lens_relations:
       provenance: "both_sides"
 ```
 
+## Territorio Governado (v1.152.0+)
+
+> **Bloco autoritativo.** O bloco YAML abaixo e a **fonte da verdade** do
+> territorio desta lente. O mapa `_core/LENS_TERRITORY_MAP.md` e DERIVADO
+> destes blocos por `hooks/derive_lens_territory.py` — nunca escrito a mao.
+> Ausencia do bloco **derruba o derivador**: e o que garante 32/32 e impede
+> uma lente de sumir do denominador em silencio.
+>
+> **A classe e universal; o glob e do projeto.** Um Next+Drizzle e um
+> Django+Postgres realizam `persistence_schema` com caminhos diferentes — a
+> traducao classe -> caminho vive em `sdd/substrate.md#territory_map`, sob
+> human-gate.
+
+```yaml
+governs:
+  lens: 19
+  strategic: false
+  classes:
+    - class: model_invocation
+      role: primary
+      rationale: >-
+        o token e a unidade de custo do produto agentico
+    - class: observability_surface
+      role: secondary
+      rationale: >-
+        custo sem telemetria e estimativa
+    - class: entitlement_surface
+      role: secondary
+      rationale: >-
+        o tier e onde a margem por plano e decidida
+```
+
 ## Campos de Fase 2 leve (v1.53.0+, opcionais)
 
 > A Lente 19 permanece agnostica na Fase 1 (fora do conjunto obrigatorio de 15 lentes de Fase 2). A partir de v1.53.0 ela ganha uma **fase 2 leve OPCIONAL** (opt-in via `/phase2 19`, pos-Stack Gate), que materializa o substrato de precificacao com numeros reais. Estes campos vivem EXCLUSIVAMENTE no arquivo separado `modeling/wave-7/lens-19-cost.phase-2.md` (convencao P17 — Fase 2 em arquivo proprio); nao aparecem no output de Fase 1. A fase 2 leve NAO seta `phase_2_completed` (nao e uma das 15 lentes obrigatorias).
