@@ -2080,16 +2080,54 @@ def _is_non_file_source(item):
     return path in _NON_FILE_PATH_SENTINELS
 
 
+# v1.151.0 — o unico `kind` de fonte que muda o EdgeType.
+#
+# Fica em constante, e nao inline no `if`, por dois motivos: o guarda `(bp)`
+# precisa de um lugar para apontar quando explicar POR QUE `implements` tem
+# emissor, e uma segunda forma do mesmo valor (`kind: source_code`) so pode ser
+# aceita aqui — dentro do `if`, ela viraria uma condicao que ninguem le.
+_CODE_SOURCE_KINDS = frozenset({"code", "source_code"})
+
+
 def edges_from_sources_consumers(rel_path, fm):
-    """§4.1 sources[] -> source (+ reverso consumer via bidirectional pairing)."""
+    """§4.1 sources[] -> source | implements (+ reverso consumer).
+
+    v1.151.0 — o DESPACHO POR `kind`, que faltava desde a v1.115.0.
+
+    `implements` foi declarado no `EDGE_TYPES` na v1.115.0 com o comentario
+    *"a ligacao spec -> CODIGO, a unica relacao de primeira ordem do SDD que o
+    grafo nao via"*, e documentado no `slice-spec-schema` §sources com o
+    exemplo literal `kind: code`. O emissor nunca foi escrito: esta funcao
+    emitia `"source"` **incondicionalmente** e nao lia `kind`.
+
+    O efeito e o proprio defeito que a v1.115.0 dizia estar curando — a
+    relacao continuou nao sendo vista, agora com schema, catalogo e CHECK do
+    SQLite todos a postos. Medido na v1.151.0: **29 EdgeTypes declarados, 26
+    com emissor, 1 orfao**, e nenhum dos dois guardas existentes o pegava — o
+    `check_promised_definitions` varre FINDINGS, e o `(bj)` compara catalogo
+    contra catalogo (set x CHECK), nunca catalogo contra EMISSORES. Dai o
+    guarda `(bp)`, que fecha o eixo.
+
+    **O alvo e codigo, e isso e deliberado.** Ele nao e `.md`, logo nao entra
+    no indice de arquivos e cai em `exists_unindexed` (v1.84.0): o resolvedor
+    confirma que o arquivo EXISTE em disco e o marca como valido-sem-mtime —
+    portanto a aresta **nunca fica stale** e **nunca vira broken por nao ser
+    Markdown**. A fronteira do `ACTIVE_TRACK_RESOLUTION.md` §188 permanece
+    intacta: `implements` e ARESTA para um alvo fora do indice, nunca um node
+    de codigo no grafo. Se o caminho nao existir, ele quebra como qualquer
+    outra ancora — que e o comportamento desejado, porque uma fatia que aponta
+    um modulo inexistente esta afirmando algo falso.
+    """
     out = []
     for item in fm.get("sources") or []:
         target = item.get("path")
         if not target or _is_non_file_source(item):
             continue
+        kind = str(item.get("kind") or "").strip().lower()
+        etype = "implements" if kind in _CODE_SOURCE_KINDS else "source"
         p, sec_from = None, None
         _, sec_to = split_target(target)
-        out.append(_mk_edge(rel_path, target, "source", None, sec_to,
+        out.append(_mk_edge(rel_path, target, etype, None, sec_to,
                              "frontmatter", rel_path))
     return out
 
@@ -3151,6 +3189,182 @@ def _warning_classes_emitted(fonte):
             elif isinstance(v, _ast.Name):
                 out |= atribs.get(v.id, set())
     return out, "ast"
+
+
+# ---------------------------------------------------------------------------
+# v1.151.0 — o censo de EMISSORES por EdgeType (guarda `(bp)`).
+#
+# O plugin tinha DOIS guardas sobre o catalogo de arestas e nenhum cobria este
+# eixo:
+#   - `(bj)` compara CATALOGO contra CATALOGO (`EDGE_TYPES` x CHECK do SQLite);
+#   - `check_promised_definitions.py` varre FINDINGS prometidos sem produtor.
+#
+# Um EdgeType podia entao ser declarado nos dois catalogos, ganhar linha na
+# tabela do `edge-schema.md`, passar pelo CHECK — e nao ser emitido por nenhum
+# caminho do motor. Foi o que aconteceu com `implements` entre a v1.115.0 e a
+# v1.151.0: declarado com a justificativa de que a relacao spec -> CODIGO era
+# *"a unica de primeira ordem do SDD que o grafo nao via"*, e a relacao seguiu
+# nao sendo vista por 36 releases.
+#
+# `edges_from_manual` fica FORA do censo por desenho. Ela e um passthrough
+# generico: aceita QUALQUER `type` do catalogo vindo do frontmatter
+# (`manual_edges[].type`, validado contra `EDGE_TYPES`), logo "ter emissor por
+# essa rota" vale para os 29 e nao distingue nada.
+#
+# **O que a exclusao faz HOJE, medido:** nada — e a honestidade importa aqui.
+# O tipo dessa rota e `item.get("type")`, uma expressao dinamica que a colheita
+# por AST nao resolve, entao a funcao ja nao contribui com tipo nenhum mesmo
+# quando incluida (mutante M-151-B: censo identico com e sem a exclusao).
+#
+# **Por que ela existe assim mesmo:** e um guarda de FUTURO com custo zero. No
+# dia em que alguem trocar o `.get()` por um despacho com literais — uma
+# whitelist, um `if type == "..."`, um mapa de aliases —, o censo passaria a
+# contar esses literais como emissores e ficaria cego exatamente na classe que
+# ele existe para pegar, sem que nada avisasse. Declarar a exclusao agora custa
+# uma linha; descobrir a cegueira depois custa outra release inteira.
+#
+# A CONTRAPROVA 3 do `(bp)` exercita essa forma futura de proposito, com fonte
+# sintetica — ela prova que a exclusao FUNCIONA quando o passthrough emite
+# literal, nao que o passthrough de hoje precise dela.
+_EMITTER_PASSTHROUGH_FNS = frozenset({"edges_from_manual"})
+
+
+def edge_types_without_emitter(fonte=None):
+    """Os EdgeTypes declarados que nenhum caminho do motor emite.
+
+    Os DOIS catalogos (`EDGE_TYPES` e `NATURAL_REVERSE`) sao lidos da AST da
+    propria fonte censurada, nao dos globais do modulo. E o que permite ao
+    contra-teste plantar uma fonte sintetica e exercitar **este mesmo caminho**
+    — um censo testado por um atalho nao e o censo que roda em producao. Sobre
+    o arquivo real, o resultado tem de bater com os globais, e o `(bp)` confere.
+
+    Devolve `(orfaos, isentos, metodo, declarados)`:
+      - `orfaos`  — declarados, sem emissor e sem isencao estrutural. FALHA.
+      - `isentos` — declarados, sem emissor, e que sao REVERSOS NATURAIS: eles
+        aparecem como VALOR em `NATURAL_REVERSE`. Nao ha o que emitir, porque
+        a pergunta inversa ja e respondida pela inversao SQL da tabela de
+        arestas (a view `v_reverse_index`); materializa-los dobraria toda
+        aresta do grafo sem responder nenhuma pergunta nova. O par so existe
+        quando os DOIS lados tem emissor proprio — `empirical_anchor` e
+        `empirical_anchor_reverse` sao o caso, e `bidirectional_pair` casa.
+      - `metodo`  — `ast` ou `regex_fallback`.
+      - `declarados` — o catalogo LIDO da fonte. Devolvido porque um parse que
+        falha em silencio produz catalogo vazio, e catalogo vazio produz zero
+        orfaos: sem este quarto valor, "o censo nao achou nada" e "o censo nao
+        conseguiu ler o catalogo" sao o mesmo verde.
+
+    A isencao e ESTRUTURAL, nao uma lista escrita a mao: um tipo so escapa se
+    for de fato valor de `NATURAL_REVERSE`. Um EdgeType novo, forward, sem
+    emissor, nao tem como entrar nela — que e a diferenca entre uma isencao e
+    um silenciador.
+
+    A colheita segue a doutrina do `DETECTOR_COMPARISON_INVARIANT`: compara
+    duas coisas ESTRUTURADAS (o `frozenset` declarado x as chamadas reais de
+    `_mk_edge`, colhidas por AST), nunca o catalogo contra a prosa que o cita.
+    """
+    import ast as _ast
+    if fonte is None:
+        try:
+            fonte = _read_file(os.path.abspath(__file__))
+        except OSError:
+            return sorted(EDGE_TYPES), [], "regex_fallback", set(EDGE_TYPES)
+    try:
+        tree = _ast.parse(fonte)
+    except SyntaxError:
+        return [], [], "regex_fallback", set()
+
+    def _set_literal(nome):
+        """Os valores string de `nome = frozenset({...})` / `set({...})`."""
+        for node in tree.body:
+            if not isinstance(node, _ast.Assign):
+                continue
+            if not any(isinstance(t, _ast.Name) and t.id == nome
+                       for t in node.targets):
+                continue
+            v = node.value
+            if isinstance(v, _ast.Call) and v.args:
+                v = v.args[0]
+            elts = getattr(v, "elts", None) or getattr(v, "keys", None) or []
+            return {e.value for e in elts
+                    if isinstance(e, _ast.Constant) and isinstance(e.value, str)}
+        return set()
+
+    def _dict_values(nome):
+        for node in tree.body:
+            if isinstance(node, _ast.Assign) and isinstance(node.value, _ast.Dict) \
+                    and any(isinstance(t, _ast.Name) and t.id == nome
+                            for t in node.targets):
+                return {v.value for v in node.value.values
+                        if isinstance(v, _ast.Constant) and isinstance(v.value, str)}
+        return set()
+
+    declarados = _set_literal("EDGE_TYPES")
+    reversos = _dict_values("NATURAL_REVERSE")
+
+    # dicts literais de modulo: `ANCHOR_REF_FAMILIES` e companhia. O laco
+    # `for familia, edge_type in DICT.items()` e a forma como as 14 familias
+    # de `anchor_refs` chegam ao `_mk_edge` — sem resolver o dict, 14 dos 29
+    # tipos apareceriam como orfaos e o guarda seria ruido puro.
+    dicts = {}
+    for node in tree.body:
+        if isinstance(node, _ast.Assign) and isinstance(node.value, _ast.Dict):
+            vals = {v.value for v in node.value.values
+                    if isinstance(v, _ast.Constant) and isinstance(v.value, str)}
+            for t in node.targets:
+                if isinstance(t, _ast.Name):
+                    dicts[t.id] = vals
+
+    def _resolve(a, fn, prof=0):
+        """O `etype` de uma chamada, nas quatro formas que o motor usa."""
+        if a is None or prof > 6:
+            return set()
+        if isinstance(a, _ast.Constant) and isinstance(a.value, str):
+            return {a.value}
+        if isinstance(a, _ast.IfExp):                    # `x if c else y`
+            return _resolve(a.body, fn, prof + 1) | _resolve(a.orelse, fn, prof + 1)
+        if isinstance(a, _ast.Name):
+            out = set()
+            for node in _ast.walk(fn):
+                if isinstance(node, _ast.Assign):
+                    for t in node.targets:
+                        if isinstance(t, _ast.Name) and t.id == a.id:
+                            out |= _resolve(node.value, fn, prof + 1)
+                elif isinstance(node, _ast.For):         # `for k, v in DICT.items()`
+                    tgt = node.target
+                    elts = tgt.elts if isinstance(tgt, _ast.Tuple) else [tgt]
+                    if not any(isinstance(e, _ast.Name) and e.id == a.id
+                               for e in elts):
+                        continue
+                    it = node.iter
+                    base = (it.func.value
+                            if isinstance(it, _ast.Call)
+                            and isinstance(it.func, _ast.Attribute) else it)
+                    if isinstance(base, _ast.Name) and base.id in dicts:
+                        out |= dicts[base.id]
+            return out
+        return set()
+
+    emitidos = set()
+    for fn in _ast.walk(tree):
+        if not isinstance(fn, _ast.FunctionDef):
+            continue
+        if fn.name in _EMITTER_PASSTHROUGH_FNS:
+            continue
+        for node in _ast.walk(fn):
+            if not (isinstance(node, _ast.Call)
+                    and isinstance(node.func, _ast.Name)
+                    and node.func.id == "_mk_edge"):
+                continue
+            arg = node.args[2] if len(node.args) >= 3 else None
+            if arg is None:
+                for kw in node.keywords:
+                    if kw.arg == "etype":
+                        arg = kw.value
+            emitidos |= _resolve(arg, fn)
+
+    sem_emissor = declarados - emitidos
+    isentos = sem_emissor & reversos
+    return sorted(sem_emissor - isentos), sorted(isentos), "ast", declarados
 
 
 def sort_warnings(warnings):
@@ -13687,6 +13901,174 @@ def _self_test():
                 "  no CHECK e fora do set: %s\n" % (_falta, _sobra))
             return 1
 
+        # (bp-e2e) v1.151.0 — a aresta `implements` EXISTE de fato no grafo.
+        #
+        # O censo abaixo prova que ALGUM caminho do motor cita o tipo; esta
+        # assercao prova que ele CHEGA na projecao. Sao coisas diferentes e ja
+        # divergiram no plugin: o `_is_non_file_source` poderia engolir a fonte
+        # antes do despacho, e o censo continuaria verde.
+        _blk_impl = _edge_block(_eg, "sdd/slice-tb.md",
+                                "driftfix-app/backend/auth/session.go")
+        if _blk_impl is None:
+            sys.stderr.write(
+                "[self-test] FALHA (bp) — `sources[].kind: code` NAO produziu "
+                "aresta. A relacao spec -> CODIGO e a que a v1.115.0 declarou "
+                "estar curando e seguiu invisivel por 36 releases; uma "
+                "assercao que nao acha o alvo passaria por vacuidade, entao "
+                "este `None` falha de proposito.\n")
+            return 1
+        if _blk_impl.get("type") != "implements":
+            sys.stderr.write(
+                "[self-test] FALHA (bp) — a fonte `kind: code` emitiu `%s` em "
+                "vez de `implements`.\n" % _blk_impl.get("type"))
+            return 1
+        # O alvo nao e `.md`: tem de cair em `exists_unindexed` — valido, sem
+        # mtime comparavel, portanto NUNCA stale. Se virar `broken`, o motor
+        # esta exigindo Markdown de um arquivo de codigo; se virar `stale`, ele
+        # inventou uma linha de base que nao existe.
+        if _blk_impl.get("target_class") != "exists_unindexed":
+            sys.stderr.write(
+                "[self-test] FALHA (bp) — alvo de codigo com target_class "
+                "`%s` (esperado `exists_unindexed`). A fronteira e esta: "
+                "codigo e ALVO de aresta, nunca node do grafo.\n"
+                % _blk_impl.get("target_class"))
+            return 1
+        if _blk_impl.get("status") != "valid":
+            sys.stderr.write(
+                "[self-test] FALHA (bp) — a aresta para codigo saiu `%s`. "
+                "`exists_unindexed` nao tem conteudo comparavel: qualquer "
+                "estado diferente de `valid` e o motor afirmando uma mudanca "
+                "que ninguem observou.\n" % _blk_impl.get("status"))
+            return 1
+        # CONTRAPROVA — o despacho DISCRIMINA. A segunda fonte da mesma fatia
+        # declara `kind: doc` e tem de seguir em `source`. Sem ela, um despacho
+        # que devolvesse `implements` para toda fonte passaria nas quatro
+        # checagens acima.
+        _blk_doc = _edge_block(_eg, "sdd/slice-tb.md",
+                               "modeling/wave-5/lens-06-ui-macro.md")
+        if _blk_doc is None or _blk_doc.get("type") != "source":
+            sys.stderr.write(
+                "[self-test] FALHA (bp) CONTRAPROVA — a fonte `kind: doc` "
+                "saiu como `%s` (esperado `source`). O despacho precisa "
+                "SEPARAR codigo de documento; se ele promove tudo, o tipo novo "
+                "deixa de significar alguma coisa.\n"
+                % (_blk_doc and _blk_doc.get("type")))
+            return 1
+
+        # (bp) v1.151.0 — o EIXO QUE O `(bj)` NAO COBRE: catalogo x EMISSORES.
+        #
+        # O `(bj)` acima confronta duas LISTAS (o `frozenset` e o CHECK). As
+        # duas podem concordar perfeitamente sobre um tipo que nenhum caminho
+        # do motor emite — e foi o estado real de `implements` por 36 releases,
+        # com schema escrito, exemplo literal no `slice-spec-schema` e linha na
+        # tabela do `edge-schema.md`. Nem o `(bj)` nem o
+        # `check_promised_definitions.py` (que varre FINDINGS) o viam.
+        _orfaos, _isentos, _metodo, _declarados = edge_types_without_emitter()
+        # A VACUIDADE PRIMEIRO. O censo le o catalogo da AST; se essa leitura
+        # falhar, `declarados` sai vazio, `sem_emissor` sai vazio, e o censo
+        # reporta ZERO ORFAOS com exatamente a mesma cara de quem varreu tudo.
+        # Confrontar o que a AST leu contra o `frozenset` em memoria e o unico
+        # jeito de separar "nao ha orfao" de "eu nao consegui olhar".
+        if _declarados != set(EDGE_TYPES):
+            sys.stderr.write(
+                "[self-test] FALHA (bp) — o catalogo lido por AST diverge do "
+                "`EDGE_TYPES` em memoria.\n"
+                "  so na AST: %s\n  so em memoria: %s\n"
+                "  Enquanto isso valer, o censo mede um universo que nao e o "
+                "do motor, e um denominador errado produz cobertura errada nos "
+                "dois sentidos.\n"
+                % (sorted(_declarados - set(EDGE_TYPES)),
+                   sorted(set(EDGE_TYPES) - _declarados)))
+            return 1
+        if _metodo != "ast":
+            sys.stderr.write(
+                "[self-test] FALHA (bp) — o censo de emissores caiu para "
+                "`%s`. Ele existe para comparar duas coisas ESTRUTURADAS; sem "
+                "AST nao ha chamada de `_mk_edge` para colher, e um censo que "
+                "nao consegue olhar reporta zero orfaos com a mesma cara de "
+                "quem olhou.\n" % _metodo)
+            return 1
+        if _orfaos:
+            sys.stderr.write(
+                "[self-test] FALHA (bp) — EdgeType declarado que NENHUM "
+                "caminho do motor emite: %s.\n"
+                "  Um tipo assim atravessa o `(bj)`, o CHECK do SQLite e a "
+                "tabela do `edge-schema.md` sem tocar em nada, e a relacao que "
+                "ele prometia representar continua invisivel no grafo — com a "
+                "aparencia de resolvida, que e o pior estado possivel.\n"
+                "  Cure emitindo o tipo (o despacho por `kind` de "
+                "`edges_from_sources_consumers` e o precedente), ou retire-o "
+                "do catalogo. Declarar sem emitir nao e uma terceira opcao.\n"
+                % _orfaos)
+            return 1
+        # CONTRAPROVA 1 — a ISENCAO precisa continuar apontando para algo.
+        #
+        # Os isentos sao os REVERSOS NATURAIS (`consumer`, `tested_by`): a
+        # pergunta inversa e respondida pela view `v_reverse_index`, que
+        # inverte a tabela em SQL, entao nao ha o que emitir. Se o conjunto
+        # esvaziar, ou a isencao deixou de casar com `NATURAL_REVERSE` (e o
+        # guarda vai passar a acusar reverso legitimo), ou alguem emitiu um
+        # reverso e dobrou o grafo. Os dois merecem parar a release.
+        if not _isentos:
+            sys.stderr.write(
+                "[self-test] FALHA (bp) CONTRAPROVA — o conjunto de reversos "
+                "isentos esvaziou. Ele e derivado dos VALORES de "
+                "`NATURAL_REVERSE`; vazio significa que a derivacao parou de "
+                "casar, e uma isencao que nao aponta para nada nao protege "
+                "nada.\n")
+            return 1
+        if not set(_isentos) <= set(NATURAL_REVERSE.values()):
+            sys.stderr.write(
+                "[self-test] FALHA (bp) CONTRAPROVA — isento fora de "
+                "`NATURAL_REVERSE`: %s. A isencao e ESTRUTURAL por desenho; um "
+                "tipo forward que entrasse nela viraria um silenciador.\n"
+                % sorted(set(_isentos) - set(NATURAL_REVERSE.values())))
+            return 1
+        # CONTRAPROVA 2 — O DISCRIMINADOR. Um tipo forward, sem emissor e fora
+        # de `NATURAL_REVERSE`, TEM de ser acusado.
+        #
+        # Sem este caso o guarda passaria por vacuidade em qualquer refactor
+        # que quebrasse a colheita: `emitidos` vazio nao produz orfaos se o
+        # `sem_emissor` for calculado errado, e "zero orfaos" e exatamente o
+        # que um censo quebrado reporta. Aqui plantamos a fonte sintetica.
+        _fonte_mut = (
+            "EDGE_TYPES = frozenset({'source', 'tipo_orfao_sintetico'})\n"
+            "NATURAL_REVERSE = {'source': 'consumer'}\n"
+            "def edges_from_algo(rel_path, fm):\n"
+            "    return [_mk_edge(rel_path, 'x', 'source', None, None, 'f', rel_path)]\n")
+        _o2, _i2, _m2, _d2 = edge_types_without_emitter(_fonte_mut)
+        if _o2 != ["tipo_orfao_sintetico"]:
+            sys.stderr.write(
+                "[self-test] FALHA (bp) CONTRAPROVA — o censo NAO acusou o "
+                "tipo orfao plantado (devolveu %s). Um censo que nao consegue "
+                "dar vermelho reporta verde sobre o proprio ponto cego.\n"
+                % _o2)
+            return 1
+        # CONTRAPROVA 3 — a EXCLUSAO do passthrough, exercitada na forma que
+        # ela existe para cobrir: um `edges_from_manual` que emite LITERAL.
+        #
+        # Hoje o passthrough real usa `item.get("type")`, que a AST nao
+        # resolve — medido, o censo da o mesmo resultado com e sem a exclusao
+        # (M-151-B). A exclusao e portanto um guarda de FUTURO, e este e o
+        # unico lugar onde ela pode ser testada de verdade: pela fonte
+        # sintetica que tem a forma que o refactor de amanha teria.
+        _fonte_pt = (
+            "EDGE_TYPES = frozenset({'tipo_orfao_sintetico'})\n"
+            "NATURAL_REVERSE = {}\n"
+            "def edges_from_manual(rel_path, fm):\n"
+            "    etype = item.get('type')\n"
+            "    return [_mk_edge(rel_path, 'x', 'tipo_orfao_sintetico', None,"
+            " None, 'm', rel_path)]\n")
+        _o3, _i3, _m3, _d3 = edge_types_without_emitter(_fonte_pt)
+        if _o3 != ["tipo_orfao_sintetico"]:
+            sys.stderr.write(
+                "[self-test] FALHA (bp) CONTRAPROVA — um "
+                "`edges_from_manual` que emite LITERAL foi contado como "
+                "emissor. Nessa forma o passthrough passa a dar 'emissor' de "
+                "graca a todo tipo que ele cite, e o censo fica cego "
+                "exatamente na classe que existe para pegar.\n")
+            return 1
+
         # (az) v1.110.0 — frontmatter INTEGRO fora da posicao zero.
         if not _need("frontmatter_not_at_position_zero",
                      "briefing/parts/09-fm-deslocado.md", "az"):
@@ -13919,6 +14301,16 @@ def _self_test():
             "sub-bloco seguindo sem virar alvo; (bj) `EDGE_TYPES` e o CHECK "
             "do SQLite sao confrontados — o catalogo vive em tres lugares a "
             "mao, e a tabela do edge-schema estava TRES atras do motor; "
+            "(bp) o eixo que o (bj) NAO cobre: catalogo x EMISSORES — "
+            "`implements` passou 36 releases declarado nos dois catalogos, com "
+            "exemplo literal no schema, e sem nenhum caminho do motor que o "
+            "emitisse; a isencao dos reversos naturais e derivada de "
+            "`NATURAL_REVERSE` (estrutural, nao lista a mao), o catalogo lido "
+            "por AST e confrontado com o de memoria (senao parse quebrado "
+            "reporta zero orfaos), e as tres contraprovas cobrem o tipo orfao "
+            "plantado e a exclusao do passthrough `manual_edges` — que hoje e "
+            "guarda de FUTURO (o `.get()` dinamico ja nao resolve por AST) e "
+            "por isso so pode ser exercitada em fonte sintetica; "
             "(bn) a COBERTURA DE SUPERFICIE sai da projecao — denominador do inventario human-gated de `core/wireframes/`, numerador da aresta nova, a pagina sem dono NOMEADA, e as duas contraprovas (a fatia que abriu a lente e a que declarou `false` explicito saem caladas); (bo) todo tema DECLARADO canonizavel tem escritor no motor — o mapa e mantido a mao e nao tinha detector: medido 6 topicos como `manual` na v1.103.0 e 6 OUTRA VEZ na v1.146.0, com membros novos, porque toda release que criou um tema esqueceu a linha; os dois temas genericos sao isencao DECLARADA e o parser prova que enxerga a tabela; (bm) `frontend_profile.anchor_to[]` produz ARESTA — o R1 sobrevivendo no campo VIZINHO ao que foi curado: `frontend_profile` tinha ZERO ocorrencias em `hooks/`, com o campo no schema desde a v1.51.0 e o revisor cobrando fidelidade contra ele; o slug NU de lente segue como exclusao DECLARADA (nao vira `broken` fabricado) e a prosa do bloco segue sem virar alvo; (az) o frontmatter INTEGRO fora da posicao zero e acusado — e a "
             "regua horizontal, o arquivo correto e o bloco sem fechamento "
             "seguem calados, que e o que separa este detector de um que seria "

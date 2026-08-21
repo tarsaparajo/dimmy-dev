@@ -62,6 +62,23 @@ slice_coverage:
 
 **Isto NAO e uma pipeline de destilacao por fatia.** E uma **medicao com denominador que ja existe** — uma conta, no fecho de um passo que ja roda. *Uma fatia bem recortada e pequena por definicao, e empilhar quatro estagios sobre os cinco gates que o ciclo por fatia ja tem seria cerimonia.*
 
+## A fronteira de arquitetura — o passo que a v1.125.0 prometeu (v1.151.0+)
+
+Canon: `_core/CODE_AS_SUBSTRATE_PROTOCOL.md` §"o plano que e prosa contra a fronteira que e mecanica" + `schemas/sdd/impl-plan-schema.md` §2.
+
+**O plano e prosa; a fronteira e mecanica.** Quando os dois discordam, quem esta errado e sempre o plano — e dizer isso na hora de escreve-lo custa uma leitura de arquivo. Descobri-lo na primeira compilacao custa o plano inteiro, ja revisado.
+
+> **A v1.125.0 escreveu a doutrina e nao construiu o passo.** Ela declarou `scope_verified_against` + `scope_conflict` no `impl-plan-schema` e prometeu, textualmente, *"um passo no `/plan`"*. Medido na v1.151.0: **zero ocorrencias** aqui e em `agents/sdd/sdd-planner.md`; os dois campos estavam **indentados fora do item de lista** (chaves do mapa, nunca da fatia interna); e o comentario descrevia um campo `scope` que **nao existia**. O conflito, dizia ela, viraria finding no `spec-review` — que **nao le `impl-plan`** e roda **antes** do `/plan`. *Quatro pecas escritas, nenhuma ligada a outra.*
+
+**O que o passo faz**, para cada fatia interna do plano:
+
+1. **Declarar `writes_to[]`** — os caminhos que a fatia interna vai escrever (glob permitido), com `kind`. `[]` e declaracao valida (analise, documentacao); **ausente nao e**.
+2. **Resolver o arquivo de regra de fronteira do projeto**, se houver: a configuracao do linter de arquitetura (dependency-cruiser, import-linter, ArchUnit, `eslint-plugin-boundaries`, o `module` de um `go.work`, o que o projeto usar), tipicamente nomeada nos ADRs do Stack Gate ou em `core/devops/`. Gravar o caminho consultado em `scope_verified_against`.
+3. **Confrontar** cada `writes_to[].path` com as regras. Divergencia vai para `scope_conflict`, **nomeando a regra violada e o caminho** — nunca "ha conflito".
+4. **Nao resolver o conflito aqui.** O `/plan` registra; quem decide e o operador, e quem recusa avancar e o `/task`.
+
+**Quando o projeto nao declara arquivo de fronteira**, `scope_verified_against: null` e `scope_conflict: null` — e isso e uma afirmacao de ausencia, nao um silencio. *Uma verificacao que nao rodou e uma verificacao que passou tem de ser distinguiveis* (`_core/ABSENCE_CLAIM_PROTOCOL.md`).
+
 ## Instrucoes
 
 1. Resolver o contexto do projeto lendo `metadata.yaml`.
@@ -80,12 +97,14 @@ slice_coverage:
             Para forcar fatia estocastica nao detectada: `/spec {slice} --stochastic`.
     ```
     Se declarado `true`: validar que os 5 artefatos obrigatorios estao presentes (`stochastic_boundary.output_contract`, `golden_dataset_ref`, `eval_suite_ref`, `guardrails[]`, `degradation_plan`). Em quebra: bloquear apontando os artefatos faltantes e sugerir reabrir `/spec --stochastic`.
+5.2. **Fronteira de arquitetura (v1.151.0+):** resolver o arquivo de regra de fronteira do projeto (ADRs do Stack Gate, `core/devops/`, config do linter de arquitetura no App). Ele e o insumo do passo 7.1 abaixo. Se o projeto nao declara nenhum, registrar isso — `scope_verified_against: null` e a afirmacao de que **nao ha regra a consultar**, distinta do campo ausente, que e a afirmacao de que **ninguem olhou**.
 6. Acionar `sdd-planner` com a spec da fatia.
 7. O agente produz:
    - Sequencia de tasks com dependencias.
    - Estrategia de implementacao (test-first, storybook-first quando aplicavel).
    - Estimativa de complexidade por task.
    - Politica de fluxo declarada (contract-first sequential, contract-first parallel with mock, expand-contract coordinated).
+7.1. **Confronto de fronteira, por fatia interna (v1.151.0+):** para cada `internal_slices[]`, o agente declara `writes_to[]` e cruza cada caminho com as regras do arquivo resolvido em 5.2, gravando `scope_verified_against` e `scope_conflict`. **O `/plan` nao bloqueia por conflito** — ele registra com o caminho e a regra nomeados. O bloqueio e do `/task`, que e quem consome o plano; registrar aqui e recusar la mantem o custo no lugar certo: barato de escrever, caro de ignorar.
 8. Gravar plano em `{slug}-brain/sdd/deliveries/{delivery-id}/impl-plan.md` (trunk) ou `{slug}-brain/sdd/branches/{slug}/deliveries/{delivery-id}/impl-plan.md` (branch).
 9. **Back-link reverso automatico** (conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 13): apos `sdd-planner` gravar o plano com novos `sources[]`/`manual_edges[]`, invocar `/brain-map reverse-link-only` para back-fillar `consumers[]` na spec e ADRs referenciados. Operacao idempotente, sem human-gate.
 10. **Atualizar progresso da track ativa em `metadata.yaml#tracks` (v0.12.0+):**

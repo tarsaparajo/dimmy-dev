@@ -31,6 +31,23 @@ frontend_profile:
   anchor_to:
     - core/art-direction/pages/fixture-landing.md
     - lens-06-ui-macro
+sources:
+  # v1.151.0 — o DESPACHO por `kind`, nas duas pontas.
+  #
+  # `kind: code` -> `implements`; o alvo nao e `.md`, cai em `exists_unindexed`
+  # e por isso a aresta e valida sem mtime comparavel (nunca stale).
+  - path: driftfix-app/backend/auth/session.go
+    kind: code
+    description: "fixture — o modulo que materializa os invariantes da fatia"
+  # CONTRAPROVA na propria fixture: qualquer outro `kind` segue em `source`.
+  # Sem esta linha, um despacho que devolvesse `implements` para TUDO passaria.
+  # Alvo DELIBERADAMENTE nao usado por nenhuma outra ancora desta fatia: se
+  # ele colidisse, o par (from,to) traria a aresta do outro tipo e a
+  # contraprova mediria a rota errada — que foi o que aconteceu na primeira
+  # tentativa, com `lens-01-domain.md` ja ancorado como `decision_ref`.
+  - path: modeling/wave-5/lens-06-ui-macro.md
+    kind: doc
+    description: "fixture — a fonte documental continua produzindo `source`"
 anchor_refs:
   harness_refs:
     - path: modeling/wave-2/lens-01-domain.md#partner-discovery-engine

@@ -140,6 +140,23 @@ Antes de decompor em tasks, **estabelecer o denominador da fatia** — e ele e `
 
 **Nao bloqueia.** O plano fecha com `slice_coverage_incomplete` reportado; quem decide e o operador.
 
+### 2.6. Confrontar o territorio da fatia interna com a fronteira (v1.151.0+)
+
+Canon: `_core/CODE_AS_SUBSTRATE_PROTOCOL.md` §"o plano que e prosa contra a fronteira que e mecanica" + `schemas/sdd/impl-plan-schema.md` §2.
+
+**O plano e prosa; a fronteira e mecanica.** Quando os dois discordam, quem esta errado e sempre o plano.
+
+> **A v1.125.0 escreveu esta doutrina, declarou os dois campos e nao construiu o passo — aqui.** Medido na v1.151.0: `scope_verified_against` tinha **zero ocorrencias** neste agente e na skill que o aciona, e os dois campos estavam **indentados fora do item de lista** no schema (chaves do mapa `internal_slices`, nunca da fatia interna). O comentario descrevia um campo `scope` que nao existia; o unico declarado era `subsystem_scope`, que carrega subsistema e nao caminho. *Quatro pecas escritas, nenhuma ligada a outra* — e por isso a fronteira so falava na primeira compilacao.
+
+Para **cada** `internal_slices[]`:
+
+1. **Declarar `writes_to[]`** — os caminhos que a fatia interna escreve (relativos ao App, glob permitido) com `kind: production | test | config | infra`. `[]` e declaracao valida para fatia de analise ou documentacao; **ausente nao e**.
+2. **Resolver o arquivo de regra de fronteira** do projeto, quando existe: config do linter de arquitetura no App (dependency-cruiser, import-linter, ArchUnit, `eslint-plugin-boundaries`, `go.work`), tipicamente nomeada nos ADRs do Stack Gate ou em `core/devops/`. Gravar o caminho em `scope_verified_against`.
+3. **Cruzar** cada `writes_to[].path` com as regras. Divergencia vai para `scope_conflict` **nomeando o caminho e a regra violada** — nunca "ha conflito", que nao permite decidir nada.
+4. **Nao resolver o conflito, e nao bloquear.** O plano registra; o `/task` recusa decompor; o operador decide (com `OVERRIDE` registrado, TTL 14 dias).
+
+**Sem arquivo de fronteira no projeto:** `scope_verified_against: null` e `scope_conflict: null`. Isso e uma **afirmacao de ausencia** (`_core/ABSENCE_CLAIM_PROTOCOL.md`) — *"nao ha regra a consultar"* —, distinta do campo omitido, que diz *"ninguem olhou"*. As duas tem curas opostas e por isso nao podem colapsar no mesmo silencio.
+
 ### 3. Decompor em tasks
 Tasks com ancora na spec, criterio de aceitacao, contrato AI-agent quando aplicavel.
 

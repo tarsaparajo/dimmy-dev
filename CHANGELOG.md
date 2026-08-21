@@ -4,6 +4,60 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.151.0] - 2026-08-21
+
+### Fixed — `implements`: um EdgeType declarado na v1.115.0 e emitido em nenhuma
+
+A v1.115.0 acrescentou `implements` ao catálogo com esta justificativa escrita no próprio `EDGE_TYPES`:
+
+> *"a ligação spec -> CÓDIGO, a única relação de primeira ordem do SDD que o grafo não via"*
+
+Ele ganhou linha no `frozenset`, linha no `CHECK` do SQLite, linha na tabela do `edge-schema.md` e um **exemplo literal** no `slice-spec-schema.md`. **O emissor nunca foi escrito:** `edges_from_sources_consumers` emitia `"source"` incondicionalmente e não lia `kind`.
+
+A relação seguiu invisível por **36 releases** — agora com schema, catálogo e CHECK todos a postos, que é o pior estado possível: *a aparência de resolvido*. A cura cabe numa linha:
+
+```python
+etype = "implements" if kind in _CODE_SOURCE_KINDS else "source"
+```
+
+**O alvo é código, e isso é deliberado.** Não é `.md`, logo cai em `exists_unindexed` (v1.84.0): existe em disco, é válido sem mtime comparável, e a aresta **nunca fica stale**. A fronteira do `ACTIVE_TRACK_RESOLUTION.md` §188 permanece intacta — **código é ALVO de aresta, nunca node do grafo**.
+
+### Added — guarda `(bp)`: o eixo que os dois guardas existentes não cobriam
+
+| Guarda | Compara | Por que não pegou |
+|---|---|---|
+| `(bj)` (v1.140.0) | `EDGE_TYPES` × `CHECK` do SQLite | **catálogo contra catálogo** — os dois concordam sobre um tipo que ninguém emite |
+| `check_promised_definitions.py` (v1.146.0) | findings prometidos × produtores | varre **findings**, não EdgeTypes |
+
+O `(bp)` compara **catálogo contra EMISSORES**, colhidos por AST das chamadas reais de `_mk_edge`. Medido: **29 declarados, 26 com emissor, 1 órfão**; depois da cura, **27**.
+
+**A isenção é estrutural, não uma lista à mão.** Os dois restantes — `consumer` e `tested_by` — são valores de `NATURAL_REVERSE`, e a pergunta inversa já é respondida pela view `v_reverse_index`, que inverte a tabela em SQL; materializá-los dobraria toda aresta sem responder nada novo. *Um tipo forward não tem como entrar nessa isenção — que é a diferença entre uma isenção e um silenciador.*
+
+Quatro contraprovas, porque **um censo que não pode dar vermelho não é evidência**: o catálogo lido por AST é confrontado com o `frozenset` em memória (parse quebrado reportaria zero órfãos com a mesma cara de quem varreu tudo); um tipo órfão plantado tem de ser acusado; a exclusão do passthrough `edges_from_manual` é exercitada; e o conjunto de isentos não pode esvaziar.
+
+> **Nota de honestidade.** A exclusão do passthrough é um **guarda de futuro**, não uma correção ativa: hoje o `item.get("type")` é dinâmico e a AST já não o resolve — medido (M-151-B), o censo dá o mesmo resultado com e sem ela. Ela cobre o dia em que alguém trocar o `.get()` por literais.
+
+### Fixed — `impl-plan#internal_slices`: quatro peças escritas, nenhuma ligada à outra
+
+A v1.125.0 prometeu, no `_core/CODE_AS_SUBSTRATE_PROTOCOL.md`, *"`scope_verified_against` + `scope_conflict` no `impl-plan-schema`, e um passo no `/plan`"*. Medido:
+
+| Peça prometida | Estado real |
+|---|---|
+| o campo de caminho (`scope`) | **não existia** — o declarado era `subsystem_scope`, que carrega subsistema |
+| os dois campos no item de lista | **indentados fora dele** — chaves do mapa, não da fatia interna |
+| "um passo no `/plan`" | **zero ocorrências** na skill e no `sdd-planner` |
+| "finding no `spec-review`" | o `spec-review` **não lê `impl-plan`** e roda **antes** do `/plan` |
+
+*Nenhum plano real poderia ter preenchido os campos na posição certa, porque a posição certa não estava escrita.*
+
+As quatro são ligadas: o campo de caminho passa a existir como **`writes_to[{path, kind}]`** — o mesmo nome e a mesma forma do `task-schema` (Princípio 4), o que torna a agregação fatia ← tasks possível sem tradutor; os campos entram no item de lista; o passo nasce no `sdd-planner` §2.6 e na `/plan` §7.1; e o leitor é o **`/task`**, que é quem consome o plano.
+
+**Campo ausente avisa (`low`) e não bloqueia** — os planos anteriores não tinham onde declarar isto, e bloquear por ausência converteria dívida histórica em parede. *Date-gate, não muro.* Válvula: `OVERRIDE`, TTL 14 dias.
+
+### A lição que atravessa as duas metades
+
+> **Um catálogo concorda com outro catálogo enquanto os dois estiverem errados do mesmo jeito.** O que separa declaração de mecanismo é sempre a mesma pergunta: *quem produz isto, e o que acontece se ninguém produzir?*
+
 ## [1.150.0] - 2026-08-21
 
 ### Added — `_core/DESIGN_SUITE_PROTOCOL.md`: a regra que decide onde uma capacidade mora

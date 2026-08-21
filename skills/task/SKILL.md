@@ -33,6 +33,25 @@ Antes de gravar, **confrontar cada path de `writes_to[]` e `reconciles[]` com o 
 
 **`reconciles[]` NAO entra na revisao de escopo, e entra na serializacao.** Territorio proprio e territorio reconciliado tem tratamentos diferentes: sem a distincao, **toda reconciliacao legitima parece violacao de escopo** — e o unico jeito de prosseguir e inflar o `writes_to[]`, que apaga a distincao que ele existe para fazer. Medido: a ausencia do campo **parou uma task**, com commit de parada, sobre **66 testes em 8 arquivos**.
 
+## `scope_conflict` do plano — o gate de fronteira (v1.151.0+)
+
+Canon: `schemas/sdd/impl-plan-schema.md` §2 + `skills/plan/SKILL.md` §"A fronteira de arquitetura".
+
+O `/plan` **registra** o confronto entre o `writes_to[]` de cada fatia interna e as regras de fronteira do projeto; ele nao bloqueia. **Quem recusa avancar e o `/task`** — e a razao e de custo: registrar e barato no momento em que o plano e escrito, e decompor em tasks um plano que a fronteira ja recusou e produzir trabalho que a primeira compilacao vai desfazer.
+
+**O gate, em modo decomposicao:** para cada `internal_slices[]` da fatia sendo decomposta, ler `scope_verified_against` e `scope_conflict`.
+
+| Estado | Leitura | Acao |
+|---|---|---|
+| `scope_verified_against: null` | o projeto **nao declara** arquivo de regra de fronteira | prosseguir; nao ha o que confrontar |
+| `verified != null`, `conflict: null` | a regra foi consultada e **concordou** | prosseguir |
+| `verified != null`, `conflict != null` | a regra foi consultada e **discordou** | **BLOQUEAR** — `internal_slice_scope_conflict` (`high`) |
+| campos **ausentes** | ninguem olhou | avisar `internal_slice_scope_unverified` (`low`) e prosseguir |
+
+**A quarta linha e a que importa desenhar direito.** Campo ausente nao pode bloquear: os planos escritos antes da v1.151.0 nao tinham onde declarar isto — os dois campos viviam **fora do item de lista**, e nenhum plano real poderia te-los preenchido na posicao certa. Bloquear por ausencia converteria uma divida historica em parede, que e o oposto do que o `PRODUCER_BEFORE_CONSUMER_INVARIANT` manda fazer com corpus legado: **date-gate, nao muro**.
+
+**Valvula:** override registrado (`OVERRIDE: {justificativa}`, TTL 14 dias, mesma gramatica dos demais gates). Quem decide contra a fronteira decide **por escrito** — e o registro e o que permite descobrir, depois, se a fronteira e que estava errada.
+
 ## Capacidades da toolchain — confrontadas ANTES do despacho (v1.112.0+)
 
 Canon: `_core/VERIFICATION_CONTRACT.md` + `schemas/sdd/impl-plan-schema.md#toolchain_capabilities`.
@@ -121,6 +140,7 @@ Na decomposicao, o `/task` confere **colisao negativo x positivo** sobre o mesmo
    - Se existe e tem `critical` sem override: bloquear decomposicao e listar achados.
    - Se existe e passou: prosseguir.
 5. **Anchor status gate (apenas em modo decomposicao):** consultar `{slug}-brain/_graph/edges.yaml` para validar `status` de cada `anchor_refs[].path` da spec. Se snapshot ausente ou defasado, invocar `/brain-map check` antes (rebuild se diff). Se algum `anchor_ref` tem `status: broken`: bloquear decomposicao — task nao pode herdar ancora quebrada conforme `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 4.
+5.1. **Gate de fronteira de arquitetura (apenas em modo decomposicao, v1.151.0+):** ler `internal_slices[]` do `impl-plan.md` da fatia. Bloquear quando alguma fatia interna tem `scope_verified_against != null` **e** `scope_conflict != null`, nomeando a fatia, o caminho e a regra violada. Campos ausentes avisam (`internal_slice_scope_unverified`, `low`) e nao bloqueiam — e a divida dos planos anteriores a v1.151.0, quando os campos ainda estavam declarados fora do item de lista. Valvula: `OVERRIDE: {justificativa}`, TTL 14 dias.
 6. Se decompondo:
    - Acionar `sdd-planner` em modo task-decomposition.
    - Cada task inclui: descricao, ancoras (spec, schema, artefatos do Brain), dependencias, DoD.

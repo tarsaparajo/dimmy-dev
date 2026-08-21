@@ -8,6 +8,16 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.151.0] - 2026-08-21
+- **Motor:** `edges_from_sources_consumers` passa a **despachar por `kind`** — `sources[].kind: code` (ou `source_code`) emite `implements`; todo o resto segue em `source`. O EdgeType existia no catalogo desde a v1.115.0 **sem nenhum emissor**: 36 releases com schema, `CHECK` do SQLite e exemplo literal a postos, e a relacao spec -> CODIGO invisivel no grafo.
+- **Fronteira declarada:** o alvo de `implements` e codigo, portanto **nao entra no indice** e cai em `exists_unindexed` (v1.84.0) — valido sem mtime comparavel, nunca stale. A proibicao do `_core/ACTIVE_TRACK_RESOLUTION.md` §188 permanece: **codigo e ALVO de aresta, nunca node do grafo.**
+- **Guarda novo `(bp)`:** catalogo x **EMISSORES**, colhidos por AST das chamadas de `_mk_edge`. E o terceiro eixo — o `(bj)` compara catalogo contra catalogo e o `check_promised_definitions.py` varre findings; nenhum dos dois via EdgeType sem emissor. Medido: **29 declarados, 26 com emissor, 1 orfao**.
+- **Isencao ESTRUTURAL:** `consumer` e `tested_by` sao dispensados por serem **valores de `NATURAL_REVERSE`** — derivado, nao lista a mao. A pergunta inversa ja e respondida pela view `v_reverse_index`; materializa-los dobraria o grafo sem responder nada novo. Um tipo forward nao tem como entrar na isencao.
+- **Schema:** `impl-plan-schema` §2 ganha `writes_to[{path, kind}]` na fatia interna — **o mesmo nome e forma do `task-schema`** (Principio 4), o que torna a agregacao fatia <- tasks possivel sem tradutor. `scope_verified_against` e `scope_conflict` movidos para **dentro** do item de lista (estavam indentados fora, como chaves do mapa).
+- **Passo novo:** `sdd-planner` §2.6 + `/plan` §7.1 (produtor) e `/task` §5.1 (leitor, com `OVERRIDE` TTL 14 dias). A doutrina da v1.125.0 prometia "um passo no `/plan`" com **zero ocorrencias** e um finding no `spec-review`, que **nao le `impl-plan`** e roda antes dele.
+- **Date-gate:** campo ausente avisa (`low`) e **nao bloqueia** — planos anteriores a esta release nao tinham onde declarar. Divida historica nao vira parede.
+- **`SCHEMA_VERSION` inalterado** (`1.16`): muda **quais** arestas nascem, nao a forma delas. Nenhum comando removido ou renomeado.
+
 ## [1.150.0] - 2026-08-21
 - **Doutrina nova:** `_core/DESIGN_SUITE_PROTOCOL.md` — a regra de pertencimento por OBJETO (nao por fase, nao por arquivo), os tres rosters como denominadores declarados, o DAG com seis dependencias duras, o vocabulario de travamento compartilhado, a tabela que resolve duplicacao entre suites, e o checklist de cinco itens para inserir capacidade nova.
 - **Namespace:** `/design` ganha `--suite=branding|uiux|content` (atalho de delegacao; nunca reimplementa).

@@ -179,7 +179,11 @@ Medido: o plano declarou uma fatia interna com destino numa camada que a configu
 
 > **Quando os dois discordam, quem está errado é sempre o plano** — e é barato dizer isso na hora de escrevê-lo.
 
-`scope_verified_against` + `scope_conflict` no `impl-plan-schema`, e um passo no `/plan`: quando o projeto declara arquivo de fronteira de arquitetura, cada `scope` é cruzado com ele. Conflito vira finding no `spec-review`, **não erro de compilação três dias depois**.
+`scope_verified_against` + `scope_conflict` no `impl-plan-schema`, e um passo no `/plan`: quando o projeto declara arquivo de fronteira de arquitetura, cada caminho declarado em `writes_to[]` é cruzado com ele. Conflito é registrado no plano e **recusado pelo `/task`**, não descoberto como erro de compilação três dias depois.
+
+> **Nota de correção (v1.151.0) — esta seção descreveu por 26 releases um mecanismo que não existia.** Medido: o passo prometido tinha **zero ocorrências** em `skills/plan/SKILL.md` e em `agents/sdd/sdd-planner.md`; os dois campos estavam **indentados fora do item de lista** no schema, o que os tornava chaves do mapa `internal_slices` e não da fatia interna — *nenhum plano real poderia tê-los preenchido na posição certa, porque a posição certa não estava escrita*; o comentário do schema descrevia um campo `scope` inexistente (o declarado era `subsystem_scope`, que carrega subsistema, não caminho); e o finding era prometido ao `spec-review`, que **não lê `impl-plan`** e roda **antes** do `/plan`.
+>
+> A v1.151.0 liga as quatro peças: o campo de caminho passa a existir com o nome que o plugin já usa para isso (`writes_to[]`, o mesmo do `task-schema`), os dois campos entram no item de lista, o passo nasce no `sdd-planner` §2.6 e na `/plan` §7.1, e o leitor é o `/task` — quem consome o plano. *Uma doutrina sem produtor descreve uma intenção; o que ela promete ao leitor é um mecanismo.*
 
 ## Referências
 

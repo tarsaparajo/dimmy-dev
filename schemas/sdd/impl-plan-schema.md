@@ -105,30 +105,69 @@ overview:
 ### 2. Fatias Internas
 
 ```yaml
+# v1.125.0 — o plano e PROSA; a fronteira e MECANICA.
+#
+# A fatia interna declara o caminho de destino, e **nada comparava esse
+# caminho com as regras de fronteira do projeto**. Medido: o plano declarou
+# uma fatia interna com destino numa camada que a configuracao do linter de
+# arquitetura PROIBE — com trinta linhas de comentario explicando por que.
+# **A fronteira venceu, corretamente**, e o custo foi descobri-lo na primeira
+# compilacao, depois de o plano ter passado por revisao.
+#
+# *Quando os dois discordam, quem esta errado e sempre o plano* — e e barato
+# dizer isso na hora de escreve-lo, nao tres dias depois.
+#
+# v1.151.0 — TRES CORRECOES no que a v1.125.0 declarou:
+#
+#   1. **O campo de caminho nao existia.** O comentario dizia "`scope` declara
+#      o caminho de destino"; o unico campo declarado era `subsystem_scope`,
+#      que carrega um SUBSISTEMA, nao um caminho. `scope_verified_against`
+#      apontava um arquivo de regra de fronteira e nao havia o que confrontar
+#      com ele. O campo agora existe e se chama `writes_to[]` — o mesmo nome e
+#      a mesma forma que o `task-schema` §writes_to ja usa para exatamente
+#      isto (Principio 4: nao reinventar nomenclatura). Nomes iguais para a
+#      mesma coisa em duas alturas do pipeline sao o que torna a agregacao
+#      fatia <- tasks possivel sem tradutor.
+#
+#   2. **Os dois campos estavam FORA do item de lista.** Indentados a 4
+#      espacos antes do `- slice_id:`, eram chaves do mapa `internal_slices`,
+#      nao da fatia interna — e `internal_slices` nao pode ser mapa e
+#      sequencia ao mesmo tempo. Nenhum plano real poderia te-los preenchido
+#      na posicao certa, porque a posicao certa nao estava escrita.
+#
+#   3. **O passo prometido no `/plan` nao existia.** A doutrina
+#      (`_core/CODE_AS_SUBSTRATE_PROTOCOL.md` §"o plano que e prosa contra a
+#      fronteira que e mecanica") prometia "um passo no `/plan`"; medido em
+#      v1.151.0: ZERO ocorrencias em `skills/plan/SKILL.md` e em
+#      `agents/sdd/sdd-planner.md`. E prometia que o conflito viraria "finding
+#      no `spec-review`" — que **nao le `impl-plan`** (zero ocorrencias) e roda
+#      ANTES do `/plan`. O passo agora vive onde o artefato nasce (`/plan`), e
+#      o leitor e o `/task`, que e quem consome o plano.
 internal_slices:
-    # v1.125.0 — o plano e PROSA; a fronteira e MECANICA.
-    #
-    # `scope` declara o caminho de destino de cada fatia interna, e **nada
-    # compara esse caminho com as regras de fronteira do projeto**. Medido: o
-    # plano declarou uma fatia interna com destino numa camada que a
-    # configuracao do linter de arquitetura PROIBE — com trinta linhas de
-    # comentario explicando por que. **A fronteira venceu, corretamente**, e o
-    # custo foi descobri-lo na primeira compilacao, depois de o plano ter
-    # passado por revisao.
-    #
-    # *Quando os dois discordam, quem esta errado e sempre o plano* — e e
-    # barato dizer isso na hora de escreve-lo. Conflito vira finding no
-    # `spec-review`, nao erro de compilacao tres dias depois.
-    scope_verified_against: string | null   # o arquivo de regra de fronteira consultado
-    scope_conflict: string | null           # a divergencia, quando houver
   - slice_id: string              # identificador
     name: string                  # nome da fatia interna
     description: string           # o que e implementado
     dependencies: string[]        # slice_ids que devem estar prontas antes
     subsystem_scope: string       # subsistema (fatias internas a subsistema)
+    writes_to:                    # [] quando a fatia interna nao escreve arquivo
+      - path: string              # relativo ao app; glob permitido
+        kind: production | test | config | infra
+    scope_verified_against: string | null   # o arquivo de regra de fronteira consultado
+    scope_conflict: string | null           # a divergencia, quando houver
     type: delivery | spike        # spike = codigo descartavel -> termina em ADR
     spike_adr_ref: string | null  # se spike, ADR que produz
 ```
+
+**`writes_to: []` e uma declaracao, nao uma omissao.** Uma fatia interna de
+analise ou documentacao legitimamente nao escreve arquivo de codigo; o que nao
+pode e o campo ausente, porque ausente e indistinguivel de esquecido — e a
+diferenca entre os dois tem curas opostas (`_core/EMPTY_EXTRACTION_INVARIANT.md`).
+
+**`scope_verified_against: null` tambem e declaracao:** significa *"o projeto
+nao declara arquivo de regra de fronteira"*, e nesse caso `scope_conflict` e
+`null` por construcao. O que o `/task` recusa e o par
+`scope_verified_against != null` **com** `scope_conflict != null` — o caso em
+que a regra foi consultada e discordou.
 
 ### 3. Sequenciamento
 
