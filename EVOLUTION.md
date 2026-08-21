@@ -8,6 +8,12 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.142.0] - 2026-08-20
+- **Contratos do motor:** `revises` entra no vocabulario fechado de `parse_frontmatter`; +5 chaves em `_ZERO_EXTRACTION_TOP_KEYS`; `_WARNING_STRING_HELPERS` como registro declarado.
+- **Aresta nova emitida:** `derived_from` a partir de `revises:` (linhagem de revisao aditiva) e `decision_ref` no lift de `lens_decisions`; `empirical[]` passa a materializar.
+- **Formato declarado:** as projecoes sao stream de DOIS documentos — consumidor externo usa `safe_load_all`.
+- **Severidade nova:** `folded_scalar_unsupported` (`info`); `schema_version_upgrade` deixa de cair no default.
+
 ## [1.141.0] - 2026-08-20
 - **Namespace:** `transversal_decision_index` entra na projecao `_graph/index.yaml` (indice derivado novo).
 - **Vocabulario fechado do motor:** +5 sub-chaves (`axis_id`, `statement`, `obligation`, `verifiable_as`, `source_anchor`) — o bloco criado na v1.140.0 nao existia para o motor ate aqui.

@@ -4,6 +4,32 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.142.0] - 2026-08-20
+
+### Fixed — seis defeitos de motor, todos medidos, todos com contraprova
+
+**1. O scanner de severidade era cego à emissão indireta.** O regex casava só a emissão **literal e adjacente**; medido: **21 de 40** classes visíveis, **19 invisíveis**, e a guarda anti-extração-vazia passava por **duas** (22 contra um limiar de 20). *Um scanner que enxerga 55% das emissões reportava sucesso — e o número que o denunciaria era o mesmo que ele próprio produzia.* Cura: **AST**, como o `VERIFICATION_CONTRACT` §11 já exigia — quatro formas (literal, f-string, `%`, `+`) mais um registro declarado de helpers que devolvem string nua. Fecha **41 de 41**. E revelou a órfã real: **`schema_version_upgrade` não estava na tabela** e caía no default `medium` — *a severidade de quem não foi classificado* —, disparando **exclusivamente durante migração**, o único caminho que o self-test não exercita por construção.
+
+**2. O extrator lia comentário YAML como seção.** Medido: **43 avisos `high`, 40 deles `duplicate_section_slug`, em 24 arquivos** — **72 linhas** de comentário contra 65 de prosa, com **9 dos 24 tendo o comentário como única origem**. *A cura prescrita é "desambiguar o heading no destino", e em um terço dos arquivos essa ação não existe: seguir a instrução significaria editar documentação para satisfazer um detector que a leu errado.* **A correção já existia quinze linhas abaixo**, no scan de ids-de-bloco, onde a mesma cegueira custara *"17 `criterion_id` onde havia 14 reais"*. Heading de prosa com dois-pontos continua indexado.
+
+**3. O escalar dobrado sumia em silêncio.** `rationale: >-` extraía o literal `">-"` e as continuações caíam no vazio **sem `else`**. Agora `folded_scalar_unsupported` (`info`). E `_ZERO_EXTRACTION_TOP_KEYS` ganhou as **cinco chaves órfãs** — *`supersedes` e `closes_findings` carregam aresta: extração zero ali não é campo vazio, é uma ligação que some.*
+
+**4. Na projeção, o LOADER estava errado — não o output.** As projeções são **stream de dois documentos** (header, `---`, corpo); `safe_load` carrega um e recusa o segundo. **O arquivo é YAML válido.** Consequência: **dois falsos `generator_output_unparseable` em `high` a cada rodada limpa desde a v1.120.0** — a mesma classe de ruído que a auditoria critica noutro achado. O validador passou a exigir o que o contrato afirma (dois documentos, ambos mapeamentos), a forma foi **declarada** no schema para o consumidor externo, e **`--apply` agora bloqueia** — antes o warning existia e `_commit` não o consultava: *o YAML inválido era gravado do mesmo jeito.*
+
+> A auditoria descreveu como *"o motor emite YAML que o parser estrito do próprio motor recusa"*. A metade certa é que havia divergência entre gerador e validador; **a metade que a medição corrige é de que lado estava o defeito.**
+
+**5. `revises:` sozinho produzia zero arestas.** O emissor **lia** o campo, mas só emitia a partir de cada item de `supersedes[]`. A consequência é específica dos deltas **aditivos** — `supersedes: []` é a **forma correta** quando a lente não ficou falsa, apenas incompleta, *porque superar uma seção que continua verdadeira apagaria a genealogia do que faltava*. E era essa forma correta que saía do grafo: *"o que revisa a lente X?"* devolvia **nada**, indistinguível de uma lente nunca revisada. **A assimetria que torna isto pior que os vizinhos: o campo é obrigatório** — o operador o escreve, o validador o exige, e a única coisa que produzia era a impressão de estar ancorado. Junto: `revises` entrou no vocabulário fechado (vivia por *fallback* sobre `_raw`, por acidente da assinatura) e **o exemplo do protocolo canônico passou a incluí-lo** — quem o copiava produzia um artefato sem ligação ao pai.
+
+**6. `empirical[]` nunca produziu aresta, e o lift de lente emitia o tipo errado.** A docstring afirmava que a lista *"é tratada separadamente"* e **não havia tratamento separado** — o mesmo R1 que o próprio comentário do arquivo documenta (5→0 e 12→0), sobrevivendo na forma de lista. E o `lens_decisions` da v1.140.0 emitia `empirical_anchor` para uma **lente** — *uma aresta certa de forma e falsa de afirmação*, porque o destino canônico daquele tipo é `core/`. O EdgeType passou a ser **por sub-bloco**.
+
+### Nota — a contraprova que pegou o próprio teste, de novo
+
+A asserção do lift de lente passava `path#seção` como alvo, e o `to` do edge **não carrega a seção** (ela vive em `target_section`). O bloco vinha `None` e o teste **passava por não encontrar nada** — o defeito que esta release inteira persegue, cometido dentro dela. O `None` agora também falha.
+
+### Migration
+
+`migrations/v1.141.0-to-v1.142.0.md` — **corretiva**, `rollback_supported: true`.
+
 ## [1.141.0] - 2026-08-20
 
 ### Added — a medição da decisão transversal, com o denominador certo

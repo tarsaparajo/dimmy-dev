@@ -854,6 +854,10 @@ def frontmatter_displaced(content):
 _YAML_NULL_LITERALS = frozenset({"null", "~", "none"})
 
 
+# v1.142.0 — a sentinela do escalar dobrado. Ver `_scalar`.
+_FOLDED_SCALAR_SENTINEL = "\x00folded-scalar-unsupported"
+
+
 def _scalar(v):
     """Limpa um valor escalar YAML (aspas, comentario inline) e NORMALIZA nulo.
 
@@ -905,6 +909,20 @@ def _scalar(v):
             return None
     if len(v) >= 2 and v[0] == v[-1] and v[0] in ("'", '"'):
         v = v[1:-1]
+    # v1.142.0 — o ESCALAR DOBRADO nao e suportado, e sumia em silencio.
+    #
+    # `_list_of_maps` e leitor POR LINHA, nao YAML. Um `rationale: >-` seguido
+    # de linhas indentadas extraia a string literal `">-"` como se fosse o
+    # valor, e as continuacoes **caiam no vazio sem `else`**. Pior: uma
+    # continuacao que contivesse `palavra:` onde `palavra` esta no vocabulario
+    # fechado **sobrescrevia** a sub-chave.
+    #
+    # Devolver o marcador seria manter o silencio com outra roupa; devolver
+    # `None` faria o campo parecer ausente. O marcador vira sentinela explicita,
+    # e quem consome sabe distinguir "nao escrito" de "escrito numa forma que o
+    # leitor nao suporta".
+    if v in (">-", ">", "|-", "|", ">+", "|+"):
+        return _FOLDED_SCALAR_SENTINEL
     return v if v else None
 
 
@@ -1243,6 +1261,13 @@ def _nested_list(fm_text, parent, child):
 # Chaves list-valued de topo cuja extracao pode falhar em silencio.
 _ZERO_EXTRACTION_TOP_KEYS = (
     "sources", "consumers", "manual_edges", "parts", "must_read_together_with",
+    # v1.142.0 — as cinco chaves que o `_list_of_maps` le e NENHUM detector
+    # cobria. Uma delas extrair zero por dialeto ilegivel produzia o mesmo
+    # silencio que as cinco acima produziam antes da v1.120.0 — e `supersedes`
+    # e `closes_findings` sao justamente as que carregam ARESTA: extracao zero
+    # ali nao e um campo vazio, e uma ligacao que some.
+    "supersedes", "closes_findings", "findings_returned",
+    "foresight_measures", "inapplicable_areas",
 )
 
 
@@ -1267,6 +1292,34 @@ def duplicate_frontmatter_keys(fm_text):
         if n > 1:
             dups.append(f"{k} (x{n})")
     return sorted(dups)
+
+
+def folded_scalar_keys(fm):
+    """Sub-chaves cujo valor caiu na sentinela de ESCALAR DOBRADO (v1.142.0+).
+
+    `_list_of_maps` e leitor POR LINHA: `rationale: >-` seguido de linhas
+    indentadas extraia a string `">-"` como valor, e as continuacoes caiam no
+    vazio **sem `else`**. Nao havia aviso nenhum — e `zero_extraction_keys` e
+    cego a este caso por dois motivos: a chave nao extrai zero (o item existe),
+    e ele so cobre chaves de topo.
+
+    Aqui a sentinela vira sinal. Trocar um silencio por outro nao seria cura.
+    """
+    achados = []
+
+    def _varre(obj, caminho):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if isinstance(v, str) and v == _FOLDED_SCALAR_SENTINEL:
+                    achados.append(f"{caminho}.{k}" if caminho else str(k))
+                else:
+                    _varre(v, f"{caminho}.{k}" if caminho else str(k))
+        elif isinstance(obj, list):
+            for n, it in enumerate(obj):
+                _varre(it, f"{caminho}[{n}]")
+
+    _varre(fm or {}, "")
+    return sorted(set(achados))
 
 
 def zero_extraction_keys(fm_text, fm):
@@ -1398,6 +1451,14 @@ def parse_frontmatter(fm_text):
     """
     fm = {
         "id": _top_scalar(fm_text, "id"),
+        # v1.142.0 — `revises` era chave de TOPO exigida pelo schema
+        # (`kind: modeling_lens_revision`) e estava FORA deste vocabulario:
+        # sobrevivia so pelo fallback `_top_scalar(fm_text, ...)` dentro de
+        # `edges_from_supersedes`, que recebe o `_raw` como segundo argumento.
+        # Funcionava por acidente da assinatura, nao por registro — e o regime
+        # esta declarado no vocabulario do `_list_of_maps`: *campo novo entra na
+        # MESMA release que o cria, ou ele nao existe para o motor*.
+        "revises": _top_scalar(fm_text, "revises"),
         "description": _top_scalar(fm_text, "description"),
         "discriminator": _top_scalar(fm_text, "discriminator"),
         "summary": _top_scalar(fm_text, "summary"),
@@ -1525,13 +1586,65 @@ def build_section_index(body, fm_text=None):
     frontmatter (nao headings markdown, e nao extraidos pelo parser stdlib).
     Prefixo inferido pelo padrao do id (mesmo mapping de edges_from_spec_anchors)."""
     seen, dups = set(), set()
+    # v1.142.0 — o extrator lia COMENTARIO YAML como heading.
+    #
+    # Qualquer `^#+\s+` era heading markdown — o que e markdown correto, e os
+    # artefatos do Brain sao cheios de blocos de comentario YAML no estilo que
+    # os proprios templates do plugin produzem:
+    #
+    #     # ============================================================
+    #     #   type: empirical
+    #     #   description: >-
+    #     # ============================================================
+    #
+    # Cada linha dessas virava "secao": `# ====` dava o slug VAZIO, `#   type:
+    # empirical` dava `type-empirical`. Repetidas no mesmo arquivo, produziam
+    # `duplicate_section_slug` em severidade `high`.
+    #
+    # Medido em campo: **43 avisos `high`, dos quais 40 eram `duplicate_section_
+    # slug`, em 24 arquivos**. Particionando a origem: **72 linhas** vinham de
+    # comentario YAML e 65 de heading de prosa — e em **9 dos 24 arquivos o
+    # comentario era a UNICA origem**, todos eles lentes de modelagem.
+    #
+    # O que torna isto pior que ruido: a cura prescrita pelo hook de drift e
+    # *"desambiguar o heading no DESTINO"*. Em um terco dos arquivos **essa acao
+    # nao existe** — nao ha heading de prosa para desambiguar, e seguir a
+    # instrucao ao pe da letra significaria **editar blocos de comentario, que
+    # sao documentacao, para satisfazer um detector que os leu errado**. Um
+    # aviso `high` cuja cura nao se aplica treina o operador a ignorar `high`, e
+    # o descredito nao fica contido nele.
+    #
+    # A correcao ja existia QUINZE LINHAS ABAIXO, para o scan de ids-de-bloco
+    # (`fm_limpo`), onde a mesma cegueira ja custara *"17 criterion_id
+    # capturados onde havia 14 reais"*. Ela so nunca foi estendida ao corpo.
+    dentro_fence = False
     for line in body.splitlines():
+        # (1) code fence — um bloco ```yaml e cheio de `# comentario`
+        if re.match(r"^\s*(```|~~~)", line):
+            dentro_fence = not dentro_fence
+            continue
+        if dentro_fence:
+            continue
         m = re.match(r"^#+\s+(.+?)\s*$", line)
-        if m:
-            slug = slugify_section(m.group(1))
-            if slug in seen:
-                dups.add(slug)
-            seen.add(slug)
+        if not m:
+            continue
+        corpo = m.group(1).strip()
+        # (2) regua horizontal em comentario (`# =====`, `# -----`)
+        if re.match(r"^[=\-_*#]{4,}$", corpo):
+            continue
+        # (3) forma `chave: valor` — YAML comentado, nunca titulo de prosa.
+        #     O heading de prosa que usa dois-pontos tem ESPACO antes do valor
+        #     e comeca com maiuscula ou acento; a forma capturada aqui e a chave
+        #     YAML minuscula-com-underscore, que nenhum titulo humano usa.
+        if re.match(r"^[a-z][a-z0-9_]*\s*:", corpo):
+            continue
+        slug = slugify_section(corpo)
+        # (4) slug vazio nao e secao — era o que `# ====` produzia
+        if not slug:
+            continue
+        if slug in seen:
+            dups.add(slug)
+        seen.add(slug)
     if fm_text:
         # ids-de-bloco no frontmatter cru: `id: "F4-BDD-9"` / `INV-F4-7` /
         # `SLO-...`. Prefixo: *-BDD-* -> scenario ; INV-* -> invariant ;
@@ -1899,7 +2012,14 @@ def edges_from_transversal_bindings(rel_path, fm_text):
     existe e passa a valer aqui tambem.
 
     A lista `empirical:` e tratada separadamente porque e uma LISTA de mapas
-    (`- topic: ...`), enquanto os cinco fixos sao mapas nomeados.
+    (`- topic: ...`), enquanto os demais sao mapas nomeados. **Ate a v1.141.0
+    essa frase era falsa**: nao havia tratamento separado nenhum, e as ancoras
+    de `empirical[]` nunca viravam aresta. A v1.142.0 escreveu o tratamento que
+    a docstring ja prometia.
+
+    E o EdgeType e **por sub-bloco** desde a v1.142.0: `lens_decisions` emite
+    `decision_ref` (o alvo e uma LENTE), os demais emitem `empirical_anchor`
+    (o alvo e `core/`).
     """
     out = []
     bloco = _block_lines(fm_text, "transversal_bindings")
@@ -1913,6 +2033,15 @@ def edges_from_transversal_bindings(rel_path, fm_text):
     _base = min((len(l) - len(l.lstrip()) for l in _uteis), default=0)
     texto = "\n".join(l[_base:] if len(l) >= _base else l for l in bloco)
     for sub in TRANSVERSAL_BINDING_KEYS:
+        # v1.142.0 — o EdgeType e POR SUB-BLOCO, nao fixo.
+        #
+        # Ate a v1.141.0 todo `anchor_to[]` virava `empirical_anchor`, cujo
+        # destino canonico e `core/`. Com a chegada de `lens_decisions`
+        # (v1.140.0) o alvo passou a ser uma LENTE — e a aresta ficava **certa
+        # de forma e falsa de afirmacao**: `empirical_anchor` para
+        # `modeling/wave-N/lens-NN.md` declara que a fatia consome verdade
+        # empirica de `core/`, o que nao e o caso.
+        _tipo = "decision_ref" if sub == "lens_decisions" else "empirical_anchor"
         sub_linhas = _block_lines(texto, sub)
         if not sub_linhas:
             continue
@@ -1921,6 +2050,22 @@ def edges_from_transversal_bindings(rel_path, fm_text):
         sub_texto = "\n".join(l[_sb:] if len(l) >= _sb else l
                               for l in sub_linhas)
         for alvo in _list_of_scalars(sub_texto, "anchor_to"):
+            if not alvo:
+                continue
+            _, sec_to = split_target(alvo)
+            out.append(_mk_edge(rel_path, alvo, _tipo, None,
+                                sec_to, "transversal_bindings", rel_path))
+
+    # v1.142.0 — `empirical[]` e LISTA de mapas, e nunca produziu aresta.
+    #
+    # A docstring acima afirmava que ela *"e tratada separadamente"* — e **nao
+    # havia tratamento separado**. As ancoras declaradas ali nunca viraram
+    # aresta, apesar de o `sdd-slice` §4.3.1 prometer que virariam. E o mesmo
+    # R1 que o comentario de `TRANSVERSAL_BINDING_KEYS` documenta (medido 5->0
+    # e 12->0), sobrevivendo na forma de lista depois de curado nos mapas.
+    for item in _list_of_maps(texto, "empirical") or []:
+        for alvo in (item.get("anchor_to") or "").split(","):
+            alvo = alvo.strip()
             if not alvo:
                 continue
             _, sec_to = split_target(alvo)
@@ -2068,6 +2213,25 @@ def edges_from_supersedes(rel_path, fm, fm_text):
     revisado = fm.get("revises") or _top_scalar(fm_text, "revises")
     if not revisado:
         return out
+    # v1.142.0 — a aresta de LINHAGEM, independente de `supersedes[]`.
+    #
+    # Ate a v1.141.0 a unica aresta que este emissor produzia vinha de CADA item
+    # de `supersedes[]`. A consequencia era especifica dos deltas ADITIVOS, e e
+    # por isso que ninguem a viu: uma revisao com `reason_for_revision:
+    # constraint_added` e `supersedes: []` e a **forma correta** quando o corpo
+    # da lente nao ficou falso, apenas incompleto — superar uma secao que
+    # continua verdadeira apagaria a genealogia do que faltava.
+    #
+    # E era exatamente essa forma correta que saia do grafo: **zero arestas de
+    # entrada, zero ligacao ao pai**. A pergunta *"o que revisa a lente X?"*
+    # devolvia **nada** — e nada e indistinguivel da resposta correta de uma
+    # lente NUNCA revisada.
+    #
+    # A assimetria que tornava isto pior que os vizinhos: o campo e
+    # **obrigatorio**. O operador o escreve, o validador o exige, e a unica
+    # coisa que ele produzia era a impressao de estar ancorado.
+    out.append(_mk_edge(rel_path, str(revisado), "derived_from", None,
+                        None, "frontmatter", rel_path))
     for item in _list_of_maps(fm_text, "supersedes") or []:
         sec = item.get("section") or item.get("target_section")
         if not sec:
@@ -2708,6 +2872,27 @@ WARNING_SEVERITY = {
     "anchor_target_is_directory": "low",
     "substrate_ceiling_approaching": "info",
     "schema_version_upgrade_pending": "info",
+    # v1.142.0 — a irma que faltava, e que o coletor por AST revelou.
+    #
+    # Ela era emitida por VARIAVEL (`schema_upgraded = f"..."`, e so 15 linhas
+    # depois `{"warning": schema_upgraded}`), entao o scanner por regex nunca a
+    # viu, o invariante bidirecional passava verde, e em runtime ela caia no
+    # default `medium` — *a severidade de quem NAO foi classificado, nao a de
+    # quem foi avaliado*.
+    #
+    # E o momento em que ela dispara e o pior possivel: **exclusivamente durante
+    # uma migracao**, quando o `.db` e recriado por bump de schema. E o instante
+    # em que o operador tem mais avisos na tela e menos tempo para tria-los — e
+    # o unico caminho que o `--self-test` nao exercita por construcao, porque
+    # uma rodada de self-test nao faz upgrade de schema de projeto real.
+    #
+    # `info`: o upgrade e o comportamento CORRETO e esperado do `--apply`; o que
+    # se quer e que ele apareca nomeado, nao que assuste.
+    "schema_version_upgrade": "info",
+    # v1.142.0 — `info`: a forma e legitima em YAML e ilegivel para ESTE leitor.
+    # O aviso existe para que o autor saiba que o valor nao chegou, nao para
+    # afirmar que ele errou.
+    "folded_scalar_unsupported": "info",
 }
 _SEV_ORDER = {"high": 0, "medium": 1, "low": 2, "info": 3}
 
@@ -2715,6 +2900,116 @@ _SEV_ORDER = {"high": 0, "medium": 1, "low": 2, "info": 3}
 # `--self-test` usa este padrao contra o proprio fonte — precisao total, zero
 # falso positivo, porque casa a FORMA da emissao e nao o nome solto.
 _WARNING_EMISSION_RE = re.compile(r'"warning":\s*f?"([a-z][a-z0-9_]*):')
+
+
+# v1.142.0 — os helpers que devolvem STRING NUA de warning, para o coletor.
+#
+# O coletor colhe do formato canonico (`{"warning": <str>}`). Um helper que
+# devolve a string e deixa o CALLER monta-la no dict fica fora desse alcance —
+# e a alternativa (colher toda string com forma `classe: ...`) tornaria a
+# direcao B circular, porque a tabela e a fonte dos nomes.
+#
+# Registrar aqui e a **excecao declarada**: quem escrever um helper novo desses
+# acrescenta uma linha, e o self-test acusa a lacuna em vez de absorve-la.
+_WARNING_STRING_HELPERS = ("leaked_content_warnings",)
+
+
+def _warning_classes_emitted(fonte):
+    """As classes de warning que o motor emite, por AST (v1.142.0+).
+
+    **O regex acima so casa a emissao LITERAL E ADJACENTE** — `"warning": f"x: ..."`.
+    Medido em v1.139.0: ele enxergava **21 de 40** classes declaradas; **19 eram
+    invisiveis a ele**, entre elas duas emitidas por variavel intermediaria:
+
+        schema_upgraded = f"schema_version_upgrade: snapshot anterior ..."
+        ...
+        warnings.append({"path": ..., "warning": schema_upgraded})
+
+    O `"warning":` fica adjacente a um NOME, nao ao literal. E o agravante e que
+    `schema_version_upgrade` **nem estava** em `WARNING_SEVERITY`: em runtime ela
+    caia no default `medium` — *a severidade de quem nao foi classificado* — e o
+    self-test passava verde, porque o scanner nao a enxergava.
+
+    Pior: a guarda anti-extracao-vazia (`emitidas < declaradas // 2`) passava por
+    **duas classes** — 22 contra um limiar de 20. *Um scanner que enxerga 55% das
+    emissoes reportava sucesso, e o numero que o denunciaria era o mesmo numero
+    que ele proprio produzia.*
+
+    O `_core/VERIFICATION_CONTRACT.md` §11 ja exigia a cura: *"varredura sobre
+    fonte declara a superficie; guard estatico sobre codigo normaliza antes de
+    varrer"*. Este e o lugar do plugin onde a regra ainda nao tinha sido aplicada
+    a si mesma.
+
+    A colheita cobre as duas formas:
+      1. literal adjacente — `{"warning": "x: ..."}` ou f-string;
+      2. **por variavel** — resolve a atribuicao mais recente do nome no modulo.
+    """
+    import ast as _ast
+    try:
+        tree = _ast.parse(fonte)
+    except SyntaxError:
+        return set(_WARNING_EMISSION_RE.findall(fonte)), "regex_fallback"
+
+    def _prefixo(node, _prof=0):
+        """A classe no inicio de um literal/f-string: `<classe>: resto`.
+
+        Cobre as QUATRO formas que o motor usa de fato — e as tres ultimas eram
+        invisiveis ao regex:
+          1. literal (inclusive concatenacao implicita, que o parser ja funde);
+          2. f-string, pelo primeiro segmento constante;
+          3. `"lit ..." % (args)`   -> BinOp(Mod), desce pela ESQUERDA;
+          4. `"lit " + str(x) + ...` -> BinOp(Add), idem.
+        """
+        if _prof > 8:
+            return None
+        txt = None
+        if isinstance(node, _ast.Constant) and isinstance(node.value, str):
+            txt = node.value
+        elif isinstance(node, _ast.JoinedStr):
+            for v in node.values:
+                if isinstance(v, _ast.Constant) and isinstance(v.value, str):
+                    txt = v.value
+                break
+        elif isinstance(node, _ast.BinOp):
+            # o prefixo esta sempre no operando mais a esquerda da cadeia
+            return _prefixo(node.left, _prof + 1)
+        if not txt:
+            return None
+        m = re.match(r"^([a-z][a-z0-9_]*):", txt)
+        return m.group(1) if m else None
+
+    # todas as atribuicoes `nome = <str|fstring>` do modulo, em qualquer nivel
+    atribs = {}
+    for node in _ast.walk(tree):
+        if isinstance(node, _ast.Assign):
+            pre = _prefixo(node.value)
+            if pre:
+                for t in node.targets:
+                    if isinstance(t, _ast.Name):
+                        atribs.setdefault(t.id, set()).add(pre)
+
+    out = set()
+    # tier 2 — os helpers registrados que devolvem string nua
+    for node in _ast.walk(tree):
+        if isinstance(node, _ast.FunctionDef) and \
+                node.name in _WARNING_STRING_HELPERS:
+            for sub in _ast.walk(node):
+                pre = _prefixo(sub)
+                if pre:
+                    out.add(pre)
+    # tier 1 — o formato canonico `{"warning": <str>}`
+    for node in _ast.walk(tree):
+        if not isinstance(node, _ast.Dict):
+            continue
+        for k, v in zip(node.keys, node.values):
+            if not (isinstance(k, _ast.Constant) and k.value == "warning"):
+                continue
+            pre = _prefixo(v)
+            if pre:
+                out.add(pre)
+            elif isinstance(v, _ast.Name):
+                out |= atribs.get(v.id, set())
+    return out, "ast"
 
 
 def sort_warnings(warnings):
@@ -4734,9 +5029,28 @@ def reparse_projection(texto, rotulo):
     except Exception:
         _yaml = None
     if _yaml is not None:
+        # v1.142.0 — o LOADER estava errado, nao o output.
+        #
+        # As duas projecoes sao emitidas como **stream de DOIS documentos** —
+        # header, `---`, corpo — espelhando a convencao de frontmatter de todo
+        # o plugin. `safe_load` carrega **um** documento e recusa o segundo com
+        # *"expected a single document in the stream"*.
+        #
+        # Resultado: este validador emitia **dois falsos `high` em toda rodada
+        # limpa desde a v1.120.0** — sobre um arquivo que e YAML perfeitamente
+        # valido. E um falso positivo permanente em `high` e exatamente a classe
+        # que treina o operador a ignorar `high`.
+        #
+        # A auditoria que trouxe este achado o descreveu como *"o motor emite
+        # YAML que o parser estrito do proprio motor recusa"*. A metade certa e
+        # que havia divergencia entre gerador e validador; a metade que a
+        # medicao corrige e **de que lado estava o defeito**.
+        #
+        # O check util nao e "carrega como documento unico": e **carrega, e tem
+        # exatamente a forma que o gerador afirma emitir** — dois documentos,
+        # ambos mapeamentos.
         try:
-            _yaml.safe_load(texto)
-            return []
+            docs = list(_yaml.safe_load_all(texto))
         except Exception as exc:
             primeira = str(exc).splitlines()[0] if str(exc) else str(exc)
             return [{"path": "_graph/%s" % rotulo,
@@ -4745,6 +5059,20 @@ def reparse_projection(texto, rotulo):
                                  "recusa (%s). Um gerador que nao valida o "
                                  "que produz exporta a falha para o consumidor "
                                  "mais distante." % primeira)}]
+        if len(docs) != 2:
+            return [{"path": "_graph/%s" % rotulo,
+                     "warning": ("generator_output_unparseable: a projecao tem "
+                                 "%d documento(s) e o contrato declara DOIS "
+                                 "(header + corpo). Um consumidor que espera a "
+                                 "forma declarada le a metade errada."
+                                 % len(docs))}]
+        if not all(isinstance(d, dict) for d in docs):
+            return [{"path": "_graph/%s" % rotulo,
+                     "warning": ("generator_output_unparseable: um dos dois "
+                                 "documentos da projecao nao e mapeamento — o "
+                                 "contrato declara header e corpo, ambos "
+                                 "chaveados.")}]
+        return []
     out = []
     for n, linha in enumerate(texto.splitlines(), 1):
         if "\t" in linha:
@@ -6194,6 +6522,15 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
                            "parsers permissivos aplicam last-wins em silencio e "
                            "parsers estritos erram. Blocos duplicados podem "
                            "divergir entre si."})
+        for _fk in folded_scalar_keys(fm_by_path[rel]):
+            warnings.append({
+                "path": rel,
+                "warning": ("folded_scalar_unsupported: `%s` usa escalar "
+                            "dobrado (`>-`/`|`), que o leitor por linha do "
+                            "frontmatter NAO suporta — o valor extraido seria o "
+                            "proprio marcador, e as continuacoes sumiriam sem "
+                            "sinal. Escreva o valor em uma linha, ou entre "
+                            "aspas." % _fk)})
         for k in zero_extraction_keys(fm_text, fm_by_path[rel]):
             warnings.append({
                 "path": rel,
@@ -7583,7 +7920,37 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
                  "active_track_branch_slug": meta["active_track_branch_slug"]}
 
     if apply:
-        _commit(artifacts, report)
+        # v1.142.0 — a validacao da projecao vira GUARDA, nao so aviso.
+        #
+        # `reparse_projection` existe desde a v1.120.0 e roda ANTES da escrita,
+        # com o texto certo: *"um gerador que nao valida o que produz exporta a
+        # falha para o consumidor mais distante."* Mas ele emitia **warning**, e
+        # `_commit` nunca o consultava: **o YAML invalido era gravado do mesmo
+        # jeito.**
+        #
+        # E o custo e assimetrico. As duas projecoes sao a entrada canonica
+        # read-only do P16 — todo agente e instruido a le-las em vez de reabrir
+        # artefatos. O plugin as carrega com o proprio parser tolerante;
+        # **ninguem mais tem esse parser**. Um consumidor externo com um YAML
+        # conforme falha ao carregar, e o defeito so aparece em quem nao pode
+        # conserta-lo.
+        _inval = [w for w in warnings
+                  if "generator_output_unparseable" in w.get("warning", "")]
+        if _inval:
+            report["blocked_by_invalid_projection"] = [w["warning"]
+                                                       for w in _inval]
+            sys.stderr.write(
+                "[brain-map] --apply BLOQUEADO: a projecao gerada nao passa no "
+                "parser estrito (%d ocorrencia(s)).\n" % len(_inval))
+            for w in _inval:
+                sys.stderr.write("  - %s: %s\n" % (w.get("path"),
+                                                    w.get("warning")))
+            sys.stderr.write(
+                "  Gravar assim exportaria a falha para o consumidor mais "
+                "distante — o que le a projecao sem o parser tolerante do "
+                "plugin.\n")
+        else:
+            _commit(artifacts, report)
     else:
         # rebuild sem --apply nao escreve; descarta o tmp
         try:
@@ -11535,21 +11902,37 @@ def _self_test_warning_taxonomy():
         fonte = _read_file(os.path.abspath(__file__))
     except OSError as exc:
         return False, "(bc) fonte do proprio motor ilegivel: %s" % exc
-    emitidas = set(_WARNING_EMISSION_RE.findall(fonte))
+    emitidas, _modo = _warning_classes_emitted(fonte)
     # O meta-aviso e emitido pelo `sort_warnings` com severidade explicita e
     # nao casa o padrao de emissao — declara-lo aqui e o registro dessa
     # excecao, nao uma isencao tacita.
     emitidas.add("warning_class_undeclared")
     declaradas = set(WARNING_SEVERITY)
 
+    # v1.142.0 — o modo AST e o unico aceito. O fallback por regex existe para
+    # nao explodir num fonte sintaticamente quebrado, e nesse caso o grupo
+    # FALHA: um scanner degradado que reporta sucesso e pior que nenhum.
+    if _modo != "ast":
+        return False, ("(bc) o coletor caiu no fallback por regex — ele enxerga "
+                       "so a emissao LITERAL E ADJACENTE, e media 21 de 40 "
+                       "classes na v1.139.0. Um scanner degradado que reporta "
+                       "sucesso e pior que nenhum.")
+
     # EMPTY_EXTRACTION_INVARIANT: o zero desta varredura seria indistinguivel
     # de "o scanner quebrou". O universo vem de fonte independente (o tamanho
     # da tabela canonica), e nao da propria varredura.
-    if len(emitidas) < len(declaradas) // 2:
-        return False, ("(bc) o scanner de classes emitidas devolveu %d contra "
-                       "%d declaradas — numero baixo demais para ser leitura; "
-                       "o padrao de emissao provavelmente mudou"
-                       % (len(emitidas), len(declaradas)))
+    #
+    # v1.142.0 — o limiar deixa de ser `// 2`. Com o coletor por AST as duas
+    # direcoes fecham, e um piso de metade so existia para tolerar a cegueira
+    # do regex: **22 contra um limiar de 20 passava por duas classes**, e o
+    # numero que denunciaria o scanner era o mesmo que ele produzia.
+    _piso = len(declaradas) - 2
+    if len(emitidas) < _piso:
+        return False, ("(bc) o coletor devolveu %d classes emitidas contra %d "
+                       "declaradas (piso %d) — com AST as duas direcoes devem "
+                       "fechar, e uma queda aqui significa que o padrao de "
+                       "emissao mudou de forma que o coletor nao acompanha"
+                       % (len(emitidas), len(declaradas), _piso))
 
     orfas = sorted(emitidas - declaradas)
     if orfas:
@@ -12608,6 +12991,32 @@ def _self_test():
                 "alguma fatia acertar de ancorar a secao exata onde ela mora, "
                 "e acertar nao e mecanismo.\n")
             return 1
+        # v1.142.0 — nao basta a aresta EXISTIR: ela precisa ser do tipo certo.
+        # Ate a v1.141.0 este lift emitia `empirical_anchor` para uma LENTE —
+        # uma aresta certa de forma e **falsa de afirmacao**, porque o destino
+        # canonico daquele tipo e `core/`. A assercao passava mesmo assim.
+        # O `to` do edge NAO carrega a secao — ela vive em `target_section`.
+        # A primeira versao desta assercao passava a secao concatenada e por
+        # isso NUNCA achava o bloco: `_blk_lift` vinha `None` e o teste passava
+        # **por nao encontrar nada**, que e o defeito que esta release inteira
+        # persegue. O `None` agora tambem falha.
+        _blk_lift = _edge_block(_eg, "sdd/slice-tb.md",
+                                "modeling/wave-2/lens-01-domain.md",
+                                "#obrigacao-liftada-por-fatia")
+        if _blk_lift is None:
+            sys.stderr.write(
+                "[self-test] FALHA (bi) — o edge do lift `lens_decisions` nao "
+                "foi encontrado na projecao. Uma assercao que nao acha o alvo "
+                "passa por vacuidade.\n")
+            return 1
+        if _blk_lift.get("type") != "decision_ref":
+            sys.stderr.write(
+                "[self-test] FALHA (bi) — o lift de `lens_decisions` emitiu "
+                "`%s` em vez de `decision_ref`. O alvo e uma LENTE; "
+                "`empirical_anchor` declara consumo de verdade empirica de "
+                "`core/` e seria uma aresta certa com afirmacao falsa.\n"
+                % _blk_lift.get("type"))
+            return 1
         if not any("obrigacao-liftada-por-fatia" in l for l in _eg.splitlines()):
             sys.stderr.write(
                 "[self-test] FALHA (bi) — `transversal_bindings.lens_decisions."
@@ -12624,6 +13033,38 @@ def _self_test():
                 "[self-test] FALHA (bi) CONTRAPROVA — texto de "
                 "`obligations_lifted` virou alvo de aresta: o leitor esta "
                 "pegando o sub-bloco inteiro em vez de `anchor_to[]`.\n")
+            return 1
+
+        # (bl) v1.142.0 — comentario YAML NAO e secao.
+        #
+        # Medido em campo antes da cura: **43 avisos `high`, 40 deles
+        # `duplicate_section_slug`, em 24 arquivos** — e a particao mostrou que
+        # **72 linhas** vinham de comentario YAML contra 65 de heading de prosa,
+        # com **9 dos 24 arquivos tendo o comentario como UNICA origem**.
+        #
+        # O que tornava isto pior que ruido: a cura prescrita era *"desambiguar
+        # o heading no DESTINO"*, e em um terco dos arquivos **essa acao nao
+        # existia**. Um aviso `high` cuja cura nao se aplica treina o operador a
+        # ignorar `high`.
+        _dups_lente = [w for w in (rep1.get("gate") or {}).get(
+                           "frontmatter_warnings", [])
+                       if "duplicate_section_slug" in w.get("warning", "")
+                       and "lens-01-domain" in w.get("path", "")]
+        _sujos = [w for w in _dups_lente
+                  if any(t in w["warning"]
+                         for t in ("type-empirical", "description",
+                                   "duplicate_section_slug: \n",
+                                   "duplicate_section_slug: "))
+                  and ("type-empirical" in w["warning"]
+                       or w["warning"].rstrip().endswith(":"))]
+        if _sujos:
+            sys.stderr.write(
+                "[self-test] FALHA (bl) — comentario YAML foi lido como secao: "
+                + "; ".join(w["warning"] for w in _sujos) + "\n"
+                "A cura prescrita para este aviso e desambiguar o heading no "
+                "destino, e aqui NAO HA heading para desambiguar — seguir a "
+                "instrucao significaria editar documentacao para satisfazer um "
+                "detector que a leu errado.\n")
             return 1
 
         # (bk) v1.141.0 — as TRES contagens da decisao transversal.
@@ -12912,6 +13353,10 @@ def _self_test():
             "em tres rodadas, com o campo declarado e o revisor cobrando) e a "
             "familia `harness_refs` existe, sem que a prosa do mesmo sub-bloco "
             "vire alvo; "
+            "(bc) o coletor de classes de warning passou a ler o fonte por AST — o regex enxergava 21 de 40 e a guarda anti-extracao-vazia passava por DUAS; emissao por variavel, por `%` e por `+` agora sao vistas, e o piso deixou de ser metade; "
+            "(bl) comentario YAML deixou de ser lido como secao (regua, forma "
+            "`chave: valor`, slug vazio e code-fence filtrados), sem que heading "
+            "de prosa com dois-pontos deixe de ser indexado; "
             "(bk) as TRES contagens da decisao transversal saem da projecao "
             "com o `uncited` NOMEADO, lendo as duas pontas de blocos distintos; "
             "(bi) a decisao TRANSVERSAL de lente ganhou estrada — a familia "

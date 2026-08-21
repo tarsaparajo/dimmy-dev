@@ -13,6 +13,36 @@
 
 ---
 
+## Forma do arquivo — stream de DOIS documentos (declarado em v1.142.0)
+
+As duas projecoes (`edges.yaml`, `index.yaml`) sao emitidas como **stream YAML de dois documentos**, espelhando a convencao de frontmatter de todo o plugin:
+
+```yaml
+---
+schema_version: "..."      # documento 1 — o CABECALHO
+generator: "..."
+---
+
+edges:                     # documento 2 — o CORPO
+  - id: "..."
+```
+
+**Consumidor externo: use `load_all`, nunca `load`.**
+
+```python
+import yaml
+header, body = list(yaml.safe_load_all(open("_graph/edges.yaml")))
+```
+
+`yaml.safe_load()` carrega **um** documento e recusa o segundo com *"expected a single document in the stream"*. O arquivo **e YAML valido** — o que a chamada de documento unico nao suporta e a forma.
+
+> **Por que isto esta declarado aqui, e nao era antes.** Entre a v1.120.0 e a v1.141.0 o proprio validador do gerador usava `safe_load` e emitia **dois falsos `generator_output_unparseable` em severidade `high` a cada rodada limpa** — sobre um arquivo perfeitamente valido. Um falso positivo permanente em `high` e a classe que treina o operador a ignorar `high`, e o descredito nao fica contido nele.
+>
+> A auditoria que trouxe o achado o descreveu como *"o motor emite YAML que o parser estrito do proprio motor recusa"*. A metade certa e que havia divergencia entre gerador e validador; a metade que a medicao corrigiu foi **de que lado estava o defeito**.
+
+O validador passou a exigir o que o contrato afirma: **carrega, e tem exatamente dois documentos, ambos mapeamentos**. E `--apply` **bloqueia** quando a projecao nao passa — *gravar assim exportaria a falha para o consumidor mais distante, que e quem nao tem o parser tolerante do plugin*.
+
+
 ## Proposito
 
 O Graph Snapshot materializa o grafo de informacao do Brain em arquivo unico, queryavel, derivado dos frontmatters e `anchor_refs[]` de todos os artefatos. Substitui navegacao artefato-por-artefato por leitura unica.

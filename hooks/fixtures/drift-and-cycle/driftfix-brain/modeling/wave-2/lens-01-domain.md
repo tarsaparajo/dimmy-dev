@@ -42,3 +42,24 @@ Fixture da v1.140.0 — o alvo do `transversal_bindings.lens_decisions.anchor_to
 DISTINTO do alvo da familia `decision_refs`. Sem alvos distintos, uma assercao
 sobre o lift seria satisfeita pela rota da familia, e passaria pelo motivo
 errado — o contra-teste do discriminador.
+
+```yaml
+# ============================================================
+#   type: empirical
+#   description: >-
+# ============================================================
+#   type: empirical
+#   description: >-
+# ============================================================
+```
+
+## Comentario YAML nao e secao
+
+Fixture da v1.142.0. O bloco acima tem `# ====` (slug vazio), `#   type:
+empirical` e `#   description: >-` **repetidos** — que ate a v1.141.0 viravam
+tres `duplicate_section_slug` em severidade `high`, sem que nenhum deles fosse
+um heading de prosa.
+
+A cura prescrita pelo hook de drift era *"desambiguar o heading no destino"* — e
+**nao havia heading para desambiguar**. Seguir a instrucao significaria editar
+documentacao para satisfazer um detector que a leu errado.

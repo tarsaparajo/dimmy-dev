@@ -126,7 +126,17 @@ Medido: `supersedes` e `invalidates` estão no catálogo de EdgeTypes do motor e
 
 **A regra:** qualquer capacidade que produza artefato **revisando** outro (revisão de ADR por append, delta de Fase 2, revisão de lente, emenda de gate, promoção de branch) **emite `supersedes` contra as seções que substitui**. Sem isso, *"revisão" é um adjetivo no título e não um fato no grafo.*
 
-### `kind: modeling_lens_revision` — o terceiro caminho
+### `kind: modeling_lens_revision
+revises: modeling/wave-{N}/lens-{NN}-{slug}.md   # OBRIGATORIO — o pai da revisao.
+                                  # v1.142.0: este campo faltava NESTE exemplo, e
+                                  # quem o copiava produzia um artefato SEM ligacao
+                                  # ao pai. Ate a v1.141.0 o motor so emitia aresta
+                                  # a partir de CADA item de `supersedes[]` — entao
+                                  # uma revisao ADITIVA (`supersedes: []`, a forma
+                                  # correta quando a lente nao ficou falsa, apenas
+                                  # incompleta) saia do grafo com ZERO arestas, e
+                                  # "o que revisa a lente X?" devolvia NADA —
+                                  # indistinguivel de uma lente nunca revisada.` — o terceiro caminho
 
 Quando uma premissa externa cai, o raciocínio de uma lente inteira pode ficar obsoleto sem que uma linha do projeto tenha mudado. O plugin oferece `/model` para re-rodar a lente, **e mais nada**.
 
