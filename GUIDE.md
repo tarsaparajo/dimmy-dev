@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.147.0
+**Versao do plugin:** v1.148.0
 
 ## Visao Geral
 
@@ -629,6 +629,27 @@ Familia transversal de capacidades para produtos com front-end, orquestrada por 
 3. **`/wireframes`** — esqueleto de conteudo por pagina/tela, **cego a estetica** (conteudo puro, zero direcao visual), com gate no inventario de paginas → `core/wireframes/`.
 4. **`/art-direction`** — personalidade visual/motion por pagina em camadas **L0-L4** (L0 paradigma → L1 arco → L2 direcao milimetrica + tokens → L3 motion → **L4 adaptacao responsiva multi-tier**, v1.51.0+: wide/medium/compact com gramatica colapsar/reordenar/substituir/escalar + transformacao de navegacao, cega a stack — DESIGN_TAXONOMY §8b), no nivel de um diretor de arte descrevendo cada elemento; cega a stack, element keys ubiquas → `core/art-direction/`. Carrega o **contrato de fidelidade** que a implementacao de front-end honra.
 5. **`/brand-assets`** — geracao de imagem intencional (via **OpenRouter**; chave fornecida em conversa, nunca persistida; o operador informa o **slug do modelo** — sem default): prompt escrito a mao no nivel de direcao de arte, QA com vision e sidecar de proveniencia. Sub-capacidade de `/brand` (B6) e `/art-direction` (slots de imagem).
+
+### A suite de UI/UX — a marca DENTRO do produto (v1.148.0+)
+
+```
+/uiux status | next | run          # o orquestrador, com roster DECLARADO
+
+/ui-libraries          # QUAIS bibliotecas de interacao o produto exige, com PESQUISA WEB real
+                       #   e fonte datada. non_binding_upstream: o ADR continua sendo do Stack Gate.
+/interaction-inventory # o UNIVERSO declarado de avisos, erros, dicas, os SEIS ESTADOS por regiao
+                       #   e confirmacoes — com o texto ja rascunhado na voz da marca
+/art-direction         # ganha a camada L0-bis: _experience-direction.md (os doze eixos) +
+                       #   _craft-standards.md (a baseline de acabamento especializada)
+```
+
+**O que muda no `/art-direction`: a camada L0-bis.** Ela roda **uma vez por projeto**, antes do L0, e materializa duas coisas que valem para o **produto inteiro**: a **direcao geral de UI/UX** nos doze eixos do `ART_DIRECTION_CANON` §5 — hierarquia, tipografia em interface, materiais, **doutrina de estados**, **estrategia de responsividade**, iconografia, tema, **gramatica de formularios**, data-viz (gated), acessibilidade, feedback e wayfinding, som e haptica — e os **padroes de craft**, a especializacao do `INTERFACE_CRAFT_CANON` com a razao de cada divergencia.
+
+> **Por que uma camada e nao mais uma secao no L2.** Postura de foco, gramatica de formulario e estrategia de responsividade nao mudam de pagina para pagina. Escritas por page doc, elas **divergem** — e a divergencia so aparece quando duas telas do mesmo produto validam formulario de jeitos diferentes, o que e tarde.
+
+**O inventario de interacoes fecha um denominador medido.** Numa varredura de 26 fatias, **16 de 19 que construiram tela nao ancoraram lente de superficie nenhuma**, e **80% dos arquivos de tela de producao** vieram delas — com o sintoma chegando a producao como a tela de login que responde *"confira sua caixa de entrada"* mesmo quando o navegador nao conseguiu resolver o endereco do servidor. A v1.144.0 fechou o **gate**; o inventario fecha o **denominador**. Erros sao enumerados **por causa**, e *rede indisponivel e servidor inalcancavel sao entradas distintas* — a fusao das duas foi exatamente o defeito.
+
+**O vocabulario de motion ganhou lugar.** `MOTION_VOCABULARY` (no portal) da o glossario de traducao reversa — da sensacao para o termo — e a gramatica de decisao, tudo capability-level. Os **valores concretos** (curvas, duracoes, molas, a tabela do que nunca enviar) vivem no `animation-implementation-protocol`, que e o lado stack-aware.
 
 ### A suite de Branding — a marca FORA do produto (v1.147.0+)
 

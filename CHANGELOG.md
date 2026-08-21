@@ -4,6 +4,54 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.148.0] - 2026-08-21
+
+### Added — a suíte `/uiux`: a marca **dentro** do produto
+
+A segunda das três. `/branding` cuida da peça estática; esta cuida da **superfície que responde ao usuário** — navegação, estado, tempo, toque.
+
+| Capacidade | Comando | Artefato |
+|---|---|---|
+| Orquestrador da suíte, com roster declarado | `/uiux status\|next\|run` | — |
+| **UI Library Discovery** | `/ui-libraries` | `core/ui-libraries/` |
+| **Interaction Inventory** | `/interaction-inventory` | `core/interaction-inventory/` |
+| **Experience Direction** (camada L0-bis nova) | `/art-direction --layer=L0-bis` | `core/art-direction/_experience-direction.md` + `_craft-standards.md` |
+
+### Added — a camada L0-bis do `/art-direction`
+
+Roda **uma vez por projeto**, antes do L0. Materializa duas coisas que valem para o **produto inteiro**:
+
+- **`_experience-direction.md`** — os **doze eixos** do `ART_DIRECTION_CANON` §5: hierarquia e composição de tela, disciplina tipográfica em interface, materiais e profundidade, **doutrina de estados**, **estratégia de responsividade**, iconografia, postura de tema, **gramática de formulários**, direção de data-viz (gated), postura de acessibilidade, feedback e wayfinding, som e háptica (opcional).
+- **`_craft-standards.md`** — a especialização do `INTERFACE_CRAFT_CANON` para este produto, com a **razão de cada divergência**. *Divergir é legítimo; divergir em silêncio não é.*
+
+> **Por que uma camada e não mais uma seção no L2.** Postura de foco, gramática de formulário e estratégia de responsividade **não mudam de página para página**. Escritas por page doc, elas divergem — e a divergência só aparece quando duas telas do mesmo produto validam formulário de jeitos diferentes, o que é tarde.
+
+### Added — `/interaction-inventory`: o denominador que faltava
+
+A v1.144.0 fechou o **gate** (`surface_lens_unanchored`: a fatia que constrói tela ancora a lente que modela tela). Isto fecha o outro lado. Numa varredura de 26 fatias entregues, **16 de 19 que construíram tela não ancoraram lente de superfície nenhuma**, e **80% dos arquivos de tela de produção** vieram delas — com o sintoma chegando a produção como a tela de login que responde *"confira sua caixa de entrada"* mesmo quando o navegador não conseguiu resolver o endereço do servidor.
+
+**Erros são enumerados por CAUSA, nunca por tela** — e *rede indisponível e servidor inalcançável são entradas distintas*, porque a fusão das duas **é** o defeito medido. Cada entrada carrega superfície, gatilho, classe, `draft_text` **na voz da marca** (Nível 3), severidade, recuperabilidade, `next_step` obrigatório em erro, dono downstream, e o **trecho** que a originou — *entrada sem fonte é entrada inventada, e entrada inventada vira componente construído que ninguém pediu*.
+
+Consumido pela **Lente 5** com passo de leitura instruído no agente (sem isso, o finding cobraria uma lente que nunca foi mandada ler — falso-positivo estrutural). O finding `interaction_inventory_canonical_not_consulted` (`high`) dispara também por **redução silenciosa**: modelar menos estados do que o inventário declara, sem racional.
+
+### Added — `/ui-libraries`: separar investigar de decidir
+
+O `experience-stack-protocol` já definia o inventário de recursos e o anti-bloat, e o Stack Gate já congelava a escolha. **O que faltava era a pesquisa** — o gate decidia com o repertório que o agente tinha na cabeça, no meio de uma sessão de decisão, sobre um mercado que muda mais rápido que qualquer treino. Mesmo movimento que o `/stack-strategy` fez para a stack.
+
+Toda afirmação carrega `source_url` + `observed_at`, porque **manutenção, peso e postura de acessibilidade envelhecem**. Built-in primeiro; **uma recomendação, nunca um menu** (empate real declara o critério de desempate que o operador precisa aplicar). **`binding_status: non_binding_upstream` é fixo no schema** — o ADR continua sendo do gate, e há **exclusão de finding declarada**: cobrar o consumo de um dossiê que a autoridade pode legitimamente contradizer inverteria a relação.
+
+### Added — portal: `MOTION_VOCABULARY` e `INTERFACE_CRAFT_CANON`
+
+**`MOTION_VOCABULARY`** — o glossário de tradução reversa (da sensação para o termo, em onze famílias) mais a **gramática de decisão** em seis perguntas: o portão de frequência de uso (*ação iniciada por teclado é desqualificador, não ponderação*), o propósito nomeado, a classe de aceleração, duração ou mola, interrupção e saída simétrica, e a degradação que **envia junto**.
+
+**`INTERFACE_CRAFT_CANON`** — a baseline de acabamento cujas decisões *só têm custo se forem esquecidas*, e são esquecidas por parecerem óbvias.
+
+Os **valores concretos** — curvas, durações, molas, entrega de velocidade, projeção de inércia e a tabela do que nunca enviar — enriquecem `animation-implementation-protocol`, que é o lado stack-aware e pode nomear classe de biblioteca. **O portal continua sem uma única lib nomeada.**
+
+### Added — a escada de formato web
+
+`asset_spec.format` ganha `webm`. Ativo aprovado que vai para o produto passa por três degraus: **nativo** (o gerador já entrega), **codificação local** (há ferramenta), **tratamento humano** (`treatment_kind: web_encoding`). *Exigir a ferramenta transformaria uma otimização em bloqueio de pipeline; ignorá-la entregaria vídeo pesado sem ninguém saber* — a escada degrada **declarando**. A regra do poster (a still aprovada) permanece intocada.
+
 ## [1.147.0] - 2026-08-21
 
 ### Added — a suíte `/branding`: a marca **fora** do produto

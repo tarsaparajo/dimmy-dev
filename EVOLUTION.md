@@ -8,6 +8,16 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.148.0] - 2026-08-21
+- **Namespace:** `canonical_topic: ui_libraries` e `interaction_inventory` (remaps `ui-libraries` e `interaction-inventory`) entram na tabela do `/canonize` e nos mapas do motor.
+- **Namespace:** `art_doc_kind` ganha `experience_direction` e `craft_standards` (camada L0-bis); `asset_spec.format` ganha `webm`; `treatment_kind` ganha `web_encoding` e `typography_composition`.
+- **Portal:** `core/MOTION_VOCABULARY.md` e `core/INTERFACE_CRAFT_CANON.md`. O portal continua **sem uma unica lib nomeada** — os valores concretos foram para o `animation-implementation-protocol`, que e o lado stack-aware.
+- **Skills novas:** `/uiux`, `/ui-libraries` (+method), `/interaction-inventory` (+method) — 5 arquivos.
+- **Agentes novos:** `ui-librarian` (cyan, WebSearch/WebFetch), `interaction-designer` (magenta).
+- **Finding novo:** `interaction_inventory_canonical_not_consulted` (`high`, Lente 5 primaria) com passo de consumo instruido no agente da lente — sem ele, o finding cobraria lente nunca mandada ler.
+- **Exclusao declarada:** `ui_libraries` NAO tem finding de consumo (`non_binding_upstream`; o consumidor e o Stack Gate como entrada de evidencia).
+- **Motor:** `_TOPIC_MAINTAINER` += ui_libraries, interaction_inventory. `SCHEMA_VERSION` inalterado.
+
 ## [1.147.0] - 2026-08-21
 - **Namespace:** `canonical_topic: offer_design` (remap `offer-design` -> `offer_design`) entra na tabela do `/canonize` e nos mapas do motor.
 - **Namespace:** `brand_doc_kind` ganha seis valores — `brand_voice`, `brand_direction`, `composition_grammar`, `composition_case`, `image_direction`, `brandbook_plan`, `brandbook_plate`; `stage_progress` ganha `B4a`, `B4b`, `B4c`, `B7`; e os flags `typography_locked`, `palette_locked`, `plan_approved`.

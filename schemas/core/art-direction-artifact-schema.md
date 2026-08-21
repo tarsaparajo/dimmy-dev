@@ -16,7 +16,9 @@ Todo arquivo em `core/art-direction/*.md` declara header canonico:
 ---
 core_artifact_id: "art-direction-{doc-slug}"   # ex: art-direction-readme, art-direction-paradigm-map, art-direction-page-home
 canonical_topic: "art_direction"                # fixo (v1.41.0+)
-art_doc_kind: "readme | paradigm_map | page | motion_language | element_keys | image_demand"  # image_demand: v1.86.0+
+art_doc_kind: "readme | paradigm_map | page | motion_language | element_keys | image_demand
+               | experience_direction | craft_standards"   # image_demand: v1.86.0+;
+                                                            # os dois ultimos: v1.148.0+ (camada L0-bis)
 page_id: "{slug-da-pagina} | null"              # so quando art_doc_kind: page (casa com o page_id do wireframe)
 client: "{client-id} | null"                    # particao por superficie (metadata.applications.frontend.clients)
 surface_kind: "marketing | interface | null"   # v1.42.0+ — marketing (site) vs interface (dashboard/app/auth). so em paradigm_map e page
@@ -52,6 +54,16 @@ core/art-direction/
 ├── README.md               # Visao geral + inventario + modo de imagem + estado das camadas (art_doc_kind: readme)
 ├── 00-paradigm-map.md      # L0: paradigma de pagina por pagina (spine + excecoes) + referencias de inspiracao
 │                           #   interpretadas (art_doc_kind: paradigm_map)
+├── _experience-direction.md  # (v1.148.0+) L0-bis — a DIRECAO GERAL de UI/UX nos doze eixos do
+│                           #   ART_DIRECTION_CANON §5: hierarquia, tipografia em interface, materiais,
+│                           #   DOUTRINA DE ESTADOS, ESTRATEGIA DE RESPONSIVIDADE, iconografia, tema,
+│                           #   GRAMATICA DE FORMULARIOS, data-viz (gated), acessibilidade, feedback e
+│                           #   wayfinding, som e haptica (opcional). UMA VEZ por projeto — estas decisoes
+│                           #   valem para o produto inteiro e, escritas por pagina, DIVERGEM
+│                           #   (art_doc_kind: experience_direction)
+├── _craft-standards.md     # (v1.148.0+) L0-bis — a especializacao do INTERFACE_CRAFT_CANON para este
+│                           #   produto, com a RAZAO quando diverge. Divergir e legitimo; divergir em
+│                           #   silencio nao e. (art_doc_kind: craft_standards)
 ├── _element-keys.md        # Inventario de coerencia: registro de TODO element key + enums de token por secao
 │                           #   (art_doc_kind: element_keys) — a fonte de verdade da costura
 ├── _motion-language.md     # Camada de motion transversal: spine de scroll, transicoes de pagina, preloader,
@@ -195,6 +207,8 @@ Corpo: uma tabela unica.
 ```
 
 ## Invariantes verificadas (pelo art-direction-method)
+
+> **(v1.148.0+) A camada L0-bis e verificada como as demais.** `_experience-direction.md` declara os **doze eixos** do `ART_DIRECTION_CANON` §5 em secao propria (eixo inaplicavel declara a **razao**, nunca omite), com as sete camadas do §3 — inclusive o **resultado inegociavel** e a tabela de rastreabilidade. `_craft-standards.md` cobre a baseline do `INTERFACE_CRAFT_CANON` com a **razao de cada divergencia**. A ausencia da L0-bis significa que o L2 esta decidindo **por pagina** o que e do produto inteiro — e a divergencia so aparece quando duas telas do mesmo produto validam formulario de jeitos diferentes.
 
 1. **Cega a stack:** nomes de lib/framework/propriedade-de-plataforma = zero.
 2. **Element keys validos:** regex conforme; nenhum segmento e tag HTML (`div`, `span`, `section`, `h1`...); costura contra `_element-keys.md` byte-identica.

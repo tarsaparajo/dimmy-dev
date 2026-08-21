@@ -129,10 +129,16 @@ Ate a v1.132.0 o passo 4 acima era, na integra, *"ler o briefing completo"* — 
 > Além dos substratos de Design (passo 4.5 acima), esta lente é **consumidora direta** de `core/product-defense/` (Product Defense Writer) quando canonizado — o tom, a hierarquia de messaging e o espaço negativo informam a voz da jornada e do onboarding. Capacidade opt-in — se a pasta não existe ou não foi canonizada, este passo é no-op.
 
 1. Consultar o grafo: se `node_index` tem nodes `core:product-defense-*` (canonical_topic `product_defense`) com `pointed_from_briefing: true`, `core/product-defense/` está canonizado.
-2. **Ler `core/product-defense/`** (tom + hierarquia de messaging + **espaço negativo** de `01-defense-core.md`; phrasebook de `02-copy-foundations.md`) como pré-decisão da voz do produto. A modelagem de personas / jornadas / onboarding formaliza os pontos de contato narrados DENTRO desse tom — o espaço negativo (o que o produto NUNCA afirma) baliza a copy de onboarding e dos estados vazios/erro que a jornada implica.
-3. Declarar edges `references` no output desta lente apontando os `core/product-defense/*` consumidos.
-4. **Ignorar `core/product-defense/` canonizado dispara finding `product_defense_canonical_not_consulted` severidade `high`** (lente secundária) no wave-reviewer.
-5. Se `core/product-defense/` NÃO existe ou NÃO foi canonizado: prosseguir normalmente — sem finding.
+2. **Ler `core/interaction-inventory/` quando canonizado (v1.148.0+)** — o **universo declarado** das interações de resposta: avisos temporários, tratamentos de erro **enumerados por causa**, dicas contextuais, os **seis estados** por região com dado, e confirmações. Cada entrada chega com `draft_text` já na voz da marca, `severity`, `recoverable`, `next_step` e `downstream_owner`.
+
+   **O que a lente faz com ele:** valida, aprofunda e **modela** — o inventário declara que os estados existem; a Lente 5 decide o comportamento de cada um dentro da jornada. Reduzir o conjunto é legítimo **com racional registrado**; reduzi-lo em silêncio é o defeito. Ausência de consulta, ou modelagem de **menos estados** do que o inventário declara sem racional, é finding `interaction_inventory_canonical_not_consulted` (`high`, wave-reviewer).
+
+   > **Por que este passo existe.** Numa varredura de 26 fatias entregues, **16 de 19 que construíram tela não ancoraram lente de superfície nenhuma**, e **80% dos arquivos de tela de produção** vieram delas — e o sintoma chegou a produção como a tela de login que responde *"confira sua caixa de entrada"* mesmo quando o navegador não conseguiu resolver o endereço do servidor. A v1.144.0 fechou o gate; o inventário fecha o denominador; **este passo é o que os liga**.
+
+3. **Ler `core/product-defense/` (tom + hierarquia de messaging + **espaço negativo** de `01-defense-core.md`; phrasebook de `02-copy-foundations.md`) como pré-decisão da voz do produto. A modelagem de personas / jornadas / onboarding formaliza os pontos de contato narrados DENTRO desse tom — o espaço negativo (o que o produto NUNCA afirma) baliza a copy de onboarding e dos estados vazios/erro que a jornada implica.
+4. Declarar edges `references` no output desta lente apontando os `core/product-defense/*` **e os `core/interaction-inventory/*`** consumidos.
+5. **Ignorar `core/product-defense/` canonizado dispara finding `product_defense_canonical_not_consulted` severidade `high`** (lente secundária) no wave-reviewer; **ignorar `core/interaction-inventory/` canonizado — ou modelar menos estados do que ele declara sem racional — dispara `interaction_inventory_canonical_not_consulted` severidade `high`** (lente **primária**, v1.148.0+).
+6. Se `core/product-defense/` NÃO existe ou NÃO foi canonizado: prosseguir normalmente — sem finding.
 
 ### 4.6. Consulta ao Portal Canonico da Lente (v1.11.0+, obrigatorio)
 

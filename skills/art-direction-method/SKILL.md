@@ -15,7 +15,9 @@ Esta e a etapa mais importante do grupo de Design e a de maior minucia. A barra 
 
 Duas fronteiras governam tudo. **Cega a stack:** nenhuma lib, framework ou propriedade de plataforma aparece aqui — motion e descrito em vocabulario capability-level (`_core/DESIGN_PORTAL/core/DESIGN_TAXONOMY.md` secao 8), e a ponte tecnica e feita em implementacao pelos protocolos `animation-implementation-protocol` e `shader-implementation-protocol`. **Arquetipo e lente, nunca estencil:** os paradigmas, motions e imagery archetypes do portal sao gramaticas projetadas da marca, nunca templates carimbados — o metodo e as garantias estao em `_core/DESIGN_PORTAL/core/LENS_APPLICATION_PROTOCOL.md`, lido na integra antes de projetar.
 
-O trabalho tem cinco camadas: **paradigma (L0) -> arco (L1) -> direcao milimetrica + tokens (L2) -> motion (L3) -> adaptacao responsiva multi-tier (L4)**. As camadas sao progressivas e cada uma tem gate (L1 pode ser aprovada em lote com L0 via `--batch-gates`).
+O trabalho tem **seis** camadas: **direcao de experiencia (L0-bis, v1.148.0+) -> paradigma (L0) -> arco (L1) -> direcao milimetrica + tokens (L2) -> motion (L3) -> adaptacao responsiva multi-tier (L4)**. As camadas sao progressivas e cada uma tem gate (L1 pode ser aprovada em lote com L0 via `--batch-gates`).
+
+A **L0-bis** roda **uma vez por projeto**, antes de tudo, e materializa dois documentos transversais. Ela existe porque uma classe inteira de decisao — a postura de foco, a gramatica de formulario, a estrategia de responsividade, a doutrina de estados — vale para **o produto inteiro** e nao muda de pagina para pagina. Escreve-la por pagina produz repeticao que diverge; nao escreve-la produz o que o plugin tinha antes: **cada page doc inventando a sua**.
 
 ---
 
@@ -28,6 +30,47 @@ O agente `art-director` chega com: `core/wireframes/` (o esqueleto a vestir); `c
 **Gate de modo de imagem (no inicio):** antes de qualquer camada, o operador decide o modo — "site com imagens geradas" (default; os slots de imagem viram ativos reais via `/brand-assets` apos o L2) ou "placeholders" (os slots viram spec de placeholder fiel que o implementador materializa). Registrado no `README.md` do tema e no header de cada page doc.
 
 ---
+
+## Camada L0-bis — Direcao de experiencia e craft (v1.148.0+)
+
+Roda **uma vez por projeto**, antes do L0. Materializa dois documentos na raiz de `core/art-direction/`.
+
+**Leitura obrigatoria antes de escrever:** `_core/DESIGN_PORTAL/core/ART_DIRECTION_CANON.md` (as sete camadas do §3 + os **doze eixos** do §5) e `INTERFACE_CRAFT_CANON.md` (a baseline a especializar).
+
+### `_experience-direction.md` — os doze eixos
+
+A direcao geral de UI/UX deste produto, nas sete camadas do canon. Os doze eixos do §5 sao **secoes proprias**; eixo inaplicavel declara a razao — nunca omite.
+
+| # | Eixo | O que decide |
+|---|---|---|
+| 1 | Hierarquia e composicao de tela | o que o olho encontra primeiro; como a importancia se codifica; densidade-alvo por tipo de superficie; chrome vs conteudo |
+| 2 | Disciplina tipografica em interface | as relacoes do §4.2, mais o que so existe em tela: escala que responde a preferencia do usuario, coluna estreita, numerais tabulares, comprimento de linha |
+| 3 | Materiais, profundidade e superficie | como as camadas se distinguem e o que cada meio significa; nunca duas translucidas empilhadas; como a superficie **chega** |
+| 4 | **Doutrina de estados** | os seis estados por regiao com dado — a **intencao** de cada um. O texto e do corpus de conteudo; a implementacao entrega os dois |
+| 5 | **Estrategia de responsividade** | o que **colapsa**, **reordena**, se **substitui**, **escala**, se **oculta-e-revela**, e como a **navegacao se transforma** — capability-level (DESIGN_TAXONOMY §8b). A politica; o delta por secao fica no L4 |
+| 6 | Iconografia | peso do traco, terminacoes, arredondamento, nivel de detalhe, a grade; quando o icone acompanha rotulo e quando existe sozinho |
+| 7 | Postura de tema | inversao ou reformulacao; o que a cor de acao faz em cada tema; como a profundidade se expressa quando a sombra deixa de funcionar; o comportamento na troca |
+| 8 | **Gramatica de formularios** | posicao e comportamento do rotulo; o que substitui o placeholder; densidade e agrupamento; **o momento da validacao** (inline no borrao, nunca so no envio); como o erro se apresenta sem deslocar o layout; o botao durante o envio |
+| 9 | Visualizacao de dados (**gated**) | postura de cor em series; eixo e escala (e a proibicao de eixo truncado sem marca); densidade; dado demais e dado de menos |
+| 10 | Postura de acessibilidade | contraste como decisao (**par que reprova muda o token**); foco visivel especificado e nunca removido; ordem de leitura; alvos alcancaveis; degradacao sob movimento e transparencia reduzidos |
+| 11 | Feedback e wayfinding | as quatro classes de feedback; e as quatro perguntas que toda tela responde — *onde estou, para onde posso ir, o que ha la, como saio* |
+| 12 | Som e haptica (**opcional**) | causalidade, harmonia (no mesmo instante) e utilidade — feedback demais treina a ignorar todo ele |
+
+Mais as camadas transversais do canon: **principios** (3 a 7, nomeados, cada um resolvendo uma tensao), **espaco negativo** (minimo de cinco proibicoes com razao), **degradacao**, **modos de falha**, **resultado inegociavel**, e a **tabela de rastreabilidade**.
+
+### `_craft-standards.md` — a baseline especializada
+
+O `INTERFACE_CRAFT_CANON` diz o que vale para **qualquer** produto bem-feito. Este documento diz **o que este produto faz** em cada item — e a **razao quando diverge**.
+
+Cobre: resposta na pressao e continua durante o gesto; manipulacao direta com respeito ao ponto de agarre e resistencia nas bordas; **origem no gatilho** (com modais como excecao declarada); nada entra do zero absoluto; foco especificado e nunca removido; alinhamento **optico**; proximidade como informacao; cascata que nao bloqueia; tempo assimetrico onde o usuario delibera; consistencia (o que parece igual faz igual); e a disciplina de revisao (camera lenta, quadro a quadro, aparelho real, olhos frescos no dia seguinte).
+
+> **Divergir e legitimo; divergir em silencio nao e.** Um produto pode ter razao para nao dar resposta de pressao num contexto especifico — e essa razao fica escrita.
+
+Consumido por `impl-frontend`, `/storybook` e `impl-reviewer` (`frontend_nfr_fidelity_gap`).
+
+**Gate L0-bis:** o operador aprova os principios e os doze eixos. **Este gate constrange todas as camadas seguintes** — o L2 herda a doutrina de estados e a gramatica de formularios em vez de inventa-las por pagina.
+
+**Idempotencia:** `--layer=L0-bis` reentra; `refresh` diffa. Um projeto que ja tem page docs escritos ganha a L0-bis sem que eles sejam reescritos (date-gate: a coerencia e cobrada do que for produzido a partir daqui).
 
 ## Camada L0 — Paradigma de pagina
 
@@ -84,7 +127,8 @@ O coracao da skill. Para cada secao de cada pagina, escreva a direcao de arte no
 ```yaml
 asset_spec:
   element_key: "{secao}.{slot}"
-  format: webp | png | svg | mp4        # svg (v1.87.0+): o gerador nao o produz — ele chega por vetorizacao
+  format: webp | png | svg | mp4 | webm # svg (v1.87.0+): o gerador nao o produz — ele chega por vetorizacao
+                                        # webm (v1.148.0+): o formato web de video — chega pela escada de codificacao
   transparency_required: true | false
   target_dimensions: "{ex: 1536x1024 | aspect 16:9}"
   video_intent: none | still_to_video   # still gerada -> humano converte a MP4
@@ -209,6 +253,8 @@ O operador pode fornecer um print de pagina inteira ou um link como inspiracao. 
 Antes de sugerir `/canonize`, rode as varreduras. Todas devem ZERAR:
 
 - **Cega a stack:** grep de nomes de lib/framework/propriedade-de-plataforma = zero.
+- **(v1.148.0+) L0-bis presente:** `_experience-direction.md` e `_craft-standards.md` existem; os **doze eixos** tem secao propria (ou inaplicabilidade **com razao**); minimo de cinco proibicoes no espaco negativo; **resultado inegociavel** presente. A ausencia da L0-bis significa que o L2 esta decidindo **por pagina** o que deveria ser transversal.
+- **(v1.148.0+) Vocabulario de motion:** os termos do L3 e do `_motion-language.md` pertencem ao `MOTION_VOCABULARY` — parafrase onde ha termo e o que faz o executor interpretar.
 - **Element keys validos:** todos batem a regex; nenhum segmento e tag HTML; costura contra `_element-keys.md` byte-identica (todo key definido uma vez, reusado identico).
 - **Anti-template:** slugs de arquetipo do DESIGN_PORTAL = zero no substrato; toda decisao L0/L3 carrega a ancora "porque desta marca".
 - **Tokens ancorados:** blocos de token referenciam nomes semantic/reference da marca; hex solto = zero.
@@ -239,6 +285,8 @@ Falsos positivos existem — investigue cada acerto antes de corrigir.
 ## Anti-padroes
 
 - **A passada unica:** vestir todas as camadas de uma vez, sem L0 estrutural — perde a fisica que constrange tudo.
+- **(v1.148.0+) A direcao por pagina:** decidir postura de foco, gramatica de formulario ou estrategia de responsividade **dentro** de um page doc. Sao decisoes do produto inteiro; escritas por pagina, elas divergem — e a divergencia so aparece quando duas telas do mesmo produto validam formulario de jeitos diferentes.
+- **(v1.148.0+) O craft implicito:** presumir que o executor conhece a baseline. Ela **so tem custo se for esquecida**, e e esquecida exatamente por parecer obvia.
 - **O vazamento de stack:** citar lib/framework/CSS na art-direction.
 - **A tag disfarcada de element key:** `hero.div`, `section.wrapper`.
 - **O hex solto:** contrabandear cor concreta em vez de referenciar o token da marca.
@@ -252,4 +300,4 @@ Falsos positivos existem — investigue cada acerto antes de corrigir.
 
 ## Entrega
 
-Os artefatos ficam em `core/art-direction/` conforme `schemas/core/art-direction-artifact-schema.md`: `00-paradigm-map.md`, `pages/{page}.md` (um por pagina), `_motion-language.md`, `_element-keys.md`, `_image-demand.md` (v1.86.0+, lazy), `README.md`, `assets/` (com `_asset-treatments.md` quando ha tratamento humano pendente — v1.49.0+; e `assets/collections/{set}/` para os ativos editoriais e de produto — v1.86.0+). Ao fim (L4 concluido, varreduras zeradas), o agente atualiza o `README.md`, roda `/brain-map rebuild` e SUGERE `/canonize core/art-direction/` (e `/canonize core/brand/` se ainda nao feito). O relatorio ao operador destaca o mapa de paradigmas, o modo de imagem escolhido, e os resultados inegociaveis por pagina.
+Os artefatos ficam em `core/art-direction/` conforme `schemas/core/art-direction-artifact-schema.md`: **`_experience-direction.md` + `_craft-standards.md` (v1.148.0+, L0-bis, uma vez por projeto)**, `00-paradigm-map.md`, `pages/{page}.md` (um por pagina), `_motion-language.md`, `_element-keys.md`, `_image-demand.md` (v1.86.0+, lazy), `README.md`, `assets/` (com `_asset-treatments.md` quando ha tratamento humano pendente — v1.49.0+; e `assets/collections/{set}/` para os ativos editoriais e de produto — v1.86.0+). Ao fim (L4 concluido, varreduras zeradas), o agente atualiza o `README.md`, roda `/brain-map rebuild` e SUGERE `/canonize core/art-direction/` (e `/canonize core/brand/` se ainda nao feito). O relatorio ao operador destaca o mapa de paradigmas, o modo de imagem escolhido, e os resultados inegociaveis por pagina.

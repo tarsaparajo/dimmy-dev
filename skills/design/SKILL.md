@@ -77,6 +77,7 @@ Uma linha `media: video` cuja still correspondente ainda nao esta `approved` e r
 ## Referencias
 
 - Skills roteadas: `/product-defense`, `/brand`, `/wireframes`, `/art-direction`, `/brand-assets`.
+- **(v1.148.0+) Suite irma: `/uiux`** — a marca **dentro** do produto (bibliotecas de interacao, wireframes, inventario de interacoes, direcao de experiencia com a camada L0-bis, motion, ativos de superficie). Ela orquestra a cadeia que o `/design` ja conhecia, acrescentando as duas capacidades novas e a camada transversal.
 - **(v1.147.0+) Suite irma: `/branding`** — a marca **fora** do produto (voz, direcao institucional, sistema de composicao, direcao de imagem, ativos institucionais, brand book, oferta). O `/design` continua orquestrando a cadeia que produz a marca **dentro** do produto; as duas compartilham `core/brand/` como tema e o `DESIGN_PORTAL` como repertorio, e nao competem: o objeto e diferente (peca estatica vs superficie que responde ao usuario).
 - Skill de status global do projeto: `/status` (que inclui uma linha resumo do Design Group na fase briefing).
 - Skill de canonizacao: `skills/canonize/SKILL.md`.

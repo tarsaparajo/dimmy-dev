@@ -87,6 +87,104 @@ A passada mobile da art-direction (L4) diz o que colapsa/reordena/substitui. Est
 
 ---
 
+## Os valores concretos (v1.148.0+) — o lado stack-aware do vocabulario
+
+O `_core/DESIGN_PORTAL/core/MOTION_VOCABULARY.md` da o **vocabulario** e a **gramatica de decisao**, em nivel de capacidade e sem lib. **Este bloco e o outro lado**: os valores que o executor precisa e que o portal, por desenho, nao pode carregar.
+
+### Curvas — as embutidas sao fracas demais
+
+As curvas padrao da plataforma nao tem a intencao que uma animacao deliberada pede. Use estas como base de sistema:
+
+```css
+--ease-out:    cubic-bezier(0.23, 1, 0.32, 1);      /* desaceleracao forte — entrada, saida, UI em geral */
+--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);     /* movimento na tela, de A para B */
+--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);      /* gaveta/painel — o perfil de sistema movel */
+```
+
+**Nunca `ease-in` em interface.** Ela retarda o inicio — exatamente o instante mais observado —, e o mesmo tempo total **parece** mais longo. Precisa de uma curva que nao esta aqui? Tire de um catalogo de curvas; nao invente a mao.
+
+### Duracoes
+
+| Elemento | Faixa |
+|---|---|
+| Resposta de pressao | 100-160 ms |
+| Dica, balao pequeno | 125-200 ms |
+| Lista suspensa, seletor | 150-250 ms |
+| Modal, gaveta | 200-500 ms |
+| Marketing / explicativo | pode ser mais longa |
+
+**Interface fica abaixo de 300 ms.** Uma lista suspensa de 180 ms **parece** mais responsiva que a mesma a 400 ms — e a percepcao de velocidade importa tanto quanto a velocidade.
+
+### Molas
+
+Duas gramaticas, e a primeira e mais facil de raciocinar:
+
+```js
+{ type: "spring", duration: 0.5, bounce: 0.2 }              // quique + duracao percebida
+{ type: "spring", mass: 1, stiffness: 100, damping: 10 }    // fisica tradicional, mais controle
+```
+
+Valores de referencia por interacao: **reposicionamento** pede amortecimento critico e resposta rapida (sem ultrapassagem); **rotacao** e **gaveta** admitem leve quique. Mantenha o quique entre 0,1 e 0,3 — e **so quando o gesto carregou inercia**.
+
+### Entrega de velocidade e projecao de inercia
+
+Ao fim de um arrasto, a animacao continua **na velocidade exata do dedo** — e o que elimina a emenda visivel entre arrastar e animar. Algumas APIs querem velocidade **relativa**, normalizada pela distancia restante:
+
+```
+velocidadeRelativa = velocidadeDoGesto / (alvo − atual)
+```
+
+E o ponto de repouso de um arremesso **se projeta**, em vez de saltar para o limite mais proximo do ponto de soltura:
+
+```js
+// taxa de desaceleracao ~0.998 para inercia de rolagem; 0.99 para mais seco
+function projetar(velocidadeInicial /* px/s */, taxa = 0.998) {
+  return (velocidadeInicial / 1000) * taxa / (1 - taxa);
+}
+const repouso = posicaoAtual + projetar(velocidadeNaSoltura);
+```
+
+A forma de **decaimento exponencial** acima e a que produz a sensacao correta; a formula de fisica de livro-texto nao.
+
+### Interrupcao
+
+- **Transicoes, nao sequencias de quadros-chave, para o que dispara rapido.** A transicao re-mira a partir do valor atual; a sequencia reinicia do zero.
+- **Anime sempre a partir do valor que esta na TELA**, nunca do valor logico — comecar do alvo produz salto visivel.
+- **Na reversao, misture a velocidade em vez de corta-la.** Substituir uma animacao por outra no instante da reversao cria descontinuidade — uma parede.
+- **Decomponha movimento bidimensional em duas molas independentes.** Uma mola unica sobre a distancia dessincroniza quando os eixos tem velocidades diferentes.
+
+### Desempenho
+
+- **Anime apenas transformacao e opacidade.** Elas pulam layout e pintura. Largura, altura, margem e posicionamento disparam os tres.
+- **Recorte (`clip-path`) e a quarta sancionada**; altura e tolerada apenas em sanfona, onde nao ha equivalente em transformacao.
+- **Nao dirija a transformacao de um filho por variavel herdada do pai** — recalcula estilo de todos os filhos. Aplique no proprio elemento.
+- **Atalhos de eixo de bibliotecas de movimento nao sao acelerados por hardware** em varias delas; a string de transformacao completa e.
+- **Animacao declarativa da plataforma vence sob carga**, porque roda fora da thread principal — use-a para movimento predeterminado, e a programatica para o dinamico e interrompivel.
+
+### Protecoes que enviam junto
+
+```css
+@media (prefers-reduced-motion: reduce) { /* opacidade curta; sem deslocamento */ }
+@media (hover: hover) and (pointer: fine) { /* so aqui o hover e real */ }
+```
+
+### O que nunca enviar
+
+| Nunca | Em vez disso |
+|---|---|
+| transicao em `all` | nomear as propriedades exatas |
+| entrada a partir de escala zero | quase-cheio + opacidade |
+| `ease-in` em elemento de interface | desaceleracao ou curva forte |
+| animacao em atalho de teclado ou acao de centenas de vezes ao dia | nenhuma |
+| duracao de interface acima de 300 ms sem razao | 150-250 ms |
+| origem no centro em sobreposicao ancorada | origem no gatilho (modal e excecao) |
+| quadros-chave em elemento disparado rapidamente | transicoes |
+| animar largura/altura/margem/posicionamento | transformacao e opacidade |
+| hover sem protecao de ponteiro | a consulta de midia acima |
+| ausencia de movimento reduzido | variante mais gentil, nunca zero |
+| tudo entrando de uma vez | cascata de 30-80 ms |
+| digito de largura variavel em valor que muda | numerais tabulares |
+
 ## Anti-padroes
 
 - **A simplificacao silenciosa:** entregar menos que o resultado inegociavel sem ADR.

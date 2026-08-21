@@ -83,6 +83,18 @@ Roda **so** com `asset_spec.video_intent: still_to_video` (ou `media: video` no 
 
 **Fallback:** modelo fora do catalogo, recusa dupla do operador, ou spec que o catalogo nao entrega caem no tratamento humano (`treatment_kind: video_conversion`), que continua valido — o mecanizado e o default, o humano e a saida quando a maquina nao alcanca.
 
+### A escada de formato web (v1.148.0+)
+
+Ativo aprovado que vai para o **produto** passa por uma escada de tres degraus, e ela **degrada declarando**:
+
+1. **Nativo** — o gerador ja entrega o formato web (imagens saem assim por default). Nada a fazer.
+2. **Codificacao local** — ha ferramenta de codificacao disponivel: o agente converte (video para WebM, imagem para o formato web moderno) e registra a conversao no sidecar.
+3. **Tratamento humano** — nao ha ferramenta: entrada `pending` com `treatment_kind: web_encoding`, instrucao literal e `target_filename`.
+
+**Por que escada e nao exigencia.** Exigir a ferramenta transformaria uma otimizacao em bloqueio de pipeline; ignora-la entregaria video pesado ao produto sem ninguem saber. A escada resolve os dois — e a ausencia da ferramenta vira **pendencia visivel** em vez de silencio.
+
+**A regra do poster permanece.** Convertido o video, a **still aprovada continua sendo o poster** entregue sob movimento reduzido, conexao lenta e primeiro quadro.
+
 ## Referencias
 
 - Agente acionado: `agents/briefing/brand-asset-producer.md`.

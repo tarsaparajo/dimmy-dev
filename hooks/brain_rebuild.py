@@ -4236,6 +4236,8 @@ _TOPIC_MAINTAINER = {
     "launch_strategy": "/launch-strategy",   # o `_launch-map.md` e ESTAVEL, versionado por map_revision
     "design_system": "/design consolidate",  # derivado e regeneravel das fontes
     "offer_design": "/offer-design",         # v1.147.0 — forma mista: `_recon` e `_synthesis` estaveis
+    "ui_libraries": "/ui-libraries",         # v1.148.0 — forma mista; `refresh` re-verifica maturidade
+    "interaction_inventory": "/interaction-inventory",   # v1.148.0 — inventario incremental
 }
 
 # v1.103.0 — os temas cuja capacidade ESCREVE mas nao RECONCILIA.

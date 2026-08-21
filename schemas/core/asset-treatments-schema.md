@@ -50,7 +50,7 @@ canonical_description: "{1 linha: o manifesto de tratamento humano dos ativos de
 - **generated_file:** `{slug}.webp`              # a still que o gerador produziu (mesma pasta)
 - **element_key:** `{secao}.{slot}`              # o slot da art-direction que originou o pedido
                                                  #   (ou **brand_anchor:** para ativo do brand book)
-- **treatment_kind:** `background_removal | video_conversion | compositing | vectorization | rename_only | other`  <!-- vectorization: v1.87.0+ -->
+- **treatment_kind:** `background_removal | video_conversion | compositing | vectorization | web_encoding | typography_composition | rename_only | other`  <!-- vectorization: v1.87.0+; web_encoding e typography_composition: v1.148.0+/v1.147.0+ -->
 - **instruction:** {a instrucao literal ao operador — sem ambiguidade, executavel}
 - **target_filename:** `{hero-cube.png}`         # o nome que o ativo tratado DEVE ter (o que o codigo consome)
 - **status:** `pending | done | waived`
@@ -58,6 +58,20 @@ canonical_description: "{1 linha: o manifesto de tratamento humano dos ativos de
 - **verified_at:** ISO-8601 | null               # so preenchido no flip para done
 - **verification_note:** {o que a re-verificacao constatou — metadata + vision}
 ```
+
+### A escada de formato web (v1.148.0+)
+
+Todo ativo que vai para o produto passa por uma escada de tres degraus, e ela **degrada declarando**, nunca silenciosamente:
+
+| Degrau | Quando | Resultado |
+|---|---|---|
+| **1. Nativo** | o gerador ja entrega o formato web (imagens saem no formato web moderno por default) | nada a fazer |
+| **2. Codificacao local** | ha ferramenta de codificacao disponivel na maquina | o agente converte e registra a conversao no sidecar |
+| **3. Tratamento humano** | nao ha ferramenta | entrada `pending` com `treatment_kind: web_encoding`, `instruction` literal e `target_filename` |
+
+**Por que uma escada e nao uma exigencia.** Exigir a ferramenta transformaria uma otimizacao em bloqueio de pipeline; ignora-la entregaria video pesado ao produto sem ninguem saber. A escada resolve os dois: o caminho mecanizado e o default, e a ausencia dele vira **pendencia visivel** em vez de silencio.
+
+**A regra do poster permanece intocada.** Convertido o video, a **still aprovada continua sendo o poster** que o front-end entrega sob movimento reduzido, conexao lenta e primeiro quadro (doutrina v1.96.0).
 
 ### Catalogo de `treatment_kind` (vocabulario fixo)
 
@@ -67,6 +81,8 @@ canonical_description: "{1 linha: o manifesto de tratamento humano dos ativos de
 | `video_conversion` | A still aprovada vira MP4 | `video_intent: still_to_video` |
 | `compositing` | Varias pecas geradas se combinam numa unica imagem final | slot que a API nao compoe numa passada |
 | `vectorization` | O ativo precisa de **curva**, nao de pixel: o raster aprovado e tracado para SVG (v1.87.0+) | `vector_required: true` |
+| `web_encoding` | O ativo aprovado precisa do **formato web** e a ferramenta de codificacao nao esta disponivel na maquina (v1.148.0+) — video para WebM, imagem para o formato web moderno | escada de formato web (ver nota abaixo) |
+| `typography_composition` | A lamina exige **tipografia exata** e o gerador nao a entregou em 3 tentativas (v1.147.0+) | `/brandbook render` |
 | `rename_only` | O pixel esta certo; so o nome de arquivo diverge do contrato | `target_filename` != nome gerado |
 | `other` | Qualquer tratamento fora dos cinco (fallback, com `instruction` densa) | — |
 
