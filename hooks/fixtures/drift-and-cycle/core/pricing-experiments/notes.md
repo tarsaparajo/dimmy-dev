@@ -10,6 +10,17 @@ briefing_version_at_last_update: "0.11.0"
 pointed_from_briefing: false
 pointed_from_anchors: []
 canonical_topic: pricing-experiments
+# v1.154.0 — fixture do contador que era 0 ESTRUTURAL: as tres sub-chaves de
+# `inapplicable_areas[]` estavam fora do vocabulario do extrator, entao este
+# bloco existia no schema, era escrito pelos agentes, e devolvia len()==0 para
+# sempre — "avaliado e excluido" indistinguivel de "esquecido".
+applicability_status: partially_applicable
+inapplicable_areas:
+  - area: multi-region-pricing
+    reason: "single-region por decisao C1 do fixture"
+    revisit_when: "expansao internacional"
+  - area: enterprise-tiering
+    reason: "sem cliente enterprise no horizonte do fixture"
 ---
 
 # Pricing Experiments (fixture)

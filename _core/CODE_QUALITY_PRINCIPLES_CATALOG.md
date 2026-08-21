@@ -274,7 +274,7 @@ Toda mudanca neste catalogo (adicao, alteracao de triggers, deprecation de princ
 ### Passo 4.5 (v1.22.0+) — Resolver principios condicionais via DAG
 
 1. **Carregar catalogo:** ler `_core/CODE_QUALITY_PRINCIPLES_CATALOG.md` (principios canonicos) + `metadata.yaml#code_quality_principles.custom[]` (extensoes).
-2. **Resolver decisao_axes do projeto:** consultar `{slug}-brain/_graph/index.yaml#decision_axes` (popular via brain-map) ou ler `_dag.md` de cada onda relevante.
+2. **Resolver os eixos decididos do projeto:** ler o `_dag.md` de cada onda relevante (a fonte). **v1.154.0 — a rota alternativa era FICTICIA:** este passo prometia `index.yaml#decision_axes` "(popular via brain-map)", uma chave que o emissor nunca produziu — quem a seguisse lia vazio e concluia "sem eixos". O DAG por onda e a unica fonte materializada; a projecao carrega decisao transversal (outra pergunta) em `transversal_decision_index`.
 3. **Para cada principio:**
    - Avaliar `triggers_exclusao`. Se ativo: **suprimir** (materializar tachado com rationale ou omitir conforme regra 4).
    - Avaliar `triggers_inclusao`. Se nenhum casar e principio nao for `universal`: **omitir**.

@@ -13,16 +13,28 @@
 # projeto recem-`/init`'d), com nomes de campo divergentes (`run_id`), com chaves
 # que o motor nunca emite (`nodes`, `brokenness_index.valid`, `auto_migrated_anchors`,
 # `node_renames`) e SEM 5 chaves do contrato.
+# v1.154.0 — o contrato foi de 15 para 20 chaves (os 4 blocos que o emissor ja
+# produzia + o universo do portal) e o header do index ganhou `active_track` +
+# `totals` (EMPTY_EXTRACTION: denominador no MESMO arquivo). Os literais
+# `edge_types_declared: 29` e `lens_roster_size: 32` sao verdade-de-seed — o
+# primeiro rebuild os substitui pelos derivados do motor.
 # GUARDA-CORPO: `hooks/render_init.py#verify_graph_seeds` reafirma esse espelhamento
 # a cada render, lendo `INDEX_CONTRACT_KEYS` do proprio motor — se o motor ganhar
 # chave nova e este template nao acompanhar, o /init falha nomeando os dois arquivos.
 ---
-schema_version: "1.6"
+schema_version: "1.17"
 generator: project-init      # o rebuild reescreve para `brain-map`
 project_slug: "{project-slug}"
 generated_at: "{ISO-8601}"
 generated_by: project-init
 generator_run_id: "{run-id}"
+active_track:
+  type: trunk
+  branch_slug: null
+totals:
+  edges_total: 0
+  artifacts_indexed: 0
+  edge_types_declared: 29
 source_snapshot: "_graph/edges.yaml"
 ---
 
@@ -40,7 +52,30 @@ canonical_divergences_index:
 stale_transitions: []
 broken_transitions: []
 resolved_transitions: []
+core_drift_summary: []
 core_drift_index: []
 core_index: []
 lens_portal_consultation_index: {}
+lens_portal_consultation_universe:
+  lens_roster_size: 32
+  lenses_consulting: 0
+transversal_decision_index:
+  declared: 0
+  cited: 0
+  waived: 0
+  uncited: []
+surface_coverage_index:
+  universe_source: null
+  universe_size: 0
+  claimed: null
+  unclaimed: []
+  slices_surface_unanchored: []
+  slices_frontend_required: 0
+  slices_frontend_undeclared: 0
+lens_coverage_index:
+  governs_source: null
+  corpus_size: 0
+  slices_with_touches: 0
+  distinct_pairs: 0
+  by_lens: []
 dependency_cycles: []

@@ -20,6 +20,19 @@ transversal_bindings:
       - "toda superficie declara os estados obrigatorios"
     anchor_to:
       - modeling/wave-2/lens-01-domain.md#obrigacao-liftada-por-fatia
+  # v1.154.0 — `empirical[]`, a rota de lift GENERICO que passou 96 releases
+  # morta: a "cura" da v1.142.0 lia `item.get("anchor_to")` e `anchor_to`
+  # estava fora do vocabulario do `_list_of_maps` — o parser descartava a
+  # sub-chave, fragmentava a lista aninhada em itens-fantasma, e o laco
+  # iterava sobre string vazia. As DUAS formas canonicas entram na fixture
+  # porque cada uma quebrava por um caminho diferente.
+  empirical:
+    - topic: partner-discovery
+      resolved_via: canonized
+      anchor_to:
+        - core/empirico/fixture-decisao.md
+    - topic: wireframes
+      anchor_to: [core/wireframes/fixture-checkout.md]
 frontend_required: true
 # v1.153.0 — o TERRITORIO da fatia. `user_surface` casou pelo territory_map;
 # `persistence_schema` foi declarada a mao. As duas juntas provam que o
@@ -42,6 +55,29 @@ frontend_profile:
   anchor_to:
     - core/art-direction/pages/fixture-landing.md
     - lens-06-ui-macro
+# v1.154.0 — os blocos-irmaos do frontend_profile que NUNCA emitiram aresta
+# (v1.21.0/v1.44.0/v1.54.0), todos cobrados por regra de schema com finding
+# `high`. Cada `anchor_to` mistura path de `core/` (vira aresta) e slug nu de
+# lente (exclusao declarada — canal proprio em `anchor_refs`). O
+# `mock_outline` carrega SO o slug: e a contraprova de que a exclusao
+# discrimina, e nao um emissor guloso transformando tudo em alvo.
+evaluation_outline:
+  eval_dimensions: [correctness]
+  anchor_to:
+    - lens-21-harness
+    - core/wireframes/fixture-landing.md
+mock_outline:
+  strategy: deterministic_seed
+  anchor_to:
+    - lens-08-tests
+devops_outline:
+  rollback_note: "reverter a tag do fixture"
+  anchor_to:
+    - lens-25-release
+    - core/devops/fixture-cd.md
+content_profile:
+  inventory_ref: null
+  anchor_to: [lens-29-content, core/content/fixture-welcome.md]
 sources:
   # v1.151.0 — o DESPACHO por `kind`, nas duas pontas.
   #

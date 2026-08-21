@@ -302,7 +302,8 @@ A remediacao que o P19 oferece — fragmentacao coesa — seria, aqui, **semanti
 | 09 | `release-narrative/09-v1.107.0-a-v1.119.0.md` | v1.107.0 .. v1.119.0 | 13 |
 | 10 | `release-narrative/10-v1.120.0-a-v1.126.0.md` | v1.120.0 .. v1.126.0 | 7 |
 | 11 | `release-narrative/11-v1.127.0-a-v1.139.0.md` | v1.127.0 .. v1.139.0 | 6 |
-| 12 | `release-narrative/12-v1.140.0-a-atual.md` | v1.140.0 .. — | 1 |
+| 12 | `release-narrative/12-v1.140.0-a-v1.153.0.md` | v1.140.0 .. v1.153.0 | 14 |
+| 13 | `release-narrative/13-v1.154.0-a-atual.md` | v1.154.0 .. — | 1 |
 
 > **Rotacao executada na v1.140.0 — e ela nao foi por crescimento normal.** A faixa 11 alcancou **36,3 kB (73% do teto)** de uma vez, porque a v1.140.0 escreveu **nove clausulas de uma so vez**: a dela mais o backfill das oito anteriores.
 >

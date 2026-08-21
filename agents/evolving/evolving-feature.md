@@ -168,6 +168,11 @@ feature_ripple_map:
       new_slices_needed: boolean   # precisa de novas fatias?
       existing_slices_affected: string[]  # fatias existentes que mudam
       specs_to_update: string[]    # specs que precisam ser atualizadas
+                                   #   (v1.154.0+) ao atualizar uma spec cujos MODULOS mudaram
+                                   #   (arquivo movido/renomeado/substituido), reconciliar tambem
+                                   #   as entradas `sources[] {path, kind: code}` — a aresta
+                                   #   `implements` aponta para arquivo real; modulo que mudou de
+                                   #   endereco sem reconciliar vira `broken` no proximo rebuild.
       new_specs_needed: string[]   # specs que precisam ser criadas
     
     tasks:

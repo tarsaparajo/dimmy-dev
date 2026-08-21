@@ -89,8 +89,9 @@ Sem argumento: roda com defaults (`--last=5 --top=10`).
    **6.6 Ediges descobertos via `discovery_kind: revision_adr` (v0.9.0+):**
    - Quantos edges `invalidates` foram emitidos automaticamente vs declarados manualmente. Tendencia ao longo dos runs (`--last`).
 
-   **6.7 Renomeacoes de node (v0.11.0+):**
-   - Listar `node_renames[]` do run atual e dos `--last - 1` runs anteriores (consolidando). Indica artefatos com identidade movediça.
+   **6.7 Renomeacoes de node (v0.11.0+; rota corrigida v1.154.0):**
+   - Listar os nodes com `previous_paths[]` nao-vazio (`node_index` na projecao; `node_previous_paths` no `.db`). Indica artefatos com identidade movediça.
+   - **A serie POR RUN nao e materializada** — a forma anterior deste passo prometia `node_renames[]` "do run atual e dos anteriores", uma chave que a projecao nunca emitiu (o evento vive so no report efemero do rebuild). Vale aqui a mesma regra do core drift abaixo: se o operador pedir a tendencia por run, declarar a lacuna e oferecer a derivacao por `git log` do proprio `index.yaml` — nunca inventar numero.
 
    **6.7.1 Limitacao conhecida — rename cross pre/post `node_id` (v0.15.0+):**
    - `node_renames[]` so detecta renomeacao quando o artefato tem `id:` no frontmatter em **ambos** os snapshots (antes e depois). Renomeacoes que cruzam o limite "sem id → com id" ou "com id → sem id" ficam invisiveis: o artefato aparece como "novo" no run que ganha id e como "deletado" no run que perde id.
@@ -177,7 +178,7 @@ Sem argumento: roda com defaults (`--last=5 --top=10`).
 - **Severidade vem do protocolo canonico.** Thresholds em `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.7. Mudanca de threshold deve ser sincronizada com `gap-radar`/`wave-reviewer`/`spec-reviewer`.
 - **Sem snapshots historicos.** Se a tabela `snapshots` tem so uma linha (projeto novo ou primeira run apos rebuild), skill reporta "tendencia indisponivel — execute mais rebuilds para acumular historico" e produz apenas snapshot estatico (foto do estado atual com `stale_history` cumulativa).
 - **I/O eficiente.** A serie vem de um unico `SELECT` no `.db` (nao de N arquivos YAML). Skill prioriza leitura unica; nao re-le artefatos do Brain.
-- Schemas-fonte: `schemas/_graph/edge-schema.md` (`metadata.stale_history`), `schemas/_graph/graph-snapshot-schema.md` (`*_transitions[]`, `node_index`, `node_renames`). Protocolo canonico de severidade: `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.7.
+- Schemas-fonte: `schemas/_graph/edge-schema.md` (`metadata.stale_history`), `schemas/_graph/graph-snapshot-schema.md` (`*_transitions[]`, `node_index` — cujo `previous_paths[]` e o rastro de renomeacao; nao ha chave `node_renames` na projecao). Protocolo canonico de severidade: `_core/ANCHOR_RESOLUTION_PROTOCOL.md` Secao 14.7.
 
 ## Exemplos de uso
 

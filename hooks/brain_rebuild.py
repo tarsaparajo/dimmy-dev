@@ -49,7 +49,7 @@ import sys
 # (nao mais carimbados com a track ativa), node_id de artefato de branch
 # sufixado com `@{branch_slug}`, `canonical_divergences_index` EMITIDO e extras
 # do namespace `core:` projetados no `node_index`.
-SCHEMA_VERSION = "1.16"
+SCHEMA_VERSION = "1.17"
 GENERATOR = "brain-map"
 CANON_DESC_MAX = 120            # canonical_description ≤ 120 chars (passo 4.6)
 MAX_PREVIOUS_PATHS = 5          # previous_paths[] FIFO (passo 4.5)
@@ -1109,6 +1109,99 @@ def _block_lines(fm_text, key):
     return out
 
 
+# v1.154.0 — o vocabulario FECHADO de sub-chave de item, agora CONSTANTE de
+# modulo. Ele viveu como local de `_list_of_maps` desde que existe, e o regime
+# ("todo campo novo registra aqui na MESMA release, ou nao existe para o motor")
+# era um comentario — nao executavel, e furado 6 vezes entre v1.107.0 e
+# v1.153.0. O icamento existe para o censo (br): a mesma tupla que o parser
+# consome e a que o guarda compara com os schemas, sem copia.
+_LIST_ITEM_KNOWN_KEYS = ("path", "to", "type", "target_section", "source_section",
+    "description", "rationale", "outcome", "consultation_kind",
+    "stack", "platform", "plugin_version_at_consultation",
+    # v1.77.0 — canal de achado. O vocabulario e FECHADO por design:
+    # sub-chave ausente daqui e descartada em silencio. Todo campo novo
+    # de item de lista precisa ser registrado aqui na MESMA release que
+    # o cria, ou ele nao existe para o motor.
+    "finding_ref", "finding_state", "refusal_rationale", "emitted_at",
+    # v1.98.0 — o caminho de VOLTA (`closes_findings[]`) e o estado
+    # POR ACAO. `review` e o alvo (o relatorio que emitiu o achado);
+    # `action_ref` diz QUAL acao daquele achado fechou, porque um
+    # achado com tres acoes pode fechar em tres atos diferentes.
+    "review", "action_ref", "action_state", "closed_by",
+    # v1.121.0 — a FASE-DONA do achado devolvido. Ver a coluna
+    # `edge_finding_meta.owner_phase`: leitor sem escritor por 28
+    # versoes, porque o campo vivia num bloco que nao vira aresta.
+    "owner_phase",
+    # v1.102.0 — `foresight_measures[]` (v1.94.0) tinha DETECTOR e nao
+    # tinha PRODUTOR: os 4 schemas especializados nao herdavam o bloco
+    # e nenhum agente o escrevia, entao `open_p0_count` era sempre 0 e
+    # `silenced_with_open_p0` era INALCANCAVEL. Aqui entram as
+    # sub-chaves para que o bloco, agora escrito, exista para o motor.
+    "measure", "priority", "state", "absorbed_by",
+    # v1.123.0 — DECIDIDO nao e CONSTRUIDO, e EXTINTO nao e
+    # RESOLVIDO. Sem estas tres chaves, "decidido e nao
+    # materializado" e um estado real e invisivel, e o extinto
+    # e contado junto do resolvido, inflando o gate para cima.
+    "closed_as_decision", "materialized_by", "extinct_at",
+    "extinct_reason",
+    # v1.123.0 — o bloco `supersedes[]` do artefato de revisao.
+    "section", "revises",
+    # v1.141.0 — as sub-chaves de `transversal_decisions[]` (v1.140.0).
+    # Sem elas o bloco existe no schema, e escrito pelos 32 agentes de
+    # lente, e **nao existe para o motor** — que e literalmente o
+    # regime declarado tres comentarios acima. `axis_id` e a que carrega
+    # a identidade; `statement`/`obligation` sao prosa e entram para que
+    # o item nao fique sem chave reconhecida e vire entrada vazia.
+    "axis_id", "statement", "obligation", "verifiable_as",
+    "source_anchor",
+    # v1.153.0 — as sub-chaves de `touches[]`, o territorio da fatia.
+    # Registradas na MESMA release que cria o bloco, porque o regime
+    # tres comentarios acima e literal: sub-chave ausente daqui e
+    # DESCARTADA EM SILENCIO. Sem estas duas, `touches[]` existiria no
+    # schema, seria escrito pelo `sdd-slice` §4.2-bis, e o denominador
+    # do `lens_coverage_index` seria `null` para sempre — a mesma
+    # classe de defeito que esta release existe para fechar, dentro
+    # dela. `paths[]` NAO entra: e lista aninhada (que este parser nao
+    # le) e serve ao revisor humano, nao ao motor; o que a conta
+    # precisa e a `class`.
+    "class", "evidence",
+    "absence_checked_against", "corpus", "terms", "result",
+    # v1.120.0 — a FONTE QUE NAO E ARQUIVO. O schema tem
+    # `kind: operator-directive` (a fala do operador, uma decisao de
+    # produto, um dado trazido de fora) e nao tinha como dizer "sem
+    # arquivo". A sub-chave nem chegava ao motor: `kind` estava fora
+    # deste vocabulario, entao era descartada em silencio, e os
+    # projetos inventaram `path: "<inline>"` para preencher o campo
+    # obrigatorio. O motor lia um valor, fabricava a aresta, e o
+    # resolvedor a reportava `artifact_not_found` — **uma declaracao
+    # correta de que nao existe artefato virava defeito no grafo.**
+    "kind", "origin",
+    # v1.154.0 — o censo (br) nasceu MEDINDO 9 blocos com sub-chave
+    # declarada em schema e descartada aqui em silencio (o pior deles:
+    # `inapplicable_areas[]`, cujo contador era 0 ESTRUTURAL — o campo
+    # construido para tornar visivel o dominio "avaliado e excluido"
+    # nao podia sair de zero). Os ESCALARES entram; lista aninhada NAO
+    # entra (este parser fragmenta `- item` em itens-fantasma) — cada
+    # uma tem leitor dedicado (`_anchor_to_in_items`) ou isencao
+    # declarada em `_LIST_SUBKEY_EXEMPT`, e o grupo (br) do self-test
+    # e quem impede a proxima sub-chave de nascer fora do regime.
+    #
+    # Registrar `reason` cria item-fantasma BENIGNO onde uma lista
+    # aninhada carrega `reason:` em item proprio (`waived_for[]`): o
+    # consumidor filtra por chave-identidade (`axis_id`) e o fantasma
+    # nao a tem. Documentado aqui porque um efeito colateral sem nome
+    # e a materia-prima do proximo relatorio de defeito.
+    "area", "reason", "revisit_when",
+    "surface", "condition",
+    "closure_kind", "open_rationale",
+    "prior_verdicts_invalidated", "reconfirm_since",
+    "failed_absolute_path",
+    "discriminator",
+    "discovery_kind",
+    "what",
+    "topic", "resolved_via")
+
+
 def _list_of_maps(fm_text, key):
     """Lista de mapas sob `key:` (ex.: sources[], consumers[], manual_edges[]).
 
@@ -1118,67 +1211,7 @@ def _list_of_maps(fm_text, key):
     """
     block = _block_lines(fm_text, key)
     items, cur = [], None
-    known = ("path", "to", "type", "target_section", "source_section",
-             "description", "rationale", "outcome", "consultation_kind",
-             "stack", "platform", "plugin_version_at_consultation",
-             # v1.77.0 — canal de achado. O vocabulario e FECHADO por design:
-             # sub-chave ausente daqui e descartada em silencio. Todo campo novo
-             # de item de lista precisa ser registrado aqui na MESMA release que
-             # o cria, ou ele nao existe para o motor.
-             "finding_ref", "finding_state", "refusal_rationale", "emitted_at",
-             # v1.98.0 — o caminho de VOLTA (`closes_findings[]`) e o estado
-             # POR ACAO. `review` e o alvo (o relatorio que emitiu o achado);
-             # `action_ref` diz QUAL acao daquele achado fechou, porque um
-             # achado com tres acoes pode fechar em tres atos diferentes.
-             "review", "action_ref", "action_state", "closed_by",
-             # v1.121.0 — a FASE-DONA do achado devolvido. Ver a coluna
-             # `edge_finding_meta.owner_phase`: leitor sem escritor por 28
-             # versoes, porque o campo vivia num bloco que nao vira aresta.
-             "owner_phase",
-             # v1.102.0 — `foresight_measures[]` (v1.94.0) tinha DETECTOR e nao
-             # tinha PRODUTOR: os 4 schemas especializados nao herdavam o bloco
-             # e nenhum agente o escrevia, entao `open_p0_count` era sempre 0 e
-             # `silenced_with_open_p0` era INALCANCAVEL. Aqui entram as
-             # sub-chaves para que o bloco, agora escrito, exista para o motor.
-             "measure", "priority", "state", "absorbed_by",
-             # v1.123.0 — DECIDIDO nao e CONSTRUIDO, e EXTINTO nao e
-             # RESOLVIDO. Sem estas tres chaves, "decidido e nao
-             # materializado" e um estado real e invisivel, e o extinto
-             # e contado junto do resolvido, inflando o gate para cima.
-             "closed_as_decision", "materialized_by", "extinct_at",
-             "extinct_reason",
-             # v1.123.0 — o bloco `supersedes[]` do artefato de revisao.
-             "section", "revises",
-             # v1.141.0 — as sub-chaves de `transversal_decisions[]` (v1.140.0).
-             # Sem elas o bloco existe no schema, e escrito pelos 32 agentes de
-             # lente, e **nao existe para o motor** — que e literalmente o
-             # regime declarado tres comentarios acima. `axis_id` e a que carrega
-             # a identidade; `statement`/`obligation` sao prosa e entram para que
-             # o item nao fique sem chave reconhecida e vire entrada vazia.
-             "axis_id", "statement", "obligation", "verifiable_as",
-             "source_anchor",
-             # v1.153.0 — as sub-chaves de `touches[]`, o territorio da fatia.
-             # Registradas na MESMA release que cria o bloco, porque o regime
-             # tres comentarios acima e literal: sub-chave ausente daqui e
-             # DESCARTADA EM SILENCIO. Sem estas duas, `touches[]` existiria no
-             # schema, seria escrito pelo `sdd-slice` §4.2-bis, e o denominador
-             # do `lens_coverage_index` seria `null` para sempre — a mesma
-             # classe de defeito que esta release existe para fechar, dentro
-             # dela. `paths[]` NAO entra: e lista aninhada (que este parser nao
-             # le) e serve ao revisor humano, nao ao motor; o que a conta
-             # precisa e a `class`.
-             "class", "evidence",
-             "absence_checked_against", "corpus", "terms", "result",
-             # v1.120.0 — a FONTE QUE NAO E ARQUIVO. O schema tem
-             # `kind: operator-directive` (a fala do operador, uma decisao de
-             # produto, um dado trazido de fora) e nao tinha como dizer "sem
-             # arquivo". A sub-chave nem chegava ao motor: `kind` estava fora
-             # deste vocabulario, entao era descartada em silencio, e os
-             # projetos inventaram `path: "<inline>"` para preencher o campo
-             # obrigatorio. O motor lia um valor, fabricava a aresta, e o
-             # resolvedor a reportava `artifact_not_found` — **uma declaracao
-             # correta de que nao existe artefato virava defeito no grafo.**
-             "kind", "origin")
+    known = _LIST_ITEM_KNOWN_KEYS
     for line in block:
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
@@ -1215,6 +1248,85 @@ def _list_of_maps(fm_text, key):
     if cur is not None:
         items.append(cur)
     return [it for it in items if it]
+
+
+# v1.154.0 — as sub-chaves de item que os schemas DECLARAM e o vocabulario de
+# `_list_of_maps` deliberadamente NAO registra. Cada entrada carrega a razao, e
+# o grupo (br) do self-test ASSERE A VIGENCIA: isencao cujo par (familia,
+# sub-chave) sumiu dos schemas FALHA — uma lista de isencoes que ninguem poda
+# vira o esconderijo da proxima regressao (molde da isencao do (bo)).
+_LIST_SUBKEY_EXEMPT = frozenset({
+    ("touches", "paths",
+     "lista aninhada; serve ao revisor humano — a conta usa `class` (v1.153.0)"),
+    ("transversal_decisions", "applies_to",
+     "mapa aninhado; achatado via `surface`/`condition` (registrados)"),
+    ("transversal_decisions", "waived_for",
+     "lista aninhada; o indice conta a dispensa no lado da SPEC "
+     "(`lens_decisions.waived`), nao no da lente"),
+    ("empirical", "anchor_to",
+     "lista aninhada; leitor dedicado `_anchor_to_in_items` emite as arestas"),
+    ("empirical", "lens_refs", "lista aninhada; rastro para o revisor"),
+    ("empirical", "briefing_sections", "lista aninhada; rastro para o revisor"),
+    ("empirical", "constraints_lifted",
+     "lista aninhada; o lift materializa em acceptance_criteria/DoD"),
+    # v1.154.0 — HOMONIMO aninhado, pego pela 1a rodada do proprio (br): o
+    # `code_measurements.parts[]` do task-schema (orcamento composto, v1.117.0)
+    # compartilha o NOME com a familia coesa `parts[]` de topo que o motor le.
+    # O extrator busca a familia na coluna zero — o orcamento nunca e lido — e
+    # registrar as tres chaves abencoaria a colisao em vez de nomea-la (a
+    # licao do `archetype_identified`, v1.100.0: homonimo com vocabularios
+    # disjuntos engana ate quem mede).
+    ("parts", "part",
+     "homonimo aninhado: `code_measurements.parts[]` (orcamento) nao e a "
+     "familia coesa de topo que o motor extrai"),
+    ("parts", "value",
+     "homonimo aninhado: `code_measurements.parts[]` (orcamento)"),
+    ("parts", "share_pct",
+     "homonimo aninhado: `code_measurements.parts[]` (orcamento)"),
+})
+
+
+def _anchor_to_in_items(texto, family):
+    """v1.154.0 — os `anchor_to[]` ANINHADOS de uma lista de mapas.
+
+    `_list_of_maps` nao le lista aninhada (fragmenta `- item` em item-fantasma)
+    e por isso `anchor_to` fica FORA do vocabulario dele — isencao declarada em
+    `_LIST_SUBKEY_EXEMPT`. A v1.142.0 "curou" o `empirical[]` lendo
+    `item.get("anchor_to")` — uma chave que o parser descartava: o laco
+    compilava, a docstring prometia, e a emissao era ZERO. Medido nesta
+    auditoria: **96 releases com a rota morta e aparencia de resolvida**, que e
+    o estado que o proprio codigo nomeia como o pior. Este leitor percorre o
+    bloco por linhas e resolve as DUAS formas canonicas (fluxo
+    `anchor_to: [a, b]` e bloco `anchor_to:` + `- a`).
+    """
+    out = []
+    linhas = _block_lines(texto, family)
+    _uteis = [l for l in linhas if l.strip()]
+    _base = min((len(l) - len(l.lstrip()) for l in _uteis), default=0)
+    dentro, prof_anchor = False, 0
+    for raw in linhas:
+        line = raw[_base:] if len(raw) >= _base else raw
+        if not line.strip() or line.strip().startswith("#"):
+            continue
+        m = re.match(r"^(\s*)(?:-\s+)?anchor_to\s*:\s*(.*)$", line)
+        if m:
+            prof_anchor = len(m.group(1))
+            inline = _strip_inline_comment(m.group(2))
+            if inline:
+                flow = _split_flow_sequence(inline)
+                if flow:
+                    out.extend(_scalar(f) for f in flow)
+                dentro = False
+            else:
+                dentro = True
+            continue
+        if dentro:
+            dm = re.match(r"^(\s*)-\s*(.+?)\s*$", line)
+            if dm and len(dm.group(1)) > prof_anchor:
+                out.append(_scalar(dm.group(2)))
+                continue
+            dentro = False
+    return [x for x in out if x]
 
 
 def _list_of_scalars(fm_text, key):
@@ -2203,14 +2315,21 @@ def edges_from_transversal_bindings(rel_path, fm_text):
     # aresta, apesar de o `sdd-slice` §4.3.1 prometer que virariam. E o mesmo
     # R1 que o comentario de `TRANSVERSAL_BINDING_KEYS` documenta (medido 5->0
     # e 12->0), sobrevivendo na forma de lista depois de curado nos mapas.
-    for item in _list_of_maps(texto, "empirical") or []:
-        for alvo in (item.get("anchor_to") or "").split(","):
-            alvo = alvo.strip()
-            if not alvo:
-                continue
-            _, sec_to = split_target(alvo)
-            out.append(_mk_edge(rel_path, alvo, "empirical_anchor", None,
-                                sec_to, "transversal_bindings", rel_path))
+    #
+    # v1.154.0 — **a cura da v1.142.0 era INERTE, e por 96 releases.** O laco
+    # anterior lia `item.get("anchor_to")` — e `anchor_to` nao estava no
+    # vocabulario fechado do `_list_of_maps`: o parser descartava a sub-chave,
+    # fragmentava a lista aninhada em itens-fantasma, e o laco iterava sobre
+    # string vazia. Compilava, prometia, emitia ZERO — com a docstring
+    # afirmando o contrario, que e o pior estado possivel (a aparencia de
+    # resolvido). Medido nas duas formas canonicas de YAML: 0 arestas. O
+    # leitor dedicado abaixo le a lista ANINHADA de verdade; a isencao de
+    # `anchor_to` no vocabulario esta declarada em `_LIST_SUBKEY_EXEMPT`, e o
+    # grupo (br) impede a proxima sub-chave de repetir o padrao.
+    for alvo in _anchor_to_in_items(texto, "empirical"):
+        _, sec_to = split_target(alvo)
+        out.append(_mk_edge(rel_path, alvo, "empirical_anchor", None,
+                            sec_to, "transversal_bindings", rel_path))
     return out
 
 
@@ -2257,6 +2376,60 @@ def edges_from_frontend_profile(rel_path, fm_text):
         _, sec_to = split_target(alvo)
         out.append(_mk_edge(rel_path, alvo, "empirical_anchor", None,
                             sec_to, "frontend_profile", rel_path))
+    return out
+
+
+# v1.154.0 — os blocos de TOPO com `anchor_to[]` direto. O roster e a outra
+# metade do guarda (bs): toda ocorrencia de `anchor_to` nos schemas resolve o
+# bloco-pai, e o bloco-pai precisa estar AQUI (com emissor) ou na isencao — e
+# o guarda que teria pego o `frontend_profile` em v1.144.0 e os cinco abaixo,
+# que nasceram entre v1.21.0 e v1.93.0 e NUNCA emitiram aresta.
+_OUTLINE_ANCHOR_TO_BLOCKS = (
+    "evaluation_outline", "mock_outline", "devops_outline",
+    "content_profile", "deployment_gate_policy",
+)
+
+# Os blocos cujo `anchor_to` tem leitor no motor (consumido pelo guarda (bs)).
+_ANCHOR_TO_BLOCKS = frozenset(
+    ("transversal_bindings", "frontend_profile") + _OUTLINE_ANCHOR_TO_BLOCKS)
+
+
+def edges_from_outline_anchor_to(rel_path, fm_text):
+    """v1.154.0 — `{outline}.anchor_to[]` -> `empirical_anchor` (so `core/`).
+
+    **O R1 da v1.144.0, nos cinco blocos vizinhos.** `edges_from_frontend_profile`
+    curou UM bloco e documentou a classe; estes cinco ficaram intactos:
+    `evaluation_outline` (v1.21.0), `mock_outline` (v1.21.0), `devops_outline`
+    (v1.44.0), `content_profile` (v1.54.0) e `deployment_gate_policy`
+    (v1.93.0). Todos cobrados por regra de schema com finding `high`; todos com
+    zero ocorrencias nos call sites do motor. O `spec-reviewer` §5.12 manda
+    *"nunca varrer `core/` a mao — use o grafo"*, e para estas superficies o
+    grafo nao tinha a informacao: a instrucao era inexecutavel.
+
+    **EXCLUSAO DECLARADA — so paths de `core/` viram aresta.** Os blocos
+    misturam, por convencao historica, slugs nus de lente (`lens-21-harness`)
+    e paths de substrato (`core/harness/...`). O slug nu nao e enderecavel e a
+    lente ja tem canal proprio e tipado (`anchor_refs.{family}[]`, cobrado
+    pela regra 22 e pelo §5.11.2); um path de modelagem tambem ancora POR LA.
+    `empirical_anchor` afirma "consome verdade empirica canonizada", e isso so
+    e verdadeiro para `core/` — a licao do `lens_decisions` (v1.142.0): uma
+    aresta certa de forma e falsa de afirmacao e pior que nenhuma.
+    """
+    out = []
+    for bloco_nome in _OUTLINE_ANCHOR_TO_BLOCKS:
+        bloco = _block_lines(fm_text, bloco_nome)
+        if not any(l.strip() and not l.strip().startswith("#") for l in bloco):
+            continue
+        _uteis = [l for l in bloco if l.strip()]
+        _base = min((len(l) - len(l.lstrip()) for l in _uteis), default=0)
+        texto = "\n".join(l[_base:] if len(l) >= _base else l for l in bloco)
+        for alvo in _list_of_scalars(texto, "anchor_to"):
+            alvo = (alvo or "").strip()
+            if not alvo.startswith("core/"):
+                continue
+            _, sec_to = split_target(alvo)
+            out.append(_mk_edge(rel_path, alvo, "empirical_anchor", None,
+                                sec_to, bloco_nome, rel_path))
     return out
 
 
@@ -3376,6 +3549,262 @@ def edge_types_without_emitter(fonte=None):
     sem_emissor = declarados - emitidos
     isentos = sem_emissor & reversos
     return sorted(sem_emissor - isentos), sorted(isentos), "ast", declarados
+
+
+
+# ---------------------------------------------------------------------------
+# (br)/(bs)/(bt) — os censos de VOCABULARIO (v1.154.0)
+# ---------------------------------------------------------------------------
+# A classe C2 ("campo declarado fora do vocabulario fechado do extrator")
+# reincidiu SEIS vezes entre v1.107.0 e v1.153.0 — a ultima DENTRO da release
+# que a generalizava — e a unica guarda era um comentario. Estes tres censos
+# sao o comentario virando executor, no molde do (bp): duas coisas
+# ESTRUTURADAS (chamadas reais colhidas por AST x blocos declarados nos
+# schemas), isencao com razao E vigencia, e anti-vacuidade que separa "nada a
+# acusar" de "nao enxerguei o universo".
+
+# As familias que o (br) EXIGE ver no harvest por AST. Se a colheita quebrar,
+# sao estas que somem primeiro — um piso nominal e mais forte que um numero,
+# porque nao ha como satisfaze-lo por acidente.
+_BR_MUST_HAVE_FAMILIES = frozenset({
+    "sources", "consumers", "manual_edges", "touches",
+    "transversal_decisions", "findings_returned", "empirical",
+    "inapplicable_areas",
+})
+
+
+def list_of_maps_families(fonte=None):
+    """(br) — as familias que o motor extrai, colhidas por AST (v1.154.0).
+
+    Varre as chamadas reais de `_list_of_maps(<x>, "familia")` e
+    `_anchor_to_in_items(<x>, "familia")` no proprio fonte — o mesmo metodo do
+    (bp): o censo compara o que o codigo FAZ, nao o que uma lista a mao diz
+    que ele faz. Chamadas do self-test entram no harvest por desenho: um probe
+    sobre familia sintetica entra no denominador e sai vazio do lado do
+    schema — inofensivo por construcao, e mais simples que uma isencao de
+    sitio que apodrece.
+    """
+    import ast as _ast
+    caminho = os.path.abspath(__file__)
+    texto = fonte if fonte is not None else _read_file(caminho)
+    try:
+        arvore = _ast.parse(texto or "")
+    except SyntaxError:
+        return set()
+    fams = set()
+    for no in _ast.walk(arvore):
+        if not isinstance(no, _ast.Call):
+            continue
+        nome = getattr(no.func, "id", None) or getattr(no.func, "attr", None)
+        if nome not in ("_list_of_maps", "_anchor_to_in_items"):
+            continue
+        if len(no.args) >= 2 and isinstance(no.args[1], _ast.Constant) \
+                and isinstance(no.args[1].value, str):
+            fams.add(no.args[1].value)
+    return fams
+
+
+def _yaml_blocks_of(texto):
+    """Blocos ```yaml + frontmatter de um `.md` (mesmo recorte do vocabulario
+    de topo derivado, v1.143.0)."""
+    blocos = re.findall(r"```ya?ml\n(.*?)```", texto, re.S)
+    m = re.match(r"^---\s*\n(.*?)\n---", texto, re.S)
+    if m:
+        blocos.append(m.group(1))
+    return blocos
+
+
+def declared_list_subkeys(plugin_root=None, fams=None):
+    """(br) — sub-chaves de ITEM declaradas nos schemas, por familia extraida.
+
+    Para cada familia que o motor le (AST), varre `schemas/` + `templates/` +
+    `_core/` procurando o bloco `familia:` em qualquer indentacao e colhe as
+    chaves dos itens — em QUALQUER profundidade, que e exatamente o que o
+    parser achatador de `_list_of_maps` enxerga. Devolve
+    `{familia: {subchave: "arquivo:linha da 1a ocorrencia"}}`.
+    """
+    raiz = plugin_root or os.path.dirname(
+        os.path.dirname(os.path.abspath(__file__)))
+    familias = fams if fams is not None else list_of_maps_families()
+    out = {}
+    key_re = re.compile(r"^(\s*)(?:-\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*:")
+    for sub in ("schemas", "templates", "_core"):
+        base = os.path.join(raiz, sub)
+        for dirpath, _dirs, files in os.walk(base):
+            for fn in sorted(files):
+                if not fn.endswith(".md"):
+                    continue
+                caminho = os.path.join(dirpath, fn)
+                texto = _read_file(caminho)
+                if not texto:
+                    continue
+                rel = os.path.relpath(caminho, raiz)
+                for blk in _yaml_blocks_of(texto):
+                    linhas = blk.splitlines()
+                    i = 0
+                    while i < len(linhas):
+                        line = linhas[i]
+                        # `familia:` pode carregar comentario de linha — o
+                        # schema anota quase tudo assim, e exigi-la "limpa"
+                        # cegou a 1a rodada deste proprio censo para 6 familias.
+                        m = re.match(
+                            r"^(\s*)([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(#.*)?$",
+                            line)
+                        if not (m and m.group(2) in familias):
+                            i += 1
+                            continue
+                        fam, base_ind = m.group(2), len(m.group(1))
+                        j = i + 1
+                        while j < len(linhas):
+                            l2 = linhas[j]
+                            if not l2.strip():
+                                j += 1
+                                continue
+                            if l2.lstrip().startswith("#"):
+                                j += 1
+                                continue
+                            ind2 = len(l2) - len(l2.lstrip())
+                            if ind2 <= base_ind:
+                                break
+                            km = key_re.match(l2)
+                            if km:
+                                sk = km.group(2)
+                                out.setdefault(fam, {}).setdefault(
+                                    sk, f"{rel}:{j + 1}")
+                            j += 1
+                        i = j
+        # (uma familia declarada e sem item nao entra — nada a censar)
+    return out
+
+
+def list_subkeys_census(plugin_root=None):
+    """(br) — o censo: declarado nos schemas x registrado no vocabulario.
+
+    Devolve `(faltantes, isentos_stale, familias, pares)`:
+      - `faltantes`: [(familia, subchave, evidencia)] declarados e nem
+        registrados nem isentos — a sub-chave que o motor DESCARTA EM SILENCIO;
+      - `isentos_stale`: [(familia, subchave)] isencao cujo alvo sumiu dos
+        schemas (vigencia, molde do (bo) — isencao que ninguem poda e o
+        esconderijo da proxima regressao);
+      - `familias`/`pares`: o universo visto, para a anti-vacuidade.
+    """
+    fams = list_of_maps_families()
+    declarados = declared_list_subkeys(plugin_root, fams=fams)
+    known = set(_LIST_ITEM_KNOWN_KEYS)
+    isentos = {(f, k) for f, k, _r in _LIST_SUBKEY_EXEMPT}
+    faltantes = sorted(
+        (f, k, ev) for f, chaves in declarados.items()
+        for k, ev in chaves.items()
+        if k not in known and (f, k) not in isentos)
+    isentos_stale = sorted(
+        (f, k) for f, k in isentos if k not in (declarados.get(f) or {}))
+    pares = sum(len(v) for v in declarados.values())
+    return faltantes, isentos_stale, sorted(declarados), pares
+
+
+def anchor_to_parent_blocks(plugin_root=None):
+    """(bs) — os blocos-pai de TODO `anchor_to` declarado nos schemas.
+
+    `anchor_to` e convencao estrutural reservada do plugin: "estes paths viram
+    arestas". Um bloco novo que a adote sem emissor no motor e o R1 da
+    v1.144.0 renascendo — o guarda resolve o ancestral de NIVEL ZERO de cada
+    ocorrencia e exige que ele esteja em `_ANCHOR_TO_BLOCKS`. Devolve
+    `{bloco_pai: "arquivo:linha da 1a ocorrencia"}`.
+    """
+    raiz = plugin_root or os.path.dirname(
+        os.path.dirname(os.path.abspath(__file__)))
+    out = {}
+    for sub in ("schemas", "templates"):
+        base = os.path.join(raiz, sub)
+        for dirpath, _dirs, files in os.walk(base):
+            for fn in sorted(files):
+                if not fn.endswith(".md"):
+                    continue
+                caminho = os.path.join(dirpath, fn)
+                texto = _read_file(caminho)
+                if not texto:
+                    continue
+                rel = os.path.relpath(caminho, raiz)
+                for blk in _yaml_blocks_of(texto):
+                    pilha = []  # [(indent_efetivo, chave)]
+                    for n, line in enumerate(blk.splitlines(), 1):
+                        if not line.strip() or line.lstrip().startswith("#"):
+                            continue
+                        m = re.match(
+                            r"^(\s*)(-\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*:",
+                            line)
+                        if not m:
+                            continue
+                        ind = len(m.group(1)) + (2 if m.group(2) else 0)
+                        chave = m.group(3)
+                        while pilha and pilha[-1][0] >= ind:
+                            pilha.pop()
+                        if chave == "anchor_to":
+                            topo = pilha[0][1] if pilha else "(top-level)"
+                            out.setdefault(topo, f"{rel}:{n}")
+                        pilha.append((ind, chave))
+        # `_core/` fica FORA por decisao declarada: protocolos citam exemplos
+        # de forma; a superficie de DECLARACAO de artefato e schemas/templates.
+    return out
+
+
+def anchor_to_blocks_census(plugin_root=None):
+    """(bs) — pais de `anchor_to` fora do roster com leitor. -> (foras, N)."""
+    pais = anchor_to_parent_blocks(plugin_root)
+    foras = sorted((p, ev) for p, ev in pais.items()
+                   if p not in _ANCHOR_TO_BLOCKS)
+    return foras, len(pais)
+
+
+def anchor_ref_family_parity(plugin_root=None):
+    """(bt) — as familias de `anchor_refs` nos TRES catalogos (v1.154.0).
+
+    O comentario do `delivery-cut-schema` denuncia desde a v1.110.0: *"nenhum
+    verificador compara dois schemas irmaos entre si"* — e a familia ja
+    divergiu (18 de 18 ancoras perdidas por indentacao; 10 vs 13 vs 12 na
+    prosa). Este e o verificador, no recorte que ja doeu: slice-spec x
+    delivery-cut x `ANCHOR_REF_FAMILIES` do motor.
+    """
+    raiz = plugin_root or os.path.dirname(
+        os.path.dirname(os.path.abspath(__file__)))
+
+    def _fams_de(rel_schema):
+        texto = _read_file(os.path.join(raiz, rel_schema)) or ""
+        achadas = set()
+        for blk in _yaml_blocks_of(texto):
+            linhas = blk.splitlines()
+            for i, line in enumerate(linhas):
+                m = re.match(r"^(\s*)anchor_refs\s*:\s*$", line)
+                if not m:
+                    continue
+                base_ind = len(m.group(1))
+                for l2 in linhas[i + 1:]:
+                    if not l2.strip() or l2.lstrip().startswith("#"):
+                        continue
+                    ind2 = len(l2) - len(l2.lstrip())
+                    if ind2 <= base_ind:
+                        break
+                    km = re.match(
+                        r"^\s*([a-z_]+_refs)\s*:", l2)
+                    if km and ind2 == base_ind + 2:
+                        achadas.add(km.group(1))
+        return achadas
+
+    motor = set(ANCHOR_REF_FAMILIES)
+    fatia = _fams_de(os.path.join("schemas", "sdd", "slice-spec-schema.md"))
+    corte = _fams_de(os.path.join("schemas", "sdd", "delivery-cut-schema.md"))
+    divergencias = []
+    for nome, lado in (("slice-spec", fatia), ("delivery-cut", corte)):
+        so_la = sorted(lado - motor)
+        so_ca = sorted(motor - lado)
+        if so_la:
+            divergencias.append(f"{nome} declara sem contraparte no motor: "
+                                f"{so_la}")
+        if so_ca:
+            divergencias.append(f"motor emite sem declaracao no {nome}: "
+                                f"{so_ca}")
+    return {"motor": motor, "slice": fatia, "cut": corte,
+            "divergencias": divergencias}
 
 
 def sort_warnings(warnings):
@@ -5584,7 +6013,24 @@ def _emit_header_lines(header, kind):
         for stt in ("valid", "stale", "broken"):
             out.append(f"    {stt}: {yaml_scalar(t['edges_by_status'].get(stt, 0))}")
         out.append(f"  artifacts_indexed: {yaml_scalar(t['artifacts_indexed'])}")
+        out.append(f"  edge_types_declared: {yaml_scalar(len(EDGE_TYPES))}")
     else:
+        # v1.154.0 — o index.yaml nao emitia `active_track` nem totals: quem o
+        # le SOZINHO nao distinguia "trunk, logo `shadowed_in_branch: []` e
+        # vazio por definicao" de "quebrou", e `orphan_artifacts: []` nao tinha
+        # denominador no mesmo arquivo (EMPTY_EXTRACTION_INVARIANT — as duas
+        # superficies que o proprio invariante nomeia desde v1.98.0).
+        out.append("active_track:")
+        out.append(f"  type: {yaml_scalar(header['active_track_type'])}")
+        out.append("  branch_slug: "
+                   f"{yaml_scalar(header['active_track_branch_slug'])}")
+        t = header.get("totals") or {}
+        out.append("totals:")
+        out.append(f"  edges_total: {yaml_scalar(t.get('edges_total', 0))}")
+        out.append("  artifacts_indexed: "
+                   f"{yaml_scalar(t.get('artifacts_indexed', 0))}")
+        out.append("  edge_types_declared: "
+                   f"{yaml_scalar(len(EDGE_TYPES))}")
         out.append('source_snapshot: "_graph/edges.yaml"')
     out += _emit_omitted_fields_lines(kind)
     return out
@@ -6444,6 +6890,25 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None,
                      f"{yaml_scalar(ci.get('silence_canonization_alert'))}")
         lines.append("    canonization_alert_extended_until: "
                      f"{yaml_scalar(ci.get('canonization_alert_extended_until'))}")
+        # v1.154.0 — computado-e-nao-projetado: o comentario de
+        # `build_core_index` afirmava, desde a v1.100.0, que a aplicabilidade
+        # "entra no INDICE" para `/status`, `gap-radar` e `impl-reviewer` — e
+        # a emissao nunca aconteceu. Os leitores que o schema promete seguiam
+        # sem rota, contra a doutrina read-from-snapshot-only. Idem
+        # `open_p0_count` (v1.94.0) e `decided_not_materialized_count`
+        # (v1.123.0), computados por artefato e visiveis so por efeito
+        # colateral. E `inapplicable_areas_count` era 0 ESTRUTURAL ate a
+        # v1.154.0 registrar as sub-chaves no vocabulario do extrator.
+        lines.append("    immutable_run: "
+                     f"{yaml_scalar(bool(ci.get('immutable_run')))}")
+        lines.append("    applicability_status: "
+                     f"{yaml_scalar(ci.get('applicability_status'))}")
+        lines.append("    inapplicable_areas_count: "
+                     f"{yaml_scalar(ci.get('inapplicable_areas_count', 0))}")
+        lines.append("    open_p0_count: "
+                     f"{yaml_scalar(ci.get('open_p0_count', 0))}")
+        lines.append("    decided_not_materialized_count: "
+                     f"{yaml_scalar(ci.get('decided_not_materialized_count', 0))}")
 
     # lens_portal_consultation_index (v1.65.0) — projecao DETERMINISTICA das
     # consultas de portal por lente: para cada lente com edges consults_canonical
@@ -6477,6 +6942,16 @@ def emit_index_yaml(con, header, dependency_cycles=None, core_index=None,
         lines.append(f"    outcome: {yaml_scalar(ent['outcome'])}")
         lines.append("    complete: "
                      f"{yaml_scalar(bool(ent['taxonomy'] and ent['axis_cross']))}")
+
+    # v1.154.0 — o SEGUNDO NUMERO do indice de consulta de portal. O
+    # `EMPTY_EXTRACTION_INVARIANT` (v1.98.0) nomeia esta superficie desde que
+    # existe: um projeto com 32 lentes consultantes e um projeto onde o
+    # extrator de `consults_canonical` quebrou produziam `{}` IDENTICO. O
+    # denominador e o roster de lentes do proprio motor (`LENS_ROSTER`) — um
+    # total declarado independentemente, nunca o proprio conjunto.
+    lines.append("lens_portal_consultation_universe:")
+    lines.append(f"  lens_roster_size: {yaml_scalar(len(LENS_ROSTER))}")
+    lines.append(f"  lenses_consulting: {yaml_scalar(len(lp))}")
 
     # transversal_decision_index (v1.141.0) — as TRES contagens. O denominador
     # e o conjunto DECLARADO transversal pelas lentes, nunca o catalogo de 1.546
@@ -8091,6 +8566,9 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
         candidates += edges_from_transversal_bindings(rel, fm.get("_raw") or "")
         # v1.144.0 — o `anchor_to[]` do perfil frontend, que nunca virou aresta.
         candidates += edges_from_frontend_profile(rel, fm.get("_raw") or "")
+        # v1.154.0 — os cinco blocos irmaos com o MESMO defeito, medidos nesta
+        # auditoria: 5 de 7 blocos `anchor_to[]` emitiam zero. Agora 7 de 7.
+        candidates += edges_from_outline_anchor_to(rel, fm.get("_raw") or "")
         candidates += edges_from_spec_anchors(rel, fm)
         candidates += edges_from_manual(rel, fm, warnings)
         candidates += edges_from_architecture_adr_ref(rel, fm)
@@ -8993,6 +9471,16 @@ INDEX_CONTRACT_KEYS = (
     "stale_transitions", "broken_transitions", "resolved_transitions",
     "core_drift_index", "core_index", "lens_portal_consultation_index",
     "dependency_cycles",
+    # v1.154.0 — os quatro blocos mais novos do emissor estavam FORA do
+    # contrato que o schema publica ("o index.yaml emitido contem TODAS essas
+    # chaves"): a tupla dizia 15 enquanto o emissor produzia 19. Cada um tinha
+    # self-test proprio ((at)/(bk)/(bn)/(bq)), mas o contrato que o consumidor
+    # le divergia do produto — a classe da v1.140.0 (28 no motor, 25 na
+    # tabela), no proprio arquivo que existe para impedi-la. O quinto e o
+    # segundo numero do portal, nascido nesta release.
+    "core_drift_summary", "transversal_decision_index",
+    "surface_coverage_index", "lens_coverage_index",
+    "lens_portal_consultation_universe",
 )
 
 
@@ -12009,9 +12497,15 @@ def _self_test_root_agents_md(scenario):
             linhas += ["```", ""]
             _write(os.path.join(repo_root, "AGENTS.md"), "\n".join(linhas) + "\n")
 
-        temas_reais = sorted({e["canonical_topic"]
+        # v1.154.0 — o helper escrevia o mapa a partir do TOPICO e o
+        # detector compara o DIRETORIO (a cura da v1.108.0). Coincidiam por
+        # sorte: toda pasta da fixture tinha topic == dir, ate os temas
+        # `devops`/`content` (topicos registrados `devops_architecture`/
+        # `content_corpus`) entrarem e o mapa "em dia" nascer defasado. O
+        # helper passa a escrever o que o detector le.
+        temas_reais = sorted({e["path"].split("/")[1]
                               for e in build_core_index(repo_root)
-                              if e.get("canonical_topic")})
+                              if e.get("path", "").startswith("core/")})
         # CONTRAPROVA 1 — mapa em dia
         _write_root(pv, bv, temas_reais)
         _touch_all(brain_root)
@@ -14340,6 +14834,227 @@ def _self_test():
                 "exatamente na classe que existe para pegar.\n")
             return 1
 
+        # (br) v1.154.0 — o vocabulario FECHADO ganha CENSO. A classe C2
+        # ("sub-chave declarada em schema, descartada em silencio pelo
+        # extrator") reincidiu SEIS vezes entre v1.107.0 e v1.153.0 — a ultima
+        # DENTRO da release que a generalizava — e a unica guarda era um
+        # comentario tres linhas acima da tupla. O censo compara duas coisas
+        # ESTRUTURADAS: as familias colhidas por AST das chamadas reais x os
+        # blocos declarados nos schemas, com isencao que exige RAZAO e
+        # VIGENCIA. Na primeira rodada contra o corpus real ele ja acusou: 3
+        # sub-chaves de um HOMONIMO aninhado (`code_measurements.parts[]`) e o
+        # proprio scanner cego a `familia:` com comentario de linha.
+        _br_falt, _br_stale, _br_fams, _br_pares = list_subkeys_census()
+        if _br_falt:
+            sys.stderr.write(
+                "[self-test] FALHA (br) — sub-chave de item declarada em "
+                "schema e DESCARTADA EM SILENCIO pelo `_list_of_maps` (nem "
+                "registrada em `_LIST_ITEM_KNOWN_KEYS`, nem isenta em "
+                "`_LIST_SUBKEY_EXEMPT`): %s\n" % _br_falt)
+            return 1
+        if _br_stale:
+            sys.stderr.write(
+                "[self-test] FALHA (br) — isencao STALE: o par (familia, "
+                "sub-chave) sumiu dos schemas e a isencao ficou. Uma lista de "
+                "isencoes que ninguem poda e o esconderijo da proxima "
+                "regressao: %s\n" % _br_stale)
+            return 1
+        # anti-vacuidade NOMINAL: se a colheita por AST quebrar, sao estas
+        # familias que somem primeiro — um piso por nome nao se satisfaz por
+        # acidente, ao contrario de um numero.
+        _br_ast = list_of_maps_families()
+        if not _BR_MUST_HAVE_FAMILIES <= _br_ast:
+            sys.stderr.write(
+                "[self-test] FALHA (br) — o harvest por AST nao viu familias "
+                "nucleares: %s. Censo verde sobre colheita quebrada e o "
+                "detector medindo o proprio ponto cego.\n"
+                % sorted(_BR_MUST_HAVE_FAMILIES - _br_ast))
+            return 1
+        if _br_pares < 40:
+            sys.stderr.write(
+                "[self-test] FALHA (br) — o lado dos SCHEMAS encolheu para "
+                "%d pares (piso 40). Vocabulario pequeno demais nao e "
+                "vocabulario: e a derivacao quebrada com cara de verde.\n"
+                % _br_pares)
+            return 1
+        # CONTRAPROVA 1 — o SCANNER acusa sub-chave plantada (e sobrevive a
+        # `familia:` com comentario de linha, o defeito da 1a rodada).
+        import shutil as _sh
+        import tempfile as _tf
+        _br_tmp = _tf.mkdtemp(prefix="brain-selftest-br-")
+        try:
+            _br_dir = os.path.join(_br_tmp, "schemas")
+            os.makedirs(_br_dir)
+            with open(os.path.join(_br_dir, "fake-schema.md"), "w",
+                      encoding="utf-8") as _fh:
+                _fh.write("```yaml\n"
+                          "touches:   # comentario de linha, como no schema real\n"
+                          "  - class: string\n"
+                          "    chave_plantada_br: string\n"
+                          "```\n")
+            _dec_tmp = declared_list_subkeys(_br_tmp, fams={"touches"})
+            if "chave_plantada_br" not in (_dec_tmp.get("touches") or {}):
+                sys.stderr.write(
+                    "[self-test] FALHA (br) CONTRAPROVA — o scanner nao viu a "
+                    "sub-chave plantada (ou voltou a cegar em `familia:` com "
+                    "comentario de linha).\n")
+                return 1
+            _known_br = set(_LIST_ITEM_KNOWN_KEYS)
+            _ex_br = {(f, k) for f, k, _r in _LIST_SUBKEY_EXEMPT}
+            _falt_tmp = [(f, k) for f, ch in _dec_tmp.items() for k in ch
+                         if k not in _known_br and (f, k) not in _ex_br]
+            if ("touches", "chave_plantada_br") not in _falt_tmp:
+                sys.stderr.write(
+                    "[self-test] FALHA (br) CONTRAPROVA — o comparador nao "
+                    "acusou a sub-chave plantada.\n")
+                return 1
+        finally:
+            _sh.rmtree(_br_tmp, ignore_errors=True)
+        # CONTRAPROVA 2 — a VIGENCIA discrimina: isencao apontando para par
+        # inexistente tem de aparecer como stale na mesma logica do censo.
+        _ex_fake = {("touches", "isencao_morta_br")}
+        _stale_fake = sorted(
+            (f, k) for f, k in _ex_fake
+            if k not in (declared_list_subkeys(fams={"touches"})
+                         .get(f) or {}))
+        if _stale_fake != [("touches", "isencao_morta_br")]:
+            sys.stderr.write(
+                "[self-test] FALHA (br) CONTRAPROVA — a checagem de vigencia "
+                "nao acusou isencao morta.\n")
+            return 1
+
+        # (bs) v1.154.0 — `anchor_to` e convencao RESERVADA ("estes paths
+        # viram arestas") e ganha roster com leitor. Medido nesta auditoria:
+        # 5 de 7 blocos com `anchor_to[]` emitiam ZERO — o R1 da v1.144.0
+        # intacto em `evaluation_outline` (v1.21.0), `mock_outline` (v1.21.0),
+        # `devops_outline` (v1.44.0), `content_profile` (v1.54.0) e
+        # `deployment_gate_policy` (v1.93.0), mais o `empirical[]` cuja "cura"
+        # da v1.142.0 lia uma chave que o parser descartava.
+        _bs_foras, _bs_n = anchor_to_blocks_census()
+        if _bs_foras:
+            sys.stderr.write(
+                "[self-test] FALHA (bs) — bloco de schema com `anchor_to` sem "
+                "leitor no motor (fora de `_ANCHOR_TO_BLOCKS`): %s. E o "
+                "frontend_profile da v1.144.0 renascendo com outro nome.\n"
+                % _bs_foras)
+            return 1
+        if _bs_n < 6:
+            sys.stderr.write(
+                "[self-test] FALHA (bs) — o scan viu so %d blocos-pai (piso "
+                "6; hoje sao 7). Ou os schemas encolheram, ou o resolvedor de "
+                "ancestral quebrou — e verde sobre scan quebrado e cegueira, "
+                "nao saude.\n" % _bs_n)
+            return 1
+        # CONTRAPROVA — bloco novo plantado com `anchor_to` e acusado.
+        _bs_tmp = _tf.mkdtemp(prefix="brain-selftest-bs-")
+        try:
+            _bs_dir = os.path.join(_bs_tmp, "schemas")
+            os.makedirs(_bs_dir)
+            with open(os.path.join(_bs_dir, "fake-bloco.md"), "w",
+                      encoding="utf-8") as _fh:
+                _fh.write("```yaml\n"
+                          "bloco_novo_bs:\n"
+                          "  anchor_to:\n"
+                          "    - core/x.md\n"
+                          "```\n")
+            _pais_tmp = anchor_to_parent_blocks(_bs_tmp)
+            if "bloco_novo_bs" not in _pais_tmp:
+                sys.stderr.write(
+                    "[self-test] FALHA (bs) CONTRAPROVA — o resolvedor de "
+                    "ancestral nao viu o bloco plantado.\n")
+                return 1
+            if "bloco_novo_bs" in _ANCHOR_TO_BLOCKS:
+                sys.stderr.write(
+                    "[self-test] FALHA (bs) CONTRAPROVA — o roster contem o "
+                    "bloco sintetico; a contraprova mediria a rota errada.\n")
+                return 1
+        finally:
+            _sh.rmtree(_bs_tmp, ignore_errors=True)
+        # E2E — as arestas dos canais recem-abertos EXISTEM no grafo da
+        # fixture (o censo prova que o motor cita o bloco; isto prova que a
+        # aresta CHEGA — sao coisas diferentes e ja divergiram: bp-e2e).
+        for _alvo, _rota in (
+                ("core/empirico/fixture-decisao.md",
+                 "empirical[] em forma de BLOCO"),
+                ("core/wireframes/fixture-checkout.md",
+                 "empirical[] em forma de FLUXO"),
+                ("core/wireframes/fixture-landing.md", "evaluation_outline"),
+                ("core/devops/fixture-cd.md", "devops_outline"),
+                ("core/content/fixture-welcome.md", "content_profile")):
+            _blk_bs = _edge_block(_eg, "sdd/slice-tb.md", _alvo)
+            if _blk_bs is None or _blk_bs.get("type") != "empirical_anchor":
+                sys.stderr.write(
+                    "[self-test] FALHA (bs) E2E — a rota %s nao produziu "
+                    "`empirical_anchor` para %s (achado: %s). O canal que "
+                    "esta release abriu nao chegou na projecao.\n"
+                    % (_rota, _alvo,
+                       None if _blk_bs is None else _blk_bs.get("type")))
+                return 1
+        # NEGATIVA — o `mock_outline` da fixture carrega SO slug nu de lente:
+        # a exclusao declarada discrimina, e um emissor guloso que virasse
+        # slug em alvo seria pego aqui.
+        if _edge_block(_eg, "sdd/slice-tb.md", "lens-08-tests") is not None:
+            sys.stderr.write(
+                "[self-test] FALHA (bs) CONTRAPROVA — slug nu de lente virou "
+                "alvo de aresta; a exclusao declarada (so `core/`) nao "
+                "discriminou.\n")
+            return 1
+
+        # (bt) v1.154.0 — paridade dos TRES catalogos de `anchor_refs` + o
+        # que a projecao passou a carregar. O comentario do delivery-cut
+        # denuncia desde a v1.110.0: "nenhum verificador compara dois schemas
+        # irmaos entre si" — e a familia ja divergiu (18 de 18 ancoras
+        # perdidas). Este e o verificador, no recorte que ja doeu.
+        _bt = anchor_ref_family_parity()
+        if _bt["divergencias"]:
+            sys.stderr.write(
+                "[self-test] FALHA (bt) — os catalogos de anchor_refs "
+                "divergem: %s\n" % _bt["divergencias"])
+            return 1
+        if len(_bt["motor"]) < 14:
+            sys.stderr.write(
+                "[self-test] FALHA (bt) — o motor declara %d familias (piso "
+                "14). Encolhimento aqui e remocao de canal, nao limpeza.\n"
+                % len(_bt["motor"]))
+            return 1
+        # CONTRAPROVA (pura) — a comparacao acusa nos DOIS sentidos.
+        _lado_fake = set(_bt["motor"]) - {"slo_refs"} | {"fake_refs"}
+        _so_la = sorted(_lado_fake - _bt["motor"])
+        _so_ca = sorted(_bt["motor"] - _lado_fake)
+        if _so_la != ["fake_refs"] or _so_ca != ["slo_refs"]:
+            sys.stderr.write(
+                "[self-test] FALHA (bt) CONTRAPROVA — a comparacao nao acusou "
+                "a divergencia plantada nos dois sentidos.\n")
+            return 1
+        # A projecao carrega o que a v1.154.0 prometeu: contrato 20/20, o
+        # segundo numero do portal, o header do index com track+totals, e os
+        # campos do core_index que eram computados-e-nao-projetados.
+        for _chave_bt in INDEX_CONTRACT_KEYS:
+            if ("\n%s:" % _chave_bt) not in ("\n" + idx1):
+                sys.stderr.write(
+                    "[self-test] FALHA (bt) — chave `%s` do contrato ausente "
+                    "do index.yaml emitido. A tupla dizia 15 com o emissor "
+                    "produzindo 19 — a classe da v1.140.0 dentro do proprio "
+                    "contrato.\n" % _chave_bt)
+                return 1
+        for _tag_bt, _msg_bt in (
+                ("lens_portal_consultation_universe:",
+                 "o SEGUNDO NUMERO do portal (EMPTY_EXTRACTION)"),
+                ("  lens_roster_size: 32", "o denominador do roster"),
+                ("active_track:", "o header do index com a track"),
+                ("  edge_types_declared: ", "o catalogo declarado nos totals"),
+                ("    applicability_status: partially_applicable",
+                 "a aplicabilidade projetada (computada-e-nao-projetada "
+                 "desde v1.100.0)"),
+                ("    inapplicable_areas_count: 2",
+                 "o contador que era 0 ESTRUTURAL (sub-chaves fora do "
+                 "vocabulario)")):
+            if _tag_bt not in idx1:
+                sys.stderr.write(
+                    "[self-test] FALHA (bt) — `%s` ausente da projecao: %s "
+                    "nao chegou.\n" % (_tag_bt.strip(), _msg_bt))
+                return 1
+
         # (az) v1.110.0 — frontmatter INTEGRO fora da posicao zero.
         if not _need("frontmatter_not_at_position_zero",
                      "briefing/parts/09-fm-deslocado.md", "az"):
@@ -14582,7 +15297,10 @@ def _self_test():
             "plantado e a exclusao do passthrough `manual_edges` — que hoje e "
             "guarda de FUTURO (o `.get()` dinamico ja nao resolve por AST) e "
             "por isso so pode ser exercitada em fonte sintetica; "
-"(bq) a COBERTURA POR LENTE sai da projecao com os DOIS numeros separados — o numerador (`anchored_by`) e derivavel hoje das arestas tipadas, sem campo novo, e o denominador (`slices_touching`) sai de `touches[]` + o mapa do plugin; `corpus_size` e o TOTAL INDEPENDENTE, sem o qual zero pares e zero saude sao o mesmo numero; e as tres contraprovas cobrem a classe declarada A MAO, a distincao entre ZERO MEDIDO e NULL (medido-e-zero nao pode colapsar com nao-medido) e a exclusao de `secondary` do denominador (ancorar a lente que so CONSULTA o artefato nao e olhar para ele); as sub-chaves de `touches[]` entram no vocabulario FECHADO do `_list_of_maps` na MESMA release que cria o bloco, senao ele existe no schema e nao existe para o motor; "
+"(br) o vocabulario FECHADO do `_list_of_maps` tem CENSO — familias colhidas por AST das chamadas reais x sub-chaves de item declaradas nos schemas, com isencao que exige razao E VIGENCIA (isencao cujo alvo sumiu FALHA) e piso NOMINAL de familias (um piso por nome nao se satisfaz por acidente); a classe reincidiu 6 vezes entre v1.107.0 e v1.153.0 regida por um comentario, e a 1a rodada do censo ja acusou um HOMONIMO aninhado (`code_measurements.parts[]`) e o proprio scanner cego a `familia:` com comentario de linha; "
+                        "(bs) `anchor_to` e convencao RESERVADA com roster de leitor — todo bloco-pai de `anchor_to` nos schemas precisa de emissor no motor ou isencao: 5 de 7 blocos emitiam ZERO (o R1 da v1.144.0 intacto nos vizinhos, incluindo o `empirical[]` cuja cura da v1.142.0 lia uma chave que o parser descartava — 96 releases morto com aparencia de resolvido); o e2e prova as DUAS formas de YAML chegando na projecao e o slug nu seguindo excluido; "
+                        "(bt) os TRES catalogos de `anchor_refs` (slice-spec x delivery-cut x motor) sao comparados — o verificador de schemas irmaos que o proprio delivery-cut pedia desde v1.110.0 —, o contrato do index e asserido chave a chave (a tupla dizia 15 com o emissor produzindo 19), e a projecao nova (universo do portal, track+totals no header, os cinco computados-e-nao-projetados do core_index) e provada presente; "
+                        "(bq) a COBERTURA POR LENTE sai da projecao com os DOIS numeros separados — o numerador (`anchored_by`) e derivavel hoje das arestas tipadas, sem campo novo, e o denominador (`slices_touching`) sai de `touches[]` + o mapa do plugin; `corpus_size` e o TOTAL INDEPENDENTE, sem o qual zero pares e zero saude sao o mesmo numero; e as tres contraprovas cobrem a classe declarada A MAO, a distincao entre ZERO MEDIDO e NULL (medido-e-zero nao pode colapsar com nao-medido) e a exclusao de `secondary` do denominador (ancorar a lente que so CONSULTA o artefato nao e olhar para ele); as sub-chaves de `touches[]` entram no vocabulario FECHADO do `_list_of_maps` na MESMA release que cria o bloco, senao ele existe no schema e nao existe para o motor; "
                         "(bn) a COBERTURA DE SUPERFICIE sai da projecao — denominador do inventario human-gated de `core/wireframes/`, numerador da aresta nova, a pagina sem dono NOMEADA, e as duas contraprovas (a fatia que abriu a lente e a que declarou `false` explicito saem caladas); (bo) todo tema DECLARADO canonizavel tem escritor no motor — o mapa e mantido a mao e nao tinha detector: medido 6 topicos como `manual` na v1.103.0 e 6 OUTRA VEZ na v1.146.0, com membros novos, porque toda release que criou um tema esqueceu a linha; os dois temas genericos sao isencao DECLARADA e o parser prova que enxerga a tabela; (bm) `frontend_profile.anchor_to[]` produz ARESTA — o R1 sobrevivendo no campo VIZINHO ao que foi curado: `frontend_profile` tinha ZERO ocorrencias em `hooks/`, com o campo no schema desde a v1.51.0 e o revisor cobrando fidelidade contra ele; o slug NU de lente segue como exclusao DECLARADA (nao vira `broken` fabricado) e a prosa do bloco segue sem virar alvo; (az) o frontmatter INTEGRO fora da posicao zero e acusado — e a "
             "regua horizontal, o arquivo correto e o bloco sem fechamento "
             "seguem calados, que e o que separa este detector de um que seria "

@@ -43,9 +43,15 @@ mandatory_properties:
 # Nota: cada propriedade e ENFORCED por regra de validacao (ver Regras de Validacao no fim do schema).
 
 # Frontmatter Padrao do Grafo (referenciar schemas/_graph/edge-schema.md + schemas/_graph/graph-snapshot-schema.md)
-sources:                          # de onde a spec deriva — alimenta edges do tipo derived_from
+sources:                          # de onde a spec deriva — alimenta edges do tipo `source`
   - path: string                  # path relativo ao Brain root
     type: delivery_cut | spec | adr | other
+    kind: code | source_code | doc | null   # v1.151.0+: `code`/`source_code` -> aresta `implements`
+                                  #   (a ligacao spec -> CODIGO). Produtor canonico: o
+                                  #   `impl-executor` passo 7, POS-implementacao (v1.154.0+) —
+                                  #   antes dela o alvo nao existe e a aresta nasceria quebrada.
+                                  #   Alvo de codigo nao e `.md`: cai em `exists_unindexed`
+                                  #   (valido, nunca stale; codigo e ALVO, nunca node).
     description: string
 consumers: []                     # back-filled pelo brain-map — quem consome esta spec (impl-plan, tasks, contratos)
 manual_edges: []                  # edges declaradas explicitamente que nao saem de sources/anchor_refs
@@ -66,7 +72,7 @@ evidence:
 ---
 ```
 
-> **Nota sobre o grafo.** As entradas de `anchor_refs` (Secao 2 abaixo) sao convertidas pelo `brain-map` em edges tipados (`domain_ref`, `behavior_ref`, `data_ref`, `contract_ref`, `adr_ref`, `component_ref`, `event_ref`, `nfr_ref`, `privacy_ref`, `threat_ref`). `sources` alimentam `derived_from`. `manual_edges` permitem declarar relacoes que nao saem das duas fontes anteriores. `consumers` e back-filled — nao preenchido manualmente.
+> **Nota sobre o grafo.** As entradas de `anchor_refs` (Secao 2 abaixo) sao convertidas pelo `brain-map` em edges tipados (`domain_ref`, `behavior_ref`, `data_ref`, `contract_ref`, `adr_ref`, `component_ref`, `event_ref`, `nfr_ref`, `privacy_ref`, `threat_ref`). `sources` alimentam `source` (e `implements` quando `kind: code|source_code`, v1.151.0+ — ate v1.153.0 esta nota dizia `derived_from`, que o motor nunca emitiu para esta familia). `manual_edges` permitem declarar relacoes que nao saem das duas fontes anteriores. `consumers` e back-filled — nao preenchido manualmente.
 
 ## Corpo da Spec
 

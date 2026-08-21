@@ -13,7 +13,7 @@
 # (critical, bloqueante). `hooks/render_init.py#verify_graph_seeds` afirma isso a
 # cada render.
 ---
-schema_version: "1.6"
+schema_version: "1.17"
 generator: project-init      # o rebuild reescreve para `brain-map`
 project_slug: "{project-slug}"
 generated_at: "{ISO-8601}"
