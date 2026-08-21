@@ -84,15 +84,29 @@ Nao sao bump-targets — descrevem o passado e ficam congelados:
 
 ### Hooks executaveis — obrigatorios no fecho de toda release (v1.146.0+)
 
-As tres auditorias acima sao **instrucao de skill**: rodam quando o operador lembra de invocar `/plugin-coherence-check`. Os dois abaixo sao **executaveis**, e o fecho de release nao esta completo sem eles:
+As auditorias de skill acima rodam quando o operador lembra de invocar `/plugin-coherence-check`. Os comandos abaixo sao **executaveis** — o fecho de release nao esta completo sem TODOS (a contagem e o proprio bloco; esta frase ja disse "os dois" sobre um bloco de quatro, que e um `synthesis_count_drift` dentro da secao que existe para auditar o fecho — v1.159.0):
 
 ```bash
-python3 hooks/check_bump_targets.py             # os 5 alvos de CONTEUDO (C8, C9, C11, C12, D14)
-python3 hooks/check_promised_definitions.py     # toda promessa de finding em `_core/` tem produtor
+python3 hooks/brain_rebuild.py --self-test      # o motor inteiro (grupos (a)..(bw)) — fora do §6 ate v1.158.0
+python3 hooks/check_bump_targets.py             # alvos de CONTEUDO + mapa de cobertura BIDIRECIONAL + sonda E15
+python3 hooks/check_promised_definitions.py     # promessas de `_core/` E `schemas/` (universo estendido v1.159.0)
+python3 hooks/check_canonical_consumption.py    # a matriz de consumo canonico: 4 planos (v1.158.0)
+python3 hooks/derive_dag.py check               # a PRIMEIRA projecao derivada (v1.35.0) — fora do §6 ate v1.158.0
 python3 hooks/derive_lens_matrix.py --check     # a matriz == generate(schemas) + reciprocidade
 python3 hooks/derive_lens_territory.py --check  # o mapa == generate(schemas) + 3 invariantes
-python3 hooks/check_canonical_consumption.py    # a matriz de consumo canonico: 4 planos (v1.158.0)
+node scripts/render-hero.mjs --check            # B7 — estava fora do bloco obrigatorio, na posicao exata que esta secao descreve como o defeito que cura
 ```
+
+> **As fronteiras DECLARADAS deste bloco (v1.159.0).** (1) **C13** (corpo de README/GUIDE) e
+> julgamento editorial e **nao e mecanizavel** — um detector de prosa desta classe ja mediu 87% de
+> falso positivo (`DETECTOR_COMPARISON_INVARIANT`); a exclusao fica escrita para nao ser lida como
+> esquecimento. (2) **E15** ganhou sonda dentro do `check_bump_targets`: quando os dotfolders
+> projetados existem, o provenance stamp e comparado ao `VERSION`; ausentes (gitignored, checkout
+> limpo), a sonda **pula declarando** — nunca verde por presuncao. (3) As Categorias **AG
+> (`--orphan-fields`) e Y (`--orphan-enums`) permanecem skill-only**: nao existe recorte estrutural
+> honesto para "campo lido por alguem" sem minerar prosa de agente, e o proxy de FINDINGS (o censo
+> estendido) entrega a maior parte do valor — a fronteira esta escrita aqui exatamente para que o
+> que o hook NAO cobre seja fato declarado, nao descoberta futura.
 
 > **As duas ultimas entraram na v1.152.0, e a segunda delas e a razao da primeira.** As projecoes read-only do plugin sao **derivadas**, e um artefato derivado que ninguem regenera no fecho de release fica atras da fonte em silencio — nao ha erro, nao ha aviso, so um arquivo que descreve um estado anterior. O `derive_lens_matrix --check` existia desde a **v1.132.0** e vivia so como instrucao da skill `/derive-dag matrix`: *rodava quando o operador lembrava*. Ao acrescentar o terceiro derivador foi impossivel nao ver que o segundo estava na mesma posicao em que o `check_bump_targets.py` esteve por tres releases. Os dois entram juntos.
 

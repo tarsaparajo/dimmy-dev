@@ -165,3 +165,16 @@ Consultar `core/ontology/` (quando existe) **antes de cunhar nome**. Termo regis
 - **Consumidoras (após canonização):** `lens-13-orchestration` (primária, whole-substrate); `lens-11-events`, `lens-04-behavior`, `lens-01-domain`, `lens-22-systems` (secundárias). Verificação: `wave-reviewer §5.12`.
 - **Protocolos:** `_core/CORE_FOLDER_PROTOCOL.md`, `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`, `_core/TIMESTAMP_PROTOCOL.md`, `_core/EMPIRICAL_PROTOCOL.md`.
 - **Canonização:** `skills/canonize/SKILL.md`.
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 3 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao materializar/fechar a rodada, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `component_orchestration_edge_uncontracted` — `schemas/core/component-orchestration-artifact-schema.md:141`
+- `component_orchestration_guard_missing` — `schemas/core/component-orchestration-artifact-schema.md:143`
+- `component_orchestration_target_missing` — `schemas/core/component-orchestration-artifact-schema.md:138`

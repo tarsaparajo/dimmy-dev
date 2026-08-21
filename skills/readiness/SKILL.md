@@ -376,6 +376,7 @@ Cada escopo declara suas **dimensoes com peso**, e o escopo `launch` e o modelo 
 
 1. O escopo lia **so a ultima onda** — e a divida se acumula ao longo de todas;
 2. **A consulta pronta nunca era feita.** `edges_by_type.finding_returned_to` + `finding_state` (projetado desde a v1.98.0) responde a pergunta inteira, e nenhum escopo a consultava.
+  - **(v1.159.0) E o retorno da pergunta:** cruzar com `edges_by_type[finding_closed_by]` — um achado devolvido cujo fechamento JA foi declarado por um produtor nao e pendencia; um sem `finding_closed_by` e o backlog real. O tipo existia desde v1.98.0 sem ninguem que perguntasse.
 
 O escopo `sdd` ganha a **dimensao de divida**, lendo **todas** as revisoes. E ela usa as **duas contagens** (v1.98.0): *"N abertos, dos quais M nunca reconferidos desde que a fase-dona executou"* — porque bloquear por divida que nao existe mais treina o operador a usar o override **por habito**, e um override por habito desativa o portao para os casos em que ele estaria certo.
 

@@ -564,3 +564,14 @@ Este agente e reutilizado na fase Evolving em dois cenarios:
 - **Nao decidir stack.** O briefing e agnóstico de stack.
 - **Nao preencher lacunas por conta propria.** Se o usuario nao disse, nao inventar.
 - **Nao resolver contradicoes sozinho.** Acionar o briefing-resolver.
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 1 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao gravar no briefing, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `stale_briefing_version` — `schemas/briefing/briefing-schema.md:142`

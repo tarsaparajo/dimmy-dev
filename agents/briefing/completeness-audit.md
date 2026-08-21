@@ -159,3 +159,22 @@ A causa e estrutural, e nao e um defeito deste agente: **a recusa nao produz tex
 - **Templates:** `templates/core/completeness-audit-readme.md`, `templates/core/completeness-audit-report.md`.
 - **Protocolos:** `_core/CORE_FOLDER_PROTOCOL.md`, `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`, `_core/TIMESTAMP_PROTOCOL.md`, `_core/EMPIRICAL_PROTOCOL.md`, `_core/SUBSTRATE_FILENAME_PROTOCOL.md`.
 - **Canonizacao:** `skills/canonize/SKILL.md`.
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 9 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao materializar/fechar a rodada, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `completeness_coverage_unmeasured` — `schemas/core/completeness-audit-artifact-schema.md:189`
+- `completeness_gap_unanchored` — `schemas/core/completeness-audit-artifact-schema.md:105`
+- `completeness_modeling_overreach` — `schemas/core/completeness-audit-artifact-schema.md:108`
+- `completeness_recon_absent` — `schemas/core/completeness-audit-artifact-schema.md:188`
+- `completeness_register_mismatch` — `schemas/core/completeness-audit-artifact-schema.md:115`
+- `completeness_requirement_vague` — `schemas/core/completeness-audit-artifact-schema.md:106`
+- `completeness_scope_creep` — `schemas/core/completeness-audit-artifact-schema.md:107`
+- `completeness_target_missing` — `schemas/core/completeness-audit-artifact-schema.md:104`
+- `completeness_unit_uncovered` — `schemas/core/completeness-audit-artifact-schema.md:190`

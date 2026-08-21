@@ -80,6 +80,64 @@ CONTENT_TARGETS = (
 )
 
 
+# v1.159.0 — o MAPA DE COBERTURA BIDIRECIONAL. O self-test (c) so conferia
+# subconjunto (cobertos <= declarados): um alvo NOVO no protocolo sem
+# classificacao aqui passava calado — a metade que faltava. Todo alvo do
+# BUMP_PROTOCOL tem classificacao: `hook` (este arquivo verifica), `marker`
+# (o --version-marker-audit da skill verifica), `script` (executavel proprio
+# no §6), `probe` (sonda condicional deste arquivo) ou `excluded` (nao
+# mecanizavel, com a razao no §6). Alvo declarado sem classificacao FALHA.
+TARGET_COVERAGE = {
+    "A1": "marker", "A2": "marker", "A3": "marker", "A4": "marker",
+    "A5": "marker", "A6": "marker",
+    "B6": "marker",
+    "B7": "script",     # render-hero.mjs --check (§6)
+    "C8": "hook", "C9": "hook", "C10": "marker", "C11": "hook",
+    "C12": "hook",
+    "C13": "excluded",  # julgamento editorial — exclusao DECLARADA no §6
+    "D14": "hook",
+    "E15": "probe",     # sonda condicional abaixo (dotfolders gitignored)
+}
+
+
+def probe_e15(v):
+    """E15 — o provenance da reprojecao bate com o VERSION? (v1.159.0)
+
+    O E15 era o unico alvo cujo produto e gitignored — a UNICA prova de que a
+    reprojecao rodou seria o proprio detector, e nao havia nenhum. Sonda
+    CONDICIONAL: dotfolders ausentes (checkout limpo) -> pula DECLARANDO;
+    presentes com stamp divergente -> falha. Nunca verde por presuncao.
+    Devolve (status, detalhe): "ok" | "skip" | "fail".
+    """
+    achados = []
+    for rel in (".opencode", ".codex"):
+        base = os.path.join(ROOT, rel)
+        if not os.path.isdir(base):
+            continue
+        for cur, _d, files in os.walk(base):
+            for fn in files:
+                if fn.endswith(".json") and "provenance" in fn.lower() or \
+                        fn == "plugin.json":
+                    try:
+                        with open(os.path.join(cur, fn), encoding="utf-8") as fh:
+                            txt = fh.read()
+                    except OSError:
+                        continue
+                    for m in re.finditer(
+                            r'"(?:schemaVersion|version)"\s*:\s*"([0-9.]+)"',
+                            txt):
+                        achados.append((os.path.relpath(
+                            os.path.join(cur, fn), ROOT), m.group(1)))
+    if not achados:
+        return ("skip", "dotfolders ausentes (gitignored) — sonda pulada "
+                        "DECLARANDO, nunca verde por presuncao")
+    fora = [(f, ver) for f, ver in achados if ver != v]
+    if fora:
+        return ("fail", "stamp defasado: " + "; ".join(
+            f"{f}={ver}" for f, ver in fora[:4]))
+    return ("ok", f"{len(achados)} stamp(s) em v{v}")
+
+
 def check(v):
     faltando = []
     for tag, rotulo, pred in CONTENT_TARGETS:
@@ -110,13 +168,37 @@ def self_test():
             print("(b) FALHA CONTRAPROVA: a versao corrente (%s) devia sair "
                   "calada e acusou: %s" % (atual, [t for t, _ in resto]))
             ok = False
-    # (c) o roster nao pode divergir do BUMP_PROTOCOL sem que alguem note.
+    # (c) o roster nao pode divergir do BUMP_PROTOCOL sem que alguem note —
+    #     agora nos DOIS sentidos (v1.159.0): cobertos <= declarados E todo
+    #     declarado com classificacao no TARGET_COVERAGE. Um alvo novo no
+    #     protocolo sem classificacao passava CALADO ate aqui.
     proto = _read("_core/BUMP_PROTOCOL.md") or ""
     declarados = set(re.findall(r"^\|\s*([A-E]\d+)\s*\|", proto, re.M))
     cobertos = {t for t, _, _ in CONTENT_TARGETS}
     if not cobertos <= declarados:
         print("(c) FALHA: alvos cobertos que o BUMP_PROTOCOL nao declara: %s"
               % sorted(cobertos - declarados))
+        ok = False
+    if len(declarados) < 10:
+        print("(c) FALHA anti-vacuidade: o parse do protocolo viu so %d alvos "
+              "— verde sobre parse cego e cegueira" % len(declarados))
+        ok = False
+    sem_classe = sorted(declarados - set(TARGET_COVERAGE))
+    if sem_classe:
+        print("(c2) FALHA (v1.159.0): alvo(s) do BUMP_PROTOCOL SEM "
+              "classificacao no TARGET_COVERAGE: %s — a metade que o (c) "
+              "unidirecional deixava passar calada" % sem_classe)
+        ok = False
+    orfa_classe = sorted(set(TARGET_COVERAGE) - declarados)
+    if orfa_classe:
+        print("(c2) FALHA: classificacao para alvo que o protocolo nao "
+              "declara mais: %s (classificacao stale)" % orfa_classe)
+        ok = False
+    # (c3) a sonda E15 discrimina: stamp divergente falha; ausencia PULA.
+    st, _det = probe_e15("0.0.1-inexistente")
+    if st == "ok":
+        print("(c3) FALHA: a sonda E15 deu verde para versao inexistente — "
+              "ou os stamps estao errados, ou a sonda nao compara")
         ok = False
     print("check_bump_targets self-test: %s — (a) a falta E detectada em todos "
           "os alvos, (b) a versao corrente sai CALADA, (c) o roster e subconjunto "
@@ -132,9 +214,16 @@ def main():
     if not v:
         print("bump_target_content_skipped: VERSION ilegivel"); return 2
     faltando = check(v)
+    st_e15, det_e15 = probe_e15(v)
+    if st_e15 == "fail":
+        print("bump_target_content_skipped: v%s — sonda E15: %s" % (v, det_e15))
+        return 1
     if not faltando:
         print("check_bump_targets: v%s — os %d alvos de CONTEUDO estao "
-              "preenchidos" % (v, len(CONTENT_TARGETS)))
+              "preenchidos; sonda E15: %s (%s); cobertura BIDIRECIONAL dos %d "
+              "alvos do protocolo classificada"
+              % (v, len(CONTENT_TARGETS), st_e15, det_e15,
+                 len(TARGET_COVERAGE)))
         return 0
     print("bump_target_content_skipped: v%s — %d de %d alvos de conteudo sem a "
           "release:" % (v, len(faltando), len(CONTENT_TARGETS)))

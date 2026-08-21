@@ -395,3 +395,14 @@ Na prática, recomendo um marco explícito: **Stack Decision Gate** entre Onda 7
 O Stack Decision Gate agora opera em sinergia com o Architecture Decision Gate. As escolhas arquiteturais já estão travadas; o Stack Gate apenas materializa em tecnologias concretas o que a arquitetura já definiu como forma. Se o Architecture Gate decidiu microsserviços event-driven, o Stack Gate escolhe broker específico (Kafka, NATS, RabbitMQ, etc.) e plataforma de orquestração (Kubernetes, ECS, Cloud Run, etc.). Se o Architecture Gate decidiu monolito modular com Postgres, o Stack Gate escolhe gerenciado vs self-hosted, qual ORM, qual versão. **Importante para o caso de superfícies multi-runtime**: o Stack Gate é o lugar em que cada superfície ganha sua tecnologia concreta — React Native vs Flutter vs nativo para mobile; Electron vs Tauri vs PWA instalável para desktop; Manifest V3 cross-browser vs Chrome-only para extensão; arquitetura de plugin WordPress (React no admin via Gutenberg vs PHP puro vs híbrido). Essas são decisões por superfície, e podem divergir tecnologicamente desde que respeitem as decisões transversais que o Architecture Gate travou (autenticação unificada, versionamento, design tokens compartilhados).
 
 ### Onda 8
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 1 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao operar modo de branch, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `extend_over_existing_slot` — `schemas/gates/branch-gate-mode-schema.md:194`

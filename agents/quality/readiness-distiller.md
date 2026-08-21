@@ -75,3 +75,17 @@ Voce torna a prontidao **conferivel**: nao apenas o score, mas **contra quantas 
 - **`not_applicable` sem razao nao existe.**
 - **Grafo antes de varredura.** Varrer para descobrir o que ler quando o grafo existe e anti-padrao operacional (P16).
 - **P15 / P17 / P19.**
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 4 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao fechar a rodada, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `readiness_absence_undenominated` — `schemas/core/readiness-artifact-schema.md:135`
+- `readiness_divisor_inflated` — `schemas/core/readiness-artifact-schema.md:134`
+- `readiness_exclusion_unjustified` — `schemas/core/readiness-artifact-schema.md:133`
+- `readiness_stale_snapshot_silent` — `schemas/core/readiness-artifact-schema.md:136`

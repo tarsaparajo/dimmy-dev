@@ -261,3 +261,16 @@ A diferenca nao e retorica. A primeira forma faz o operador reexplicar uma decis
 - **Templates:** `templates/core/product-tribunal-readme.md`, `templates/core/product-tribunal-roster.md`, `templates/core/product-tribunal-strategic-intent.md`, `templates/core/product-tribunal-authority.md`, `templates/core/product-tribunal-verdict.md`.
 - **Protocolos:** `_core/CORE_FOLDER_PROTOCOL.md`, `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`, `_core/TIMESTAMP_PROTOCOL.md`, `_core/EMPIRICAL_PROTOCOL.md`, `_core/SUBSTRATE_FILENAME_PROTOCOL.md`.
 - **Canonizacao:** `skills/canonize/SKILL.md`.
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 3 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao materializar/fechar a rodada, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `tribunal_authority_generic` — `schemas/core/product-tribunal-artifact-schema.md:146`
+- `tribunal_finding_unanchored` — `schemas/core/product-tribunal-artifact-schema.md:145`
+- `tribunal_no_adversary` — `schemas/core/product-tribunal-artifact-schema.md:143`

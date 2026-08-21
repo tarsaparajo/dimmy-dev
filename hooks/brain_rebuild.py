@@ -2690,10 +2690,23 @@ def edges_from_manual(rel_path, fm, warnings=None):
     operador usar esta rota ("para uma aresta tipada use `manual_edges[]`, onde
     `type` e honrado").
     """
+    # v1.159.0 — o ALIAS DECLARADO `references` -> `source`. A auditoria pegou
+    # a instrucao quebrada no proprio ato de estender o censo: "declarar edges
+    # `references`" existe em ~97 pontos da prosa canonica (§5.12, /canonize,
+    # os passos de leitura das lentes — inclusive os 15 da v1.158.0, moldados
+    # no passo da lens-24), e `references` NUNCA esteve no catalogo: toda
+    # aresta assim declarada era DESCARTADA com warning `high`, e o §5.12
+    # entao encontrava zero e acusava a lente QUE CONSUMIU. O fallback "(ou
+    # empirical_anchor)" e o que segurava o canal. O alias normaliza a
+    # semantica real (a lente que referencia core/ e CONSUMIDORA -> `source`),
+    # honra 97 instrucoes escritas com uma linha de motor, e e DECLARADO aqui
+    # e no edge-schema — nunca silencioso.
+    _MANUAL_TYPE_ALIASES = {"references": "source"}
     out = []
     for item in fm.get("manual_edges") or []:
         target = item.get("to") or item.get("path")
         etype = item.get("type")
+        etype = _MANUAL_TYPE_ALIASES.get(etype, etype)
         if not target:
             continue
         if etype not in EDGE_TYPES:
@@ -3886,6 +3899,40 @@ def anchor_ref_family_parity(plugin_root=None):
                                 f"{so_ca}")
     return {"motor": motor, "slice": fatia, "cut": corte,
             "divergencias": divergencias}
+
+
+_REVERSE_OWNER_ENUM = frozenset({
+    "projection_block", "skill_query", "agent_step",
+    "reverse_index_traversal", "declared_latent",
+})
+
+
+def reverse_question_owners(plugin_root=None):
+    """(bw) v1.159.0 — a tabela `reverse_question_owner` do edge-schema.
+
+    Devolve `{tipo: (owner, razao)}`. O (bp) fechou o lado do emissor; esta
+    tabela fecha o do CONSUMIDOR — write-only vira estado DECLARADO, nunca
+    silencio. Censo catalogo x catalogo (molde (bj)): chaves == EDGE_TYPES,
+    owner no enum, `declared_latent` com razao nao-vazia.
+    """
+    raiz = plugin_root or os.path.dirname(
+        os.path.dirname(os.path.abspath(__file__)))
+    texto = _read_file(os.path.join(
+        raiz, "schemas", "_graph", "edge-schema.md")) or ""
+    marca = "## O dono da pergunta reversa"
+    if marca not in texto:
+        return {}
+    bloco = texto[texto.index(marca):]
+    corte = bloco.find("\n## ", 10)
+    if corte > 0:
+        bloco = bloco[:corte]
+    out = {}
+    for linha in bloco.splitlines():
+        m = re.match(r"^\|\s*`([a-z_]+)`\s*\|\s*`([a-z_]+)`\s*\|(.*)\|",
+                     linha)
+        if m and m.group(1) != "EdgeType":
+            out[m.group(1)] = (m.group(2), m.group(3).strip())
+    return out
 
 
 def sort_warnings(warnings):
@@ -7390,6 +7437,47 @@ def generate_agents_md(con, header, node_desc):
         f"broken {totals['edges_by_status'].get('broken', 0)})",
         "- Fonte de query: `_graph/brain.db` — projecoes read-only "
         "`edges.yaml` + `index.yaml`.",
+    ]
+    # v1.159.0 — "Saude do grafo": a superficie que TODA sessao le exibia tres
+    # contadores e nenhum dos 20 blocos do index (medido). Este bloco compacto
+    # derruba a assimetria: o trabalho de medicao do motor ganha a superficie
+    # passiva que faltava — drift pior, orfaos e devolucoes abertas, direto do
+    # `.db` que este gerador ja recebe.
+    try:
+        _dr = con.execute(
+            "SELECT drift_severity, COUNT(*) FROM v_core_drift "
+            "GROUP BY drift_severity").fetchall()
+    except Exception:
+        _dr = []
+    _dmap = {s: n for s, n in _dr if s}
+    _pior = next((s for s in ("critical", "high", "medium", "info")
+                  if _dmap.get(s)), None)
+    try:
+        _orf = con.execute("SELECT COUNT(*) FROM v_orphans").fetchone()[0]
+    except Exception:
+        _orf = 0
+    try:
+        _dev = con.execute(
+            "SELECT COUNT(*) FROM edges WHERE type='finding_returned_to'"
+        ).fetchone()[0]
+        _fech = con.execute(
+            "SELECT COUNT(*) FROM edges WHERE type='finding_closed_by'"
+        ).fetchone()[0]
+    except Exception:
+        _dev, _fech = 0, 0
+    lines += [
+        "",
+        "## Saude do grafo (v1.159.0+)",
+        "",
+        ("- Core drift: " + (
+            f"pior severidade `{_pior}` ({_dmap.get(_pior)} ancora(s); "
+            f"total {sum(_dmap.values())})" if _pior
+            else "nenhuma ancora atrasada")),
+        f"- Artefatos orfaos (sem aresta): {_orf}",
+        (f"- Achados devolvidos: {_dev} — fechados declarados "
+         f"(`finding_closed_by`): {_fech}"),
+        "- Detalhe: `index.yaml` (20 blocos) e `/status`; tendencia: "
+        "`/brain-trend`.",
         "",
         "## Arvore do Brain",
         "",
@@ -12142,12 +12230,21 @@ def _self_test_false_positive_killers(scenario):
         os.makedirs(alvo, exist_ok=True)
         _write(os.path.join(alvo, "_alvo-ap.md"),
                "---\nid: alvo-ap\n---\n\n# Alvo (fixture ap)\n")
+        _write(os.path.join(alvo, "_alvo-ap2.md"),
+               "---\nid: alvo-ap2\n---\n\n# Alvo 2 (fixture ap — alias)\n")
+        # v1.159.0 — `references` deixou de ser o exemplo de tipo
+        # desconhecido: virou ALIAS DECLARADO (-> `source`), porque ~97 pontos
+        # da prosa canonica o instruiam e toda aresta era descartada. O tipo
+        # genuinamente desconhecido do probe passa a ser `refs_typo`, e o
+        # alias ganha assercao propria (emite `source`, zero warning).
         _write(os.path.join(alvo, "_origem-ap.md"),
                "---\nid: origem-ap\nmanual_edges:\n"
                "  - to: modeling/wave-0/_alvo-ap.md\n"
-               "    type: references\n    rationale: fixture\n"
+               "    type: refs_typo\n    rationale: fixture\n"
                "  - to: modeling/wave-0/_alvo-ap.md\n"
                "    type: depends_on\n    rationale: fixture valida\n"
+               "  - to: modeling/wave-0/_alvo-ap2.md\n"
+               "    type: references\n    rationale: fixture alias\n"
                "---\n\n# Origem (fixture ap)\n")
 
         _touch_all(brain_root)
@@ -12177,14 +12274,25 @@ def _self_test_false_positive_killers(scenario):
             return False, ("(ap) `root_agents_md_stale` acusou tema presente — "
                            + causa + ": " + acusado[:160])
 
-        # 3. type fora do catalogo AVISA; type valido nao
+        # 3. type fora do catalogo AVISA; type valido nao; ALIAS emite.
         if not any("manual_edge_type_unknown" in w for w in textos):
-            return False, ("(ap) `manual_edges` com `type: references` sumiu em "
+            return False, ("(ap) `manual_edges` com `type: refs_typo` sumiu em "
                            "silencio — o descarte que custou 81% das arestas "
                            "declaradas num projeto real.")
         if sum("manual_edge_type_unknown" in w for w in textos) != 1:
-            return False, ("(ap) CONTRAPROVA falhou: o `type` VALIDO tambem "
-                           "gerou aviso — o detector deixou de discriminar.")
+            return False, ("(ap) CONTRAPROVA falhou: o `type` VALIDO (ou o "
+                           "ALIAS declarado) tambem gerou aviso — o detector "
+                           "deixou de discriminar.")
+        # v1.159.0 — o alias `references` -> `source` EMITE (sem warning): a
+        # aresta com target_section `#s` existe como `source` no edges.yaml.
+        _eg_ap = _read_file(os.path.join(brain_root, "_graph", "edges.yaml"))
+        _blk_ap = _edge_block(_eg_ap, "modeling/wave-0/_origem-ap.md",
+                              "modeling/wave-0/_alvo-ap2.md")
+        if _blk_ap is None or _blk_ap.get("type") != "source":
+            return False, ("(ap) v1.159.0 — o alias `references`->`source` "
+                           "nao emitiu (achado: %s). ~97 instrucoes de prosa "
+                           "dependem dele." % (None if _blk_ap is None
+                                               else _blk_ap.get("type")))
 
         # 4. a EXCLUSAO, testada onde ela de fato atua.
         #
@@ -15499,6 +15607,57 @@ def _self_test():
                 % [(w["path"], w["warning"][:50]) for w in _bv_bug_e2e])
             return 1
 
+        # (bw) v1.159.0 — o DONO DA PERGUNTA REVERSA, censado. O (bp) fechou
+        # o lado do emissor; a auditoria mediu 8 tipos write-only POR NOME no
+        # lado do consumidor — o pior (`finding_closed_by`) prometendo
+        # responder "o que fechou isto?" sem query, passo ou check que
+        # perguntasse. Write-only vira estado DECLARADO na tabela do
+        # edge-schema; aqui, catalogo x catalogo (molde (bj)).
+        _bw = reverse_question_owners()
+        _bw_faltam = sorted(set(EDGE_TYPES) - set(_bw))
+        _bw_sobram = sorted(set(_bw) - set(EDGE_TYPES))
+        if _bw_faltam or _bw_sobram:
+            sys.stderr.write(
+                "[self-test] FALHA (bw) — a tabela `reverse_question_owner` "
+                "diverge de EDGE_TYPES. Sem dono na tabela: %s; na tabela sem "
+                "tipo no motor: %s. Um tipo sem dono de pergunta reversa e "
+                "write-only em silencio — o estado que a tabela existe para "
+                "eliminar.\n" % (_bw_faltam, _bw_sobram))
+            return 1
+        _bw_enum = sorted((t, v[0]) for t, v in _bw.items()
+                          if v[0] not in _REVERSE_OWNER_ENUM)
+        if _bw_enum:
+            sys.stderr.write(
+                "[self-test] FALHA (bw) — owner fora do enum: %s\n" % _bw_enum)
+            return 1
+        _bw_latent = sorted(t for t, v in _bw.items()
+                            if v[0] == "declared_latent" and not v[1])
+        if _bw_latent:
+            sys.stderr.write(
+                "[self-test] FALHA (bw) — `declared_latent` SEM razao: %s. "
+                "Latencia sem razao escrita e write-only com outro nome.\n"
+                % _bw_latent)
+            return 1
+        if len(_bw) < 25:
+            sys.stderr.write(
+                "[self-test] FALHA (bw) — a tabela encolheu para %d tipos "
+                "(piso 25): ou o parser cegou, ou o catalogo foi truncado.\n"
+                % len(_bw))
+            return 1
+        # CONTRAPROVA (pura) — a comparacao acusa nos dois sentidos e a
+        # vigencia da razao discrimina.
+        _bw_fake = dict(_bw)
+        _bw_fake.pop("implements")
+        _bw_fake["tipo_fantasma_bw"] = ("skill_query", "x")
+        _f2 = sorted(set(EDGE_TYPES) - set(_bw_fake))
+        _s2 = sorted(set(_bw_fake) - set(EDGE_TYPES))
+        if _f2 != ["implements"] or _s2 != ["tipo_fantasma_bw"]:
+            sys.stderr.write(
+                "[self-test] FALHA (bw) CONTRAPROVA — a comparacao nao acusou "
+                "a divergencia plantada nos dois sentidos (%s / %s).\n"
+                % (_f2, _s2))
+            return 1
+
         # (az) v1.110.0 — frontmatter INTEGRO fora da posicao zero.
         if not _need("frontmatter_not_at_position_zero",
                      "briefing/parts/09-fm-deslocado.md", "az"):
@@ -15746,6 +15905,7 @@ def _self_test():
                         "(bt) os TRES catalogos de `anchor_refs` (slice-spec x delivery-cut x motor) sao comparados — o verificador de schemas irmaos que o proprio delivery-cut pedia desde v1.110.0 —, o contrato do index e asserido chave a chave (a tupla dizia 15 com o emissor produzindo 19), e a projecao nova (universo do portal, track+totals no header, os cinco computados-e-nao-projetados do core_index) e provada presente; "
                         "(bu) a FRONTEIRA ESTOCASTICA reconectada — os refs que o schema prometia 'convertidos pelo brain-map' viviam em blocos de CORPO com 0 emissores; subiram ao frontmatter (§8-bis) e o emissor cumpre a promessa com tres despachos (risk_refs -> depends_on; harness_refs -> empirical_anchor para core/ e depends_on para lente; golden_dataset_ref -> source com alvo exists_unindexed no App), provados ponta a ponta com a contraprova de que prosa e ancora local nao viram alvo; "
                         "(bv) o REALIZADO contra o DECLARADO — a regra 26 declarava a oposicao desde v1.80.0 e nada comparava: o motor ganha a metade aritmetica (files_touched_outside_writes_to com o arquivo NOMEADO e prefixo de App normalizado; writes_to_untouched como info; territory_realized_gap so com mapa aprovado, calando quando touches[] declara a classe) e a regra 7 do bug-log ganha o validador prometido desde v0.10.0 (impacto sem manual_edge acusado; com o edge, calado); "
+                        "(bw) o DONO DA PERGUNTA REVERSA censado — o (bp) fechou o emissor e a auditoria mediu 8 EdgeTypes write-only por nome no lado do consumidor; a tabela do edge-schema declara o dono de cada pergunta reversa (projection_block/skill_query/agent_step/reverse_index_traversal/declared_latent-com-razao) e o censo compara catalogo x catalogo nos dois sentidos, com piso e com a razao dos latentes obrigatoria; e o alias declarado references->source honra ~97 instrucoes de prosa que mandavam declarar um tipo que nunca esteve no catalogo (a aresta era descartada com warning e o §5.12 acusava a lente que consumiu); "
                         "(bq) a COBERTURA POR LENTE sai da projecao com os DOIS numeros separados — o numerador (`anchored_by`) e derivavel hoje das arestas tipadas, sem campo novo, e o denominador (`slices_touching`) sai de `touches[]` + o mapa do plugin; `corpus_size` e o TOTAL INDEPENDENTE, sem o qual zero pares e zero saude sao o mesmo numero; e as tres contraprovas cobrem a classe declarada A MAO, a distincao entre ZERO MEDIDO e NULL (medido-e-zero nao pode colapsar com nao-medido) e a exclusao de `secondary` do denominador (ancorar a lente que so CONSULTA o artefato nao e olhar para ele); as sub-chaves de `touches[]` entram no vocabulario FECHADO do `_list_of_maps` na MESMA release que cria o bloco, senao ele existe no schema e nao existe para o motor; "
                         "(bn) a COBERTURA DE SUPERFICIE sai da projecao — denominador do inventario human-gated de `core/wireframes/`, numerador da aresta nova, a pagina sem dono NOMEADA, e as duas contraprovas (a fatia que abriu a lente e a que declarou `false` explicito saem caladas); (bo) todo tema DECLARADO canonizavel tem escritor no motor — o mapa e mantido a mao e nao tinha detector: medido 6 topicos como `manual` na v1.103.0 e 6 OUTRA VEZ na v1.146.0, com membros novos, porque toda release que criou um tema esqueceu a linha; os dois temas genericos sao isencao DECLARADA e o parser prova que enxerga a tabela; (bm) `frontend_profile.anchor_to[]` produz ARESTA — o R1 sobrevivendo no campo VIZINHO ao que foi curado: `frontend_profile` tinha ZERO ocorrencias em `hooks/`, com o campo no schema desde a v1.51.0 e o revisor cobrando fidelidade contra ele; o slug NU de lente segue como exclusao DECLARADA (nao vira `broken` fabricado) e a prosa do bloco segue sem virar alvo; (az) o frontmatter INTEGRO fora da posicao zero e acusado — e a "
             "regua horizontal, o arquivo correto e o bloco sem fechamento "

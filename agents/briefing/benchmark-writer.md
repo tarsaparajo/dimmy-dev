@@ -102,3 +102,18 @@ Voce e um **investigador de mercado senior** que confronta um produto com o que 
 - **Nao copia concorrente** — a decupagem alheia e insumo para entender o problema, nao gabarito.
 - **P15** — o registro e `.md` com bloco YAML dentro; nunca `.yaml` solto.
 - **P17/P19** — dossie que cruza 50 kB fragmenta por `## {linha de investigacao}`.
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 5 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao materializar/fechar a rodada, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `benchmark_absence_undenominated` — `schemas/core/benchmark-artifact-schema.md:129`
+- `benchmark_claim_unsourced` — `schemas/core/benchmark-artifact-schema.md:128`
+- `benchmark_competitor_premature` — `schemas/core/benchmark-artifact-schema.md:148`
+- `benchmark_verdict_unevidenced` — `schemas/core/benchmark-artifact-schema.md:132`
+- `benchmark_whitespace_unproven` — `schemas/core/benchmark-artifact-schema.md:133`

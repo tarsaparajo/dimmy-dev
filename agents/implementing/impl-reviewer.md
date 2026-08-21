@@ -576,3 +576,22 @@ Medido: uma decisao de produto atravessou o briefing, o gate, a conformidade e a
 **Por que a lacuna era do plugin, nao do operador:** as pastas de design entram no fluxo por `/canonize` (uma vez, **para cima**) e **nao figuravam em nenhuma rota de propagacao de volta**. E o agravante e que **o design e a camada mais proxima do implementador e a mais literal**: *uma lente em drift produz um modelo confuso; um wireframe em drift produz o botao errado.*
 
 **Complemento obrigatorio:** quando um elemento de interface e removido por decisao, exigir a declaracao do **que ocupa o lugar** (`design_affected[].replaced_by`). Um elemento que sai deixa **orfaos** — e no caso medido o requisito *"e um grupo operavel por teclado"* sobreviveu ao controle e, mantido, teria produzido **o defeito inverso**: dar affordance de controle a um texto informativo, **o que mente sobre interatividade exatamente para quem usa teclado ou leitor de tela**.
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 9 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao revisar a task, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `adr_numeric_literal_unverified` — `schemas/quality/impl-review-report-schema.md:454`
+- `content_task_details_missing` — `schemas/sdd/task-schema.md:1132`
+- `criterion_born_green` — `schemas/sdd/task-schema.md:694`
+- `frontend_protocol_ref_missing` — `schemas/sdd/task-schema.md:1131`
+- `frontend_task_details_missing` — `schemas/sdd/task-schema.md:1131`
+- `gate_asserts_phase_state_without_invalidation` — `schemas/sdd/task-schema.md:752`
+- `target_file_edit_contradicts_its_governor` — `schemas/sdd/task-schema.md:779`
+- `tdd_edd_sequence_violation` — `schemas/sdd/task-schema.md:1128`
+- `test_depends_on_foreign_state` — `schemas/sdd/task-schema.md:542`

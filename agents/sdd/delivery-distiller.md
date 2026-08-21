@@ -109,3 +109,18 @@ Contexto fresco — subagente **sem historico de autoria**.
 - **Nao renomeia id de fatia existente** — *um id renomeado quebra toda ancora que aponta para ele*.
 - **Track-scoped**; fallback ao trunk.
 - **P15 / P17 / P19** — inventario que cruzar 50 kB fragmenta por `## {nature}`.
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 5 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao fechar o recorte, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `slice_boundary_unrationalized` — `schemas/sdd/delivery-decomposition-schema.md:145`
+- `slice_order_broken` — `schemas/sdd/delivery-decomposition-schema.md:146`
+- `task_flag_global_scalar` — `schemas/sdd/delivery-decomposition-schema.md:148`
+- `unit_nature_unlisted` — `schemas/sdd/delivery-decomposition-schema.md:149`
+- `unit_unassigned` — `schemas/sdd/delivery-decomposition-schema.md:143`

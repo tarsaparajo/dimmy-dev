@@ -406,3 +406,14 @@ Reentrada usa modo `refresh` por default. Gaps de foresight P0 previos sobrevive
 - **Template:** `templates/core/security-readme.md` + `templates/core/security-domain.md`.
 - **Empirical Protocol:** `_core/EMPIRICAL_PROTOCOL.md`.
 - **Canonization:** `skills/canonize/SKILL.md`.
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 1 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao materializar/fechar a rodada, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `security_global_missing` — `schemas/core/security-artifact-schema.md:168`

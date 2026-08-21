@@ -97,6 +97,56 @@ Edges materializadas eliminam navegacao artefato-por-artefato em runtime: agente
 
 ---
 
+## O dono da pergunta reversa — `reverse_question_owner` (v1.159.0)
+
+> O guarda `(bp)` fechou o lado do EMISSOR (29/29 com emissor ou isencao estrutural); este catalogo
+> fecha o lado do CONSUMIDOR. A auditoria mediu **8 tipos write-only por nome** — o pior deles,
+> `finding_closed_by`, prometendo tornar *"o que fechou isto?"* respondivel sem que query, passo ou
+> check nenhum perguntasse. Write-only deixa de ser silencio e vira ESTADO DECLARADO: cada tipo
+> nomeia o dono da sua pergunta reversa, e o grupo **(bw)** do self-test censa esta tabela contra
+> `EDGE_TYPES` (catalogo x catalogo, molde do (bj)). Enum de dono: `projection_block` (um bloco do
+> index.yaml responde), `skill_query` (uma query de skill responde), `agent_step` (um passo de
+> agente consome), `reverse_index_traversal` (a travessia generica do `reverse_index` e a rota),
+> `declared_latent` (SEM consumidor, DE PROPOSITO — a razao e obrigatoria e censada).
+
+| EdgeType | reverse_question_owner | Dono / razao |
+|---|---|---|
+| `source` | `projection_block` | `forward_index`/`reverse_index` |
+| `consumer` | `reverse_index_traversal` | `v_reverse_index` (back-fill natural) |
+| `domain_ref` | `agent_step` | spec-reviewer §5.1 + impl-executor (leitura de fonte) |
+| `behavior_ref` | `agent_step` | spec-reviewer §5.1 + impl-executor |
+| `data_ref` | `agent_step` | spec-reviewer §5.1 |
+| `contract_ref` | `agent_step` | impl-backend §60 + impl-reviewer |
+| `adr_ref` | `agent_step` | spec-reviewer/impl-reviewer (fidelidade de gate) + `/brain-query` |
+| `component_ref` | `reverse_index_traversal` | impl-frontend §57 (quem reivindica o componente) |
+| `event_ref` | `agent_step` | impl-backend §61 |
+| `nfr_ref` | `agent_step` | spec-reviewer §5.1 |
+| `privacy_ref` | `agent_step` | spec-reviewer — contagem mecanica via `edges_by_type` antes do julgamento (v1.159.0) |
+| `threat_ref` | `agent_step` | spec-reviewer — idem (v1.159.0) |
+| `invariant_ref` | `declared_latent` | a verificacao de invariante vive no fluxo de CAMPO do impl-reviewer (§3.23/§3.24); consumidor de aresta seria fiacao cerimonial — razao declarada, censada |
+| `slo_ref` | `declared_latent` | idem — o SLO e verificado por medicao (measured_claims), nao por travessia |
+| `harness_ref` | `reverse_index_traversal` | sdd-stochastic/impl-eval-executor: "fatias com IA" via `reverse_index[lens-21]` (evita duplicar evals) |
+| `decision_ref` | `projection_block` | `transversal_decision_index` |
+| `implements` | `skill_query` | `/status` — "que codigo materializa cada fatia" (v1.159.0) |
+| `depends_on` | `projection_block` | `dependency_cycles` |
+| `invalidates` | `skill_query` | `/brain-query invalidations` |
+| `supersedes` | `skill_query` | `/brain-query`/`/brain-trend` (linhagem) |
+| `covers` | `skill_query` | `/brain-query covers` |
+| `tested_by` | `skill_query` | `/brain-query tested-by` |
+| `derived_from` | `skill_query` | `/brain-query derived-from` |
+| `sibling_of` | `projection_block` | `cohesive_sets` |
+| `empirical_anchor` | `projection_block` | `core_drift_index` (+ `--restamp` do /canonize) |
+| `empirical_anchor_reverse` | `projection_block` | `core_index`/`pointed_from_anchors` |
+| `consults_canonical` | `projection_block` | `lens_portal_consultation_index` |
+| `finding_returned_to` | `agent_step` | wave-reviewer §5.15/§5.16 + `/readiness` |
+| `finding_closed_by` | `skill_query` | `/brain-query finding-closed-by` + `/readiness` (v1.159.0 — o pior write-only: prometia responder "o que fechou isto?" e ninguem perguntava) |
+
+## Alias declarado de `manual_edges[].type` (v1.159.0)
+
+| Alias | Normaliza para | Por que existe |
+|---|---|---|
+| `references` | `source` | ~97 pontos da prosa canonica (§5.12 do wave-reviewer, `/canonize`, os passos de leitura das lentes) instruem "declarar edges `references`" — e o tipo NUNCA esteve no catalogo: a aresta era descartada com warning `high` e o §5.12 encontrava zero e acusava a lente que consumiu (o fallback `empirical_anchor` segurava o canal). A semantica real e a de `source` (a lente que referencia `core/` e consumidora); o alias honra as instrucoes escritas com uma linha de motor, declarado aqui e em `edges_from_manual` — nunca silencioso. |
+
 ## Catalogo de Tipos (EdgeType canonico)
 
 > Vocabulario unico para todas as fases. Mantido neste schema; expansao requer atualizacao explicita.

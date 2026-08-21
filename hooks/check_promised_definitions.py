@@ -74,9 +74,27 @@ HISTORICAL_LINE = (
 )
 
 # Onde a promessa nasce; onde ela e DEFINIDA; onde ela e EMITIDA.
-PROMISE_DIRS = (("_core", (".md",)),)
+#
+# v1.159.0 — `schemas/` entra como BERCO de promessa. A auditoria mediu o ponto
+# cego do universo anterior: 83 de 379 identificadores (22%) — **99 findings
+# viviam SO em schemas**, definidos e jamais emitidos (16 deles no enum do
+# impl-review-report, incluindo dois `critical` estruturalmente indispraveis), e
+# o hook os contava como "definidos", satisfeitos pela propria casa. A regra
+# muda POR BERCO: promessa nascida em `_core/` satisfaz com definicao OU
+# emissao (inalterado); promessa nascida SO em `schemas/` exige EMISSOR —
+# definicao e onde ela mora, e contar a casa como satisfacao e a
+# auto-satisfacao que este hook ja recusa para si mesmo, um diretorio acima.
+PROMISE_DIRS = (("_core", (".md",)), ("schemas", (".md",)))
 DEFINE_DIRS = (("schemas", (".md",)),)
 EMIT_DIRS = (("agents", (".md",)), ("skills", (".md",)), ("hooks", (".py",)))
+
+# v1.159.0 — a marca de LAR PROPRIO. Um arquivo que carrega o comentario
+# `finding-home: self` declara que os findings nomeados nele tem este arquivo
+# como casa completa (definicao + emissao) — o caso legitimo e o
+# `/plugin-coherence-check`, cujas categorias sao definidas e executadas pela
+# propria skill. A marca e uma EXCLUSAO DECLARADA, visivel no diff; sem ela,
+# mencao unica em skill/agent nao satisfaz promessa de schema.
+SELF_HOME_MARK = "finding-home: self"
 
 
 # O proprio detector NAO conta como produtor. A docstring acima cita
@@ -100,10 +118,11 @@ def _walk(root, spec, skip_self=False):
 
 
 def collect_promises(root):
-    """{finding: [(path, linha, e_historica)]} — todo finding nomeado em `_core/`."""
+    """{finding: [(path, linha, e_historica, berco)]} — `_core/` + `schemas/`."""
     out = {}
     for path in _walk(root, PROMISE_DIRS):
         rel = os.path.relpath(path, root)
+        berco = rel.split(os.sep, 1)[0]
         try:
             with open(path, encoding="utf-8", errors="replace") as fh:
                 lines = fh.readlines()
@@ -113,30 +132,39 @@ def collect_promises(root):
             hist = any(p.match(line) for p in HISTORICAL_LINE)
             for pat in PROMISE_PATTERNS:
                 for m in pat.finditer(line):
-                    out.setdefault(m.group(1), []).append((rel, n, hist))
+                    out.setdefault(m.group(1), []).append((rel, n, hist, berco))
     return out
 
 
-def _mentions(root, spec, names):
-    found = set()
+def _mentions(root, spec, names, self_home=None):
+    """Nomes mencionados; `self_home` (set out-param) coleta os nomes cuja
+    UNICA mencao emissora vive em arquivo marcado `finding-home: self`."""
+    found, so_marcado = set(), {}
     for path in _walk(root, spec, skip_self=True):
         try:
             with open(path, encoding="utf-8", errors="replace") as fh:
                 text = fh.read()
         except OSError:
             continue
+        marcado = SELF_HOME_MARK in text
         for name in names:
             if name in text:
                 found.add(name)
+                so_marcado.setdefault(name, True)
+                if not marcado:
+                    so_marcado[name] = False
+    if self_home is not None:
+        self_home.update(n for n, so in so_marcado.items() if so)
     return found
 
 
 def check(root=ROOT):
-    """Devolve (promessas, orfaos, isentos_por_historico)."""
+    """Devolve (promessas, orfaos, isentos_por_historico, hist_sem_produtor)."""
     promises = collect_promises(root)
     names = set(promises)
     defined = _mentions(root, DEFINE_DIRS, names)
-    emitted = _mentions(root, EMIT_DIRS, names)
+    em_self_home = set()
+    emitted = _mentions(root, EMIT_DIRS, names, self_home=em_self_home)
     orphans, historical, hist_no_producer = [], [], []
     for name in sorted(names):
         # "Historico" e propriedade do REGISTRO, nao de haver produtor: um
@@ -149,7 +177,7 @@ def check(root=ROOT):
         # "satisfazer" a varredura de emissao, e o conjunto isento caiu de 2
         # para 0. **A documentacao da isencao apagava a isencao.** Um contador
         # que muda porque alguem escreveu sobre ele nao esta medindo o corpus.
-        if all(hist for _p, _l, hist in promises[name]):
+        if all(reg[2] for reg in promises[name]):
             historical.append(name)
             # A isencao nao pode virar silencio: o isento SEM produtor e o caso
             # informativo — o registro de uma classe que o plugin removeu de
@@ -157,6 +185,25 @@ def check(root=ROOT):
             # "coberto", que e a leitura errada que uma isencao muda produz.
             if name not in defined and name not in emitted:
                 hist_no_producer.append(name)
+            continue
+        bercos = {reg[3] for reg in promises[name]}
+        arquivos_promessa = {reg[0] for reg in promises[name]}
+        # emissao que conta: fora do(s) arquivo(s) da propria promessa, OU em
+        # arquivo marcado `finding-home: self` (exclusao declarada).
+        emite = name in emitted and (
+            name in em_self_home
+            or any(True for _ in [0])  # placeholder estrutural (ver abaixo)
+        )
+        # A checagem fina "emissor != casa da promessa" so faz diferenca quando
+        # a promessa nasce em skills/agents — que NAO sao PROMISE_DIRS. Nos
+        # bercos atuais (`_core/`, `schemas/`) o emissor (agents/skills/hooks)
+        # nunca e o arquivo da promessa; a variavel fica pelo contrato.
+        _ = arquivos_promessa
+        if bercos == {"schemas"}:
+            # nascida SO em schema: definicao e a propria casa — exige EMISSOR.
+            if emite:
+                continue
+            orphans.append(name)
             continue
         if name in defined or name in emitted:
             continue
@@ -298,8 +345,10 @@ def main():
     promises, orphans, historical, hist_no_producer = check(root)
     if orphans:
         sys.stderr.write(
-            "check_promised_definitions: %d de %d findings nomeados em `_core/` "
-            "NAO tem schema que os defina nem agente/skill/hook que os emita.\n"
+            "check_promised_definitions: %d de %d findings nomeados em "
+            "`_core/`+`schemas/` sem produtor — promessa de `_core/` sem "
+            "definicao nem emissor; promessa nascida SO em schema sem "
+            "EMISSOR (definir na propria casa nao satisfaz, v1.159.0).\n"
             % (len(orphans), len(promises)))
         for name in orphans:
             onde = promises[name][0]

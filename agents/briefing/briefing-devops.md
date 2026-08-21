@@ -363,3 +363,16 @@ Reentrada usa modo `refresh` por default. Gaps de foresight P0 previos sobrevive
 - **Template:** `templates/core/devops-readme.md` + `templates/core/devops-domain.md` + `templates/core/devops-platform-signals.md` + `templates/core/devops-pre-gate.md`.
 - **Empirical Protocol:** `_core/EMPIRICAL_PROTOCOL.md`.
 - **Canonization:** `skills/canonize/SKILL.md`.
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 3 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao materializar/fechar a rodada, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `devops_global_missing` — `schemas/core/devops-artifact-schema.md:173`
+- `devops_pre_gate_incomplete` — `schemas/core/devops-artifact-schema.md:174`
+- `p0_foresight_silenced` — `schemas/core/devops-artifact-schema.md:171`

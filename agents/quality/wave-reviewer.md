@@ -313,7 +313,7 @@ Validar que toda lente da onda **consultou seu portal canonico** no passo 4.6 �
 
 Valida que toda lente que deve consumir uma pasta `core/` **canonizada** de fato declarou os edges `references` para ela. **O denominador de topicos e o Mapeamento canonico abaixo — nada fora dele** (v1.158.0: este paragrafo enumerava 7 topicos enquanto o mapeamento tinha 17; a instrucao de deteccao enumerava 4; e a fonte-maquina passa a ser o bloco `canonical_consumption:` do `/canonize`, censado por `hooks/check_canonical_consumption.py`). Capacidade opt-in — so dispara quando a pasta existe E foi canonizada (`pointed_from_briefing: true` nos headers). **(v1.70.0+)** alem da CONSULTA, a categoria valida a INTEGRIDADE do substrato de postura consumido: dominio aplicavel-mas-ausente (familia `{topic}_domain_gap`) e gap P0-foresight silenciado (`foresight_gap_silenced`) — ver os dois blocos ao fim desta secao.
 
-**Como detectar:** consultar `index.yaml#node_index` filtrando por `canonical_topic` ∈ **os topicos do Mapeamento canonico abaixo** com `pointed_from_briefing: true`; se canonizada, verificar `index.yaml#edges_by_type.references` (ou `empirical_anchor`) com `from=<path-da-lente-da-onda>` e `to` dentro da pasta. *(v1.158.0 — esta instrucao enumerava QUATRO topicos de um mapeamento de dezessete: quem a seguisse literalmente deixava treze sem deteccao. Lista enumerada em instrucao de deteccao e copia que diverge; a referencia ao mapeamento e a fonte.)*
+**Como detectar:** consultar `index.yaml#node_index` filtrando por `canonical_topic` ∈ **os topicos do Mapeamento canonico abaixo** com `pointed_from_briefing: true`; se canonizada, verificar `index.yaml#edges_by_type.source` (ou `empirical_anchor`) com `from=<path-da-lente-da-onda>` e `to` dentro da pasta. *(v1.159.0 — esta instrucao dizia `edges_by_type.references`, um tipo que NUNCA esteve no catalogo: a aresta declarada como `references` era descartada com warning e a deteccao encontrava zero — acusando a lente que consumiu. O motor agora normaliza `references` -> `source` por alias declarado.)* *(v1.158.0 — esta instrucao enumerava QUATRO topicos de um mapeamento de dezessete: quem a seguisse literalmente deixava treze sem deteccao. Lista enumerada em instrucao de deteccao e copia que diverge; a referencia ao mapeamento e a fonte.)*
 
 **Canonizacao em branch (v1.69.0+, Canonize 360) — nota que qualifica o gate opt-in acima.** O `pointed_from_briefing: true` continua sendo o gatilho, mas a **track em que o apontamento vive** decide para quem ele conta. Substrato canonizado **na branch ativa** (anchors de `pointed_from_anchors[]` com prefixo `briefing/branches/{NNN}-{slug}/`) esta canonizado **para as lentes daquela branch** — o consumo e cobrado na track corrente, com as mesmas severidades por papel. Para o **trunk**, o mesmo substrato so conta **apos a promocao do apontamento no merge** (`evolving-router` §8.1bis, human-gated): antes disso, revisar uma onda do trunk nao emite finding por um substrato que so a branch apontou. A track e derivada do path do anchor, nunca de campo armazenado. Contrato: `_core/ACTIVE_TRACK_RESOLUTION.md` §4.8.1. Nao ha finding novo aqui — a nota qualifica o gate existente.
 
@@ -554,3 +554,15 @@ A maioria dos findings deste revisor afirma que **algo nao existe** — cobertur
 3. **Remediacao puramente aditiva sobre defeito ESTRUTURAL e suspeita.** Quando o achado e de classe (nao de instancia) e a correcao so acrescenta, emitir `additive_remediation_suspect` (severidade `medium`, nao bloqueante): provavelmente a peca ganhou mais uma camada em vez de perder a que causava o defeito.
 4. **Retratar no ponto de origem, nunca anexar ao lado do erro.** Ratificacao aplicada por **anexacao** deixa o texto pre-ratificacao vivo no mesmo artefato: os dois convivem, e o leitor seguinte encontra o antigo primeiro. Corolario canonico: **o estado vive em UM lugar por artefato; os demais o CITAM.**
 5. **Quem remedia nao aprova.** Ver `verdict_written_by` no schema de relatorio.
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 2 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao revisar a onda, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `finding_returned_to_terminal_target` — `schemas/quality/wave-review-schema.md:253`
+- `produced_against_stale_snapshot` — `schemas/modeling/lens-output-schema.md:366`

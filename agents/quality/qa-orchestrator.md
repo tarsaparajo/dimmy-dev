@@ -161,3 +161,14 @@ O ciclo de QA e o dono da transicao `fixed -> verified` (bug-log-schema regra 9)
 - `critical`/`high`: "**{N} bug(s) {severidade} registrado(s) em `evolution/bug-log.md`. Rode `/fix {entry_id}` para corrigir e propagar** (o `evolving-bugfix` diagnostica causa-raiz, aplica o fix, propaga a specs/modelagem e — para bug estocastico — empurra o caso ao golden dataset)." Bug `critical` bloqueia outras tasks do mesmo subsistema (regra 4 do bug-log-schema) ate ser resolvido.
 - `medium`/`low`: listar como pendencias acionaveis, sem bloqueio.
 A sugestao e um **ponteiro**, nao um acionamento automatico (a autoridade de decidir corrigir agora vs depois e humana, P1) — mas o loop QA -> bug-log -> fix deixa de depender de memoria do operador.
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 1 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao consolidar o ciclo de QA, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `launch_deferred_dod_open` — `schemas/quality/qa-report-schema.md:191`

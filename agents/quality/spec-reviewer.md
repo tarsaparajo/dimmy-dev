@@ -188,6 +188,8 @@ Aplicar regra acima. Reportar track ativa antes de prosseguir.
 
 #### 5.1 coverage_gaps (denominador declarado desde v1.138.0)
 
+**Contagem mecanica de privacy/threat (v1.159.0+).** Antes do julgamento: `edges_by_type[privacy_ref]` e `edges_by_type[threat_ref]` com `from` = a spec dao a CONTAGEM tipada das ancoras de privacidade/ameaca — spec que toca dado sensivel com contagem zero e o sinal mecanico que precede a leitura semantica (os dois tipos eram write-only por nome: emitidos desde v0.10.0/v1.x e consultados por ninguem).
+
 **Leitor do `slice_unit_coverage` (v1.156.0+).** Quando a spec declara o bloco (canonizado no schema §1 nesta versao — antes vivia com dois nomes irmaos da mesma release), conferir a declaracao contra o mapa: `universe_size` == unidades da fatia no `_map.md`; `addressed[]` ∪ `unaddressed[]` == universo; unidade `core` em `unaddressed[]` sem razao -> `slice_unit_unaddressed` (`high` — decidida no gate como desta fatia; ignora-la em silencio desfaz decisao humana). Divergencia declarado×mapa e achado desta categoria.
 
 **O universo desta varredura vem de fora dela.** Ate a v1.137.0 esta secao dizia *"para cada elemento **relevante** do briefing/modelagem que esta dentro do escopo declarado da spec"* — e **"relevante" era decidido pelo mesmo julgamento que produz a cobertura**.
@@ -642,3 +644,19 @@ A maioria dos findings deste revisor afirma que **algo nao existe** — cobertur
 3. **Remediacao puramente aditiva sobre defeito ESTRUTURAL e suspeita.** Quando o achado e de classe (nao de instancia) e a correcao so acrescenta, emitir `additive_remediation_suspect` (severidade `medium`, nao bloqueante): provavelmente a peca ganhou mais uma camada em vez de perder a que causava o defeito.
 4. **Retratar no ponto de origem, nunca anexar ao lado do erro.** Ratificacao aplicada por **anexacao** deixa o texto pre-ratificacao vivo no mesmo artefato: os dois convivem, e o leitor seguinte encontra o antigo primeiro. Corolario canonico: **o estado vive em UM lugar por artefato; os demais o CITAM.**
 5. **Quem remedia nao aprova.** Ver `verdict_written_by` no schema de relatorio.
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 6 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao revisar a spec, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `devops_outline_incomplete` — `schemas/sdd/slice-spec-schema.md:996`
+- `evaluation_outline_incomplete` — `schemas/sdd/slice-spec-schema.md:994`
+- `frontend_profile_incomplete` — `schemas/sdd/slice-spec-schema.md:997`
+- `frontend_profile_missing` — `schemas/sdd/slice-spec-schema.md:997`
+- `mock_outline_incomplete` — `schemas/sdd/slice-spec-schema.md:995`
+- `slice_id_convention_undeclared` — `schemas/sdd/delivery-cut-schema.md:266`

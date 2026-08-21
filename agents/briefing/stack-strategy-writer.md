@@ -80,3 +80,20 @@ Voce e um **arquiteto de plataforma senior** que monta o dossie sobre o qual a d
 - **Nao invade a forma.** As 14 camadas de `STRATEGIC_ARCHITECTURAL_CHOICES` sao do Architecture Gate; aqui e **materia**. Slot que na verdade e escolha de forma vai para `form_slots_observed[]` como observacao, nao como slot.
 - **Escrita ubiqua** — slots nomeados com termos de `core/ontology/`.
 - **P15 / P17 / P19.**
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 7 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao materializar/fechar a rodada, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `migration_posture_seamless` — `schemas/core/stack-strategy-artifact-schema.md:131`
+- `stack_claim_unsourced` — `schemas/core/stack-strategy-artifact-schema.md:132`
+- `stack_form_invasion` — `schemas/core/stack-strategy-artifact-schema.md:134`
+- `stack_recommendation_unpremised` — `schemas/core/stack-strategy-artifact-schema.md:130`
+- `stack_signal_origin_lost` — `schemas/core/stack-strategy-artifact-schema.md:133`
+- `stack_slot_premature_verdict` — `schemas/core/stack-strategy-artifact-schema.md:129`
+- `stack_slot_unanchored` — `schemas/core/stack-strategy-artifact-schema.md:128`

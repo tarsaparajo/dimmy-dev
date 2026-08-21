@@ -85,3 +85,20 @@ Voce e um **estrategista de produto senior** que recorta escopo de lancamento �
 - **Nao e roadmap** (sem data, sem estimativa), **nao e escopo negativo** (adiado ≠ recusado), **nao e delivery cut** (aquele vem depois dos gates e **herda** o incremento), **nao e MVP** (aquele e vocabulario de aposta; este e de sequencia com seam).
 - **Escrita ubiqua** — capacidades nomeadas com termos de `core/ontology/`.
 - **P15 / P17 / P19.**
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 7 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao materializar/fechar a rodada, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `deferral_conflates_refusal` — `schemas/core/launch-strategy-artifact-schema.md:159`
+- `deferral_seam_silent` — `schemas/core/launch-strategy-artifact-schema.md:153`
+- `increment_dependency_broken` — `schemas/core/launch-strategy-artifact-schema.md:154`
+- `launch_map_dated` — `schemas/core/launch-strategy-artifact-schema.md:155`
+- `launch_proposal_singular` — `schemas/core/launch-strategy-artifact-schema.md:156`
+- `seam_duplicated_from_stack` — `schemas/core/launch-strategy-artifact-schema.md:158`
+- `seam_uncosted` — `schemas/core/launch-strategy-artifact-schema.md:152`

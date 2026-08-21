@@ -103,3 +103,20 @@ Por alvo:
 - **Degrada graciosamente.** Onda sem destilacao opera como sempre; quem depende dela **declara** que operou sem.
 - **Track-scoped.** Branch tem destilacao propria; ausencia faz fallback ao trunk.
 - **P15 / P17 / P19** — `.md` com bloco YAML dentro; inventario que cruzar 50 kB fragmenta por `## {classe de nature}`.
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 7 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao fechar a destilacao, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `crosscheck_divergence_high` — `schemas/modeling/wave-distillation-schema.md:187`
+- `crosscheck_same_axis` — `schemas/modeling/wave-distillation-schema.md:154`
+- `lens_contract_prose_only` — `schemas/modeling/wave-distillation-schema.md:161`
+- `lens_order_violates_matrix` — `schemas/modeling/wave-distillation-schema.md:162`
+- `substrate_unanchored_claim` — `schemas/modeling/wave-distillation-schema.md:160`
+- `target_dependency_broken` — `schemas/modeling/wave-distillation-schema.md:159`
+- `target_nature_unlisted` — `schemas/modeling/wave-distillation-schema.md:156`

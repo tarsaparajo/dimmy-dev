@@ -153,3 +153,15 @@ Ordem fixa, apresentado ao invocador (sem transcrever trechos do documento — e
 - **Casca:** `skills/architecture-vision/SKILL.md`.
 - **Canonization:** `skills/canonize/SKILL.md`.
 - **Empirical Protocol:** `_core/EMPIRICAL_PROTOCOL.md`.
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 2 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao materializar/fechar a rodada, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `architecture_vision_without_product_vision` — `schemas/core/architecture-vision-artifact-schema.md:83`
+- `stack_leakage_in_architecture_vision` — `schemas/core/architecture-vision-artifact-schema.md:84`

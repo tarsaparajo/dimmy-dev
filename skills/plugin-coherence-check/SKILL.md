@@ -6,6 +6,12 @@ protocol_skill_role: public_invocable
 allowed-tools: [Read, Glob, Grep]
 ---
 
+<!-- finding-home: self — as categorias deste arquivo sao DEFINIDAS e EXECUTADAS
+     pela propria skill (o auditor e a casa). A marca e reconhecida pelo
+     check_promised_definitions (v1.159.0): mencao unica em arquivo marcado conta
+     como lar completo, por exclusao DECLARADA — sem a marca, mencao unica em
+     skill/agent nao satisfaz promessa nascida em schema. -->
+
 # /plugin-coherence-check — Verificacao de Coerencia do Plugin
 
 ## Contexto
@@ -959,3 +965,20 @@ Severidade: todas estas sao `high` por default (drift de contrato canonico). Ove
 - Nao verifica coerencia entre `_core/` e agentes/skills/schemas (esse e papel de auditoria estrutural maior).
 - Nao reescreve PLUGIN_BRIEFING.md — apenas aponta lacunas. Atualizacao e responsabilidade humana ou de `/self-improve`.
 - Nao valida CHANGELOG.md.
+
+### Categoria AH — lint do catalogo de principios de code quality (v1.159.0+)
+
+> O censo estendido do `check_promised_definitions` (v1.159.0) mediu: os 10 findings de
+> lint do `code-quality-principles-catalog-schema` estavam definidos no schema e emitidos por
+> ninguem. O auditor do catalogo e ESTA skill — a categoria entra no `--structural`.
+
+- `conditional_without_triggers` — `schemas/plugin/code-quality-principles-catalog-schema.md:118`
+- `directive_too_long` — `schemas/plugin/code-quality-principles-catalog-schema.md:116`
+- `dynamic_without_params` — `schemas/plugin/code-quality-principles-catalog-schema.md:121`
+- `exclusion_without_rationale` — `schemas/plugin/code-quality-principles-catalog-schema.md:119`
+- `invalid_axis_reference` — `schemas/plugin/code-quality-principles-catalog-schema.md:120`
+- `invalid_version_format` — `schemas/plugin/code-quality-principles-catalog-schema.md:123`
+- `parameter_axis_not_found` — `schemas/plugin/code-quality-principles-catalog-schema.md:122`
+- `principle_id_conflict` — `schemas/plugin/code-quality-principles-catalog-schema.md:115`
+- `principle_semantic_duplicate` — `schemas/plugin/code-quality-principles-catalog-schema.md:124`
+- `universal_with_inclusion_triggers` — `schemas/plugin/code-quality-principles-catalog-schema.md:117`

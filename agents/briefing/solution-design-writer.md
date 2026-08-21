@@ -158,3 +158,15 @@ Consultar `core/ontology/` (quando existe) **antes de cunhar nome**. Termo regis
 - **Consumidoras (apos canonizacao):** `lens-04-behavior`, `lens-10-structural`, `lens-13-orchestration` (primarias); `lens-01-domain`, `lens-21-harness`, `lens-08-tests`, `lens-02-requirements` (secundarias gated). Verificacao: `wave-reviewer §5.12`.
 - **Protocolos:** `_core/CORE_FOLDER_PROTOCOL.md`, `_core/COHESIVE_FRAGMENTATION_PROTOCOL.md`, `_core/TIMESTAMP_PROTOCOL.md`, `_core/EMPIRICAL_PROTOCOL.md`, `_core/SUBSTRATE_FILENAME_PROTOCOL.md`.
 - **Canonizacao:** `skills/canonize/SKILL.md`.
+
+## Findings emitidos por este agente — a fiacao do censo estendido (v1.159.0+)
+
+> O censo `check_promised_definitions` estendeu o universo a `schemas/` (v1.159.0) e mediu: os
+> 2 findings abaixo estavam DEFINIDOS no schema deste artefato e EMITIDOS por ninguem —
+> regra com aparencia de controle, a classe que 50 das 60 releases anteriores corrigiram por
+> instancia. O emissor e ESTE agente: ao materializar/fechar a rodada, verificar cada regra no schema de origem e
+> emitir o finding correspondente quando violada. A semantica vive no schema (linha citada);
+> esta tabela e a FIACAO, nao uma segunda definicao — duas prosas do mesmo contrato divergem.
+
+- `solution_design_feasibility_missing` — `schemas/core/solution-design-artifact-schema.md:185`
+- `solution_design_target_missing` — `schemas/core/solution-design-artifact-schema.md:184`
