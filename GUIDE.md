@@ -1,6 +1,6 @@
 # Guia de Uso — Dimmy Dev
 
-**Versao do plugin:** v1.146.0
+**Versao do plugin:** v1.147.0
 
 ## Visao Geral
 
@@ -625,10 +625,36 @@ Familia transversal de capacidades para produtos com front-end, orquestrada por 
 
 **Pipeline (orquestrado por `/design`):**
 1. **`/product-defense`** — tese honesta do produto + `core/product-defense/`: pilares de prova, mapa de objecoes, hierarquia de messaging, espaco negativo e o **lexico canonico multilingue** (brandavel / traduz-canonico / adapta-por-locale).
-2. **`/brand`** — identidade de marca em camadas, mini-pipeline **B0-B6** (minerar → bifurcar direcao → universo conceitual → briefing de logomarca → concretizar → verificar anti-template → brand book), conceito antes de selecao, cada camada com human-gate → `core/brand/`.
+2. **`/brand`** — identidade de marca em camadas, mini-pipeline **B0-B7** (v1.147.0+; B4 em tres locks) (minerar → bifurcar direcao → universo conceitual → briefing de logomarca → concretizar → verificar anti-template → brand book), conceito antes de selecao, cada camada com human-gate → `core/brand/`.
 3. **`/wireframes`** — esqueleto de conteudo por pagina/tela, **cego a estetica** (conteudo puro, zero direcao visual), com gate no inventario de paginas → `core/wireframes/`.
 4. **`/art-direction`** — personalidade visual/motion por pagina em camadas **L0-L4** (L0 paradigma → L1 arco → L2 direcao milimetrica + tokens → L3 motion → **L4 adaptacao responsiva multi-tier**, v1.51.0+: wide/medium/compact com gramatica colapsar/reordenar/substituir/escalar + transformacao de navegacao, cega a stack — DESIGN_TAXONOMY §8b), no nivel de um diretor de arte descrevendo cada elemento; cega a stack, element keys ubiquas → `core/art-direction/`. Carrega o **contrato de fidelidade** que a implementacao de front-end honra.
 5. **`/brand-assets`** — geracao de imagem intencional (via **OpenRouter**; chave fornecida em conversa, nunca persistida; o operador informa o **slug do modelo** — sem default): prompt escrito a mao no nivel de direcao de arte, QA com vision e sidecar de proveniencia. Sub-capacidade de `/brand` (B6) e `/art-direction` (slots de imagem).
+
+### A suite de Branding — a marca FORA do produto (v1.147.0+)
+
+A cadeia acima produz a marca **dentro** do produto. A suite `/branding` produz a marca **fora** dele — a comunicacao institucional: story, post, carrossel, cartaz, panfleto, lamina de apresentacao, brand book.
+
+```
+/branding status | next | run      # o orquestrador, com roster DECLARADO (o denominador)
+
+/brand-voice        # a VOZ operacional: 4 eixos com posicao E razao, modulacao por canal,
+                    #   lexico e pares certo/errado. A fonte que TODO texto downstream consome.
+/brand-direction    # a direcao de arte INSTITUCIONAL: 7 eixos nas 7 camadas do ART_DIRECTION_CANON
+/brand-composition  # o sistema de composicao: gramatica + um doc AUTO-SUFICIENTE por caso,
+                    #   com escala tipografica POR FORMATO
+/image-direction    # a direcao de imagem nos 9 eixos que o image-prompt-craft consome
+/brand-assets --for=institutional   # os ativos do universo da marca (distintos dos do produto)
+/brandbook plan | render            # o brand book IMAGETICO: plano sob gate -> laminas geradas
+/offer-design       # a arquitetura da OFERTA (paralela a cadeia visual)
+```
+
+**O que muda no `/brand`.** O B4 passa a ter tres locks: **B4a** trava a tipografia (2-3 familias nomeadas que suprem o carater do B2, com cobertura de pesos, suporte aos diacriticos do locale, licenca e comportamento em corpo pequeno) e **B4b** trava a paleta (2-3 realizacoes concretas do mundo de cor, com o contraste dos pares que a marca de fato usa — par que reprova nao entra na proposta). Os locks existem porque **a tipografia e a decisao mais cara de reverter** — tudo downstream a herda — e a mais dificil de julgar embrulhada com outras cinco. E o **B7** materializa a voz.
+
+**O proposito operacional da composicao, declarado.** `/brand-direction` + `/brand-composition` + a tipografia e a paleta travadas sao entregues **de uma vez**, com um texto e uma imagem aprovada, a um designer **ou a um modelo** — e o resultado sai diagramado no universo da marca. E por isso que cada doc de caso e auto-suficiente e que a escala tipografica e por formato.
+
+**As duas familias de ativo nao se misturam.** `core/brand/assets/institutional/` pertence ao **universo da marca** (reusavel em qualquer peca); `core/art-direction/assets/` pertence a **uma secao de uma pagina do produto**. Confundi-las produz o erro mais comum de acervo.
+
+**O guardrail da oferta.** `/offer-design` carrega o **teste da informacao completa** — *esta decisao continuaria correta para o comprador se ele soubesse tudo o que nos sabemos?* — que reprova escassez fabricada, contagem regressiva que reinicia, ancoragem sobre preco que nunca existiu e consentimento por cansaco. E **o numero do preco nunca e materializado**: o plugin desenha a estrutura e a logica, e para.
 
 **Quando usar:**
 - Produto **com front-end**, antes da modelagem de UI (Lentes 5 Experience / 6 UI Macro / 7 Components / 31 Surfaces).

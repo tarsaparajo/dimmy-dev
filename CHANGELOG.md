@@ -4,6 +4,55 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.147.0] - 2026-08-21
+
+### Added — a suíte `/branding`: a marca **fora** do produto
+
+O plugin tinha **um** guarda-chuva de design, e ele misturava três coisas que têm objetos diferentes: a marca **fora** do produto (comunicação institucional), a marca **dentro** dele (interface), e o que é **escrito**. Esta release desmembra a primeira. As outras duas vêm nas v1.148.0 e v1.149.0.
+
+**A fronteira que estrutura tudo, e que decidiu o que NÃO se move.** `core/art-direction/` permanece onde está e como está — ele já é a direção de experiência, e o grafo depende dele (a aresta `frontend_profile.anchor_to` da v1.144.0, o §5.11 do spec-reviewer, o esqueleto dos wireframes, as Lentes 5/6/7/31). A direção de arte **institucional** é nova e vive **dentro** do tema `core/brand/`. As duas seguem a mesma anatomia e servem a mesma marca; o que muda é o objeto — **peça estática** de um lado, **superfície que responde ao usuário** do outro.
+
+| Capacidade | Comando | Artefato |
+|---|---|---|
+| Orquestrador da suíte, com roster declarado | `/branding status\|next\|run` | — |
+| **Brand Voice** | `/brand-voice` | `core/brand/04-brand-voice.md` |
+| **Brand Art Direction** (institucional) | `/brand-direction` | `core/brand/direction/` |
+| **Composition System** | `/brand-composition` | `core/brand/composition/` |
+| **Image Direction** | `/image-direction` | `core/brand/image-direction.md` |
+| **Institutional Assets** | `/brand-assets --for=institutional` | `core/brand/assets/institutional/` |
+| **Brandbook** (imagético, duas fases) | `/brandbook plan\|render` | `core/brand/brand-book/` |
+| **Offer Design** | `/offer-design` | `core/offer-design/` |
+
+### Changed — o B4 vira três locks, e o `/brand` ganha o B7
+
+O B4 aprovava tipografia, paleta, logo, imagem, motion e tokens **numa tacada**. Na prática isso forçava o operador a julgar decisões de natureza muito diferente ao mesmo tempo, e a que perdia era sempre a mesma: **a tipografia — a mais cara de reverter, porque tudo downstream a herda, e a mais difícil de julgar embrulhada com outras cinco**. Agora: **B4a Typography Lock** (2-3 famílias nomeadas que *suprem* o caráter do B2, com cobertura de pesos, **suporte aos diacríticos do locale primário conferido antes de propor**, licença e comportamento em corpo pequeno), **B4b Palette Lock** (2-3 realizações concretas do mundo de cor, com o contraste dos pares que a marca de fato usa — **par que reprova não entra na proposta; a direção muda o token, nunca afrouxa o critério**), e **B4c** o resto.
+
+O **B7** materializa a voz operacional. O B2 já declarava voice & tone em nível conceitual, e isso bastava quando a copy nascia de uma cadeia só. Hoje o plugin escreve texto em dezenas de lugares com autores diferentes. A voz é declarada em **eixos com posição e razão**, nunca em adjetivos: *"amigável e profissional"* não dirige — dois autores o interpretam diferente e os dois acham que acertaram. E carrega uma **fronteira declarada**: texto lido por um **modelo** (system prompt, descrição de campo, rubrica) **não carrega voz de marca** — precisão semântica governa lá, e confundir os dois produz prompts floreados e ambíguos.
+
+### Added — portal: `ART_DIRECTION_CANON` e a família `composition-archetypes/`
+
+**`_core/DESIGN_PORTAL/core/ART_DIRECTION_CANON.md`** — a anatomia e a barra de qualidade de um **documento de direção**, para as duas audiências. Sete camadas obrigatórias (princípios, gramática, espaço negativo, aplicações, degradação, modos de falha, **resultado inegociável**) mais os eixos por audiência: sete para a institucional, doze para a de experiência (incluindo estados, responsividade, formulários, iconografia, tema, data-viz, acessibilidade e som — a v1.148.0 os consome).
+
+> *Se o executor precisa perguntar, o documento é vago; se ele precisa perguntar sobre um caso não previsto e não consegue derivar a resposta dos princípios, o documento é catálogo.*
+
+**`composition-archetypes/`** (6 lentes) — as gramáticas do **quadro parado**: `full-bleed-type-over-image`, `framed-object`, `split-band`, `typographic-poster`, `grid-collage`, `sequential-carousel`. Distintas de `page-paradigms/` (física de navegação) e `interface-archetypes/` (shell), porque a peça institucional não responde ao usuário.
+
+### Added — `/offer-design`, com o guardrail que vem antes de tudo
+
+A arquitetura da proposta comercial — não a copy, não o preço. Catálogo canônico de frameworks (equação de valor, JTBD-offers, value stack, escada de compromisso, PAS, AIDA, StoryBrand, 4U, ancoragem, tiering, decoy, reversão de risco), cada um aplicado **apontando o sinal do R0 que o pede** — framework sem sinal é enfeite, e enfeite comercial lê como manipulação.
+
+**O guardrail é o teste da informação completa:** *esta decisão continuaria correta para o comprador se ele soubesse tudo o que nós sabemos?* Reprova escassez fabricada, contagem regressiva que reinicia, ancoragem sobre preço que nunca existiu, consentimento por cansaço, confirmshaming e custo revelado tarde. **E o número do preço nunca é materializado** (`price_decision_owner: operator`, fixo no schema): o plugin desenha a estrutura e a lógica, e para — mesma postura da doutrina de `tax_inputs`.
+
+### Fixed — seis temas canonizáveis reportados como `manual`, e agora com detector
+
+O mapa `_TOPIC_MAINTAINER`/`_TOPIC_WRITER` do motor é mantido **à mão** e não tinha detector. A v1.103.0 mediu **6 tópicos** com capacidade escritora reportados como `manual` — e escreveu que `manual`, para quem lê o índice, significa *"não há comando; é no bracinho"*, **falso e desanimador na mesma medida**. Medido de novo agora: **6 outra vez**, com membros novos (`ontology`, `benchmark`, `stack_strategy`, `launch_strategy`, `readiness`, `design_system`). Toda release que criou um tema desde então acrescentou a capacidade e esqueceu a linha.
+
+Os sete (os seis mais `offer_design`) entram no mapa, e a classe ganha guarda: **`(bo)` do `--self-test`** cruza a tabela de tópicos do `/canonize` contra os dois mapas do motor — duas coisas **estruturadas**, não prosa. Os dois temas genéricos (`empirical_proof`, `freeform`) são **isenção declarada**, e o parser prova que enxerga a tabela (uma lista vazia faria a asserção passar por vacuidade). Contraprova: remover uma linha do mapa reproduz exatamente o estado da v1.146.0 e é detectado.
+
+### Contraprova
+
+Quatro quebras plantadas, todas detectadas, estado correto calado: tema removido do mapa; parser cego à tabela; e as duas do grupo `(bo)` sobre a isenção. `check_promised_definitions` continua **calado** — os findings novos nasceram com schema e produtor na mesma release.
+
 ## [1.146.0] - 2026-08-20
 
 ### Added — `check_promised_definitions.py`: o detector no caminho onde ele roda

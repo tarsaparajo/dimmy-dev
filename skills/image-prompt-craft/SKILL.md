@@ -23,6 +23,8 @@ O agente `brand-asset-producer` chega com: `core/brand/01-brand-universe.md` (o 
 
 **Pre-condicao:** `core/brand/01-brand-universe.md` (o tratamento fotografico e o mundo de cor alimentam o prompt). Sem universo, nao ha do que projetar o prompt.
 
+**Substancia operacional preferencial (v1.147.0+): `core/brand/image-direction.md`.** Quando ela existe, ela e a fonte primaria dos nove eixos abaixo — porque ela **foi escrita nestes mesmos nove eixos**, deliberadamente, para que a distancia entre a decisao de marca e o texto do prompt seja zero. O universo conceitual continua sendo lido (ele e o lastro), mas os eixos vem da direcao de imagem. Sem ela, cada geracao **reconstroi** a direcao a partir do conceito — e reconstrucoes divergem. O resultado medido dessa divergencia e a colecao em que cada peca esta certa e o conjunto errado; a passada de harmonia a detecta **depois** de gerar e de pagar. Quando `image-direction.md` esta ausente e ha mais de duas geracoes previstas, avisar o operador e recomendar `/image-direction`.
+
 ---
 
 ## Fase 1 — Escrever o prompt (a mao, nivel de direcao de arte)
@@ -40,6 +42,8 @@ O agente escreve cada prompt como um diretor de arte briefando um fotografo ou i
 - **Clausulas de consistencia de serie** — para que multiplas imagens do mesmo universo se reconhecam como parentes.
 
 Consulte a lente imagetica casada (`imagery-archetypes/`) para a gramatica de luz/composicao/textura — mas projete o prompt da marca especifica, nunca carimbe o arquetipo.
+
+**(v1.147.0+) O espaco negativo planejado.** Quando o ativo vai receber tipografia por cima — todo ativo institucional destinado a story, cartaz ou lamina —, o prompt declara **onde a imagem deixa area de baixa complexidade**, conforme o eixo 1 da `image-direction.md`. Sem essa clausula, a peca resolve legibilidade com uma caixa opaca por cima, e a caixa opaca le como remendo em toda peca da marca.
 
 ---
 
@@ -109,6 +113,8 @@ Para cada `foo.webp` gerado e aprovado, escreva `foo.md` ao lado, conforme `sche
 - **O asset pendente entregue como final:** declarar aprovado um ativo cuja entrada no `_asset-treatments.md` ainda esta `pending`, ou flipar o status para `done` sem a re-verificacao de duas pernas (metadata + vision).
 - **A chave em disco:** escrever a chave em arquivo, log, flag ou sidecar.
 - **O QA no implementador:** embutir o vision-check de print nos agentes de implementacao (e recurso sob demanda do operador).
+- **A cena redescrita na lamina (v1.147.0+):** passar o ativo como `--input-references` **e** descrever a cena no prompt. O modelo reconcilia as duas e devolve uma terceira imagem — que nao e a aprovada.
+- **O prompt sem direcao de imagem (v1.147.0+):** gerar uma colecao inteira reconstruindo a direcao a partir do conceito, com `core/brand/image-direction.md` disponivel e nao lida.
 
 ---
 
@@ -128,6 +134,26 @@ Seis eixos:
 6. **Degradacao.** O que o front-end entrega quando o video nao roda: a **still aprovada como poster**, sob `prefers-reduced-motion`, conexao lenta e primeiro quadro. Declarar aqui e o que impede a implementacao de inventar.
 
 **O que NAO entra:** composicao, enquadramento, paleta, tratamento fotografico, sujeito. Tudo isso ja foi decidido, aprovado e esta no arquivo que voce esta passando como primeiro frame.
+
+## Prompt de composicao de LAMINA (v1.147.0+)
+
+Quando o alvo e uma **lamina de brand book** (`--for=brandbook-plate`), a gramatica do prompt e outra. Os nove eixos descrevem **uma cena**; a lamina nao e uma cena — e uma **peca diagramada** cuja imagem ja foi aprovada e cujo texto ja foi escrito no plano.
+
+**O erro que custa mais caro e o mesmo do motion prompt, por simetria: re-descrever a cena.** O modelo recebe o ativo aprovado como referencia **e** uma descricao da cena, tenta reconciliar as duas, e devolve uma terceira imagem — que nao e a que o operador aprovou.
+
+O prompt de lamina compoe **cinco fontes**, nesta ordem:
+
+1. **O conteudo da lamina** — o texto que aparece, **verbatim** do `00-plan.md`. Nao parafrasear: o texto foi escrito na voz da marca e passou pelo gate.
+2. **O caso de composicao** — grid, margens, area segura, escala tipografica **daquele formato**, colocacao da assinatura, a gramatica casada (de `composition/cases/{case}.md`).
+3. **A direcao institucional** — os principios de diagramacao e as relacoes tipograficas que governam a peca.
+4. **A tipografia e a paleta travadas** — a familia nomeada e os papeis de cor com hex.
+5. **O ativo aprovado** — passado como `--input-references`, **nunca redescrito**.
+
+**O que NAO entra:** composicao da cena, enquadramento fotografico, sujeito, tratamento de imagem. Tudo isso ja esta resolvido no arquivo que voce esta passando como referencia.
+
+**Limite honesto declarado.** Modelos de imagem renderizam texto com fidelidade variavel. Quando a lamina exige tipografia exata e o gerador nao a entrega em 3 tentativas, a saida canonica e o **tratamento humano** — entrada `pending` no `_asset-treatments.md` com `treatment_kind: typography_composition`, a instrucao literal e o `target_filename`. Mesmo precedente da vetorizacao (v1.87.0) e da conversao de video (v1.96.0): *o mecanizado e o default, o humano e a saida quando a maquina nao alcanca.* Insistir alem de 3 tentativas gasta dinheiro sem mudar o fato.
+
+**QA da lamina.** Avaliar contra o `non_negotiable` declarado no plano, contra o caso de composicao (grid respeitado? assinatura na posicao? area segura preservada?) e contra a marca (tipografia certa? paleta certa?). "Esta bonita?" nao e criterio — o `non_negotiable` e.
 
 ## Entrega
 

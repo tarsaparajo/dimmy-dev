@@ -4222,6 +4222,20 @@ _TOPIC_MAINTAINER = {
     "product_vision": "/product-vision", "product_defense": "/product-defense",
     "brand_identity": "/brand", "wireframes": "/wireframes",
     "art_direction": "/art-direction",
+    # v1.147.0 — os temas que RECONCILIAM e nao estavam no mapa.
+    #
+    # A v1.103.0 mediu **6 topicos** de capacidade escritora reportados como
+    # `manual`, e escreveu que `manual` significa, para quem le, *"nao ha
+    # comando; e no bracinho"* — falso e desanimador na mesma medida.
+    #
+    # Medido de novo em v1.146.0: **6 outra vez**, com membros novos. Toda
+    # release que criou um tema desde entao acrescentou a capacidade e nao
+    # acrescentou a linha. O mapa e mantido a mao e nao tinha detector — e a
+    # mesma classe que o `check_promised_definitions` fecha para findings.
+    "ontology": "/ontology",                 # multi-escritor incremental + `/ontology refresh`
+    "launch_strategy": "/launch-strategy",   # o `_launch-map.md` e ESTAVEL, versionado por map_revision
+    "design_system": "/design consolidate",  # derivado e regeneravel das fontes
+    "offer_design": "/offer-design",         # v1.147.0 — forma mista: `_recon` e `_synthesis` estaveis
 }
 
 # v1.103.0 — os temas cuja capacidade ESCREVE mas nao RECONCILIA.
@@ -4247,6 +4261,13 @@ _TOPIC_WRITER = {
     "component_orchestration": "/component-orchestration",
     "council": "/council",
     "foresight": "/foresight",
+    # v1.147.0 — as rodadas DATADAS IMUTAVEIS que faltavam. Mesma natureza das
+    # seis acima: escrevem, nao reconciliam. Uma observacao de mercado, um
+    # dossie de stack e uma medicao de prontidao **envelhecem**; a operacao
+    # correta e rodar de novo, e a rodada nova e outro artefato.
+    "benchmark": "/benchmark",
+    "stack_strategy": "/stack-strategy",
+    "readiness": "/readiness",
 }
 
 
@@ -4337,6 +4358,62 @@ def _writer_of_topic(topic):
     if not topic:
         return None
     return _TOPIC_WRITER.get(topic) or _TOPIC_MAINTAINER.get(topic)
+
+
+# v1.147.0 — os temas que a tabela de `/canonize` declara e o mapa NAO precisa
+# cobrir. Sao os dois temas GENERICOS: pastas que o operador cria livremente via
+# `/empirical`, cujo escritor e o proprio operador. Exclusao DECLARADA, para que
+# o zero do guarda seja um fato e nao um esquecimento.
+_TOPIC_WRITER_EXEMPT = frozenset({"empirical_proof", "freeform"})
+
+
+def declared_canonical_topics(plugin_root):
+    """Os `canonical_topic` que a tabela de `/canonize` declara (v1.147.0+).
+
+    Parse da primeira celula de cada linha da tabela da secao "Canonical topics
+    suportados". E a fonte de verdade do que o plugin promete canonizar.
+    """
+    path = os.path.join(plugin_root, "skills", "canonize", "SKILL.md")
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            texto = fh.read()
+    except OSError:
+        return set()
+    marca = "## Canonical topics suportados"
+    if marca not in texto:
+        return set()
+    bloco = texto[texto.index(marca):]
+    corte = bloco.find("\n## ", 10)
+    if corte > 0:
+        bloco = bloco[:corte]
+    out = set()
+    for linha in bloco.splitlines():
+        if not linha.startswith("|"):
+            continue
+        celulas = linha.split("|")
+        if len(celulas) < 2:
+            continue
+        for m in re.finditer(r"`([a-z][a-z0-9_]{3,})`", celulas[1]):
+            out.add(m.group(1))
+    return out
+
+
+def topics_without_writer(plugin_root):
+    """Tema declarado canonizavel que o motor reporta como `manual` (v1.147.0+).
+
+    **A classe, medida duas vezes.** A v1.103.0 mediu **6 topicos** de capacidade
+    escritora reportados como `manual`, e escreveu que `manual` significa, para
+    quem le, *"nao ha comando; e no bracinho"* — falso e desanimador na mesma
+    medida. A v1.146.0 mediu **6 outra vez**, com membros novos: toda release que
+    criou um tema desde entao acrescentou a capacidade e nao acrescentou a linha.
+
+    O mapa e mantido a mao e nao tinha detector. Este e o detector, e ele compara
+    duas coisas ESTRUTURADAS — a tabela do `/canonize` e os dois mapas do motor —
+    em vez de julgar prosa (`_core/DETECTOR_COMPARISON_INVARIANT.md`).
+    """
+    declarados = declared_canonical_topics(plugin_root)
+    return sorted(t for t in declarados
+                  if t not in _TOPIC_WRITER_EXEMPT and _writer_of_topic(t) is None)
 
 
 def build_core_index(repo_root):
@@ -13541,6 +13618,50 @@ def _self_test():
                 "silenciar e a razao de a flag existir.\n")
             return 1
 
+        # (bo) v1.147.0 — todo tema DECLARADO canonizavel tem escritor no motor.
+        #
+        # O mapa `_TOPIC_MAINTAINER`/`_TOPIC_WRITER` e mantido A MAO e nao tinha
+        # detector. Medido na v1.103.0: **6 topicos** com capacidade escritora
+        # reportados como `manual` — e `manual`, para quem le o indice, significa
+        # *"nao ha comando; e no bracinho"*, que e falso e desanimador na mesma
+        # medida. Medido de novo na v1.146.0: **6 outra vez**, com membros
+        # novos (ontology, benchmark, stack_strategy, launch_strategy, readiness,
+        # design_system). Toda release que criou um tema acrescentou a capacidade
+        # e esqueceu a linha.
+        #
+        # O guarda compara duas coisas ESTRUTURADAS — a tabela de topics do
+        # `/canonize` e os dois mapas deste arquivo — em vez de julgar prosa.
+        _plugin_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        _sem_escritor = topics_without_writer(_plugin_root)
+        if _sem_escritor:
+            sys.stderr.write(
+                "[self-test] FALHA (bo) — tema(s) declarado(s) canonizavel(is) "
+                "sem escritor no motor: %s. Eles reportam `written_by: manual` "
+                "no core_index, e `manual` significa para quem le que nao ha "
+                "comando — o que e falso quando a capacidade existe.\n"
+                % ", ".join(_sem_escritor))
+            return 1
+        # CONTRAPROVA 1 — o guarda precisa ENXERGAR a tabela. Uma lista vazia de
+        # temas declarados faria a assercao passar por vacuidade, que e o defeito
+        # que esta familia de guardas existe para nao cometer.
+        _declarados = declared_canonical_topics(_plugin_root)
+        if len(_declarados) < 10:
+            sys.stderr.write(
+                "[self-test] FALHA (bo) — o parser leu %d temas da tabela do "
+                "`/canonize` (esperado >= 10). Uma tabela ilegivel faz o guarda "
+                "passar por vacuidade.\n" % len(_declarados))
+            return 1
+        # CONTRAPROVA 2 — os temas GENERICOS sao isencao DECLARADA, nao acerto.
+        # `empirical_proof` e `freeform` sao pastas que o operador cria via
+        # `/empirical`, e o escritor delas e ele.
+        if not _TOPIC_WRITER_EXEMPT <= _declarados:
+            sys.stderr.write(
+                "[self-test] FALHA (bo) CONTRAPROVA — os temas genericos "
+                "(%s) nao foram encontrados na tabela; a isencao esta apontando "
+                "para nada e deixaria de proteger o que deveria.\n"
+                % ", ".join(sorted(_TOPIC_WRITER_EXEMPT)))
+            return 1
+
         # (bj) v1.140.0 — o catalogo de EdgeType vive em TRES lugares mantidos
         # a mao: `EDGE_TYPES`, o CHECK do SQLite e a tabela do
         # `schemas/_graph/edge-schema.md`. Medido nesta release: o motor tinha
@@ -13795,7 +13916,7 @@ def _self_test():
             "sub-bloco seguindo sem virar alvo; (bj) `EDGE_TYPES` e o CHECK "
             "do SQLite sao confrontados — o catalogo vive em tres lugares a "
             "mao, e a tabela do edge-schema estava TRES atras do motor; "
-            "(bn) a COBERTURA DE SUPERFICIE sai da projecao — denominador do inventario human-gated de `core/wireframes/`, numerador da aresta nova, a pagina sem dono NOMEADA, e as duas contraprovas (a fatia que abriu a lente e a que declarou `false` explicito saem caladas); (bm) `frontend_profile.anchor_to[]` produz ARESTA — o R1 sobrevivendo no campo VIZINHO ao que foi curado: `frontend_profile` tinha ZERO ocorrencias em `hooks/`, com o campo no schema desde a v1.51.0 e o revisor cobrando fidelidade contra ele; o slug NU de lente segue como exclusao DECLARADA (nao vira `broken` fabricado) e a prosa do bloco segue sem virar alvo; (az) o frontmatter INTEGRO fora da posicao zero e acusado — e a "
+            "(bn) a COBERTURA DE SUPERFICIE sai da projecao — denominador do inventario human-gated de `core/wireframes/`, numerador da aresta nova, a pagina sem dono NOMEADA, e as duas contraprovas (a fatia que abriu a lente e a que declarou `false` explicito saem caladas); (bo) todo tema DECLARADO canonizavel tem escritor no motor — o mapa e mantido a mao e nao tinha detector: medido 6 topicos como `manual` na v1.103.0 e 6 OUTRA VEZ na v1.146.0, com membros novos, porque toda release que criou um tema esqueceu a linha; os dois temas genericos sao isencao DECLARADA e o parser prova que enxerga a tabela; (bm) `frontend_profile.anchor_to[]` produz ARESTA — o R1 sobrevivendo no campo VIZINHO ao que foi curado: `frontend_profile` tinha ZERO ocorrencias em `hooks/`, com o campo no schema desde a v1.51.0 e o revisor cobrando fidelidade contra ele; o slug NU de lente segue como exclusao DECLARADA (nao vira `broken` fabricado) e a prosa do bloco segue sem virar alvo; (az) o frontmatter INTEGRO fora da posicao zero e acusado — e a "
             "regua horizontal, o arquivo correto e o bloco sem fechamento "
             "seguem calados, que e o que separa este detector de um que seria "
             "desligado na primeira rodada.\n")

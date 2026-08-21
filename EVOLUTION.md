@@ -8,6 +8,15 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.147.0] - 2026-08-21
+- **Namespace:** `canonical_topic: offer_design` (remap `offer-design` -> `offer_design`) entra na tabela do `/canonize` e nos mapas do motor.
+- **Namespace:** `brand_doc_kind` ganha seis valores — `brand_voice`, `brand_direction`, `composition_grammar`, `composition_case`, `image_direction`, `brandbook_plan`, `brandbook_plate`; `stage_progress` ganha `B4a`, `B4b`, `B4c`, `B7`; e os flags `typography_locked`, `palette_locked`, `plan_approved`.
+- **Motor:** `_TOPIC_MAINTAINER` += ontology, launch_strategy, design_system, offer_design; `_TOPIC_WRITER` += benchmark, stack_strategy, readiness. Guarda novo `topics_without_writer()` + `declared_canonical_topics()`, com assercao `(bo)` no self-test. `SCHEMA_VERSION` inalterado.
+- **Portal:** `_core/DESIGN_PORTAL/` passa de 6 para **7 familias** (`composition-archetypes/`) e o `core/` ganha `ART_DIRECTION_CANON.md`.
+- **Skills novas:** `/branding`, `/brand-voice`, `/brand-direction` (+method), `/brand-composition` (+method), `/image-direction` (+method), `/brandbook` (+method), `/offer-design` (+method) — 12 arquivos.
+- **Agentes novos:** `brand-art-director` (magenta), `offer-designer` (cyan, WebSearch/WebFetch).
+- **Fronteira:** `core/art-direction/` NAO se move — ele e a direcao de EXPERIENCIA e o grafo depende dele. A direcao INSTITUCIONAL vive em `core/brand/direction/`, sem colisao de path nem de `canonical_topic`.
+
 ## [1.146.0] - 2026-08-20
 - **Hook novo:** `hooks/check_promised_definitions.py` — cruza os 83 findings nomeados em `_core/` contra schemas e produtores (`agents/`, `skills/`, `hooks/`), com self-test de seis asserções, flag `--root` e contraprova historica.
 - **Caminho de release:** `_core/BUMP_PROTOCOL.md` §6 ganha a secao de hooks EXECUTAVEIS, nomeando os dois — o novo e o `check_bump_targets.py`, que existia desde a v1.143.0 e nunca foi ligado a nada. Espelhado no principio 4 do `self-improve`.

@@ -7,7 +7,7 @@
 **Briefing em linguagem natural → projeto modelado, especificado, implementado e evoluível.**
 Sistema operacional de documentação, evolução arquitetural e implementação de código — agente *schema-driven* e *spec-driven*, multi-provider.
 
-[![Versão](https://img.shields.io/badge/versão-1.146.0-green.svg)](.claude-plugin/plugin.json)
+[![Versão](https://img.shields.io/badge/versão-1.147.0-green.svg)](.claude-plugin/plugin.json)
 [![Providers](https://img.shields.io/badge/providers-Claude%20Code%20·%20OpenCode%20·%20Codex%20·%20Antigravity-blue.svg)](#instalação)
 [![Licença](https://img.shields.io/badge/licença-Proprietary-lightgrey.svg)](LICENSE)
 
@@ -92,6 +92,13 @@ Antes da modelagem, capacidades **transversais opt-in** expandem e definem o pro
     tese + léxico        marca       telas           personalidade visual
     -> core/product-defense/ · core/brand/ · core/wireframes/ · core/art-direction/
 
+  Suite de Branding — a marca FORA do produto (v1.147.0+, via /branding):
+    /brand-voice → /brand-direction → /brand-composition → /image-direction
+    voz operacional  direção institucional  o sistema de peças  direção de imagem
+      → /brand-assets --for=institutional → /brandbook     (+ /offer-design em paralelo)
+    -> core/brand/{04-brand-voice.md, direction/, composition/, image-direction.md,
+                   assets/institutional/, brand-book/} · core/offer-design/
+
   Loops de crítica/completude/decomposição (opt-in, sobre a visão/arquitetura antes de /canonize):
     /product-tribunal        autarquia de produto & negócio critica a visão        -> core/product-tribunal/
     /architecture-tribunal   autarquia técnica critica o design agêntico/sistema    -> core/architecture-tribunal/
@@ -162,11 +169,11 @@ Toda verdade que o código será cobrado entra já no tempo de spec — direçã
 
 | Tipo | Quantidade | Localização |
 |------|-----------|------------|
-| Agentes | **98** | `agents/` |
-| Skills | **133** | `skills/` |
-| Schemas | **100** | `schemas/` |
-| Templates | 83 | `templates/` (arquivos `.md`) |
-| Migrations | **160** | `migrations/` |
+| Agentes | **100** | `agents/` |
+| Skills | **145** | `skills/` |
+| Schemas | **101** | `schemas/` |
+| Templates | 95 | `templates/` (arquivos `.md`) |
+| Migrations | **164** | `migrations/` |
 | Core | **49** | `_core/` (arquivos `.md` na raiz) |
 | Manifests | 4 | `manifests/` |
 | Providers | 4 | `providers/` |
@@ -198,7 +205,9 @@ Toda verdade que o código será cobrado entra já no tempo de spec — direçã
 | Agente | Descrição |
 |--------|-----------|
 | `product-defense-writer` | Product Defense Writer — tese do produto, mapa de objeções e léxico canônico multilíngue em `core/product-defense/`. |
-| `brand-designer` | Brand Designer — mini-pipeline de identidade de marca em camadas (B0–B6) via arquétipos-lente em `core/brand/`. |
+| `brand-designer` | Brand Designer — mini-pipeline de identidade de marca em camadas (B0–B7) via arquétipos-lente em `core/brand/`. **(v1.147.0+)** o B4 vira três locks (tipografia, paleta, o resto) e o B7 materializa a **voz operacional**. |
+| `brand-art-director` | **(v1.147.0+)** Brand Art Director — a direção de arte **institucional** (a marca fora do produto), o **sistema de composição** (uma peça por caso, com escala tipográfica por formato) e a **direção de imagem** (nove eixos em correspondência literal com o prompt-craft) em `core/brand/{direction,composition,image-direction}`. |
+| `offer-designer` | **(v1.147.0+)** Offer Designer — a arquitetura da **oferta** em `core/offer-design/`: value stack com pilar de prova por componente, estrutura de preço **sem o número** (que é decisão do operador) e o **guardrail ético** que reprova escassez fabricada e ancoragem sobre preço inexistente. |
 | `wireframe-extractor` | Wireframe Extractor — páginas/telas do produto, um arquivo por página, cego à estética em `core/wireframes/`. |
 | `art-director` | Art Director — veste os wireframes com a personalidade da marca em camadas L0–L4 (tokens, motion, adaptação responsiva multi-tier) em `core/art-direction/`. |
 | `brand-asset-producer` | Brand Asset Producer — gera ativos de imagem intencionais para o brand book e o site (prompt à mão + QA com vision). |

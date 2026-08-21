@@ -1,7 +1,7 @@
-# DESIGN_PORTAL — Portal Canonico de Brand & Front-end Design (v1.41.0+)
+# DESIGN_PORTAL — Portal Canonico de Brand & Front-end Design (v1.41.0+; suites v1.147.0+)
 
 **Tipo:** Indice canonico da pasta `_core/DESIGN_PORTAL/`.
-**Consumidores primarios:** `brand-designer`, `art-director`, `wireframe-extractor`, `product-defense-writer`, `brand-asset-producer` (agentes do grupo transversal de Design), via as skills de metodo (`brand-method`, `art-direction-method`, `wireframe-method`, `product-defense-method`, `image-prompt-craft`).
+**Consumidores primarios:** `brand-designer`, **`brand-art-director` (v1.147.0+)**, `art-director`, `wireframe-extractor`, `product-defense-writer`, `brand-asset-producer` (agentes das suites de Design), via as skills de metodo (`brand-method`, **`brand-direction-method`**, **`brand-composition-method`**, **`image-direction-method`**, `art-direction-method`, `wireframe-method`, `product-defense-method`, `image-prompt-craft`).
 **Consumidores secundarios:** `lens-06-ui-macro`, `lens-07-components`, `lens-05-experience`, `lens-24-positioning` (quando substratos de design canonizados existem), `impl-frontend` (via protocolos tecnicos de implementacao), `impl-executor` + `/storybook` (story co-produzida e backfill do catalogo — v1.49.0+), `portal-reviewer` (auditoria opcional).
 
 ---
@@ -24,7 +24,10 @@ _core/DESIGN_PORTAL/
 ├── README.md                          # este arquivo — protocolo + indice + roteamento
 ├── core/
 │   ├── DESIGN_TAXONOMY.md             # vocabulario compartilhado: espectros, tokens, element keys, motion capability-level
-│   └── LENS_APPLICATION_PROTOCOL.md   # arquetipo-como-lente: metodo de projecao + garantias anti-template + anatomia dos arquivos
+│   ├── LENS_APPLICATION_PROTOCOL.md   # arquetipo-como-lente: metodo de projecao + garantias anti-template + anatomia dos arquivos
+│   ├── ART_DIRECTION_CANON.md         # (v1.147.0+) anatomia e barra de qualidade de um DOCUMENTO de direcao (7 camadas + eixos por audiencia)
+│   ├── MOTION_VOCABULARY.md           # (v1.148.0+) glossario de motion + gramatica de decisao (capability-level)
+│   └── INTERFACE_CRAFT_CANON.md       # (v1.148.0+) baseline de craft de interface (estados, pressao, origem, foco, stagger)
 ├── brand-archetypes/                  # lentes de universo de marca (expressividade visual/verbal)
 │   ├── _index.md                      # descritores semanticos (1 linha por arquetipo) — leia PRIMEIRO
 │   ├── swiss-restrained.md            # contencao engenheirada, grid rigido, tipografia monumental
@@ -70,6 +73,14 @@ _core/DESIGN_PORTAL/
 │   ├── canvas-texture-overlays.md     # halftone/grain/textura por canvas (carater analogico)
 │   ├── horizontal-sliders-marquees.md # sliders horizontais + bandas marquee infinitas
 │   └── preloader-transitions-morphs.md# preloader de abertura + transicoes mascaradas + morphs
+├── composition-archetypes/            # (v1.147.0+) gramaticas de composicao INSTITUCIONAL (o quadro parado)
+│   ├── _index.md
+│   ├── full-bleed-type-over-image.md  # imagem sangra, tipografia por cima; legibilidade conquistada NA imagem
+│   ├── framed-object.md               # objeto emoldurado por vazio generoso; o respiro e a materia
+│   ├── split-band.md                  # faixas de peso desigual, cada uma com papel; nunca dividir ao meio
+│   ├── typographic-poster.md          # a tipografia E a imagem; sem fotografia
+│   ├── grid-collage.md                # grade explicita, amplitude como assunto; uma quebra so
+│   └── sequential-carousel.md         # sequencia lida em ordem; o fio de continuidade e a decisao
 └── imagery-archetypes/                # lentes de conceito imagetico (alimenta prompt-craft)
     ├── _index.md
     ├── documentary-natural.md         # luz natural, flagrante, verdade documental
@@ -104,12 +115,21 @@ Cada familia tem um `_index.md` com uma tabela de **descritores semanticos**: um
 |---|---|---|
 | `/product-defense` | (nenhuma — consome so DESIGN_TAXONOMY para vocabulario) | fase unica |
 | `/brand` | brand-archetypes (B1-B2), logo-archetypes (B3), imagery-archetypes (B2) | por estagio |
+| `/brand-voice` (v1.147.0+) | (nenhuma — consome DESIGN_TAXONOMY §3 para o vocabulario de voice & tone) | fase unica |
+| `/brand-direction` (v1.147.0+) | **ART_DIRECTION_CANON §3+§4** (a anatomia), brand-archetypes (a gramatica ja escolhida no B1 — reusada, nunca re-casada), composition-archetypes (o eixo 4.4 declara quais casos existem) | por eixo |
+| `/brand-composition` (v1.147.0+) | **composition-archetypes** (<= 3 por caso de aplicacao) | por caso |
+| `/image-direction` (v1.147.0+) | imagery-archetypes (a lente ja casada no B2 — aprofundada, nunca re-casada) | fase unica |
+| `/brandbook` (v1.147.0+) | (nenhuma — consome a direcao + a composicao + as decisoes ja materializadas) | por lamina |
+| `/offer-design` (v1.147.0+) | (nenhuma — capacidade verbal/estrategica; consome DESIGN_TAXONOMY §3 so para o vocabulario de voz) | por fase |
 | `/wireframes` | (nenhuma — wireframe e deliberadamente cego a estetica) | — |
-| `/art-direction` | page-paradigms **ou** interface-archetypes (L0, por superficie marketing/interface), motion-archetypes (L3, incl. os 2 de interface), imagery-archetypes (L2, slots de imagem) | por camada |
+| `/art-direction` | **ART_DIRECTION_CANON §3+§5 + INTERFACE_CRAFT_CANON + MOTION_VOCABULARY (L0-bis, v1.148.0+)**, page-paradigms **ou** interface-archetypes (L0, por superficie marketing/interface), motion-archetypes (L3, incl. os 2 de interface), imagery-archetypes (L2, slots de imagem) | por camada |
+| `/ui-libraries` (v1.148.0+) | (nenhuma — camada de stack-signal; nomes de lib sao permitidos LA, nunca aqui) | fase unica |
+| `/interaction-inventory` (v1.148.0+) | motion-archetypes `interface-micro-feedback` (o carater do feedback), INTERFACE_CRAFT_CANON | fase unica |
+| `/content` (v1.149.0+) | (nenhuma — capacidade textual; consome a voz da marca ja materializada) | por familia |
 | `/brand-assets` | imagery-archetypes (via `image-prompt-craft`) | por geracao |
 | `/storybook` (backfill/auditoria) + `impl-executor` (story co-produzida, v1.49.0+) | (nenhuma familia — consome `core/art-direction/` canonizada: element keys, tokens por secao, estados L3 de motion) | por componente |
 
-**Sempre consultar antes de qualquer familia:** `core/DESIGN_TAXONOMY.md` (vocabulario) + `core/LENS_APPLICATION_PROTOCOL.md` (metodo de projecao). As skills de metodo de cada capability ja embutem essa ordem.
+**Sempre consultar antes de qualquer familia:** `core/DESIGN_TAXONOMY.md` (vocabulario) + `core/LENS_APPLICATION_PROTOCOL.md` (metodo de projecao). As skills de metodo de cada capability ja embutem essa ordem. **(v1.147.0+)** toda capacidade que produz um **documento de direcao** le tambem `core/ART_DIRECTION_CANON.md` na integra — ele nao e uma familia de arquetipos, e a **anatomia** que o documento resultante precisa ter.
 
 ---
 

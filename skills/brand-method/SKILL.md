@@ -1,6 +1,6 @@
 ---
 name: brand-method
-description: Metodologia canonica da mini-pipeline de construcao de marca (Brand Identity) — a sequencia em camadas B0-B6 que projeta a identidade unica de um projeto atraves de arquetipos-lente, conceito antes de selecao, cada camada com human-gate. Consumida internamente pelo agente brand-designer. Preserva a taxonomia canonica de branding e o contrato anti-template.
+description: Metodologia canonica da mini-pipeline de construcao de marca (Brand Identity) — a sequencia em camadas B0-B7 que projeta a identidade unica de um projeto atraves de arquetipos-lente, conceito antes de selecao, cada camada com human-gate. v1.147.0+ desmembra o B4 em locks explicitos (B4a tipografia, B4b paleta, B4c demais decisoes) e acrescenta o B7 (voz da marca), a fonte que todo texto downstream consome. Consumida internamente pelo agente brand-designer. Preserva a taxonomia canonica de branding e o contrato anti-template.
 non_user_invocable: true
 protocol_skill_role: internal_canonical_reference
 ---
@@ -13,7 +13,9 @@ A **identidade de marca** de um projeto, materializada em `core/brand/`, constru
 
 A barra de qualidade tem dois nomes. O primeiro e **conceito precede selecao**: o carater vem antes da materia; a fonte e o hex sao BUSCADOS para suprir um conceito ja aprovado, nunca escolhidos primeiro. O segundo e **arquetipo e lente, nunca estencil**: a lente da a gramatica, a substancia do briefing da o conteudo — dois projetos na mesma lente divergem. Toda esta skill existe para que a marca resultante seja original, intencional e coerente, mesmo quando o modelo que a opera e modesto.
 
-O trabalho tem sete estagios: **minerar (B0) -> bifurcar (B1) -> universo (B2) -> logo-brief (B3) -> concretizar (B4) -> verificar (B5) -> brand book (B6, opcional)**. Os estagios sao sequenciais e cada transicao passa por um gate humano. Pular a bifurcacao (B1) e o erro numero um — sem ela, a marca vira a media de tudo que o arquetipo sugere, em vez de uma direcao escolhida.
+O trabalho tem oito estagios: **minerar (B0) -> bifurcar (B1) -> universo (B2) -> logo-brief (B3) -> concretizar (B4: B4a tipografia, B4b paleta, B4c o resto) -> ativos (B4.5) -> verificar (B5) -> brand book (B6, opcional) -> voz (B7)**. Os estagios sao sequenciais e cada transicao passa por um gate humano. Pular a bifurcacao (B1) e o erro numero um — sem ela, a marca vira a media de tudo que o arquetipo sugere, em vez de uma direcao escolhida.
+
+> **Onde esta mini-pipeline termina e as outras comecam (v1.147.0+).** O `/brand` entrega a **identidade**: a substancia, a direcao, o universo, a logomarca, as decisoes nomeadas e a voz. A **direcao de arte institucional** (como a marca se comunica visualmente fora do produto), o **sistema de composicao**, a **direcao de imagem** e o **brand book imagetico** sao capacidades irmas da suite `/branding`, com metodos proprios — elas CONSOMEM o que este metodo entrega e nunca o reabrem. A fronteira e limpa: aqui se decide **o que a marca e**; la se decide **como ela se apresenta**.
 
 O portal de arquetipos e `_core/DESIGN_PORTAL/` — consultado sempre via o mecanismo descriptor-index (ler o `_index.md` da familia, casar <= 3 arquetipos, carregar so os casados). O metodo de projecao e a garantia anti-template vivem em `_core/DESIGN_PORTAL/core/LENS_APPLICATION_PROTOCOL.md`, lido na integra antes de projetar. O vocabulario e `_core/DESIGN_PORTAL/core/DESIGN_TAXONOMY.md`.
 
@@ -79,13 +81,35 @@ Este estagio tem um **gate interativo** distinto: antes de fixar o brief, captur
 
 ---
 
-## Estagio B4 — Concretizar
+## Estagio B4 — Concretizar (tres locks, v1.147.0+)
 
 Agora, e so agora, a marca ganha materia. Escreva `03-brand-decisions.md` — o unico documento `concretization`, o unico que carrega hex e nome de fonte. A regra de ouro: cada decisao concreta SUPRE um conceito ja aprovado no B2. A busca serve o conceito.
 
-**Paleta** — cada cor com papel (primary/accent/neutral/support), hex e regra de uso; a cor REALIZA a temperatura e a relacao do mundo de cor conceitual. **Tipografia** — fontes nomeadas (a busca que supre o carater tipografico) + fallbacks + escala e drama. **Direcao de logo** — a spec concreta decidida no B3. **Regras de imagem** — contraste, grain, grading. **Temperamento de motion** — a fisica de movimento em uma frase (preview que a art-direction herda). E o **bloco de tokens** reference -> semantic (a base DTCG que a lens-07 formaliza depois).
+**Ate a v1.146.0 o B4 era um gate unico** — tipografia, paleta, logo, imagem, motion e tokens aprovados numa tacada. Na pratica isso forcava o operador a julgar duas decisoes de natureza muito diferente ao mesmo tempo, e a que perdia era sempre a mesma: **a tipografia, que e a mais dificil de avaliar em abstrato e a mais cara de trocar depois**, porque tudo downstream a herda. O B4 passa a ter tres sub-estagios com locks proprios.
 
-**Gate G5:** o operador crava as decisoes nomeadas.
+### B4a — Typography Lock
+
+Proponha **2 a 3 familias tipograficas nomeadas** que supram o carater tipografico aprovado no B2. Cada proposta declara: a familia (display e texto — podem ser a mesma com pesos diferentes, e essa e uma decisao), **por que ela supre este carater** (nao "e bonita" — qual atributo do carater ela realiza), a cobertura de pesos e estilos que o projeto exige, o suporte aos locales de `metadata.yaml#product_locales` (uma familia sem os diacriticos do locale primario e uma familia impossivel, e isso se verifica antes de propor), a licenca e o modo de distribuicao, e o comportamento em corpo pequeno.
+
+Cada proposta vem com uma **amostra escrita**: a mesma frase do phrasebook composta nas tres, descrita em prosa (o que muda no ritmo, na cor de mancha, na personalidade).
+
+**Gate G5a (lock):** o operador **trava** a familia. A partir daqui ela nao se reabre sem voltar explicitamente ao B4a — e todo doc downstream a nomeia.
+
+### B4b — Palette Lock
+
+Proponha **2 a 3 realizacoes concretas** do mundo de cor aprovado no B2. Uma realizacao nao e "uma paleta bonita": e um conjunto de cores com papeis (`primary`, `accent`, `neutral` em escala, `support`, mais os semanticos de sucesso/aviso/erro/info quando o produto os exige), cada cor com hex, **e a prova de que ela realiza a relacao conceitual** — se o universo diz "chrome quase ausente e acento explosivo", a realizacao precisa mostrar isso na proporcao de uso, nao so nos valores.
+
+Cada realizacao declara **o contraste dos pares que a marca de fato usa** (texto sobre fundo, acao sobre fundo, texto sobre acao), com o resultado. **Par que reprova o contraste minimo nao entra na proposta** — a direcao muda o token, nunca afrouxa o criterio. E declara o comportamento em tema escuro quando o produto o tera (inversao ou reformulacao — a postura, nao a paleta inteira).
+
+**Gate G5b (lock):** o operador **trava** a paleta.
+
+### B4c — As demais decisoes
+
+Com tipografia e paleta travadas, escreva o resto do `03-brand-decisions.md`: **escala e drama tipografico** (a escala construida sobre a familia travada), **direcao de logo** (a spec concreta decidida no B3), **regras de imagem** (contraste, grain, grading), **temperamento de motion** (a fisica de movimento em uma frase — preview que a art-direction e a direcao institucional herdam), e o **bloco de tokens** reference -> semantic (a base DTCG que a lens-07 formaliza depois).
+
+**Gate G5:** o operador crava o conjunto.
+
+> **Compatibilidade:** `/brand --stage=B4` continua valido e entra no B4a. O documento produzido e o mesmo `03-brand-decisions.md` — os locks sao sub-gates do metodo, nao arquivos novos.
 
 ---
 
@@ -135,6 +159,59 @@ Quando o operador quer o brand book, componha `brand-book/` — capitulos .md qu
 
 ---
 
+## Estagio B7 — A voz da marca (v1.147.0+)
+
+O B2 declarou **voice & tone** como um capitulo do universo conceitual — atributos de voz e variacoes por contexto, em nivel conceitual. Isso bastava enquanto a copy do produto era escrita por uma cadeia so (phrasebook -> wireframe -> art-direction). **Nao basta mais.** Hoje o plugin escreve texto em dezenas de lugares — notificacoes, e-mails transacionais, e-mails de campanha, mensagens de erro, estados vazios, macros de suporte, texto legal, prompts de agentes do produto, descricoes de campo — e cada um deles precisa da mesma voz, escrita por um autor diferente, em momentos diferentes da pipeline.
+
+Um capitulo conceitual dentro de um doc de universo nao sustenta isso. O B7 materializa `04-brand-voice.md`: **o documento operacional que todo autor de texto downstream consome**.
+
+### Os quatro eixos de voz
+
+A voz e declarada em **eixos com posicao**, nao em adjetivos soltos. Adjetivo ("amigavel", "profissional") nao dirige — dois autores o interpretam diferente e ambos acham que acertaram. Eixo com posicao dirige, porque a posicao e comparavel e a extremidade oposta esta nomeada.
+
+| Eixo | Extremos | O que a posicao governa |
+|---|---|---|
+| **Formalidade** | cerimoniosa ... coloquial | tratamento, contracoes, giria, estrutura da frase |
+| **Calor** | reservada ... calorosa | empatia explicita, primeira pessoa, exclamacao, humor |
+| **Densidade** | econonima ... expansiva | comprimento da frase, uso de qualificadores, quanta explicacao acompanha uma instrucao |
+| **Autoridade** | consultiva ... assertiva | imperativo vs sugestao, hedges, quem carrega a decisao |
+
+Cada eixo recebe uma posicao **e a razao dela**, projetada da substancia (persona de marca do B0, restricoes de tom do product-defense, publico do briefing). Uma posicao sem razao e preferencia; com razao, e decisao.
+
+### Modulacao por canal
+
+A mesma voz muda de **tom** conforme o canal, e o documento declara essa modulacao explicitamente — porque o autor de uma mensagem de erro e o autor de uma campanha nunca sao a mesma pessoa nem o mesmo agente:
+
+| Canal | O que se desloca | Invariante |
+|---|---|---|
+| Microcopia de interface (rotulo, botao, dica) | densidade ao minimo; autoridade ao imperativo curto | a voz nunca vira generica ("Enviar" pode ser da marca) |
+| Mensagem de erro e estado vazio | calor sobe; autoridade vira orientacao; **nunca culpa o usuario, nunca expoe o erro tecnico cru** | diz o que aconteceu, o que fazer agora, e nada mais |
+| E-mail transacional | formalidade sobe um passo; densidade media | o assunto e a promessa; o corpo a cumpre |
+| E-mail e conteudo de campanha | calor e densidade sobem; autoridade permanece | o espaco negativo do product-defense e inviolavel |
+| Notificacao | densidade ao minimo absoluto | uma acao clara; nunca duas |
+| Texto legal e institucional | formalidade ao maximo; calor ao minimo | precisao acima de personalidade — **a voz cede** |
+| Texto model-facing (prompt, descricao de campo, rubrica) | **a voz nao se aplica** | precisao semantica governa; ver `content-writing-protocol` F2/F3 |
+
+A ultima linha e uma fronteira, nao uma modulacao: **texto lido por um modelo nao carrega voz de marca**. Confundir os dois produz prompts floreados e ambiguos, que e o oposto do que um prompt precisa ser.
+
+### Lexico de voz
+
+Tres listas curtas e operacionais: **palavras que a marca prefere** (com a alternativa que elas substituem), **palavras que a marca evita** (com a razao), e **construcoes proibidas** (o jargao, o superlativo vazio, o hedge que enfraquece). Elas complementam — nunca duplicam — o lexico canonico multilingue do product-defense, que governa **traducao**; este governa **escolha**.
+
+### Pares certo/errado
+
+Minimo de **oito pares**, cobrindo pelo menos quatro canais distintos: a mesma mensagem escrita errado e escrito certo, com uma linha dizendo **qual eixo** o errado violou. E a secao que mais ensina, porque ela e a unica verificavel por leitura direta: um autor novo compara o que escreveu com os pares e se corrige sozinho.
+
+### Fronteira com o product-defense
+
+O `01-defense-core.md` declara **restricoes de tom** e o **espaco negativo** (o que o produto nunca afirma). Este documento **nao os reabre** — ele os operacionaliza. Em divergencia, o product-defense prevalece: ele governa **o que se afirma**; a voz governa **como se diz**.
+
+**Gate G7:** o operador aprova os eixos e a modulacao. **Este gate importa mais do que parece** — a partir dele, toda peca de texto do projeto e escrita ou verificada contra este documento.
+
+### Quem consome
+
+`/content` (todas as familias human-facing), `/interaction-inventory` (o texto rascunhado de toasts, erros e estados), `/offer-design` (as fundacoes de copy da oferta), `wireframe-extractor` e `art-director` (o texto real e o texto final), `impl-executor`/`impl-backend`/`impl-frontend` via `content-writing-protocol`, e `impl-reviewer` (`content_fidelity_gap`).
+
 ## A escrita (leis)
 
 As decisoes de marca sao escritas com as leis da narrativa de produto, adaptadas:
@@ -158,9 +235,12 @@ As decisoes de marca sao escritas com as leis da narrativa de produto, adaptadas
 - **O hex conceitual:** contrabandear cor/fonte concreta para um doc conceitual (B0-B3).
 - **A logomarca inferida:** fixar o logo sem capturar a preferencia do operador no B3.
 - **A rastreabilidade decorativa:** tabela de rastreabilidade que ancora na lente, nao na substancia.
+- **O lock adiado (v1.147.0+):** aprovar tipografia e paleta na mesma tacada com o resto do B4. A tipografia e a decisao mais cara de reverter — tudo downstream a herda — e a mais dificil de julgar quando vem embrulhada com outras cinco.
+- **A voz em adjetivos (v1.147.0+):** declarar a voz como lista de adjetivos ('amigavel, profissional, claro') em vez de eixos com posicao e razao. Adjetivo nao dirige: dois autores o interpretam diferente e os dois acham que acertaram.
+- **A voz aplicada ao model-facing (v1.147.0+):** floreiar um system prompt ou uma descricao de campo com a personalidade da marca. Texto lido por modelo pede precisao, nao carater.
 
 ---
 
 ## Entrega
 
-Os artefatos ficam em `core/brand/` conforme `schemas/core/brand-artifact-schema.md`. Ao fim (B5 sem findings bloqueantes), o agente atualiza o `README.md` do tema (estado da pipeline), roda `/brain-map rebuild` e SUGERE (nunca auto-roda) `/canonize core/brand/`. O relatorio ao operador destaca: a direcao escolhida no B1 e por que; as decisoes de dono tomadas em cada gate; e o que foi elevado alem do briefing.
+Os artefatos ficam em `core/brand/` conforme `schemas/core/brand-artifact-schema.md`. Ao fim (B5 sem findings bloqueantes), o agente atualiza o `README.md` do tema (estado da pipeline), roda `/brain-map rebuild` e SUGERE (nunca auto-roda) `/canonize core/brand/`. **(v1.147.0+)** o B7 materializa `04-brand-voice.md` e pode ser rodado isoladamente via `/brand-voice`; a suite `/branding` orquestra os estagios e as capacidades irmas. O relatorio ao operador destaca: a direcao escolhida no B1 e por que; as decisoes de dono tomadas em cada gate; e o que foi elevado alem do briefing.
