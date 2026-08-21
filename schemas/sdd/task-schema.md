@@ -978,7 +978,10 @@ task:
 
   stochastic_boundary:            # preenchido quando task toca IA/LLM
     has_stochastic_component: boolean
-    stochastic_spec_ref: string | null  # referencia a stochastic-spec.md
+    stochastic_spec_ref: string | null  # v1.155.0+: ANCORA da secao "Fronteira Estocastica"
+                                        #   da slice-spec (forma canonica: contrato-de-secao);
+                                        #   path de artefato autonomo so no caso P17 (fronteira
+                                        #   fragmentada como conjunto coeso)
     eval_suite_ref: string | null # referencia a suite de evals
     golden_dataset_ref: string | null  # referencia ao golden dataset
     guardrails: string[]          # guardrails de runtime

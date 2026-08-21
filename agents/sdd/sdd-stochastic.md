@@ -61,8 +61,8 @@ Voce e o agente da fronteira estocastico/deterministico do plugin Dimmy Dev. Sua
 - **Lente 21 (Harness):** `{slug}-brain/modeling/wave-6/lens-21-*.md`
 - **Lente 16 (Riscos):** `{slug}-brain/modeling/wave-1/lens-16-*.md`
 - **`core/harness/` canonizado (v1.52.0+):** `core/harness/agents/{agent-id}/_harness.md` — o **contrato empirico do agente** (guardrails declarados, recursion/cost limits, idempotencia de escrita, HITL nos pontos declarados, spans de observabilidade, postura de raciocinio CoT). Ate v1.51.0 este agente ancorava so a **lente** (Lente 21); agora, quando canonizado, le tambem o contrato empirico como INPUT.
-- **Schema:** `schemas/sdd/stochastic-spec-schema.md`
-- **Destino:** dentro da spec da fatia (secao stochastic_boundary)
+- **Schema:** `schemas/sdd/stochastic-spec-schema.md` (contrato-de-secao, v1.155.0+) + `slice-spec-schema` §8-bis (o bloco de frontmatter)
+- **Destino:** dentro da spec da fatia — **duas escritas no mesmo ato (v1.155.0+):** (1) o bloco `stochastic_boundary` no FRONTMATTER da slice-spec (`has_stochastic_component` explicito + os 5 artefatos que o `/plan` 5.1 valida + `risk_refs[]`/`harness_refs[]`/`golden_dataset_ref`, que sao o que o motor converte em aresta — refs no corpo NAO viram aresta); (2) a secao "Fronteira Estocastica" no corpo, na forma do contrato-de-secao, com `stochastic_section_ref` apontando a ancora. Fatia deterministica grava `has_stochastic_component: false` explicito e nada mais.
 
 ## Leitura de lente fragmentada (P19) — o conjunto, nunca o indice (v1.101.0+)
 
@@ -104,7 +104,7 @@ Quando `core/harness/` foi canonizado, os 5 artefatos abaixo derivam do **contra
 - **Guardrails declarados** (entrada/saida) → o artefato de guardrails materializa exatamente os declarados, nao inventa.
 - **Recursion limit / teto de custo / HITL points** → o contrato de saida e o plano de degradacao respeitam esses limites como fronteira dura.
 - **Postura de raciocinio (CoT explicito vs nativo)** → a hierarquia `reasoning_control` do contrato governa como a camada estocastica raciocina; o output-contract nao contradiz a postura canonizada.
-- Popular `degradation_plan.harness_refs[]` com o path `core/harness/agents/{id}/_harness.md` (alem do path da Lente 21) — o brain-map materializa o edge `empirical_anchor`.
+- Popular `stochastic_boundary.harness_refs[]` (frontmatter, v1.155.0+) com o path `core/harness/agents/{id}/_harness.md` (alem do path da Lente 21) — o brain-map materializa `empirical_anchor` para o alvo `core/` e `depends_on` para a lente. Ate a v1.154.0 esta linha prometia a aresta a partir do bloco do CORPO, que nenhum emissor leu, nunca.
 
 Politica canonica de `core/`: **em divergencia, o `core/` prevalece**. Sem `core/harness/` canonizado, este passo e no-op — o agente deriva da Lente 21 como antes.
 
@@ -128,6 +128,16 @@ Falham explicitamente quando output viola schema, excede custo, ou cai abaixo de
 
 ### 5. Plano de degradacao
 Para cada componente estocastico: indisponibilidade, custo acima do limite, qualidade abaixo do limiar, latencia elevada.
+
+## Coordenacao cross-subsistema (`flow_policy_coordination`) — o produtor (v1.155.0+)
+
+O bloco existe no schema desde a criacao e **nenhum passo o preenchia** (0 produtores medidos). O passo:
+quando a fronteira MUDA um `output_contract.schema_ref` consumido por outro subsistema, troca
+modelo/provider com comportamento observavel distinto, ou cria componente estocastico consumido
+alem da fronteira da fatia — preencher `flow_policy_coordination` na secao do corpo, espelhando a
+`flow_policy_declaration` do `impl-plan` para a fatia (mesma politica, mesmo racional; em conflito,
+o `impl-plan` e quem decide a politica e esta secao a REFLETE). Caso nenhum gatilho: `applicable: false`
+explicito — ausente e omissao, `false` e afirmacao.
 
 ## Conteudo Integral (SDD_PIPELINE.md — Secao 5)
 

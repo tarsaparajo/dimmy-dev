@@ -1,7 +1,20 @@
 # Schema: Spec da Fronteira Estocastico/Deterministico
 
-**Tipo:** Schema de saida estruturada
-**Consumidores:** sdd-stochastic agent, impl-executor, impl-reviewer, skills /spec, /implement
+**Tipo:** Schema de saida estruturada — **CONTRATO-DE-SECAO (v1.155.0+)**
+**Consumidores:** sdd-stochastic agent, impl-eval-executor (v1.155.0+ — o leitor que faltava), impl-executor, impl-reviewer, skills /spec, /plan (gate 5.1), /implement
+
+> **Forma canonica (v1.155.0+): SECAO da slice-spec, nao artefato autonomo.** Este schema declarava
+> um documento com id proprio (`stochastic-spec-{delivery-id}`) enquanto as DUAS superficies que
+> operam o canal afirmavam o contrario: o `sdd-stochastic` grava *"dentro da spec da fatia (secao
+> stochastic_boundary)"* e o `/spec` confirma *"populado dentro da slice-spec"* — e o gate 5.1 do
+> `/plan` le `slice-spec.stochastic_boundary`. Tres contra um: a forma canonica e a SECAO, com o
+> bloco de frontmatter declarado no `slice-spec-schema` §8-bis (os 5 artefatos + refs de grafo).
+> O corpo da secao segue a "Estrutura" abaixo a partir de "Corpo da Spec" — os campos de identidade
+> do frontmatter autonomo (`id`, `sources[]`, `consumers`, `evidence`) **nao se repetem** na forma
+> embutida: valem os da propria slice-spec. A forma AUTONOMA permanece valida para UM caso: fronteira
+> grande o bastante para estourar o teto P17 da spec — ai ela vira fragmento coeso
+> (`must_read_together_with` a spec-mae) com este frontmatter, e `task.stochastic_boundary.stochastic_spec_ref`
+> aponta para ela; no caso comum, `stochastic_spec_ref` aponta a ANCORA da secao.
 **Fase:** SDD (secao 5 do Pipeline SDD)
 **Referencia canonica:** _core/SDD_PIPELINE.md
 **Catalogo canonico de EdgeType:** `schemas/_graph/edge-schema.md` (Secao "Catalogo de Tipos") — fonte unica para todos os valores aceitos em `manual_edges[].type`.
@@ -61,7 +74,15 @@ evidence:
 ---
 ```
 
-> **Nota sobre o grafo.** `degradation_plan.risk_refs[]` e `degradation_plan.harness_refs[]` (corpo) sao convertidos pelo `brain-map` em edges `depends_on` tipados. `golden_dataset.location` gera edge para o dataset (no **App** — `{slug}-app/evals/datasets/`, P15: golden e dado executavel).
+> **Nota sobre o grafo (corrigida na v1.155.0 — o que EMITE, nao o que foi prometido).** As arestas
+> saem do bloco `stochastic_boundary` do **frontmatter** da slice-spec (§8-bis), nunca dos blocos do
+> corpo — o motor le frontmatter, e a promessa anterior ("convertidos pelo brain-map") apontava para
+> campos de corpo que **nenhum emissor leu, nunca** (medido: `risk_refs` e `golden_dataset` com 0
+> ocorrencias em `hooks/`). O emissor real (`edges_from_stochastic_boundary`, v1.155.0):
+> `risk_refs[]` -> `depends_on`; `harness_refs[]` -> `empirical_anchor` quando o alvo e `core/...`
+> (contrato empirico canonizado — o mesmo despacho do `lens_decisions`, porque `depends_on` para
+> `core/` afirmaria a relacao errada) e `depends_on` nos demais (lente 21); `golden_dataset_ref` ->
+> `source` com alvo no App (`exists_unindexed`, nunca stale — dado executavel nao e node do grafo).
 
 ## Corpo da Spec
 

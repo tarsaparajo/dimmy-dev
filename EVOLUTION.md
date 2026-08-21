@@ -8,6 +8,10 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.155.0] - 2026-08-21
+
+Sem mudanca de `SCHEMA_VERSION` (projecao inalterada em 1.17; a release adiciona ARESTAS, nao chaves). Emissor novo `edges_from_stochastic_boundary` (tres despachos: `depends_on` / `empirical_anchor` para `core/` / `source` para dado executavel no App); grupo (bu) no self-test; a fronteira estocastica ganha lar canonico unico (secao da slice-spec, §8-bis + contrato-de-secao) e leitor no EDD.
+
 ## [1.154.0] - 2026-08-21
 
 **Schema do snapshot: 1.16 → 1.17.** (1) `INDEX_CONTRACT_KEYS` de 15 para **20** — entram os quatro blocos que o emissor ja produzia (`core_drift_summary`, `transversal_decision_index`, `surface_coverage_index`, `lens_coverage_index`) e o novo `lens_portal_consultation_universe`; o contrato publicado divergia do produto dentro do proprio arquivo que existe para impedir a classe. (2) Header do `index.yaml` ganha `active_track` + `totals{edges_total, artifacts_indexed, edge_types_declared}`. (3) `core_index[]` ganha os cinco computados-e-nao-projetados (`immutable_run`, `applicability_status`, `inapplicable_areas_count`, `open_p0_count`, `decided_not_materialized_count`). (4) Emissores novos: `empirical[]` (morto por 96 releases) e os cinco blocos `anchor_to[]` de outline → `empirical_anchor`. (5) O vocabulario fechado do `_list_of_maps` vira constante de modulo com **censo por AST** ((br)/(bs)/(bt)) e ganha 15 sub-chaves + isencoes com vigencia. (6) Seeds do `/init` realinhados: estavam em `schema_version: "1.6"` — **45 releases atras do motor** — com o warning de alinhamento tratado como transitorio desde v1.71.0; `verify_graph_seeds` fecha limpo. (7) `schema_version_history[]` (prometido desde v1.3.0, nunca materializado) e removido do contrato com a razao escrita; `node_renames` (duas rotas ficticias em `/brain-query` e `/brain-trend`) reapontado para `previous_paths[]`/`node_previous_paths`.

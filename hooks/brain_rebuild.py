@@ -2433,6 +2433,50 @@ def edges_from_outline_anchor_to(rel_path, fm_text):
     return out
 
 
+def edges_from_stochastic_boundary(rel_path, fm_text):
+    """v1.155.0 — as arestas da FRONTEIRA ESTOCASTICA, do frontmatter.
+
+    O `stochastic-spec-schema` prometia desde a criacao que `risk_refs[]`,
+    `harness_refs[]` e `golden_dataset.location` seriam "convertidos pelo
+    brain-map" — e os tres viviam em blocos do CORPO, que nenhum emissor leu,
+    nunca (medido: 0 ocorrencias em hooks/). A v1.155.0 sobe os refs para o
+    bloco `stochastic_boundary` do frontmatter (slice-spec-schema §8-bis), que
+    e onde todo emissor le, e este emissor cumpre a promessa:
+
+      - `risk_refs[]`    -> `depends_on` (lente 16 e afins);
+      - `harness_refs[]` -> `empirical_anchor` quando o alvo e `core/...`
+        (contrato empirico canonizado — o despacho do `lens_decisions`:
+        `depends_on` para `core/` afirmaria a relacao errada), `depends_on`
+        nos demais (lente 21);
+      - `golden_dataset_ref` -> `source` com alvo no App (`exists_unindexed`,
+        nunca stale — golden e dado executavel, nao node do grafo).
+    """
+    out = []
+    bloco = _block_lines(fm_text, "stochastic_boundary")
+    if not any(l.strip() and not l.strip().startswith("#") for l in bloco):
+        return out
+    for alvo in _nested_list(fm_text, "stochastic_boundary", "risk_refs"):
+        _, sec_to = split_target(alvo)
+        out.append(_mk_edge(rel_path, alvo, "depends_on", None, sec_to,
+                            "stochastic_boundary", rel_path))
+    for alvo in _nested_list(fm_text, "stochastic_boundary", "harness_refs"):
+        _tipo = ("empirical_anchor" if alvo.startswith("core/")
+                 else "depends_on")
+        _, sec_to = split_target(alvo)
+        out.append(_mk_edge(rel_path, alvo, _tipo, None, sec_to,
+                            "stochastic_boundary", rel_path))
+    for line in bloco:
+        m = re.match(r"^\s+golden_dataset_ref\s*:\s*(.+?)\s*$", line)
+        if m:
+            alvo = _scalar(m.group(1))
+            if alvo and alvo.lower() not in ("null", "~"):
+                _, sec_to = split_target(alvo)
+                out.append(_mk_edge(rel_path, alvo, "source", None, sec_to,
+                                    "stochastic_boundary", rel_path))
+            break
+    return out
+
+
 def edges_from_anchor_refs(rel_path, fm):
     """§4.2 anchor_refs.{family}[] -> EdgeType correspondente."""
     out = []
@@ -8569,6 +8613,10 @@ def rebuild(brain_root, apply, self_check, allow_schema_downgrade=False):
         # v1.154.0 — os cinco blocos irmaos com o MESMO defeito, medidos nesta
         # auditoria: 5 de 7 blocos `anchor_to[]` emitiam zero. Agora 7 de 7.
         candidates += edges_from_outline_anchor_to(rel, fm.get("_raw") or "")
+        # v1.155.0 — a fronteira estocastica reconectada: os refs prometidos
+        # "convertidos pelo brain-map" desde a criacao do schema, com 0
+        # emissores medidos. Sobem ao frontmatter e viram aresta.
+        candidates += edges_from_stochastic_boundary(rel, fm.get("_raw") or "")
         candidates += edges_from_spec_anchors(rel, fm)
         candidates += edges_from_manual(rel, fm, warnings)
         candidates += edges_from_architecture_adr_ref(rel, fm)
@@ -15055,6 +15103,55 @@ def _self_test():
                     "nao chegou.\n" % (_tag_bt.strip(), _msg_bt))
                 return 1
 
+        # (bu) v1.155.0 — a FRONTEIRA ESTOCASTICA reconectada, ponta a ponta.
+        # O schema prometia "convertidos pelo brain-map" para refs que viviam
+        # em blocos de CORPO — 0 emissores, medido. Os refs subiram ao
+        # frontmatter (§8-bis) e o emissor cumpre a promessa com TRES
+        # despachos; o e2e prova cada um chegando na projecao.
+        for _alvo, _tipo_bu, _rota_bu in (
+                ("modeling/wave-5/lens-06-ui-macro.md", "depends_on",
+                 "risk_refs"),
+                ("core/empirico/fixture-decisao.md", "empirical_anchor",
+                 "harness_refs para core/ (contrato empirico)"),
+                ("modeling/wave-2/lens-01-domain.md", "depends_on",
+                 "harness_refs para lente"),
+                ("driftfix-app/evals/datasets/fixture-golden.jsonl", "source",
+                 "golden_dataset_ref")):
+            _blk_bu = _edge_block(_eg, "sdd/slice-st.md", _alvo)
+            if _blk_bu is None or _blk_bu.get("type") != _tipo_bu:
+                sys.stderr.write(
+                    "[self-test] FALHA (bu) — a rota %s nao produziu `%s` "
+                    "para %s (achado: %s). A fronteira estocastica segue "
+                    "desconectada do grafo.\n"
+                    % (_rota_bu, _tipo_bu, _alvo,
+                       None if _blk_bu is None else _blk_bu.get("type")))
+                return 1
+        # o golden e dado EXECUTAVEL no App: alvo nao-.md, `exists_unindexed`,
+        # nunca stale — a mesma fronteira do `implements` (codigo e alvo,
+        # nunca node).
+        _blk_gd = _edge_block(_eg, "sdd/slice-st.md",
+                              "driftfix-app/evals/datasets/fixture-golden.jsonl")
+        if _blk_gd.get("target_class") != "exists_unindexed" \
+                or _blk_gd.get("status") != "valid":
+            sys.stderr.write(
+                "[self-test] FALHA (bu) — o golden dataset saiu "
+                "target_class=%s status=%s (esperado exists_unindexed/valid). "
+                "Dado executavel nao e node do grafo e nao tem baseline "
+                "comparavel.\n" % (_blk_gd.get("target_class"),
+                                    _blk_gd.get("status")))
+            return 1
+        # CONTRAPROVA — prosa e ancora local do mesmo bloco NAO viram alvo:
+        # `output_contract: "#contrato-de-saida"` e `eval_suite_ref: "ci: ..."`
+        # sao declaracao, nao path. Um emissor guloso que os transformasse em
+        # aresta fabricaria `broken` por construcao.
+        for _nao_alvo in ("#contrato-de-saida", "ci: evals-fixture"):
+            if _edge_block(_eg, "sdd/slice-st.md", _nao_alvo) is not None:
+                sys.stderr.write(
+                    "[self-test] FALHA (bu) CONTRAPROVA — `%s` virou alvo de "
+                    "aresta; o emissor esta guloso e fabrica quebra.\n"
+                    % _nao_alvo)
+                return 1
+
         # (az) v1.110.0 — frontmatter INTEGRO fora da posicao zero.
         if not _need("frontmatter_not_at_position_zero",
                      "briefing/parts/09-fm-deslocado.md", "az"):
@@ -15300,6 +15397,7 @@ def _self_test():
 "(br) o vocabulario FECHADO do `_list_of_maps` tem CENSO — familias colhidas por AST das chamadas reais x sub-chaves de item declaradas nos schemas, com isencao que exige razao E VIGENCIA (isencao cujo alvo sumiu FALHA) e piso NOMINAL de familias (um piso por nome nao se satisfaz por acidente); a classe reincidiu 6 vezes entre v1.107.0 e v1.153.0 regida por um comentario, e a 1a rodada do censo ja acusou um HOMONIMO aninhado (`code_measurements.parts[]`) e o proprio scanner cego a `familia:` com comentario de linha; "
                         "(bs) `anchor_to` e convencao RESERVADA com roster de leitor — todo bloco-pai de `anchor_to` nos schemas precisa de emissor no motor ou isencao: 5 de 7 blocos emitiam ZERO (o R1 da v1.144.0 intacto nos vizinhos, incluindo o `empirical[]` cuja cura da v1.142.0 lia uma chave que o parser descartava — 96 releases morto com aparencia de resolvido); o e2e prova as DUAS formas de YAML chegando na projecao e o slug nu seguindo excluido; "
                         "(bt) os TRES catalogos de `anchor_refs` (slice-spec x delivery-cut x motor) sao comparados — o verificador de schemas irmaos que o proprio delivery-cut pedia desde v1.110.0 —, o contrato do index e asserido chave a chave (a tupla dizia 15 com o emissor produzindo 19), e a projecao nova (universo do portal, track+totals no header, os cinco computados-e-nao-projetados do core_index) e provada presente; "
+                        "(bu) a FRONTEIRA ESTOCASTICA reconectada — os refs que o schema prometia 'convertidos pelo brain-map' viviam em blocos de CORPO com 0 emissores; subiram ao frontmatter (§8-bis) e o emissor cumpre a promessa com tres despachos (risk_refs -> depends_on; harness_refs -> empirical_anchor para core/ e depends_on para lente; golden_dataset_ref -> source com alvo exists_unindexed no App), provados ponta a ponta com a contraprova de que prosa e ancora local nao viram alvo; "
                         "(bq) a COBERTURA POR LENTE sai da projecao com os DOIS numeros separados — o numerador (`anchored_by`) e derivavel hoje das arestas tipadas, sem campo novo, e o denominador (`slices_touching`) sai de `touches[]` + o mapa do plugin; `corpus_size` e o TOTAL INDEPENDENTE, sem o qual zero pares e zero saude sao o mesmo numero; e as tres contraprovas cobrem a classe declarada A MAO, a distincao entre ZERO MEDIDO e NULL (medido-e-zero nao pode colapsar com nao-medido) e a exclusao de `secondary` do denominador (ancorar a lente que so CONSULTA o artefato nao e olhar para ele); as sub-chaves de `touches[]` entram no vocabulario FECHADO do `_list_of_maps` na MESMA release que cria o bloco, senao ele existe no schema e nao existe para o motor; "
                         "(bn) a COBERTURA DE SUPERFICIE sai da projecao — denominador do inventario human-gated de `core/wireframes/`, numerador da aresta nova, a pagina sem dono NOMEADA, e as duas contraprovas (a fatia que abriu a lente e a que declarou `false` explicito saem caladas); (bo) todo tema DECLARADO canonizavel tem escritor no motor — o mapa e mantido a mao e nao tinha detector: medido 6 topicos como `manual` na v1.103.0 e 6 OUTRA VEZ na v1.146.0, com membros novos, porque toda release que criou um tema esqueceu a linha; os dois temas genericos sao isencao DECLARADA e o parser prova que enxerga a tabela; (bm) `frontend_profile.anchor_to[]` produz ARESTA — o R1 sobrevivendo no campo VIZINHO ao que foi curado: `frontend_profile` tinha ZERO ocorrencias em `hooks/`, com o campo no schema desde a v1.51.0 e o revisor cobrando fidelidade contra ele; o slug NU de lente segue como exclusao DECLARADA (nao vira `broken` fabricado) e a prosa do bloco segue sem virar alvo; (az) o frontmatter INTEGRO fora da posicao zero e acusado — e a "
             "regua horizontal, o arquivo correto e o bloco sem fechamento "

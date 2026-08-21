@@ -580,6 +580,15 @@ Quando `core/launch-strategy/` esta canonizado, o **delivery cut herda o increme
 
 **Contraprova:** spec que fecha o incremento corrente na ordem, com os seams do `LAUNCH` nos criterios de aceite, sai **calada**.
 
+#### 5.17 stochastic_spec_orphan (v1.155.0+ — o emissor da promessa de v1.25.0)
+
+O `stochastic-spec-schema` promete este finding ao spec-reviewer desde a v1.25.0 ("spec stochastic vazia ou redundante em fatia sem componentes estocasticos") — e nenhum passo deste agente o emitia: promessa em schema, emissor em lugar nenhum, a classe exata que o `check_promised_definitions` nao via porque o universo dele parava em `_core/`. As DUAS direcoes:
+
+- **`stochastic_spec_orphan`** (`medium`) — `stochastic_boundary.has_stochastic_component: true` (ou secao de fronteira presente) numa fatia em que NENHUM gatilho do `sdd-stochastic` e verdadeiro (Lente 21 sem `llm_posture`/`eval_strategy`/`agentic_workflows`; briefing sem componente IA no escopo da fatia; nenhum `harness_refs`/`evaluation_required` sustentando). Fronteira morta e custo puro: evals que nunca rodam contra componente nenhum, gate 5.1 validando artefatos de um componente que nao existe.
+- **`stochastic_boundary_missing`** (`high`) — o INVERSO, e e o mais caro: algum gatilho e verdadeiro (a fatia ancora Lente 21 com postura ativa, ou `evaluation_required: true` com componente nomeado) e `has_stochastic_component: false`/ausente — a fatia toca IA e declara que nao toca; o `/plan` passa, o EDD nunca roda, e a fronteira inteira (contrato, golden, guardrails, degradacao) simplesmente nao existe para um componente que existe.
+
+**Date-gate (v1.121.0):** ambos cobrados em spec produzida a partir da v1.155.0; anterior e divida listada. **Doutrina de ausencia (v1.81.0+):** os dois sao achados sobre gatilhos — declarar `pattern`, `scanned_set` (as fontes de gatilho consultadas: `_dag.md` da onda 6, âncoras de Lente 21, briefing da fatia) e `counter_check`.
+
 ## Cuidados
 
 - **Nao reescrever specs.** Apenas relatorio.

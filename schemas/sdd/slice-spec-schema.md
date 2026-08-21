@@ -671,6 +671,43 @@ touches:                           # [] e declaracao valida (fatia que so escrev
 
 > **Por que a quarta flag.** As tres primeiras eram tres booleanos que toda fatia declarava; a superficie de tela tinha, no lugar disso, um perfil **condicional** cujo gatilho era a fatia ja ter ancorado lente de superficie. Detectar assim e circular: a deteccao E a ancora. Medido num corpus de 26 fatias, o resultado da circularidade foi **80% dos arquivos de tela de producao nascendo de fatias que nunca abriram a lente de superficie**. A flag existe para que a ausencia de tela seja uma **afirmacao** (contraditavel) em vez de um campo vazio (invisivel).
 
+### 8-bis. Stochastic Boundary (v1.155.0+ — o bloco que o `/plan` cobrava sem schema)
+
+> **A fronteira estocastica morava em tres lugares e nao morava em nenhum.** O gate 5.1 do `/plan`
+> **bloqueia** desde a v1.5.0 sobre `slice-spec.stochastic_boundary.has_stochastic_component` e valida
+> cinco artefatos pelo nome — e **nenhum schema de spec declarava o bloco** (medido: 0 ocorrencias
+> neste arquivo, 2 no task-schema). O `sdd-stochastic` gravava "dentro da spec da fatia" enquanto o
+> `stochastic-spec-schema` declarava um artefato AUTONOMO com id proprio. E o `impl-eval-executor`
+> nunca lia nada disso: re-decidia a estrutura de eval do zero, a partir do `evaluation_outline`.
+> As duas metades do artefato mais caro do plugin estavam desconectadas. Este bloco e o contrato que
+> o gate ja lia; o CONTEUDO da secao correspondente do corpo segue o
+> `schemas/sdd/stochastic-spec-schema.md`, re-declarado como **contrato-de-secao** na mesma release.
+
+```yaml
+stochastic_boundary:                       # SEMPRE presente — o /plan 5.1 bloqueia na AUSENCIA
+  has_stochastic_component: boolean        # explicito (true | false), nunca ausente
+  # quando true — os 5 artefatos que o /plan 5.1 valida pelo nome:
+  output_contract: string | null           # ancora p/ secao do corpo OU path do schema formal
+  golden_dataset_ref: string | null        # path no App ({slug}-app/evals/datasets/..., P15)
+  eval_suite_ref: string | null            # suite no CI
+  guardrails: [string]                     # ids dos guardrails (detalhe no corpo)
+  degradation_plan: string | null          # ancora p/ secao do corpo (os 4 cenarios)
+  # refs de GRAFO (v1.155.0+) — o motor emite arestas daqui (frontmatter, como
+  # todo emissor), nunca dos blocos do corpo:
+  risk_refs: [string]                      # -> `depends_on` (lente 16 e afins)
+  harness_refs: [string]                   # -> `empirical_anchor` quando `core/...`
+                                           #    (contrato empirico canonizado);
+                                           #    `depends_on` nos demais (lente 21)
+  components: [string]                     # ids dos componentes estocasticos
+  stochastic_section_ref: string | null    # ancora da secao "Fronteira Estocastica" do corpo
+```
+
+**Quando `false`:** os demais campos ficam `null`/`[]` e nao ha secao no corpo. **Quando `true`:**
+a secao do corpo carrega o conteudo integral (componentes, contrato, golden, evals, guardrails,
+degradacao, `flow_policy_coordination`) na forma do contrato-de-secao. `golden_dataset_ref` aponta
+arquivo do App: o alvo nao e `.md`, cai em `exists_unindexed` (valido, nunca stale) e vira aresta
+`source` — a resposta tipada de *"que specs usam este dataset?"* via reverso natural.
+
 ### 9. Evaluation Outline (v1.21.0+, obrigatorio quando evaluation_required: true)
 
 ```yaml
@@ -973,3 +1010,4 @@ constitutive_property:            # obrigatorio quando a fatia produz artefato
     **`touches: []` e afirmacao; `touches` ausente e omissao.** Vazio significa *"esta fatia nao toca artefato governado"* — legitimo para uma fatia que so escreve documentacao. Ausente significa *"ninguem olhou"*, e vira `slice_territory_undeclared` (`low`), nunca bloqueante: e a divida das specs anteriores a esta release, e *endurecer um gate sem migrar o corpus troca uma falha aberta por uma fechada*.
 
 
+24. **Stochastic boundary declarado (v1.155.0+ — codifica o que o `/plan` 5.1 ja bloqueava).** `stochastic_boundary.has_stochastic_component` e obrigatorio e explicito (`true`/`false` — ausente e bloqueio do gate, nao desta regra: o gate existe desde a v1.5.0 e esta regra e o schema chegando onde o enforcement ja estava). Quando `true`, os 5 artefatos (`output_contract`, `golden_dataset_ref`, `eval_suite_ref`, `guardrails[]`, `degradation_plan`) preenchidos + a secao do corpo na forma do contrato-de-secao (`stochastic-spec-schema`). Quando `false`, fatia com componente estocastico detectavel (gatilho do `sdd-stochastic`) e finding `stochastic_spec_orphan` invertido — ver spec-reviewer §5.17. Date-gate: a cobranca da FORMA nova (refs de grafo no frontmatter) vale para spec produzida a partir da v1.155.0; spec anterior com a fronteira so no corpo e divida listada, nunca bloqueio retroativo.
