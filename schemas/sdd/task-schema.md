@@ -1075,6 +1075,32 @@ dod:
     hybrid_component: boolean     # exige TDD primeiro, EDD depois (sequencial via impl-orchestrator)
     # v1.44.0+ DoD item condicional
     devops_required: boolean      # exige validation-gate ladder verde (fmt/lint -> validate -> plan/dry-run -> policy) + zero segredo literal + rollback_note presente; NUNCA apply em infra real
+    # v1.145.0+ — o item condicional de ALCANCABILIDADE.
+    port_adapter_materialized: boolean  # a task materializa adapter atras de port -> exige o bloco `runtime_reachability` abaixo
+
+# v1.145.0+ — o irmao de RUNTIME do PRODUCER_BEFORE_CONSUMER.
+#
+# Obrigatorio (nao-null) quando `dod.conditional.port_adapter_materialized: true`.
+#
+# Um port SEM adapter falha alto: a composicao quebra, o container reclama.
+# Um port COM adapter que ninguem injeta **nao falha em lugar nenhum** — ele
+# nunca e chamado, e a suite fica VERDE porque exercita o adapter diretamente.
+# E o DoD nao perguntava: `launch_dod_incomplete` conta tasks `done` e nao conta
+# composicao. Nos tres casos medidos, o proprio codigo declarava a lacuna num
+# comentario honesto, e em nenhum o comentario virou sinal.
+#
+# **O sinal correto e ALCANCABILIDADE a partir de raiz de execucao**, e nao
+# composicao nem contagem de chamadores: uma cura que olhasse so composicao
+# pegaria um caso e deixaria o outro passar; uma que contasse so chamadores
+# faria o inverso.
+runtime_reachability:             # null quando port_adapter_materialized: false
+  injected_at: string | null      # onde o adapter e composto (modulo, container, factory)
+  reachable_from: [string]        # os entrypoints REAIS de onde ele e atingivel (controller, cron, consumidor de fila, handler)
+  reachability_command: string    # o comando que produziu a lista — RE-EXECUTAVEL
+  not_reachable_reason: string | null
+                                  # obrigatorio quando `reachable_from` e [] — a diferenca entre
+                                  # "ainda nao ligado" (atras de flag desligada, por desenho) e
+                                  # "esquecido" e a razao, e ela precisa estar ESCRITA
 ```
 
 ---
@@ -1135,5 +1161,7 @@ dod:
 33. **Desvio e presente com medicao; deferral e futuro com gatilho (v1.92.0+).** Medidos **17 desvios por ciclo**, e nenhum tinha lugar no artefato: ou viravam `deferred_work[]` — e sumiam do escopo corrente, porque deferral e promessa de depois — ou viravam nada. `deviations[]` registra *"foi feito diferente do especificado, eis o numero"*, com `measured_at` (o desvio e **fato datado**, nao intencao) e a mesma regua de `contract_pinned` do deferral: se algum contrato modelado **exigia** o comportamento, nao e desvio legitimo — e o `*_fidelity_gap` correspondente.
 
 34. **Ambiente declarado, e onde o verde vale (v1.92.0+).** Um teste que nao encontra o ambiente que exige **passa** — o skip por dependencia ausente e a forma mais barata de verde falso que existe, e nao deixa rastro nenhum. `environment_required[]` e uma **afirmacao** mesmo quando vazia (*"nao exige nada"*), nunca um default silencioso; o `impl-reviewer` assere que cada item esta declarado no orquestrador de build **ou** que o skip correspondente e **versionado com razao** (`environment_undeclared`, severidade `high`). E `verification_environment` diz **onde** o verde vale: `both` exige evidencia dos dois, porque **verde de laptop que o CI contradiz** so e detectavel se o artefato disser onde a medicao foi feita.
+
+35. **O adapter e ALCANCAVEL, nao so construido (v1.145.0+).** Quando `dod.conditional.port_adapter_materialized: true`, o bloco `runtime_reachability` e obrigatorio (nao-null) com `injected_at`, `reachable_from[]` e `reachability_command` preenchidos. **Um port SEM adapter falha alto; um port COM adapter que ninguem injeta nao falha em lugar nenhum** — ele nunca e chamado, e a suite fica VERDE porque exercita o adapter diretamente. Nos tres casos medidos, o proprio codigo declarava a lacuna num comentario honesto, e em nenhum o comentario virou sinal. **O sinal correto e alcancabilidade a partir de raiz de execucao**: uma cura que olhasse so composicao pegaria um caso e deixaria o outro passar; uma que contasse so chamadores faria o inverso. Findings no `impl-reviewer` §3.12: `adapter_not_composed` (`high` — `injected_at` null, a cadeia para no primeiro elo), `port_method_never_invoked` (`high` — composto e `reachable_from[]` vazio SEM `not_reachable_reason`, a cadeia para no segundo) e `reachability_unmeasured` (`medium` — os campos existem e `reachability_command` nao; *uma lista de alcancabilidade sem o comando que a produziu e uma afirmacao sobre o mundo que ninguem pode re-executar*, `ABSENCE_CLAIM_PROTOCOL`). **Contraprova:** adapter composto e alcancavel de ao menos um entrypoint sai **calado**; e `reachable_from: []` **com razao escrita** — um adapter deliberadamente atras de flag desligada — tambem sai calado. Ver `_core/PRODUCER_BEFORE_CONSUMER_INVARIANT.md`.
 
 

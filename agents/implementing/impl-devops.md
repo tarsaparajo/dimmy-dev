@@ -149,6 +149,10 @@ Ler os ADRs do Stack Gate para a plataforma concreta (arquetipo D1 confirmado + 
 - Workflow em `{slug}-app/.github/workflows/` (ou equivalente) conforme parte 03: build-once (artefato imutavel por digest), gates (teste/lint/static/type-check), OIDC federation (sem long-lived key).
 - **Integrar `{slug}-app/ci/eval_workflow.yaml`** (do `impl-eval-executor`) SEM reescreve-lo — referenciar/orquestrar como gate de eval quando ha componente estocastico.
 - Required checks bloqueantes; caching; concurrency control.
+- **(v1.145.0+) As duas asserções do `INSTRUMENT_CONTRACT` §6-bis, verificaveis por leitura estatica do YAML que voce acabou de escrever:**
+  1. **Nenhum job com `continue-on-error: true` no `needs:` de um job declarado como gate.** O agregador e o *required context* que **bloqueia merge**; um insumo dele que **nunca pode reportar `failure`** faz o gate afirmar mais do que mediu. E isto e mais forte que "ninguem olhou nunca": aqui **alguem olha, o relatorio e verde, e o verde autoriza o merge**. No caso medido em campo, o job soft executava o teste de um controle de seguranca **P0** — e o proprio workflow advertia sobre isso **num comentario**, o que confirma que o operador percebeu e que nao havia onde registrar a percepcao. Quebra = `gate_needs_soft_job` (`critical`).
+  2. **Todo workflow cujos jobs produzem evidencia declara um agregador**, ou se declara explicitamente informativo. Um workflow sem agregador **nao pode avermelhar nada**, mesmo com todos os `continue-on-error` removidos — *a ausencia de agregador e indistinguivel, no relatorio, de um agregador verde*. Quebra = `workflow_without_aggregator` (`medium`).
+- **Job soft e legitimo** — o que ele nao pode e ser insumo de gate. Quando precisar de um, mantenha-o **fora** do `needs:` do agregador e declare `last_known_result` + data (§6 do `INSTRUMENT_CONTRACT`). Cobranca no `impl-reviewer` §3.26.
 
 ### 7. Materializar CD / GitOps config (dominio cd-gitops-progressive-delivery)
 

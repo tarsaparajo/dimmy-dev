@@ -4,6 +4,25 @@ Todas as mudancas notaveis do plugin Dimmy Dev sao documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), e o versionamento segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.145.0] - 2026-08-20
+
+### Fixed — sete findings que o plugin prometia e nenhum schema admitia
+
+Cruzei todo identificador de finding nomeado em `_core/` contra schemas e agentes: **9 órfãos em 84**. **Seis eram meus** — v1.132.0 e v1.143.0 —, e a v1.143.0 é justamente a release cujo propósito declarado era fechar essa classe (`bump_target_content_skipped`, o detector da promessa sem cumprimento). *Escrevi a doutrina e não construí o produtor, na release sobre construir produtores.*
+
+Cada um recebe **schema + produtor + consumidor na mesma release**. Nenhuma promessa é removida.
+
+- **`adapter_not_composed`** (`high`), **`port_method_never_invoked`** (`high`), **`reachability_unmeasured`** (`medium`) — o irmão de runtime do `PRODUCER_BEFORE_CONSUMER_INVARIANT`. Bloco `runtime_reachability` no `task-schema` (§DoD + regra 35), produtor no `sdd-planner` §3, consumidor no `impl-reviewer` §3.25 + enum e regra 15 do `impl-review-report-schema`. *Um port **sem** adapter falha alto; um port **com** adapter que ninguém injeta não falha em lugar nenhum — ele nunca é chamado, e a suíte fica verde porque exercita o adapter diretamente.* O sinal correto é **alcançabilidade a partir de raiz de execução**: composição sozinha pega um caso, chamadores sozinhos pegam o outro.
+- **`gate_needs_soft_job`** (`critical`) e **`workflow_without_aggregator`** (`medium`) — `INSTRUMENT_CONTRACT` §6-bis. Produtor no `impl-devops` §6 (as duas asserções sobre o YAML que ele acabou de escrever), consumidor no `impl-reviewer` §3.26 + enum e regra 16. *O §6 cobre o job soft isolado — "ninguém olhou nunca". Este é mais forte: **alguém olha, o relatório é verde, e o verde é um required context que autoriza o merge**.* No caso medido, o job soft testava um controle de segurança P0, e o workflow advertia sobre isso **num comentário** — que não é controle.
+- **`audit_uncalibrated`** (`high`) — D5 do `DISTILLATION_PROTOCOL`. Bloco `sampling_audit` no `wave-distillation-schema` (`_verdict.md` + regra 14 + tabela de findings), produtor no `wave-distiller` passo 10.5. *Um auditor com critério ligeiramente diferente reprova tudo, e "tudo reprovado" é indistinguível de "o inventário está ruim"* — a adjudicação separa os dois, e o limiar declarado **antes** impede que ele seja escolhido depois de ver o resultado.
+- **`decision_anchored_in_lens`** (`high`, pré-existente) — `LENS_APPLICATION_PROTOCOL` §4. Enum no `portal-review-schema`, emissão no `portal-reviewer` §4.10. A regra existia desde a v1.87.0 escrita como **bloqueante**, e o identificador não estava em enum nenhum: *uma regra declarada bloqueante cujo finding nenhum schema admite não bloqueia — é prosa com aparência de controle.*
+
+### Corrigido no diagnóstico — dois dos nove não eram promessas
+
+`empirical_alias_stub_missing` e `portal_dag_sync_drift` aparecem **exclusivamente em catálogos históricos** — o catálogo de releases da §10 do Playbook e a tabela de Histórico do protocolo Portal↔DAG —, descrevendo findings de coisas que o plugin **deliberadamente removeu**: os aliases em português foram apagados na v1.18.0, e o espelhamento bidirecional foi substituído por **derivação total** na v1.35.0 (`derive_dag.py`, `generate(Portal)`).
+
+Implementá-los seria construir detector para classe que não pode mais ocorrer — *um detector sobre universo vazio*, que é o defeito nomeado pelo próprio `PRODUCER_BEFORE_CONSUMER_INVARIANT`. O erro estava na **medição**: o `BUMP_PROTOCOL` §4 já declara o conjunto de markers históricos isentos, e eu não o usei. Corrigido no detector da v1.146.0.
+
 ## [1.144.0] - 2026-08-20
 
 ### Added — `surface_lens_unanchored`: a fatia que constrói tela ancora a lente que modela tela

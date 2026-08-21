@@ -399,6 +399,41 @@ A terceira e a mais comum e a mais convincente: ela testa o **construtor do test
 
 Distincao de `test_fidelity_gap`: ali o teste **poderia** falhar e mede a coisa errada; aqui ele **nao pode** falhar de jeito nenhum. Os dois passam sempre; so o segundo passa **necessariamente**.
 
+### 3.25. O adapter e ALCANCAVEL, nao so construido (v1.145.0+)
+
+Quando a task declara `dod.conditional.port_adapter_materialized: true`, conferir o bloco `runtime_reachability` (task-schema regra 35):
+
+| Finding | Severidade | Quando |
+|---|---|---|
+| `adapter_not_composed` | `high` | o adapter existe no codigo e `injected_at` continua `null` — **a cadeia para no primeiro elo** |
+| `port_method_never_invoked` | `high` | composto, e `reachable_from[]` vazio **sem** `not_reachable_reason` — a cadeia para no segundo |
+| `reachability_unmeasured` | `medium` | os campos existem e `reachability_command` nao — *uma lista de alcancabilidade sem o comando que a produziu e uma afirmacao sobre o mundo que ninguem pode re-executar* (`ABSENCE_CLAIM_PROTOCOL`) |
+
+**Por que este scan e diferente de todos os outros desta secao.** Os demais procuram algo **errado** no codigo. Este procura algo que **nao esta em lugar nenhum**: um port **sem** adapter falha alto — a composicao quebra, o container reclama. Um port **com** adapter que ninguem injeta **nao falha em lugar nenhum**. Ele nunca e chamado, e a suite fica **verde porque exercita o adapter diretamente**. Nos tres casos medidos, o proprio codigo declarava a lacuna num **comentario honesto**, e em nenhum o comentario virou sinal.
+
+**O sinal correto e alcancabilidade a partir de raiz de execucao** — nao composicao, nao contagem de chamadores. Uma cura que olhasse so composicao pegaria o caso do adapter construido-e-nao-injetado e deixaria passar o do adapter injetado-e-nunca-chamado; uma que contasse so chamadores faria o inverso.
+
+**Cruzar com o codigo, nunca so com a declaracao.** `injected_at` apontando um modulo que nao referencia o adapter e `adapter_not_composed`, mesmo com o campo preenchido — a declaracao e a hipotese, o codigo e a prova.
+
+**Contraprova:** adapter composto e alcancavel de ao menos um entrypoint sai **calado**. `reachable_from: []` **com** `not_reachable_reason` escrita — um adapter deliberadamente atras de flag desligada — tambem sai **calado**. E task com `port_adapter_materialized: false` nao e varrida.
+
+### 3.26. O gate obrigatorio que afirma mais do que mediu (v1.145.0+)
+
+Quando a task materializou `artifact_kind: ci_workflow` (ou o `deployment_gate` do §7.5 do `impl-devops`), ler o YAML dos workflows tocados e aplicar as duas asserções do `_core/INSTRUMENT_CONTRACT.md` §6-bis:
+
+| Finding | Severidade | Quando |
+|---|---|---|
+| `gate_needs_soft_job` | `critical` | um job com `continue-on-error: true` aparece no `needs:` de um job declarado como **gate** (*required context*) |
+| `workflow_without_aggregator` | `medium` | workflow cujos jobs produzem evidencia e **nao** declara agregador nem se declara informativo |
+
+**Por que `critical` e nao `high`.** O §6 do contrato ja cobre o job soft **isolado**: ele colapsa *"aceitamos a falha"* e *"ninguem olhou nunca"* no mesmo relatorio verde. Este e mais forte: **alguem olha, o relatorio e verde, e o verde e um required context que autoriza o merge**. No caso medido, o job soft executava o teste de um controle de seguranca **P0**.
+
+**O agravante adjacente e o segundo finding.** Um workflow inteiro sem agregador nao pode avermelhar nada, mesmo com todos os `continue-on-error` removidos — *"informativo" e "quebrado" tem o mesmo relatorio*. Por isso a saida legitima e **declarar-se informativo**, e nao ficar em silencio.
+
+**O comentario nao conta como controle.** No caso medido, o proprio workflow advertia sobre o job soft **num comentario** — e o merge seguiu. *A percepcao existia e nao tinha onde virar sinal*; e esse o vao que este scan fecha.
+
+**Contraprova:** workflow com agregador cujos `needs` sao todos jobs duros sai **calado**; workflow declarado informativo sai **calado**; e job soft **fora** do `needs:` do agregador, com `last_known_result` + data (§6), sai **calado** — o job soft e legitimo, o que ele nao pode e ser insumo de gate.
+
 ### 3. Verificar em multiplos niveis
 
 **Contra Criterios de Aceitacao (v1.57.0+):**

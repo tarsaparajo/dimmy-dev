@@ -79,6 +79,32 @@ reviews:
                                       #     measured_claim_without_instrument (v1.75.0), skip_counted_as_pass (v1.75.0),
                                       #     dod_attestation_missing (v1.75.0), dod_item_unverifiable (v1.75.0),
                                       #     red_never_seen_failing (v1.75.0),
+                                      #     --- v1.145.0 (canon: _core/INSTRUMENT_CONTRACT.md §6-bis) ---
+                                      #     gate_needs_soft_job (critical) — um job com
+                                      #       `continue-on-error: true` no `needs:` de um job de
+                                      #       GATE (required context). Mais forte que o §6: ali
+                                      #       "ninguem olhou nunca"; aqui ALGUEM olha, o relatorio
+                                      #       e verde, e o verde autoriza o merge. No caso medido,
+                                      #       o job soft testava um controle de seguranca P0.
+                                      #     workflow_without_aggregator (medium) — workflow cujos
+                                      #       jobs produzem evidencia e nao declara agregador nem
+                                      #       se declara informativo. Sem agregador ele nao pode
+                                      #       avermelhar nada: "informativo" e "quebrado" tem o
+                                      #       mesmo relatorio.
+                                      #     --- v1.145.0 (canon: _core/PRODUCER_BEFORE_CONSUMER_INVARIANT.md) ---
+                                      #     adapter_not_composed (high) — o adapter existe e
+                                      #       `runtime_reachability.injected_at` continua `null`: a
+                                      #       cadeia para no PRIMEIRO elo.
+                                      #     port_method_never_invoked (high) — composto, e
+                                      #       `reachable_from[]` vazio SEM `not_reachable_reason`: a
+                                      #       cadeia para no segundo. *Um port SEM adapter falha alto;
+                                      #       um port COM adapter que ninguem injeta nao falha em
+                                      #       lugar nenhum, e a suite fica verde porque exercita o
+                                      #       adapter diretamente.*
+                                      #     reachability_unmeasured (medium) — os campos existem e
+                                      #       `reachability_command` nao. Uma lista de alcancabilidade
+                                      #       sem o comando que a produziu e uma afirmacao sobre o
+                                      #       mundo que ninguem pode re-executar.
                                       #     --- v1.111.0 (canon: _core/VERIFICATION_CONTRACT.md) ---
                                       #     gate_without_exit_contract (high) — portao sem `predicate`
                                       #       escrito, ou com `piped: true` sem `set -o pipefail`.
@@ -395,6 +421,10 @@ Apos o YAML, corpo livre com:
     - **nao executavel** no ambiente: sai da lista **com causa declarada**, exatamente como o `capability_probe` (v1.83.0) trata indisponibilidade — indisponibilidade nunca entra como verde.
 
 14. **ADR local que se auto-falsifica (v1.92.0+).** `local-adr` ganha `verification_command` + `verification_last_run`. Uma decisao local afirma algo sobre o sistema (*"o servico X nao suporta Y"*, *"o limite e N"*), e essas afirmacoes **apodrecem** — a de maior consequencia observada apodreceu em **oito horas**. O **orquestrador** roda o comando (mesma divisao da regra 13) e o revisor emite `local_adr_unverified` quando o carimbo esta vazio ou mais velho que a mudanca que o ADR governa. Um ADR que carrega o proprio falsificador e a diferenca entre uma decisao registrada e uma decisao **viva**.
+
+15. **Alcancabilidade do adapter (v1.145.0+).** Quando a task declara `dod.conditional.port_adapter_materialized: true`, o `impl-reviewer` §3.25 confronta o bloco `runtime_reachability` (task-schema regra 35) **contra o codigo**, nao contra a propria declaracao: `injected_at` apontando um modulo que nao referencia o adapter e `adapter_not_composed` mesmo com o campo preenchido — *a declaracao e a hipotese, o codigo e a prova*. Tres findings: `adapter_not_composed` (`high`), `port_method_never_invoked` (`high`) e `reachability_unmeasured` (`medium`). **Por que este scan e diferente dos outros:** os demais procuram algo errado no codigo; este procura algo que **nao esta em lugar nenhum**. Um port sem adapter falha alto; um port com adapter que ninguem injeta **nao falha em lugar nenhum**, e a suite fica verde porque exercita o adapter diretamente. Nos tres casos medidos, o codigo declarava a lacuna num comentario honesto e o comentario nunca virou sinal. **Contraprova:** adapter composto e alcancavel de ao menos um entrypoint sai calado; `reachable_from: []` **com** `not_reachable_reason` escrita tambem sai calado; e task com o flag `false` nao e varrida. Canon: `_core/PRODUCER_BEFORE_CONSUMER_INVARIANT.md`.
+
+16. **O gate obrigatorio nao afirma mais do que mediu (v1.145.0+).** Quando a task materializou `ci_workflow` ou o deployment-gate do `impl-devops` §7.5, o `impl-reviewer` §3.26 le o YAML e aplica as duas asserções do `_core/INSTRUMENT_CONTRACT.md` §6-bis: `gate_needs_soft_job` (`critical` — job `continue-on-error: true` dentro do `needs:` de um gate) e `workflow_without_aggregator` (`medium` — workflow que produz evidencia sem agregador nem declaracao de informativo). **`critical` porque e mais forte que o §6:** ali o job soft isolado colapsa "aceitamos a falha" e "ninguem olhou nunca" num relatorio verde; aqui **alguem olha, o relatorio e verde, e o verde e um required context que autoriza o merge** — no caso medido, o job soft executava o teste de um controle de seguranca P0, e o proprio workflow advertia sobre isso **num comentario**, que nao e controle. **Contraprova:** agregador com `needs` todos duros sai calado; workflow declarado informativo sai calado; job soft FORA do `needs:` do agregador, com `last_known_result` + data (§6), sai calado — *o job soft e legitimo; o que ele nao pode e ser insumo de gate*.
 
 
 ---

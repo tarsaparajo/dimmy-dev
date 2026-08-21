@@ -50,6 +50,11 @@ E o que havia no lugar dela: o passo 4 dos 32 agentes de lente e literalmente *"
 8. **Marcar `read_in_full` (D2)** com a ancora efetivamente lida. **Nunca inferir por rotulo** — nome de secao, titulo ou tamanho nao dizem o que ha dentro, e falham sistematicamente no alvo cujo nome descreve mal o conteudo.
 9. **Ordenar por DEPENDENCIA (D4)**: `depends_on[]` entre alvos + `precedence_rule` com um dos cinco principios. *`priority` e importancia; `depends_on` e ordem — e um alvo secundario pode ser pre-condicao de um principal.*
 10. **Reivindicacao cruzada**: `also_in_waves[]` quando o alvo aparece na esfera de outra onda; `unclaimed_targets[]` para o que nenhuma onda reivindica.
+10.5. **Auditar a amostra, com limiar declarado ANTES (D5, v1.145.0+).** So quando o inventario foi produzido por **mais de um trabalhador** (fan-out por lote) — inventario de um so trabalhador nao e cobrado. Reler uma fracao (**5% e a referencia**), conferir a classificacao contra a taxonomia, e preencher `sampling_audit` no `_verdict.md`: `sample_ratio`, `items_audited`, `divergences`, `divergence_threshold` e `worker_contract_version`.
+    **Declarar o limiar ANTES de auditar.** Um limiar escolhido depois de ver o resultado nao e limiar — e justificativa.
+    **Divergencia acima do limiar NAO se resolve por autoridade do auditor.** Abrir uma **terceira leitura** que aplica a taxonomia **literalmente** e emite veredito por item, contando acertos de cada lado; registrar em `adjudication_ref` + `adjudication_outcome`. *Um auditor com um criterio ligeiramente diferente reprova tudo, e "tudo reprovado" e indistinguivel de "o inventario esta ruim"* — a adjudicacao e o unico jeito de separar os dois, e sem ela uma rodada mal calibrada corrompe o inventario inteiro. Divergencia acima do limiar **sem** adjudicacao = `audit_uncalibrated` (`high`).
+    **Validacao mecanica por lote, antes da amostra:** `contagem de registros == contagem de unidades no manifesto`. Divergencia -> o lote e **refeito por inteiro**, nunca remendado.
+
 11. **Materializar** `_distillation/_inventory.md` com `enumeration_method: model_proposed`, `enumeration_crosscheck`, `universe_size`, e **PARAR**. Reportar as duas contagens e as divergencias.
 
 ---

@@ -8,6 +8,13 @@ Complementa o `CHANGELOG.md` (que registra TODA mudanca, em formato Keep a Chang
 
 ---
 
+## [1.145.0] - 2026-08-20
+- **Namespace:** `runtime_reachability` (com `injected_at`, `reachable_from[]`, `reachability_command`, `not_reachable_reason`) entra no `task-schema`, e `dod.conditional.port_adapter_materialized` entra no bloco de DoD condicional.
+- **Namespace:** `sampling_audit` (com `divergence_threshold`, `adjudication_ref`, `worker_contract_version`) entra no `_verdict.md` do `wave-distillation-schema`.
+- **Namespace:** `adapter_not_composed`, `port_method_never_invoked`, `reachability_unmeasured`, `gate_needs_soft_job` e `workflow_without_aggregator` entram no enum de `category` do `impl-review-report-schema`; `decision_anchored_in_lens` entra no enum do `portal-review-schema`; `audit_uncalibrated` entra na tabela de findings do `wave-distillation-schema`.
+- **Fronteira:** `empirical_alias_stub_missing` e `portal_dag_sync_drift` NAO sao implementados — vivem so em catalogo historico, descrevendo classes que o plugin removeu deliberadamente (v1.18.0 e v1.35.0). Implementa-los seria detector sobre universo vazio.
+- **Motor:** inalterado. `SCHEMA_VERSION` inalterado.
+
 ## [1.144.0] - 2026-08-20
 - **Namespace:** `frontend_required` entra como quarta flag de topo do `slice-spec-schema` e como coluna do `task_flag_matrix` do `delivery-cut-schema` — o mesmo campo nos dois schemas irmaos, na release seguinte a que nomeou a divergencia entre irmaos como classe.
 - **Namespace:** `surface_coverage_index` entra na projecao `_graph/index.yaml` (indice derivado novo, declarado no `graph-snapshot-schema`), ao lado do `transversal_decision_index`.

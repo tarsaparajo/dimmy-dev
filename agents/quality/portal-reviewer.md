@@ -176,6 +176,18 @@ Manual updates (3.3) leem o `_review-notes.md` do portal quando existir; `--scan
 
 > **O output destas duas categorias e o BACKLOG dos portais restantes,** consumido bump a bump de `portal_version` — nao uma lista de tarefas para uma unica release do plugin.
 
+#### 4.10 `decision_anchored_in_lens` (v1.145.0+, apenas com `--scan-projects`)
+
+- Uma linha da **tabela de rastreabilidade** (§4 do `_core/DESIGN_PORTAL/core/LENS_APPLICATION_PROTOCOL.md`) cuja coluna *"Trecho literal da substancia"* cita a **LENTE** — um arquivo de arquetipo do DESIGN_PORTAL — em vez da substancia do projeto (briefing, brand-brief, `core/product-defense/`).
+- **A decisao foi herdada do estencil, nao projetada da substancia.** E o modo de falha que o protocolo inteiro existe para impedir: *a lente diz a GRAMATICA; a substancia diz o CONTEUDO*. Uma decisao ancorada na lente e o arquetipo se auto-citando, e o substrato sai parecendo especifico sendo generico.
+- **Deteccao mecanica:** para cada linha da tabela, o path/slug citado na terceira coluna resolve para `_core/DESIGN_PORTAL/**` (ou para um slug de arquetipo) em vez de para um artefato do projeto.
+- Severidade: `high` — **bloqueante**, como a §4 do protocolo declara.
+- Remedio: reabrir a decisao e projeta-la de um trecho literal da substancia. **Nunca** trocar a citacao mantendo a decisao: se nao ha substancia que a sustente, a decisao e do estencil e precisa cair.
+
+> **Por que este finding chega so agora.** A regra existia desde a v1.87.0, escrita como **bloqueante**, e a varredura §5.6 do protocolo a descrevia. O identificador **nao estava em enum nenhum** e **nenhum agente o emitia**. *Uma regra declarada bloqueante cujo finding nenhum schema admite nao bloqueia — e prosa com aparencia de controle*, e e exatamente a classe `finding_promised_not_defined` que o `/plugin-coherence-check` ja nomeava.
+
+**Contraprova:** tabela cujas linhas citam briefing/brand-brief/product-defense sai **calada**; substrato sem tabela de rastreabilidade nao e varrido por esta categoria (a ausencia da tabela e outro achado, do proprio protocolo).
+
 ### 5. Compor relatorio
 
 Estrutura do relatorio:

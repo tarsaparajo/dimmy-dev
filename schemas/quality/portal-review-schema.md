@@ -68,7 +68,17 @@ manual_edges: []                          # sempre vazio
 
 findings:
   - id: string
-    category: portal_fallback_drift | portal_gap_from_project | portal_archetype_unused | portal_antipattern_never_triggered | portal_orphan | portal_version_lag | portal_template_residuals | solo_archetype_missing | upstream_section_missing
+    category: portal_fallback_drift | portal_gap_from_project | portal_archetype_unused | portal_antipattern_never_triggered | portal_orphan | portal_version_lag | portal_template_residuals | solo_archetype_missing | upstream_section_missing | decision_anchored_in_lens
+    # v1.145.0 — `decision_anchored_in_lens` (`high`, BLOQUEANTE): uma linha da
+    #   tabela de rastreabilidade (§4 do LENS_APPLICATION_PROTOCOL) cuja coluna
+    #   "Trecho literal da substancia" cita a LENTE — o arquivo de arquetipo —
+    #   em vez da substancia do projeto (briefing, brand-brief, product-defense).
+    #   A decisao foi herdada do ESTENCIL, nao projetada da substancia.
+    #
+    #   A regra existia no protocolo desde a v1.87.0 e a varredura §5.6 a
+    #   descrevia — e o identificador nao estava em enum nenhum. Uma regra
+    #   declarada BLOQUEANTE cujo finding nenhum schema admite nao bloqueia:
+    #   e prosa com aparencia de controle (`finding_promised_not_defined`).
     severity: low | medium | high
     portal: string                        # lens-NN-{slug} ou o identificador do portal auditado
     evidence:

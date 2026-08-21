@@ -132,6 +132,17 @@ acceptance:
   unclaimed_resolved: boolean
 targets_enumerated: 0                            # derived:from=_inventory.md#targets
 targets_delivered: 0                             # derived — as DUAS contagens
+# v1.145.0+ — D5: o controle de qualidade sobre quem inventaria.
+# Obrigatorio quando o inventario foi produzido por MAIS DE UM trabalhador
+# (fan-out por lote). `null` quando um so trabalhador inventariou.
+sampling_audit:
+  sample_ratio: string | null                    # a fracao relida pelo orquestrador ("5%" e a referencia)
+  items_audited: integer                         # quantos itens a amostra cobriu — o denominador
+  divergences: integer                           # em quantos auditor e inventario discordaram
+  divergence_threshold: string                   # o limiar DECLARADO ANTES de auditar
+  adjudication_ref: string | null                # a terceira leitura, quando a divergencia passou do limiar
+  adjudication_outcome: auditor_wrong | inventory_wrong | split | null
+  worker_contract_version: string                # v1, v2, ... — o contrato do trabalhador e VERSIONADO
 ---
 ```
 
@@ -152,6 +163,7 @@ targets_delivered: 0                             # derived — as DUAS contagens
 11. **O veredito existe e tem `reviewer_context: fresh`.** Sem -> `verdict_self_reviewed` (`high`).
 12. **As duas contagens derivadas** com `derived:from=`.
 13. **P15 / P17 / P19** — `fragment_axis: "## {classe de nature}"`.
+14. **Auditoria por amostragem calibrada (D5, v1.145.0+).** Quando o inventario foi produzido por **mais de um trabalhador**, `sampling_audit` e obrigatorio (nao-null) com `divergence_threshold` **declarado antes de auditar**. Divergencia acima do limiar **sem** `adjudication_ref` -> `audit_uncalibrated` (`high`). *A auditoria pode estar errada, e a divergencia nao se resolve por autoridade do auditor*: abre-se uma terceira leitura que aplica a taxonomia **literalmente** e conta acertos de cada lado. **Um auditor com criterio ligeiramente diferente reprova tudo, e "tudo reprovado" e indistinguivel de "o inventario esta ruim"** — a adjudicacao e o que separa os dois, e o limiar declarado antes e o que impede que ele seja escolhido depois de ver o resultado. O `worker_contract_version` fica arquivado com a rodada, porque uma auditoria so e comparavel contra o contrato sob o qual o lote foi produzido.
 
 ---
 
@@ -163,6 +175,7 @@ targets_delivered: 0                             # derived — as DUAS contagens
 | `crosscheck_same_axis` | `high` | as duas passadas usaram o mesmo eixo |
 | `verdict_self_reviewed` | `high` | veredito sem contexto fresco |
 | `substrate_unanchored_claim` | `high` | afirmacao consolidada sem ancora |
+| `audit_uncalibrated` | `high` | auditoria por amostragem com divergencia acima do limiar declarado e **sem adjudicacao registrada** (D5, v1.145.0+) |
 | `target_dependency_broken` | `high` | `depends_on` com ciclo ou orfao |
 | `wave_distillation_absent` | `medium` | a onda modelou sem inventario (o estado anterior do plugin, agora nomeado) |
 | `briefing_target_unclaimed` | `medium` | conceito do briefing que nenhuma onda reivindica |
@@ -177,7 +190,7 @@ targets_delivered: 0                             # derived — as DUAS contagens
 
 ## Contraprova obrigatoria
 
-O estado correto sai **calado**. Inventario com metodo declarado, eixos diferentes, leitura integral e veredito de contexto fresco **nao emite nada**. Uma onda que legitimamente nao tem aresta intra-onda **nao emite** `lens_order_violates_matrix` — ausencia de aresta e informacao, nao lacuna.
+O estado correto sai **calado**. Inventario com metodo declarado, eixos diferentes, leitura integral e veredito de contexto fresco **nao emite nada**. **(v1.145.0+)** Auditoria com divergencia **abaixo** do limiar sai calada; auditoria acima do limiar **com** adjudicacao registrada sai calada; e inventario de **um so trabalhador** nao e cobrado (`sampling_audit: null` e valido) — *o controle existe para o fan-out, e cobra-lo fora dele seria ruido em toda onda pequena*. Uma onda que legitimamente nao tem aresta intra-onda **nao emite** `lens_order_violates_matrix` — ausencia de aresta e informacao, nao lacuna.
 
 ## Referencias
 

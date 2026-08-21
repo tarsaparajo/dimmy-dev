@@ -97,7 +97,7 @@ Cada skill de metodo roda estas varreduras antes de sugerir `/canonize`. Todas d
 >
 > **A exclusao deve constar do proprio `_verification.md`**, numa linha, para que quem o leia saiba que ela e deliberada e nao um esquecimento. Ela vale **apenas** para o documento de verificacao, e **apenas** para os termos que ele esta relatando.
 5. **Costura do inventario.** Todo nome nomeado (element key, nome de cor conceitual, enum) aparece byte-identico em todas as suas ocorrencias. Divergencia de grafia = finding de costura.
-6. **Ancoragem de decisao.** Toda linha da tabela de rastreabilidade (§4) tem trecho de substancia real; nenhuma ancora na lente.
+6. **Ancoragem de decisao.** Toda linha da tabela de rastreabilidade (§4) tem trecho de substancia real; nenhuma ancora na lente. Quebra = finding **`decision_anchored_in_lens`** (`high`, bloqueante) — declarado no enum de `schemas/quality/portal-review-schema.md` e emitido pelo `portal-reviewer` §4 **(v1.145.0+)**. *Ate a v1.144.0 esta regra era descrita como bloqueante e o identificador nao existia em enum nenhum — uma regra bloqueante cujo finding nenhum schema admite nao bloqueia: e prosa com aparencia de controle.*
 
 > Falsos positivos existem (ex.: "continuamente" contem "continua"): investigar cada acerto antes de corrigir — mecanica primeiro, edicao depois, como no product-vision-narrative.
 
